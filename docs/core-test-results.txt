@@ -1,0 +1,13 @@
+PASS Xtream URL decode and base path
+PASS Plain M3U account unknown
+PASS Direct mode never derives credentials
+PASS HTTP opt-in
+PASS Reject unsupported schemes and embedded user info
+PASS Expiry timestamp, null and overflow
+PASS M3U categories, quoted commas, relative URL and EPG
+PASS HLS master is one playable item
+PASS HLS media segments are not channels
+PASS Unsafe playlist entries skipped
+PASS Invalid non-playlist rejected
+PASS Duplicate M3U items deduplicated
+12 core checks passed
