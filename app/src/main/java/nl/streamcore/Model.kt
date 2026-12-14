@@ -58,3 +58,19 @@ fun syncError(stage: String,e: Exception): String = "$stage: ${when(e) {
     is IllegalArgumentException -> "ongeldige response of limiet bereikt"
     else -> e.javaClass.simpleName.take(60)
 }}"
+
+/** Parse explicit Xtream playlist/API links without interpreting arbitrary URL tokens. */
+fun parseXtreamLink(raw: String): Xtream? = try {
+    val uri = validateUrl(raw.trim(), true)
+    val path = uri.path.orEmpty().trimEnd('/')
+    if(path.substringAfterLast('/') !in setOf("get.php","player_api.php","xmltv.php")) null
+    else {
+        val pairs=uri.rawQuery.orEmpty().split('&').filter{'=' in it}.map {
+            URLDecoder.decode(it.substringBefore('='),"UTF-8") to URLDecoder.decode(it.substringAfter('='),"UTF-8")
+        }
+        val users=pairs.filter{it.first=="username"}
+        val passwords=pairs.filter{it.first=="password"}
+        if(users.size!=1 || passwords.size!=1 || users.single().second.isBlank() || passwords.single().second.isBlank()) null
+        else Xtream(uri.scheme+"://"+uri.rawAuthority+uri.rawPath.substringBeforeLast('/'),users.single().second,passwords.single().second)
+    }
+} catch(e: Exception) { null }

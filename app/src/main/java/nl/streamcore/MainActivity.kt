@@ -179,6 +179,17 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     AlertDialog(onDismissRequest=close,title={Text(if(existing==null) "Bron toevoegen" else "Bron bewerken")},text={ Column(Modifier.heightIn(max=550.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(name,{name=it},label={Text("Naam")},singleLine=true,modifier=Modifier.fillMaxWidth()); Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) { SourceKind.entries.forEach { k -> FilterChip(selected=kind==k,onClick={kind=k},label={Text(k.name)}) } }
         OutlinedTextField(url,{url=it},label={Text("Server of URL")},singleLine=true,modifier=Modifier.fillMaxWidth(),visualTransformation=if(visible) VisualTransformation.None else PasswordVisualTransformation(),trailingIcon={IconButton(onClick={visible=!visible}){Icon(if(visible) Icons.Default.VisibilityOff else Icons.Default.Visibility,"URL tonen")}})
+        val parsedLink=remember(url) { parseXtreamLink(url) }
+        if(parsedLink!=null) {
+            Text("Xtream-gegevens herkend",style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
+            TextButton(onClick={
+                url=parsedLink.base
+                user=parsedLink.user
+                pass=parsedLink.password
+                kind=SourceKind.XTREAM
+                if(name.isBlank()) name=runCatching { java.net.URI(parsedLink.base).host }.getOrNull().orEmpty()
+            }) { Text("Gebruik als Xtream-login") }
+        }
         if(kind==SourceKind.AUTO || kind==SourceKind.XTREAM) { OutlinedTextField(user,{user=it},label={Text("Gebruikersnaam")},singleLine=true,modifier=Modifier.fillMaxWidth()); OutlinedTextField(pass,{pass=it},label={Text("Wachtwoord")},singleLine=true,modifier=Modifier.fillMaxWidth(),visualTransformation=PasswordVisualTransformation()) }
         OutlinedTextField(epg,{epg=it},label={Text("EPG URL (optioneel)")},singleLine=true,modifier=Modifier.fillMaxWidth(),visualTransformation=if(visible) VisualTransformation.None else PasswordVisualTransformation())
         Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(http,{http=it}); Text("Sta onversleutelde HTTP toe") }; if(http) Text("Inloggegevens kunnen onderweg leesbaar zijn.",color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall); if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)

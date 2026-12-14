@@ -1,0 +1,35 @@
+package nl.streamcore
+
+import org.json.JSONObject
+import javax.crypto.Cipher
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/** The data key is wrapped by the existing Android Keystore-backed Store. */
+class CatalogCrypto(private val key:SecretKey) {
+    fun seal(aad:String,plain:String):ByteArray {
+        val c=Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.ENCRYPT_MODE,key)
+        c.updateAAD(aad.toByteArray(Charsets.UTF_8))
+        return c.iv+c.doFinal(plain.toByteArray(Charsets.UTF_8))
+    }
+    fun open(aad:String,bytes:ByteArray):String {
+        require(bytes.size>=28)
+        val c=Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.DECRYPT_MODE,key,GCMParameterSpec(128,bytes.copyOfRange(0,12)))
+        c.updateAAD(aad.toByteArray(Charsets.UTF_8))
+        return c.doFinal(bytes.copyOfRange(12,bytes.size)).toString(Charsets.UTF_8)
+    }
+    fun row(m:Media,gen:String):CatalogRow {
+        val payload=JSONObject().put("url",m.url).put("logo",m.logo).put("description",m.description).toString()
+        return CatalogRow(m.source,gen,m.id,m.kind.name,m.title,m.group,m.epgId,m.seriesId,m.season,m.episode,m.hls,seal("media:"+m.source+":"+m.id,payload))
+    }
+    fun media(row:VisibleCatalog):Media {
+        val j=JSONObject(open("media:"+row.source+":"+row.id,row.sealed))
+        return Media(row.id,row.source,row.title,MediaKind.valueOf(row.kind),j.optString("url"),row.category,row.epgId,j.optString("logo"),row.seriesId,j.optString("description"),row.season,row.episode,row.hls)
+    }
+    fun guide(source:String,gen:String,p:Programme):ProgrammeRow {
+        val id=stableId(source,p.channel,p.start.toString(),p.end.toString(),p.title)
+        return ProgrammeRow(source,gen,id,p.channel,p.title,p.start,p.end,seal("guide:"+source+":"+id,p.description))
+    }
+}
