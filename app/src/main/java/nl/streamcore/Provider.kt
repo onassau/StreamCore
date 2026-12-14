@@ -1,12 +1,15 @@
 package nl.streamcore
 
 import android.util.Xml
+import android.util.JsonReader
+import android.util.JsonToken
+import java.io.InputStream
+import kotlinx.coroutines.CancellationException
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
-import java.io.ByteArrayInputStream
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
@@ -14,26 +17,59 @@ import java.util.zip.GZIPInputStream
 
 class Provider {
     private val http = OkHttpClient.Builder().connectTimeout(15,TimeUnit.SECONDS).readTimeout(40,TimeUnit.SECONDS).callTimeout(90,TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false).build()
-    private fun fetch(url: String, source: Source, limit: Int = 64*1024*1024): ByteArray {
+    private fun <T> readResponse(url: String, source: Source, limit: Long, consume: (InputStream) -> T): T {
         var target = validateUrl(url,source.allowHttp)
         repeat(5) {
-            http.newCall(Request.Builder().url(target.toString()).header("User-Agent","StreamCore/0.1").build()).execute().use { r ->
+            http.newCall(Request.Builder().url(target.toString()).header("User-Agent","StreamCore/0.1.1").build()).execute().use { r ->
                 if(r.code in listOf(301,302,303,307,308)) {
                     val next = validateUrl(target.resolve(r.header("Location") ?: error("Redirect zonder locatie")).toString(),source.allowHttp)
-                    require(!(target.scheme.equals("https",true) && next.scheme.equals("http",true))) { "Onveilige redirect geweigerd" }
-                    require(next.host.equals(target.host,true) && next.port == target.port) { "Redirect naar andere server geweigerd" }
+                    require(!(target.scheme.equals("https",true) && next.scheme.equals("http",true)))
+                    require(next.host.equals(target.host,true) && next.port == target.port)
                     target = next
                 } else {
-                    require(r.isSuccessful) { "HTTP ${r.code}" }
+                    if(!r.isSuccessful) throw java.io.IOException("HTTP response rejected")
                     val body = r.body ?: error("Lege response")
-                    require(body.contentLength() <= limit) { "Response te groot" }
-                    val out = java.io.ByteArrayOutputStream(); val buf = ByteArray(16384)
-                    body.byteStream().use { input -> while(true) { val n = input.read(buf); if(n < 0) break; require(out.size()+n <= limit) { "Response te groot" }; out.write(buf,0,n) } }
-                    return out.toByteArray()
+                    require(body.contentLength() <= limit)
+                    val bounded = object: java.io.FilterInputStream(body.byteStream()) {
+                        var count = 0L
+                        override fun read(): Int { val v=super.read(); if(v>=0) count++; require(count<=limit); return v }
+                        override fun read(b: ByteArray, off: Int, len: Int): Int { val n=super.read(b,off,len); if(n>0) count+=n; require(count<=limit); return n }
+                    }
+                    return bounded.use(consume)
                 }
             }
         }
         error("Te veel redirects")
+    }
+    private fun fetch(url: String, source: Source): ByteArray = readResponse(url,source,8L*1024*1024) { it.readBytes() }
+    private fun playlist(s: Source): Playlist = readResponse(s.url,s,64L*1024*1024) { input ->
+        input.bufferedReader(Charsets.UTF_8).use { M3u.parseLines(it.lineSequence(),s) }
+    }
+    private fun <T> attempt(block: () -> T): Result<T> = try { Result.success(block()) } catch(e: CancellationException) { throw e } catch(e: Exception) { Result.failure(e) }
+    private fun rows(url: String,s: Source,wanted: Set<String>,consume: (Map<String,String>)->Unit) {
+        readResponse(url,s,128L*1024*1024) { input ->
+            JsonReader(input.bufferedReader(Charsets.UTF_8)).use { reader ->
+                reader.beginArray()
+                while(reader.hasNext()) {
+                    if(reader.peek()!=JsonToken.BEGIN_OBJECT) { reader.skipValue(); continue }
+                    val row=HashMap<String,String>()
+                    reader.beginObject()
+                    while(reader.hasNext()) {
+                        val key=reader.nextName()
+                        if(key !in wanted) { reader.skipValue(); continue }
+                        when(reader.peek()) {
+                            JsonToken.STRING, JsonToken.NUMBER -> row[key]=reader.nextString()
+                            JsonToken.BOOLEAN -> row[key]=reader.nextBoolean().toString()
+                            else -> reader.skipValue()
+                        }
+                    }
+                    reader.endObject()
+                    consume(row)
+                }
+                reader.endArray()
+                require(reader.peek()==JsonToken.END_DOCUMENT)
+            }
+        }
     }
     private fun json(url: String,s: Source) = JSONObject(fetch(url,s).toString(Charsets.UTF_8))
     private fun array(url: String,s: Source) = JSONArray(fetch(url,s).toString(Charsets.UTF_8))
@@ -46,38 +82,93 @@ class Provider {
         val status = u.str("status").ifBlank { if(u.str("auth") == "1") "Active" else "Unknown" }
         return Account(status,u.count("active_cons"),u.count("max_connections"),expiryMillis(u.str("exp_date")),formats=u.optJSONArray("allowed_output_formats")?.let { f -> (0 until f.length()).map { f.optString(it) } }.orEmpty())
     }
-    private fun categories(x: Xtream,s: Source,action: String) = array(x.api(action),s).objects().associate { it.str("category_id") to it.str("category_name") }
-    private fun catalog(x: Xtream,s: Source,kind: MediaKind, liveFormat: String = "ts"): List<Media> {
-        val (action, catAction, key) = when(kind) { MediaKind.TV -> Triple("get_live_streams","get_live_categories","stream_id"); MediaKind.MOVIE -> Triple("get_vod_streams","get_vod_categories","stream_id"); else -> Triple("get_series","get_series_categories","series_id") }
-        val cats = runCatching { categories(x,s,catAction) }.getOrDefault(emptyMap())
-        return array(x.api(action),s).objects().mapNotNull { j ->
-            val id = j.str(key); if(id.isBlank()) return@mapNotNull null
-            val ext = j.str("container_extension").ifBlank { if(kind == MediaKind.TV) "ts" else "mp4" }
-            val url = when(kind) { MediaKind.TV -> x.stream("live",id,liveFormat); MediaKind.MOVIE -> x.stream("movie",id,ext); else -> "" }
-            Media(stableId(s.id,kind.name,id),s.id,j.str("name").ifBlank { id },kind,url,cats[j.str("category_id")].orEmpty(),j.str("epg_channel_id"),j.str("stream_icon").ifBlank { j.str("cover") },if(kind == MediaKind.SERIES) id else "",j.str("plot"),hls=url.endsWith(".m3u8"))
-        }.toList()
+    private fun categories(x: Xtream,s: Source,action: String): Map<String,String> {
+        val cats=HashMap<String,String>()
+        rows(x.api(action),s,setOf("category_id","category_name")) { j -> j["category_id"]?.takeIf{it.isNotBlank()}?.let { cats[it]=j["category_name"].orEmpty().take(512) } }
+        return cats
     }
-    fun sync(s: Source, old: Snapshot): Snapshot {
-        val x = xtream(s)
-        val warnings = mutableListOf<String>()
-        val a = if(x != null) runCatching { account(s) }.getOrElse { warnings += "Accountstatus niet beschikbaar"; old.account } else null
-        var guide = s.epg.ifBlank { x?.epg().orEmpty() }
-        val path = validateUrl(s.url,s.allowHttp).path.orEmpty().lowercase()
-        val direct = s.kind == SourceKind.DIRECT || (s.kind == SourceKind.AUTO && x == null && path.substringAfterLast('.') in setOf("ts","mp4","mkv","mpd","aac","mp3"))
-        val items = when {
-            direct -> listOf(Media(stableId(s.id,s.url),s.id,s.name,if(path.substringAfterLast('.') in setOf("mp4","mkv")) MediaKind.MOVIE else MediaKind.TV,s.url,hls=path.endsWith(".m3u8")))
-            x != null && s.kind != SourceKind.M3U -> {
-                val results = listOf(MediaKind.TV,MediaKind.MOVIE,MediaKind.SERIES).map { kind -> runCatching { catalog(x,s,kind,if(a?.formats?.contains("ts")==false && a.formats.contains("m3u8")) "m3u8" else "ts") }.getOrElse { warnings += "${kind.name}: synchronisatie mislukt"; old.items.filter { it.kind == kind } } }
-                if(results.all { it.isEmpty() } && warnings.isNotEmpty() && old.items.isEmpty() && path.endsWith("get.php")) {
-                    val p = M3u.parse(fetch(s.url,s).toString(Charsets.UTF_8),s); if(s.epg.isBlank()) guide = p.epgUrl ?: guide; p.media
-                } else results.flatten()
-            }
-            else -> {
-                val p = M3u.parse(fetch(s.url,s).toString(Charsets.UTF_8),s); if(s.epg.isBlank()) guide = p.epgUrl ?: guide; p.media
+    private fun catalog(x: Xtream,s: Source,kind: MediaKind,liveFormat: String="ts"): List<Media> {
+        val (action, catAction, key)=when(kind) {
+            MediaKind.TV -> Triple("get_live_streams","get_live_categories","stream_id")
+            MediaKind.MOVIE -> Triple("get_vod_streams","get_vod_categories","stream_id")
+            else -> Triple("get_series","get_series_categories","series_id")
+        }
+        val cats=attempt { categories(x,s,catAction) }.getOrDefault(emptyMap())
+        val result=ArrayList<Media>()
+        rows(x.api(action),s,setOf(key,"name","category_id","container_extension","epg_channel_id","stream_icon","cover","plot")) { j ->
+            val id=j[key].orEmpty()
+            if(id.isNotBlank()) {
+                require(result.size<150000)
+                val ext=j["container_extension"].orEmpty().ifBlank { if(kind==MediaKind.TV) "ts" else "mp4" }
+                val url=when(kind) { MediaKind.TV -> x.stream("live",id,liveFormat); MediaKind.MOVIE -> x.stream("movie",id,ext); else -> "" }
+                result+=Media(stableId(s.id,kind.name,id),s.id,j["name"].orEmpty().ifBlank{id}.take(1024),kind,url,cats[j["category_id"]].orEmpty(),j["epg_channel_id"].orEmpty().take(512),j["stream_icon"].orEmpty().ifBlank{j["cover"].orEmpty()}.take(4096),if(kind==MediaKind.SERIES) id else "",j["plot"].orEmpty().take(2048),hls=url.endsWith(".m3u8"))
             }
         }
-        val programmes = if(guide.isBlank()) emptyList() else runCatching { xmltv(fetch(guide,s)) }.getOrElse { warnings += "EPG niet beschikbaar"; old.programmes }
-        return Snapshot(items.distinctBy { it.id },programmes,a,System.currentTimeMillis(),warnings.joinToString(" · ").ifBlank { null })
+        return result.distinctBy{it.id}
+    }
+    suspend fun sync(s: Source,old: Snapshot,checkpoint: suspend (Snapshot,String)->Unit): Snapshot {
+        val x=xtream(s)
+        val warnings=mutableListOf<String>()
+        var current=old.copy(synced=System.currentTimeMillis(),warning="Catalogussynchronisatie gestart")
+        checkpoint(current,"Accountstatus")
+        val a=if(x!=null) attempt { account(s) }.getOrElse { warnings+=syncError("Accountstatus",it as Exception); old.account } else null
+        var guide=s.epg.ifBlank { x?.epg() ?: old.guideUrl }
+        current=current.copy(account=a,guideUrl=guide)
+        val path=validateUrl(s.url,s.allowHttp).path.orEmpty().lowercase()
+        val direct=s.kind==SourceKind.DIRECT || (s.kind==SourceKind.AUTO && x==null && path.substringAfterLast('.') in setOf("ts","mp4","mkv","mpd","aac","mp3"))
+        suspend fun publish(stage: String) {
+            current=current.copy(warning=(warnings+"Synchronisatie: $stage").joinToString(" · "))
+            checkpoint(current,stage)
+        }
+        if(direct) {
+            current=current.copy(items=listOf(Media(stableId(s.id,s.url),s.id,s.name,if(path.substringAfterLast('.') in setOf("mp4","mkv")) MediaKind.MOVIE else MediaKind.TV,s.url,hls=path.endsWith(".m3u8"))))
+        } else if(x!=null && s.kind!=SourceKind.M3U) {
+            var successes=0
+            for(kind in listOf(MediaKind.TV,MediaKind.MOVIE,MediaKind.SERIES)) {
+                val label=when(kind) { MediaKind.TV -> "TV"; MediaKind.MOVIE -> "Movies"; else -> "Series" }
+                publish(label)
+                val result=attempt { catalog(x,s,kind,if(a?.formats?.contains("ts")==false && a.formats.contains("m3u8")) "m3u8" else "ts") }
+                if(result.isSuccess) {
+                    current=current.copy(items=mergeCategory(current.items,kind,result.getOrThrow()))
+                    successes++
+                    publish("$label opgeslagen")
+                } else {
+                    warnings+=syncError(label,result.exceptionOrNull() as Exception)
+                    publish("$label niet bijgewerkt")
+                }
+            }
+            if(successes==0 && path.endsWith("get.php")) {
+                publish("M3U-fallback")
+                val result=attempt { playlist(s) }
+                if(result.isSuccess) {
+                    val parsed=result.getOrThrow()
+                    if(s.epg.isBlank()) guide=parsed.epgUrl ?: guide
+                    current=current.copy(items=parsed.media,guideUrl=guide)
+                } else warnings+=syncError("M3U-fallback",result.exceptionOrNull() as Exception)
+            }
+        } else {
+            publish("M3U")
+            val result=attempt { playlist(s) }
+            if(result.isSuccess) {
+                val parsed=result.getOrThrow()
+                if(s.epg.isBlank()) guide=parsed.epgUrl ?: guide
+                current=current.copy(items=parsed.media,guideUrl=guide)
+            } else warnings+=syncError("M3U",result.exceptionOrNull() as Exception)
+        }
+        if(current.items.isEmpty() && warnings.isEmpty()) warnings+="Provider retourneert een lege catalogus"
+        current=current.copy(warning=warnings.joinToString(" · ").ifBlank{null},synced=System.currentTimeMillis())
+        checkpoint(current,"Catalogus gereed")
+        return current
+    }
+    fun syncEpg(s: Source,old: Snapshot): Snapshot {
+        val guide=s.epg.ifBlank { old.guideUrl.ifBlank { xtream(s)?.epg().orEmpty() } }
+        if(guide.isBlank()) return old.copy(warning="Geen EPG-URL beschikbaar")
+        val ids=old.items.asSequence().filter{it.kind==MediaKind.TV}.map{it.epgId}.filter{it.isNotBlank()}.toHashSet()
+        if(ids.isEmpty()) return old.copy(warning="Synchroniseer eerst TV-zenders met EPG-ID's")
+        return attempt { readResponse(guide,s,128L*1024*1024) { xmltv(it,ids) } }.fold(
+            onSuccess={old.copy(programmes=it,guideUrl=guide,warning=if(it.isEmpty()) "Geen overeenkomende EPG-programma's gevonden" else null)},
+            onFailure={old.copy(warning=syncError("EPG",it as Exception)+"; vorige gids behouden")}
+        )
     }
     fun episodes(s: Source, series: Media, snapshot: Snapshot): List<Media> {
         if(series.url.isNotBlank()) return emptyList()
@@ -92,9 +183,11 @@ class Provider {
             Media(stableId(s.id,"episode",id),s.id,j.str("title").ifBlank { "Aflevering ${j.str("episode_num")}" },MediaKind.EPISODE,url,series.group,seriesId=series.id,season=j.str("season").toIntOrNull() ?: season.toIntOrNull() ?: 0,episode=j.str("episode_num").toIntOrNull() ?: 0)
         } }.sortedWith(compareBy({it.season},{it.episode},{it.title})).toList()
     }
-    private fun xmltv(bytes: ByteArray): List<Programme> {
-        val stream = ByteArrayInputStream(bytes)
-        val input = if(bytes.size >= 2 && bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte()) GZIPInputStream(stream) else stream
+    private fun xmltv(raw: InputStream, channelIds: Set<String>): List<Programme> {
+        val stream=raw.buffered()
+        stream.mark(2)
+        val first=stream.read(); val second=stream.read(); stream.reset()
+        val input=if(first==0x1f && second==0x8b) GZIPInputStream(stream) else stream
         val bounded = object: java.io.FilterInputStream(input) {
             var total = 0L
             override fun read(): Int { val n = super.read(); if(n >= 0) total++; require(total <= 128L*1024*1024); return n }
@@ -112,9 +205,9 @@ class Provider {
                     XmlPullParser.START_TAG -> when(p.name) {
                         "programme" -> { inside=true; channel=p.getAttributeValue(null,"channel").orEmpty(); start=timestamp(p.getAttributeValue(null,"start")); end=timestamp(p.getAttributeValue(null,"stop")); title=""; desc="" }
                         "title" -> if(inside) { val value=p.nextText(); if(title.isEmpty()) title=value }
-                        "desc" -> if(inside) { val value=p.nextText(); if(desc.isEmpty()) desc=value }
+                        "desc" -> if(inside) { val value=p.nextText(); if(desc.isEmpty() && channel in channelIds) desc=value.take(2048) }
                     }
-                    XmlPullParser.END_TAG -> if(p.name == "programme") { val a=start; val z=end; if(a != null && z != null && z>a && z>from && a<until && title.isNotBlank() && channel.isNotBlank()) { require(out.size<500000) { "EPG te groot" }; out+=Programme(channel,title,a,z,desc) }; inside=false }
+                    XmlPullParser.END_TAG -> if(p.name == "programme") { val a=start; val z=end; if(a != null && z != null && z>a && z>from && a<until && title.isNotBlank() && channel in channelIds) { require(out.size<100000) { "EPG te groot" }; out+=Programme(channel,title,a,z,desc) }; inside=false }
                 }
                 p.nextToken()
             }

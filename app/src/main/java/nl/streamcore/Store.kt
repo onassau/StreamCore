@@ -38,12 +38,67 @@ class Store(context: Context) {
     fun saveSources(values: List<Source>) = write("sources",JSONArray(values.map { s -> JSONObject().put("id",s.id).put("name",s.name).put("url",s.url).put("kind",s.kind.name).put("user",s.user).put("password",s.password).put("epg",s.epg).put("http",s.allowHttp).put("enabled",s.enabled) }).toString())
     private fun media(m: Media) = JSONObject().put("id",m.id).put("source",m.source).put("title",m.title).put("kind",m.kind.name).put("url",m.url).put("group",m.group).put("epg",m.epgId).put("logo",m.logo).put("series",m.seriesId).put("desc",m.description).put("season",m.season).put("episode",m.episode).put("hls",m.hls)
     private fun media(j: JSONObject) = Media(j.getString("id"),j.getString("source"),j.getString("title"),MediaKind.valueOf(j.getString("kind")),j.s("url"),j.s("group"),j.s("epg"),j.s("logo"),j.s("series"),j.s("desc"),j.optInt("season"),j.optInt("episode"),j.optBoolean("hls"))
-    fun saveSnapshot(id: String,s: Snapshot) {
-        val a=s.account?.let { JSONObject().put("status",it.status).put("active",it.active ?: JSONObject.NULL).put("max",it.maximum ?: JSONObject.NULL).put("expiry",it.expiry ?: JSONObject.NULL).put("checked",it.checked).put("formats",JSONArray(it.formats)) }
-        write("snapshot-$id",JSONObject().put("items",JSONArray(s.items.map(::media))).put("programmes",JSONArray(s.programmes.map { JSONObject().put("channel",it.channel).put("title",it.title).put("start",it.start).put("end",it.end).put("desc",it.description) })).put("account",a ?: JSONObject.NULL).put("synced",s.synced).put("warning",s.warning ?: JSONObject.NULL).toString())
+    private fun accountJson(a: Account?)=a?.let { JSONObject().put("status",it.status).put("active",it.active ?: JSONObject.NULL).put("max",it.maximum ?: JSONObject.NULL).put("expiry",it.expiry ?: JSONObject.NULL).put("checked",it.checked).put("formats",JSONArray(it.formats)) }
+    private fun accountFrom(j: JSONObject)=j.optJSONObject("account")?.let { Account(it.s("status"),it.i("active"),it.i("max"),it.l("expiry"),it.getLong("checked"),it.optJSONArray("formats")?.let { f -> (0 until f.length()).map{n->f.optString(n)} }.orEmpty()) }
+    private fun programme(p: Programme)=JSONObject().put("channel",p.channel).put("title",p.title).put("start",p.start).put("end",p.end).put("desc",p.description)
+    private fun programme(j: JSONObject)=Programme(j.s("channel"),j.s("title"),j.getLong("start"),j.getLong("end"),j.s("desc"))
+    private fun names(j: JSONObject?, key:String): List<String> {
+        val a=j?.optJSONArray(key) ?: return emptyList()
+        return (0 until a.length()).map{a.getString(it)}
     }
-    fun snapshot(id: String): Snapshot = read("snapshot-$id")?.let { raw -> val j=JSONObject(raw); Snapshot(j.getJSONArray("items").objects().map(::media),j.getJSONArray("programmes").objects().map { Programme(it.s("channel"),it.s("title"),it.getLong("start"),it.getLong("end"),it.s("desc")) },j.optJSONObject("account")?.let { Account(it.s("status"),it.i("active"),it.i("max"),it.l("expiry"),it.getLong("checked"),it.optJSONArray("formats")?.let { f -> (0 until f.length()).map { n -> f.optString(n) } }.orEmpty()) },j.optLong("synced"),j.s("warning").ifBlank { null }) } ?: Snapshot()
-    fun remove(id: String) = AtomicFile(File(directory,"snapshot-$id")).delete()
+    @Synchronized fun saveSnapshot(id: String,s: Snapshot,previous: Snapshot?=null) {
+        val prefix="snapshot-$id"
+        val manifest=read(prefix)?.let{JSONObject(it)}
+        val chunked=manifest?.optInt("schema")==2
+        val generation=java.util.UUID.randomUUID().toString()
+        val created=ArrayList<String>()
+        fun <T> chunks(values: List<T>,type: String,encode:(T)->JSONObject): List<String> {
+            val result=ArrayList<String>()
+            var from=0
+            while(from<values.size) {
+                val to=minOf(from+256,values.size)
+                val name="$prefix-$generation-$type-${result.size}"
+                created+=name
+                write(name,JSONArray(values.subList(from,to).map(encode)).toString())
+                result+=name
+                from=to
+            }
+            return result
+        }
+        val itemNames: List<String>
+        val programmeNames: List<String>
+        try {
+            itemNames=if(chunked && previous?.items===s.items) names(manifest,"itemsChunks") else chunks(s.items,"m",::media)
+            programmeNames=if(chunked && previous?.programmes===s.programmes) names(manifest,"programmeChunks") else chunks(s.programmes,"p",::programme)
+            write(prefix,JSONObject().put("schema",2).put("itemsChunks",JSONArray(itemNames)).put("programmeChunks",JSONArray(programmeNames)).put("account",accountJson(s.account) ?: JSONObject.NULL).put("synced",s.synced).put("warning",s.warning ?: JSONObject.NULL).put("guide",s.guideUrl).toString())
+        } catch(e: Exception) {
+            created.forEach{AtomicFile(File(directory,it)).delete()}
+            throw e
+        }
+        val keep=(itemNames+programmeNames).toHashSet()
+        directory.listFiles()?.filter{it.name.startsWith("$prefix-") && it.name !in keep}?.forEach{it.delete()}
+    }
+    @Synchronized fun snapshot(id: String): Snapshot {
+        val prefix="snapshot-$id"
+        val j=JSONObject(read(prefix) ?: return Snapshot())
+        fun <T> loadChunks(key:String,decode:(JSONObject)->T): List<T> {
+            val out=ArrayList<T>()
+            for(name in names(j,key)) {
+                require(name.startsWith("$prefix-") && '/' !in name && '\\' !in name)
+                val a=JSONArray(read(name) ?: error("Catalogusdeel ontbreekt"))
+                for(i in 0 until a.length()) out+=decode(a.getJSONObject(i))
+            }
+            return out
+        }
+        val items=if(j.optInt("schema")==2) loadChunks("itemsChunks",::media) else j.getJSONArray("items").objects().map(::media)
+        val programmes=if(j.optInt("schema")==2) loadChunks("programmeChunks",::programme) else j.getJSONArray("programmes").objects().map(::programme)
+        return Snapshot(items,programmes,accountFrom(j),j.optLong("synced"),j.s("warning").ifBlank{null},j.s("guide"))
+    }
+    @Synchronized fun remove(id: String) {
+        val prefix="snapshot-$id"
+        AtomicFile(File(directory,prefix)).delete()
+        directory.listFiles()?.filter{it.name.startsWith("$prefix-")}?.forEach{it.delete()}
+    }
     fun positions(): Map<String,Long> = read("positions")?.let { raw -> val j=JSONObject(raw); j.keys().asSequence().associateWith { j.getLong(it) } }.orEmpty()
     fun savePositions(p: Map<String,Long>) = write("positions",JSONObject(p).toString())
     fun favorites(): Set<String> = read("favorites")?.let { val a=JSONArray(it); (0 until a.length()).map { i -> a.getString(i) }.toSet() }.orEmpty()

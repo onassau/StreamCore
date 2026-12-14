@@ -13,7 +13,7 @@ data class Source(val id: String = UUID.randomUUID().toString(), val name: Strin
 data class Account(val status: String, val active: Int?, val maximum: Int?, val expiry: Long?, val checked: Long = System.currentTimeMillis(), val formats: List<String> = emptyList())
 data class Media(val id: String, val source: String, val title: String, val kind: MediaKind, val url: String = "", val group: String = "", val epgId: String = "", val logo: String = "", val seriesId: String = "", val description: String = "", val season: Int = 0, val episode: Int = 0, val hls: Boolean = false)
 data class Programme(val channel: String, val title: String, val start: Long, val end: Long, val description: String = "")
-data class Snapshot(val items: List<Media> = emptyList(), val programmes: List<Programme> = emptyList(), val account: Account? = null, val synced: Long = 0, val warning: String? = null)
+data class Snapshot(val items: List<Media> = emptyList(), val programmes: List<Programme> = emptyList(), val account: Account? = null, val synced: Long = 0, val warning: String? = null, val guideUrl: String = "")
 data class Xtream(val base: String, val user: String, val password: String) {
     fun api(action: String = "", extra: Map<String,String> = emptyMap()): String = base + "/player_api.php?" + (mapOf("username" to user, "password" to password) + (if(action.isNotEmpty()) mapOf("action" to action) else emptyMap()) + extra).entries.joinToString("&") { enc(it.key) + "=" + enc(it.value) }
     fun epg(): String = "$base/xmltv.php?username=${enc(user)}&password=${enc(password)}"
@@ -22,7 +22,10 @@ data class Xtream(val base: String, val user: String, val password: String) {
 }
 fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 fun encPath(s: String) = enc(s).replace("+", "%20")
-fun stableId(vararg values: String): String = MessageDigest.getInstance("SHA-256").digest(values.joinToString("\u0000").toByteArray()).joinToString("") { "%02x".format(it) }
+fun stableId(vararg values: String): String = MessageDigest.getInstance("SHA-256").digest(values.joinToString("\u0000").toByteArray()).let { bytes ->
+    val hex = "0123456789abcdef"
+    buildString(bytes.size*2) { for(b in bytes) { val n=b.toInt() and 255; append(hex[n ushr 4]); append(hex[n and 15]) } }
+}
 fun query(url: URI): Map<String,String> = url.rawQuery.orEmpty().split('&').filter { '=' in it }.associate { URLDecoder.decode(it.substringBefore('='), "UTF-8") to URLDecoder.decode(it.substringAfter('='), "UTF-8") }
 fun validateUrl(raw: String, allowHttp: Boolean): URI {
     val uri = URI(raw.trim())
@@ -44,3 +47,14 @@ fun xtream(source: Source): Xtream? {
 }
 fun expiryMillis(raw: String?): Long? = raw?.toLongOrNull()?.takeIf { it > 0 }?.let { runCatching { Math.multiplyExact(it,1000L) }.getOrNull() }
 fun displayExpiry(value: Long?): String = value?.let { Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy")) } ?: "Onbekend"
+
+fun mergeCategory(old: List<Media>, kind: MediaKind, imported: List<Media>): List<Media> =
+    (old.filterNot { it.kind==kind || kind==MediaKind.SERIES && it.kind==MediaKind.EPISODE } + imported).distinctBy { it.id }
+
+fun syncError(stage: String,e: Exception): String = "$stage: ${when(e) {
+    is java.net.SocketTimeoutException -> "time-out"
+    is java.net.UnknownHostException -> "server niet gevonden"
+    is java.io.IOException -> "netwerk- of opslagfout"
+    is IllegalArgumentException -> "ongeldige response of limiet bereikt"
+    else -> e.javaClass.simpleName.take(60)
+}}"

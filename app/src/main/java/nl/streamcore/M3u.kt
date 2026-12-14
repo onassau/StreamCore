@@ -7,8 +7,9 @@ object M3u {
     private val attr = Regex("([\\w-]+)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s,]+))")
     private fun attributes(s: String) = attr.findAll(s).associate { it.groupValues[1].lowercase() to it.groupValues.drop(2).firstOrNull { v -> v.isNotEmpty() }.orEmpty() }
     private fun commaOutsideQuotes(s: String): Int { var quote: Char? = null; s.forEachIndexed { i,c -> if(c == '"' || c == '\'') { if(quote == c) quote = null else if(quote == null) quote = c } else if(c == ',' && quote == null) return i }; return -1 }
-    fun parse(text: String, source: Source): Playlist {
-        val lines = text.trimStart('\uFEFF').lineSequence().map { it.trim() }
+    fun parse(text: String, source: Source): Playlist = parseLines(text.lineSequence(),source)
+    fun parseLines(input: Sequence<String>,source: Source): Playlist {
+        val lines=input.mapIndexed { i,line -> if(i==0) line.trimStart('\uFEFF').trim() else line.trim() }
         val items = mutableListOf<Media>(); var header = false; var hls = false; var pending = false; var info = emptyMap<String,String>(); var title = ""; var guide: String? = null; var extGroup = ""
         val base = validateUrl(source.url, source.allowHttp)
         for(line in lines) {
@@ -29,7 +30,7 @@ object M3u {
                         val match = Regex("(?i)\\bS(\\d{1,2})E(\\d{1,3})\\b").find(name)
                         val seriesTitle = match?.let { name.substring(0,it.range.first).trim(' ','-','.') }?.ifBlank { name } ?: name
                         val seriesId = if(kind == MediaKind.EPISODE) stableId(source.id,"series",seriesTitle.lowercase()) else ""
-                        if(!hls) items += Media(stableId(source.id,resolved.toString(),name),source.id,name,kind,resolved.toString(),group,info["tvg-id"].orEmpty(),info["tvg-logo"].orEmpty(),seriesId,season=match?.groupValues?.get(1)?.toIntOrNull() ?: 0,episode=match?.groupValues?.get(2)?.toIntOrNull() ?: 0,hls=path.endsWith(".m3u8"))
+                        if(!hls) { require(items.size<150000); items += Media(stableId(source.id,resolved.toString(),name),source.id,name,kind,resolved.toString(),group,info["tvg-id"].orEmpty(),info["tvg-logo"].orEmpty(),seriesId,season=match?.groupValues?.get(1)?.toIntOrNull() ?: 0,episode=match?.groupValues?.get(2)?.toIntOrNull() ?: 0,hls=path.endsWith(".m3u8")) }
                     }
                     pending = false; info = emptyMap(); extGroup = ""
                 }

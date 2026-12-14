@@ -60,6 +60,7 @@ class MainModel(app: Application): AndroidViewModel(app) {
     var positions by mutableStateOf<Map<String,Long>>(emptyMap()); private set
     var favorites by mutableStateOf<Set<String>>(emptySet()); private set
     var busy by mutableStateOf(true); private set
+    var syncStage by mutableStateOf<String?>(null); private set
     var problem by mutableStateOf<String?>(null); private set
     var episodes by mutableStateOf<List<Media>>(emptyList()); private set
     var selectedSeries by mutableStateOf<Media?>(null); private set
@@ -67,7 +68,7 @@ class MainModel(app: Application): AndroidViewModel(app) {
     var initialized by mutableStateOf(false); private set
     init { viewModelScope.launch { try { val values=withContext(Dispatchers.IO) { val src=store.sources(); Triple(src,src.associate { it.id to store.snapshot(it.id) },store.positions() to store.favorites()) }; sources=values.first; snapshots=values.second; positions=values.third.first; favorites=values.third.second; initialized=true } catch(e: Exception) { problem="Lokale opslag kan niet worden geopend. Wis appgegevens alleen als je opnieuw wilt beginnen." } finally { busy=false }; if(initialized && sources.any { it.enabled }) refreshAccounts() } }
     fun dismissProblem() { problem=null }
-    private fun task(block: suspend () -> Unit) { if(busy || !initialized) return; busy=true; viewModelScope.launch { try { block() } catch(e: Exception) { problem="Bewerking mislukt. Controleer bron, netwerk en instellingen." } finally { busy=false } } }
+    private fun task(block: suspend () -> Unit) { if(busy || !initialized) return; busy=true; viewModelScope.launch { try { block() } catch(e: kotlinx.coroutines.CancellationException) { throw e } catch(e: Exception) { problem=syncError("Bewerking mislukt",e) } finally { busy=false; syncStage=null } } }
     private suspend fun saveList(list: List<Source>) { withContext(Dispatchers.IO) { store.saveSources(list) }; sources=list }
     fun saveSource(s: Source) = task {
         val existing=sources.find { it.id==s.id }; saveList(sources.filterNot { it.id==s.id } + s)
@@ -77,12 +78,43 @@ class MainModel(app: Application): AndroidViewModel(app) {
     fun delete(s: Source) = task { saveList(sources.filterNot { it.id==s.id }); snapshots=snapshots-s.id; withContext(Dispatchers.IO) { store.remove(s.id) } }
     fun toggle(s: Source) = task { saveList(sources.map { if(it.id==s.id) it.copy(enabled=!s.enabled) else it }); if(!s.enabled && snapshots[s.id]==null) syncOne(s.copy(enabled=true)) }
     private suspend fun syncOne(s: Source) {
-        val old=snapshots[s.id] ?: Snapshot()
-        val result=withContext(Dispatchers.IO) { runCatching { provider.sync(s,old) }.getOrElse { old.copy(warning="Synchronisatie mislukt; controleer URL, toestemming voor HTTP en netwerk") }.also { store.saveSnapshot(s.id,it) } }
-        snapshots=snapshots+(s.id to result)
+        var previous=snapshots[s.id] ?: Snapshot()
+        withContext(Dispatchers.IO) {
+            provider.sync(s,previous) { result,stage ->
+                store.saveSnapshot(s.id,result,previous)
+                previous=result
+                withContext(Dispatchers.Main) {
+                    snapshots=snapshots+(s.id to result)
+                    syncStage=stage
+                }
+            }
+        }
     }
-    fun sync(s: Source?=null) = task { (if(s==null) sources.filter { it.enabled } else listOf(s)).forEach { syncOne(it) } }
-    fun refreshAccounts() = task { for(s in sources.filter { it.enabled }) { val old=snapshots[s.id] ?: Snapshot(); val a=withContext(Dispatchers.IO) { runCatching { provider.account(s) } }; if(a.isFailure || a.getOrNull()!=null) { val next=if(a.isFailure) old.copy(warning="Accountstatus niet vernieuwd; getoonde gegevens kunnen verouderd zijn") else old.copy(account=a.getOrNull()); withContext(Dispatchers.IO) { store.saveSnapshot(s.id,next) }; snapshots=snapshots+(s.id to next) } } }
+    fun sync(s: Source?=null) = task {
+        for(source in (if(s==null) sources.filter{it.enabled} else listOf(s))) {
+            syncStage="Catalogus: ${source.name}"
+            syncOne(source)
+        }
+    }
+    fun syncEpg(s: Source?=null) = task {
+        for(source in (if(s==null) sources.filter{it.enabled} else listOf(s))) {
+            syncStage="EPG: ${source.name}"
+            val old=snapshots[source.id] ?: Snapshot()
+            val next=withContext(Dispatchers.IO) { provider.syncEpg(source,old).also{store.saveSnapshot(source.id,it,old)} }
+            snapshots=snapshots+(source.id to next)
+        }
+    }
+    fun refreshAccounts() = task {
+        for(s in sources.filter{it.enabled}) {
+            val old=snapshots[s.id] ?: Snapshot()
+            val a=withContext(Dispatchers.IO) { try { Result.success(provider.account(s)) } catch(e: kotlinx.coroutines.CancellationException) { throw e } catch(e: Exception) { Result.failure(e) } }
+            if(a.isFailure || a.getOrNull()!=null) {
+                val next=if(a.isFailure) old.copy(warning=listOfNotNull(old.warning,"Accountstatus niet vernieuwd").distinct().joinToString(" · ")) else old.copy(account=a.getOrNull())
+                withContext(Dispatchers.IO) { store.saveSnapshot(s.id,next,old) }
+                snapshots=snapshots+(s.id to next)
+            }
+        }
+    }
     fun openSeries(m: Media) { if(busy) return; selectedSeries=m; episodes=emptyList(); task { val s=sources.first { it.id==m.source }; episodes=withContext(Dispatchers.IO) { provider.episodes(s,m,snapshots[s.id] ?: Snapshot()) } } }
     fun closeSeries() { selectedSeries=null; episodes=emptyList() }
     fun play(m: Media) { if(m.kind==MediaKind.SERIES) { openSeries(m); return }; val s=sources.find { it.id==m.source } ?: return; val ok=runCatching { validateUrl(m.url,s.allowHttp) }.isSuccess; if(!ok) { problem="Onveilige of ongeldige stream-URL"; return }; val a=snapshots[s.id]?.account; if(a?.maximum != null && a.maximum>0 && a.active != null && a.active>=a.maximum && System.currentTimeMillis()-a.checked<60000) { problem="Alle providerconnecties zijn momenteel bezet. Probeer opnieuw na verversen."; return }; playing=m }
@@ -103,9 +135,9 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val playing=vm.playing; val series=vm.selectedSeries
     if(playing!=null) { Playback(playing,vm.sources.find { it.id==playing.source }?.allowHttp ?: false,vm.positions[playing.id] ?: 0L,{ vm.position(playing,it) },{ vm.stop() }); return }
     BackHandler(series!=null) { vm.closeSeries() }
-    Scaffold(topBar={ TopAppBar(title={ Column { Text(if(series!=null) series.title else "StreamCore",maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Text(tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant) } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } },actions={ IconButton(onClick={ vm.sync() },enabled=!vm.busy) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings=true}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(tab==0 && series==null && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true) },bottomBar={ NavigationBar { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(title,style=MaterialTheme.typography.labelSmall,maxLines=1)}) } } }) { padding ->
+    Scaffold(topBar={ TopAppBar(title={ Column { Text(if(series!=null) series.title else "StreamCore",maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Text(tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant) } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } },actions={ IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings=true}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(tab==0 && series==null && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ NavigationBar { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(title,style=MaterialTheme.typography.labelSmall,maxLines=1)}) } } }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
-            if(vm.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if(vm.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); vm.syncStage?.let { Text(it,Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.labelMedium) } }
             if(series!=null) {
                 LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) { if(vm.episodes.isEmpty()&&!vm.busy) item { Text("Geen afleveringen beschikbaar") }; items(vm.episodes,key={it.id}) { MediaRow(it,vm) } }
             } else when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE); 2 -> Catalog(vm,MediaKind.SERIES); 3 -> Catalog(vm,MediaKind.TV); 4 -> Guide(vm) }
@@ -113,7 +145,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     if(add || editing!=null) SourceDialog(editing,{add=false;editing=null},{vm.saveSource(it);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
-    if(settings) AlertDialog(onDismissRequest={settings=false},title={Text("StreamCore · 0.1 alpha")},text={Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden handmatig gesynchroniseerd. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.")},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
+    if(settings) AlertDialog(onDismissRequest={settings=false},title={Text("StreamCore · 0.1.1 alpha")},text={Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.")},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
 }
 @Composable fun Connections(vm: MainModel,edit:(Source)->Unit) {
     val active=vm.sources.filter { it.enabled }; val unique=active.distinctBy { runCatching { xtream(it)?.accountKey() }.getOrNull() ?: it.id }; val accounts=unique.mapNotNull { vm.snapshots[it.id]?.account }
@@ -129,7 +161,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
 @Composable fun SourceCard(s:Source,snap:Snapshot?,vm:MainModel,edit:(Source)->Unit) {
     var menu by remember { mutableStateOf(false) }; var confirm by remember { mutableStateOf(false) }; val a=snap?.account
     Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
-        Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Storage,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(s.name,style=MaterialTheme.typography.titleMedium); Text(runCatching { java.net.URI(s.url).host }.getOrNull().orEmpty(),style=MaterialTheme.typography.bodySmall) }; Box { IconButton(onClick={menu=true},enabled=!vm.busy) { Icon(Icons.Default.MoreVert,null) }; DropdownMenu(expanded=menu,onDismissRequest={menu=false}) { DropdownMenuItem(text={Text("Bewerken")},onClick={menu=false;edit(s)}); DropdownMenuItem(text={Text("Synchroniseren")},onClick={menu=false;vm.sync(s)}); DropdownMenuItem(text={Text(if(s.enabled) "Uitschakelen" else "Inschakelen")},onClick={menu=false;vm.toggle(s)}); DropdownMenuItem(text={Text("Verwijderen")},onClick={menu=false;confirm=true}) } } }
+        Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Storage,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(s.name,style=MaterialTheme.typography.titleMedium); Text(runCatching { java.net.URI(s.url).host }.getOrNull().orEmpty(),style=MaterialTheme.typography.bodySmall) }; Box { IconButton(onClick={menu=true},enabled=!vm.busy) { Icon(Icons.Default.MoreVert,null) }; DropdownMenu(expanded=menu,onDismissRequest={menu=false}) { DropdownMenuItem(text={Text("Bewerken")},onClick={menu=false;edit(s)}); DropdownMenuItem(text={Text("Catalogus synchroniseren")},onClick={menu=false;vm.sync(s)}); DropdownMenuItem(text={Text("EPG synchroniseren")},onClick={menu=false;vm.syncEpg(s)}); DropdownMenuItem(text={Text(if(s.enabled) "Uitschakelen" else "Inschakelen")},onClick={menu=false;vm.toggle(s)}); DropdownMenuItem(text={Text("Verwijderen")},onClick={menu=false;confirm=true}) } } }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text(if(!s.enabled) "Uitgeschakeld" else a?.status ?: if((snap?.synced ?: 0L) > 0) "Geconfigureerd" else "Niet gesynchroniseerd",color=MaterialTheme.colorScheme.primary); Text(if(runCatching{xtream(s)}.getOrNull()!=null) "Xtream" else s.kind.name) }
         HorizontalDivider(); Info("Actief / maximaal",if(a?.active!=null && a.maximum!=null) "${a.active} / ${a.maximum}" else "Onbekend")
         if(a?.active!=null && a.maximum!=null && a.maximum>0) LinearProgressIndicator(progress={ (a.active.toFloat()/a.maximum).coerceIn(0f,1f) },modifier=Modifier.fillMaxWidth())

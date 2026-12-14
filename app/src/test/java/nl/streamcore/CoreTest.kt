@@ -9,4 +9,20 @@ class CoreTest {
     @Test fun groupedSeries() { val p=M3u.parse("#EXTM3U\n#EXTINF:-1,Test S01E02\nseries/a.mp4",source); assertTrue(p.media.any { it.kind==MediaKind.SERIES }); assertTrue(p.media.any { it.episode==2 }) }
     @Test fun blocksHttpWithoutConsent() { assertTrue(runCatching{validateUrl("http://example.test",false)}.isFailure) }
     @Test fun expiry() { assertEquals(1813276800000L,expiryMillis("1813276800")); assertNull(expiryMillis("0")) }
+
+    @Test fun categoryMergePreservesOtherMediaAndRemovesOldEntries() {
+        val tv=Media("tv","s","TV",MediaKind.TV)
+        val movie=Media("old","s","Old",MediaKind.MOVIE)
+        val fresh=Media("new","s","New",MediaKind.MOVIE)
+        assertEquals(listOf(tv,fresh),mergeCategory(listOf(tv,movie),MediaKind.MOVIE,listOf(fresh,fresh)))
+    }
+    @Test fun streamingPlaylistMatchesTextParser() {
+        val lines=listOf("#EXTM3U","#EXTINF:-1,Demo","live/a.ts")
+        assertEquals(M3u.parse(lines.joinToString("\n"),source),M3u.parseLines(lines.asSequence(),source))
+    }
+    @Test fun diagnosticDoesNotExposeCredentials() {
+        val msg=syncError("TV",java.io.IOException("https://example.test/secret?password=secret"))
+        assertFalse(msg.contains("secret"))
+        assertFalse(msg.contains("https"))
+    }
 }
