@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "nl.streamcore"
     compileSdk = 35
-    defaultConfig { applicationId = "nl.streamcore"; minSdk = 29; targetSdk = 35; versionCode = 2; versionName = "0.1.1-alpha" }
+    defaultConfig { applicationId = "nl.streamcore"; minSdk = 29; targetSdk = 35; versionCode = 3; versionName = "0.2.0-alpha"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
@@ -36,5 +36,7 @@ dependencies {
     implementation("androidx.paging:paging-runtime:3.3.6")
     implementation("androidx.paging:paging-compose:3.3.6")
     implementation("androidx.work:work-runtime-ktx:2.10.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
     testImplementation("junit:junit:4.13.2")
 }

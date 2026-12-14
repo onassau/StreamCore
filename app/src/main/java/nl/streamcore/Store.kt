@@ -16,10 +16,10 @@ import javax.crypto.spec.GCMParameterSpec
 class Store(context: Context) {
     private val directory = File(context.noBackupFilesDir,"streamcore").apply { mkdirs() }
     private val alias = "streamcore-v1"
-    private fun key(): SecretKey {
+    private fun key(): SecretKey = synchronized(keyLock) {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (ks.getKey(alias,null) as? SecretKey)?.let { return it }
-        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore").apply { init(KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build()) }.generateKey()
+        (ks.getKey(alias,null) as? SecretKey)?.let { return@synchronized it }
+        KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore").apply { init(KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build()) }.generateKey()
     }
     @Synchronized private fun write(name: String,value: String) {
         val c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.ENCRYPT_MODE,key()); c.updateAAD(name.toByteArray()); val bytes=c.doFinal(value.toByteArray(Charsets.UTF_8)); val f=AtomicFile(File(directory,name)); val out=f.startWrite()
@@ -103,4 +103,33 @@ class Store(context: Context) {
     fun savePositions(p: Map<String,Long>) = write("positions",JSONObject(p).toString())
     fun favorites(): Set<String> = read("favorites")?.let { val a=JSONArray(it); (0 until a.length()).map { i -> a.getString(i) }.toSet() }.orEmpty()
     fun saveFavorites(f: Set<String>) = write("favorites",JSONArray(f.toList()).toString())
+
+    companion object { private val keyLock=Any(); private val catalogKeyLock=Any() }
+    fun catalogCrypto():CatalogCrypto = synchronized(catalogKeyLock) {
+        val raw=read("catalog-key")?.let { android.util.Base64.decode(it,android.util.Base64.NO_WRAP) } ?: ByteArray(32).also {
+            java.security.SecureRandom().nextBytes(it)
+            write("catalog-key",android.util.Base64.encodeToString(it,android.util.Base64.NO_WRAP))
+        }
+        CatalogCrypto(javax.crypto.spec.SecretKeySpec(raw,"AES"))
+    }
+    fun metadata(id:String):Snapshot {
+        val j=JSONObject(read("metadata-$id") ?: read("snapshot-$id") ?: return Snapshot())
+        return Snapshot(account=accountFrom(j),synced=j.optLong("synced"),warning=j.s("warning").ifBlank{null},guideUrl=j.s("guide"))
+    }
+    fun saveMetadata(id:String,s:Snapshot) {
+        write("metadata-$id",JSONObject().put("account",accountJson(s.account) ?: JSONObject.NULL).put("synced",s.synced).put("warning",s.warning ?: JSONObject.NULL).put("guide",s.guideUrl).toString())
+    }
+    fun visitLegacy(id:String,onMedia:(Media)->Unit,onProgramme:(Programme)->Unit) {
+        val prefix="snapshot-$id"
+        val j=JSONObject(read(prefix) ?: return)
+        fun visit(array:JSONArray,consume:(JSONObject)->Unit) { for(i in 0 until array.length()) consume(array.getJSONObject(i)) }
+        if(j.optInt("schema")==2) {
+            for(n in names(j,"itemsChunks")) { require(n.startsWith("$prefix-") && '/' !in n && '\\' !in n); visit(JSONArray(read(n) ?: error("Missing catalog chunk"))) { onMedia(media(it)) } }
+            for(n in names(j,"programmeChunks")) { require(n.startsWith("$prefix-") && '/' !in n && '\\' !in n); visit(JSONArray(read(n) ?: error("Missing EPG chunk"))) { onProgramme(programme(it)) } }
+        } else {
+            visit(j.getJSONArray("items")) { onMedia(media(it)) }
+            visit(j.getJSONArray("programmes")) { onProgramme(programme(it)) }
+        }
+    }
+    fun removeMetadata(id:String) = AtomicFile(File(directory,"metadata-$id")).delete()
 }

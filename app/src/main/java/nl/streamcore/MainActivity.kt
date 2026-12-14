@@ -46,6 +46,19 @@ import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.withLock
+import androidx.room.withTransaction
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.LoadState
+import androidx.paging.map
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -53,8 +66,12 @@ import java.time.format.DateTimeFormatter
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); enableEdgeToEdge(); setContent { StreamTheme { StreamCore() } } }
 }
-class MainModel(app: Application): AndroidViewModel(app) {
-    private val store=Store(app); private val provider=Provider()
+class MainModel(app:Application):AndroidViewModel(app) {
+    private val store=Store(app)
+    private val provider=Provider()
+    val engine=CatalogEngine(app)
+    val dao=engine.dao
+    private val work=WorkManager.getInstance(app)
     var sources by mutableStateOf<List<Source>>(emptyList()); private set
     var snapshots by mutableStateOf<Map<String,Snapshot>>(emptyMap()); private set
     var positions by mutableStateOf<Map<String,Long>>(emptyMap()); private set
@@ -66,61 +83,147 @@ class MainModel(app: Application): AndroidViewModel(app) {
     var selectedSeries by mutableStateOf<Media?>(null); private set
     var playing by mutableStateOf<Media?>(null); private set
     var initialized by mutableStateOf(false); private set
-    init { viewModelScope.launch { try { val values=withContext(Dispatchers.IO) { val src=store.sources(); Triple(src,src.associate { it.id to store.snapshot(it.id) },store.positions() to store.favorites()) }; sources=values.first; snapshots=values.second; positions=values.third.first; favorites=values.third.second; initialized=true } catch(e: Exception) { problem="Lokale opslag kan niet worden geopend. Wis appgegevens alleen als je opnieuw wilt beginnen." } finally { busy=false }; if(initialized && sources.any { it.enabled }) refreshAccounts() } }
-    fun dismissProblem() { problem=null }
-    private fun task(block: suspend () -> Unit) { if(busy || !initialized) return; busy=true; viewModelScope.launch { try { block() } catch(e: kotlinx.coroutines.CancellationException) { throw e } catch(e: Exception) { problem=syncError("Bewerking mislukt",e) } finally { busy=false; syncStage=null } } }
-    private suspend fun saveList(list: List<Source>) { withContext(Dispatchers.IO) { store.saveSources(list) }; sources=list }
-    fun saveSource(s: Source) = task {
-        val existing=sources.find { it.id==s.id }; saveList(sources.filterNot { it.id==s.id } + s)
-        if(existing != null && existing.copy(name=s.name,enabled=s.enabled) != s) { withContext(Dispatchers.IO) { store.remove(s.id) }; snapshots=snapshots-s.id }
-        if(s.enabled) syncOne(s)
-    }
-    fun delete(s: Source) = task { saveList(sources.filterNot { it.id==s.id }); snapshots=snapshots-s.id; withContext(Dispatchers.IO) { store.remove(s.id) } }
-    fun toggle(s: Source) = task { saveList(sources.map { if(it.id==s.id) it.copy(enabled=!s.enabled) else it }); if(!s.enabled && snapshots[s.id]==null) syncOne(s.copy(enabled=true)) }
-    private suspend fun syncOne(s: Source) {
-        var previous=snapshots[s.id] ?: Snapshot()
-        withContext(Dispatchers.IO) {
-            provider.sync(s,previous) { result,stage ->
-                store.saveSnapshot(s.id,result,previous)
-                previous=result
-                withContext(Dispatchers.Main) {
-                    snapshots=snapshots+(s.id to result)
-                    syncStage=stage
+    var counts by mutableStateOf<List<CatalogCount>>(emptyList()); private set
+    var guideCounts by mutableStateOf<List<GuideCount>>(emptyList()); private set
+    var progress by mutableStateOf<List<ImportProgress>>(emptyList()); private set
+    var workInfos by mutableStateOf<List<WorkInfo>>(emptyList()); private set
+    fun syncing(id:String):Boolean = workInfos.any{CatalogWorker.name(id) in it.tags && !it.state.isFinished}
+    fun running(id:String):Boolean = workInfos.any{CatalogWorker.name(id) in it.tags && it.state==WorkInfo.State.RUNNING}
+    val importing:Boolean get()=workInfos.any{!it.state.isFinished}
+
+    init {
+        viewModelScope.launch { dao.counts().collect{counts=it} }
+        viewModelScope.launch { dao.guideCounts().collect{guideCounts=it} }
+        viewModelScope.launch { dao.observeProgress().collect{progress=it} }
+        viewModelScope.launch {
+            var previous=emptySet<java.util.UUID>()
+            work.getWorkInfosByTagFlow(CatalogWorker.TAG).collect { infos ->
+                workInfos=infos
+                val completed=infos.filter{it.state.isFinished}.map{it.id}.toSet()
+                if(initialized && completed!=previous) reloadMetadata()
+                previous=completed
+            }
+        }
+        viewModelScope.launch {
+            try {
+                val data=withContext(Dispatchers.IO) {
+                    CatalogEngine.gate.withLock {
+                        val src=store.sources()
+                        for(s in src) engine.migrate(s)
+                        val fav=store.favorites()
+                        engine.db.withTransaction {
+                            for(id in dao.observeFavorites().first().filter{it !in fav}) dao.unfavorite(id)
+                            for(id in fav) dao.favorite(FavoriteRow(id))
+                        }
+                        Triple(src,store.positions(),fav)
+                    }
                 }
+                sources=data.first; positions=data.second; favorites=data.third
+                reloadMetadata(); initialized=true
+            } catch(e:CancellationException) { throw e }
+            catch(e:Exception) { problem=syncError("Lokale migratie",e)+"; oude gegevens zijn behouden." }
+            finally { busy=false }
+            if(initialized && !importing && sources.any{it.enabled}) refreshAccounts()
+        }
+    }
+    private suspend fun reloadMetadata() {
+        val src=sources
+        val data=withContext(Dispatchers.IO) { src.associate{it.id to store.metadata(it.id)} }
+        snapshots=data
+    }
+    fun dismissProblem(){problem=null}
+    private fun task(block:suspend ()->Unit) {
+        if(busy || !initialized) return
+        busy=true
+        viewModelScope.launch {
+            try { block() }
+            catch(e:CancellationException) { throw e }
+            catch(e:Exception) { problem=syncError("Bewerking mislukt",e) }
+            finally { busy=false; syncStage=null }
+        }
+    }
+    private suspend fun saveList(list:List<Source>) {
+        withContext(Dispatchers.IO){store.saveSources(list)}
+        sources=list
+    }
+    fun saveSource(s:Source)=task {
+        if(syncing(s.id)) { problem="Annuleer eerst de actieve synchronisatie."; return@task }
+        val existing=sources.find{it.id==s.id}
+        withContext(Dispatchers.IO) {
+            CatalogEngine.gate.withLock {
+                if(existing!=null && existing.copy(name=s.name,enabled=s.enabled)!=s) engine.clear(s.id)
+                store.saveSources(sources.filterNot{it.id==s.id}+s)
             }
         }
+        sources=sources.filterNot{it.id==s.id}+s
+        reloadMetadata()
+        if(s.enabled) CatalogWorker.enqueue(getApplication(),s,false)
     }
-    fun sync(s: Source?=null) = task {
-        for(source in (if(s==null) sources.filter{it.enabled} else listOf(s))) {
-            syncStage="Catalogus: ${source.name}"
-            syncOne(source)
-        }
+    fun delete(s:Source)=task {
+        if(syncing(s.id)) { problem="Annuleer eerst de actieve synchronisatie."; return@task }
+        withContext(Dispatchers.IO) { CatalogEngine.gate.withLock { store.saveSources(sources.filterNot{it.id==s.id}); engine.clear(s.id) } }
+        sources=sources.filterNot{it.id==s.id}; snapshots=snapshots-s.id
     }
-    fun syncEpg(s: Source?=null) = task {
-        for(source in (if(s==null) sources.filter{it.enabled} else listOf(s))) {
-            syncStage="EPG: ${source.name}"
-            val old=snapshots[source.id] ?: Snapshot()
-            val next=withContext(Dispatchers.IO) { provider.syncEpg(source,old).also{store.saveSnapshot(source.id,it,old)} }
-            snapshots=snapshots+(source.id to next)
-        }
+    fun toggle(s:Source)=task {
+        if(syncing(s.id)) { problem="Annuleer eerst de actieve synchronisatie."; return@task }
+        val next=s.copy(enabled=!s.enabled)
+        saveList(sources.map{if(it.id==s.id) next else it})
+        if(next.enabled && counts.none{it.source==s.id}) CatalogWorker.enqueue(getApplication(),next,false)
     }
-    fun refreshAccounts() = task {
-        for(s in sources.filter{it.enabled}) {
-            val old=snapshots[s.id] ?: Snapshot()
-            val a=withContext(Dispatchers.IO) { try { Result.success(provider.account(s)) } catch(e: kotlinx.coroutines.CancellationException) { throw e } catch(e: Exception) { Result.failure(e) } }
-            if(a.isFailure || a.getOrNull()!=null) {
-                val next=if(a.isFailure) old.copy(warning=listOfNotNull(old.warning,"Accountstatus niet vernieuwd").distinct().joinToString(" · ")) else old.copy(account=a.getOrNull())
-                withContext(Dispatchers.IO) { store.saveSnapshot(s.id,next,old) }
-                snapshots=snapshots+(s.id to next)
+    fun sync(s:Source?=null) {
+        if(!initialized || busy) return
+        for(source in (if(s==null) sources else listOf(s)).filter{it.enabled}) CatalogWorker.enqueue(getApplication(),source,false)
+    }
+    fun syncEpg(s:Source?=null) {
+        if(!initialized || busy) return
+        for(source in (if(s==null) sources else listOf(s)).filter{it.enabled}) CatalogWorker.enqueue(getApplication(),source,true)
+    }
+    fun cancel(s:Source){CatalogWorker.cancel(getApplication(),s.id)}
+    fun refreshAccounts()=task {
+        if(importing) return@task
+        val enabled=sources.filter{it.enabled}
+        withContext(Dispatchers.IO){CatalogEngine.gate.withLock { for(s in enabled) engine.refreshAccount(s) }}
+        reloadMetadata()
+    }
+    fun openSeries(m:Media) {
+        if(busy) return
+        selectedSeries=m; episodes=emptyList()
+        task {
+            val s=sources.first{it.id==m.source}
+            val data=withContext(Dispatchers.IO) {
+                val local=dao.episodes(s.id,m.id).map{engine.crypto.media(it)}
+                if(local.isNotEmpty()) local else provider.episodes(s,m,Snapshot())
             }
+            if(selectedSeries?.id==m.id) episodes=data
         }
     }
-    fun openSeries(m: Media) { if(busy) return; selectedSeries=m; episodes=emptyList(); task { val s=sources.first { it.id==m.source }; episodes=withContext(Dispatchers.IO) { provider.episodes(s,m,snapshots[s.id] ?: Snapshot()) } } }
-    fun closeSeries() { selectedSeries=null; episodes=emptyList() }
-    fun play(m: Media) { if(m.kind==MediaKind.SERIES) { openSeries(m); return }; val s=sources.find { it.id==m.source } ?: return; val ok=runCatching { validateUrl(m.url,s.allowHttp) }.isSuccess; if(!ok) { problem="Onveilige of ongeldige stream-URL"; return }; val a=snapshots[s.id]?.account; if(a?.maximum != null && a.maximum>0 && a.active != null && a.active>=a.maximum && System.currentTimeMillis()-a.checked<60000) { problem="Alle providerconnecties zijn momenteel bezet. Probeer opnieuw na verversen."; return }; playing=m }
-    fun stop() { playing=null }
-    fun position(m: Media, pos: Long) { if(m.kind==MediaKind.TV || pos<0) return; positions=positions+(m.id to pos); val copy=positions; viewModelScope.launch(Dispatchers.IO) { runCatching { store.savePositions(copy) } } }
-    fun favorite(m: Media) { favorites=if(m.id in favorites) favorites-m.id else favorites+m.id; val copy=favorites; viewModelScope.launch(Dispatchers.IO) { runCatching { store.saveFavorites(copy) } } }
+    fun closeSeries(){selectedSeries=null;episodes=emptyList()}
+    fun page(ids:List<String>,kind:MediaKind,group:String,search:String,onlyFavorites:Boolean):Flow<PagingData<Media>> =
+        Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)) {
+            dao.page(ids,kind.name,group,search,onlyFavorites)
+        }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
+    fun guidePage(ids:List<String>,search:String,start:Long,end:Long):Flow<PagingData<Media>> =
+        Pager(PagingConfig(pageSize=25,prefetchDistance=5,enablePlaceholders=false,maxSize=100)) {
+            dao.guidePage(ids,search,start,end)
+        }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
+    fun play(m:Media) {
+        if(m.kind==MediaKind.SERIES){openSeries(m);return}
+        val s=sources.find{it.id==m.source && it.enabled} ?: return
+        if(runCatching{validateUrl(m.url,s.allowHttp)}.isFailure){problem="Onveilige of ongeldige stream-URL";return}
+        val a=snapshots[s.id]?.account
+        if(a?.maximum!=null && a.maximum>0 && a.active!=null && a.active>=a.maximum && System.currentTimeMillis()-a.checked<60000){problem="Alle providerconnecties zijn momenteel bezet. Probeer opnieuw na verversen.";return}
+        playing=m
+    }
+    fun stop(){playing=null}
+    fun position(m:Media,pos:Long){if(m.kind==MediaKind.TV || pos<0)return;positions=positions+(m.id to pos);val copy=positions;viewModelScope.launch(Dispatchers.IO){runCatching{store.savePositions(copy)}}}
+    fun favorite(m:Media) {
+        favorites=if(m.id in favorites) favorites-m.id else favorites+m.id
+        val copy=favorites
+        viewModelScope.launch {
+            try { withContext(Dispatchers.IO) { store.saveFavorites(copy); if(m.id in copy) dao.favorite(FavoriteRow(m.id)) else dao.unfavorite(m.id) } }
+            catch(e:Exception) { problem=syncError("Favoriet",e) }
+        }
+    }
 }
 @Composable fun StreamTheme(content: @Composable ()->Unit) {
     val dark=isSystemInDarkTheme()
@@ -145,14 +248,14 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     if(add || editing!=null) SourceDialog(editing,{add=false;editing=null},{vm.saveSource(it);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
-    if(settings) AlertDialog(onDismissRequest={settings=false},title={Text("StreamCore · 0.1.1 alpha")},text={Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.")},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
+    if(settings) AlertDialog(onDismissRequest={settings=false},title={Text("StreamCore · 0.2.0 alpha")},text={Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.")},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
 }
 @Composable fun Connections(vm: MainModel,edit:(Source)->Unit) {
     val active=vm.sources.filter { it.enabled }; val unique=active.distinctBy { runCatching { xtream(it)?.accountKey() }.getOrNull() ?: it.id }; val accounts=unique.mapNotNull { vm.snapshots[it.id]?.account }
     val full=accounts.size==unique.size && accounts.isNotEmpty() && accounts.all { it.active!=null && it.maximum!=null && it.maximum>0 }
     LazyColumn(contentPadding=PaddingValues(start=16.dp,end=16.dp,top=12.dp,bottom=100.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         item { Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) { Metric("Bronnen",vm.sources.size.toString(),Modifier.weight(1f)); Metric("Ingeschakeld",active.size.toString(),Modifier.weight(1f)); Metric("Connecties",if(full) "${accounts.sumOf { it.active ?: 0 }} / ${accounts.sumOf { it.maximum ?: 0 }}" else "—",Modifier.weight(1f)) } }
-        item { Row(verticalAlignment=Alignment.CenterVertically) { Text("Mijn bronnen",style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f)); TextButton(onClick=vm::refreshAccounts,enabled=!vm.busy){Text("Status vernieuwen")} } }
+        item { Row(verticalAlignment=Alignment.CenterVertically) { Text("Mijn bronnen",style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f)); TextButton(onClick=vm::refreshAccounts,enabled=!vm.busy && !vm.importing){Text("Status vernieuwen")} } }
         if(vm.sources.isEmpty()) item { Empty("Geen bronnen ingesteld","Voeg een M3U-, Xtream- of directe stream-URL toe.") }
         items(vm.sources,key={it.id}) { s -> SourceCard(s,vm.snapshots[s.id],vm,edit) }
     }
@@ -161,13 +264,27 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
 @Composable fun SourceCard(s:Source,snap:Snapshot?,vm:MainModel,edit:(Source)->Unit) {
     var menu by remember { mutableStateOf(false) }; var confirm by remember { mutableStateOf(false) }; val a=snap?.account
     Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
-        Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Storage,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(s.name,style=MaterialTheme.typography.titleMedium); Text(runCatching { java.net.URI(s.url).host }.getOrNull().orEmpty(),style=MaterialTheme.typography.bodySmall) }; Box { IconButton(onClick={menu=true},enabled=!vm.busy) { Icon(Icons.Default.MoreVert,null) }; DropdownMenu(expanded=menu,onDismissRequest={menu=false}) { DropdownMenuItem(text={Text("Bewerken")},onClick={menu=false;edit(s)}); DropdownMenuItem(text={Text("Catalogus synchroniseren")},onClick={menu=false;vm.sync(s)}); DropdownMenuItem(text={Text("EPG synchroniseren")},onClick={menu=false;vm.syncEpg(s)}); DropdownMenuItem(text={Text(if(s.enabled) "Uitschakelen" else "Inschakelen")},onClick={menu=false;vm.toggle(s)}); DropdownMenuItem(text={Text("Verwijderen")},onClick={menu=false;confirm=true}) } } }
+        Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Storage,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(s.name,style=MaterialTheme.typography.titleMedium); Text(runCatching { java.net.URI(s.url).host }.getOrNull().orEmpty(),style=MaterialTheme.typography.bodySmall) }; Box { IconButton(onClick={menu=true},enabled=!vm.busy) { Icon(Icons.Default.MoreVert,null) }; DropdownMenu(expanded=menu,onDismissRequest={menu=false}) { DropdownMenuItem(text={Text("Bewerken")},enabled=!vm.syncing(s.id),onClick={menu=false;edit(s)}); DropdownMenuItem(text={Text("Catalogus synchroniseren")},onClick={menu=false;vm.sync(s)}); DropdownMenuItem(text={Text("EPG synchroniseren")},onClick={menu=false;vm.syncEpg(s)}); DropdownMenuItem(text={Text(if(s.enabled) "Uitschakelen" else "Inschakelen")},enabled=!vm.syncing(s.id),onClick={menu=false;vm.toggle(s)}); DropdownMenuItem(text={Text("Verwijderen")},enabled=!vm.syncing(s.id),onClick={menu=false;confirm=true}) } } }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text(if(!s.enabled) "Uitgeschakeld" else a?.status ?: if((snap?.synced ?: 0L) > 0) "Geconfigureerd" else "Niet gesynchroniseerd",color=MaterialTheme.colorScheme.primary); Text(if(runCatching{xtream(s)}.getOrNull()!=null) "Xtream" else s.kind.name) }
         HorizontalDivider(); Info("Actief / maximaal",if(a?.active!=null && a.maximum!=null) "${a.active} / ${a.maximum}" else "Onbekend")
         if(a?.active!=null && a.maximum!=null && a.maximum>0) LinearProgressIndicator(progress={ (a.active.toFloat()/a.maximum).coerceIn(0f,1f) },modifier=Modifier.fillMaxWidth())
         Info("Verloopdatum",displayExpiry(a?.expiry)); a?.expiry?.let { val days=(it-System.currentTimeMillis())/86400000L; Text(if(it<System.currentTimeMillis()) "Verlopen" else "$days dagen resterend",style=MaterialTheme.typography.labelMedium,color=if(days<14) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
         if(!a?.formats.isNullOrEmpty()) Info("Streamformaten",a!!.formats.joinToString(", ")); Info("Accountstatus opgehaald",a?.checked?.let(::dateTime) ?: "Onbekend")
-        Info("Catalogus",snap?.items?.size?.let { "$it items" } ?: "—"); Info("Laatste poging",snap?.synced?.takeIf{it>0}?.let(::dateTime) ?: "Nog niet")
+        for(kind in listOf("TV","MOVIE","SERIES","EPG")) {
+            val committed=if(kind=="EPG") vm.guideCounts.firstOrNull{it.source==s.id}?.count ?: 0 else vm.counts.firstOrNull{it.source==s.id && it.kind==kind}?.count ?: 0
+            val state=vm.progress.firstOrNull{it.source==s.id && it.kind==kind}
+            val label=when(kind){"MOVIE"->"Movies";"SERIES"->"Series";else->kind}
+            val importing=vm.running(s.id) && state?.phase=="running"
+            Info(label,if(importing) "${state?.count ?: 0} inlezen · $committed beschikbaar" else "$committed")
+            if(importing) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if(state?.phase in listOf("failed","cancelled","interrupted")) Text(state?.message.orEmpty(),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.error)
+        }
+        val importError=vm.progress.firstOrNull{it.source==s.id && it.kind=="IMPORT" && it.phase=="failed"}
+        if(importError!=null) Text(importError.message,color=MaterialTheme.colorScheme.error)
+        if(vm.syncing(s.id)) {
+            Row(verticalAlignment=Alignment.CenterVertically){Text(if(vm.running(s.id)) "Synchroniseert op de achtergrond" else "In wachtrij",Modifier.weight(1f),style=MaterialTheme.typography.labelMedium);TextButton(onClick={vm.cancel(s)}){Text("Annuleren")}}
+        }
+        Info("Laatste poging",snap?.synced?.takeIf{it>0}?.let(::dateTime) ?: "Nog niet")
         snap?.warning?.let { Text(it,color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall) }
     } }
     if(confirm) AlertDialog(onDismissRequest={confirm=false},title={Text("Bron verwijderen?")},text={Text(s.name)},confirmButton={TextButton(onClick={confirm=false;vm.delete(s)}){Text("Verwijderen")}},dismissButton={TextButton(onClick={confirm=false}){Text("Annuleren")}})
@@ -196,18 +313,96 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     } },confirmButton={TextButton(onClick={ val candidate=Source(existing?.id ?: java.util.UUID.randomUUID().toString(),name.trim(),url.trim(),kind,user,pass,epg.trim(),http,existing?.enabled ?: true); val valid=runCatching { require(name.isNotBlank()); validateUrl(candidate.url,http); if(epg.isNotBlank()) validateUrl(epg,http); if(kind==SourceKind.XTREAM) require(xtream(candidate)!=null) }.isSuccess; if(valid) save(candidate) else error="Vul een naam, geldige URL en indien nodig inloggegevens in." }) {Text("Opslaan en testen")}},dismissButton={TextButton(onClick=close){Text("Annuleren")}})
 }
 @Composable fun Catalog(vm:MainModel,kind:MediaKind) {
-    var search by rememberSaveable(kind) { mutableStateOf("") }; var source by rememberSaveable(kind) { mutableStateOf("") }; var group by rememberSaveable(kind) { mutableStateOf("") }; var favorites by rememberSaveable(kind) { mutableStateOf(false) }
-    val sources=vm.sources.filter { it.enabled }; val media=remember(vm.snapshots,sources,kind,source) { sources.filter { source.isBlank() || it.id==source }.flatMap { vm.snapshots[it.id]?.items.orEmpty() }.filter { it.kind==kind } }; val groups=remember(media) { media.map { it.group }.filter { it.isNotBlank() }.distinct().sorted() }; val filtered=remember(media,search,group,favorites,vm.favorites) { media.filter { (search.isBlank() || it.title.contains(search,true)) && (group.isBlank() || it.group==group) && (!favorites || it.id in vm.favorites) }.sortedBy { it.title.lowercase() } }
-    Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) { OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("Zoeken")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true); Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) { FilterChip(source.isBlank(),{source="";group=""},{Text("Alle bronnen")}); sources.forEach { s -> FilterChip(source==s.id,{source=s.id;group=""},{Text(s.name)}) }; FilterChip(favorites,{favorites=!favorites},{Text("Favorieten")}) }; if(groups.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) { FilterChip(group.isBlank(),{group=""},{Text("Alle groepen")}); groups.forEach { g -> FilterChip(group==g,{group=g},{Text(g)}) } }; Text("${filtered.size} items",style=MaterialTheme.typography.labelMedium); if(filtered.isEmpty()) Empty("Geen resultaten","Synchroniseer je bronnen of wijzig de filters.") else LazyColumn(verticalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)) { items(filtered,key={it.id}) { MediaRow(it,vm) } } }
+    var search by rememberSaveable(kind){mutableStateOf("")}
+    var source by rememberSaveable(kind){mutableStateOf("")}
+    var group by rememberSaveable(kind){mutableStateOf("")}
+    var favorites by rememberSaveable(kind){mutableStateOf(false)}
+    val sources=vm.sources.filter{it.enabled}
+    val ids=sources.filter{source.isBlank() || it.id==source}.map{it.id}
+    val groups by remember(ids,kind){vm.dao.groups(ids,kind.name)}.collectAsState(initial=emptyList())
+    val count by remember(ids,kind,group,search,favorites){vm.dao.resultCount(ids,kind.name,group,search,favorites)}.collectAsState(initial=0)
+    val media=remember(ids,kind,group,search,favorites){vm.page(ids,kind,group,search,favorites)}.collectAsLazyPagingItems()
+    Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("Zoeken")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
+        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+            FilterChip(source.isBlank(),{source="";group=""},{Text("Alle bronnen")})
+            sources.forEach{s->FilterChip(source==s.id,{source=s.id;group=""},{Text(s.name)})}
+            FilterChip(favorites,{favorites=!favorites},{Text("Favorieten")})
+        }
+        if(groups.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+            FilterChip(group.isBlank(),{group=""},{Text("Alle groepen")})
+            groups.forEach{g->FilterChip(group==g,{group=g},{Text(g)})}
+        }
+        Text("$count items",style=MaterialTheme.typography.labelMedium)
+        when {
+            media.loadState.refresh is LoadState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
+            media.loadState.refresh is LoadState.Error -> TextButton(onClick={media.retry()}){Text("Laden mislukt · opnieuw proberen")}
+            media.itemCount==0 -> Empty("Geen resultaten","Synchroniseer je bronnen of wijzig de filters.")
+            else -> LazyColumn(verticalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
+                items(media.itemCount,key=media.itemKey{it.source+":"+it.id}){i->media[i]?.let{MediaRow(it,vm)}}
+                if(media.loadState.append is LoadState.Loading) item{LinearProgressIndicator(Modifier.fillMaxWidth())}
+                if(media.loadState.append is LoadState.Error) item{TextButton(onClick={media.retry()}){Text("Opnieuw proberen")}}
+            }
+        }
+    }
 }
-@Composable fun MediaRow(m:Media,vm:MainModel) { val favorite=m.id in vm.favorites; val provider=vm.sources.find{it.id==m.source}?.name.orEmpty(); val current=if(m.kind==MediaKind.TV && m.epgId.isNotBlank()) vm.snapshots[m.source]?.programmes?.firstOrNull{it.channel==m.epgId && System.currentTimeMillis() in it.start until it.end} else null
+@Composable fun MediaRow(m:Media,vm:MainModel) { val favorite=m.id in vm.favorites; val provider=vm.sources.find{it.id==m.source}?.name.orEmpty(); val current by remember(m.source,m.epgId,m.kind){if(m.kind==MediaKind.TV && m.epgId.isNotBlank()) vm.dao.current(m.source,m.epgId,System.currentTimeMillis()) else flowOf(null)}.collectAsState(initial=null)
     Card(Modifier.fillMaxWidth().clickable { vm.play(m) }) { Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) { Icon(when(m.kind){MediaKind.TV->Icons.Default.LiveTv;MediaKind.SERIES->Icons.Default.VideoLibrary;else->Icons.Default.Movie},null,Modifier.size(32.dp),tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(m.title,maxLines=2,overflow=TextOverflow.Ellipsis); Text(listOf(provider,m.group,if(m.kind==MediaKind.EPISODE) "S${m.season} E${m.episode}" else "").filter{it.isNotBlank()}.joinToString(" · "),style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis); current?.let { Text(it.title,style=MaterialTheme.typography.labelMedium) }; vm.positions[m.id]?.takeIf{it>0}?.let { Text("Verder kijken · ${it/60000} min",style=MaterialTheme.typography.labelSmall) } }; IconButton(onClick={vm.favorite(m)}){Icon(if(favorite) Icons.Default.Star else Icons.Default.StarBorder,"Favoriet")}; Icon(if(m.kind==MediaKind.SERIES) Icons.Default.ChevronRight else Icons.Default.PlayArrow,null) } }
 }
 private fun dateTime(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd-MM HH:mm"))
 private fun time(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
 @Composable fun Guide(vm:MainModel) {
-    var day by rememberSaveable { mutableIntStateOf(0) }; var search by rememberSaveable { mutableStateOf("") }; var filter by rememberSaveable { mutableStateOf("") }; val sources=vm.sources.filter{it.enabled}; val zone=ZoneId.systemDefault(); val date=java.time.LocalDate.now(zone).plusDays(day.toLong()); val start=date.atStartOfDay(zone).toInstant().toEpochMilli(); val end=date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli(); val rows=remember(vm.snapshots,sources,filter,search,start) { sources.filter{filter.isBlank()||it.id==filter}.flatMap { s -> val snap=vm.snapshots[s.id] ?: Snapshot(); val p=snap.programmes.filter{it.end>start && it.start<end}.groupBy{it.channel}; snap.items.filter{it.kind==MediaKind.TV && it.epgId.isNotBlank() && it.title.contains(search,true)}.mapNotNull{m->p[m.epgId]?.let{m to it.sortedBy{v->v.start}}} } }
-    Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) { OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("Zender zoeken")},singleLine=true); Row(verticalAlignment=Alignment.CenterVertically) { IconButton(onClick={day--},enabled=day>0){Icon(Icons.Default.ChevronLeft,"Vorige dag")}; Text(if(day==0) "Vandaag" else date.toString(),modifier=Modifier.weight(1f),style=MaterialTheme.typography.titleMedium); IconButton(onClick={day++},enabled=day<6){Icon(Icons.Default.ChevronRight,"Volgende dag")} }; Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) { FilterChip(filter.isBlank(),{filter=""},{Text("Alle bronnen")}); sources.forEach{s->FilterChip(filter==s.id,{filter=s.id},{Text(s.name)})} }; if(rows.isEmpty()) Empty("Geen EPG beschikbaar","Synchroniseer een XMLTV-bron met passende tvg-id's.") else LazyColumn(contentPadding=PaddingValues(bottom=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) { items(rows,key={it.first.id}) { (m,programmes) -> Card { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) { Text(m.title,style=MaterialTheme.typography.titleMedium,modifier=Modifier.clickable{vm.play(m)}); Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)) { programmes.forEach { p -> val now=System.currentTimeMillis() in p.start until p.end; Surface(color=if(now) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,shape=MaterialTheme.shapes.small,modifier=Modifier.width(((p.end-p.start)/60000f*1.7f).coerceIn(100f,320f).dp)) { Column(Modifier.padding(8.dp)) { Text("${time(p.start)} – ${time(p.end)}",style=MaterialTheme.typography.labelSmall); Text(p.title,maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall) } } } } } } } } }
+    var day by rememberSaveable{mutableIntStateOf(0)}
+    var search by rememberSaveable{mutableStateOf("")}
+    var filter by rememberSaveable{mutableStateOf("")}
+    val sources=vm.sources.filter{it.enabled}
+    val ids=sources.filter{filter.isBlank() || it.id==filter}.map{it.id}
+    val zone=ZoneId.systemDefault()
+    val date=java.time.LocalDate.now(zone).plusDays(day.toLong())
+    val start=date.atStartOfDay(zone).toInstant().toEpochMilli()
+    val end=date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+    val rows=remember(ids,search,start,end){vm.guidePage(ids,search,start,end)}.collectAsLazyPagingItems()
+    Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("Zender zoeken")},singleLine=true)
+        Row(verticalAlignment=Alignment.CenterVertically){
+            IconButton(onClick={day--},enabled=day>0){Icon(Icons.Default.ChevronLeft,"Vorige dag")}
+            Text(if(day==0)"Vandaag" else date.toString(),modifier=Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+            IconButton(onClick={day++},enabled=day<6){Icon(Icons.Default.ChevronRight,"Volgende dag")}
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+            FilterChip(filter.isBlank(),{filter=""},{Text("Alle bronnen")})
+            sources.forEach{s->FilterChip(filter==s.id,{filter=s.id},{Text(s.name)})}
+        }
+        when{
+            rows.loadState.refresh is LoadState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
+            rows.loadState.refresh is LoadState.Error -> TextButton(onClick={rows.retry()}){Text("Opnieuw proberen")}
+            rows.itemCount==0 -> Empty("Geen EPG beschikbaar","Synchroniseer TV en daarna EPG via vernieuwen.")
+            else -> LazyColumn(contentPadding=PaddingValues(bottom=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                items(rows.itemCount,key=rows.itemKey{it.source+":"+it.id}){i->
+                    rows[i]?.let{GuideRow(vm,it,start,end)}
+                }
+            }
+        }
+    }
+}
+@Composable fun GuideRow(vm:MainModel,m:Media,start:Long,end:Long){
+    val programmes by remember(m.source,m.epgId,start,end){vm.dao.programmes(m.source,m.epgId,start,end)}.collectAsState(initial=emptyList())
+    Card{
+        Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+            Text(m.title,style=MaterialTheme.typography.titleMedium,modifier=Modifier.clickable{vm.play(m)})
+            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                programmes.forEach{p->
+                    val now=System.currentTimeMillis() in p.start until p.end
+                    Surface(color=if(now) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,shape=MaterialTheme.shapes.small,modifier=Modifier.width(((p.end-p.start)/60000f*1.7f).coerceIn(100f,320f).dp)){
+                        Column(Modifier.padding(8.dp)){
+                            Text("${time(p.start)} – ${time(p.end)}",style=MaterialTheme.typography.labelSmall)
+                            Text(p.title,maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->Unit) {
