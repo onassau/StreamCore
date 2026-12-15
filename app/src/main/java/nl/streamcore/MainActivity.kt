@@ -396,9 +396,14 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val excluded=remember(choice.excludedRegions){choice.excludedRegions.sorted()}
     val effectiveYearFrom=choice.yearFrom.takeIf{kind!=MediaKind.TV}
     val effectiveYearTo=choice.yearTo.takeIf{kind!=MediaKind.TV}
-    val now by produceState(System.currentTimeMillis(),choice.addedPeriod){
-        value=System.currentTimeMillis()
-        if(choice.addedPeriod!=AddedPeriod.ALL)while(true){kotlinx.coroutines.delay(60_000);value=System.currentTimeMillis()}
+    var now by remember(choice.addedPeriod){mutableLongStateOf(System.currentTimeMillis())}
+    LaunchedEffect(choice.addedPeriod){
+        if(choice.addedPeriod!=AddedPeriod.ALL){
+            while(true){
+                now=System.currentTimeMillis()
+                kotlinx.coroutines.delay(60_000)
+            }
+        }
     }
     val after=choice.addedPeriod.cutoff(now)
     val before=if(after==null)Long.MAX_VALUE else now
