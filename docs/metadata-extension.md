@@ -17,3 +17,7 @@ Official references:
 - https://developer.android.com/privacy-and-security/security-tips
 
 No store submission, publication or change of repository visibility in this increment. Same-commit Core CI and integration, standalone companion compilation/tests, and release optimization checks passed on 7273a791ab9f1309b60b4d24a16610980d8c049b. Live lookup and distribution remain pending. Existing signed v0.4.3 remains latest; versionCode 15 is reserved for v0.5.0-alpha. Owner accepted v0.4.4 on 2026-12-15; its artwork code and tests are integrated here, pending combined verification.
+
+## Alpha.2 settings and neutrality increment (pending verification)
+
+Core uses neutral result headings. Opaque external identity fields remain internal to the versioned contract and encrypted cache; content titles and descriptions are data, not fixed service branding. Language preferences are local and new lookups/cache keys are language-scoped. Global cache deletion is explicit and leaves the catalog, playback positions and source configuration unchanged. CI checks known prohibited identifiers in Core source, store listing, resolved runtime dependency report and unpacked debug/release APK strings (ASCII and UTF-16), with negative fixtures. This is a smoke gate, not a complete license/behavior/asset audit. Live API activation remains blocked on valid attribution and API terms.

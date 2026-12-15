@@ -39,8 +39,9 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
 @Composable internal fun MetadataDialog(media:Media,onClose:()->Unit){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
-    val query=remember(media){metadataQuery(media)}
-    val key=remember(media){metadataCacheKey(media,query.language)}
+    val language=remember(context){MetadataPreferences(context).language()}
+    val query=remember(media,language){metadataQuery(media,language)}
+    val key=remember(media,language){metadataCacheKey(media,language)}
     var title by rememberSaveable(key){mutableStateOf(query.title)}
     var pending by rememberSaveable(key){mutableStateOf("")}
     var candidate by remember{mutableStateOf<MetadataRecord?>(null)}
@@ -59,6 +60,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
     val launcher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){ result->
         val nonce=pending
         pending=""
+        message=null
         if(result.resultCode==Activity.RESULT_OK){
             candidate=metadataResult(result.data,nonce,media.kind.name)
             if(candidate==null)message="Ongeldig antwoord van metadata-app."
@@ -68,10 +70,11 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(media.title,style=MaterialTheme.typography.titleMedium)
             query.year?.let{Text("Jaar: $it")}
+            Text("Metadatataal: "+metadataLanguages.getValue(language),style=MaterialTheme.typography.labelMedium)
             if(media.description.isNotBlank())Text(media.description.take(2000))
             if(loading)LinearProgressIndicator(Modifier.fillMaxWidth())
             saved?.let{record->
-                Text("Lokaal opgeslagen · "+record.provider,style=MaterialTheme.typography.labelMedium)
+                Text("Lokaal opgeslagen",style=MaterialTheme.typography.labelMedium)
                 Text(record.title)
                 record.rating?.let{Text("Waardering: $it / 10")}
                 Text(record.overview)
@@ -88,6 +91,8 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
             TextButton(enabled=title.isNotBlank() && pending.isEmpty(),onClick={
                 val q=query.copy(title=title.trim())
                 if(!q.valid()){message="Ongeldige zoektitel.";return@TextButton}
+                candidate=null
+                message=null
                 val nonce=UUID.randomUUID().toString()
                 val intent=metadataIntent(q,nonce)
                 if(intent.resolveActivity(context.packageManager)==null){message="Geen compatibele metadata-app geïnstalleerd.";return@TextButton}
@@ -97,7 +102,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
             }){Text("Kies metadata-app")}
             candidate?.let{record->
                 HorizontalDivider()
-                Text("Resultaat van "+record.provider,style=MaterialTheme.typography.titleSmall)
+                Text("Metadataresultaat",style=MaterialTheme.typography.titleSmall)
                 Text(record.title+" "+(record.year?.toString() ?: ""))
                 if(!metadataMatches(query.copy(title=title.trim()),record))Text("Titel of jaar wijkt af. Controleer de match.")
                 Text(record.overview)
@@ -113,4 +118,50 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
             message?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
         }
     },confirmButton={TextButton(onClick=onClose){Text("Sluiten")}})
+}
+
+/** Global cache controls are independent of catalog, history and source configuration. */
+@Composable internal fun MetadataSettingsDialog(onClose:()->Unit){
+    val context=LocalContext.current
+    val preferences=remember(context){MetadataPreferences(context)}
+    val scope=rememberCoroutineScope()
+    var language by remember{mutableStateOf(preferences.language())}
+    var confirm by remember{mutableStateOf(false)}
+    var clearing by remember{mutableStateOf(false)}
+    var message by remember{mutableStateOf<String?>(null)}
+    AlertDialog(onDismissRequest={if(!clearing)onClose()},title={Text("Metadata-instellingen")},text={
+        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(4.dp)){
+            Text("Taal voor optionele metadata",style=MaterialTheme.typography.titleSmall)
+            metadataLanguages.forEach{(code,label)->
+                Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+                    RadioButton(selected=language==code,enabled=!clearing,onClick={
+                        preferences.setLanguage(code);language=code;message=null
+                    })
+                    Text(label)
+                }
+            }
+            Text("De taal geldt voor nieuwe zoekopdrachten. Opgeslagen metadata blijft per taal gescheiden.",style=MaterialTheme.typography.bodySmall)
+            HorizontalDivider()
+            Text("Lokale metadatacache",style=MaterialTheme.typography.titleSmall)
+            if(!confirm){
+                TextButton(enabled=!clearing,onClick={confirm=true;message=null}){Text("Alle opgeslagen metadata wissen")}
+            }else{
+                Text("Dit verwijdert alle lokaal verrijkte metadata voor alle talen. Je catalogus, bronnen, favorieten en kijkposities blijven behouden.")
+                Row{
+                    TextButton(enabled=!clearing,onClick={confirm=false}){Text("Annuleren")}
+                    TextButton(enabled=!clearing,onClick={scope.launch{
+                        clearing=true
+                        try{
+                            withContext(Dispatchers.IO){MetadataCacheDb.get(context).cache().clear()}
+                            message="Metadatacache gewist.";confirm=false
+                        }catch(e:kotlinx.coroutines.CancellationException){throw e}
+                        catch(_:Exception){message="Wissen mislukt."}
+                        finally{clearing=false}
+                    }}){Text("Wissen")}
+                }
+            }
+            if(clearing)LinearProgressIndicator(Modifier.fillMaxWidth())
+            message?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
+        }
+    },confirmButton={TextButton(enabled=!clearing,onClick=onClose){Text("Sluiten")}})
 }

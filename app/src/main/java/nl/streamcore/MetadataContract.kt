@@ -27,6 +27,9 @@ internal fun metadataMatches(query:MetadataQuery,record:MetadataRecord):Boolean 
         SearchNormalizer.normalize(query.title)==SearchNormalizer.normalize(record.title) &&
         (query.year==null || record.year==query.year)
 
+internal val metadataLanguages=linkedMapOf("nl-NL" to "Nederlands","en-US" to "English","de-DE" to "Deutsch","fr-FR" to "Français","es-ES" to "Español")
+internal fun metadataLanguage(value:String?)=value?.takeIf{it in metadataLanguages} ?: "nl-NL"
+
 internal fun metadataQuery(m:Media,language:String="nl-NL"):MetadataQuery {
     val year=catalogReleaseYear(m.kind.name,m.title,m.releaseDate)
     val title=m.title.trim().replace(Regex("^[A-Za-z]{2,5}\\s*[|│]\\s*"),"")

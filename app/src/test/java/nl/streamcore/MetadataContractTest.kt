@@ -16,6 +16,12 @@ class MetadataContractTest {
         assertFalse(metadataMatches(q,record.copy(year=2002)))
         assertFalse(metadataMatches(q,record.copy(kind="SERIES")))
     }
+    @Test fun supportedLanguagePreferencesFallBackSafely(){
+        assertEquals("nl-NL",metadataLanguage(null))
+        assertEquals("nl-NL",metadataLanguage("invalid"))
+        assertEquals("es-ES",metadataLanguage("es-ES"))
+        assertEquals("en-US",metadataQuery(movie,metadataLanguage("en-US")).language)
+    }
     @Test fun invalidResultsAndCrossSourceCacheKeysAreRejected(){
         assertFalse(record.copy(rating=Double.NaN).valid())
         assertFalse(record.copy(rating=11.0).valid())

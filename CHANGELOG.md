@@ -1,8 +1,8 @@
 # StreamCore — Branch changelog
 
-Branch: `feature/metadata-v05` · v0.5.0-alpha · versionCode 15.
+Branch: `feature/metadata-v05` · v0.5.0-alpha.2 · versionCode 16.
 
-Current verified branch build: [v0.5.0-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49542586351/artifacts/16881062966). [Source revision](https://github.com/onassau/StreamCore/commit/7273a791ab9f1309b60b4d24a16610980d8c049b).
+Previous verified branch build: [v0.5.0-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49564953177/artifacts/16893074668). [Source revision](https://github.com/onassau/StreamCore/commit/e5adfa1f3a7735afc076243cd8171338f1ce393c).
 
 | Version | APK | Focus | Highlights |
 | --- | --- | --- | --- |
@@ -20,6 +20,7 @@ Current verified branch build: [v0.5.0-alpha debug ZIP](https://github.com/onass
 | v0.4.3-alpha | [Download](https://github.com/onassau/StreamCore/actions/runs/49466568105/artifacts/16845427223) | Smart search & navigation ✅ | Normalized search, year/recent filters, EPG programme search and region filters, multilingual collapsible seasons; CI passed |
 | v0.4.3 | [Signed APK](https://github.com/onassau/StreamCore/releases/download/v0.4.3/StreamCore-v0.4.3.apk) | First non-debug release ✅ | 5,039,231 bytes; versionCode 13; R8 optimization; pinned certificate and emulator installation passed; [release evidence](https://github.com/onassau/StreamCore/actions/runs/49534504811) |
 | v0.4.4 | [Accepted debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49540487960/artifacts/16881430563) | Owner accepted (not signed/published) | CI/integration passed; owner accepted v0.4.4 on 2026-12-15; detailed device tests not recorded |
-| v0.5.0-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49542586351/artifacts/16881062966) | Verified development preview | Core metadata protocol and local cache; isolated review-only metadata adapter; CI and integration passed; no signed release or active live external lookup |
+| v0.5.0-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49564953177/artifacts/16893074668) | Verified development preview | Core metadata protocol and local cache; accepted artwork compatibility; isolated review-only metadata adapter; CI and integration passed at e5adfa1; no signed release or active live external lookup | 
+| v0.5.0-alpha.2 | Pending CI | Core neutrality & metadata settings | Neutral UI labels, language preferences, confirmed global cache reset and automated source/dependency/APK checks; pending verification |
 
 Earlier rows are project history, not claims about additional features in this checkout. Debug artifact links expire. Official releases are separately signed. [Complete current changelog](https://github.com/onassau/StreamCore/blob/main/CHANGELOG.md).

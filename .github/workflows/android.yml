@@ -30,6 +30,12 @@ jobs:
           gradle-version: '8.9'
       - name: Build, lint, unit tests and compile device tests
         run: gradle --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Core neutrality gate (source, listing, runtime dependencies and debug APK)
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:dependencies --configuration releaseRuntimeClasspath > core-runtime-dependencies.txt
+          python3 tools/check-core-neutrality.py --root . --dependencies core-runtime-dependencies.txt --apk app/build/outputs/apk/debug/app-debug.apk
       - name: Name debug APK from its manifest version
         shell: bash
         run: |
@@ -49,6 +55,7 @@ jobs:
           gradle --no-daemon :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease
           apk=app/build/outputs/apk/release/app-release-unsigned.apk
           test -f "$apk"
+          python3 tools/check-core-neutrality.py --apk "$apk"
           badging=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk")
           [[ "$badging" != *application-debuggable* ]]
           [[ "$badging" == *"package: name='nl.streamcore'"* ]]

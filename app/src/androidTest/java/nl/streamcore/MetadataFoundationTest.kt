@@ -37,6 +37,11 @@ class MetadataFoundationTest {
             assertFalse(String(db.cache().get("key",1001)!!.sealed,Charsets.ISO_8859_1).contains("Synthetic"))
             cache.remove("key")
             assertNull(cache.read("key",1001))
+            cache.save("nl-key",record,1000)
+            cache.save("en-key",record,1000)
+            cache.clear()
+            assertNull(cache.read("nl-key",1001))
+            assertNull(cache.read("en-key",1001))
         }finally{db.close()}
     }
 }
