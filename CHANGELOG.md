@@ -19,7 +19,7 @@ Each app version, including every patch and hotfix, has its own row. Download th
 | v0.4.2.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49458888423/artifacts/16842018450) | Cleaner catalog ✅ | Default newest added, expandable country picker, bulk selection, collapsible search filters, settings menu; CI and integration passed |
 | v0.4.3-alpha | [Download](https://github.com/onassau/StreamCore/actions/runs/49466568105/artifacts/16845427223) | Smart search & navigation ✅ | Normalized search, year/recent filters, EPG programme search and region filters, multilingual collapsible seasons; CI passed |
 
-| v0.4.3 | — | First non-debug release | Release candidate dbdc216; versionCode 13; release validation, persistent signing and publication pending |
+| v0.4.3 | — | First non-debug release | Release candidate 3976a3d; versionCode 13; release validation, persistent signing and publication pending |
 
 ## Publication rule
 

@@ -1,0 +1,231 @@
+name: Signed release APK
+on:
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'I reviewed the release branch, green gates and persistent signing setup.'
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: streamcore-signed-release
+  cancel-in-progress: false
+jobs:
+  build:
+    if: inputs.publish_release == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require reviewed release head and successful tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit=$(git rev-parse HEAD)
+          [[ "$GITHUB_REF" =~ ^refs/heads/release/v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Select a reviewed release/vX.Y.Z branch."; exit 1; }
+          branch="$GITHUB_REF_NAME"
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha)
+          test "$commit" = "$head" || { echo "Selected commit must still be the reviewed release branch head."; exit 1; }
+          for workflow in android.yml catalog-integration.yml; do
+            count=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" -f head_sha="$commit" -f branch="$branch" -f event=push -f status=success --jq '.total_count')
+            test "$count" -gt 0 || { echo "Missing successful same-commit $workflow run."; exit 1; }
+          done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configure SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build unsigned release APK without signing secrets
+        run: gradle --no-daemon :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease
+      - name: Verify tag and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          test -f "$apk"
+          badging=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk")
+          package_line=$(printf '%s\n' "$badging" | grep '^package: ')
+          [[ "$package_line" == "package: name='nl.streamcore' "* ]]
+          version=$(printf '%s\n' "$package_line" | sed -n "s/.* versionName='\([^']*\)'.*/\1/p")
+          test "$GITHUB_REF_NAME" = "release/v$version"
+          [[ "$badging" != *application-debuggable* ]]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned-release-input
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-release-input
+          path: input
+      - name: Configure Android signing tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" 'build-tools;35.0.0'
+      - name: Sign and pin certificate
+        shell: bash
+        env:
+          SIGNING_KEY_B64: ${{ secrets.STREAMCORE_PREVIEW_KEYSTORE_B64 }}
+          SIGNING_PASSWORD: ${{ secrets.STREAMCORE_PREVIEW_KEYSTORE_PASSWORD }}
+          EXPECTED_CERT: ${{ vars.STREAMCORE_PREVIEW_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          test -n "$SIGNING_KEY_B64" && test -n "$SIGNING_PASSWORD" || { echo "Signing secrets missing; no distributable APK will be published."; exit 1; }
+          [[ "$EXPECTED_CERT" =~ ^[0-9a-fA-F]{64}$ ]] || { echo "Expected certificate SHA-256 missing or invalid."; exit 1; }
+          umask 077
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          printf '%s' "$SIGNING_KEY_B64" | base64 --decode > "$tmp/preview.p12"
+          unset SIGNING_KEY_B64
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -f -P 16 4 input/app-release-unsigned.apk "$tmp/aligned.apk"
+          mkdir -p candidate
+          "$tools/apksigner" sign --ks "$tmp/preview.p12" --ks-type PKCS12 --ks-key-alias streamcore-preview --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_PASSWORD --out candidate/StreamCore.apk "$tmp/aligned.apk"
+          unset SIGNING_PASSWORD
+          result=$("$tools/apksigner" verify --verbose --print-certs candidate/StreamCore.apk)
+          mapfile -t digests < <(printf '%s\n' "$result" | sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p')
+          test "${#digests[@]}" -eq 1
+          test "${digests[0],,}" = "${EXPECTED_CERT,,}" || { echo "Signing certificate does not match pinned fingerprint."; exit 1; }
+          "$tools/zipalign" -c -P 16 4 candidate/StreamCore.apk
+          printf '%s\n' "${digests[0],,}" > candidate/certificate-sha256.txt
+          (cd candidate && sha256sum StreamCore.apk > SHA256SUMS)
+          printf '%s\n' "$GITHUB_SHA" > candidate/source-commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed-release-candidate-not-yet-validated
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 1
+  upgrade:
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed-release-candidate-not-yet-validated
+          path: candidate
+      - name: Find previous published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          previous=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '[.[] | .tagName | select(test("^v[0-9]+[.][0-9]+[.][0-9]+$"))][0] // empty')
+          mkdir -p previous
+          if [[ -n "$previous" ]]; then
+            test "$previous" != "$(printf '%s' "$GITHUB_REF_NAME" | cut -d/ -f2)"
+            gh release download "$previous" --repo "$GITHUB_REPOSITORY" --pattern StreamCore.apk --pattern SHA256SUMS --dir previous
+            test -f previous/StreamCore.apk
+            (cd previous && sha256sum -c SHA256SUMS)
+          else
+            echo "First official release: fresh-install smoke test only."
+          fi
+          (cd candidate && sha256sum -c SHA256SUMS)
+      - name: Configure SDK and KVM
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" 'build-tools;35.0.0'
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          EXPECTED_CERT: ${{ vars.STREAMCORE_PREVIEW_CERT_SHA256 }}
+        with:
+          api-level: 29
+          arch: x86_64
+          target: default
+          disable-animations: true
+          script: bash tools/preview-upgrade-smoke.sh candidate/StreamCore.apk "$EXPECTED_CERT" previous/StreamCore.apk
+      - name: Publish only after successful signing and installation checks
+        uses: actions/upload-artifact@v4
+        with:
+          name: StreamCore-signed-release
+          path: candidate/
+          if-no-files-found: error
+          retention-days: 90
+  publish:
+    needs: upgrade
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: StreamCore-signed-release
+          path: candidate
+      - name: Publish durable private GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat candidate/source-commit.txt)" = "$GITHUB_SHA"
+          (cd candidate && sha256sum -c SHA256SUMS)
+          [[ "$GITHUB_REF" =~ ^refs/heads/release/v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag=$(printf '%s' "$GITHUB_REF_NAME" | cut -d/ -f2)
+          notes="docs/releases/$tag.md"
+          test -f "$notes"
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)
+          test "$head" = "$GITHUB_SHA"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite assets."
+            exit 1
+          fi
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq "[.[] | select(.ref == \"refs/tags/$tag\") | .object.sha][0] // empty")
+          if [[ -z "$existing" ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" --silent
+          else
+            test "$existing" = "$GITHUB_SHA" || { echo "Existing tag points elsewhere; refusing to publish."; exit 1; }
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --title "StreamCore $tag — Smart Search & Navigation" --notes-file "$notes" --latest candidate/StreamCore.apk candidate/SHA256SUMS candidate/certificate-sha256.txt candidate/source-commit.txt

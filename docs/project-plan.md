@@ -1,6 +1,6 @@
 # StreamCore — Detailed project plan
 
-**Latest status (2026-12-15):** Verified v0.4.3-alpha remains the current downloadable debug preview. Owner requested first formal non-debug v0.4.3 before metadata work. Release candidate dbdc216 on release/v0.4.3, versionCode 13; ordinary CI and integration, signing provisioning and release installation/publication gates pending. v0.5.0 starts only after release; versionCode >=14. Physical UAT pending.
+**Latest status (2026-12-15):** Verified v0.4.3-alpha remains the current downloadable debug preview. Owner requested first formal non-debug v0.4.3 before metadata work. Release candidate 3976a3d on release/v0.4.3, versionCode 13; ordinary CI and integration, signing provisioning and release installation/publication gates pending. v0.5.0 starts only after release; versionCode >=14. Physical UAT pending.
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
@@ -254,7 +254,7 @@ Deferred beyond these releases: safe sync schedules, global search, saved preset
 - [x] Preserve source and earlier preview artifacts; prepare non-debug build and separate signing/publication workflow.
 - [ ] Verify same-commit Android CI, release unit/lint/package checks and integration.
 - [ ] Owner provisions persistent signing key and pinned certificate using [signing guide](signing.md); no secrets in repository/chat.
-- [ ] Owner creates reviewed release tag; verify signed APK, installation and publication of private release assets.
+- [ ] Owner explicitly dispatches Signed release APK from reviewed release branch; pipeline creates exact tag after signing and installation gates.
 - [ ] Update README, current-release badges and changelog to exact verified release URL. Do not mark debug or unsigned artifacts as signed releases. Issue #1 requires future signed upgrade and data-preservation UAT.
 
 ### v0.5.x — Rich Media Library (planned)

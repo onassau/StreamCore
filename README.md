@@ -17,7 +17,7 @@ StreamCore is a native Android IPTV player that puts your live TV, movies and se
 
 [**GitHub Releases**](https://github.com/onassau/StreamCore/releases) · [Changelog](CHANGELOG.md)
 
-**v0.4.3 — Smart Search & Navigation** is the first formal non-debug release candidate. Release validation and persistent signing are pending. The signed APK will appear under Releases only after the release gates pass.
+**v0.4.3 — Smart Search & Navigation** is the first formal non-debug release candidate. Release validation and persistent signing are pending. The signed APK will appear under Releases only after the release gates pass. Maintainers can start the reviewed release from [Signed release APK](https://github.com/onassau/StreamCore/actions/workflows/release.yml).
 
 Until then, [download the current verified debug preview](https://github.com/onassau/StreamCore/actions/runs/49466568105/artifacts/16845427223) (v0.4.3-alpha, ZIP; extract the APK). This is not the signed release.
 
