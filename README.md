@@ -46,7 +46,7 @@ Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 m
 | v0.1 | First working app | Initial player and provider setup |
 | v0.2 | Fast library ✅ | Background sync, live counters, database and paging |
 | v0.2.1 | Stability ✅ | EPG works; 13/13 focused device tests passed |
-| v0.3 | Better player | Audio/subtitle tracks, brightness/volume gestures, fullscreen, next episode |
+| v0.3 | Better player (in development) | Audio/subtitle tracks, gestures, fullscreen, next episode |
 | v0.4 | Easier browsing | Sorting, searchable groups, country filters, hide individual channels |
 | v0.5 | Rich library | Posters, channel logos, TMDB ratings, movie/series details |
 | v0.6 | Your library | Recently watched, continue watching, watchlist, credits-aware completion |

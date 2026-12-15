@@ -178,19 +178,29 @@ A committed Gradle wrapper is not yet available; Gradle 8.9 is configured in CI.
 
 **Exit:** remaining focused UAT completed or explicit documented acceptance of residual risks, no critical regression, same-commit CI and emulator tests green; reviewed merge only after owner approval.
 
-### v0.3 — Advanced Media Player & playback usability
+### v0.3 — Advanced Media Player & playback usability (scope agreed)
 
-- [ ] **M** Select embedded audio and subtitle tracks by language and stable track number; show duplicate languages, forced/SDH flags, labels and audio format where provided. Offer subtitles off and preferred language defaults.
-- [ ] **M** Hidden vertical brightness slider in left quarter and volume slider in right quarter; show transient overlay only during gesture; app/window-scoped brightness, system media volume; avoid conflicts with seek and accessibility.
-- [ ] **M** Double-tap seek (+/- configurable seconds), fullscreen, auto/locked orientation, original/fit/fill/zoom and safe handling of unavailable seek on live streams.
-- [ ] **M** Bounded reconnect with useful error state, release previous player resources, respect provider connection quota; next episode with cancelable countdown.
-- [ ] **M** Move persistent APK signing strategy forward to this milestone (no keys in repository); document update/rollback implications.
-- [ ] **S** Horizontal seek gesture, screen lock, playback speed, Picture-in-Picture, subtitle styling and manual subtitle delay where supported; audio delay only if supported.
-- [ ] **S** Buffer presets, decoder preference, playback diagnostics (resolution, bitrate, FPS, codecs, dropped frames, connection timing); no secret URLs in logs.
-- [ ] **S** Skip intro/recap/credits when reliable markers exist; manual alternative when absent.
-- [ ] **C** Optional external player with explicit credential-sharing warning, sleep timer, casting with provider and network compatibility review.
+The owner has limited this milestone to the first advanced-player implementation on [feature/advanced-player-v03](https://github.com/onassau/StreamCore/tree/feature/advanced-player-v03). The code is committed, but CI and physical-device acceptance are still pending.
 
-**Exit:** audio/subtitle multi-track fixtures, gesture and orientation tests, VOD/live retry and connection lifecycle checks, repeatable signed-upgrade path.
+- [ ] **M** Embedded audio/subtitle selection by language and track number, supported status, forced/SDH labels, subtitles off and saved default languages.
+- [ ] **M** Hidden left/right quarter brightness and media volume gestures, central horizontal seek, double tap +/-10 seconds and seek bar for seekable media.
+- [ ] **M** Fullscreen, automatic or locked orientation, fit/fill/zoom, screen lock and VOD playback speed.
+- [ ] **M** Bounded network reconnect, manual retry, useful error state, safe player release and existing connection checks.
+- [ ] **M** Next episode with cancellable five-second countdown, periodic VOD position saving and basic stream diagnostics (resolution, codecs, FPS, reported bitrate and retries).
+- [ ] **M** Preserve existing catalog, EPG, encryption, provider and Media3 behavior.
+
+**Exit:** successful same-application-revision Android CI and integration workflows, downloadable preview APK and device acceptance of the agreed player scope. Existing regression tests and security controls must remain intact.
+
+#### Deferred player enhancements (later development; not v0.3 exit criteria)
+
+- [ ] Picture-in-Picture.
+- [ ] Subtitle styling, subtitle delay and audio sync where supported.
+- [ ] Configurable buffer presets and hardware/software decoder preferences.
+- [ ] Extended diagnostics (dropped frames, connection timing and measured throughput).
+- [ ] Intro/recap/credit skipping with reliable markers; configurable seek interval and additional aspect-ratio modes.
+- [ ] Optional external player, casting and sleep timer after privacy and compatibility review.
+
+Persistent APK signing ([issue #1](https://github.com/onassau/StreamCore/issues/1)) and EPG usability ([issue #2](https://github.com/onassau/StreamCore/issues/2)) are explicitly deferred by the owner. Signing remains necessary before a stable release, but is not a gate for the v0.3 debug preview. No change to key custody or signing workflow is authorized here. Existing update/reinstall limitations remain.
 
 ### v0.4 — Catalog Management & provider preferences
 
