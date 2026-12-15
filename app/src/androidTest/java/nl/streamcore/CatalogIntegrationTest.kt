@@ -105,7 +105,7 @@ class CatalogIntegrationTest {
         val unknown=media(3).copy(group="EN | Comedy")
         val rows=listOf(nl,be,unknown)
         dao.insert(rows.map{crypto.row(it,"a")});dao.activate(ActiveCatalog("demo","MOVIE","a"))
-        assertEquals(setOf("NL","BE","UNKNOWN"),dao.managedGroups("demo","MOVIE").first().map{it.country}.toSet())
+        assertEquals(setOf("NL","BE","EN"),dao.managedGroups("demo","MOVIE").first().map{it.country}.toSet())
         dao.setVisibility(VisibilityRule("demo","MOVIE","COUNTRY","NL",true))
         assertEquals(2,dao.resultCount(listOf("demo"),"MOVIE","","",false).first())
         dao.setVisibility(VisibilityRule("demo","MOVIE","GROUP",nl.group,false))
@@ -178,6 +178,27 @@ class CatalogIntegrationTest {
         assertEquals(listOf("A","B"),dao.groupCounts(listOf("demo"),"MOVIE",true).first().map{it.category})
         assertEquals(4,ids().size)
         assertEquals(4,dao.counts().first().single().count)
+    }
+    @Test fun unicodeCountryPrefixesAndHierarchicalOrdering()=runBlocking {
+        val labels=listOf("NL │ ACTIE","NL｜SPORT","BE┃STREAMZ","DE | NEWS","IE: TV","EN | ACTION","MULTI | PRIME","FOR ADULTS","UK - NEWS","[FR] JEUNESSE","Unclassified")
+        val expected=listOf("NL","NL","BE","DE","IE","EN","MULTI","ADULT","GB","FR","UNKNOWN")
+        dao.insert(labels.mapIndexed{index,label->crypto.row(media(index+1).copy(group=label),"a")})
+        dao.activate(ActiveCatalog("demo","MOVIE","a"))
+        val actual=dao.managedGroups("demo","MOVIE").first().associate{it.category to it.country}
+        assertEquals(labels.zip(expected).toMap(),actual)
+        dao.setVisibility(VisibilityRule("demo","MOVIE","COUNTRY","NL",true))
+        assertEquals(2,dao.hiddenCount("demo","MOVIE").first())
+        dao.setVisibility(VisibilityRule("demo","MOVIE","COUNTRY","ADULT",true))
+        assertEquals(3,dao.hiddenCount("demo","MOVIE").first())
+        dao.resetVisibility("demo","MOVIE")
+        val ordering=ManualOrdering(db)
+        ordering.move("demo","MOVIE",null,"NL",ManualMove.FIRST,true)
+        ordering.move("demo","MOVIE",null,labels[1],ManualMove.FIRST)
+        val groups=dao.managedGroups("demo","MOVIE").first()
+        assertEquals(listOf(labels[1],labels[0]),groups.take(2).map{it.category})
+        val page=dao.page(listOf("demo"),"MOVIE","","",false,"MANUAL").load(PagingSource.LoadParams.Refresh(null,40,false))
+        assertEquals(listOf(labels[1],labels[0]),(page as PagingSource.LoadResult.Page).data.take(2).map{it.category})
+        assertEquals(labels.size,dao.counts().first().single().count)
     }
     @Test fun authenticatedCiphertextRejectsWrongRow() {
         val sealed=crypto.seal("media:source:one","secret")

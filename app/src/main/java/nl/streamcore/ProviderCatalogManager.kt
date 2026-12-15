@@ -21,15 +21,22 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import java.util.Locale
 
-private val countryCodes=listOf("UNKNOWN","INT")+Locale.getISOCountries().toList()
+private val countryCodes=listOf("UNKNOWN","INT","EN","MULTI","ADULT","AR_LABEL","LATAM","MENA","NORDIC")+Locale.getISOCountries().toList()
 private fun countryLabel(code:String):String=when(code){
     "UNKNOWN"->"Onbekend"
     "INT"->"Internationaal"
+    "EN"->"Engelstalig"
+    "MULTI"->"Meertalig"
+    "ADULT"->"18+ / Volwassenen"
+    "AR_LABEL"->"AR / Arabischtalig (providerlabel)"
+    "LATAM"->"Latijns-Amerika"
+    "MENA"->"Midden-Oosten / Noord-Afrika"
+    "NORDIC"->"Scandinavië"
     else -> Locale("",code).getDisplayCountry(Locale.forLanguageTag("nl")).ifBlank{code}+" · "+code
 }
 private fun kindLabel(kind:MediaKind)=when(kind){MediaKind.TV->"TV";MediaKind.MOVIE->"Movies";MediaKind.SERIES->"Series";else->"Afleveringen"}
 private data class RuleTarget(val scope:String,val target:String,val label:String)
-private data class OrderTarget(val group:String?,val target:String,val label:String)
+private data class OrderTarget(val group:String?,val target:String,val label:String,val countryLevel:Boolean=false)
 
 @Composable
 fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
@@ -48,9 +55,10 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
     val groups by remember(source.id,kind){vm.dao.managedGroups(source.id,kind.name)}.collectAsState(initial=emptyList())
     val rules by remember(source.id,kind){vm.dao.visibilityRules(source.id,kind.name)}.collectAsState(initial=emptyList())
     val hidden by remember(source.id,kind){vm.dao.hiddenCount(source.id,kind.name)}.collectAsState(initial=0)
-    val countries=remember(groups){groups.map{it.country}.distinct().sortedBy(::countryLabel)}
+    val countries=remember(groups){groups.map{it.country}.distinct()}
+    var expanded by rememberSaveable(source.id,kind){mutableStateOf(arrayListOf<String>())}
     val visibleGroups=remember(groups,country,search){groups.filter{(country.isBlank()||it.country==country) && (it.category.contains(search.trim(),true)||countryLabel(it.country).contains(search.trim(),true))}}
-    fun chooseCountry(value:String){country=value;category=null;itemsMode=false;hiddenOnly=false;countryMenu=false;search=""}
+    fun chooseCountry(value:String){if(value.isNotBlank())expanded=ArrayList((expanded+value).distinct());country=value;category=null;itemsMode=false;hiddenOnly=false;countryMenu=false;search=""}
     fun back(){if(itemsMode){itemsMode=false;category=null;search="";hiddenOnly=false}else close()}
     Dialog(onDismissRequest={back()},properties=DialogProperties(usePlatformDefaultWidth=false)){
         Surface(modifier=Modifier.fillMaxSize().safeDrawingPadding(),color=MaterialTheme.colorScheme.surface){
@@ -67,15 +75,15 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
                     }
                 }
                 Text("$hidden verborgen · media blijven opgeslagen",style=MaterialTheme.typography.bodySmall)
-                Text("Gebruik de sorteerknop bij een groep of item. Kies Handmatig in de catalogus om je volgorde te zien.",style=MaterialTheme.typography.bodySmall)
+                Text("Klap een land of categorie open. Sorteer landen, groepen en media afzonderlijk; kies Handmatig in de catalogus.",style=MaterialTheme.typography.bodySmall)
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
                     Box(Modifier.weight(1f)){
                         OutlinedButton(onClick={countryMenu=true},modifier=Modifier.fillMaxWidth()){
-                            Text(if(country.isBlank())"Alle landen" else countryLabel(country),Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
+                            Text(if(country.isBlank())"Alle landen / categorieën" else countryLabel(country),Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
                             Icon(Icons.Default.ArrowDropDown,null)
                         }
                         DropdownMenu(expanded=countryMenu,onDismissRequest={countryMenu=false}){
-                            DropdownMenuItem(text={Text("Alle landen")},onClick={chooseCountry("")})
+                            DropdownMenuItem(text={Text("Alle landen / categorieën")},onClick={chooseCountry("")})
                             countries.forEach{c->DropdownMenuItem(text={Text(countryLabel(c))},onClick={chooseCountry(c)})}
                         }
                     }
@@ -118,7 +126,25 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
                     }
                 }else{
                     LazyColumn(Modifier.weight(1f)){
-                        items(visibleGroups,key={it.category}){g->
+                        visibleGroups.groupBy{it.country}.forEach{(code,children)->
+                            item(key="country:"+code){
+                                val opened=code in expanded || search.isNotBlank()
+                                val total=children.sumOf{it.count}
+                                val visible=children.sumOf{it.count-it.hiddenCount}
+                                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                                    TextButton(onClick={expanded=ArrayList(if(code in expanded)expanded.filter{it!=code} else expanded+code)},modifier=Modifier.weight(1f)){
+                                        Icon(if(opened)Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowRight,null)
+                                        Column(Modifier.weight(1f)){
+                                            Text(countryLabel(code),style=MaterialTheme.typography.titleMedium)
+                                            Text("${children.size} groepen · $visible/$total zichtbaar",style=MaterialTheme.typography.bodySmall)
+                                        }
+                                    }
+                                    IconButton(onClick={orderTarget=OrderTarget(null,code,countryLabel(code),true)}){Icon(Icons.Default.Sort,"Volgorde land / categorie")}
+                                    IconButton(onClick={editRule=RuleTarget("COUNTRY",code,countryLabel(code))}){Icon(if(visible==0)Icons.Default.VisibilityOff else Icons.Default.Visibility,"Zichtbaarheid land / categorie")}
+                                }
+                                HorizontalDivider()
+                            }
+                            if(code in expanded || search.isNotBlank())items(children,key={"group:"+it.category}){g->
                             Row(Modifier.fillMaxWidth().padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
                                 TextButton(onClick={category=g.category;itemsMode=true;search="";hiddenOnly=false},modifier=Modifier.weight(1f)){
                                     Column(Modifier.fillMaxWidth()){
@@ -133,6 +159,7 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
                                 }
                             }
                             HorizontalDivider()
+                            }
                         }
                     }
                 }
@@ -142,9 +169,9 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
     orderTarget?.let{target->
         AlertDialog(onDismissRequest={orderTarget=null},title={Text(target.label)},text={
             Column {
-                Text(if(target.group==null)"Volgorde binnen dit mediatype" else "Volgorde binnen de groep (ook verborgen items)")
+                Text(if(target.countryLevel)"Volgorde van landen en categorieën" else if(target.group==null)"Volgorde binnen dit land / categorie" else "Volgorde binnen de groep (ook verborgen items)")
                 listOf(ManualMove.FIRST to "Helemaal bovenaan",ManualMove.UP to "Eén plaats omhoog",ManualMove.DOWN to "Eén plaats omlaag").forEach{(move,label)->
-                    TextButton(onClick={vm.moveManual(source.id,kind,target.group,target.target,move);orderTarget=null}){Text(label)}
+                    TextButton(onClick={vm.moveManual(source.id,kind,target.group,target.target,move,target.countryLevel);orderTarget=null}){Text(label)}
                 }
             }
         },confirmButton={TextButton(onClick={orderTarget=null}){Text("Sluiten")}})

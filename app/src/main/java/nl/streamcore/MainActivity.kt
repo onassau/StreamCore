@@ -232,8 +232,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
         if(country==null)dao.clearCountryOverride(source,kind.name,category)
         else dao.setCountryOverride(CountryOverride(source,kind.name,category,country))
     }
-    fun moveManual(source:String,kind:MediaKind,group:String?,target:String,move:ManualMove)=visibilityTask {
-        ManualOrdering(engine.db).move(source,kind.name,group,target,move)
+    fun moveManual(source:String,kind:MediaKind,group:String?,target:String,move:ManualMove,countryLevel:Boolean=false)=visibilityTask {
+        ManualOrdering(engine.db).move(source,kind.name,group,target,move,countryLevel)
     }
     fun resetManual(source:String,kind:MediaKind)=visibilityTask { dao.resetManualOrder(source,kind.name) }
     fun resetVisibility(source:String,kind:MediaKind)=visibilityTask {
