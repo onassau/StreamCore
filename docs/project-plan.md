@@ -1,6 +1,6 @@
 # StreamCore — Detailed project plan
 
-**Latest status (2026-12-15):** v0.4.3-alpha CI and integration passed on f8120d5; [APK](https://github.com/onassau/StreamCore/actions/runs/49466568105/artifacts/16845427223). All v0.4 planned increments are implemented and CI verified; latest physical device UAT remains pending. v0.5.0 metadata foundation is next; no implementation or verified build yet. Import statistics deferred to v0.10.x.
+**Latest status (2026-12-15):** Verified v0.4.3-alpha remains the current downloadable debug preview. Owner requested first formal non-debug v0.4.3 before metadata work. Release candidate dbdc216 on release/v0.4.3, versionCode 13; ordinary CI and integration, signing provisioning and release installation/publication gates pending. v0.5.0 starts only after release; versionCode >=14. Physical UAT pending.
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
@@ -33,7 +33,7 @@ StreamCore is a private, independently developed client for user-supplied, autho
 
 ## Current status and download
 
-Status snapshot: **2026-12-15**. The local badges above are a verified v0.2.1-alpha status snapshot, not live release data. Build and integration badges link to the successful runs; signed-in users can follow Actions for current status. No third-party badge service, SonarQube account or external status integration is required.
+Status snapshot: **2026-12-15**. The local badges above show the last verified preview, not live release data. Build and integration badges link to the successful runs; signed-in users can follow Actions for current status. No third-party badge service, SonarQube account or external status integration is required.
 
 | Branch | Application version | Status |
 | --- | --- | --- |
@@ -248,9 +248,18 @@ Persistent APK signing ([issue #1](https://github.com/onassau/StreamCore/issues/
 
 Deferred beyond these releases: safe sync schedules, global search, saved presets, custom groups, duplicate/version grouping, index tuning, provider priority, incremental updates, expiry alerts, optional exclusion during import and configured failover. Import statistics move to v0.10.x per owner. No change to signing or issues #1/#2.
 
+### v0.4.3 — First non-debug distribution (release gate)
+
+- [x] Dedicated release branch, versionName 0.4.3, versionCode 13 and release-page copy.
+- [x] Preserve source and earlier preview artifacts; prepare non-debug build and separate signing/publication workflow.
+- [ ] Verify same-commit Android CI, release unit/lint/package checks and integration.
+- [ ] Owner provisions persistent signing key and pinned certificate using [signing guide](signing.md); no secrets in repository/chat.
+- [ ] Owner creates reviewed release tag; verify signed APK, installation and publication of private release assets.
+- [ ] Update README, current-release badges and changelog to exact verified release URL. Do not mark debug or unsigned artifacts as signed releases. Issue #1 requires future signed upgrade and data-preservation UAT.
+
 ### v0.5.x — Rich Media Library (planned)
 
-Release increments use the verified v0.4.3 revision f8120d56a124a36f57a0acba569e37a88e96b666 as baseline. No functional merge to main, no signing changes, and no new provider credentials or real user catalog data in tests. Each increment needs same-commit Android CI, integration, an APK and publication before the next release.
+Release increments will use the verified non-debug v0.4.3 release revision as baseline after publication. VersionCode starts at 14 or higher. No functional merge to main, retain the established release signing identity, and no real provider credentials or user catalog data in tests. Each increment needs same-commit Android CI, integration, an APK and publication before the next release.
 
 #### v0.5.0 — Metadata Foundation
 
@@ -462,4 +471,4 @@ A feature is done only when implementation, appropriate automated tests, securit
 - [0.2 UAT results](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/uat-v0.2-2026-12-15.md)
 - [0.2.1 EPG hotfix](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/epg-hotfix.md)
 
-This README is the planning baseline, not a guarantee of implementation. Keep statuses, evidence links and version badges updated when milestones change. **Mandatory download publication rule:** every application version (major, minor, patch or hotfix) must have its own row in the README changelog/roadmap and CHANGELOG.md, with a direct link to the latest verified non-expired APK artifact for that version. Verify application revision, applicable CI and integration outcomes and artifact availability before linking. Never use an unrelated APK or silently mark a planned version as downloadable; show — or unavailable until verified. Update both tables, the top-level latest-preview download and the version badge together when a new build is published. Preserve previous version rows and mark expired links explicitly. No production signing or GitHub Release is implied by debug artifact publication. Report only sanitized diagnostics; do not commit real provider URLs, credentials, subscription IDs or screenshots containing them. Use authorized media sources and respect applicable rights and provider limits.
+This README is the planning baseline, not a guarantee of implementation. Keep statuses, evidence links and version badges updated when milestones change. **Mandatory download publication rule:** every application version (major, minor, patch or hotfix) must have its own row in CHANGELOG.md only; the README retains only the current download and future roadmap, with a direct link to the latest verified non-expired APK artifact for that version. Verify application revision, applicable CI and integration outcomes and artifact availability before linking. Never use an unrelated APK or silently mark a planned version as downloadable; show — or unavailable until verified. Update the changelog, the top-level current-release download and the version badge together when a new build is published. Preserve previous version rows and mark expired links explicitly. No production signing or GitHub Release is implied by debug artifact publication. Report only sanitized diagnostics; do not commit real provider URLs, credentials, subscription IDs or screenshots containing them. Use authorized media sources and respect applicable rights and provider limits.
