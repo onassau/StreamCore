@@ -261,9 +261,21 @@ Deferred beyond these releases: safe sync schedules, global search, saved preset
 
 Store distribution preparation: [requirements and metadata checklist](store-publishing.md). Publisher oNassau, support onassau@vannassau.online, free distribution and MIT licensing confirmed. Play target API 36 migration, third-party license/asset review and explicit authorization to make source public for F-Droid remain separate gates. Website and privacy policy URL pending. No store submission authorized.
 
+### v0.4.4 — Artwork compatibility hotfix (candidate)
+
+Owner reported Movies posters displaying placeholders in signed v0.4.3; Series, TV and EPG artwork still works. Root cause in the actual provider data/HTTP response not reproduced. Candidate 4f175925603bbb1195675e3662ec02adf4001196 on release/v0.4.4, versionCode 14.
+
+- [x] Import up to three distinct valid movie artwork URLs from provider-supplied aliases; encrypted backward-compatible storage and bounded on-error fallback.
+- [x] Allow at most three same-origin redirects without cross-origin requests, HTTP downgrade, added credentials or disk caching. Retain all other artwork limits.
+- [x] Regression tests for aliases, URL policy, redirects and encrypted payload round-trip. No Room schema migration.
+- [ ] Same-commit Android CI, release build and integration.
+- [ ] Owner installs the signed update over v0.4.3, verifies app data retention and refreshes Movies to import new metadata; verify actual poster rendering and no Series/TV/EPG regression.
+- [ ] Owner-triggered signing/publication. No new release or change to v0.4.3 tag until verified.
+- [ ] Reserve versionCode 15 or higher for v0.5.0 after hotfix.
+
 ### v0.5.x — Rich Media Library (planned)
 
-Release increments use verified non-debug v0.4.3 commit 6a2ae24d95683ef5d258b6c39404cae3f85fc6a0 as baseline. VersionCode starts at 14 or higher. No functional merge to main, retain the established release signing identity, and no real provider credentials or user catalog data in tests. Each increment needs same-commit Android CI, integration, an APK and publication before the next release.
+Release increments use verified non-debug v0.4.3 commit 6a2ae24d95683ef5d258b6c39404cae3f85fc6a0 as baseline. VersionCode starts at 15 or higher following the v0.4.4 hotfix. No functional merge to main, retain the established release signing identity, and no real provider credentials or user catalog data in tests. Each increment needs same-commit Android CI, integration, an APK and publication before the next release.
 
 #### v0.5.0 — Metadata Foundation
 
