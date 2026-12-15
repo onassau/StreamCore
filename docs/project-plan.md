@@ -1,6 +1,6 @@
 # StreamCore — Detailed project plan
 
-**Latest status (2026-12-15):** v0.3.0-alpha CI and integration passed; owner accepted the focused device scope with one partial result (stream diagnostics). The diagnostic correction belongs to v0.3.1-alpha on the v0.3 branch; CI and integration passed on the patch commit; APK available, device retest pending. v0.4 development is on hold. See the [README](../README.md) for the latest APK and current status. Older build tables below are historical evidence. Branding is planned for v0.4, optional player refinements for v0.10.
+**Latest status (2026-12-15):** v0.3.0-alpha CI and integration passed; owner accepted the focused device scope with one partial result (stream diagnostics). The diagnostic correction belongs to v0.3.1-alpha on the v0.3 branch; CI and integration passed and the owner accepted v0.3.1. The final player patch v0.3.2 adds automatic immersive landscape playback; CI and APK verification pending. The owner waived further physical-device UAT before v0.4. See the [README](../README.md) for the latest APK and current status. Older build tables below are historical evidence. Branding is planned for v0.4, optional player refinements for v0.10.
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
@@ -196,16 +196,24 @@ Deferred player enhancements are planned for v0.10; see below.
 
 Persistent APK signing ([issue #1](https://github.com/onassau/StreamCore/issues/1)) and EPG usability ([issue #2](https://github.com/onassau/StreamCore/issues/2)) are explicitly deferred by the owner. Signing remains necessary before a stable release, but is not a gate for the v0.3 debug preview. No change to key custody or signing workflow is authorized here. Existing update/reinstall limitations remain.
 
-### v0.3.1 — Stream diagnostics correction (current)
+### v0.3.1 — Stream diagnostics correction (accepted)
 
 - [ ] **M** Separate Stream diagnostics from display/player settings; show source-reported FPS/bitrate when available, measured renderer FPS and recent transfer speed separately, with explicit unknown values. Implementation committed to [feature/advanced-player-v03](https://github.com/onassau/StreamCore/tree/feature/advanced-player-v03) ([c7927a2](https://github.com/onassau/StreamCore/commit/c7927a285e458ae72a1110eb45c19c1cec22ead5)); versionCode 6. Preserve player behavior and existing tests/security.
-- [x] **M** Android CI and integration passed on patch commit c7927a2; [download APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49440297855/artifacts/16833248892). [CI](https://github.com/onassau/StreamCore/actions/runs/49440297855) and [integration](https://github.com/onassau/StreamCore/actions/runs/49440297843). Focused physical-device retest still pending.
+- [x] **M** Android CI and integration passed on patch commit c7927a2; [download APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49440297855/artifacts/16833248892). [CI](https://github.com/onassau/StreamCore/actions/runs/49440297855) and [integration](https://github.com/onassau/StreamCore/actions/runs/49440297843). Owner explicitly accepted on 2026-12-15.
 
-**Exit:** successful CI/integration and owner validation of the Stream panel. The prematurely created v0.4 branch is dormant and must not be used as a release source; when authorized, start v0.4 from the validated v0.3.1 revision. No force-push or branch deletion is needed at this stage.
+**Exit:** met; owner accepted the Stream panel.
+
+### v0.3.2 — Automatic immersive landscape (current)
+
+- [x] **M** Hide Android system bars automatically during landscape playback, including rotation and entry in landscape. Portrait fullscreen remains manual. Restore normal bars on leaving playback or returning to portrait. Implemented in [f02884b](https://github.com/onassau/StreamCore/commit/f02884bf32741d6fdcbcd56e31bde6fb298a80d8). VersionCode 7.
+- [x] **M** Add regression coverage for fullscreen orientation policy; preserve existing player, catalog, tests and signing.
+- [ ] **M** Verify Android CI, integration and APK availability on the same patch revision; publish direct download in README and CHANGELOG.md.
+
+**Exit:** successful CI/integration and verified APK. Owner waived a separate physical-device retest, not the automated quality gates. The dormant v0.4 branch must not be used as a release source; start v0.4 from the validated v0.3.2 revision. No force-push or branch deletion is needed now.
 
 ### v0.4 — Catalog Management & provider preferences (on hold)
 
-- [ ] **M** Adopt the approved StreamCore branding: crowned gradient S with IPTV lettering inside the play button. The README preview is stored at [streamcore-logo.webp](branding/streamcore-logo.webp). Add the full-resolution master artwork and Android adaptive launcher icon with safe-zone padding, legacy/round icon resources where appropriate, and check launcher, app info, system splash and About/settings usage. Preserve the existing package ID, theme and signing. Validate actual launcher rendering and small-size legibility. Start implementation only after v0.3.1 CI and owner device validation.
+- [ ] **M** Adopt the approved StreamCore branding: crowned gradient S with IPTV lettering inside the play button. The README preview is stored at [streamcore-logo.webp](branding/streamcore-logo.webp). Add the full-resolution master artwork and Android adaptive launcher icon with safe-zone padding, legacy/round icon resources where appropriate, and check launcher, app info, system splash and About/settings usage. Preserve the existing package ID, theme and signing. Validate actual launcher rendering and small-size legibility. Start implementation only after v0.3.2 CI and APK verification.
 
 - [ ] **M** Sorting: title ascending/descending; newest/oldest release, provider-added date, first-seen date and original provider order as distinct modes. Unknown timestamps explicitly handled, stable tie-breaks.
 - [ ] **M** Replace endless horizontal group chips with searchable category picker, counts and selected-state indication; remember selection per tab/source.

@@ -24,7 +24,7 @@ The goal is simple: a fast, easy-to-use media app with smart discovery, no ads, 
 2. Install on Android 10 or newer.
 3. Add your own authorized IPTV source and sync your library.
 
-Both Android CI and integration tests passed for v0.3.1-alpha. The Stream diagnostics fix is ready for device testing. The badges show verified build results, not live development status. v0.4 remains on hold until the fix is accepted.
+Both Android CI and integration tests passed for v0.3.1-alpha. The owner accepted the Stream diagnostics fix. v0.3.2-alpha adds automatic immersive landscape playback and is being validated in CI. The badges show the latest verified build, not live development status.
 
 If Android refuses an update because of a different signing key, do not uninstall the existing app without considering data loss.
 
@@ -39,7 +39,7 @@ If Android refuses an update because of a different signing key, do not uninstal
 - **Provider overview:** account status, connection limits and subscription expiry when available.
 - **Privacy:** encrypted credentials and sensitive stream URLs, HTTPS preferred.
 
-Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 movies and 21,467 series. Movie, series and live TV playback passed the owner's tests. The EPG imported another **93,080 programme records**, and tapping a channel name starts live TV. All 13 focused v0.2 device acceptance tests passed, including switching tabs during sync and cancellation without catalog loss. v0.3.0 had 12 PASS and one partial result; v0.3.1 is ready for the diagnostics retest. APK upgrades without reinstalling remain a separate open issue.
+Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 movies and 21,467 series. Movie, series and live TV playback passed the owner's tests. The EPG imported another **93,080 programme records**, and tapping a channel name starts live TV. All 13 focused v0.2 device acceptance tests passed, including switching tabs during sync and cancellation without catalog loss. v0.3.0 had 12 PASS and one partial result; the owner accepted the v0.3.1 diagnostics fix, completing the focused player UAT. APK upgrades without reinstalling remain a separate open issue.
 
 ## 🗺️ Changelog & roadmap
 
@@ -50,7 +50,8 @@ Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 m
 | v0.2.0 | [Download](https://github.com/onassau/StreamCore/actions/runs/49423092653/artifacts/16826460199) | Fast library | Background sync, live counters, database and paging |
 | v0.2.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49426531185/artifacts/16827297535) | Stability ✅ | EPG works; 13/13 focused device tests passed |
 | v0.3.0 | [Download](https://github.com/onassau/StreamCore/actions/runs/49433809630/artifacts/16831235139) | Better player | Audio/subtitle tracks, gestures, fullscreen, next episode; UAT accepted with diagnostics follow-up |
-| v0.3.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49440297855/artifacts/16833248892) | Player fix · UAT | Separate Stream panel, improved diagnostics; CI passed |
+| v0.3.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49440297855/artifacts/16833248892) | Player fix ✅ | Separate Stream panel, improved diagnostics; CI and device acceptance passed |
+| v0.3.2 | — | Fullscreen fix · CI | Automatic immersive landscape; manual fullscreen in portrait |
 | v0.4 | — | Easier browsing | Sorting, searchable groups, country filters, hide individual channels, new app icon |
 | v0.5 | — | Rich library | Posters, channel logos, TMDB ratings, movie/series details |
 | v0.6 | — | Your library | Recently watched, continue watching, watchlist, credits-aware completion |
@@ -83,7 +84,7 @@ The aim is to use free, local or GitHub-native tools wherever possible. SonarQub
 
 ## 💻 For enthusiasts and developers
 
-The accepted v0.2.1 preview lives on [feature/async-catalog-v02](https://github.com/onassau/StreamCore/tree/feature/async-catalog-v02). The accepted player preview lives on [feature/advanced-player-v03](https://github.com/onassau/StreamCore/tree/feature/advanced-player-v03); the v0.3.1 patch uses the same branch. v0.4 is on hold until the patch is validated. `main` still contains the older application baseline.
+The accepted v0.2.1 preview lives on [feature/async-catalog-v02](https://github.com/onassau/StreamCore/tree/feature/async-catalog-v02). The accepted player preview lives on [feature/advanced-player-v03](https://github.com/onassau/StreamCore/tree/feature/advanced-player-v03); the v0.3.2 patch uses the same branch. v0.4 can begin after successful v0.3.2 CI and APK verification; the owner waived another device UAT. `main` still contains the older application baseline.
 
 - [Build locally](docs/project-plan.md#build-and-install) — JDK 17, Gradle 8.9, Android SDK 35.
 - [How the catalog engine works](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/async-catalog.md)
