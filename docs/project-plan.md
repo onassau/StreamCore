@@ -556,6 +556,9 @@ Independent companion 0.1.1-alpha (versionCode 2) is implemented on [feature/com
 
 Earlier pending statements describe historical development states and are superseded by this evidence.
 
-## Proposed UAT-driven UX milestone v0.5.5
+## Owner-approved UAT-driven UX milestone v0.5.5
 
-[Seamless Metadata Experience — implementation plan and acceptance criteria](seamless-metadata-plan.md), before v0.6. Pending implementation and owner approval.
+[Seamless Metadata Experience — implementation plan and acceptance criteria](seamless-metadata-plan.md), before v0.6. Owner approved. First implementation increment submitted; CI pending.
+
+
+Owner approved v0.5.5 with a 2–5 s metadata/candidate-list target and about 5 s user selection budget. Unknown year: newest plausible exact-title/kind release recommended first, older versions remain selectable. Bounded concurrent candidate thumbnail prefetch and reuse after selection; no blocking on images. First increment v0.5.5.1-alpha, versionCode 21, [source 5c16da9](https://github.com/onassau/StreamCore/commit/5c16da93ff98abba659bb5d303ed52d568ebafdb), adds shared media identity normalization, explicit year fields and indexed catalog identity with non-destructive Room 7→8 backfill. CI pending. Headless service and automatic matching remain planned. Both previous companion acceptance workflows passed at d37ce25; focused live owner scenario verified, broader UAT open.

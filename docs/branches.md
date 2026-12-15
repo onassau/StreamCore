@@ -32,3 +32,5 @@ The documentation-only commits do not change app source or the verified APKs. Un
 - Do not merge functional changes to main merely to synchronize documentation.
 
 Future versions should satisfy this checklist before publication. This is a documented procedure, not yet an automated enforcement rule.
+
+| [feature/metadata-v055](https://github.com/onassau/StreamCore/tree/feature/metadata-v055) | 0.5.5.1-alpha | 21 | Identity normalization; CI pending | — | [5c16da9](https://github.com/onassau/StreamCore/commit/5c16da93ff98abba659bb5d303ed52d568ebafdb) |

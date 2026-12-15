@@ -36,3 +36,5 @@ Keep the full project release history here only; each branch maintains its own s
 | Version | Status | Scope |
 | --- | --- | --- |
 | 0.1.1-alpha | CI pending | Secure token, explicit API lookup and selection, optional artwork, private acceptance APK artifact |
+
+| v0.5.5.1-alpha | Pending CI | Media Identity Normalization | Shared title parser, explicit release years, indexed local identity and migration 7→8; [source](https://github.com/onassau/StreamCore/commit/5c16da93ff98abba659bb5d303ed52d568ebafdb) |

@@ -51,4 +51,4 @@ Private acceptance candidate; CI and physical verification pending.
 
 ![One-time setup and Core-only matching](seamless-metadata.svg)
 
-[Proposed v0.5.5 plan](../seamless-metadata-plan.md). Not yet implemented.
+[Owner-approved v0.5.5 plan](../seamless-metadata-plan.md). Identity normalization submitted; headless flow and matching remain planned.
