@@ -24,7 +24,7 @@ The goal is simple: a fast, easy-to-use media app with smart discovery, no ads, 
 2. Install on Android 10 or newer.
 3. Add your own authorized IPTV source and sync your library.
 
-Both automated build and Android integration tests passed for this preview. The badges show the verified v0.3.0-alpha results, not live development status. The new player passed the owner's device tests, with stream diagnostics partially working (FPS and bitrate missing on sampled media). A separate Stream panel and improved measurements are in development for v0.4. The previous v0.2.1 preview passed all 13 focused device tests; refresh EPG manually after TV sync.
+Both automated build and Android integration tests passed for this preview. The badges show the verified v0.3.0-alpha results, not live development status. The new player passed the owner's device tests, with stream diagnostics partially working (FPS and bitrate missing on sampled media). A separate Stream panel and improved measurements are being validated in v0.3.1-alpha, before v0.4 begins. The previous v0.2.1 preview passed all 13 focused device tests; refresh EPG manually after TV sync.
 
 If Android refuses an update because of a different signing key, do not uninstall the existing app without considering data loss.
 
@@ -49,7 +49,8 @@ Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 m
 | v0.2 | Fast library ✅ | Background sync, live counters, database and paging |
 | v0.2.1 | Stability ✅ | EPG works; 13/13 focused device tests passed |
 | v0.3 | Better player (accepted with diagnostics follow-up) | Audio/subtitle tracks, gestures, fullscreen, next episode |
-| v0.4 | Easier browsing | Sorting, searchable groups, country filters, hide individual channels, new app icon, improved stream info |
+| v0.3.1 | Player fix (CI pending) | Separate Stream panel, improved diagnostics |
+| v0.4 | Easier browsing | Sorting, searchable groups, country filters, hide individual channels, new app icon |
 | v0.5 | Rich library | Posters, channel logos, TMDB ratings, movie/series details |
 | v0.6 | Your library | Recently watched, continue watching, watchlist, credits-aware completion |
 | v0.7 | Discover | TMDB lists, genre/rating/year filters, release calendar, find titles in your own library |
@@ -81,7 +82,7 @@ The aim is to use free, local or GitHub-native tools wherever possible. SonarQub
 
 ## 💻 For enthusiasts and developers
 
-The accepted v0.2.1 preview lives on [feature/async-catalog-v02](https://github.com/onassau/StreamCore/tree/feature/async-catalog-v02). The accepted player preview lives on [feature/advanced-player-v03](https://github.com/onassau/StreamCore/tree/feature/advanced-player-v03); the next increment is on [feature/catalog-management-v04](https://github.com/onassau/StreamCore/tree/feature/catalog-management-v04). `main` still contains the older application baseline.
+The accepted v0.2.1 preview lives on [feature/async-catalog-v02](https://github.com/onassau/StreamCore/tree/feature/async-catalog-v02). The accepted player preview lives on [feature/advanced-player-v03](https://github.com/onassau/StreamCore/tree/feature/advanced-player-v03); the v0.3.1 patch uses the same branch. v0.4 is on hold until the patch is validated. `main` still contains the older application baseline.
 
 - [Build locally](docs/project-plan.md#build-and-install) — JDK 17, Gradle 8.9, Android SDK 35.
 - [How the catalog engine works](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/async-catalog.md)
