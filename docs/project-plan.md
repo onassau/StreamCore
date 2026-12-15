@@ -4,7 +4,7 @@ Branch: `feature/metadata-v05` · application revision [7273a79](https://github.
 
 ## Functional scope
 
-The v0.4.3 playback and catalog baseline with v0.4.4 artwork compatibility plus the provider-neutral long-press movie/series metadata dialog, user-selected Activity-result contract, encrypted separate Room metadata cache and explicit match approval. Separate review-only TMDB companion project with tested network adapter; live requests, token collection and returned external matches are not enabled in the companion. The Core root build does not depend on that project. The owner-accepted v0.4.4 artwork implementation and regression tests are included in this new source revision; combined CI/integration and APK verification are pending. The linked previous preview artifact does not include these changes.
+The v0.4.3 playback and catalog baseline with v0.4.4 artwork compatibility plus the provider-neutral long-press movie/series metadata dialog, user-selected Activity-result contract, encrypted separate Room metadata cache and explicit match approval. Separate review-only metadata companion project with tested network adapter; live requests, token collection and returned external matches are not enabled in the companion. The Core root build does not depend on that project. The owner-accepted v0.4.4 artwork implementation and regression tests are included in this new source revision; combined CI/integration and APK verification are pending. The linked previous preview artifact does not include these changes.
 
 ## Verification and acceptance
 
@@ -12,7 +12,7 @@ The v0.4.3 playback and catalog baseline with v0.4.4 artwork compatibility plus 
 - [x] [Android integration](https://github.com/onassau/StreamCore/actions/runs/49542586444).
 - [x] [Verified branch debug artifact](https://github.com/onassau/StreamCore/actions/runs/49542586351/artifacts/16881062966).
 - No signed distribution of this branch version.
-- Android CI (including release unit tests, lint, optimized unsigned variant and isolated companion compilation/synthetic tests) and Android integration passed on the exact source revision. The download is a Core debug APK, not a signed release or an operational TMDB add-on. Physical UAT and signing upgrade remain open.
+- Android CI (including release unit tests, lint, optimized unsigned variant and isolated companion compilation/synthetic tests) and Android integration passed on the exact source revision. The download is a Core debug APK, not a signed release or an operational metadata add-on. Physical UAT and signing upgrade remain open.
 
 ## Build and install
 
@@ -20,7 +20,7 @@ JDK 17, Gradle 8.9, SDK 35. `gradle :app:testDebugUnitTest :app:lintDebug :app:a
 
 ## Functional roadmap
 
-Finish attribution and terms review, encrypted companion credentials, explicit lookup and result selection, language settings, global cache reset, end-to-end testing and separate distributable APKs. Obtain actual F-Droid review; no guarantee of zero AntiFeatures.
+Enforce strict provider-neutral Core (including neutral result labels and automated APK/source checks). Finish add-on-local attribution and terms review, encrypted companion credentials, explicit lookup and result selection, language settings, global cache reset, end-to-end testing and separate distributable APKs. Obtain actual F-Droid review; no guarantee of zero AntiFeatures.
 
 ## DevSecOps and engineering maturity roadmap
 
@@ -28,4 +28,8 @@ Retain existing quality gates and permanent release signing identity. No credent
 
 ## Technical records
 
-[catalog-management.md](docs/catalog-management.md) · [advanced-player.md](docs/advanced-player.md) · [metadata-extension.md](docs/metadata-extension.md) · [README.md](addons/tmdb/README.md). Earlier architecture and UAT documents are historical records; their original scope is retained.
+[catalog-management.md](docs/catalog-management.md) · [advanced-player.md](docs/advanced-player.md) · [metadata-extension.md](docs/metadata-extension.md). Earlier architecture and UAT documents are historical records; their original scope is retained.
+
+## Owner roadmap decision (2026-12-15)
+
+v0.8 = voluntary support / Buy me a coffee; advanced Live TV and EPG move to v1.1 (optional extensions where appropriate). See [requirements and acceptance](core-neutrality-and-support.md). No branded provider UI in Core; dynamic response labels are still present in the existing preview and must be neutralized before activation. Prior CI gate remains pending.
