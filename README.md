@@ -59,10 +59,11 @@ Latest owner-accepted build: **v0.4.4** (debug, versionCode 14; not a signed Git
 | v0.5 | Provider-neutral local metadata foundation and independently installable optional metadata extensions |
 | v0.6 | Personal library and watch history |
 | v0.7 | Discovery |
-| v0.8 | Live TV experience |
+| v0.8 | Voluntary support / Buy me a coffee |
 | v0.9 | Release preparation and Android TV |
 | v0.10 | Player refinements and import statistics |
 | v1.0 | Stable release |
+| v1.1 | Advanced Live TV & EPG (optional extensions where appropriate) |
 
 [Detailed roadmap and engineering plan](docs/project-plan.md) · [Full version history](CHANGELOG.md) · [Metadata extension architecture](docs/metadata-extension.md)
 

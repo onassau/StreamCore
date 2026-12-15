@@ -1,6 +1,6 @@
 # StreamCore — Detailed project plan
 
-**Latest status (2026-12-15):** v0.4.3 remains the first official signed release (6a2ae24, versionCode 13; 5,039,231 bytes). v0.5.0-alpha development preview (7273a79, versionCode 15) passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49542586351) and [integration](https://github.com/onassau/StreamCore/actions/runs/49542586444); [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49542586351/artifacts/16881062966). Core metadata extension foundation and isolated companion adapter tests passed. Real TMDB integration, signed upgrade and physical UAT remain pending. v0.4.4 (4f17592, versionCode 14) is the latest owner-accepted version as of 2026-12-15; it passed CI/integration and remains unsigned/unpublished as a GitHub Release. Its artwork changes have been integrated into v0.5.0 (69bcc52), pending combined verification. Branch documentation now distinguishes actual source versions from the current product release.
+**Latest status (2026-12-15):** v0.4.3 remains the first official signed release (6a2ae24, versionCode 13; 5,039,231 bytes). v0.5.0-alpha development preview (7273a79, versionCode 15) passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49542586351) and [integration](https://github.com/onassau/StreamCore/actions/runs/49542586444); [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49542586351/artifacts/16881062966). Core metadata extension foundation and isolated companion adapter tests passed. Real optional metadata integration, signed upgrade and physical UAT remain pending. v0.4.4 (4f17592, versionCode 14) is the latest owner-accepted version as of 2026-12-15; it passed CI/integration and remains unsigned/unpublished as a GitHub Release. Its artwork changes have been integrated into v0.5.0 (69bcc52), pending combined verification. Branch documentation now distinguishes actual source versions from the current product release.
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
@@ -281,12 +281,12 @@ Release increments must preserve the owner-accepted v0.4.4 application changes (
 
 #### v0.5.0 — Metadata Foundation (in development)
 
-Owner requested an AntiFeature-free F-Droid candidate plus optional external metadata functionality. Choose provider-neutral Core with a separate companion APK rather than hard-coupled TMDB in Core. Both independently usable/signed; actual F-Droid review required. No promotion or hardcoded TMDB endpoint in Core. Public source requires separate owner permission.
+Owner requested an AntiFeature-free F-Droid candidate plus optional external metadata functionality. Choose provider-neutral Core with a separate companion APK rather than hard-coupled external services in Core. Both independently usable/signed; actual F-Droid review required. No provider-specific names, branding, endpoints, SDKs, package identifiers, promotion or attribution in Core. See [Core neutrality and support design](core-neutrality-and-support.md). Public source requires separate owner permission.
 
-- [x] Review official F-Droid AntiFeatures/inclusion rules and official TMDB API FAQ, authentication, rate limiting, search and attribution requirements. Actual registration terms, image/cache rights and approved logo/attribution still require review before activation.
+- [x] Review official F-Droid AntiFeatures/inclusion rules and official companion API FAQ, authentication, rate limiting, search and attribution requirements. Actual registration terms, image/cache rights and approved logo/attribution still require review before activation.
 - [x] Provider-neutral versioned Activity-result protocol; explicit user selection and confirmation; title/type/year/language only, no source credentials or stream URL. No exported host service, shared UID, dynamic loading or blanket package visibility.
 - [x] Separate encrypted Room metadata cache (7 days, max 1,000 records, per-item removal); original database unchanged. Core supports manual approved matches and local provider metadata in long-press movie/series dialog; playback remains one tap. Cache expiry is not a license determination.
-- [x] Initial companion project under addons/tmdb, independent package/build, HTTP adapter with bounded response, no redirects, bearer auth and 429 backoff; fake network tests. Review-only activity validates requests; network and token collection intentionally disabled until terms/attribution gates.
+- [x] Initial companion project under addons/, independent package/build, HTTP adapter with bounded response, no redirects, bearer auth and 429 backoff; fake network tests. Review-only activity validates requests; network and token collection intentionally disabled until terms/attribution gates.
 - [x] Same-commit Android CI, optimized release build, integration and standalone companion compilation/tests passed on 7273a79. [Verified Core debug artifact](https://github.com/onassau/StreamCore/actions/runs/49542586351/artifacts/16881062966); not a signed APK.
 - [ ] Finalize approved logo and attribution in companion and presentation within Core, privacy policy/data flow disclosure, encrypted token storage, language selection, explicit real lookup/result selection, cancellation, negative caching, global cache reset.
 - [ ] Verify end-to-end companion request/response, no requests without user action, no runtime dependency on companion and no external metadata calls in clean Core; physical UAT and signing upgrade. F-Droid source/dependency/license/AntiFeature review and separate store submission.
@@ -313,7 +313,7 @@ Owner requested an AntiFeature-free F-Droid candidate plus optional external met
 - [ ] Cast/crew, trailers, similar titles, production companies, external IDs, local metadata refresh and manual match correction.
 - [ ] Additional metadata providers only after privacy/license/cost review.
 
-**Exit:** no 90k-request enrichment sweep; image failures never block playback; match ambiguity visible; proper TMDB attribution and API credential handling. TMDB optional; commercial rights separate. Streaming availability data, if ever used, needs applicable attribution including JustWatch where required. Discovery lists remain v0.7; watch history remains v0.6.
+**Exit:** no 90k-request enrichment sweep; image failures never block playback; match ambiguity visible; proper add-on-local attribution and API credential handling. External services optional; commercial rights separate. Streaming availability data must satisfy applicable attribution without violating Core neutrality; otherwise omit the integration. Discovery lists remain v0.7; watch history remains v0.6.
 
 ### v0.6 — Personal Library & watch state
 
@@ -323,7 +323,7 @@ Owner requested an AntiFeature-free F-Droid candidate plus optional external met
 - [ ] **M** Series progress and next unplayed episode; auto-next must respect connection and user settings.
 - [ ] **S** Per-profile history/preferences, parental PIN and age filters, watch statistics and individual history deletion.
 - [ ] **S** Encrypted configuration/history export and restore; no plaintext credential exports by default.
-- [ ] **C** Opt-in Trakt or other watch-state sync after privacy/license review; conflict resolution and offline-first behavior.
+- [ ] **C** Opt-in independent watch-state sync extension after privacy/license review; conflict resolution and offline-first behavior.
 
 **Exit:** credit heuristic tested for short/long/unknown duration, watch state not incorrectly marked on seek or failed playback, old positions migrate and profiles remain isolated.
 
@@ -332,7 +332,7 @@ Owner requested an AntiFeature-free F-Droid candidate plus optional external met
 - [ ] **M** Separate Discover section within Movies/Series; presets: Popular, In Theatres, Coming Soon, New Releases, Top Rated, Hidden Gems, Critically Acclaimed, New on Streaming; TV: Airing Tonight, New Series, Returning This Week, Currently Airing, completed series.
 - [ ] **M** Filters: watched/unwatched/all, local availability, genres, original language, release dates and type (theatrical/digital/TV etc.), country/region, certification, score range, minimum vote count, runtime range and keywords.
 - [ ] **M** Sort by popularity, rating, release date and title, ascending/descending where supported; clear all, presets and saved preferences.
-- [ ] **M** Streaming service and regional availability filters (Netflix, Prime, Disney+, HBO Max, Apple TV and others where licensed data exists); distinguish metadata availability from local provider availability.
+- [ ] **M** Generic streaming service and regional availability filters (only where licensed data exists via a separate extension); distinguish metadata availability from local provider availability.
 - [ ] **M** Click a discovery result to populate the correct Movies/Series local search, preserving title/year; show available versions rather than implying all discovery items can play.
 - [ ] **S** Match metadata IDs/title/year to local catalog automatically with ambiguity handling; filter available-only without sending the entire local catalog externally.
 - [ ] **S** Release calendar with list/calendar toggle, date navigation and jump-to-today; actors, directors, production companies, providers and further discover API filters as supported.
@@ -341,15 +341,13 @@ Owner requested an AntiFeature-free F-Droid candidate plus optional external met
 
 **Exit:** correct distinction between discovery and available content, predictable filters/paging, bounded API calls, privacy and attribution reviewed, graceful offline mode.
 
-### v0.8 — Advanced Live TV & EPG
+### v0.8 — Support StreamCore (voluntary donations)
 
-- [ ] **M** True time-aligned EPG grid with sticky channels/time, Now & Next, quick zap, previous channel and favorite channels.
-- [ ] **M** Stream reconnect, channel change releases previous connection, no bypass of account quotas.
-- [ ] **S** Programme search, EPG offset/timezone, multiple guide sources, manual channel mapping, mapping confidence and stale-guide indication.
-- [ ] **S** Reminders, catch-up/archive and timeshift when provider and permitted playback capabilities support them.
-- [ ] **C** DVR and scheduled recording if authorized; storage controls and connection accounting. Multiview only within source quotas and device resources.
+- [ ] Native, optional, localized support invitation with a subtle local coffee animation; no interrupted playback or repeated prompts.
+- [ ] Generic support page in external browser after deliberate action; no payment SDK, tracking, ads, paid features or checkout inside Core. Donation destination requires owner approval and store review.
+- [ ] Local-only dismissal/animation preferences, accessibility, reduced-motion and offline tests; no invented payment confirmation.
 
-**Exit:** plain/gzip EPG fixtures, timezone/DST and mapping tests, physical-provider guide and channel-switch acceptance, resource/connection lifecycle validation.
+**Exit:** support is entirely optional, non-invasive and policy-reviewed; Core remains free and fully functional. See [support design and acceptance criteria](core-neutrality-and-support.md).
 
 ### v0.9 — Release preparation
 
@@ -381,6 +379,18 @@ Owner requested an AntiFeature-free F-Droid candidate plus optional external met
 - [ ] **M** Maintainable codebase and documented operating limits; no unreviewed critical/high security issue or silent data-loss path.
 
 Optional items do not automatically block 1.0 unless promoted to Must by explicit scope decision.
+
+### v1.1 — Advanced Live TV & EPG (post-v1.0; optional extensions where appropriate)
+
+- [ ] **M** True time-aligned EPG grid with sticky channels/time, Now & Next, quick zap, previous channel and favorite channels.
+- [ ] **M** Stream reconnect, channel change releases previous connection, no bypass of account quotas.
+- [ ] **S** Programme search, EPG offset/timezone, multiple guide sources, manual channel mapping, mapping confidence and stale-guide indication.
+- [ ] **S** Reminders, catch-up/archive and timeshift when provider and permitted playback capabilities support them.
+- [ ] **C** DVR and scheduled recording if authorized; storage controls and connection accounting. Multiview only within source quotas and device resources.
+
+**Exit:** plain/gzip EPG fixtures, timezone/DST and mapping tests, physical-provider guide and channel-switch acceptance, resource/connection lifecycle validation.
+
+DVR, scheduled recording, timeshift and multiview may be separately installable extensions; basic TV and EPG stay in Core. No new v1.0 blocking scope.
 
 ## DevSecOps and engineering maturity roadmap
 

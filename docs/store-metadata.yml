@@ -16,3 +16,7 @@ listing_locales:
   - nl-NL
 google_play_category: VIDEO_PLAYERS
 fdroid_category: Multimedia
+
+# Planned v0.8; no destination authorized or configured yet.
+voluntary_donations_planned: true
+donation_url: null
