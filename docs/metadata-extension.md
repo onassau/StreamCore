@@ -19,4 +19,4 @@ Official references:
 - https://developer.android.com/training/package-visibility/declaring
 - https://developer.android.com/privacy-and-security/security-tips
 
-No store submission, publication or change of repository visibility in this increment. Same-commit Core CI and integration, standalone companion compilation/tests, and release optimization checks are pending. Existing signed v0.4.3 remains latest; versionCode 15 is reserved for v0.5.0-alpha. Candidate v0.4.4 stays separate pending review.
+No store submission, publication or change of repository visibility in this increment. Same-commit Core CI and integration, standalone companion compilation/tests, and release optimization checks passed on 7273a791ab9f1309b60b4d24a16610980d8c049b. Live lookup and distribution remain pending. Existing signed v0.4.3 remains latest; versionCode 15 is reserved for v0.5.0-alpha. Candidate v0.4.4 stays separate pending review.

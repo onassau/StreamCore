@@ -46,7 +46,7 @@ Android 10 (API 29) or newer. GitHub sign-in and repository access are required.
 
 Kotlin · Jetpack Compose · Media3 · Room · Paging 3 · WorkManager.
 
-The library is imported in small batches rather than loading it all into memory. Automated integration coverage includes 100,000 catalog records, migration, filtering, EPG and UI checks. Earlier on-device testing used 90,551 media items and 93,080 programme records. Signed emulator installation and launch passed; latest physical device acceptance remains pending.
+The library is imported in small batches rather than loading it all into memory. Automated integration coverage includes 100,000 catalog records, migration, filtering, EPG and UI checks. Earlier on-device testing used 90,551 media items and 93,080 programme records. Signed emulator installation and launch passed. The owner confirmed movie posters recover after Movies refresh; full physical device acceptance and the first signed upgrade remain pending.
 
 Release builds are gated by Android CI, integration, non-debug package validation, persistent certificate verification and an emulator installation check. The first signed release establishes the upgrade baseline. Release assets include a versioned, R8-optimized APK, SHA-256 checksum, certificate fingerprint and source revision.
 
@@ -74,4 +74,4 @@ Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT L
 
 The repository is private. The default branch is the documentation and older source baseline; the current released application source is available at the v0.4.3 tag. StreamCore remains pre-1.0; provider compatibility and metadata quality vary. Use only sources you are authorized to access.
 
-[Store publication readiness](docs/store-publishing.md)
+[Store publication readiness](docs/store-publishing.md) · [Branch documentation and development status](docs/branches.md)
