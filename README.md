@@ -2,7 +2,7 @@
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**Artwork compatibility — deferred candidate**
+**Artwork compatibility — owner accepted**
 
 [![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49540487960)
 [![Integration: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49540487863)
@@ -19,7 +19,7 @@ StreamCore is a native local-first Android IPTV player for authorized user-suppl
 
 Development artifact only; sign in to GitHub and extract the APK from the ZIP. A debug APK cannot update an installation signed by the permanent release key.
 
-Android CI and integration passed on the candidate. The original issue recovered after refreshing Movies in v0.4.3. No signed v0.4.4 release or device validation of this candidate exists. Do not dispatch signing/publication solely for this observation. Android 10+. Preserve local data; do not uninstall or downgrade blindly.
+Android CI and integration passed on the candidate. The original issue recovered after refreshing Movies in v0.4.3. Owner explicitly accepted v0.4.4 on 2026-12-15. No separate signed v0.4.4 release or detailed additional device test record exists. Android 10+. Preserve local data; do not uninstall or downgrade blindly.
 
 ## Implemented in this branch
 
@@ -35,6 +35,6 @@ JDK 17, Gradle 8.9, Android SDK 35. `gradle :app:testDebugUnitTest :app:lintDebu
 
 ## Next milestone at this stage
 
-Review the candidate improvements for possible inclusion in v0.5.0; no automatic merge or separate release.
+Preserve the accepted v0.4.4 improvements in v0.5.0 and verify the combined application. No separate signed publication authorized.
 
 For the current product release and global roadmap, see [main](https://github.com/onassau/StreamCore/tree/main). This repository is private; all test badges refer to the tested application revision, not this subsequent documentation-only commit.
