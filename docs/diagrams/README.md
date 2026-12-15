@@ -82,3 +82,5 @@ Private acceptance candidate; CI and physical verification pending.
 ![Logical entries](logical-catalog-entries.svg)
 
 [Design and acceptance criteria](../logical-catalog-entries.md).
+
+The logical catalog diagram now describes the proposed progressive local index and separate browse/detail filter scopes.

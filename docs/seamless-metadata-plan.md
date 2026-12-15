@@ -86,3 +86,8 @@ v0.5.5.4.1-alpha, versionCode 26: repairs Kotlin overload conflict in v0.5.5.4 (
 Owner acceptance 2026-12-15: Clean Media Titles v0.5.5.3-titleexp.1, commit 5e72454, with companion 0.1.3-alpha. Seven of eight device checks passed: Movies grid/list, Series/episodes, land/group filters, normalized metadata lookup, existing matches, favorites/playback. TV/EPG remains open: group-brand prefixes may survive; no broad deletion of channel names. Accepted for integration. [Tested APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49644176360/artifacts/16929137528). Both experimental CI workflows passed.
 
 [Logical catalog entries — planned v0.5.5.5](logical-catalog-entries.md)
+
+
+## Progressive local identity index — revised design
+
+Viewport-prioritized persistent local matching, optional constrained background continuation, grouped paging after browse filters, and opt-in additional detail variants outside soft filters. Hard visibility and source restrictions remain enforced. No catalog-wide external enrichment. Design only; [specification](logical-catalog-entries.md).

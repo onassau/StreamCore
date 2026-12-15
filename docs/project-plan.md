@@ -610,3 +610,10 @@ v0.5.5.4 failed both workflows due to conflicting Kotlin trackLanguage overloads
 [Logical catalog entries plan](logical-catalog-entries.md)
 
 ![Logical entries](diagrams/logical-catalog-entries.svg)
+
+
+## Progressive local identity index — revised design
+
+Viewport-prioritized persistent local matching, optional constrained background continuation, grouped paging after browse filters, and opt-in additional detail variants outside soft filters. Hard visibility and source restrictions remain enforced. No catalog-wide external enrichment. Design only; [specification](logical-catalog-entries.md).
+
+![Progressive local identity index](diagrams/logical-catalog-entries.svg)
