@@ -43,4 +43,22 @@ class CatalogLayoutUiTest {
         compose.onNodeWithText("Testfilm").performClick()
         compose.runOnIdle{check(plays==1 && toggles==1)}
     }
+    @Test fun regionPickerBulkToggleAndExpansion(){
+        compose.setContent {
+            var choice by remember{mutableStateOf(BrowseChoice())}
+            MaterialTheme {
+                RegionGroupPicker(listOf(BrowseGroup("NL","NL | Films",5),BrowseGroup("DE","DE | Films",8)),choice,{choice=it},{})
+            }
+        }
+        compose.onNodeWithText("NL | Films").assertDoesNotExist()
+        compose.onNodeWithText(countryLabel("NL")).performClick()
+        compose.onNodeWithText("NL | Films").assertExists()
+        compose.onNodeWithContentDescription("Deselecteer "+countryLabel("NL")).performClick()
+        compose.onNodeWithContentDescription("Selecteer "+countryLabel("NL")).assertExists()
+        compose.onNodeWithContentDescription("Alle landen aan/uit").performClick()
+        compose.onNodeWithContentDescription("Deselecteer "+countryLabel("NL")).assertExists()
+        compose.onNodeWithContentDescription("Alle landen aan/uit").performClick()
+        compose.onNodeWithContentDescription("Selecteer "+countryLabel("NL")).assertExists()
+        compose.onNodeWithContentDescription("Selecteer "+countryLabel("DE")).assertExists()
+    }
 }

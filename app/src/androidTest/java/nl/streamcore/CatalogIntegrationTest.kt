@@ -114,6 +114,11 @@ class CatalogIntegrationTest {
         dao.setVisibility(VisibilityRule("demo","MOVIE","COUNTRY","DE",true))
         assertEquals(setOf("NL","BE"),dao.browseGroups(ids,"MOVIE").first().map{it.country}.toSet())
         assertEquals(2,dao.resultCount(ids,"MOVIE","","",false).first())
+        dao.insert(listOf(crypto.row(media(5).copy(group=""),"b"),crypto.row(media(6).copy(group="Other"),"b")))
+        dao.activate(ActiveCatalog("demo","MOVIE","b"))
+        assertEquals(2,dao.browseGroups(ids,"MOVIE").first().size)
+        assertEquals(1,dao.resultCount(ids,"MOVIE","","",false,emptyList(),"UNKNOWN").first())
+        assertEquals(0,dao.resultCount(ids,"MOVIE","","",false,listOf("UNKNOWN")).first())
     }
     @Test fun visibilityRulesRespectHierarchyAndRefreshWithoutDeletingMedia()=runBlocking {
         val nl=media(1).copy(group="NL | Films")

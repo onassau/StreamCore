@@ -30,7 +30,7 @@ internal fun RegionGroupPicker(groups:List<BrowseGroup>,choice:BrowseChoice,upda
         val q=query.trim()
         regions.mapValues{(code,children)->
             if(q.isBlank()||countryLabel(code).contains(q,true)||code.contains(q,true))children
-            else children.filter{it.category.contains(q,true)}
+            else children.filter{it.category.ifBlank{"Zonder groep"}.contains(q,true)}
         }.filterValues{it.isNotEmpty()}
     }
     AlertDialog(onDismissRequest=close,title={Text("Groep kiezen")},text={
@@ -38,7 +38,7 @@ internal fun RegionGroupPicker(groups:List<BrowseGroup>,choice:BrowseChoice,upda
             OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("Landen of groepen zoeken")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
                 TextButton(onClick={update(choice.copy(group="",groupRegion="",excludedRegions=emptySet()))},modifier=Modifier.weight(1f)){
-                    Text(if(choice.group.isBlank()&&choice.excludedRegions.isEmpty())"✓ Alle groepen" else "Alle groepen")
+                    Text(if(choice.group.isBlank()&&choice.groupRegion.isBlank()&&choice.excludedRegions.isEmpty())"✓ Alle groepen" else "Alle groepen")
                 }
                 IconButton(onClick={
                     val codes=regions.keys
@@ -73,9 +73,9 @@ internal fun RegionGroupPicker(groups:List<BrowseGroup>,choice:BrowseChoice,upda
                     }
                     if(open)items(children,key={"group:"+it.country+":"+it.category}){row->
                         Row(Modifier.fillMaxWidth().clickable{update(choice.selectGroup(row));close()}.padding(start=16.dp,top=6.dp,bottom=6.dp),verticalAlignment=Alignment.CenterVertically){
-                            RadioButton(enabled&&choice.group==row.category&&(choice.groupRegion.isBlank()||choice.groupRegion==row.country),onClick=null)
+                            RadioButton(enabled&&choice.group==row.category&&(choice.groupRegion==row.country||choice.groupRegion.isBlank()&&choice.group.isNotBlank()),onClick=null)
                             Spacer(Modifier.width(6.dp))
-                            Text(row.category,Modifier.weight(1f),maxLines=2,overflow=TextOverflow.Ellipsis,color=if(enabled)MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(row.category.ifBlank{"Zonder groep"},Modifier.weight(1f),maxLines=2,overflow=TextOverflow.Ellipsis,color=if(enabled)MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(6.dp))
                             Text(row.count.toString(),style=MaterialTheme.typography.labelSmall)
                         }

@@ -401,7 +401,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             OutlinedButton(onClick={chooseGroup=true},modifier=Modifier.weight(1f)){
                 Icon(Icons.Default.FilterList,null,Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(choice.group.ifBlank{if(excluded.isEmpty())"Alle groepen" else "Landenfilter · ${excluded.size} uit"},Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
+                Text(choice.group.ifBlank{if(choice.groupRegion.isNotBlank())"Zonder groep" else if(excluded.isEmpty())"Alle groepen" else "Landenfilter · ${excluded.size} uit"},Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
                 Icon(Icons.Default.ArrowDropDown,null)
             }
             Box {
