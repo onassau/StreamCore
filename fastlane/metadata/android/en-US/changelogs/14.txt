@@ -1,0 +1,1 @@
+Improved provider movie artwork compatibility and bounded image fallback handling.

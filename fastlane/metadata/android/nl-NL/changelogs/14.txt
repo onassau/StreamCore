@@ -1,0 +1,1 @@
+Verbeterde compatibiliteit met filmposters van providers en begrensde alternatieve afbeeldings-URL's.

@@ -23,7 +23,7 @@ Android CI (including release unit tests, lint, optimized unsigned variant and i
 
 ## Implemented in this branch
 
-The v0.4.3 playback and catalog baseline plus the provider-neutral long-press movie/series metadata dialog, user-selected Activity-result contract, encrypted separate Room metadata cache and explicit match approval. Separate review-only TMDB companion project with tested network adapter; live requests, token collection and returned external matches are not enabled in the companion. The Core root build does not depend on that project. The deferred v0.4.4 changes have not been merged.
+The v0.4.3 playback and catalog baseline with v0.4.4 artwork compatibility plus the provider-neutral long-press movie/series metadata dialog, user-selected Activity-result contract, encrypted separate Room metadata cache and explicit match approval. Separate review-only TMDB companion project with tested network adapter; live requests, token collection and returned external matches are not enabled in the companion. The Core root build does not depend on that project. The owner-accepted v0.4.4 artwork implementation and regression tests are included in this new source revision; combined CI/integration and APK verification are pending. The linked previous preview artifact does not include these changes.
 
 ## Build locally
 
