@@ -1,9 +1,11 @@
 # StreamCore
 
+<img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo — crowned S with IPTV play button" width="144">
+
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-[![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49426531185)
-[![Integration tests: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49426531211)
+[![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49433809630)
+[![Integration tests: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49433809510)
 ![Preview version](docs/badges/preview.svg)
 ![Android](docs/badges/android.svg)
 ![Stage](docs/badges/stage.svg)
@@ -16,17 +18,17 @@ The goal is simple: a fast, easy-to-use media app with smart discovery, no ads, 
 
 ## 📱 Try it out
 
-**[Download the latest preview — v0.2.1-alpha](https://github.com/onassau/StreamCore/actions/runs/49426531185/artifacts/16827297535)**
+**[Download the latest preview — v0.3.0-alpha](https://github.com/onassau/StreamCore/actions/runs/49433809630/artifacts/16831235139)**
 
 1. Sign in to GitHub, download the ZIP and extract the APK.
 2. Install on Android 10 or newer.
 3. Add your own authorized IPTV source and sync your library.
 
-Both automated build and Android integration tests passed for this preview. The badges above show the verified results for v0.2.1-alpha, not live development status. The EPG fix also passed a real-device retest. Refresh EPG manually after TV sync.
+Both automated build and Android integration tests passed for this preview. The badges show the verified v0.3.0-alpha results, not live development status. The new player is ready for device testing. The previous v0.2.1 preview passed all 13 focused device tests; refresh EPG manually after TV sync.
 
 If Android refuses an update because of a different signing key, do not uninstall the existing app without considering data loss.
 
-[All builds](https://github.com/onassau/StreamCore/actions) · [Older baseline APK (v0.1.1)](https://github.com/onassau/StreamCore/actions/runs/49421032183/artifacts/16825371661)
+[Accepted v0.2.1 APK](https://github.com/onassau/StreamCore/actions/runs/49426531185/artifacts/16827297535) · [All builds](https://github.com/onassau/StreamCore/actions) · [Older baseline APK (v0.1.1)](https://github.com/onassau/StreamCore/actions/runs/49421032183/artifacts/16825371661)
 
 ## ✨ What works today
 
@@ -46,13 +48,14 @@ Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 m
 | v0.1 | First working app | Initial player and provider setup |
 | v0.2 | Fast library ✅ | Background sync, live counters, database and paging |
 | v0.2.1 | Stability ✅ | EPG works; 13/13 focused device tests passed |
-| v0.3 | Better player (in development) | Audio/subtitle tracks, gestures, fullscreen, next episode |
-| v0.4 | Easier browsing | Sorting, searchable groups, country filters, hide individual channels |
+| v0.3 | Better player (device testing) | Audio/subtitle tracks, gestures, fullscreen, next episode |
+| v0.4 | Easier browsing | Sorting, searchable groups, country filters, hide individual channels, new app icon |
 | v0.5 | Rich library | Posters, channel logos, TMDB ratings, movie/series details |
 | v0.6 | Your library | Recently watched, continue watching, watchlist, credits-aware completion |
 | v0.7 | Discover | TMDB lists, genre/rating/year filters, release calendar, find titles in your own library |
 | v0.8 | Live TV experience | Better EPG, quick channel switching, catch-up and timeshift where supported |
-| v0.9 | Release candidate | Android TV, profiles, backup, performance and upgrade testing |
+| v0.9 | Release preparation | Android TV, profiles, backup, performance and upgrade testing |
+| v0.10 | Player refinements | Picture-in-Picture, subtitle styling, buffer settings and more |
 | v1.0 | Stable release | Tested, reliable and ready for everyday use |
 
 These are planned milestones, not release dates. [Explore the detailed feature roadmap](docs/project-plan.md#functional-roadmap).
@@ -78,7 +81,7 @@ The aim is to use free, local or GitHub-native tools wherever possible. SonarQub
 
 ## 💻 For enthusiasts and developers
 
-The accepted v0.2.1 preview lives on [feature/async-catalog-v02](https://github.com/onassau/StreamCore/tree/feature/async-catalog-v02). The next player update is in development on [feature/advanced-player-v03](https://github.com/onassau/StreamCore/tree/feature/advanced-player-v03); `main` still contains the older application baseline.
+The accepted v0.2.1 preview lives on [feature/async-catalog-v02](https://github.com/onassau/StreamCore/tree/feature/async-catalog-v02). The new player preview is ready for device testing on [feature/advanced-player-v03](https://github.com/onassau/StreamCore/tree/feature/advanced-player-v03); `main` still contains the older application baseline.
 
 - [Build locally](docs/project-plan.md#build-and-install) — JDK 17, Gradle 8.9, Android SDK 35.
 - [How the catalog engine works](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/async-catalog.md)

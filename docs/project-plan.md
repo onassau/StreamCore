@@ -1,5 +1,7 @@
 # StreamCore — Detailed project plan
 
+**Latest status (2026-12-15):** v0.3.0-alpha CI and integration passed; device acceptance pending. See the [README](../README.md) for the latest APK and current status. Older build tables below are historical evidence. Branding is planned for v0.4, optional player refinements for v0.10.
+
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
 **Status update (15 December 2026):** The owner successfully retested EPG on v0.2.1-alpha, importing 93,080 programme records after manual refresh and starting live TV from a channel name. The owner subsequently confirmed that responsiveness during import and cancellation with catalog preservation also passed. The focused checklist is now 13 PASS / 13 (0 failed, 0 pending). This is cumulative acceptance across v0.2.0 and the v0.2.1 retest, not a complete new regression run. Tomorrow's programme accuracy and wider channel/timezone coverage remain unverified. Programme-card actions and automatic EPG scheduling are tracked in [issue #2](https://github.com/onassau/StreamCore/issues/2). Persistent signing remains open in [issue #1](https://github.com/onassau/StreamCore/issues/1). The original UAT data below describes the earlier v0.2.0 test.
@@ -179,7 +181,7 @@ A committed Gradle wrapper is not yet available; Gradle 8.9 is configured in CI.
 
 ### v0.3 — Advanced Media Player & playback usability (scope agreed)
 
-The owner has limited this milestone to the first advanced-player implementation on [feature/advanced-player-v03](https://github.com/onassau/StreamCore/tree/feature/advanced-player-v03). The code is committed, but CI and physical-device acceptance are still pending.
+The owner has limited this milestone to the first advanced-player implementation on [feature/advanced-player-v03](https://github.com/onassau/StreamCore/tree/feature/advanced-player-v03). Both CI workflows passed on application commit [037d38e](https://github.com/onassau/StreamCore/commit/037d38eb036401d96ca36ab69c4dcb09cc97bbd0): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49433809630), [integration](https://github.com/onassau/StreamCore/actions/runs/49433809510). [APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49433809630/artifacts/16831235139) is available. Physical-device acceptance is pending. This APK retains the old app icon and debug signing. Do not start v0.4 application development until the owner has checked v0.3.
 
 - [ ] **M** Embedded audio/subtitle selection by language and track number, supported status, forced/SDH labels, subtitles off and saved default languages.
 - [ ] **M** Hidden left/right quarter brightness and media volume gestures, central horizontal seek, double tap +/-10 seconds and seek bar for seekable media.
@@ -190,18 +192,13 @@ The owner has limited this milestone to the first advanced-player implementation
 
 **Exit:** successful same-application-revision Android CI and integration workflows, downloadable preview APK and device acceptance of the agreed player scope. Existing regression tests and security controls must remain intact.
 
-#### Deferred player enhancements (later development; not v0.3 exit criteria)
-
-- [ ] Picture-in-Picture.
-- [ ] Subtitle styling, subtitle delay and audio sync where supported.
-- [ ] Configurable buffer presets and hardware/software decoder preferences.
-- [ ] Extended diagnostics (dropped frames, connection timing and measured throughput).
-- [ ] Intro/recap/credit skipping with reliable markers; configurable seek interval and additional aspect-ratio modes.
-- [ ] Optional external player, casting and sleep timer after privacy and compatibility review.
+Deferred player enhancements are planned for v0.10; see below.
 
 Persistent APK signing ([issue #1](https://github.com/onassau/StreamCore/issues/1)) and EPG usability ([issue #2](https://github.com/onassau/StreamCore/issues/2)) are explicitly deferred by the owner. Signing remains necessary before a stable release, but is not a gate for the v0.3 debug preview. No change to key custody or signing workflow is authorized here. Existing update/reinstall limitations remain.
 
 ### v0.4 — Catalog Management & provider preferences
+
+- [ ] **M** Adopt the approved StreamCore branding: crowned gradient S with IPTV lettering inside the play button. The README preview is stored at [streamcore-logo.webp](branding/streamcore-logo.webp). Add the full-resolution master artwork and Android adaptive launcher icon with safe-zone padding, legacy/round icon resources where appropriate, and check launcher, app info, system splash and About/settings usage. Preserve the existing package ID, theme and signing. Validate actual launcher rendering and small-size legibility. Start implementation only after owner v0.3 player acceptance.
 
 - [ ] **M** Sorting: title ascending/descending; newest/oldest release, provider-added date, first-seen date and original provider order as distinct modes. Unknown timestamps explicitly handled, stable tie-breaks.
 - [ ] **M** Replace endless horizontal group chips with searchable category picker, counts and selected-state indication; remember selection per tab/source.
@@ -264,7 +261,7 @@ Persistent APK signing ([issue #1](https://github.com/onassau/StreamCore/issues/
 
 **Exit:** plain/gzip EPG fixtures, timezone/DST and mapping tests, physical-provider guide and channel-switch acceptance, resource/connection lifecycle validation.
 
-### v0.9 — Release candidate
+### v0.9 — Release preparation
 
 - [ ] **M** Android TV layout, D-pad focus/navigation, remote playback controls and adaptive phone/tablet/foldable UI; consider scope split if TV requires a separate target.
 - [ ] **M** Stable signing, encrypted backup/restore, schema migrations, update testing from supported releases, reproducible build instructions and documented rollback.
@@ -272,7 +269,18 @@ Persistent APK signing ([issue #1](https://github.com/onassau/StreamCore/issues/
 - [ ] **M** Release artifacts, changelog, SBOM, checksums, license/attribution, support and known limitations.
 - [ ] **S** Final UX polish, localization, profiles and optional extensions not already completed.
 
-**Exit:** release candidate passes agreed functional, security and performance gates with no unresolved release-blocking defects.
+**Exit:** release preparation passes agreed functional, security and performance gates with no unresolved release-blocking defects; final release-candidate validation follows v0.10.
+
+### v0.10 — Player refinements (deferred; not v0.3 exit criteria)
+
+- [ ] Picture-in-Picture.
+- [ ] Subtitle styling, subtitle delay and audio sync where supported.
+- [ ] Configurable buffer presets and hardware/software decoder preferences.
+- [ ] Extended diagnostics (dropped frames, connection timing and measured throughput).
+- [ ] Intro/recap/credit skipping with reliable markers; configurable seek interval and additional aspect-ratio modes.
+- [ ] Optional external player, casting and sleep timer after privacy and compatibility review.
+
+**Exit:** agreed refinements validated, full release-candidate regression and security checks repeated. Optional items may be deferred further by the owner.
 
 ### v1.0 — Stable Release
 
