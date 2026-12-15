@@ -4,9 +4,10 @@
 
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-[![Verified Android CI](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49466568105)
-[![Verified integration tests](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49466568115)
-![Verified preview](docs/badges/preview.svg)
+[![Verified Android CI](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49473197033)
+[![Verified integration tests](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49473196880)
+[![Signed release v0.4.3](docs/badges/preview.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.4.3)
+[![Signed release workflow passed](docs/badges/stage.svg)](https://github.com/onassau/StreamCore/actions/runs/49534504811)
 ![Android](docs/badges/android.svg)
 
 StreamCore is a native Android IPTV player that puts your live TV, movies and series in one place. Bring your own authorized Xtream account, M3U playlist or direct stream. Organize your library, find what you want and watch without advertisements, app telemetry or a required cloud account.
@@ -17,9 +18,9 @@ StreamCore is a native Android IPTV player that puts your live TV, movies and se
 
 [**GitHub Releases**](https://github.com/onassau/StreamCore/releases) · [Changelog](CHANGELOG.md)
 
-**v0.4.3 — Smart Search & Navigation** is the first formal non-debug release candidate. Release validation and persistent signing are pending. The signed APK will appear under Releases only after the release gates pass. Maintainers can start the reviewed release from [Signed release APK](https://github.com/onassau/StreamCore/actions/workflows/release.yml).
+**[Download StreamCore-v0.4.3.apk](https://github.com/onassau/StreamCore/releases/download/v0.4.3/StreamCore-v0.4.3.apk)** — 5.04 MB (4.81 MiB)
 
-Until then, [download the current verified debug preview](https://github.com/onassau/StreamCore/actions/runs/49466568105/artifacts/16845427223) (v0.4.3-alpha, ZIP; extract the APK). This is not the signed release.
+**Smart Search & Navigation · 15 December 2026 · Signed, optimized non-debug release.** [Release notes and verification assets](https://github.com/onassau/StreamCore/releases/tag/v0.4.3). Android CI, integration, signing, certificate verification and emulator fresh-install/launch checks passed on the tagged source revision. Physical acceptance of this release is still pending.
 
 Android 10 (API 29) or newer. GitHub sign-in and repository access are required. If Android rejects an upgrade because of different signing certificates, do not uninstall blindly: uninstalling removes local app data. See [signing and installation guidance](docs/signing.md).
 
@@ -45,7 +46,7 @@ Android 10 (API 29) or newer. GitHub sign-in and repository access are required.
 
 Kotlin · Jetpack Compose · Media3 · Room · Paging 3 · WorkManager.
 
-The library is imported in small batches rather than loading it all into memory. Automated integration coverage includes 100,000 catalog records, migration, filtering, EPG and UI checks. Earlier on-device testing used 90,551 media items and 93,080 programme records. Latest physical acceptance and signed installation are not yet verified.
+The library is imported in small batches rather than loading it all into memory. Automated integration coverage includes 100,000 catalog records, migration, filtering, EPG and UI checks. Earlier on-device testing used 90,551 media items and 93,080 programme records. Signed emulator installation and launch passed; latest physical device acceptance remains pending.
 
 Release builds are gated by Android CI, integration, non-debug package validation, persistent certificate verification and an emulator installation check. The first signed release establishes the upgrade baseline. Release assets include a versioned, R8-optimized APK, SHA-256 checksum, certificate fingerprint and source revision.
 
@@ -67,10 +68,10 @@ Release builds are gated by Android CI, integration, non-debug package validatio
 
 Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE). Free distribution, without advertisements or in-app purchases. Website pending.
 
-- [Current release candidate source](https://github.com/onassau/StreamCore/tree/release/v0.4.3) · [Actions](https://github.com/onassau/StreamCore/actions)
+- [Tagged release source](https://github.com/onassau/StreamCore/tree/v0.4.3) · [Actions](https://github.com/onassau/StreamCore/actions)
 - [Release notes](docs/releases/v0.4.3.md) · [Build instructions](docs/project-plan.md#build-and-install) · [Signing](docs/signing.md)
 - [Report an issue](https://github.com/onassau/StreamCore/issues) — never include account credentials or private playlist links.
 
-The repository is private. The default branch is the documentation and older source baseline; current application source is on the release branch. StreamCore remains pre-1.0; provider compatibility and metadata quality vary. Use only sources you are authorized to access.
+The repository is private. The default branch is the documentation and older source baseline; the current released application source is available at the v0.4.3 tag. StreamCore remains pre-1.0; provider compatibility and metadata quality vary. Use only sources you are authorized to access.
 
 [Store publication readiness](docs/store-publishing.md)

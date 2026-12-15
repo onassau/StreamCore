@@ -1,6 +1,6 @@
 # StreamCore — Detailed project plan
 
-**Latest status (2026-12-15):** Verified v0.4.3-alpha remains the current downloadable debug preview. Owner requested first formal non-debug v0.4.3 before metadata work. Release candidate 6a2ae24 on release/v0.4.3, versionCode 13; ordinary CI and integration, signing provisioning and release installation/publication gates pending. v0.5.0 starts only after release; versionCode >=14. Physical UAT pending.
+**Latest status (2026-12-15):** First official signed [v0.4.3 release](https://github.com/onassau/StreamCore/releases/tag/v0.4.3) published on 6a2ae24 (versionCode 13). [APK](https://github.com/onassau/StreamCore/releases/download/v0.4.3/StreamCore-v0.4.3.apk) is 5,039,231 bytes. Android CI, integration, signing and emulator fresh-install/launch passed. Physical UAT and subsequent signed upgrade/data preservation remain pending; issue #1 stays open. v0.5.0 next (versionCode >=14).
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
@@ -8,9 +8,9 @@ This is the detailed technical planning snapshot from 15 December 2026. For the 
 
 **Native Android IPTV player · Local-first media library · Media discovery (planned)**
 
-[![Preview Android CI: passed](badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49466568105)
-[![Preview integration tests: passed](badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49466568115)
-![Preview version](badges/preview.svg)
+[![Release Android CI: passed](badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49473197033)
+[![Release integration tests: passed](badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49473196880)
+![Release version](badges/preview.svg)
 ![Android platform](badges/android.svg)
 ![Kotlin](badges/kotlin.svg)
 ![Release stage](badges/stage.svg)
@@ -33,7 +33,7 @@ StreamCore is a private, independently developed client for user-supplied, autho
 
 ## Current status and download
 
-Status snapshot: **2026-12-15**. The local badges above show the last verified preview, not live release data. Build and integration badges link to the successful runs; signed-in users can follow Actions for current status. No third-party badge service, SonarQube account or external status integration is required.
+Status snapshot: **2026-12-15**. The local badges above show the last verified release, not live development status. Build and integration badges link to the successful runs; signed-in users can follow Actions for current status. No third-party badge service, SonarQube account or external status integration is required.
 
 | Branch | Application version | Status |
 | --- | --- | --- |
@@ -248,20 +248,22 @@ Persistent APK signing ([issue #1](https://github.com/onassau/StreamCore/issues/
 
 Deferred beyond these releases: safe sync schedules, global search, saved presets, custom groups, duplicate/version grouping, index tuning, provider priority, incremental updates, expiry alerts, optional exclusion during import and configured failover. Import statistics move to v0.10.x per owner. No change to signing or issues #1/#2.
 
-### v0.4.3 — First non-debug distribution (release gate)
+### v0.4.3 — First non-debug distribution (published)
 
 - [x] Dedicated release branch, versionName 0.4.3, versionCode 13, release-page copy, R8 optimization, versioned APK names and size comparison.
 - [x] Preserve source and earlier preview artifacts; prepare non-debug build and separate signing/publication workflow.
-- [ ] Verify same-commit Android CI, release unit/lint/package checks and integration.
-- [ ] Owner provisions persistent signing key and pinned certificate using [signing guide](signing.md); no secrets in repository/chat.
-- [ ] Owner explicitly dispatches Signed release APK from reviewed release branch; pipeline creates exact tag after signing and installation gates.
-- [ ] Update README, current-release badges and changelog to exact verified release URL. Do not mark debug or unsigned artifacts as signed releases. Issue #1 requires future signed upgrade and data-preservation UAT.
+- [x] Verify same-commit Android CI, release unit/lint/package checks and integration.
+- [x] Owner provisioned permanent signing key, password and pinned SHA-256 certificate. Local encrypted backup created and compared successfully; off-device storage confirmation remains open.
+- [x] Owner dispatched [signed release workflow](https://github.com/onassau/StreamCore/actions/runs/49534504811); build, sign, fresh-install and publication succeeded. Tag v0.4.3 points at 6a2ae24d95683ef5d258b6c39404cae3f85fc6a0.
+- [x] Update README, current-release badges and changelog to exact verified release URL.
+- [ ] Physical acceptance of release and subsequent signed upgrade with data preservation; issue #1 remains open.
+- [ ] Modernize deprecated Node.js 20-based GitHub Actions (including setup-java v4) in a separately tested maintenance change.
 
 Store distribution preparation: [requirements and metadata checklist](store-publishing.md). Publisher oNassau, support onassau@vannassau.online, free distribution and MIT licensing confirmed. Play target API 36 migration, third-party license/asset review and explicit authorization to make source public for F-Droid remain separate gates. Website and privacy policy URL pending. No store submission authorized.
 
 ### v0.5.x — Rich Media Library (planned)
 
-Release increments will use the verified non-debug v0.4.3 release revision as baseline after publication. VersionCode starts at 14 or higher. No functional merge to main, retain the established release signing identity, and no real provider credentials or user catalog data in tests. Each increment needs same-commit Android CI, integration, an APK and publication before the next release.
+Release increments use verified non-debug v0.4.3 commit 6a2ae24d95683ef5d258b6c39404cae3f85fc6a0 as baseline. VersionCode starts at 14 or higher. No functional merge to main, retain the established release signing identity, and no real provider credentials or user catalog data in tests. Each increment needs same-commit Android CI, integration, an APK and publication before the next release.
 
 #### v0.5.0 — Metadata Foundation
 

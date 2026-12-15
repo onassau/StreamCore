@@ -1,8 +1,8 @@
 # StreamCore changelog
 
-**[Latest verified preview — v0.4.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49466568105/artifacts/16845427223)** · CI and integration passed; device UAT pending.
+**[Latest signed release — v0.4.3](https://github.com/onassau/StreamCore/releases/tag/v0.4.3)** · Android CI, integration, signing and emulator fresh-install passed; device UAT pending.
 
-Each app version, including every patch and hotfix, has its own row. Download the ZIP, extract the APK and install on Android 10+. GitHub login is required. Artifacts expire; the listed artifacts were verified available on 2026-12-15. Debug signing may require reinstalling; doing so removes local data.
+Each app version, including every patch and hotfix, has its own row. Install the signed APK directly on Android 10+. Historical preview links refer to ZIP artifacts that expire; extract their APK before installing. GitHub login is required. The signed release is a durable release asset. Debug signing may require reinstalling; doing so removes local data.
 
 | Version | APK | Focus | Highlights |
 | --- | --- | --- | --- |
@@ -18,8 +18,7 @@ Each app version, including every patch and hotfix, has its own row. Download th
 | v0.4.2 | [Download](https://github.com/onassau/StreamCore/actions/runs/49455025170/artifacts/16839258741) | Grid view ✅ | Adaptive list/grid, three densities, provider artwork, favorites; CI passed |
 | v0.4.2.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49458888423/artifacts/16842018450) | Cleaner catalog ✅ | Default newest added, expandable country picker, bulk selection, collapsible search filters, settings menu; CI and integration passed |
 | v0.4.3-alpha | [Download](https://github.com/onassau/StreamCore/actions/runs/49466568105/artifacts/16845427223) | Smart search & navigation ✅ | Normalized search, year/recent filters, EPG programme search and region filters, multilingual collapsible seasons; CI passed |
-
-| v0.4.3 | — | First non-debug release | Release candidate 6a2ae24; versionCode 13; R8 optimization and versioned APK filename; release validation, persistent signing and publication pending |
+| v0.4.3 | [Signed APK](https://github.com/onassau/StreamCore/releases/download/v0.4.3/StreamCore-v0.4.3.apk) | First non-debug release ✅ | 5,039,231 bytes; versionCode 13; R8 optimization; pinned certificate and emulator installation passed; [release evidence](https://github.com/onassau/StreamCore/actions/runs/49534504811) |
 
 ## Publication rule
 
