@@ -39,3 +39,6 @@ Future versions should satisfy this checklist before publication. This is a docu
 
 
 New development versions follow the [versioning policy](versioning.md): sequential three-component patch increments during 0.x; next targets 0.5.6–0.5.9. Historical branch and artifact names remain unchanged.
+
+
+Core 0.5.6, versionCode 27, exact revision [24d5ad1](https://github.com/onassau/StreamCore/commit/24d5ad1dc9f17b0d7398d76c33eff56cda18decd): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49670747200) and [Catalog Android integration](https://github.com/onassau/StreamCore/actions/runs/49670747198) passed. [Debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941402335); [test and lint reports](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941497124). Physical acceptance remains pending; screenshots alone do not identify installed build. No signed release authorized.

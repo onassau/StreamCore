@@ -638,3 +638,19 @@ Core v0.5.6 (versionCode 27) [source d2ac86d](https://github.com/onassau/StreamC
 
 
 Latest implementation revision 24d5ad1 further bounds legacy metadata evidence reads to eight cache BLOBs per chunk, retaining only compact keyed evidence. VersionCode 27 remains unchanged before first verified artifact; new CI pending.
+
+
+Core 0.5.6, versionCode 27, exact revision [24d5ad1](https://github.com/onassau/StreamCore/commit/24d5ad1dc9f17b0d7398d76c33eff56cda18decd): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49670747200) and [Catalog Android integration](https://github.com/onassau/StreamCore/actions/runs/49670747198) passed. [Debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941402335); [test and lint reports](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941497124). Physical acceptance remains pending; screenshots alone do not identify installed build. No signed release authorized.
+
+
+## Revised upcoming increments — owner UX feedback 2026-12-16
+
+| Version | Scope |
+| --- | --- |
+| 0.5.7 | Grouped Catalog & Stream Selection; per-stream play/resume/episode actions; persistent local match confirm/reject review |
+| 0.5.8 | TV Navigation & Browse UX: independent compact country/group menu, single selection, right-scroll dismissal and persisted state |
+| 0.5.9 | Configuration & Resource Management (shifted from 0.5.8) |
+| 0.5.10 | Integration & Acceptance (shifted from 0.5.9) |
+| 0.6.0 | Personal Library & Watch History (unchanged) |
+
+This schedule supersedes earlier planned 0.5.8/0.5.9 assignments; historical versions and artifacts are unchanged. Implementation and acceptance pending. See [TV and stream-card design](tv-and-stream-ux.md).

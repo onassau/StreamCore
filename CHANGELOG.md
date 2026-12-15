@@ -49,7 +49,7 @@ Companion 0.1.3-alpha (versionCode 4): prefetch and refresh; private acceptance 
 
 | v0.5.5.4-alpha | CI failed | Playback-first Media Details | Conflicting trackLanguage overload |
 | v0.5.5.4.1-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16935118991) | Compile repair and accepted clean titles | Both workflows passed at a706561; physical UAT pending |
-| v0.5.6 | Pending CI | Progressive Media Identity Index | Local durable relationships, bounded runner and queue; [source](https://github.com/onassau/StreamCore/commit/24d5ad1dc9f17b0d7398d76c33eff56cda18decd) |
+| v0.5.6 | [Debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941402335) | Progressive Media Identity Index | Both workflows passed at 24d5ad1; physical UAT pending |
 
 
 Owner acceptance 2026-12-15: clean-title experiment 5e72454 with companion 0.1.3-alpha. 7/8 physical checks passed (Movies grid/list, Series/episodes, filters, metadata search, existing matches, favorites/playback). TV/EPG remains open; group-brand prefix handling requires separate conservative design. Owner accepted integration.
@@ -59,3 +59,6 @@ CI-only repair at [a706561](https://github.com/onassau/StreamCore/commit/a706561
 
 
 Latest implementation revision 24d5ad1 further bounds legacy metadata evidence reads to eight cache BLOBs per chunk, retaining only compact keyed evidence. VersionCode 27 remains unchanged before first verified artifact; new CI pending.
+
+
+Core 0.5.6, versionCode 27, exact revision [24d5ad1](https://github.com/onassau/StreamCore/commit/24d5ad1dc9f17b0d7398d76c33eff56cda18decd): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49670747200) and [Catalog Android integration](https://github.com/onassau/StreamCore/actions/runs/49670747198) passed. [Debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941402335); [test and lint reports](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941497124). Physical acceptance remains pending; screenshots alone do not identify installed build. No signed release authorized.

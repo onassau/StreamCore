@@ -17,3 +17,8 @@ Added unit fixtures for stream candidate classification, conflicting years and a
 v0.5.5.4.1-alpha, versionCode 26: repairs Kotlin overload conflict in v0.5.5.4 (trackLanguage already formats display names in PlaybackLogic; normalizeTrackLanguageTag now validates stored track tags). Original failed CI 49647483745 and integration 49647483731. Integrates owner-accepted title experiment with a two-parent merge, preserving playback-first UI and original provider title in Technical information. No database or companion change. Combined CI pending.
 
 Owner acceptance 2026-12-15: Clean Media Titles v0.5.5.3-titleexp.1, commit 5e72454, with companion 0.1.3-alpha. Seven of eight device checks passed: Movies grid/list, Series/episodes, land/group filters, normalized metadata lookup, existing matches, favorites/playback. TV/EPG remains open: group-brand prefixes may survive; no broad deletion of channel names. Accepted for integration. [Tested APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49644176360/artifacts/16929137528). Both experimental CI workflows passed.
+
+
+## Owner feedback — planned superseding UX in 0.5.7
+
+Replace fixed footer and radio selection in full details with explicit per-version play/resume/open episodes actions inside scrollable cards. Show source label below each button, compact track information, and Match review above Play for unconfirmed alternatives. Test system navigation insets. See [design](tv-and-stream-ux.md). Historical 0.5.5.4 implementation remains recorded above.

@@ -55,3 +55,18 @@ The foreground runner uses actual visible list/grid items (peek, not paging load
 
 
 Implementation hardening before first accepted APK: encrypted remembered identities are read in batches of up to 128 keys; legacy cache BLOBs (which may contain artwork) are read in chunks of at most eight and reduced immediately to compact keyed evidence. No legacy payloads are accumulated across chunks. All evidence is still read within a coherent metadata transaction. This is the same unaccepted v0.5.6/versionCode 27 implementation; CI restarts on the hardened revision.
+
+
+## Revised upcoming increments — owner UX feedback 2026-12-16
+
+| Version | Scope |
+| --- | --- |
+| 0.5.7 | Grouped Catalog & Stream Selection; per-stream play/resume/episode actions; persistent local match confirm/reject review |
+| 0.5.8 | TV Navigation & Browse UX: independent compact country/group menu, single selection, right-scroll dismissal and persisted state |
+| 0.5.9 | Configuration & Resource Management (shifted from 0.5.8) |
+| 0.5.10 | Integration & Acceptance (shifted from 0.5.9) |
+| 0.6.0 | Personal Library & Watch History (unchanged) |
+
+This schedule supersedes earlier planned 0.5.8/0.5.9 assignments; historical versions and artifacts are unchanged. Implementation and acceptance pending. See [TV and stream-card design](tv-and-stream-ux.md).
+
+For 0.5.7, incorporate persisted local review outcomes into grouping before enabling grouped browsing. Rejection cannot be bypassed transitively; user-confirmed equivalence is distinct from verified external identity. No external lookup from the worker or from local confirmation.

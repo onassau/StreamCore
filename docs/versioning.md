@@ -5,9 +5,10 @@ Owner direction, 2026-12-15 (revised): use a simple three-component version numb
 | Target | Scope |
 | --- | --- |
 | 0.5.6 | Progressive Media Identity Index: persistent relations, local matching, runner and queue |
-| 0.5.7 | Grouped Catalog & Stream Selection: grouped paging, counts, optional cross-filter detail variants |
-| 0.5.8 | Configuration & Resource Management: settings, storage budgets, background work, statistics and proposed cache-policy review |
-| 0.5.9 | Integration & Acceptance: 100k+ items, regression, storage and performance measurements |
+| 0.5.7 | Grouped Catalog & Stream Selection: grouped paging, counts, optional cross-filter detail variants, per-stream play and persistent match review |
+| 0.5.8 | TV Navigation & Browse UX: compact menu, filter-respecting selection and persistent navigation state |
+| 0.5.9 | Configuration & Resource Management: settings, storage budgets, background work, statistics and proposed cache-policy review |
+| 0.5.10 | Integration & Acceptance: 100k+ items, regression, storage and performance measurements |
 
 These are planned development targets, not published releases. If an intervening application fix consumes a version, advance subsequent milestones to the next available patch number; do not add another numeric level. 0.5.10 and later are valid versions, not decimal numbers. Retain the roadmap for 0.6.0 Personal Library, 0.7.0 Discovery, 0.8.0 voluntary donations and later milestones.
 

@@ -90,3 +90,9 @@ The logical catalog diagram now describes the proposed progressive local index a
 ![Progressive index](progressive-identity-index.svg)
 
 [Specification](../progressive-identity-index.md). CI and physical measurement pending; the full target diagram remains in logical-catalog-entries.svg.
+
+## TV navigation and stream-card review (planned)
+
+![TV navigation and stream-card concept](tv-and-stream-ux.svg)
+
+[Design and acceptance criteria](../tv-and-stream-ux.md).

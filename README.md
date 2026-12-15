@@ -146,3 +146,8 @@ Core v0.5.6 (versionCode 27) [source d2ac86d](https://github.com/onassau/StreamC
 
 
 Latest implementation revision 24d5ad1 further bounds legacy metadata evidence reads to eight cache BLOBs per chunk, retaining only compact keyed evidence. VersionCode 27 remains unchanged before first verified artifact; new CI pending.
+
+
+Core 0.5.6, versionCode 27, exact revision [24d5ad1](https://github.com/onassau/StreamCore/commit/24d5ad1dc9f17b0d7398d76c33eff56cda18decd): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49670747200) and [Catalog Android integration](https://github.com/onassau/StreamCore/actions/runs/49670747198) passed. [Debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941402335); [test and lint reports](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941497124). Physical acceptance remains pending; screenshots alone do not identify installed build. No signed release authorized.
+
+Upcoming scope: 0.5.7 grouped catalog and per-stream playback/match review; 0.5.8 TV navigation; 0.5.9 configuration; 0.5.10 acceptance. [Design](docs/tv-and-stream-ux.md).
