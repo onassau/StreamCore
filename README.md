@@ -50,6 +50,8 @@ The library is imported in small batches rather than loading it all into memory.
 
 Release builds are gated by Android CI, integration, non-debug package validation, persistent certificate verification and an emulator installation check. The first signed release establishes the upgrade baseline. Release assets include a versioned, R8-optimized APK, SHA-256 checksum, certificate fingerprint and source revision.
 
+Latest owner-accepted build: **v0.4.4** (debug, versionCode 14; not a signed GitHub Release). Active development: v0.5.0-alpha. See the [changelog](CHANGELOG.md) for accepted build downloads.
+
 ## What's next
 
 | Milestone | Focus |

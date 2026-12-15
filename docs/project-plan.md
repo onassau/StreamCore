@@ -1,6 +1,6 @@
 # StreamCore — Detailed project plan
 
-**Latest status (2026-12-15):** v0.4.3 remains the first official signed release (6a2ae24, versionCode 13; 5,039,231 bytes). v0.5.0-alpha development preview (7273a79, versionCode 15) passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49542586351) and [integration](https://github.com/onassau/StreamCore/actions/runs/49542586444); [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49542586351/artifacts/16881062966). Core metadata extension foundation and isolated companion adapter tests passed. Real TMDB integration, signed upgrade and physical UAT remain pending. v0.4.4 candidate passed CI/integration but remains deferred after the v0.4.3 poster retest. Branch documentation now distinguishes actual source versions from the current product release.
+**Latest status (2026-12-15):** v0.4.3 remains the first official signed release (6a2ae24, versionCode 13; 5,039,231 bytes). v0.5.0-alpha development preview (7273a79, versionCode 15) passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49542586351) and [integration](https://github.com/onassau/StreamCore/actions/runs/49542586444); [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49542586351/artifacts/16881062966). Core metadata extension foundation and isolated companion adapter tests passed. Real TMDB integration, signed upgrade and physical UAT remain pending. v0.4.4 (4f17592, versionCode 14) is the latest owner-accepted version as of 2026-12-15; it passed CI/integration and remains unsigned/unpublished as a GitHub Release. Its artwork changes have been integrated into v0.5.0 (69bcc52), pending combined verification. Branch documentation now distinguishes actual source versions from the current product release.
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
@@ -17,7 +17,7 @@ This is the detailed technical planning snapshot from 15 December 2026. For the 
 
 StreamCore is a private, independently developed client for user-supplied, authorized IPTV sources. It combines a scalable local media catalog, native playback and, in future releases, personalized discovery. No channels, subscriptions or provider credentials are bundled. The product direction is a combination of the usability of modern IPTV players, the library experience of media centers and the discovery capabilities of metadata services, without a mandatory cloud account, advertising or application telemetry.
 
-**Current status:** alpha, not production-ready. No formal GitHub Release has been published. The five primary destinations are Connecties, Movies, Series, TV and EPG. Development is deliberately separated from the baseline branch.
+**Current status:** alpha, not production-ready. v0.4.3 is the latest official signed GitHub Release; v0.4.4 is the latest owner-accepted debug build; v0.5.0-alpha is the active development milestone. The five primary destinations are Connecties, Movies, Series, TV and EPG. Development is deliberately separated from the baseline branch.
 
 ## Contents
 
@@ -33,12 +33,14 @@ StreamCore is a private, independently developed client for user-supplied, autho
 
 ## Current status and download
 
+The tables below are historical v0.2.1 baseline evidence, not the current release or preview. See [branch index](branches.md) and [current downloads](../README.md).
+
 Status snapshot: **2026-12-15**. The local badges above show the last verified release, not live development status. Build and integration badges link to the successful runs; signed-in users can follow Actions for current status. No third-party badge service, SonarQube account or external status integration is required.
 
 | Branch | Application version | Status |
 | --- | --- | --- |
 | [main](https://github.com/onassau/StreamCore/tree/main) | 0.1.1-alpha | Build-verified baseline; older catalog architecture, not fully accepted on device |
-| [feature/async-catalog-v02](https://github.com/onassau/StreamCore/tree/feature/async-catalog-v02) | 0.2.1-alpha | Latest tested CI preview; EPG hotfix passed device retest |
+| [feature/async-catalog-v02](https://github.com/onassau/StreamCore/tree/feature/async-catalog-v02) | 0.2.1-alpha | Historical CI preview; EPG hotfix passed device retest |
 | [chore/devsecops-foundation](https://github.com/onassau/StreamCore/tree/chore/devsecops-foundation) | Foundation branch | DevSecOps implementation pending; not an integrated quality platform |
 
 | Build | APK | Evidence |
@@ -165,7 +167,7 @@ A committed Gradle wrapper is not yet available; Gradle 8.9 is configured in CI.
 - [x] Android build pipeline and first installable alpha.
 - [x] Initial physical-device test identified catalog crash; 0.1.1 introduced interim streaming/chunked encrypted storage.
 
-### v0.2 / v0.2.1 — Async Catalog Engine & stabilization (current)
+### v0.2 / v0.2.1 — Async Catalog Engine & stabilization (historical)
 
 - [x] Streaming parsers, bounded Flow, WorkManager, Room generation-based batch imports, live counters and Paging 3.
 - [x] Credential-safe storage, migration, pasted Xtream URL conversion, basic search and favorites.
@@ -261,21 +263,21 @@ Deferred beyond these releases: safe sync schedules, global search, saved preset
 
 Store distribution preparation: [requirements and metadata checklist](store-publishing.md). Publisher oNassau, support onassau@vannassau.online, free distribution and MIT licensing confirmed. Play target API 36 migration, third-party license/asset review and explicit authorization to make source public for F-Droid remain separate gates. Website and privacy policy URL pending. No store submission authorized.
 
-### v0.4.4 — Artwork compatibility candidate (deferred)
+### v0.4.4 — Artwork compatibility (owner accepted; not signed/published)
 
-Owner reported Movies posters displaying placeholders in signed v0.4.3; Series, TV and EPG artwork still works. Owner subsequently confirmed that the same signed v0.4.3 installation displayed movie posters again after Movies synchronization, with screenshots. Physical poster retest passed. Exact cause not established; no need to issue a separate hotfix solely for this observation. Candidate 4f175925603bbb1195675e3662ec02adf4001196 on release/v0.4.4, versionCode 14.
+Owner reported Movies posters displaying placeholders in signed v0.4.3; Series, TV and EPG artwork still works. Owner subsequently confirmed that the same signed v0.4.3 installation displayed movie posters again after Movies synchronization, with screenshots. Physical poster retest passed. Exact cause not established; owner subsequently accepted v0.4.4 explicitly on 2026-12-15. Specific additional physical test evidence was not supplied. Candidate 4f175925603bbb1195675e3662ec02adf4001196 on release/v0.4.4, versionCode 14.
 
 - [x] Import up to three distinct valid movie artwork URLs from provider-supplied aliases; encrypted backward-compatible storage and bounded on-error fallback.
 - [x] Allow at most three same-origin redirects without cross-origin requests, HTTP downgrade, added credentials or disk caching. Retain all other artwork limits.
 - [x] Regression tests for aliases, URL policy, redirects and encrypted payload round-trip. No Room schema migration.
 - [x] Same-commit Android CI, release build and integration (candidate 4f17592; no signed publication).
-- [x] Owner confirmed Movies artwork recovered in v0.4.3 after synchronization; no candidate installation required.
-- [ ] Review candidate changes and CI outcomes for possible inclusion in v0.5.0; do not merge unverified changes. No v0.4.4 signing/publication planned.
+- [x] Owner confirmed Movies artwork recovered in v0.4.3 after synchronization; v0.4.4 subsequently accepted by owner.
+- [ ] Verify accepted artwork changes and tests integrated into v0.5.0 at 69bcc52 with same-commit CI/integration. No separate signing/publication authorized.
 - [ ] First signed in-place upgrade and data preservation acceptance remain open (issue #1). Keep versionCode monotonic; reserve 15 or higher for v0.5.0.
 
 ### v0.5.x — Rich Media Library (planned)
 
-Release increments use verified non-debug v0.4.3 commit 6a2ae24d95683ef5d258b6c39404cae3f85fc6a0 as baseline. VersionCode starts at 15 or higher following the v0.4.4 hotfix. No functional merge to main, retain the established release signing identity, and no real provider credentials or user catalog data in tests. Each increment needs same-commit Android CI, integration, an APK and publication before the next release.
+Release increments must preserve the owner-accepted v0.4.4 application changes (4f175925603bbb1195675e3662ec02adf4001196), while the signed upgrade baseline remains v0.4.3 (6a2ae24d95683ef5d258b6c39404cae3f85fc6a0). VersionCode starts at 15 or higher following the v0.4.4 hotfix. No functional merge to main, retain the established release signing identity, and no real provider credentials or user catalog data in tests. Each increment needs same-commit Android CI, integration, an APK and publication before the next release.
 
 #### v0.5.0 — Metadata Foundation (in development)
 
@@ -288,7 +290,7 @@ Owner requested an AntiFeature-free F-Droid candidate plus optional external met
 - [x] Same-commit Android CI, optimized release build, integration and standalone companion compilation/tests passed on 7273a79. [Verified Core debug artifact](https://github.com/onassau/StreamCore/actions/runs/49542586351/artifacts/16881062966); not a signed APK.
 - [ ] Finalize approved logo and attribution in companion and presentation within Core, privacy policy/data flow disclosure, encrypted token storage, language selection, explicit real lookup/result selection, cancellation, negative caching, global cache reset.
 - [ ] Verify end-to-end companion request/response, no requests without user action, no runtime dependency on companion and no external metadata calls in clean Core; physical UAT and signing upgrade. F-Droid source/dependency/license/AntiFeature review and separate store submission.
-- [ ] Review deferred v0.4.4 artwork changes only after both candidate workflows succeed; no separate hotfix publication.
+- [ ] Verify accepted v0.4.4 artwork changes and regression tests integrated at 69bcc52 on both workflows.
 - [ ] Exit: verified v0.5.0 APKs and accurate distribution documentation. No bulk enrichment.
 
 [Architecture and IPC contract](metadata-extension.md).
