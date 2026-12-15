@@ -95,13 +95,13 @@ class Provider {
         }
         val cats=attempt { categories(x,s,catAction) }.getOrDefault(emptyMap())
         var count=0
-        rows(x.api(action),s,setOf(key,"name","category_id","container_extension","epg_channel_id","stream_icon","cover","plot")) { j ->
+        rows(x.api(action),s,setOf(key,"name","category_id","container_extension","epg_channel_id","stream_icon","cover","plot","added","release_date","releaseDate")) { j ->
             val id=j[key].orEmpty()
             if(id.isNotBlank()) {
                 require(count++<200000)
                 val ext=j["container_extension"].orEmpty().ifBlank { if(kind==MediaKind.TV) "ts" else "mp4" }
                 val url=when(kind) { MediaKind.TV -> x.stream("live",id,liveFormat); MediaKind.MOVIE -> x.stream("movie",id,ext); else -> "" }
-                emit(Media(stableId(s.id,kind.name,id),s.id,j["name"].orEmpty().ifBlank{id}.take(1024),kind,url,cats[j["category_id"]].orEmpty(),j["epg_channel_id"].orEmpty().take(512),j["stream_icon"].orEmpty().ifBlank{j["cover"].orEmpty()}.take(4096),if(kind==MediaKind.SERIES) id else "",j["plot"].orEmpty().take(2048),hls=url.endsWith(".m3u8")))
+                emit(Media(stableId(s.id,kind.name,id),s.id,j["name"].orEmpty().ifBlank{id}.take(1024),kind,url,cats[j["category_id"]].orEmpty(),j["epg_channel_id"].orEmpty().take(512),j["stream_icon"].orEmpty().ifBlank{j["cover"].orEmpty()}.take(4096),if(kind==MediaKind.SERIES) id else "",j["plot"].orEmpty().take(2048),hls=url.endsWith(".m3u8"),providerAdded=providerAddedMillis(j["added"]),releaseDate=providerReleaseMillis(j["release_date"]) ?: providerReleaseMillis(j["releaseDate"])))
             }
         }
     }

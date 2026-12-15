@@ -60,11 +60,34 @@ class CatalogIntegrationTest {
         dao.insert(listOf(crypto.row(media(4).copy(title="Staged",group="Hidden staging"),"pending")))
         val groups=dao.groupCounts(listOf("demo"),"MOVIE").first()
         assertEquals(listOf(GroupCount("BE | Films",1),GroupCount("NL | Films",2)),groups)
-        val page=dao.page(listOf("demo"),"MOVIE","NL | Films","",false,true).load(PagingSource.LoadParams.Refresh(null,40,false))
+        val page=dao.page(listOf("demo"),"MOVIE","NL | Films","",false,"TITLE_DESC").load(PagingSource.LoadParams.Refresh(null,40,false))
         assertEquals(listOf("Zulu","Alpha"),(page as PagingSource.LoadResult.Page).data.map{it.title})
         val asc=dao.page(listOf("demo"),"MOVIE","","",false).load(PagingSource.LoadParams.Refresh(null,40,false))
         assertEquals(listOf("Alpha","Bravo","Zulu"),(asc as PagingSource.LoadResult.Page).data.map{it.title})
         assertEquals(2,dao.resultCount(listOf("demo"),"MOVIE","NL | Films","",false).first())
+    }
+    @Test fun realMetadataSortingAndFirstSeenSurviveRefresh()=runBlocking {
+        val unknown=media(1).copy(title="Unknown")
+        val early=media(2).copy(title="Early",providerOrder=1,providerAdded=1000,releaseDate=1000)
+        val late=media(3).copy(title="Late",providerOrder=0,providerAdded=3000,releaseDate=3000)
+        dao.insert(listOf(unknown,early).map{crypto.row(it,"a")})
+        dao.recordSeen("demo","a","MOVIE",null)
+        dao.activate(ActiveCatalog("demo","MOVIE","a"))
+        dao.insert(listOf(unknown,early,late).map{crypto.row(it,"b")})
+        db.withTransaction { dao.recordSeen("demo","b","MOVIE",5000L);dao.activate(ActiveCatalog("demo","MOVIE","b"));dao.prune("demo","MOVIE","b") }
+        suspend fun sorted(sort:String):List<VisibleCatalog>{
+            val page=dao.page(listOf("demo"),"MOVIE","","",false,sort).load(PagingSource.LoadParams.Refresh(null,40,false))
+            return (page as PagingSource.LoadResult.Page).data
+        }
+        assertEquals(listOf("Late","Early","Unknown"),sorted("PROVIDER_ORDER").map{it.title})
+        assertEquals(listOf("Late","Early","Unknown"),sorted("ADDED_NEW").map{it.title})
+        assertEquals(listOf("Early","Late","Unknown"),sorted("RELEASE_OLD").map{it.title})
+        assertEquals(listOf("Late","Early","Unknown"),sorted("SEEN_NEW").map{it.title})
+        assertEquals(5000L,sorted("SEEN_NEW").first().firstSeen)
+        assertNull(sorted("SEEN_NEW").last().firstSeen)
+        dao.insert(listOf(crypto.row(late,"c")))
+        db.withTransaction {dao.recordSeen("demo","c","MOVIE",9000L);dao.activate(ActiveCatalog("demo","MOVIE","c"));dao.prune("demo","MOVIE","c")}
+        assertEquals(5000L,sorted("SEEN_NEW").single().firstSeen)
     }
     @Test fun browsePreferencesAreScopedAndRestored() {
         val context=InstrumentationRegistry.getInstrumentation().targetContext

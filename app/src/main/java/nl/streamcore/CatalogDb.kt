@@ -2,11 +2,16 @@ package nl.streamcore
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.paging.PagingSource
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName="catalog",primaryKeys=["source","generation","id"],indices=[Index(value=["source","kind","generation"]),Index(value=["kind","title"]),Index(value=["source","epgId"]),Index(value=["source","seriesId"])])
-data class CatalogRow(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray)
+data class CatalogRow(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray,val providerOrder:Long?=null,val providerAdded:Long?=null,val releaseDate:Long?=null)
+
+@Entity(tableName="catalog_seen",primaryKeys=["source","id"])
+data class CatalogSeen(val source:String,val id:String,val firstSeen:Long?)
 
 @Entity(tableName="active_catalog",primaryKeys=["source","kind"])
 data class ActiveCatalog(val source:String,val kind:String,val generation:String)
@@ -30,8 +35,21 @@ data class CatalogCount(val source:String,val kind:String,val count:Int)
 data class GuideCount(val source:String,val count:Int)
 data class GroupCount(val category:String,val count:Int)
 
-@DatabaseView(viewName="visible_catalog",value="SELECT c.* FROM catalog c INNER JOIN active_catalog a ON c.source=a.source AND c.kind=a.kind AND c.generation=a.generation")
-data class VisibleCatalog(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray)
+private const val VISIBLE_CATALOG_SQL="SELECT c.*,s.firstSeen AS firstSeen FROM catalog c INNER JOIN active_catalog a ON c.source=a.source AND c.kind=a.kind AND c.generation=a.generation LEFT JOIN catalog_seen s ON c.source=s.source AND c.id=s.id"
+private const val CATALOG_ORDER = "CASE WHEN :sort='PROVIDER_ORDER' THEN source END ASC, " +
+    "CASE WHEN :sort='PROVIDER_ORDER' AND providerOrder IS NULL THEN 1 " +
+    "WHEN :sort IN ('ADDED_NEW','ADDED_OLD') AND providerAdded IS NULL THEN 1 " +
+    "WHEN :sort IN ('RELEASE_NEW','RELEASE_OLD') AND releaseDate IS NULL THEN 1 " +
+    "WHEN :sort IN ('SEEN_NEW','SEEN_OLD') AND firstSeen IS NULL THEN 1 ELSE 0 END ASC, " +
+    "CASE WHEN :sort='PROVIDER_ORDER' THEN providerOrder END ASC, " +
+    "CASE WHEN :sort='ADDED_NEW' THEN providerAdded END DESC, CASE WHEN :sort='ADDED_OLD' THEN providerAdded END ASC, " +
+    "CASE WHEN :sort='RELEASE_NEW' THEN releaseDate END DESC, CASE WHEN :sort='RELEASE_OLD' THEN releaseDate END ASC, " +
+    "CASE WHEN :sort='SEEN_NEW' THEN firstSeen END DESC, CASE WHEN :sort='SEEN_OLD' THEN firstSeen END ASC, " +
+    "CASE WHEN :sort='TITLE_DESC' THEN title END COLLATE NOCASE DESC, " +
+    "title COLLATE NOCASE ASC,source,id"
+
+@DatabaseView(viewName="visible_catalog",value=VISIBLE_CATALOG_SQL)
+data class VisibleCatalog(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray,val providerOrder:Long?=null,val providerAdded:Long?=null,val releaseDate:Long?=null,val firstSeen:Long?=null)
 
 @DatabaseView(viewName="visible_programmes",value="SELECT p.* FROM programmes p INNER JOIN active_guide a ON p.source=a.source AND p.generation=a.generation")
 data class VisibleProgramme(val source:String,val generation:String,val id:String,val channel:String,val title:String,val start:Long,val end:Long,val sealed:ByteArray)
@@ -41,6 +59,8 @@ interface CatalogDao {
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun insert(rows:List<CatalogRow>)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun insertGuide(rows:List<ProgrammeRow>)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun activate(row:ActiveCatalog)
+    @Query("INSERT OR IGNORE INTO catalog_seen(source,id,firstSeen) SELECT source,id,:at FROM catalog WHERE source=:source AND generation=:gen AND kind=:kind") suspend fun recordSeen(source:String,gen:String,kind:String,at:Long?)
+    @Query("DELETE FROM catalog_seen WHERE source=:source") suspend fun deleteSeen(source:String)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun activateGuide(row:ActiveGuide)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun progress(row:ImportProgress)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun migrated(row:MigratedSource)
@@ -57,7 +77,7 @@ interface CatalogDao {
     @Query("SELECT source,COUNT(*) AS count FROM visible_programmes GROUP BY source") fun guideCounts():Flow<List<GuideCount>>
     @Query("SELECT * FROM import_progress") fun observeProgress():Flow<List<ImportProgress>>
     @Query("UPDATE import_progress SET phase='interrupted',message='Vorige import onderbroken' WHERE source=:source AND phase='running'") suspend fun interrupt(source:String)
-    @Query("SELECT * FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND (:groupName='' OR category=:groupName) AND (:search='' OR instr(lower(title),lower(:search))>0) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites)) ORDER BY CASE WHEN :descending=0 THEN title END COLLATE NOCASE ASC, CASE WHEN :descending=1 THEN title END COLLATE NOCASE DESC,source,id") fun page(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,descending:Boolean=false):PagingSource<Int,VisibleCatalog>
+    @Query("SELECT * FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND (:groupName='' OR category=:groupName) AND (:search='' OR instr(lower(title),lower(:search))>0) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites)) ORDER BY " + CATALOG_ORDER) fun page(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,sort:String="TITLE_ASC"):PagingSource<Int,VisibleCatalog>
     @Query("SELECT COUNT(*) FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND (:groupName='' OR category=:groupName) AND (:search='' OR instr(lower(title),lower(:search))>0) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites))") fun resultCount(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean):Flow<Int>
     @Query("SELECT DISTINCT category FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND category!='' ORDER BY category COLLATE NOCASE") fun groups(sources:List<String>,kind:String):Flow<List<String>>
     @Query("SELECT category,COUNT(*) AS count FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND category!='' GROUP BY category ORDER BY category COLLATE NOCASE,category") fun groupCounts(sources:List<String>,kind:String):Flow<List<GroupCount>>
@@ -77,13 +97,25 @@ interface CatalogDao {
     @Query("DELETE FROM migrated_sources WHERE source=:source") suspend fun deleteMigration(source:String)
 }
 
-@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class],views=[VisibleCatalog::class,VisibleProgramme::class],version=1,exportSchema=false)
+@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class],views=[VisibleCatalog::class,VisibleProgramme::class],version=2,exportSchema=false)
 abstract class CatalogDb:RoomDatabase() {
     abstract fun catalog():CatalogDao
     companion object {
+        val MIGRATION_1_2=object:Migration(1,2){
+            override fun migrate(db:SupportSQLiteDatabase) {
+                db.execSQL("DROP VIEW IF EXISTS visible_catalog")
+                db.execSQL("ALTER TABLE catalog ADD COLUMN providerOrder INTEGER")
+                db.execSQL("ALTER TABLE catalog ADD COLUMN providerAdded INTEGER")
+                db.execSQL("ALTER TABLE catalog ADD COLUMN releaseDate INTEGER")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `catalog_seen` (`source` TEXT NOT NULL, `id` TEXT NOT NULL, `firstSeen` INTEGER, PRIMARY KEY(`source`, `id`))")
+                // Existing committed records predate the new tracking feature: their first-seen date is unknown.
+                db.execSQL("INSERT OR IGNORE INTO catalog_seen(source,id,firstSeen) SELECT c.source,c.id,NULL FROM catalog c INNER JOIN active_catalog a ON c.source=a.source AND c.kind=a.kind AND c.generation=a.generation")
+                db.execSQL("CREATE VIEW `visible_catalog` AS "+VISIBLE_CATALOG_SQL)
+            }
+        }
         @Volatile private var instance:CatalogDb?=null
         fun open(context:Context):CatalogDb=instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").build().also{instance=it}
+            instance ?: Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").addMigrations(MIGRATION_1_2).build().also{instance=it}
         }
     }
 }

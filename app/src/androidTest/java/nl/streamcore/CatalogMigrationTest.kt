@@ -1,0 +1,62 @@
+package nl.streamcore
+
+import android.database.sqlite.SQLiteDatabase
+import androidx.room.Room
+import androidx.paging.PagingSource
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import javax.crypto.spec.SecretKeySpec
+
+@RunWith(AndroidJUnit4::class)
+class CatalogMigrationTest {
+    @Test fun v1CatalogUpgradesWithoutLosingCommittedRowsOrInventingDates()=runBlocking {
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val name="migration-${java.util.UUID.randomUUID()}.db"
+        val file=context.getDatabasePath(name)
+        file.parentFile?.mkdirs()
+        val crypto=CatalogCrypto(SecretKeySpec(ByteArray(32){(it+1).toByte()},"AES"))
+        val media=Media("existing","demo","Existing",MediaKind.MOVIE,"https://example.test/a","Films")
+        val row=crypto.row(media,"active")
+        try {
+            SQLiteDatabase.openOrCreateDatabase(file,null).use { sql->
+                sql.execSQL("CREATE TABLE catalog (source TEXT NOT NULL,generation TEXT NOT NULL,id TEXT NOT NULL,kind TEXT NOT NULL,title TEXT NOT NULL,category TEXT NOT NULL,epgId TEXT NOT NULL,seriesId TEXT NOT NULL,season INTEGER NOT NULL,episode INTEGER NOT NULL,hls INTEGER NOT NULL,sealed BLOB NOT NULL,PRIMARY KEY(source,generation,id))")
+                sql.execSQL("CREATE INDEX index_catalog_source_kind_generation ON catalog(source,kind,generation)")
+                sql.execSQL("CREATE INDEX index_catalog_kind_title ON catalog(kind,title)")
+                sql.execSQL("CREATE INDEX index_catalog_source_epgId ON catalog(source,epgId)")
+                sql.execSQL("CREATE INDEX index_catalog_source_seriesId ON catalog(source,seriesId)")
+                sql.execSQL("CREATE TABLE active_catalog (source TEXT NOT NULL,kind TEXT NOT NULL,generation TEXT NOT NULL,PRIMARY KEY(source,kind))")
+                sql.execSQL("CREATE TABLE programmes (source TEXT NOT NULL,generation TEXT NOT NULL,id TEXT NOT NULL,channel TEXT NOT NULL,title TEXT NOT NULL,start INTEGER NOT NULL,end INTEGER NOT NULL,sealed BLOB NOT NULL,PRIMARY KEY(source,generation,id))")
+                sql.execSQL("CREATE INDEX index_programmes_source_generation_channel_start ON programmes(source,generation,channel,start)")
+                sql.execSQL("CREATE INDEX index_programmes_source_generation_end ON programmes(source,generation,end)")
+                sql.execSQL("CREATE TABLE active_guide (source TEXT NOT NULL, generation TEXT NOT NULL, PRIMARY KEY(source))")
+                sql.execSQL("CREATE TABLE import_progress (source TEXT NOT NULL,kind TEXT NOT NULL,count INTEGER NOT NULL,phase TEXT NOT NULL,message TEXT NOT NULL,updated INTEGER NOT NULL,PRIMARY KEY(source,kind))")
+                sql.execSQL("CREATE TABLE migrated_sources (source TEXT NOT NULL,PRIMARY KEY(source))")
+                sql.execSQL("CREATE TABLE favorites (id TEXT NOT NULL,PRIMARY KEY(id))")
+                sql.execSQL("CREATE VIEW `visible_catalog` AS SELECT c.* FROM catalog c INNER JOIN active_catalog a ON c.source=a.source AND c.kind=a.kind AND c.generation=a.generation")
+                sql.execSQL("CREATE VIEW `visible_programmes` AS SELECT p.* FROM programmes p INNER JOIN active_guide a ON p.source=a.source AND p.generation=a.generation")
+                sql.execSQL("INSERT INTO catalog VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",arrayOf(row.source,row.generation,row.id,row.kind,row.title,row.category,row.epgId,row.seriesId,row.season,row.episode,0,row.sealed))
+                sql.execSQL("INSERT INTO active_catalog VALUES('demo','MOVIE','active')")
+                sql.execSQL("INSERT INTO favorites VALUES('existing')")
+                sql.execSQL("INSERT INTO migrated_sources VALUES('demo')")
+                sql.version=1
+            }
+            Room.databaseBuilder(context,CatalogDb::class.java,name).addMigrations(CatalogDb.MIGRATION_1_2).build().use { migrated->
+                val dao=migrated.catalog()
+                val result=dao.page(listOf("demo"),"MOVIE","","",false,"PROVIDER_ORDER").load(PagingSource.LoadParams.Refresh(null,40,false))
+                val visible=(result as PagingSource.LoadResult.Page).data.single()
+                assertEquals(media,crypto.media(visible))
+                assertNull(visible.firstSeen);assertNull(visible.providerOrder)
+                assertEquals(listOf("existing"),dao.observeFavorites().first())
+                assertTrue(dao.migrated("demo"))
+                dao.recordSeen("demo","active","MOVIE",12345L)
+                val again=dao.page(listOf("demo"),"MOVIE","","",false).load(PagingSource.LoadParams.Refresh(null,40,false))
+                assertNull((again as PagingSource.LoadResult.Page).data.single().firstSeen)
+            }
+        }finally{context.deleteDatabase(name)}
+    }
+}

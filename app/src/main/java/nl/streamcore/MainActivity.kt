@@ -205,9 +205,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
     }
     fun closeSeries(){selectedSeries=null;episodes=emptyList()}
-    fun page(ids:List<String>,kind:MediaKind,group:String,search:String,onlyFavorites:Boolean,descending:Boolean=false):Flow<PagingData<Media>> =
+    fun page(ids:List<String>,kind:MediaKind,group:String,search:String,onlyFavorites:Boolean,sort:BrowseSort=BrowseSort.TITLE_ASC):Flow<PagingData<Media>> =
         Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)) {
-            dao.page(ids,kind.name,group,search,onlyFavorites,descending)
+            dao.page(ids,kind.name,group,search,onlyFavorites,sort.name)
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
     fun guidePage(ids:List<String>,search:String,start:Long,end:Long):Flow<PagingData<Media>> =
         Pager(PagingConfig(pageSize=25,prefetchDistance=5,enablePlaceholders=false,maxSize=100)) {
@@ -356,7 +356,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     var chooseSort by rememberSaveable(kind){mutableStateOf(false)}
     val groups by remember(ids,kind){vm.dao.groupCounts(ids,kind.name)}.collectAsState(initial=emptyList())
     val count by remember(ids,kind,choice.group,search,choice.favorites){vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites)}.collectAsState(initial=0)
-    val media=remember(ids,kind,choice,search){vm.page(ids,kind,choice.group,search,choice.favorites,choice.sort==BrowseSort.TITLE_DESC)}.collectAsLazyPagingItems()
+    val media=remember(ids,kind,choice,search){vm.page(ids,kind,choice.group,search,choice.favorites,choice.sort)}.collectAsLazyPagingItems()
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("Zoeken")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
@@ -375,7 +375,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                 OutlinedButton(onClick={chooseSort=true}){
                     Icon(Icons.Default.Sort,null,Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text(choice.sort.label)
+                    Text(choice.sort.shortLabel,maxLines=1)
                 }
                 DropdownMenu(expanded=chooseSort,onDismissRequest={chooseSort=false}){
                     BrowseSort.entries.forEach{sort->

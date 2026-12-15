@@ -22,11 +22,11 @@ class CatalogCrypto(private val key:SecretKey) {
     }
     fun row(m:Media,gen:String):CatalogRow {
         val payload=JSONObject().put("url",m.url).put("logo",m.logo).put("description",m.description).toString()
-        return CatalogRow(m.source,gen,m.id,m.kind.name,m.title,m.group,m.epgId,m.seriesId,m.season,m.episode,m.hls,seal("media:"+m.source+":"+m.id,payload))
+        return CatalogRow(m.source,gen,m.id,m.kind.name,m.title,m.group,m.epgId,m.seriesId,m.season,m.episode,m.hls,seal("media:"+m.source+":"+m.id,payload),m.providerOrder,m.providerAdded,m.releaseDate)
     }
     fun media(row:VisibleCatalog):Media {
         val j=JSONObject(open("media:"+row.source+":"+row.id,row.sealed))
-        return Media(row.id,row.source,row.title,MediaKind.valueOf(row.kind),j.optString("url"),row.category,row.epgId,j.optString("logo"),row.seriesId,j.optString("description"),row.season,row.episode,row.hls)
+        return Media(row.id,row.source,row.title,MediaKind.valueOf(row.kind),j.optString("url"),row.category,row.epgId,j.optString("logo"),row.seriesId,j.optString("description"),row.season,row.episode,row.hls,row.providerOrder,row.providerAdded,row.releaseDate,row.firstSeen)
     }
     fun guide(source:String,gen:String,p:Programme):ProgrammeRow {
         val id=stableId(source,p.channel,p.start.toString(),p.end.toString(),p.title)

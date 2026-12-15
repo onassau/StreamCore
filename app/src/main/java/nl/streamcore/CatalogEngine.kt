@@ -32,6 +32,7 @@ class CatalogEngine(context:Context) {
     private suspend fun insertMedia(source:String,gen:String,flow:Flow<Media>,kinds:List<String>,report:Boolean=true) {
         val batch=ArrayList<CatalogRow>(BATCH)
         val seen=HashMap<String,Int>()
+        val order=HashMap<String,Long>()
         val touched=HashSet<String>()
         suspend fun flush() {
             if(batch.isEmpty()) return
@@ -48,7 +49,9 @@ class CatalogEngine(context:Context) {
         flow.collect { m ->
             currentCoroutineContext().ensureActive()
             require(m.source==source && m.kind.name in kinds)
-            batch+=crypto.row(m,gen)
+            val position=order.getOrDefault(m.kind.name,0L)
+            order[m.kind.name]=position+1
+            batch+=crypto.row(if(report)m.copy(providerOrder=position) else m,gen)
             touched+=m.kind.name
             if(batch.size>=BATCH) flush()
         }
@@ -67,10 +70,11 @@ class CatalogEngine(context:Context) {
         flow.collect { p -> currentCoroutineContext().ensureActive(); batch+=crypto.guide(source,gen,p); if(batch.size>=BATCH) flush() }
         flush()
     }
-    private suspend fun activate(source:String,gen:String,kinds:List<String>) {
+    private suspend fun activate(source:String,gen:String,kinds:List<String>,recordNew:Boolean=true) {
         db.withTransaction {
             for(kind in kinds) {
                 val count=dao.stagedCount(source,gen,kind)
+                dao.recordSeen(source,gen,kind,if(recordNew)System.currentTimeMillis() else null)
                 dao.activate(ActiveCatalog(source,kind,gen))
                 status(source,kind,count,"done")
                 dao.prune(source,kind,gen)
@@ -110,7 +114,7 @@ class CatalogEngine(context:Context) {
             insertProgrammes(source.id,gen,records { emit -> store.visitLegacy(source.id,{},emit) },false)
             store.saveMetadata(source.id,store.metadata(source.id))
             db.withTransaction {
-                activate(source.id,gen,kinds)
+                activate(source.id,gen,kinds,recordNew=false)
                 activateGuide(source.id,gen)
                 dao.migrated(MigratedSource(source.id))
             }
@@ -122,7 +126,7 @@ class CatalogEngine(context:Context) {
     }
     suspend fun clear(source:String) {
         db.withTransaction {
-            dao.deleteCatalog(source); dao.deleteActive(source)
+            dao.deleteCatalog(source); dao.deleteActive(source); dao.deleteSeen(source)
             dao.deleteGuide(source); dao.deleteActiveGuide(source)
             dao.deleteProgress(source)
             // Prevent deleted legacy catalog from being resurrected.
