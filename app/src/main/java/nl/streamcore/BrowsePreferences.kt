@@ -20,15 +20,19 @@ class BrowsePreferences(context:Context) {
     private fun prefix(kind:MediaKind,source:String)=kind.name+":"+source+":"
     fun source(kind:MediaKind):String=prefs.getString(kind.name+":source","").orEmpty()
     fun setSource(kind:MediaKind,source:String){prefs.edit().putString(kind.name+":source",source).apply()}
-    fun read(kind:MediaKind,source:String):BrowseChoice {
-        val p=prefix(kind,source)
+    fun guideSource():String=prefs.getString("EPG:source","").orEmpty()
+    fun setGuideSource(source:String){prefs.edit().putString("EPG:source",source).apply()}
+    fun readGuide(source:String):BrowseChoice=readPrefix("EPG:"+source+":")
+    fun writeGuide(source:String,choice:BrowseChoice)=writePrefix("EPG:"+source+":",choice)
+    fun read(kind:MediaKind,source:String):BrowseChoice=readPrefix(prefix(kind,source))
+    private fun readPrefix(p:String):BrowseChoice {
         val sort=BrowseSort.entries.firstOrNull{it.name==prefs.getString(p+"sort",null)} ?: BrowseSort.ADDED_NEW
         val layout=CatalogLayout.entries.firstOrNull{it.name==prefs.getString(p+"layout",null)} ?: CatalogLayout.LIST
         val density=CardDensity.entries.firstOrNull{it.name==prefs.getString(p+"density",null)} ?: CardDensity.NORMAL
         return BrowseChoice(prefs.getString(p+"group","").orEmpty(),sort,prefs.getBoolean(p+"favorites",false),layout,density,prefs.getStringSet(p+"excludedRegions",emptySet()).orEmpty().toSet(),prefs.getString(p+"groupRegion","").orEmpty())
     }
-    fun write(kind:MediaKind,source:String,choice:BrowseChoice) {
-        val p=prefix(kind,source)
+    fun write(kind:MediaKind,source:String,choice:BrowseChoice)=writePrefix(prefix(kind,source),choice)
+    private fun writePrefix(p:String,choice:BrowseChoice) {
         prefs.edit().putString(p+"group",choice.group).putString(p+"sort",choice.sort.name).putBoolean(p+"favorites",choice.favorites).putString(p+"layout",choice.layout.name).putString(p+"density",choice.density.name).putStringSet(p+"excludedRegions",choice.excludedRegions.toSet()).putString(p+"groupRegion",choice.groupRegion).apply()
     }
 }

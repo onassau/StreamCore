@@ -32,7 +32,7 @@ fun trackTitle(language:String?,ordinal:Int,label:String?,forced:Boolean,sdh:Boo
 fun followingEpisode(current:Media,episodes:List<Media>):Media? {
     if(current.kind!=MediaKind.EPISODE || current.seriesId.isBlank()) return null
     val ordered=episodes.filter{it.source==current.source && it.seriesId==current.seriesId && it.kind==MediaKind.EPISODE}
-        .distinctBy{it.id}.sortedWith(compareBy<Media>{it.season}.thenBy{it.episode}.thenBy{it.title}.thenBy{it.id})
+        .let(::orderedEpisodes)
     val index=ordered.indexOfFirst{it.id==current.id}
     return if(index<0) null else ordered.getOrNull(index+1)
 }

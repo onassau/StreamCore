@@ -62,15 +62,18 @@ internal fun catalogFilterSummary(choice:BrowseChoice):List<String> = buildList 
 }
 
 @Composable
-internal fun CatalogGroupSortControls(choice:BrowseChoice,onGroup:()->Unit,onSort:(BrowseSort)->Unit){
-    var chooseSort by remember{mutableStateOf(false)}
-    // Separate full-width rows keep labels legible on narrow displays.
+internal fun CatalogGroupControl(choice:BrowseChoice,onGroup:()->Unit){
     OutlinedButton(onClick=onGroup,modifier=Modifier.fillMaxWidth()){
         Icon(Icons.Default.FilterList,null,Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(choice.group.ifBlank{if(choice.groupRegion.isNotBlank())"Zonder groep" else if(choice.excludedRegions.isEmpty())"Alle groepen" else "Landenfilter · ${choice.excludedRegions.size} uit"},Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
         Icon(Icons.Default.ArrowDropDown,null)
     }
+}
+@Composable
+internal fun CatalogGroupSortControls(choice:BrowseChoice,onGroup:()->Unit,onSort:(BrowseSort)->Unit){
+    var chooseSort by remember{mutableStateOf(false)}
+    CatalogGroupControl(choice,onGroup)
     Box(Modifier.fillMaxWidth()){
         OutlinedButton(onClick={chooseSort=true},modifier=Modifier.fillMaxWidth()){
             Icon(Icons.Default.Sort,null,Modifier.size(18.dp))

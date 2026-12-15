@@ -145,6 +145,30 @@ class CatalogIntegrationTest {
         dao.resetVisibility("demo","MOVIE");dao.resetCountryOverrides("demo","MOVIE")
         assertEquals(3,dao.resultCount(listOf("demo"),"MOVIE","","",false).first())
     }
+    @Test fun guideFindsNormalizedProgrammeNamesAndRespectsRegionDateAndVisibility()=runBlocking {
+        val nl=Media("nl","demo","NL | RTL 7",MediaKind.TV,group="NL | TV",epgId="rtl")
+        val de=Media("de","demo","DE | Channel",MediaKind.TV,group="DE | TV",epgId="de")
+        val later=Media("later","demo","BE | Later",MediaKind.TV,group="BE | TV",epgId="later")
+        dao.insert(listOf(nl,de,later).map{crypto.row(it,"a")})
+        dao.activate(ActiveCatalog("demo","TV","a"))
+        dao.insertGuide(listOf(Programme("rtl","Mr. Bean",100L,200L),Programme("de","Mr Bean",120L,220L),
+            Programme("later","Mr. Bean",400L,500L)).map{crypto.guide("demo","guide",it)})
+        dao.activateGuide(ActiveGuide("demo","guide"))
+        suspend fun matches(search:String,excluded:List<String> = emptyList(),group:String="",region:String=""):Set<String>{
+            val page=dao.guidePage(listOf("demo"),search,0L,300L,excluded,group,region).load(PagingSource.LoadParams.Refresh(null,40,false))
+            return (page as PagingSource.LoadResult.Page).data.map{it.id}.toSet()
+        }
+        assertEquals(setOf("nl","de"),matches("Mr Bean"))
+        assertEquals(setOf("nl","de"),matches("bean"))
+        assertEquals(setOf("nl"),matches("RTL7"))
+        assertEquals(setOf("nl"),matches("Mr. Bean",listOf("DE")))
+        assertEquals(setOf("de"),matches("bean",group="DE | TV",region="DE"))
+        assertEquals(setOf("NL","DE"),dao.guideGroups(listOf("demo"),0L,300L).first().map{it.country}.toSet())
+        dao.setVisibility(VisibilityRule("demo","TV","COUNTRY","DE",true))
+        assertEquals(setOf("nl"),matches("bean"))
+        dao.insertGuide(listOf(crypto.guide("demo","pending",Programme("rtl","Hidden pending",100L,200L))))
+        assertTrue(matches("Hidden pending").isEmpty())
+    }
     @Test fun selectiveActivationPreservesOtherMediaAndGuide()=runBlocking {
         val tv=Media("tv","demo","Channel",MediaKind.TV,"https://example.test/tv",epgId="channel")
         val film=media(1)

@@ -205,7 +205,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
                 val local=dao.episodes(s.id,m.id).map{engine.crypto.media(it)}
                 if(local.isNotEmpty()) local else provider.episodes(s,m,Snapshot())
             }
-            if(selectedSeries?.id==m.id) episodes=data
+            if(selectedSeries?.id==m.id && selectedSeries?.source==m.source) episodes=data
         }
     }
     fun closeSeries(){selectedSeries=null;episodes=emptyList()}
@@ -239,9 +239,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
     fun resetVisibility(source:String,kind:MediaKind)=visibilityTask {
         engine.db.withTransaction { dao.resetVisibility(source,kind.name);dao.resetCountryOverrides(source,kind.name) }
     }
-    fun guidePage(ids:List<String>,search:String,start:Long,end:Long):Flow<PagingData<Media>> =
+    fun guidePage(ids:List<String>,search:String,start:Long,end:Long,choice:BrowseChoice=BrowseChoice()):Flow<PagingData<Media>> =
         Pager(PagingConfig(pageSize=25,prefetchDistance=5,enablePlaceholders=false,maxSize=100)) {
-            dao.guidePage(ids,search,start,end)
+            dao.guidePage(ids,search,start,end,choice.excludedRegions.sorted(),choice.group,choice.groupRegion)
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
     fun play(m:Media) {
         if(m.kind==MediaKind.SERIES){openSeries(m);return}
@@ -297,7 +297,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         Column(Modifier.fillMaxSize().padding(padding)) {
             if(vm.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); vm.syncStage?.let { Text(it,Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.labelMedium) } }
             if(series!=null) {
-                LazyColumn(contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) { if(vm.episodes.isEmpty()&&!vm.busy) item { Text("Geen afleveringen beschikbaar") }; items(vm.episodes,key={it.id}) { MediaRow(it,vm) } }
+                SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy){ MediaRow(it,vm) }
             } else when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE); 2 -> Catalog(vm,MediaKind.SERIES); 3 -> Catalog(vm,MediaKind.TV); 4 -> Guide(vm) }
         }
     }
@@ -418,16 +418,24 @@ private fun time(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).
 @Composable fun Guide(vm:MainModel) {
     var day by rememberSaveable{mutableIntStateOf(0)}
     var search by rememberSaveable{mutableStateOf("")}
-    var filter by rememberSaveable{mutableStateOf("")}
+    var filter by rememberSaveable{mutableStateOf(vm.browsePreferences.guideSource())}
     val sources=vm.sources.filter{it.enabled}
-    val ids=sources.filter{filter.isBlank() || it.id==filter}.map{it.id}
+    val effectiveSource=filter.takeIf{candidate->sources.any{it.id==candidate}}.orEmpty()
+    val ids=sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.map{it.id}
+    var choice by remember(effectiveSource){mutableStateOf(vm.browsePreferences.readGuide(effectiveSource))}
+    var chooseGroup by rememberSaveable{mutableStateOf(false)}
+    fun update(next:BrowseChoice){choice=next;vm.browsePreferences.writeGuide(effectiveSource,next)}
     val zone=ZoneId.systemDefault()
     val date=java.time.LocalDate.now(zone).plusDays(day.toLong())
     val start=date.atStartOfDay(zone).toInstant().toEpochMilli()
     val end=date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-    val rows=remember(ids,search,start,end){vm.guidePage(ids,search,start,end)}.collectAsLazyPagingItems()
+    val groups by remember(ids,start,end){vm.dao.guideGroups(ids,start,end)}.collectAsState(initial=emptyList())
+    val rows=remember(ids,search,start,end,choice){vm.guidePage(ids,search,start,end,choice)}.collectAsLazyPagingItems()
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        CatalogSearchPanel(search,{search=it},"Zender zoeken",sources,filter,{filter=it})
+        CatalogSearchPanel(search,{search=it},"Zender of programma zoeken",sources,effectiveSource,
+            {filter=it;vm.browsePreferences.setGuideSource(it)},additionalSummary=catalogFilterSummary(choice)){
+            CatalogGroupControl(choice){chooseGroup=true}
+        }
         Row(verticalAlignment=Alignment.CenterVertically){
             IconButton(onClick={day--},enabled=day>0){Icon(Icons.Default.ChevronLeft,"Vorige dag")}
             Text(if(day==0)"Vandaag" else date.toString(),modifier=Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
@@ -436,22 +444,30 @@ private fun time(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).
         when{
             rows.loadState.refresh is LoadState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
             rows.loadState.refresh is LoadState.Error -> TextButton(onClick={rows.retry()}){Text("Opnieuw proberen")}
-            rows.itemCount==0 -> Empty("Geen EPG beschikbaar","Synchroniseer TV en daarna EPG via vernieuwen.")
+            rows.itemCount==0 -> if(vm.guideCounts.any{it.source in ids && it.count>0})
+                Empty("Geen overeenkomende programma's of zenders","Pas de zoekopdracht, landenfilter of dag aan.")
+            else Empty("Geen EPG beschikbaar","Synchroniseer TV en daarna EPG via vernieuwen.")
             else -> LazyColumn(contentPadding=PaddingValues(bottom=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 items(rows.itemCount,key=rows.itemKey{it.source+":"+it.id}){i->
-                    rows[i]?.let{GuideRow(vm,it,start,end)}
+                    rows[i]?.let{GuideRow(vm,it,start,end,search)}
                 }
             }
         }
     }
+    if(chooseGroup)RegionGroupPicker(groups,choice,::update,{chooseGroup=false})
 }
-@Composable fun GuideRow(vm:MainModel,m:Media,start:Long,end:Long){
+@Composable fun GuideRow(vm:MainModel,m:Media,start:Long,end:Long,search:String=""){
     val programmes by remember(m.source,m.epgId,start,end){vm.dao.programmes(m.source,m.epgId,start,end)}.collectAsState(initial=emptyList())
+    val normalized=remember(search){SearchNormalizer.normalize(search)}
+    val displayed=remember(programmes,normalized,m.title){
+        if(normalized.isEmpty()||SearchNormalizer.normalize(m.title).contains(normalized))programmes
+        else programmes.filter{it.normalizedTitle.contains(normalized)}
+    }
     Card{
         Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
             Text(m.title,style=MaterialTheme.typography.titleMedium,modifier=Modifier.clickable{vm.play(m)})
             Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                programmes.forEach{p->
+                displayed.forEach{p->
                     val now=System.currentTimeMillis() in p.start until p.end
                     Surface(color=if(now) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,shape=MaterialTheme.shapes.small,modifier=Modifier.width(((p.end-p.start)/60000f*1.7f).coerceIn(100f,320f).dp)){
                         Column(Modifier.padding(8.dp)){
