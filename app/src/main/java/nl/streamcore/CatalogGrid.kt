@@ -43,7 +43,7 @@ fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:MainModel) {
         items(media.itemCount,key=media.itemKey{it.source+":"+it.id}){i->
             media[i]?.let{m->
                 MediaGridCard(m,vm.sources.find{it.id==m.source},m.id in vm.favorites,vm.positions[m.id] ?: 0L,
-                    play={vm.play(m)},favorite={vm.favorite(m)})
+                    play={vm.play(m)},favorite={vm.favorite(m)},vm=vm)
             }
         }
         if(media.loadState.append is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
@@ -53,12 +53,12 @@ fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:MainModel) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Long,play:()->Unit,favorite:()->Unit){
+internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Long,play:()->Unit,favorite:()->Unit,vm:MainModel?=null){
     var metadata by remember(m.id,m.source){mutableStateOf(false)}
     val visual=rememberMetadataVisual(m)
     val cardText=metadataCardText(m,visual?.record)
-    val action=if(m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES) Modifier.combinedClickable(onClick=play,onLongClick={metadata=true},onLongClickLabel="Metadata") else Modifier.clickable(onClick=play)
-    if(metadata) MetadataDialog(m){metadata=false}
+    val action=if(m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES) Modifier.combinedClickable(onClick=play,onLongClick={metadata=true},onLongClickLabel="Details") else Modifier.clickable(onClick=play)
+    if(metadata){if(vm!=null)MediaDetailsDialog(m,vm){metadata=false} else MetadataDialog(m){metadata=false}}
     Card(Modifier.fillMaxWidth().then(action)){
         Column(Modifier.padding(6.dp)){
             Box{

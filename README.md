@@ -1,15 +1,15 @@
-# StreamCore — v0.5.1-alpha
+# StreamCore — v0.5.2-alpha
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**Rich Visual Library — development preview pending CI**
+**Media Detail Pages — development preview pending CI**
 
 ![Android CI: pending](docs/badges/build.svg)
 ![Integration: pending](docs/badges/integration.svg)
 ![Branch version](docs/badges/preview.svg)
 ![Stage](docs/badges/stage.svg)
 
-Branch `feature/metadata-v051` · application ID `nl.streamcore` · versionCode 17.
+Branch `feature/metadata-v052` · application ID `nl.streamcore` · versionCode 18.
 
 StreamCore is a native local-first Android IPTV player for authorized user-supplied media. No subscription service, bundled media, advertisements or app telemetry. Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE).
 
@@ -22,6 +22,10 @@ Development artifact only; sign in to GitHub and extract the APK from the ZIP. A
 Android CI (including release unit tests, lint, optimized unsigned variant and isolated companion compilation/synthetic tests) and Android integration passed on the exact source revision. The download is a Core debug APK, not a signed release or an operational metadata add-on. Physical UAT and signing upgrade remain open. Android 10+. Preserve local data; do not uninstall or downgrade blindly.
 
 ## Implemented in this branch
+
+v0.5.2-alpha (versionCode 18) is an isolated development increment on feature/metadata-v052, descended from v0.5.1-alpha d4a2ac2 and alpha.2 repair efd126f. All ancestor and new quality gates must pass before integration/acceptance.
+
+New: full-screen movie and series details via long press, original one-tap playback and favorites retained. Generic optional genres, runtime, original language, region-qualified classification, overview, backdrop, season and episode information. Only explicit approved cached data is displayed; missing fields remain unknown. Actual local versions are derived from enabled, visible, committed catalog rows and a separately approved matching opaque identity; candidate lookup is deliberately bounded to 100 exact normalized-title matches, not a complete availability index. Local episodes are bounded to 200 rows and kept separate from descriptive external episode information (50 maximum). Direct playback/series navigation uses the existing player and source checks. Optional details JSON (48 Ki characters) and inline backdrop (96 KiB, up to 768×512) are backward compatible with existing version-1 responses, encrypted within the existing cache, and do not require a schema migration. No external metadata requests, service-specific UI or live service activation.
 
 v0.5.1-alpha (versionCode 17) is an isolated development increment on feature/metadata-v051, based on the alpha.2 repair efd126f. Its release and acceptance depend on both the alpha.2 repair and the new revision passing all checks.
 
@@ -39,7 +43,7 @@ JDK 17, Gradle 8.9, Android SDK 35. `gradle :app:testDebugUnitTest :app:lintDebu
 
 ## Next milestone at this stage
 
-Verify the alpha.2 repair and new v0.5.1 visual library and neutrality checks. Finish add-on-local attribution and terms review, encrypted companion credentials, explicit lookup and result selection, end-to-end testing and separate distributable APKs. Obtain actual F-Droid review; no guarantee of zero AntiFeatures.
+Verify the alpha.2 repair, v0.5.1 visual library and v0.5.2 detail pages. Next planned scope: v0.5.3 cached metadata filters. Finish add-on-local attribution and terms review, encrypted companion credentials, explicit lookup and result selection, end-to-end testing and separate distributable APKs. Obtain actual F-Droid review; no guarantee of zero AntiFeatures.
 
 For the current product release and global roadmap, see [main](https://github.com/onassau/StreamCore/tree/main). This repository is private; current badges show pending checks; the previous download points at its exact verified revision.
 

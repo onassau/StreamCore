@@ -1,8 +1,12 @@
-# StreamCore — Branch project snapshot: v0.5.1-alpha
+# StreamCore — Branch project snapshot: v0.5.2-alpha
 
-Branch: `feature/metadata-v051` · previous verified revision [e5adfa1](https://github.com/onassau/StreamCore/commit/e5adfa1f3a7735afc076243cd8171338f1ce393c) · new versionCode 17.
+Branch: `feature/metadata-v052` · previous verified revision [e5adfa1](https://github.com/onassau/StreamCore/commit/e5adfa1f3a7735afc076243cd8171338f1ce393c) · new versionCode 18.
 
 ## Functional scope
+
+v0.5.2-alpha (versionCode 18) is an isolated development increment on feature/metadata-v052, descended from v0.5.1-alpha d4a2ac2 and alpha.2 repair efd126f. All ancestor and new quality gates must pass before integration/acceptance.
+
+New: full-screen movie and series details via long press, original one-tap playback and favorites retained. Generic optional genres, runtime, original language, region-qualified classification, overview, backdrop, season and episode information. Only explicit approved cached data is displayed; missing fields remain unknown. Actual local versions are derived from enabled, visible, committed catalog rows and a separately approved matching opaque identity; candidate lookup is deliberately bounded to 100 exact normalized-title matches, not a complete availability index. Local episodes are bounded to 200 rows and kept separate from descriptive external episode information (50 maximum). Direct playback/series navigation uses the existing player and source checks. Optional details JSON (48 Ki characters) and inline backdrop (96 KiB, up to 768×512) are backward compatible with existing version-1 responses, encrypted within the existing cache, and do not require a schema migration. No external metadata requests, service-specific UI or live service activation.
 
 v0.5.1-alpha (versionCode 17) is an isolated development increment on feature/metadata-v051, based on the alpha.2 repair efd126f. Its release and acceptance depend on both the alpha.2 repair and the new revision passing all checks.
 
@@ -12,7 +16,7 @@ The v0.4.3 playback and catalog baseline with v0.4.4 artwork compatibility plus 
 
 ## Verification and acceptance
 
-Alpha.2 repair and v0.5.1 checks are pending. The completed checks below refer only to the previous verified alpha (e5adfa1).
+Alpha.2 repair, v0.5.1 and v0.5.2 checks are pending. The completed checks below refer only to the previous verified alpha (e5adfa1).
 
 - [x] [Android CI](https://github.com/onassau/StreamCore/actions/runs/49564953177).
 - [x] [Android integration](https://github.com/onassau/StreamCore/actions/runs/49564953160).
@@ -26,7 +30,7 @@ JDK 17, Gradle 8.9, SDK 35. `gradle :app:testDebugUnitTest :app:lintDebug :app:a
 
 ## Functional roadmap
 
-Verify the new alpha.2 implementation and negative-fixture neutrality checks. Finish add-on-local attribution and terms review, encrypted companion credentials, explicit lookup and result selection, end-to-end testing and separate distributable APKs. Obtain actual F-Droid review; no guarantee of zero AntiFeatures.
+Verify alpha.2, v0.5.1 and v0.5.2 independently. Next planned increment: cached metadata filters (v0.5.3). Finish add-on-local attribution and terms review, encrypted companion credentials, explicit lookup and result selection, end-to-end testing and separate distributable APKs. Obtain actual F-Droid review; no guarantee of zero AntiFeatures.
 
 ## DevSecOps and engineering maturity roadmap
 

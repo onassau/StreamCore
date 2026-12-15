@@ -27,7 +27,7 @@ import java.util.Locale
 
 /** Optional poster is inline, bounded, and supplied by an explicitly chosen extension.
  * No URI, network request, dynamic loader or third-party dependency is involved. */
-internal fun safePosterBytes(bytes:ByteArray?):ByteArray? {
+internal fun safePosterBytes(bytes:ByteArray?,landscape:Boolean=false):ByteArray? {
     if(bytes==null || bytes.isEmpty() || bytes.size>MetadataProtocol.MAX_POSTER_BYTES)return null
     // Accept only ordinary static JPEG and PNG; reject all other container formats.
     val jpeg=bytes.size>=3 && bytes[0]==0xff.toByte() && bytes[1]==0xd8.toByte() && bytes[2]==0xff.toByte()
@@ -37,17 +37,17 @@ internal fun safePosterBytes(bytes:ByteArray?):ByteArray? {
     return try{
         val bounds=BitmapFactory.Options().apply{inJustDecodeBounds=true}
         BitmapFactory.decodeByteArray(bytes,0,bytes.size,bounds)
-        bytes.takeIf{bounds.outWidth in 1..512 && bounds.outHeight in 1..768 &&
+        bytes.takeIf{bounds.outWidth in 1..(if(landscape)768 else 512) && bounds.outHeight in 1..(if(landscape)512 else 768) &&
             bounds.outMimeType in setOf("image/jpeg","image/png")}
     }catch(_:Exception){null}
 }
-internal fun safePosterBase64(bytes:ByteArray?):String? =
-    safePosterBytes(bytes)?.let{Base64.encodeToString(it,Base64.NO_WRAP)}
+internal fun safePosterBase64(bytes:ByteArray?,landscape:Boolean=false):String? =
+    safePosterBytes(bytes,landscape)?.let{Base64.encodeToString(it,Base64.NO_WRAP)}
 
-internal fun decodeMetadataPoster(encoded:String?):Bitmap? {
+internal fun decodeMetadataPoster(encoded:String?,landscape:Boolean=false):Bitmap? {
     if(encoded.isNullOrBlank() || encoded.length>MetadataProtocol.MAX_POSTER_BASE64)return null
     return try{
-        val bytes=safePosterBytes(Base64.decode(encoded,Base64.NO_WRAP)) ?: return null
+        val bytes=safePosterBytes(Base64.decode(encoded,Base64.NO_WRAP),landscape) ?: return null
         BitmapFactory.decodeByteArray(bytes,0,bytes.size)
     }catch(_:Exception){null}
 }

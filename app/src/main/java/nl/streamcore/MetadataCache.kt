@@ -44,7 +44,8 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
                 j.optInt("year").takeIf{it!=0},j.getString("overview"),
                 if(j.isNull("rating"))null else j.getDouble("rating"),
                 if(j.isNull("votes"))null else j.getInt("votes"),
-                j.optString("poster","").takeUnless{it.isBlank() || it=="null"}).takeIf{it.valid()}
+                j.optString("poster","").takeUnless{it.isBlank() || it=="null"},
+                MetadataDetailCodec.parse(j.optString("details","").takeIf{it.isNotBlank()},j.getString("kind"),j.optString("backdrop","").takeIf{it.isNotBlank()})).takeIf{it.valid()}
         }.getOrNull()
     }
     suspend fun save(key:String,record:MetadataRecord,now:Long=System.currentTimeMillis()){
@@ -52,7 +53,10 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
         val j=JSONObject().put("provider",record.provider).put("externalId",record.externalId)
             .put("title",record.title).put("kind",record.kind).put("year",record.year ?: JSONObject.NULL)
             .put("overview",record.overview).put("rating",record.rating ?: JSONObject.NULL).put("votes",record.votes ?: JSONObject.NULL)
-            .apply{record.posterBase64?.let{put("poster",it)}}
+            .apply{
+                record.posterBase64?.let{put("poster",it)}
+                record.details?.let{d->put("details",MetadataDetailCodec.encode(d));d.backdropBase64?.let{put("backdrop",it)}}
+            }
         db.withTransaction {
             db.cache().prune(now)
             db.cache().put(MetadataCacheRow(key,now+MetadataProtocol.TTL,now,crypto.seal("metadata:"+key,j.toString())))

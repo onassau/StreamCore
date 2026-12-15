@@ -33,7 +33,8 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
         data.getIntExtra("year",0).takeIf{it!=0},data.getStringExtra("overview").orEmpty(),
         if(data.hasExtra("rating"))data.getDoubleExtra("rating",Double.NaN) else null,
         if(data.hasExtra("votes"))data.getIntExtra("votes",-1) else null,
-        safePosterBase64(data.getByteArrayExtra("poster")))
+        safePosterBase64(data.getByteArrayExtra("poster")),
+        MetadataDetailCodec.parse(data.getStringExtra("details"),kind,safePosterBase64(data.getByteArrayExtra("backdrop"),landscape=true)))
         .takeIf{it.valid() && it.kind==kind}
 }.getOrNull()
 
@@ -78,6 +79,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
                 Text("Lokaal opgeslagen",style=MaterialTheme.typography.labelMedium)
                 Text(record.title)
                 MetadataPosterPreview(record.posterBase64)
+                MetadataFacts(record.details)
                 record.rating?.let{Text("Waardering: $it / 10")}
                 Text(record.overview)
                 TextButton(onClick={scope.launch{

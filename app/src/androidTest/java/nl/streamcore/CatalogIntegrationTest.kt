@@ -55,6 +55,17 @@ class CatalogIntegrationTest {
         assertFalse(String(rows.getValue(original.id).sealed,Charsets.ISO_8859_1).contains("synthetic"))
         assertTrue(crypto.media(rows.getValue("id-2")).artworkAlternatives.isEmpty())
     }
+    @Test fun detailCandidatesOnlyUseActiveEnabledRequestedSourcesAndExactTitle()=runBlocking {
+        val same=media(1).copy(title="Example")
+        val other=same.copy(id="other",source="second")
+        dao.insert(listOf(crypto.row(same,"active"),crypto.row(other,"active"),crypto.row(same.copy(id="staged"),"pending"),
+            crypto.row(same.copy(id="similar",title="Example 2"),"active")))
+        dao.activate(ActiveCatalog("demo","MOVIE","active"))
+        dao.activate(ActiveCatalog("second","MOVIE","active"))
+        assertEquals(listOf("id-1"),dao.detailCandidates(listOf("demo"),"MOVIE",SearchNormalizer.normalize("Example")).map{it.id})
+        assertEquals(setOf("id-1","other"),dao.detailCandidates(listOf("demo","second"),"MOVIE",SearchNormalizer.normalize("Example")).map{it.id}.toSet())
+        assertTrue(dao.detailCandidates(listOf("demo"),"SERIES",SearchNormalizer.normalize("Example")).isEmpty())
+    }
     @Test fun failedGenerationDoesNotReplaceVisibleCatalog()=runBlocking {
         dao.insert(listOf(crypto.row(media(1),"old")))
         dao.activate(ActiveCatalog("demo","MOVIE","old"))

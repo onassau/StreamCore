@@ -35,6 +35,23 @@ class MetadataContractTest {
         assertFalse(metadataCardText(movie,record.copy(votes=0)).detail.contains("/10"))
         assertFalse(record.copy(posterBase64="x".repeat(MetadataProtocol.MAX_POSTER_BASE64+1)).valid())
     }
+    @Test fun localVersionRequiresApprovedOpaqueIdentity(){
+        assertTrue(sameApprovedIdentity(record,record.copy(title="Translated")))
+        assertFalse(sameApprovedIdentity(record,record.copy(provider="Another")))
+        assertFalse(sameApprovedIdentity(record,record.copy(externalId="different")))
+        assertFalse(sameApprovedIdentity(record,record.copy(year=2002)))
+        assertFalse(sameApprovedIdentity(record,record.copy(kind="SERIES")))
+    }
+    @Test fun detailsValidateUnknownAndWrongKind(){
+        assertTrue(MetadataDetails().valid("MOVIE"))
+        assertTrue(MetadataDetails(runtime=90,originalLanguage="en",certification="12",certificationRegion="NL").valid("MOVIE"))
+        assertFalse(MetadataDetails(runtime=0).valid("MOVIE"))
+        assertFalse(MetadataDetails(certificationRegion="NL").valid("MOVIE"))
+        val episode=MetadataEpisode(1,1,"Pilot")
+        assertFalse(MetadataDetails(episodes=listOf(episode)).valid("MOVIE"))
+        assertFalse(MetadataDetails(episodes=listOf(episode,episode)).valid("SERIES"))
+        assertTrue(MetadataDetails(seasons=1,episodes=listOf(episode)).valid("SERIES"))
+    }
     @Test fun invalidResultsAndCrossSourceCacheKeysAreRejected(){
         assertFalse(record.copy(rating=Double.NaN).valid())
         assertFalse(record.copy(rating=11.0).valid())

@@ -45,6 +45,22 @@ class MetadataFoundationTest {
             assertEquals(encoded,metadataResult(result,"nonce","MOVIE")?.posterBase64)
         }finally{bitmap.recycle()}
     }
+    @Test fun detailPayloadIsOptionalBoundedAndRoundTrips(){
+        val details=MetadataDetails(listOf("Drama"),110,"en","12","NL")
+        val encoded=MetadataDetailCodec.encode(details)
+        assertEquals(details,MetadataDetailCodec.parse(encoded,"MOVIE"))
+        assertNull(MetadataDetailCodec.parse("{\"runtime\":-1}","MOVIE"))
+        assertNull(MetadataDetailCodec.parse("x".repeat(MetadataDetailCodec.MAX_JSON+1),"MOVIE"))
+        val series=MetadataDetails(seasons=2,episodes=listOf(MetadataEpisode(1,1,"Pilot","Summary",42)))
+        assertEquals(series,MetadataDetailCodec.parse(MetadataDetailCodec.encode(series),"SERIES"))
+        assertNull(MetadataDetailCodec.parse(MetadataDetailCodec.encode(series),"MOVIE"))
+        val result=Intent().putExtra("version",1).putExtra("nonce","nonce").putExtra("kind","MOVIE")
+            .putExtra("provider","Example").putExtra("externalId","42").putExtra("title","Test")
+            .putExtra("details",encoded)
+        assertEquals(details,metadataResult(result,"nonce","MOVIE")?.details)
+        result.removeExtra("details")
+        assertNotNull(metadataResult(result,"nonce","MOVIE"))
+    }
     @Test fun cacheIsEncryptedScopedExpiringAndRemovable()=runBlocking{
         val db=Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,MetadataCacheDb::class.java).build()
         try{
@@ -58,6 +74,9 @@ class MetadataFoundationTest {
             cache.remove("key")
             assertNull(cache.read("key",1001))
             val posterRecord=record.copy(posterBase64="YWJjZA==")
+            val detailRecord=posterRecord.copy(details=MetadataDetails(listOf("Drama"),90,"en","12","NL"))
+            cache.save("detail-key",detailRecord,1000)
+            assertEquals(detailRecord,cache.read("detail-key",1001))
             cache.save("poster-key",posterRecord,1000)
             assertEquals(posterRecord,cache.read("poster-key",1001))
             cache.save("nl-key",record,1000)
@@ -66,6 +85,7 @@ class MetadataFoundationTest {
             assertNull(cache.read("nl-key",1001))
             assertNull(cache.read("en-key",1001))
             assertNull(cache.read("poster-key",1001))
+            assertNull(cache.read("detail-key",1001))
         }finally{db.close()}
     }
 }

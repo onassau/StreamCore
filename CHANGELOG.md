@@ -1,6 +1,6 @@
 # StreamCore — Branch changelog
 
-Branch: `feature/metadata-v05` · v0.5.1-alpha · versionCode 17.
+Branch: `feature/metadata-v052` · v0.5.2-alpha · versionCode 18.
 
 Previous verified branch build: [v0.5.0-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49564953177/artifacts/16893074668). [Source revision](https://github.com/onassau/StreamCore/commit/e5adfa1f3a7735afc076243cd8171338f1ce393c).
 
@@ -23,5 +23,6 @@ Previous verified branch build: [v0.5.0-alpha debug ZIP](https://github.com/onas
 | v0.5.0-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49564953177/artifacts/16893074668) | Verified development preview | Core metadata protocol and local cache; accepted artwork compatibility; isolated review-only metadata adapter; CI and integration passed at e5adfa1; no signed release or active live external lookup | 
 | v0.5.0-alpha.2 | Pending CI | Core neutrality & metadata settings | Neutral UI labels, language preferences, confirmed global cache reset and automated source/dependency/APK checks; pending verification |
 | v0.5.1-alpha | Pending CI | Rich Visual Library | Cached enriched title, year, rating, votes, bounded local poster and provider fallback; pending verification |
+| v0.5.2-alpha | Pending CI | Media Detail Pages | Generic extended details, backdrop, separate local versions and episode information; pending verification |
 
 Earlier rows are project history, not claims about additional features in this checkout. Debug artifact links expire. Official releases are separately signed. [Complete current changelog](https://github.com/onassau/StreamCore/blob/main/CHANGELOG.md).
