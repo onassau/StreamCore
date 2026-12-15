@@ -1,7 +1,12 @@
 name: Signed release APK
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'I reviewed the release branch, green gates and persistent signing setup.'
+        required: true
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -10,6 +15,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    if: inputs.publish_release == true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -23,10 +29,10 @@ jobs:
         run: |
           set -euo pipefail
           commit=$(git rev-parse HEAD)
-          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          branch="release/$GITHUB_REF_NAME"
+          [[ "$GITHUB_REF" =~ ^refs/heads/release/v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Select a reviewed release/vX.Y.Z branch."; exit 1; }
+          branch="$GITHUB_REF_NAME"
           head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha)
-          test "$commit" = "$head" || { echo "Tag must point to the reviewed release branch head."; exit 1; }
+          test "$commit" = "$head" || { echo "Selected commit must still be the reviewed release branch head."; exit 1; }
           for workflow in android.yml catalog-integration.yml; do
             count=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" -f head_sha="$commit" -f branch="$branch" -f event=push -f status=success --jq '.total_count')
             test "$count" -gt 0 || { echo "Missing successful same-commit $workflow run."; exit 1; }
@@ -58,7 +64,7 @@ jobs:
           package_line=$(printf '%s\n' "$badging" | grep '^package: ')
           [[ "$package_line" == "package: name='nl.streamcore' "* ]]
           version=$(printf '%s\n' "$package_line" | sed -n "s/.* versionName='\([^']*\)'.*/\1/p")
-          test "$GITHUB_REF_NAME" = "v$version"
+          test "$GITHUB_REF_NAME" = "release/v$version"
           [[ "$badging" != *application-debuggable* ]]
       - uses: actions/upload-artifact@v4
         with:
@@ -148,7 +154,7 @@ jobs:
           previous=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '[.[] | .tagName | select(test("^v[0-9]+[.][0-9]+[.][0-9]+$"))][0] // empty')
           mkdir -p previous
           if [[ -n "$previous" ]]; then
-            test "$previous" != "$GITHUB_REF_NAME"
+            test "$previous" != "$(printf '%s' "$GITHUB_REF_NAME" | cut -d/ -f2)"
             gh release download "$previous" --repo "$GITHUB_REPOSITORY" --pattern StreamCore.apk --pattern SHA256SUMS --dir previous
             test -f previous/StreamCore.apk
             (cd previous && sha256sum -c SHA256SUMS)
@@ -206,10 +212,20 @@ jobs:
           set -euo pipefail
           test "$(cat candidate/source-commit.txt)" = "$GITHUB_SHA"
           (cd candidate && sha256sum -c SHA256SUMS)
-          notes="docs/releases/$GITHUB_REF_NAME.md"
+          [[ "$GITHUB_REF" =~ ^refs/heads/release/v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag=$(printf '%s' "$GITHUB_REF_NAME" | cut -d/ -f2)
+          notes="docs/releases/$tag.md"
           test -f "$notes"
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)
+          test "$head" = "$GITHUB_SHA"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists; refusing to overwrite assets."
             exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "StreamCore $GITHUB_REF_NAME — Smart Search & Navigation" --notes-file "$notes" --latest candidate/StreamCore.apk candidate/SHA256SUMS candidate/certificate-sha256.txt candidate/source-commit.txt
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq "[.[] | select(.ref == \"refs/tags/$tag\") | .object.sha][0] // empty")
+          if [[ -z "$existing" ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA" --silent
+          else
+            test "$existing" = "$GITHUB_SHA" || { echo "Existing tag points elsewhere; refusing to publish."; exit 1; }
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --title "StreamCore $tag — Smart Search & Navigation" --notes-file "$notes" --latest candidate/StreamCore.apk candidate/SHA256SUMS candidate/certificate-sha256.txt candidate/source-commit.txt

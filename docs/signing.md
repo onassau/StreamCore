@@ -68,14 +68,12 @@ Workflow and smoke test source added. No permanent signing key created or upload
 
 ## First official release (v0.4.3)
 
-The release workflow is separate from signed-preview.yml and uses the existing persistent key contract (do not create a replacement if already provisioned). The branch release/v0.4.3 changes versionName to 0.4.3 and versionCode to 13. After Android CI and integration pass on its exact head, and the owner has provisioned and backed up the key and pinned fingerprint as above, review the workflow and tag deliberately:
+The release workflow is separate from signed-preview.yml and uses the existing persistent key contract (do not create a replacement if already provisioned). The branch release/v0.4.3 sets versionName to 0.4.3 and versionCode to 13.
 
-```bash
-git fetch origin
-git switch release/v0.4.3
-git pull --ff-only
-git tag v0.4.3
-git push origin refs/tags/v0.4.3
-```
+After Android CI and integration pass on its exact head, and the owner has provisioned and backed up the key and pinned fingerprint as above:
 
-The signed release workflow checks the tag/branch/version and successful ordinary CI gates, builds without secrets, signs and verifies the certificate in a separate job, performs emulator installation (and same-signer upgrade from the previous official release when available), then publishes the APK, SHA256SUMS, certificate fingerprint and source commit to a durable private GitHub Release. It refuses to overwrite an existing release. The unsigned candidate artifact from ordinary CI is **not installable or distributable**. The first official release does not prove upgrades from debug builds. Do not close issue #1 until an actual subsequent signed upgrade and app data preservation are tested. Future app versions must use versionCode >=14.
+1. Open [Signed release APK](https://github.com/onassau/StreamCore/actions/workflows/release.yml) in GitHub.
+2. Select **Run workflow**, choose branch **release/v0.4.3**, tick the explicit release confirmation, and run.
+3. Review the workflow results and the resulting [GitHub Releases page](https://github.com/onassau/StreamCore/releases). No tag needs to be created manually.
+
+The workflow checks the branch/version and successful ordinary CI gates, builds without secrets, signs and verifies the certificate in a separate job, performs emulator installation (and same-signer upgrade from the previous official release when available), then creates a lightweight version tag pointing at the tested commit and publishes the APK, SHA256SUMS, certificate fingerprint and source commit to a durable private GitHub Release. It refuses to overwrite an existing release or move a tag. GitHub CLI uploads assets before publishing; inspect any failed draft before retrying. The unsigned candidate artifact from ordinary CI is **not installable or distributable**. The first official release does not prove upgrades from debug builds. Do not close issue #1 until an actual subsequent signed upgrade and app data preservation are tested. Future app versions must use versionCode >=14.

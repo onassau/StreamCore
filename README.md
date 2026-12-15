@@ -1,89 +1,70 @@
 # StreamCore
 
-**Your TV, movies and series. One Android app.**
+<img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo — crowned S with IPTV play button" width="144">
 
-[![Android CI](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=feature%2Fasync-catalog-v02)](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Afeature%2Fasync-catalog-v02)
-[![Integration tests](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=feature%2Fasync-catalog-v02)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml?query=branch%3Afeature%2Fasync-catalog-v02)
-![Preview version](docs/badges/preview.svg)
+**IPTV, the way it should be. Powerful. No ads. No nonsense.**
+
+[![Verified Android CI](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49466568105)
+[![Verified integration tests](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49466568115)
+![Verified preview](docs/badges/preview.svg)
 ![Android](docs/badges/android.svg)
-![Stage](docs/badges/stage.svg)
 
-StreamCore is a native IPTV player for Android. Bring your own playlists or Xtream account and enjoy live TV, movies and series in one place.
+StreamCore is a native Android IPTV player that puts your live TV, movies and series in one place. Bring your own authorized Xtream account, M3U playlist or direct stream. Organize your library, find what you want and watch without advertisements, app telemetry or a required cloud account.
 
-The goal is simple: a fast, easy-to-use media app with smart discovery, no ads, no app telemetry and no required cloud account. Your library and settings stay on your device.
+> StreamCore is a player, not a subscription service. No channels, accounts or media are supplied.
 
-> StreamCore is in early development. It is a player, not a TV subscription service. No channels or content are included.
+## Download
 
-## 📱 Try it out
+[**GitHub Releases**](https://github.com/onassau/StreamCore/releases) · [Changelog](CHANGELOG.md)
 
-**[Download the latest preview — v0.2.1-alpha](https://github.com/onassau/StreamCore/actions/runs/49426531185/artifacts/16827297535)**
+**v0.4.3 — Smart Search & Navigation** is the first formal non-debug release candidate. Find the signed APK under GitHub Releases after release verification.
 
-1. Sign in to GitHub, download the ZIP and extract the APK.
-2. Install on Android 10 or newer.
-3. Add your own authorized IPTV source and sync your library.
+Android 10 (API 29) or newer. GitHub sign-in and repository access are required. If Android rejects an upgrade because of different signing certificates, do not uninstall blindly: uninstalling removes local app data. See [signing and installation guidance](docs/signing.md).
 
-Both automated build and Android integration tests passed for this preview. The EPG fix also passed a real-device retest. Refresh EPG manually after TV sync.
+## Features
 
-If Android refuses an update because of a different signing key, do not uninstall the existing app without considering data loss. [Persistent signing (issue #1)](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/signing.md) is being prepared; owner key setup and upgrade tests are still required.
-
-[All builds](https://github.com/onassau/StreamCore/actions) · [Older baseline APK (v0.1.1)](https://github.com/onassau/StreamCore/actions/runs/49421032183/artifacts/16825371661)
-
-## ✨ What works today
-
-- **Live TV, movies and series:** built-in playback and on-demand episodes.
-- **Easy setup:** Xtream, M3U/M3U8 and direct streams. Paste a full Xtream playlist link to fill in the login fields.
-- **Fast library sync:** live counters, background imports and locally stored catalogs.
-- **Find what you want:** search, provider and group filters, favorites and saved playback positions.
-- **Provider overview:** account status, connection limits and subscription expiry when available.
-- **Privacy:** encrypted credentials and sensitive stream URLs, HTTPS preferred.
-
-Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 movies and 21,467 series. Movie, series and live TV playback passed the owner's tests. The EPG imported another **93,080 programme records**, and tapping a channel name starts live TV. All 13 focused device acceptance tests have now passed, including switching tabs during sync and cancellation without catalog loss. APK upgrades without reinstalling remain a separate open issue.
-
-## 🗺️ What's next?
-
-| Version | Focus | Highlights |
-| --- | --- | --- |
-| v0.1 | First working app | Initial player and provider setup |
-| v0.2 | Fast library ✅ | Background sync, live counters, database and paging |
-| v0.2.1 | Stability ✅ | EPG works; 13/13 focused device tests passed |
-| v0.3 | Better player | Audio/subtitle tracks, brightness/volume gestures, fullscreen, next episode |
-| v0.4 | Easier browsing | Sorting, searchable groups, country filters, hide individual channels |
-| v0.5 | Rich library | Posters, channel logos, TMDB ratings, movie/series details |
-| v0.6 | Your library | Recently watched, continue watching, watchlist, credits-aware completion |
-| v0.7 | Discover | TMDB lists, genre/rating/year filters, release calendar, find titles in your own library |
-| v0.8 | Live TV experience | Better EPG, quick channel switching, catch-up and timeshift where supported |
-| v0.9 | Release candidate | Android TV, profiles, backup, performance and upgrade testing |
-| v1.0 | Stable release | Tested, reliable and ready for everyday use |
-
-These are planned milestones, not release dates. [Explore the detailed feature roadmap](docs/project-plan.md#functional-roadmap).
-
-## 🛠️ Built to last
-
-StreamCore uses Kotlin, Jetpack Compose, Media3, Room, Paging 3 and WorkManager. The library is imported in small batches rather than loading everything into memory.
-
-Engineering and security improvements run alongside the app roadmap:
-
-| Stage | Focus |
+| | |
 | --- | --- |
-| M0 — Current | Automated builds, tests, Android Lint and downloadable APKs |
-| M1 | Better developer setup, documentation and contribution rules |
-| M2 | Code quality, coverage and more automated tests |
-| M3 | Secret scanning, dependency checks and software bill of materials |
-| M4 | Signed releases, required checks and safer updates |
-| M5 | Continuous improvement and performance tracking |
+| **Live TV & EPG** | Browse programme schedules, search channel and programme names, filter by country and group. |
+| **Movies & series** | List/grid views, three card sizes, provider posters, favorites, collapsible seasons and quick episode navigation. |
+| **Native player** | Audio/subtitle tracks, gesture controls, immersive landscape, playback positions and automatic next episode. |
+| **Smart search** | Normalized title search, ten sorting modes, year range and provider-added date filters, persistent filter selections. |
+| **Catalog management** | Provider/country/group/item visibility, custom ordering, source selection and selective synchronization. |
+| **Local-first library** | Background batched imports, live progress, Room storage, paging and encrypted credentials and sensitive stream URLs. |
 
-The aim is to use free, local or GitHub-native tools wherever possible. SonarQube Cloud is optional and not connected.
+## Get started
 
-[Detailed engineering roadmap and quality targets](docs/project-plan.md#devsecops-and-engineering-maturity-roadmap)
+1. Install the APK on Android.
+2. Add your authorized source. Paste a full Xtream playlist URL to populate its connection fields, or use M3U/M3U8 or a direct stream.
+3. Synchronize the catalog. For the TV guide, synchronize TV and then EPG separately.
+4. Use the fine-tune button to customize your search and the settings gear for contextual reset/help.
 
-## 💻 For enthusiasts and developers
+## Built to last
 
-The latest preview is developed on [feature/async-catalog-v02](https://github.com/onassau/StreamCore/tree/feature/async-catalog-v02); `main` still contains the older application baseline.
+Kotlin · Jetpack Compose · Media3 · Room · Paging 3 · WorkManager.
 
-- [Build locally](docs/project-plan.md#build-and-install) — JDK 17, Gradle 8.9, Android SDK 35.
-- [How the catalog engine works](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/async-catalog.md)
-- [Device test results](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/uat-v0.2-2026-12-15.md)
-- [Full project plan and technical details](docs/project-plan.md)
-- [Report a bug or suggest a feature](https://github.com/onassau/StreamCore/issues) — never include account credentials or private playlist links.
+The library is imported in small batches rather than loading it all into memory. Automated integration coverage includes 100,000 catalog records, migration, filtering, EPG and UI checks. Earlier on-device testing used 90,551 media items and 93,080 programme records. Physical acceptance of the latest changes is tracked separately from automated release gates.
 
-The repository is private. GitHub sign-in and access are required for downloads and links. Live badges depend on GitHub's private-repository rendering; version and platform badges are maintained locally.
+Release builds are gated by Android CI, integration, non-debug package validation, persistent certificate verification and an emulator installation check. The first signed release establishes the upgrade baseline. Release assets include the APK, SHA-256 checksum, certificate fingerprint and source revision.
+
+## What's next
+
+| Milestone | Focus |
+| --- | --- |
+| v0.5 | Rich metadata and visual library (optional TMDB) |
+| v0.6 | Personal library and watch history |
+| v0.7 | Discovery |
+| v0.8 | Live TV experience |
+| v0.9 | Release preparation and Android TV |
+| v0.10 | Player refinements and import statistics |
+| v1.0 | Stable release |
+
+[Detailed roadmap and engineering plan](docs/project-plan.md) · [Full version history](CHANGELOG.md)
+
+## Development & support
+
+- [Current release candidate source](https://github.com/onassau/StreamCore/tree/release/v0.4.3) · [Actions](https://github.com/onassau/StreamCore/actions)
+- [Release notes](docs/releases/v0.4.3.md) · [Build instructions](docs/project-plan.md#build-and-install) · [Signing](docs/signing.md)
+- [Report an issue](https://github.com/onassau/StreamCore/issues) — never include account credentials or private playlist links.
+
+The repository is private. This branch contains the application source for the first formal release. StreamCore remains pre-1.0; provider compatibility and metadata quality vary. Use only sources you are authorized to access.
