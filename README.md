@@ -4,8 +4,8 @@
 
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-[![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49448722324)
-[![Integration tests: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49448722397)
+[![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49453355743)
+[![Integration tests: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49453355827)
 ![Preview version](docs/badges/preview.svg)
 ![Android](docs/badges/android.svg)
 ![Stage](docs/badges/stage.svg)
@@ -18,13 +18,13 @@ The goal is simple: a fast, easy-to-use media app with smart discovery, no ads, 
 
 ## 📱 Try it out
 
-**[Download the latest preview — v0.4.0-alpha](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023)**
+**[Download the latest preview — v0.4.1-alpha](https://github.com/onassau/StreamCore/actions/runs/49453355743/artifacts/16839047312)**
 
 1. Sign in to GitHub, download the ZIP and extract the APK.
 2. Install on Android 10 or newer.
 3. Add your own authorized IPTV source and sync your library.
 
-Both Android CI and integration tests passed for v0.4.0-alpha. Device testing found a country-classification issue: recognized country labels appeared as Unknown. The fix is included in v0.4.1 and is being validated. Badges show the latest verified build, not live development status.
+Both Android CI and integration tests passed for v0.4.1-alpha. The region-classification correction and direct visibility controls are ready for a device retest. Badges show the latest verified build, not live development status.
 
 If Android refuses an update because of a different signing key, do not uninstall the existing app without considering data loss.
 
@@ -35,7 +35,7 @@ If Android refuses an update because of a different signing key, do not uninstal
 - **Live TV, movies and series:** built-in playback and on-demand episodes.
 - **Easy setup:** Xtream, M3U/M3U8 and direct streams. Paste a full Xtream playlist link to fill in the login fields.
 - **Fast library sync:** live counters, background imports, selective sync and locally stored catalogs.
-- **Find what you want:** nine sorting modes, searchable groups, provider/country visibility rules, favorites and saved playback positions.
+- **Find what you want:** ten sorting modes, searchable groups, provider/country visibility rules, favorites and saved playback positions.
 - **Provider overview:** account status, connection limits and subscription expiry when available.
 - **Privacy:** encrypted credentials and sensitive stream URLs, HTTPS preferred.
 
@@ -53,7 +53,7 @@ Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 m
 | v0.3.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49440297855/artifacts/16833248892) | Player fix ✅ | Separate Stream panel, improved diagnostics; CI and device acceptance passed |
 | v0.3.2 | [Download](https://github.com/onassau/StreamCore/actions/runs/49444117322/artifacts/16834193511) | Fullscreen fix ✅ | Automatic immersive landscape; manual fullscreen in portrait; CI passed |
 | v0.4.0 | [Download](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023) | Catalog management ✅ | Sorting, searchable groups, country visibility, selective sync, new icon; CI passed |
-| v0.4.1 | — | Region hierarchy & ordering | Country recognition fix, expandable regions, bulk visibility and custom country/group/channel order |
+| v0.4.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49453355743/artifacts/16839047312) | Region hierarchy & ordering ✅ | Region recognition, expandable headers, direct visibility toggles and custom country/group/channel order; CI passed |
 | v0.4.2 | — | Grid view | List/grid layout choice |
 | v0.4.3 | — | Advanced filters | Year, newly added and normalized catalog search |
 | v0.5 | — | Rich library | Posters, channel logos, TMDB ratings, movie/series details |

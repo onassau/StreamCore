@@ -1,6 +1,6 @@
 # StreamCore — Detailed project plan
 
-**Latest status (2026-12-15):** v0.4.0-alpha CI and integration passed on 03a279e; [APK](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023), device acceptance pending. Owner split remaining work into v0.4.1 region classification correction and hierarchical manual ordering, v0.4.2 grid, v0.4.3 filters. Import statistics deferred to v0.10.x. Earlier v0.3.1 UAT accepted; v0.3.2 device retest waived.
+**Latest status (2026-12-15):** v0.4.1-alpha CI and integration passed on 613e596; [APK](https://github.com/onassau/StreamCore/actions/runs/49453355743/artifacts/16839047312). Region fix device retest pending. v0.4.2 list/grid and density settings authorized; v0.4.3 filters follow after verified APK publication. Import statistics deferred to v0.10.x.
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
@@ -219,15 +219,15 @@ Persistent APK signing ([issue #1](https://github.com/onassau/StreamCore/issues/
 - [x] Approved 192×192 logo as adaptive launcher icon and About artwork. Full-resolution master and device visual check remain open.
 - [x] [CI](https://github.com/onassau/StreamCore/actions/runs/49448722324), [integration](https://github.com/onassau/StreamCore/actions/runs/49448722397), [APK](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023) on 03a279e. Physical UAT identified country labels incorrectly classified as Unknown; v0.4.1 includes the correction.
 
-### v0.4.1 — Region hierarchy and manual ordering
+### v0.4.1 — Region hierarchy and manual ordering (CI verified)
 
 - [x] Implement per-provider/media-type country/region ordering, group order within region, item order within group; manual sort mode, reset and stable identities.
-- [x] Correct region inference for common IPTV Unicode separators and explicit country/language/Adult/Multi labels; expandable region headers, filtering, bulk visibility and overrides. Room migration v4→v5 rebuilds computed views without deleting data. [Commit 3658a7a](https://github.com/onassau/StreamCore/commit/3658a7a1f351609124df4c881645b5a3bbd06d76); CI and physical retest pending. Explicit Unknown visibility rules remain scoped to Unknown; actual provider separator codepoints have not been independently obtained.
-- [ ] Regression and scale tests; same-commit CI/integration and own APK.
+- [x] Correct region inference for common IPTV Unicode separators and explicit country/language/Adult/Multi labels; expandable region headers, filtering, bulk visibility and overrides. Room v4→v5 adds an indexed region table populated by a Kotlin classifier and rebuilds views. Direct eye toggles at region, group and item levels; long press for inheritance. Explicit Unknown rules remain scoped to Unknown. Actual provider separator codepoints and device retest remain pending.
+- [x] [CI](https://github.com/onassau/StreamCore/actions/runs/49453355743), [integration](https://github.com/onassau/StreamCore/actions/runs/49453355827), [APK](https://github.com/onassau/StreamCore/actions/runs/49453355743/artifacts/16839047312) on 613e596. Migration, parser and hierarchy regression tests passed.
 
 ### v0.4.2 — Grid layout
 
-- [ ] Switch list/grid per tab/source, adaptive columns and paged items. Placeholder or existing artwork only; richer posters/metadata remain v0.5.
+- [ ] Switch list/grid per tab/source, three card densities, adaptive columns and paged items. Movies/series use portrait cards; TV uses compact logo cards. Existing provider artwork or placeholders only; richer posters/metadata remain v0.5. Secure, bounded image loading.
 - [ ] Regression and scale tests; same-commit CI/integration and own APK.
 
 ### v0.4.3 — Advanced filters
