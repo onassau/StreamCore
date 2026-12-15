@@ -1,6 +1,6 @@
 # StreamCore — Detailed project plan
 
-**Latest status (2026-12-15):** v0.4.2.1-alpha remains the latest verified preview. Owner UAT expanded v0.4.3 with EPG region filters, normalized programme search and season navigation. Initial changes committed at f6219ce; CI pending. General catalog year/recent filters and normalized browse search still open. Import statistics deferred to v0.10.x.
+**Latest status (2026-12-15):** v0.4.3-alpha CI and integration passed on f8120d5; [APK](https://github.com/onassau/StreamCore/actions/runs/49466568105/artifacts/16845427223). All v0.4 planned increments are implemented and CI verified; latest physical device UAT remains pending. v0.5.0 metadata foundation is next; no implementation or verified build yet. Import statistics deferred to v0.10.x.
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
@@ -8,8 +8,8 @@ This is the detailed technical planning snapshot from 15 December 2026. For the 
 
 **Native Android IPTV player · Local-first media library · Media discovery (planned)**
 
-[![Preview Android CI: passed](badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49458888423)
-[![Preview integration tests: passed](badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49458888465)
+[![Preview Android CI: passed](badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49466568105)
+[![Preview integration tests: passed](badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49466568115)
 ![Preview version](badges/preview.svg)
 ![Android platform](badges/android.svg)
 ![Kotlin](badges/kotlin.svg)
@@ -237,26 +237,50 @@ Persistent APK signing ([issue #1](https://github.com/onassau/StreamCore/issues/
 - [x] Catalog management settings gear contains separate confirmed reset actions and help; direct visibility and ordering controls remain in the hierarchy.
 - [x] [Android CI](https://github.com/onassau/StreamCore/actions/runs/49458888423) passed; [integration](https://github.com/onassau/StreamCore/actions/runs/49458888465) passed on 92eaf03. [APK](https://github.com/onassau/StreamCore/actions/runs/49458888423/artifacts/16842018450). Device UAT pending.
 
-### v0.4.3 — Advanced filters
+### v0.4.3 — Advanced filters & smart search (CI verified)
 
-- [ ] Year and newly-added filters based on known metadata, normalized search, persistent/resettable filter selections; no invented dates. Preserve visibility and sorting. Place additional filter controls inside the fine-tune panel.
-- [ ] EPG fine-tune: persistent independent source/country/group selection, normalized channel and programme-title search scoped to the selected day, correct empty state; show matching programmes. Initial implementation committed; validation pending.
-- [ ] Series detail: collapsible season sections, quick season contents/jump, structured numbers first and title-pattern fallback (S01E02, 1x02, Season/Seizoen, specials, unknown); same ordering for autoplay. Initial implementation committed; validation pending.
-- [ ] Non-destructive schema 5→6 title normalization backfill; preserve prior encrypted payloads, active generations and metadata. Regression, UI, migration and scale tests; same-commit CI/integration and own APK.
+- [x] Normalized catalog title search, release-year bounds, rolling 24-hour/7/30/90-day provider-added filters; persistent per-source/type selections and contextual reset. Missing dates are not fabricated. Explicit provider date first; conservative title-year fallback.
+- [x] EPG independent source/country/group selection, normalized channel and programme-title search scoped to the selected day, matching programme cards and correct empty state.
+- [x] Series collapsible seasons, quick contents/jump, structured numbers first and multilingual title-pattern fallback, specials/unknown sections, shared next-episode ordering.
+- [x] Non-destructive schema 5→6→7 migrations, bounded title/year backfill, combined filter, migration, parser, UI and 100k catalog regression coverage.
+- [x] [Android CI](https://github.com/onassau/StreamCore/actions/runs/49466568105), [integration](https://github.com/onassau/StreamCore/actions/runs/49466568115), [APK](https://github.com/onassau/StreamCore/actions/runs/49466568105/artifacts/16845427223) verified on f8120d5 (versionCode 12). Lint clock correction retains all multilingual tests.
+- [ ] Physical device acceptance: search, dates, EPG day/region/programme search, season navigation, layout/filter persistence and actual responsiveness. No measured latency claim.
 
 Deferred beyond these releases: safe sync schedules, global search, saved presets, custom groups, duplicate/version grouping, index tuning, provider priority, incremental updates, expiry alerts, optional exclusion during import and configured failover. Import statistics move to v0.10.x per owner. No change to signing or issues #1/#2.
 
-### v0.5 — Metadata Engine & visual library
+### v0.5.x — Rich Media Library (planned)
 
-- [ ] **M** Provider posters and channel logos with placeholders, lazy loading, bounded memory/disk cache, safe network policy and cache management.
-- [ ] **M** Optional TMDB integration: titles, release year/date, ratings and vote counts, genres, runtime, overview, original language, certifications and artwork.
-- [ ] **M** Match by provider TMDB ID where valid, else normalized title + year + media type; persist confidence, manual correction and negative cache; keep provider IDs distinct from metadata IDs.
-- [ ] **M** Movie/series detail views, poster grids, season/episode metadata, rating source labels and missing-value handling.
-- [ ] **S** Cast/crew, backdrops, trailers, similar content, production company, external IDs and local metadata refresh.
-- [ ] **S** Cache TTL, per-source/network controls, bounded concurrency and backoff. Fetch on demand, not one request per indexed item.
-- [ ] **C** Additional metadata providers only after privacy/license/cost review.
+Release increments use the verified v0.4.3 revision f8120d56a124a36f57a0acba569e37a88e96b666 as baseline. No functional merge to main, no signing changes, and no new provider credentials or real user catalog data in tests. Each increment needs same-commit Android CI, integration, an APK and publication before the next release.
 
-**Exit:** no 90k-request enrichment sweep; image failures never block playback; match ambiguity visible; proper TMDB attribution and API credential handling. TMDB is optional and its terms must be reviewed before integration; commercial rights are separate. Streaming availability data, if used, requires applicable attribution including JustWatch where required.
+#### v0.5.0 — Metadata Foundation
+
+- [ ] Review current TMDB API terms, noncommercial/commercial licensing, attribution, image guidelines, credential options and rate limits using official documentation before enabling network integration.
+- [ ] Optional metadata settings, explicit opt-in, language selection, local encrypted API credentials where required; no bundled secret, no required cloud account, no IPTV account data sent externally.
+- [ ] Separate Room metadata cache and match records; source/type/item identity distinct from TMDB movie/TV IDs. Non-destructive migration; TTL, negative cache, cache clearing and retry controls.
+- [ ] Safe HTTPS client, bounded concurrency, deduplicated requests, cancellation, timeout, 429/Retry-After and backoff. On-demand enrichment only; no full 90k catalog sweep.
+- [ ] Match valid supplied TMDB ID first; otherwise conservative title/year/type matching, confidence and ambiguity, no automatic uncertain link. Preserve provider title/URL and playback independently.
+- [ ] Foundation tests using local fake responses: correct matches, ambiguous matches, offline, timeout, rate limit, cache and credential redaction; migration and existing 100k regression retained.
+- [ ] Exit: optional metadata works without affecting playback or imports, attribution and credential flow verified, no external calls when disabled, verified APK and docs.
+
+#### v0.5.1 — Rich Visual Library
+
+- [ ] Enriched poster/title/year/rating/vote-count cards in list/grid; provider artwork fallback, safe bounded cache and missing-value handling. Respect visibility, filters, ordering and density.
+
+#### v0.5.2 — Media Detail Pages
+
+- [ ] Movie/series detail views, direct play and favorites retained, overview, genres, runtime, original language, certification, backdrops and season/episode metadata.
+- [ ] Available provider versions based on verified local match identities, never on an external streaming availability assertion.
+
+#### v0.5.3 — Metadata Filters
+
+- [ ] Optional cached-metadata filters for genre, rating, minimum vote count, runtime, language and certification within existing fine-tune panel. Explicit unknown handling, no unbounded network fetching.
+
+#### v0.5.4 — Extended Metadata
+
+- [ ] Cast/crew, trailers, similar titles, production companies, external IDs, local metadata refresh and manual match correction.
+- [ ] Additional metadata providers only after privacy/license/cost review.
+
+**Exit:** no 90k-request enrichment sweep; image failures never block playback; match ambiguity visible; proper TMDB attribution and API credential handling. TMDB optional; commercial rights separate. Streaming availability data, if ever used, needs applicable attribution including JustWatch where required. Discovery lists remain v0.7; watch history remains v0.6.
 
 ### v0.6 — Personal Library & watch state
 

@@ -4,8 +4,8 @@
 
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-[![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49458888423)
-[![Integration tests: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49458888465)
+[![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49466568105)
+[![Integration tests: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49466568115)
 ![Preview version](docs/badges/preview.svg)
 ![Android](docs/badges/android.svg)
 ![Stage](docs/badges/stage.svg)
@@ -18,13 +18,13 @@ The goal is simple: a fast, easy-to-use media app with smart discovery, no ads, 
 
 ## 📱 Try it out
 
-**[Download the latest preview — v0.4.2.1-alpha](https://github.com/onassau/StreamCore/actions/runs/49458888423/artifacts/16842018450)**
+**[Download the latest preview — v0.4.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49466568105/artifacts/16845427223)**
 
 1. Sign in to GitHub, download the ZIP and extract the APK.
 2. Install on Android 10 or newer.
 3. Add your own authorized IPTV source and sync your library.
 
-Both Android CI and integration tests passed for v0.4.2.1-alpha. Device UAT for the new UI remains pending. Badges show the latest verified build, not live development status.
+Both Android CI and integration tests passed for v0.4.3-alpha. Device acceptance for the latest changes remains pending. Badges show the latest verified build, not live development status.
 
 If Android refuses an update because of a different signing key, do not uninstall the existing app without considering data loss.
 
@@ -35,7 +35,8 @@ If Android refuses an update because of a different signing key, do not uninstal
 - **Live TV, movies and series:** built-in playback and on-demand episodes.
 - **Easy setup:** Xtream, M3U/M3U8 and direct streams. Paste a full Xtream playlist link to fill in the login fields.
 - **Fast library sync:** live counters, background imports, selective sync and locally stored catalogs.
-- **Find what you want:** ten sorting modes, searchable groups, provider/country visibility rules, favorites and saved playback positions.
+- **Find what you want:** normalized title search, ten sorting modes, country/group visibility, release-year and recently-added filters, favorites and saved playback positions.
+- **TV guide and series:** search programme titles, filter EPG by region/group, and jump between collapsible seasons with multilingual episode numbering.
 - **Flexible display:** list or grid, three card sizes, provider posters and channel logos where available.
 - **Provider overview:** account status, connection limits and subscription expiry when available.
 - **Privacy:** encrypted credentials and sensitive stream URLs, HTTPS preferred.
@@ -59,8 +60,12 @@ The latest preview puts source, favorites, group/region and sort controls behind
 | v0.4.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49453355743/artifacts/16839047312) | Region hierarchy & ordering ✅ | Region recognition, expandable headers, direct visibility toggles and custom country/group/channel order; CI passed |
 | v0.4.2 | [Download](https://github.com/onassau/StreamCore/actions/runs/49455025170/artifacts/16839258741) | Grid view ✅ | Adaptive list/grid, three densities, provider artwork, favorites; CI passed |
 | v0.4.2.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49458888423/artifacts/16842018450) | Cleaner catalog ✅ | Default newest added, expandable country picker, bulk selection, collapsible search filters, settings menu; CI and integration passed |
-| v0.4.3 | — | Smart search & navigation | Year and recent-added filters, normalized search, EPG region/programme search, collapsible seasons |
-| v0.5 | — | Rich library | Posters, channel logos, TMDB ratings, movie/series details |
+| v0.4.3 | [Download](https://github.com/onassau/StreamCore/actions/runs/49466568105/artifacts/16845427223) | Smart search & navigation ✅ | Normalized search, year/recent filters, EPG programme search and region filters, multilingual collapsible seasons; CI passed |
+| v0.5.0 | — | Metadata foundation | Optional TMDB, safe client, local cache and matching |
+| v0.5.1 | — | Rich visual library | Posters, ratings and years in list/grid |
+| v0.5.2 | — | Media details | Movie/series pages and available versions |
+| v0.5.3 | — | Metadata filters | Genres, ratings, runtime, language and certification |
+| v0.5.4 | — | Extended metadata | Cast, crew, trailers, similar titles and manual corrections |
 | v0.6 | — | Your library | Recently watched, continue watching, watchlist, credits-aware completion |
 | v0.7 | — | Discover | TMDB lists, genre/rating/year filters, release calendar, find titles in your own library |
 | v0.8 | — | Live TV experience | Better EPG, quick channel switching, catch-up and timeshift where supported |
@@ -91,7 +96,7 @@ The aim is to use free, local or GitHub-native tools wherever possible. SonarQub
 
 ## 💻 For enthusiasts and developers
 
-The accepted v0.2.1 preview lives on [feature/async-catalog-v02](https://github.com/onassau/StreamCore/tree/feature/async-catalog-v02). The accepted player preview lives on [feature/advanced-player-v03](https://github.com/onassau/StreamCore/tree/feature/advanced-player-v03); the v0.3.2 patch uses the same branch. The verified v0.4.0 preview and sequential v0.4.1–0.4.3 increments use [feature/catalog-management-v04-final](https://github.com/onassau/StreamCore/tree/feature/catalog-management-v04-final). `main` still contains the older application baseline.
+The accepted v0.2.1 preview lives on [feature/async-catalog-v02](https://github.com/onassau/StreamCore/tree/feature/async-catalog-v02). The accepted player preview lives on [feature/advanced-player-v03](https://github.com/onassau/StreamCore/tree/feature/advanced-player-v03); the v0.3.2 patch uses the same branch. The verified v0.4 series uses [feature/catalog-management-v04-final](https://github.com/onassau/StreamCore/tree/feature/catalog-management-v04-final). `main` still contains the older application baseline.
 
 - [Build locally](docs/project-plan.md#build-and-install) — JDK 17, Gradle 8.9, Android SDK 35.
 - [How the catalog engine works](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/async-catalog.md)
