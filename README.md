@@ -24,7 +24,7 @@ The goal is simple: a fast, easy-to-use media app with smart discovery, no ads, 
 
 Both automated build and Android integration tests passed for this preview. The EPG fix still needs a real-device retest.
 
-If Android refuses an update because of a different signing key, do not uninstall the existing app without considering data loss.
+If Android refuses an update because of a different signing key, do not uninstall the existing app without considering data loss. [Persistent signing (issue #1)](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/signing.md) is being prepared; owner key setup and upgrade tests are still required.
 
 [All builds](https://github.com/onassau/StreamCore/actions) · [Older baseline APK (v0.1.1)](https://github.com/onassau/StreamCore/actions/runs/49421032183/artifacts/16825371661)
 
