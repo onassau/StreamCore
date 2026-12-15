@@ -2,6 +2,8 @@
 
 **Latest status (2026-12-15):** v0.4.3 remains the latest signed release (6a2ae24, versionCode 13); v0.4.4 is the latest owner-accepted build (4f17592, versionCode 14, not signed/published). v0.5.0-alpha (e5adfa1, versionCode 15), including accepted artwork changes, passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49564953177) and [integration](https://github.com/onassau/StreamCore/actions/runs/49564953160); [verified debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49564953177/artifacts/16893074668). New development increment v0.5.0-alpha.2 (0be0bc3, versionCode 16) implements neutral metadata result labels, local language preferences, confirmed global metadata cache reset and automated neutrality smoke checks. New CI, APK and device acceptance pending. External service activation remains blocked on licensing/attribution, and the signed upgrade gate remains open.
 
+Alpha.2 Android integration passed, but Android CI flagged generic AndroidX URL/TLD regex strings in classes4.dex. Targeted DEX string-table inspection and four exact reviewed SHA-256 fingerprints resolve the false-positive mechanism in repair efd126f (CI pending). No broad exception. Parallel v0.5.1-alpha development on feature/metadata-v051 (d4a2ac2, versionCode 17) implements local approved title/year/rating/vote-count/poster rendering for movie/series list and grid, with bounded inline poster bytes, encrypted existing cache and provider fallback; both milestones require green CI before acceptance. Live external API remains blocked pending compliant attribution and terms.
+
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
 **Status update (15 December 2026):** The owner successfully retested EPG on v0.2.1-alpha, importing 93,080 programme records after manual refresh and starting live TV from a channel name. The owner subsequently confirmed that responsiveness during import and cancellation with catalog preservation also passed. The focused checklist is now 13 PASS / 13 (0 failed, 0 pending). This is cumulative acceptance across v0.2.0 and the v0.2.1 retest, not a complete new regression run. Tomorrow's programme accuracy and wider channel/timezone coverage remain unverified. Programme-card actions and automatic EPG scheduling are tracked in [issue #2](https://github.com/onassau/StreamCore/issues/2). Persistent signing remains open in [issue #1](https://github.com/onassau/StreamCore/issues/1). The original UAT data below describes the earlier v0.2.0 test.
@@ -295,7 +297,9 @@ Owner requested an AntiFeature-free F-Droid candidate plus optional external met
 
 [Architecture and IPC contract](metadata-extension.md).
 
-#### v0.5.1 — Rich Visual Library
+#### v0.5.1 — Rich Visual Library (implemented in isolated development branch; CI pending)
+
+[Development source](https://github.com/onassau/StreamCore/commit/d4a2ac273b6288fddca046590781e5ad721c1ed7) · versionCode 17. Local card rendering implemented; no live external service activation or verified distributable yet.
 
 - [ ] Enriched poster/title/year/rating/vote-count cards in list/grid; provider artwork fallback, safe bounded cache and missing-value handling. Respect visibility, filters, ordering and density.
 

@@ -21,7 +21,8 @@ Each app version, including every patch and hotfix, has its own row. Install the
 | v0.4.3 | [Signed APK](https://github.com/onassau/StreamCore/releases/download/v0.4.3/StreamCore-v0.4.3.apk) | First non-debug release ✅ | 5,039,231 bytes; versionCode 13; R8 optimization; pinned certificate and emulator installation passed; [release evidence](https://github.com/onassau/StreamCore/actions/runs/49534504811) |
 | v0.4.4 | [Accepted debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49540487960/artifacts/16881430563) | Owner accepted (not signed/published) | CI/integration passed; owner accepted v0.4.4 on 2026-12-15; detailed device tests not recorded |
 | v0.5.0-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49564953177/artifacts/16893074668) | Metadata foundation (verified development preview) | Accepted artwork compatibility, generic metadata IPC and local cache; Android CI/integration passed on e5adfa1; external lookup remains disabled |
-| v0.5.0-alpha.2 | Pending CI | Core neutrality & metadata settings | Neutral result labels, language preferences, global cache reset and CI source/dependency/APK checks; pending verification |
+| v0.5.0-alpha.2 | Pending repaired CI | Core neutrality & metadata settings | Initial CI false positive in generic domain regex; integration passed. [Repair](https://github.com/onassau/StreamCore/commit/efd126fd58b68b793bcd19167c97f84d02c93280) pending checks. |
+| v0.5.1-alpha | Pending CI | Rich Visual Library | Local enriched list/grid cards and bounded inline posters; [source](https://github.com/onassau/StreamCore/commit/d4a2ac273b6288fddca046590781e5ad721c1ed7); live external lookup still disabled. |
 
 ## Publication rule
 
