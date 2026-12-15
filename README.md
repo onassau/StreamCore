@@ -151,3 +151,9 @@ Latest implementation revision 24d5ad1 further bounds legacy metadata evidence r
 Core 0.5.6, versionCode 27, exact revision [24d5ad1](https://github.com/onassau/StreamCore/commit/24d5ad1dc9f17b0d7398d76c33eff56cda18decd): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49670747200) and [Catalog Android integration](https://github.com/onassau/StreamCore/actions/runs/49670747198) passed. [Debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941402335); [test and lint reports](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941497124). Physical acceptance remains pending; screenshots alone do not identify installed build. No signed release authorized.
 
 Upcoming scope: 0.5.7 grouped catalog and per-stream playback/match review; 0.5.8 TV navigation; 0.5.9 configuration; 0.5.10 acceptance. [Design](docs/tv-and-stream-ux.md).
+
+## Current grouped catalog increment
+
+Core v0.5.7 (VersionCode 28), [source 27aa496](https://github.com/onassau/StreamCore/commit/27aa4964943c3d1d5058203931c0aa448df562f4), based on verified 24d5ad1: filter-first grouped SQL paging/counts; revalidated PMII publication; raw view toggle; per-stream play and compact source labels; explicit opt-in cross-filter versions; durable local confirm/reject/reset; schema 9→10. Companion 0.1.3-alpha unchanged. CI and physical acceptance pending; no TV menu or signed release. [Specification](docs/grouped-catalog.md).
+
+![Grouped catalog](docs/diagrams/grouped-catalog.svg)

@@ -654,3 +654,11 @@ Core 0.5.6, versionCode 27, exact revision [24d5ad1](https://github.com/onassau/
 | 0.6.0 | Personal Library & Watch History (unchanged) |
 
 This schedule supersedes earlier planned 0.5.8/0.5.9 assignments; historical versions and artifacts are unchanged. Implementation and acceptance pending. See [TV and stream-card design](tv-and-stream-ux.md).
+
+## Current implementation — grouped catalog
+
+Core v0.5.7 (VersionCode 28), [source 27aa496](https://github.com/onassau/StreamCore/commit/27aa4964943c3d1d5058203931c0aa448df562f4), based on verified 24d5ad1: filter-first grouped SQL paging/counts; revalidated PMII publication; raw view toggle; per-stream play and compact source labels; explicit opt-in cross-filter versions; durable local confirm/reject/reset; schema 9→10. Companion 0.1.3-alpha unchanged. CI and physical acceptance pending; no TV menu or signed release. [Specification](grouped-catalog.md).
+
+![Grouped catalog](diagrams/grouped-catalog.svg)
+
+Next: 0.5.8 TV Navigation & Browse UX; 0.5.9 Configuration & Resource Management; 0.5.10 Integration & Acceptance.

@@ -96,3 +96,9 @@ The logical catalog diagram now describes the proposed progressive local index a
 ![TV navigation and stream-card concept](tv-and-stream-ux.svg)
 
 [Design and acceptance criteria](../tv-and-stream-ux.md).
+
+## Grouped catalog and stream selection
+
+![Grouped catalog](grouped-catalog.svg)
+
+[Specification](../grouped-catalog.md). CI and physical acceptance pending.
