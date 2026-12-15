@@ -2,6 +2,8 @@
 """Engineering-only Core neutrality smoke gate. Not included in the APK."""
 import argparse
 import io
+import hashlib
+import struct
 import re
 import sys
 import zipfile
@@ -29,13 +31,60 @@ def matched(data):
                 return True
     return False
 
+# Exact fingerprints from the independently inspected previous verified Core APK
+# (e5adfa1 / artifact 16893074668). AndroidX URL/TLD recognition regexes list
+# registered top-level domains; these four strings contain no service endpoint
+# or integration. No wildcard, file-wide, term-wide or library-wide exemption.
+GENERIC_TLD_REGEX_SHA256 = frozenset({
+    "3b69025d71212af7eb75fb559f88c45766f2585822519f922fe02ba948a362bd",
+    "57346bb180f93bfabe92964cd90b8ccf7c5f69512a2a61a288c24505fdc06204",
+    "b59a3d4b3d811acdae078458b3d62d0cd653bb78679fe1794283d592a1d42ccd",
+    "f2101b2e2a59585193a40007e25872f96ab9b0e8e9318368181b5aa883dbc106",
+})
+
+def dex_strings(data):
+    # Standard DEX string_ids table; fail closed on invalid input.
+    if len(data) < 112 or not re.fullmatch(rb"dex\n0[0-9]{2}\x00", data[:8]):
+        raise ValueError("Invalid DEX header")
+    count, offset = struct.unpack_from("<II", data, 56)
+    if count > len(data) // 4 or offset + 4 * count > len(data):
+        raise ValueError("Invalid DEX string table")
+    for i in range(count):
+        pos = struct.unpack_from("<I", data, offset + 4 * i)[0]
+        if pos >= len(data):
+            raise ValueError("Invalid DEX string offset")
+        for _ in range(5):
+            byte = data[pos]
+            pos += 1
+            if byte < 128:
+                break
+        else:
+            raise ValueError("Invalid DEX string length")
+        end = data.index(b"\x00", pos)
+        yield data[pos:end]
+
+def dex_hits(data):
+    # DEX stores ASCII within MUTF-8; test actual strings rather than
+    # interpreting arbitrary bytecode as UTF-16. Keep all unreviewed hits.
+    for value in dex_strings(data):
+        if PATTERN.search(value):
+            if hashlib.sha256(value).hexdigest() in GENERIC_TLD_REGEX_SHA256:
+                continue
+            yield sorted({m.group().decode("ascii").lower() for m in PATTERN.finditer(value)})
+
 def apk_hits(path):
     hits = []
     with zipfile.ZipFile(path) as archive:
         for entry in archive.infolist():
             if entry.is_dir():
                 continue
-            if matched(entry.filename.encode()) or matched(archive.read(entry)):
+            data = archive.read(entry)
+            if matched(entry.filename.encode()):
+                hits.append(entry.filename)
+            elif re.fullmatch(r"classes[0-9]*\.dex", entry.filename):
+                for terms in dex_hits(data):
+                    hits.append(entry.filename + " [" + ", ".join(terms) + "]")
+            elif matched(data):
                 hits.append(entry.filename)
     return hits
 
@@ -48,9 +97,18 @@ def self_test():
     fixture = io.BytesIO()
     with zipfile.ZipFile(fixture, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("resources.arsc", "TVDB".encode("utf-16-le"))
-        z.writestr("classes.dex", b"neutral metadata")
+        z.writestr("assets/neutral.txt", b"neutral metadata")
     fixture.seek(0)
     assert apk_hits(fixture) == ["resources.arsc"]
+    # Tiny synthetic DEX string table verifies real service names still fail.
+    strings = [b"generic metadata", b"https://api.themoviedb.org/3", b"imdb"]
+    data = bytearray(112 + 4 * len(strings))
+    data[:8] = b"dex\n035\x00"
+    struct.pack_into("<II", data, 56, len(strings), 112)
+    for i, value in enumerate(strings):
+        struct.pack_into("<I", data, 112 + 4 * i, len(data))
+        data.extend(bytes([len(value)]) + value + b"\x00")
+    assert list(dex_hits(data)) == [["themoviedb"], ["imdb"]]
 
 def main():
     parser = argparse.ArgumentParser()
