@@ -17,3 +17,6 @@ Verified parent a706561 (Core 0.5.5.4.1-alpha, code 26): [Android CI](https://gi
 ## Roadmap
 
 0.5.7 Grouped Catalog & Stream Selection; 0.5.8 Configuration & Resource Management (including storage/cache policy review); 0.5.9 Integration & Acceptance. Subsequent application fixes consume the next available patch version. No official release authorized.
+
+
+Implementation hardening before first accepted APK: encrypted remembered identities are read in batches of up to 128 keys; legacy cache BLOBs (which may contain artwork) are read in chunks of at most eight and reduced immediately to compact keyed evidence. No legacy payloads are accumulated across chunks. All evidence is still read within a coherent metadata transaction. This is the same unaccepted v0.5.6/versionCode 27 implementation; CI restarts on the hardened revision.

@@ -32,12 +32,29 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         val rows=if(sources.isEmpty())emptyList() else dao.candidates(kind,title,sources)
         if(rows.size>MAX_BUCKET)return Snapshot("oversized",rows,emptyList(),true)
         val keys=rows.associate{r->rowKey(r) to metadataLanguages.keys.map{locator(r).key(it)}}
-        // All supported languages, batched and one coherent metadata transaction.
-        val (remembered,legacyRows)=metadata.withTransaction{
-            val all=keys.values.flatten().distinct()
-            val found=all.chunked(128).flatMap{metadata.cache().matches(it)}.associateBy{it.key}
-            val old=all.filter{it !in found}.chunked(128).flatMap{metadata.cache().evidenceRecords(it)}.associateBy{it.key}
-            found to old
+        // Decode inside one coherent transaction but retain only small opaque evidence.
+        // Old cache records can contain images; never accumulate their BLOBs across batches.
+        val sourceYears=rows.flatMap{r->keys.getValue(rowKey(r)).map{k->k to r.releaseYear}}.toMap()
+        val (approvalsByKey,invalidKeys)=metadata.withTransaction{
+            val found=mutableMapOf<String,Approved>()
+            val invalid=mutableSetOf<String>()
+            for(batch in keys.values.flatten().distinct().chunked(128)){
+                currentCoroutineContext().ensureActive()
+                val remembered=metadata.cache().matches(batch)
+                for(row in remembered){
+                    try{found[row.key]=remember(row,kind,sourceYears[row.key])}
+                    catch(_:Exception){invalid.add(row.key)}
+                }
+                val matched=remembered.map{it.key}.toSet()
+                for(small in batch.filter{it !in matched}.chunked(8)){
+                    currentCoroutineContext().ensureActive()
+                    for(row in metadata.cache().evidenceRecords(small)){
+                        try{found[row.key]=legacy(row,kind)}
+                        catch(_:Exception){invalid.add(row.key)}
+                    }
+                }
+            }
+            found to invalid
         }
         val items=rows.map{r->
             currentCoroutineContext().ensureActive()
@@ -45,10 +62,9 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             var uncertain=false
             // A null indexed year can mean a genuine unknown OR conflicting release evidence.
             if(r.releaseYear==null)uncertain=runCatching{crypto.media(r).identity().conflict}.getOrDefault(true)
-            val approvals=keys.getValue(key).mapNotNull{k->
-                try{remembered[k]?.let{remember(it,kind,r.releaseYear)} ?: legacyRows[k]?.let{legacy(it,kind)}}
-                catch(_:Exception){uncertain=true;null}
-            }
+            val memberKeys=keys.getValue(key)
+            if(memberKeys.any{it in invalidKeys})uncertain=true
+            val approvals=memberKeys.mapNotNull{approvalsByKey[it]}
             val tokens=approvals.map{it.token}.distinct()
             val namespaces=approvals.mapNotNull{it.verified}.distinct()
             val years=approvals.mapNotNull{it.year}.distinct()
