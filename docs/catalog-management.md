@@ -10,4 +10,9 @@ Base: CI-verified v0.3.2-alpha (f02884b), separate feature/catalog-management-v0
 - Existing paging, favorites, search, guide and import generation behavior preserved. No schema migration in this increment.
 - Instrumentation tests for ordering, group counts, staging isolation and preference scope; existing 100k test retained.
 
-Still open: provider order and real date metadata, country/group/item visibility rules including EPG, selective synchronization, branding, additional regression tests. Do not publish this partial increment as complete v0.4. CI and device tests pending.
+Still open: provider order and real date metadata, country/group/item visibility rules including EPG, selective synchronization, full-resolution branding assets and additional regression tests. Do not publish this partial increment as complete v0.4. CI and device tests pending.
+
+## Increment 2: branding
+
+- Use the approved repository WebP (192×192, Git blob db93cbff1f17baf8b77e7a5fab452a8bdd917f4e), not an AI redraw. Added to drawable-nodpi and development documentation. Adaptive launcher and round icon use a dark background and inset foreground; minimum supported Android version is 29, so no pre-26 launcher fallback is needed. About dialog shows the artwork. Existing notification icon and package ID remain unchanged.
+- The original 1254×1254 artwork exists in the conversation but the connector exposes an image pointer rather than its raw bytes; the committed asset is the existing lower-resolution preview. Full-resolution master upload and visual checks on real launchers (including small text and masking) remain open. No claim of visual acceptance.
