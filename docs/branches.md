@@ -38,4 +38,4 @@ Future versions should satisfy this checklist before publication. This is a docu
 | [experiment/clean-media-titles](https://github.com/onassau/StreamCore/tree/experiment/clean-media-titles) | 0.5.5.3-titleexp.1 | 24 | Owner accepted 7/8; TV/EPG open; integrated in 7b817c2 | 0395b0b (parent) | [5e72454](https://github.com/onassau/StreamCore/commit/5e72454520605b10348b060ea8ac66816b783cdd) |
 
 
-New development versions follow the [versioning policy](versioning.md); historical branch and artifact names remain unchanged.
+New development versions follow the [versioning policy](versioning.md): sequential three-component patch increments during 0.x; next targets 0.5.6–0.5.9. Historical branch and artifact names remain unchanged.

@@ -121,7 +121,7 @@ Core v0.5.5.4-alpha (versionCode 25) [source 581882b](https://github.com/onassau
 
 Owner acceptance 2026-12-15: clean-title experiment 5e72454 with companion 0.1.3-alpha. 7/8 physical checks passed (Movies grid/list, Series/episodes, filters, metadata search, existing matches, favorites/playback). TV/EPG remains open; group-brand prefix handling requires separate conservative design. Owner accepted integration.
 
-v0.5.5.4 failed both workflows due to conflicting Kotlin trackLanguage overloads. Companion passed. Repair v0.5.5.4.1-alpha, versionCode 26, [source 7b817c2](https://github.com/onassau/StreamCore/commit/7b817c2dba913c056adafc09e2a4db78aeb9fe80), renames the storage normalizer and merges accepted title changes while retaining playback-first UI. Combined CI pending. No new companion or database migration. Catalog-wide one-card-per-title grouping is a proposed v0.5.5.5 increment, distinct from existing local stream selection.
+v0.5.5.4 failed both workflows due to conflicting Kotlin trackLanguage overloads. Companion passed. Repair v0.5.5.4.1-alpha, versionCode 26, [source 7b817c2](https://github.com/onassau/StreamCore/commit/7b817c2dba913c056adafc09e2a4db78aeb9fe80), renames the storage normalizer and merges accepted title changes while retaining playback-first UI. Combined CI pending. No new companion or database migration. Catalog-wide one-card-per-title grouping is now planned across v0.5.6–v0.5.9, distinct from existing local stream selection.
 
 [Logical catalog entries plan](docs/logical-catalog-entries.md)
 
@@ -132,4 +132,4 @@ CI-only repair at [a706561](https://github.com/onassau/StreamCore/commit/a706561
 
 ## Versioning
 
-New versions follow [Semantic Versioning 2.0.0](https://semver.org/) with numbered pre-releases. [Project versioning policy](docs/versioning.md).
+New versions use three-component [SemVer](https://semver.org/) syntax with sequential patch increments during 0.x development (0.5.6, 0.5.7, 0.5.8, 0.5.9, 0.5.10, etc.). [Project versioning policy](docs/versioning.md).

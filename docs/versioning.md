@@ -1,11 +1,18 @@
 # Versioning policy
 
-Owner direction, 2026-12-15: Semantic Versioning 2.0.0 is the default. Avoid extending the numeric core to four or five components as normal development practice.
+Owner direction, 2026-12-15 (revised): use a simple three-component version number, MAJOR.MINOR.PATCH, for StreamCore. During 0.x initial development, increment PATCH for each functional development increment or application hotfix (0.5.6, 0.5.7, 0.5.8, 0.5.9, 0.5.10, 0.5.11, etc.). Do not routinely nest numeric components or use numbered pre-releases to represent functional milestones. An optional -alpha, -beta or -rc suffix may indicate maturity when useful; exceptional deviations require an explicit reason and owner agreement. This is a project-specific pre-1.0 convention using SemVer syntax; after stable 1.0.0 apply SemVer compatibility semantics to the documented public API/IPC contract.
 
-- Use MAJOR.MINOR.PATCH with optional SemVer pre-release identifiers (alpha.1, alpha.2, beta.1, rc.1). Build metadata is optional; commit SHAs and CI run IDs remain the primary build provenance.
-- During 0.x initial development, retain the established functional roadmap milestones (0.6 Personal Library, 0.7 Discovery, etc.) and use pre-release iterations within the next planned version. From 1.0.0, incompatible public API/IPC changes increment MAJOR, compatible public functionality increments MINOR, and compatible bug fixes increment PATCH. Document the compatibility contract before stable release.
-- Proposed next development target 0.5.6 (remaining metadata/catalog UX scope): 0.5.6-alpha.1 progressive identity index; alpha.2 grouped catalog and stream selection; alpha.3 configuration/resource management (including proposed cache policy review); beta.1 integration and acceptance. Further fixes increment the applicable pre-release counter; release candidates use rc.N where needed. A final version or public release requires the established acceptance and owner approval; no automatic publication.
-- Keep Android versionCode strictly increasing for every new distributable application revision within its application ID. Next Core application revision uses at least 27, following current code 26. Companion has its own independent SemVer and versionCode; change only when its source changes. CI-only retries/repairs with identical app source need not bump versionName/code.
-- Preserve historical tags, APK names, branches, version codes, changelog rows and CI evidence. Current 0.5.5.4.1-alpha is a legacy exception; no rename or rebuild solely for numbering.
-- Future CI should enforce strict SemVer for new versions, with narrowly documented explicit exceptions for historical or owner-approved deviations; the current permissive artifact-name parser remains a filename safety check, not a SemVer compliance check. Add the policy gate on the next implementation revision, without interrupting the current CI.
-- Source: https://semver.org/ (SemVer 2.0.0).
+| Target | Scope |
+| --- | --- |
+| 0.5.6 | Progressive Media Identity Index: persistent relations, local matching, runner and queue |
+| 0.5.7 | Grouped Catalog & Stream Selection: grouped paging, counts, optional cross-filter detail variants |
+| 0.5.8 | Configuration & Resource Management: settings, storage budgets, background work, statistics and proposed cache-policy review |
+| 0.5.9 | Integration & Acceptance: 100k+ items, regression, storage and performance measurements |
+
+These are planned development targets, not published releases. If an intervening application fix consumes a version, advance subsequent milestones to the next available patch number; do not add another numeric level. 0.5.10 and later are valid versions, not decimal numbers. Retain the roadmap for 0.6.0 Personal Library, 0.7.0 Discovery, 0.8.0 voluntary donations and later milestones.
+
+- Android versionCode increases independently for every new distributable application revision within its application ID. Next Core revision uses at least 27, following current code 26. Companions retain independent versionName/versionCode and change only when their source changes.
+- CI-only fixes with identical app source need not change application version. Commit SHA and workflow run identify the build. Do not equate development numbering with acceptance or authorization to publish.
+- Preserve historical tags, APK names, branches, version codes, changelog rows and CI evidence. Current 0.5.5.4.1-alpha is a legacy exception; no rename/rebuild solely for numbering.
+- Future CI policy gate checks three-component SemVer syntax for new versions, with narrowly documented exceptions. The existing artifact filename validator remains a safety check. Implement the policy gate on the next application increment, not during the current workflow.
+- Reference: https://semver.org/ (SemVer 2.0.0; initial development allows a project-specific convention).

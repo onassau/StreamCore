@@ -1,4 +1,4 @@
-# Logical catalog entries — progressive local identity index (planned 0.5.6)
+# Logical catalog entries — progressive local identity index (planned 0.5.6–0.5.9)
 
 Owner feedback 2026-12-15: deduplicate Movies/Series progressively as the user browses; remember relations persistently; optionally expose additional stream variants outside browse country filters in the detail view. Long press opens full metadata details. The earlier v0.5.5.4 implementation finds local alternatives on detail open but does not collapse list/grid. This revision is a design, not an implemented feature.
 
@@ -43,4 +43,4 @@ Initial disk estimate only: roughly 100–300 bytes per physical member includin
 
 ## Versioning convention (supersedes proposed nested version numbers)
 
-SemVer 2.0.0 is the default. Next target 0.5.6: alpha.1 (progressive identity index), alpha.2 (grouped catalog), alpha.3 (configuration and resource management), beta.1 (integration and acceptance); further pre-release iterations as necessary. Existing 0.6 and later milestones stay unchanged. Current and historical version names remain intact. See [versioning policy](versioning.md).
+New functional increments use sequential three-component versions: **0.5.6** (Progressive Media Identity Index), **0.5.7** (Grouped Catalog & Stream Selection), **0.5.8** (Configuration & Resource Management), **0.5.9** (Integration & Acceptance). Continue with 0.5.10, 0.5.11, etc. as needed. Optional maturity suffixes do not encode functional roadmap steps. Intervening application hotfixes consume the next available patch number and shift future targets if necessary. Existing 0.6.0 and later milestones stay unchanged; historical versions and artifacts remain intact. See [versioning policy](versioning.md).

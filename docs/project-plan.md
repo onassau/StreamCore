@@ -605,7 +605,7 @@ Core v0.5.5.4-alpha (versionCode 25) [source 581882b](https://github.com/onassau
 
 Owner acceptance 2026-12-15: clean-title experiment 5e72454 with companion 0.1.3-alpha. 7/8 physical checks passed (Movies grid/list, Series/episodes, filters, metadata search, existing matches, favorites/playback). TV/EPG remains open; group-brand prefix handling requires separate conservative design. Owner accepted integration.
 
-v0.5.5.4 failed both workflows due to conflicting Kotlin trackLanguage overloads. Companion passed. Repair v0.5.5.4.1-alpha, versionCode 26, [source 7b817c2](https://github.com/onassau/StreamCore/commit/7b817c2dba913c056adafc09e2a4db78aeb9fe80), renames the storage normalizer and merges accepted title changes while retaining playback-first UI. Combined CI pending. No new companion or database migration. Catalog-wide one-card-per-title grouping is a proposed v0.5.5.5 increment, distinct from existing local stream selection.
+v0.5.5.4 failed both workflows due to conflicting Kotlin trackLanguage overloads. Companion passed. Repair v0.5.5.4.1-alpha, versionCode 26, [source 7b817c2](https://github.com/onassau/StreamCore/commit/7b817c2dba913c056adafc09e2a4db78aeb9fe80), renames the storage normalizer and merges accepted title changes while retaining playback-first UI. Combined CI pending. No new companion or database migration. Catalog-wide one-card-per-title grouping is now planned across v0.5.6–v0.5.9, distinct from existing local stream selection.
 
 [Logical catalog entries plan](logical-catalog-entries.md)
 
@@ -624,4 +624,4 @@ CI-only repair at [a706561](https://github.com/onassau/StreamCore/commit/a706561
 
 ## Versioning convention (supersedes proposed nested version numbers)
 
-SemVer 2.0.0 is the default. Next target 0.5.6: alpha.1 (progressive identity index), alpha.2 (grouped catalog), alpha.3 (configuration and resource management), beta.1 (integration and acceptance); further pre-release iterations as necessary. Existing 0.6 and later milestones stay unchanged. Current and historical version names remain intact. See [versioning policy](versioning.md).
+New functional increments use sequential three-component versions: **0.5.6** (Progressive Media Identity Index), **0.5.7** (Grouped Catalog & Stream Selection), **0.5.8** (Configuration & Resource Management), **0.5.9** (Integration & Acceptance). Continue with 0.5.10, 0.5.11, etc. as needed. Optional maturity suffixes do not encode functional roadmap steps. Intervening application hotfixes consume the next available patch number and shift future targets if necessary. Existing 0.6.0 and later milestones stay unchanged; historical versions and artifacts remain intact. See [versioning policy](versioning.md).
