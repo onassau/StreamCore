@@ -12,7 +12,7 @@ enum class CatalogLayout { LIST, GRID }
 enum class CardDensity(val label:String,val width:Int) {
     LARGE("Groot",144), NORMAL("Normaal",100), COMPACT("Compact",72)
 }
-data class BrowseChoice(val group:String="",val sort:BrowseSort=BrowseSort.TITLE_ASC,val favorites:Boolean=false,val layout:CatalogLayout=CatalogLayout.LIST,val density:CardDensity=CardDensity.NORMAL)
+data class BrowseChoice(val group:String="",val sort:BrowseSort=BrowseSort.ADDED_NEW,val favorites:Boolean=false,val layout:CatalogLayout=CatalogLayout.LIST,val density:CardDensity=CardDensity.NORMAL,val excludedRegions:Set<String> = emptySet(),val groupRegion:String="")
 
 /** Local UI preferences, scoped to media kind and selected source. No provider URLs or credentials. */
 class BrowsePreferences(context:Context) {
@@ -22,13 +22,13 @@ class BrowsePreferences(context:Context) {
     fun setSource(kind:MediaKind,source:String){prefs.edit().putString(kind.name+":source",source).apply()}
     fun read(kind:MediaKind,source:String):BrowseChoice {
         val p=prefix(kind,source)
-        val sort=BrowseSort.entries.firstOrNull{it.name==prefs.getString(p+"sort",null)} ?: BrowseSort.TITLE_ASC
+        val sort=BrowseSort.entries.firstOrNull{it.name==prefs.getString(p+"sort",null)} ?: BrowseSort.ADDED_NEW
         val layout=CatalogLayout.entries.firstOrNull{it.name==prefs.getString(p+"layout",null)} ?: CatalogLayout.LIST
         val density=CardDensity.entries.firstOrNull{it.name==prefs.getString(p+"density",null)} ?: CardDensity.NORMAL
-        return BrowseChoice(prefs.getString(p+"group","").orEmpty(),sort,prefs.getBoolean(p+"favorites",false),layout,density)
+        return BrowseChoice(prefs.getString(p+"group","").orEmpty(),sort,prefs.getBoolean(p+"favorites",false),layout,density,prefs.getStringSet(p+"excludedRegions",emptySet()).orEmpty().toSet(),prefs.getString(p+"groupRegion","").orEmpty())
     }
     fun write(kind:MediaKind,source:String,choice:BrowseChoice) {
         val p=prefix(kind,source)
-        prefs.edit().putString(p+"group",choice.group).putString(p+"sort",choice.sort.name).putBoolean(p+"favorites",choice.favorites).putString(p+"layout",choice.layout.name).putString(p+"density",choice.density.name).apply()
+        prefs.edit().putString(p+"group",choice.group).putString(p+"sort",choice.sort.name).putBoolean(p+"favorites",choice.favorites).putString(p+"layout",choice.layout.name).putString(p+"density",choice.density.name).putStringSet(p+"excludedRegions",choice.excludedRegions.toSet()).putString(p+"groupRegion",choice.groupRegion).apply()
     }
 }

@@ -25,7 +25,7 @@ import androidx.paging.compose.itemKey
 import java.util.Locale
 
 private val countryCodes=listOf("UNKNOWN","INT","EN","MULTI","ADULT","AR_LABEL","LATAM","MENA","NORDIC")+Locale.getISOCountries().toList()
-private fun countryLabel(code:String):String=when(code){
+internal fun countryLabel(code:String):String=when(code){
     "UNKNOWN"->"Onbekend"
     "INT"->"Internationaal"
     "EN"->"Engelstalig"

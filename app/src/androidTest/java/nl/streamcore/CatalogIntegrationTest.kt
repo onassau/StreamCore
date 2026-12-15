@@ -93,11 +93,27 @@ class CatalogIntegrationTest {
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val source=java.util.UUID.randomUUID().toString()
         val p=BrowsePreferences(context)
-        val expected=BrowseChoice("NL | Films",BrowseSort.TITLE_DESC,true,CatalogLayout.GRID,CardDensity.COMPACT)
+        val expected=BrowseChoice("NL | Films",BrowseSort.TITLE_DESC,true,CatalogLayout.GRID,CardDensity.COMPACT,setOf("DE","ADULT"),"NL")
         p.write(MediaKind.MOVIE,source,expected)
         assertEquals(expected,BrowsePreferences(context).read(MediaKind.MOVIE,source))
         assertEquals(BrowseChoice(),p.read(MediaKind.TV,source))
         assertEquals(BrowseChoice(),p.read(MediaKind.MOVIE,source+"other"))
+    }
+    @Test fun browseRegionsFilterPagesWithoutChangingProviderVisibility()=runBlocking {
+        val records=listOf(media(1).copy(group="NL | Films"),media(2).copy(group="DE | Films"),media(3).copy(group="DE | Series"),media(4).copy(group="BE | Films"))
+        dao.insert(records.map{crypto.row(it,"a")});dao.activate(ActiveCatalog("demo","MOVIE","a"))
+        val ids=listOf("demo")
+        assertEquals(setOf("NL","DE","BE"),dao.browseGroups(ids,"MOVIE").first().map{it.country}.toSet())
+        assertEquals(2,dao.resultCount(ids,"MOVIE","","",false,listOf("DE")).first())
+        val page=dao.page(ids,"MOVIE","","",false,"ADDED_NEW",listOf("DE")).load(PagingSource.LoadParams.Refresh(null,40,false))
+        assertEquals(setOf(records[0].id,records[3].id),(page as PagingSource.LoadResult.Page).data.map{it.id}.toSet())
+        assertEquals(0,dao.resultCount(ids,"MOVIE","","",false,listOf("NL","DE","BE")).first())
+        assertEquals(1,dao.resultCount(ids,"MOVIE","NL | Films","",false,emptyList(),"NL").first())
+        assertEquals(4,dao.resultCount(ids,"MOVIE","","",false).first())
+        assertEquals(0,dao.hiddenCount("demo","MOVIE").first())
+        dao.setVisibility(VisibilityRule("demo","MOVIE","COUNTRY","DE",true))
+        assertEquals(setOf("NL","BE"),dao.browseGroups(ids,"MOVIE").first().map{it.country}.toSet())
+        assertEquals(2,dao.resultCount(ids,"MOVIE","","",false).first())
     }
     @Test fun visibilityRulesRespectHierarchyAndRefreshWithoutDeletingMedia()=runBlocking {
         val nl=media(1).copy(group="NL | Films")
