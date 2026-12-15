@@ -1,5 +1,6 @@
 package nl.streamcore
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
@@ -15,10 +16,10 @@ class CatalogLayoutUiTest {
     @Test fun layoutAndDensityControlsAreIndependentOfSortAndFilters(){
         compose.setContent {
             var choice by remember{mutableStateOf(BrowseChoice(group="NL",sort=BrowseSort.MANUAL,favorites=true))}
-            MaterialTheme{CatalogDisplayControls(choice,100000){next->
+            MaterialTheme{Column{CatalogDisplayControls(choice,100000){next->
                 check(next.group=="NL" && next.sort==BrowseSort.MANUAL && next.favorites)
                 choice=next
-            }}
+            }}}
         }
         compose.onNodeWithText("Lijst").assertIsSelected()
         compose.onNodeWithText("Grid").performClick().assertIsSelected()
@@ -28,5 +29,18 @@ class CatalogLayoutUiTest {
         compose.onNodeWithText("Compact").assertDoesNotExist()
         compose.onNodeWithText("Grid").performClick()
         compose.onNodeWithText("Compact").assertIsSelected()
+    }
+    @Test fun gridCardKeepsPlaybackAndFavoriteActionsSeparateWithoutArtwork(){
+        var plays=0
+        var toggles=0
+        compose.setContent {
+            MaterialTheme {
+                MediaGridCard(Media("id","source","Testfilm",MediaKind.MOVIE),null,false,0L,{plays++},{toggles++})
+            }
+        }
+        compose.onNodeWithContentDescription("Favoriet toevoegen").performClick()
+        compose.runOnIdle{check(toggles==1 && plays==0)}
+        compose.onNodeWithText("Testfilm").performClick()
+        compose.runOnIdle{check(plays==1 && toggles==1)}
     }
 }

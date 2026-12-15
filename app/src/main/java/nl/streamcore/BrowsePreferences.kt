@@ -10,7 +10,7 @@ enum class BrowseSort(val label:String,val shortLabel:String=label) {
 }
 enum class CatalogLayout { LIST, GRID }
 enum class CardDensity(val label:String,val width:Int) {
-    LARGE("Groot",168), NORMAL("Normaal",112), COMPACT("Compact",84)
+    LARGE("Groot",144), NORMAL("Normaal",100), COMPACT("Compact",72)
 }
 data class BrowseChoice(val group:String="",val sort:BrowseSort=BrowseSort.TITLE_ASC,val favorites:Boolean=false,val layout:CatalogLayout=CatalogLayout.LIST,val density:CardDensity=CardDensity.NORMAL)
 
