@@ -30,6 +30,8 @@ import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 
 @Composable internal fun MetadataFacts(details:MetadataDetails?){
     if(details==null)return
@@ -48,7 +50,7 @@ import kotlinx.coroutines.withContext
 }
 
 private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val episodes:List<Media>,
-    val tracks:Map<String,StreamTrackSnapshot>,val truncated:Boolean)
+    val tracks:Map<String,StreamTrackSnapshot>,val truncated:Boolean,val currentVisible:Boolean,val currentOutside:Boolean)
 
 @Composable internal fun DetailSection(title:String,initiallyOpen:Boolean=false,content:@Composable ()->Unit){
     var open by rememberSaveable(title){mutableStateOf(initiallyOpen)}
@@ -63,37 +65,65 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
         if(open)content()
     }
 }
-@Composable internal fun StreamVersionCard(version:LocalStreamVersion,sourceName:String,selected:Boolean,
-    tracks:StreamTrackSnapshot?,select:()->Unit){
+@Composable internal fun StreamVersionCard(version:LocalStreamVersion,sourceName:String,
+    tracks:StreamTrackSnapshot?,position:Long=0L,play:()->Unit,review:(()->Unit)?=null){
     val m=version.media
-    Card(Modifier.fillMaxWidth().selectable(selected=selected,role=Role.RadioButton,onClick=select),
-        colors=CardDefaults.cardColors(containerColor=if(selected)MaterialTheme.colorScheme.secondaryContainer
-            else MaterialTheme.colorScheme.surfaceVariant)){
-        Row(Modifier.padding(10.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            RadioButton(selected=selected,onClick=null)
-            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
-                Text(sourceName,style=MaterialTheme.typography.titleSmall)
-                Text(m.displayTitle(),style=MaterialTheme.typography.bodyMedium)
-                Text(m.group.ifBlank{"Zonder groep"},style=MaterialTheme.typography.bodySmall)
-                Text(listOfNotNull(m.identity().year?.toString(),
-                    when(version.confidence){
-                        LocalVersionConfidence.CURRENT->"Huidige versie"
-                        LocalVersionConfidence.CONFIRMED->"Bevestigde match"
-                        LocalVersionConfidence.POSSIBLE->"Mogelijke match · controleer zelf"
-                    }).joinToString(" · "),style=MaterialTheme.typography.labelSmall)
-                if(m.kind!=MediaKind.SERIES){
-                    Text("Audio: "+trackSummary(tracks?.audio),style=MaterialTheme.typography.bodySmall)
-                    Text("Ondertiteling: "+trackSummary(tracks?.subtitles),style=MaterialTheme.typography.bodySmall)
-                    Text(if(tracks==null)"Nog geen recente trackinformatie" else "Waargenomen bij eerdere weergave",
-                        style=MaterialTheme.typography.labelSmall)
-                }else Text("Audio en ondertiteling verschillen per aflevering.",style=MaterialTheme.typography.labelSmall)
+    Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceVariant)){
+        Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+            Text(m.group.ifBlank{"Zonder groep"},style=MaterialTheme.typography.titleSmall)
+            val state=when(version.confidence){
+                LocalVersionConfidence.CURRENT->"Huidige versie"
+                LocalVersionConfidence.CONFIRMED->"Automatisch bevestigd"
+                LocalVersionConfidence.USER_CONFIRMED->"Door jou bevestigd"
+                LocalVersionConfidence.POSSIBLE->"Mogelijke match · controleer zelf"
+                LocalVersionConfidence.REVIEW_REQUIRED->"Herbeoordeling nodig"
+                LocalVersionConfidence.REJECTED->"Afgewezen"
             }
+            Text(listOfNotNull(m.identity().year?.toString(),state).joinToString(" · "),style=MaterialTheme.typography.labelSmall)
+            if(version.outsideFilters)Text("Buiten actieve browsefilters",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.tertiary)
+            if(m.kind!=MediaKind.SERIES){
+                Text("Audio: "+trackSummary(tracks?.audio),style=MaterialTheme.typography.bodySmall)
+                Text("Ondertiteling: "+trackSummary(tracks?.subtitles),style=MaterialTheme.typography.bodySmall)
+                Text(if(tracks==null)"Nog geen recente trackinformatie" else "Waargenomen bij eerdere weergave",
+                    style=MaterialTheme.typography.labelSmall)
+            }else Text("Audio en ondertiteling verschillen per aflevering.",style=MaterialTheme.typography.labelSmall)
+            if(review!=null)OutlinedButton(onClick=review,modifier=Modifier.fillMaxWidth()){
+                Text(if(version.confidence==LocalVersionConfidence.USER_CONFIRMED || version.confidence==LocalVersionConfidence.CONFIRMED)"Match wijzigen" else "Match beoordelen")
+            }
+            Button(onClick=play,modifier=Modifier.fillMaxWidth()){
+                Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(6.dp))
+                Text(if(m.kind==MediaKind.SERIES)"Seizoenen en afleveringen openen" else if(position>0L)"Verder kijken" else "Afspelen")
+            }
+            Text(sourceName,Modifier.align(Alignment.CenterHorizontally),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
+@Composable private fun MatchReviewDialog(reference:Media,candidate:LocalStreamVersion,sourceName:(Media)->String,busy:Boolean,
+    dismiss:()->Unit,decide:(String)->Unit){
+    AlertDialog(onDismissRequest={if(!busy)dismiss()},title={Text("Dezelfde film of serie?")},text={
+        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            for((label,m) in listOf("Referentie" to reference,"Kandidaat" to candidate.media)){
+                Text(label,style=MaterialTheme.typography.labelMedium)
+                Text(m.displayTitle()+" · "+(m.identity().year?.toString() ?: "Jaar onbekend"))
+                Text(sourceName(m)+" · "+m.group,style=MaterialTheme.typography.bodySmall)
+            }
+            if(!candidate.reviewAllowed)Text("Tegenstrijdige gegevens. Corrigeer eerst de onderliggende metadata.",color=MaterialTheme.colorScheme.error)
+            else Text("Bevestig alleen als dit daadwerkelijk dezelfde titel is. Dit is een lokale relatie, geen externe metadatamatch.")
+            if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
+        }
+    },confirmButton={
+        Column{
+            TextButton(onClick={decide("CONFIRM")},enabled=!busy&&candidate.reviewAllowed){Text("Dezelfde film/serie")}
+            TextButton(onClick={decide("REJECT")},enabled=!busy){Text("Andere titel")}
+            if(candidate.confidence in setOf(LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED))
+                TextButton(onClick={decide("RESET")},enabled=!busy){Text("Beslissing herstellen")}
+        }
+    },dismissButton={TextButton(onClick=dismiss,enabled=!busy){Text("Weet ik niet")}})
+}
+
 /** Playback and local candidate discovery never require an external match. */
-@Composable internal fun MediaDetailsDialog(media:Media,vm:MainModel,onClose:()->Unit){
+@Composable internal fun MediaDetailsDialog(media:Media,vm:MainModel,scope:CatalogBrowseScope?=null,chooserOnly:Boolean=false,onClose:()->Unit){
     val context=LocalContext.current.applicationContext
     val visual=rememberMetadataVisual(media)
     val record=visual?.record
@@ -107,43 +137,50 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     var menu by remember{mutableStateOf(false)}
     var local by remember(media.source,media.id){mutableStateOf<LocalDetailResult?>(null)}
     var failed by remember(media.source,media.id){mutableStateOf(false)}
-    var selectedKey by rememberSaveable(media.source,media.id){mutableStateOf(detailVersionKey(media))}
-    val current=LocalStreamVersion(media,LocalVersionConfidence.CURRENT)
+    var compact by rememberSaveable(media.source,media.id,chooserOnly){mutableStateOf(chooserOnly)}
+    var review by remember(media.source,media.id){mutableStateOf<LocalStreamVersion?>(null)}
+    var reviewBusy by remember{mutableStateOf(false)}
+    var reviewError by remember{mutableStateOf<String?>(null)}
+    var refresh by remember{mutableIntStateOf(0)}
+    val coroutine=rememberCoroutineScope()
+    val publication by IdentityPublication.session.collectAsState()
+    val visibleKeys by remember(media.kind,media.identity().key,ids){vm.dao.observeDetailVisibleKeys(media.kind.name,media.identity().key,ids)}.collectAsState(initial=emptyList())
     LaunchedEffect(media,vm.identityEpoch,vm.identityEnabled){if(vm.identityEnabled)vm.identityRunner.offer(listOf(media),2)}
-    LaunchedEffect(media,record,language,ids,vm.counts){
+    LaunchedEffect(media,record,language,ids,vm.counts,scope,publication,visibleKeys,refresh){
         failed=false
         try{
             local=withContext(Dispatchers.IO){
                 val crypto=vm.engine.crypto
-                val cache=MetadataCache(MetadataCacheDb.get(context),crypto)
-                val candidates=if(ids.isNotEmpty() && media.identity().key.isNotBlank())
-                    vm.dao.detailCandidates(ids,media.kind.name,media.identity().key) else emptyList()
-                val versions=candidates.mapNotNull{row->
-                    if(row.source==media.source && row.id==media.id)return@mapNotNull null
-                    val candidate=runCatching{crypto.media(row)}.getOrNull() ?: return@mapNotNull null
-                    if(!playableDetailSource(candidate,enabled.find{it.id==candidate.source}))return@mapNotNull null
-                    val other=cache.read(metadataCacheKey(candidate,language))
-                    val confidence=localVersionConfidence(media,candidate,record,other) ?: return@mapNotNull null
-                    LocalStreamVersion(candidate,confidence)
-                }.sortedWith(compareBy<LocalStreamVersion>{it.confidence.ordinal}.thenBy{it.media.source}.thenBy{it.media.id})
+                val index=ProgressiveIdentityIndex(vm.engine.db,MetadataCacheDb.get(context),crypto)
+                val eligible=scope?.eligible(vm.dao,media.identity().key)
+                val key=PhysicalCatalogKey(media.source,media.id)
+                val currentVisible=vm.dao.playableRow(media.source,media.kind.name,media.id)!=null
+                val versions=index.candidatesFor(media,ids).filter{v->
+                    playableDetailSource(v.media,enabled.find{it.id==v.media.source})
+                }.map{v->v.copy(outsideFilters=eligible!=null && PhysicalCatalogKey(v.media.source,v.media.id) !in eligible)}
+                    .sortedWith(compareBy<LocalStreamVersion>{it.outsideFilters}.thenBy{it.confidence.ordinal}.thenBy{it.media.source}.thenBy{it.media.id})
                 val rows=if(media.kind==MediaKind.SERIES && source!=null)vm.dao.detailEpisodes(media.source,media.id) else emptyList()
                 val episodes=rows.mapNotNull{runCatching{crypto.media(it)}.getOrNull()}.filter{it.url.isNotBlank()}
                 val tracks=Store(context).readStreamTracks(listOf(media)+versions.map{it.media})
-                LocalDetailResult(versions,episodes,tracks,candidates.size==100 || rows.size==200)
+                LocalDetailResult(versions,episodes,tracks,rows.size==200,currentVisible,eligible!=null && key !in eligible)
             }
         }catch(e:CancellationException){throw e}
         catch(_:Exception){local=null;failed=true}
     }
-    val versions=(listOf(current)+local?.versions.orEmpty()).filter{v->
-        playableDetailSource(v.media,enabled.find{it.id==v.media.source})}
-    val selected=versions.find{detailVersionKey(it.media)==selectedKey}
-    val active=selected?.media
-    Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false)){
+    val current=LocalStreamVersion(media,LocalVersionConfidence.CURRENT,outsideFilters=local?.currentOutside==true)
+    val visible=visibleKeys.toSet()
+    val allVersions=(listOf(current).filter{local?.currentVisible==true}+local?.versions.orEmpty()).filter{v->
+        PhysicalCatalogKey(v.media.source,v.media.id) in visible && playableDetailSource(v.media,enabled.find{it.id==v.media.source})}
+    val allowed=allVersions.filter{!it.outsideFilters || vm.outsideBrowse}
+    val versions=allowed.filter{it.confidence!=LocalVersionConfidence.REJECTED && it.confidence!=LocalVersionConfidence.REVIEW_REQUIRED}
+    val rejected=allowed.filter{it !in versions}
+    fun sourceName(m:Media)=enabled.find{it.id==m.source}?.name.orEmpty()
+    Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false)){
         Surface(modifier=Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){
             Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal=16.dp)){
                 Row(verticalAlignment=Alignment.CenterVertically){
                     IconButton(onClick=onClose){Icon(Icons.Default.ArrowBack,"Terug")}
-                    Text("Details",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
+                    Text(if(compact)"Stream kiezen" else "Details",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
                     IconButton(onClick={vm.favorite(media)}){
                         Icon(if(media.id in vm.favorites)Icons.Default.Star else Icons.Default.StarBorder,
                             if(media.id in vm.favorites)"Favoriet verwijderen" else "Favoriet toevoegen")
@@ -171,19 +208,31 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                             }
                         }
                     }
-                    Text("Beschikbare streams",style=MaterialTheme.typography.titleMedium)
+                    if(compact)TextButton(onClick={compact=false}){Text("Volledige details")}
+                    Text("Beschikbare streams · "+versions.size,style=MaterialTheme.typography.titleMedium)
+                    if(scope!=null)Row(verticalAlignment=Alignment.CenterVertically){
+                        Checkbox(checked=vm.outsideBrowse,onCheckedChange=vm::setOutsideBrowse)
+                        Text("Ook versies buiten actieve filters",style=MaterialTheme.typography.bodySmall)
+                    }
+                    if(scope!=null && allVersions.any{it.outsideFilters})Text("${allVersions.count{!it.outsideFilters && it.confidence !in setOf(LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED)}} binnen filters · ${allVersions.count{it.outsideFilters && it.confidence !in setOf(LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED)}} extra",style=MaterialTheme.typography.labelSmall)
                     if(versions.isEmpty())Text("Geen actieve lokale stream beschikbaar.")
                     versions.forEach{v->
                         val m=v.media
-                        val name=enabled.find{it.id==m.source}?.name ?: return@forEach
-                        StreamVersionCard(v,name,selectedKey==detailVersionKey(m),local?.tracks?.get(streamTrackKey(m))){
-                            selectedKey=detailVersionKey(m)
+                        StreamVersionCard(v,sourceName(m),local?.tracks?.get(streamTrackKey(m)),vm.positions[m.id] ?: 0L,
+                            play={vm.playVisible(m,onClose)},review=if(v.confidence==LocalVersionConfidence.CURRENT)null else ({reviewError=null;review=v}))
+                    }
+                    if(rejected.isNotEmpty())DetailSection("Afgewezen / te beoordelen relaties · "+rejected.size){
+                        rejected.forEach{v->
+                            OutlinedButton(onClick={reviewError=null;review=v},modifier=Modifier.fillMaxWidth()){
+                                Text(v.media.group+" · Match wijzigen")
+                            }
                         }
                     }
-                    if(active==null && versions.isNotEmpty())Text("Kies een beschikbare versie.",style=MaterialTheme.typography.bodySmall)
+                    reviewError?.let{Text(it,color=MaterialTheme.colorScheme.error)}
                     if(local==null && !failed)LinearProgressIndicator(Modifier.fillMaxWidth())
                     if(failed)Text("Extra lokale versies konden niet worden geladen.",style=MaterialTheme.typography.bodySmall)
                     if(local?.truncated==true)Text("Lokale resultaten zijn begrensd; de lijst kan onvolledig zijn.",style=MaterialTheme.typography.bodySmall)
+                    if(!compact){
                     if(!edit && !manualOpened && source!=null)AutomaticMetadataPanel(media,language){manualOpened=true;edit=true}
                     val overview=record?.overview?.takeIf{it.isNotBlank()} ?: media.description.takeIf{it.isNotBlank()}
                     DetailSection("Samenvatting",initiallyOpen=true){
@@ -213,27 +262,26 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     }
                     DetailSection("Technische informatie"){
                         Text("Originele providertitel: "+media.title,style=MaterialTheme.typography.bodySmall)
-                        if(active!=null && active!=media)Text("Geselecteerde versie: "+active.title,style=MaterialTheme.typography.bodySmall)
                         Text("Taal uit metadata is niet hetzelfde als beschikbare audiotracks. Trackinformatie komt uitsluitend uit eerdere weergave van de betreffende stream.",style=MaterialTheme.typography.bodySmall)
                     }
-                    Spacer(Modifier.height(8.dp))
-                }
-                HorizontalDivider()
-                // Outside the scroll container: available even during a slow lookup or long cast list.
-                Column(Modifier.fillMaxWidth().padding(vertical=8.dp)){
-                    active?.let{m->
-                        Text((enabled.find{it.id==m.source}?.name ?: "")+
-                            if(selected?.confidence==LocalVersionConfidence.POSSIBLE)" · Mogelijke match" else "",
-                            style=MaterialTheme.typography.labelSmall)
                     }
-                    Button(enabled=active!=null,onClick={active?.let{onClose();vm.play(it)}},modifier=Modifier.fillMaxWidth()){
-                        Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(6.dp))
-                        Text(if(active?.kind==MediaKind.SERIES)"Afleveringen openen"
-                            else if(active!=null && (vm.positions[active.id] ?: 0L)>0L)"Verder kijken" else "Afspelen")
-                    }
+                    Spacer(Modifier.height(16.dp))
                 }
             }
         }
     }
     if(edit)MetadataDialog(media){edit=false}
+    review?.let{candidate->MatchReviewDialog(media,candidate,::sourceName,reviewBusy,{review=null}){decision->
+        reviewBusy=true
+        coroutine.launch{
+            try{
+                withContext(Dispatchers.IO){CatalogEngine.gate.withLock{
+                    ProgressiveIdentityIndex(vm.engine.db,MetadataCacheDb.get(context),vm.engine.crypto).review(media,candidate.media,ids,decision)
+                }}
+                review=null;refresh++;vm.invalidateIdentityIndex();vm.identityRunner.offer(listOf(media,candidate.media),2)
+            }catch(e:CancellationException){throw e}
+            catch(_:Exception){reviewError="Match niet gewijzigd. Controleer de huidige bron en gegevens.";review=null;refresh++}
+            finally{reviewBusy=false}
+        }
+    }}
 }

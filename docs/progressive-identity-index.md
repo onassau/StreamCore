@@ -20,3 +20,9 @@ Verified parent a706561 (Core 0.5.5.4.1-alpha, code 26): [Android CI](https://gi
 
 
 Implementation hardening before first accepted APK: encrypted remembered identities are read in batches of up to 128 keys; legacy cache BLOBs (which may contain artwork) are read in chunks of at most eight and reduced immediately to compact keyed evidence. No legacy payloads are accumulated across chunks. All evidence is still read within a coherent metadata transaction. This is the same unaccepted v0.5.6/versionCode 27 implementation; CI restarts on the hardened revision.
+
+## 0.5.7 consumer
+
+Room schema 9→10 adds logical_publication (ephemeral validation lease) and logical_review (durable pair-level decisions). PMII algorithm 2. A publication is usable in SQL only if its session token, enabled-source scope and active catalog generation stamp match. After process restart or metadata mutation, existing durable relations stay in storage but temporarily render as singleton rows until revalidated. Metadata cache mutations and snapshots share a coroutine mutex; the catalog transaction rechecks active generations. This deliberately conservative invalidation can temporarily increase the displayed count and cause paging refreshes, especially during repeated metadata changes. No per-bucket cross-database revision optimization yet. Worker remains foreground-only and local. No new requests, no new stream probes. Same normalized title bucket required; unknown years stay separate automatically unless verified evidence supports grouping.
+
+[Grouped catalog specification](grouped-catalog.md).

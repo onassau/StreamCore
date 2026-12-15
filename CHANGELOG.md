@@ -1,6 +1,6 @@
 # StreamCore — Branch changelog
 
-Branch: `feature/metadata-v055` · v0.5.6 · versionCode 27.
+Branch: `feature/metadata-v055` · v0.5.7 · versionCode 28.
 
 Previous verified branch build: [v0.5.5.4.1-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16935118991). [Companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16934048760).
 
@@ -31,7 +31,8 @@ Previous verified branch build: [v0.5.5.4.1-alpha debug ZIP](https://github.com/
 | v0.5.5.3-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16929190711) | Intelligent Matching & Poster Prefetch | Both workflows passed; physical UAT pending |
 | v0.5.5.4-alpha | CI failed | Playback-first Media Details | Duplicate Kotlin trackLanguage overload |
 | v0.5.5.4.1-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16935118991) | Compile repair and accepted clean titles | Both workflows passed at a706561; physical UAT pending |
-| v0.5.6 | Pending CI | Progressive Media Identity Index | Local durable relations, bounded runner and queue, migration 8→9 |
+| v0.5.6 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941402335) | Progressive Media Identity Index | Both workflows passed at 24d5ad1; UAT pending |
+| v0.5.7 | Pending CI | Grouped Catalog & Stream Selection | Filter-first SQL, per-stream play, durable match review |
 
 Earlier rows are project history, not claims about additional features in this checkout. Debug artifact links expire. Official releases are separately signed. [Complete current changelog](https://github.com/onassau/StreamCore/blob/main/CHANGELOG.md).
 

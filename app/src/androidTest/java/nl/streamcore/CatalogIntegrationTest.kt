@@ -63,6 +63,13 @@ class CatalogIntegrationTest {
             assertEquals(65,db.identityIndex().bucketCount())
             assertEquals(2,db.identityIndex().memberCount())
             assertEquals(100002,dao.resultCount(listOf("demo"),"MOVIE","","",false).first())
+            val groupedAt=System.nanoTime()
+            val session=IdentityPublication.session.value;val scope=identitySourceScope(listOf("demo"))
+            assertEquals(100001,dao.groupedCount(listOf("demo"),"MOVIE","","",false,session=session,sourceScope=scope).first())
+            val grouped=dao.groupedPage(listOf("demo"),"MOVIE","","Shared film",false,session=session,sourceScope=scope)
+                .load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,GroupedCatalogRow>
+            assertEquals(2,grouped.data.single().variantCount)
+            println("Grouped count and search on 100002 rows: "+(System.nanoTime()-groupedAt)/1_000_000+" ms")
             val bytes=(pragma("PRAGMA page_count")-startPages).coerceAtLeast(0)*pragma("PRAGMA page_size")
             println("PMII 65 buckets in 100002-row catalog: "+(System.nanoTime()-start)/1_000_000+" ms; allocated page delta "+bytes+" bytes")
             assertTrue("Unexpected index allocation: "+bytes,bytes<4L*1024*1024)

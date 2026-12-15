@@ -1,0 +1,11 @@
+package nl.streamcore
+
+/** Exact physical browse predicates are passed into details, not reconstructed from title tags. */
+data class CatalogBrowseScope(val sources:List<String>,val kind:MediaKind,val choice:BrowseChoice,
+    val search:String,val after:Long?,val before:Long,val metadataKeys:String?){
+    private val yearFrom=choice.yearFrom.takeIf{kind!=MediaKind.TV}
+    private val yearTo=choice.yearTo.takeIf{kind!=MediaKind.TV}
+    suspend fun eligible(dao:CatalogDao,title:String):Set<PhysicalCatalogKey> =
+        if(sources.isEmpty())emptySet() else dao.detailEligible(sources,kind.name,choice.group,search,choice.favorites,
+            choice.excludedRegions.sorted(),choice.groupRegion,yearFrom,yearTo,after,before,metadataKeys=metadataKeys,title=title).toSet()
+}

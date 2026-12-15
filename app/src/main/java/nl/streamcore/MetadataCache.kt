@@ -98,6 +98,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
                 record.extended?.let{put("extended",MetadataExtendedCodec.encode(it))}
                 record.details?.let{d->put("details",MetadataDetailCodec.encode(d));d.backdropBase64?.let{put("backdrop",it)}}
             }
+        IdentityPublication.mutate {
         db.withTransaction {
             db.cache().prune(now)
             db.cache().put(MetadataCacheRow(key,now+MetadataProtocol.TTL,now,crypto.seal("metadata:"+key,j.toString())))
@@ -105,10 +106,11 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
             if(match==null)db.cache().removeMatch(key)
             else {db.cache().putMatch(MetadataMatchRow(key,now,crypto.seal("metadata-match:"+key,match.json())));db.cache().trimMatches()}
         }
+        }
     }
     suspend fun match(key:String):RememberedMetadataMatch?=db.cache().match(key)?.let{row->
         runCatching{RememberedMetadataMatch.decode(crypto.open("metadata-match:"+key,row.sealed))}.getOrNull()
     }
-    suspend fun remove(key:String)=db.withTransaction{db.cache().remove(key);db.cache().removeMatch(key)}
-    suspend fun clear()=db.withTransaction{db.cache().clear();db.cache().clearMatches()}
+    suspend fun remove(key:String)=IdentityPublication.mutate{db.withTransaction{db.cache().remove(key);db.cache().removeMatch(key)}}
+    suspend fun clear()=IdentityPublication.mutate{db.withTransaction{db.cache().clear();db.cache().clearMatches()}}
 }

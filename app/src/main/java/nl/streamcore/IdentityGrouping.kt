@@ -32,3 +32,29 @@ internal fun identityGroups(rows:List<IdentityEvidence>):List<IdentityGroup>{
     }
     return result
 }
+
+internal data class ReviewEdge(val left:String,val right:String,val decision:String)
+internal fun pairCompatible(a:IdentityEvidence,b:IdentityEvidence):Boolean =
+    a.compatible && b.compatible &&
+    listOfNotNull(a.effectiveYear,b.effectiveYear).distinct().size<=1 &&
+    listOfNotNull(a.approved,b.approved).distinct().size<=1 &&
+    listOfNotNull(a.verified,b.verified).distinct().size<=1
+internal fun reviewedGroups(rows:List<IdentityEvidence>,edges:List<ReviewEdge>):List<IdentityGroup>{
+    val byKey=rows.associateBy{it.key}
+    val blocked=edges.filter{it.decision!="CONFIRM"}.map{setOf(it.left,it.right)}.toSet()
+    fun safe(keys:List<String>):Boolean=keys.indices.all{i->
+        (i+1 until keys.size).all{j->setOf(keys[i],keys[j]) !in blocked &&
+            pairCompatible(byKey.getValue(keys[i]),byKey.getValue(keys[j]))}
+    }
+    val manual=mutableListOf<List<String>>()
+    for(e in edges.filter{it.decision=="CONFIRM"}.sortedWith(compareBy<ReviewEdge>{it.left}.thenBy{it.right})){
+        if(e.left !in byKey || e.right !in byKey)continue
+        val touched=manual.filter{e.left in it || e.right in it}
+        val union=(touched.flatten()+listOf(e.left,e.right)).distinct().sorted()
+        if(safe(union)){manual.removeAll(touched.toSet());manual.add(union)}
+    }
+    // A conflicting manual edge cannot be bypassed via a third member or a provisional group.
+    val used=manual.flatten().toSet()
+    val automatic=identityGroups(rows).map{it.copy(keys=it.keys.filterNot{key->key in used})}.filter{it.keys.size>1 && safe(it.keys)}
+    return manual.map{keys->IdentityGroup(keys,"USER_CONFIRMED","manual:"+keys.first())}+automatic
+}

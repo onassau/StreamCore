@@ -1,21 +1,21 @@
-# StreamCore — v0.5.6
+# StreamCore — v0.5.7
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**Progressive Media Identity Index — development preview pending CI**
+**Grouped Catalog & Stream Selection — development preview pending CI**
 
 ![Android CI: pending](docs/badges/build.svg)
 ![Integration: pending](docs/badges/integration.svg)
 ![Branch version](docs/badges/preview.svg)
 ![Stage](docs/badges/stage.svg)
 
-Branch `feature/metadata-v055` · application ID `nl.streamcore` · versionCode 27.
+Branch `feature/metadata-v055` · application ID `nl.streamcore` · versionCode 28.
 
 StreamCore is a native local-first Android IPTV player for authorized user-supplied media. No subscription service, bundled media, advertisements or app telemetry. Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE).
 
 ## Download
 
-**Previous verified preview: [v0.5.5.4.1-alpha Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16935118991)** · [companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16934048760).
+**Previous verified preview: [v0.5.6 Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941402335)**
 
 Development artifact only; sign in to GitHub and extract the APK from the ZIP. A debug APK cannot update an installation signed by the permanent release key.
 
@@ -140,3 +140,15 @@ Owner acceptance 2026-12-15: Clean Media Titles v0.5.5.3-titleexp.1, commit 5e72
 ## CI packaging repair
 
 CI repair (workflow only): original v0.5.5.4.1 commit 7b817c2 passed debug compilation, lint, unit tests, Core neutrality, companion and Android integration. Android CI failed at APK naming because the previous version regex allowed at most four numeric components; v0.5.5.4.1-alpha has five. Shared fail-closed version parser now accepts 3–6 numeric components with a safe optional prerelease suffix, checks fixtures and literal Gradle versions before Android jobs, and validates actual APK manifest version for both Core and companion. App versionCode 26 and application code unchanged. New workflow validation pending; no previous failed artifact presented as a verified APK.
+
+## Current grouped catalog increment
+
+Core 0.5.7, versionCode 28. Movies/Series grouped browsing uses a SQL CTE: apply the existing physical browse predicates first, join revalidated logical membership, compute logical count and deterministic representative (minimum encoded physical key), then order and page. Existing raw page/count remain available via a persistent Gebundeld/Losse streams toggle. Cards show eligible variant count; long press opens full details and short tap on multi-version card opens a compact chooser (no automatic external lookup). Single-variant quick play retained; TV and EPG unchanged. Stable logical presentation key is separate from original source/item IDs. Favorites, playback history and episodes remain physical. No copying external metadata or artwork to variants.
+
+Full detail screen removes the fixed footer and radio selection. Each stream has its own Play/Resume/Open seasons and episodes button, compact source label below, actual observed track hints and a Match action above Play for alternatives. Optional outside-browse toggle defaults off and persists. Actual browse SQL predicates determine within/outside status, with separately labelled counts. All variants require current managed visibility and enabled source; action reloads the physical row and checks its identity before playback. Match popup compares titles/years/source/groups, offers Confirm, Reject, Cancel and Reset. Decisions use stable keyed member identifiers and keyed evidence fingerprints. Confirmation is USER_CONFIRMED, distinct from externally verified CONFIRMED. Rejections and stale reviews block grouping even through a third member; conflict or changed evidence requires review. Known mismatched years, kind or approved identities cannot be confirmed. Rejected/review-required variants are separately reviewable, not playable as alternatives. Manual decision invalidates and requeues the bucket. No new external request from match review. A decision tied to an old normalized title is not yet surfaced in a different title bucket; cross-title alias reconciliation remains open. Source removal clears its decisions; new source identity requires new evidence.
+
+Verified parent 24d5ad1, Core 0.5.6 (code 27): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49670747200) and [integration](https://github.com/onassau/StreamCore/actions/runs/49670747198) passed; [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941402335). Companion 0.1.3-alpha unchanged.
+
+[Specification](docs/grouped-catalog.md)
+
+![Grouped catalog](docs/diagrams/grouped-catalog.svg)

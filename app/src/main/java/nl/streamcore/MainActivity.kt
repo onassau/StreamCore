@@ -84,6 +84,27 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal var identityEnabled by mutableStateOf(app.getSharedPreferences("logical_catalog",0).getBoolean("progressive_matching",true)); private set
     internal fun enableIdentityIndex(value:Boolean){identityRunner.setEnabled(value);identityEnabled=value;identityEpoch++}
     internal fun invalidateIdentityIndex(catalogChanged:Boolean=false){identityRunner.invalidate(catalogChanged);identityEpoch++}
+    private val logicalPreferences=app.getSharedPreferences("logical_catalog",0)
+    internal var groupedCatalog by mutableStateOf(logicalPreferences.getBoolean("grouped_catalog",true)); private set
+    internal var outsideBrowse by mutableStateOf(logicalPreferences.getBoolean("outside_browse",false)); private set
+    internal fun setGroupedCatalog(value:Boolean){logicalPreferences.edit().putBoolean("grouped_catalog",value).apply();groupedCatalog=value}
+    internal fun setOutsideBrowse(value:Boolean){logicalPreferences.edit().putBoolean("outside_browse",value).apply();outsideBrowse=value}
+    internal fun playVisible(m:Media,onAccepted:()->Unit){
+        viewModelScope.launch{
+            try{
+                val current=withContext(Dispatchers.IO){
+                    dao.playableRow(m.source,m.kind.name,m.id)?.let{engine.crypto.media(it)}
+                }
+                if(current==null || current.identity().key!=m.identity().key ||
+                    current.identity().year!=m.identity().year || !playableDetailSource(current,sources.find{it.id==m.source})){
+                    problem="Deze stream is gewijzigd of niet meer beschikbaar.";return@launch
+                }
+                if(current.kind==MediaKind.SERIES && busy){problem="Wacht tot de actieve bewerking is afgerond.";return@launch}
+                onAccepted();play(current)
+            }catch(e:CancellationException){throw e}
+            catch(_:Exception){problem="Deze stream kon niet worden gecontroleerd."}
+        }
+    }
     private val work=WorkManager.getInstance(app)
     var sources by mutableStateOf<List<Source>>(emptyList()); private set
     var snapshots by mutableStateOf<Map<String,Snapshot>>(emptyMap()); private set
@@ -110,7 +131,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             catch(e:CancellationException){throw e}catch(_:Exception){/* Optional index */}
         }
         viewModelScope.launch {
-            try{MetadataCacheDb.get(app).cache().identityChanges().collect{invalidateIdentityIndex()}}
+            try{IdentityPublication.session.collect{invalidateIdentityIndex()}}
             catch(e:CancellationException){throw e}catch(_:Exception){/* Optional index */}
         }
         viewModelScope.launch { dao.counts().collect{counts=it} }
@@ -227,8 +248,12 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
     }
     fun closeSeries(){selectedSeries=null;episodes=emptyList()}
-    fun page(ids:List<String>,kind:MediaKind,group:String,search:String,onlyFavorites:Boolean,sort:BrowseSort=BrowseSort.ADDED_NEW,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,metadataKeys:String?=null):Flow<PagingData<Media>> =
-        Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)) {
+    fun page(ids:List<String>,kind:MediaKind,group:String,search:String,onlyFavorites:Boolean,sort:BrowseSort=BrowseSort.ADDED_NEW,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,metadataKeys:String?=null,groupSession:String?=null,sourceScope:String=""):Flow<PagingData<Media>> =
+        if(groupSession!=null && kind in setOf(MediaKind.MOVIE,MediaKind.SERIES)){
+            Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)){
+                dao.groupedPage(ids,kind.name,group,search,onlyFavorites,sort.name,excludedRegions,groupRegion,yearFrom,yearTo,addedAfter,addedBefore,metadataKeys=metadataKeys,session=groupSession,sourceScope=sourceScope)
+            }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row.row).copy(presentationKey=row.presentationKey,variantCount=row.variantCount)}}}
+        }else Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)) {
             dao.page(ids,kind.name,group,search,onlyFavorites,sort.name,excludedRegions,groupRegion,yearFrom,yearTo,addedAfter,addedBefore,metadataKeys=metadataKeys)
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
     fun managedPage(source:String,kind:MediaKind,country:String,category:String?,search:String,hiddenOnly:Boolean):Flow<PagingData<ManagedCatalog>> =
@@ -335,7 +360,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     if(add || editing!=null) SourceDialog(editing,{add=false;editing=null},{vm.saveSource(it);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
-    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · 0.5.6")}},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");TextButton(onClick={settings=false;metadataSettings=true}){Text("Metadata-instellingen")};Row(verticalAlignment=Alignment.CenterVertically){Checkbox(checked=vm.identityEnabled,onCheckedChange=vm::enableIdentityIndex);Text("Lokale streammatching tijdens browsen")};if(tab in 1..4 && series==null)TextButton(onClick={settings=false;confirmBrowseReset=true}){Text("Zoekfilters herstellen")}}},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
+    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · 0.5.7")}},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");TextButton(onClick={settings=false;metadataSettings=true}){Text("Metadata-instellingen")};Row(verticalAlignment=Alignment.CenterVertically){Checkbox(checked=vm.identityEnabled,onCheckedChange=vm::enableIdentityIndex);Text("Lokale streammatching tijdens browsen")};if(tab in 1..4 && series==null)TextButton(onClick={settings=false;confirmBrowseReset=true}){Text("Zoekfilters herstellen")}}},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
     if(metadataSettings)MetadataSettingsDialog{metadataSettings=false}
     if(confirmBrowseReset)AlertDialog(onDismissRequest={confirmBrowseReset=false},title={Text("Zoekfilters herstellen?")},text={Text("Herstel de zoekfilters en sortering van de huidige bron en tab. Providerzichtbaarheid en weergave blijven behouden.")},confirmButton={TextButton(onClick={
         if(tab==4){val source=vm.browsePreferences.guideSource().takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.writeGuide(source,vm.browsePreferences.readGuide(source).resetFilters())}
@@ -442,8 +467,19 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     var filterRetry by remember{mutableIntStateOf(0)}
     val filterState=rememberMetadataFilterState(vm,ids,kind,filters,filterRetry)
     val keys=filterState.keys
-    val count by remember(ids,kind,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,keys){vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys)}.collectAsState(initial=0)
-    val media=remember(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,keys){vm.page(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys)}.collectAsLazyPagingItems()
+    val session by IdentityPublication.session.collectAsState()
+    val grouped=vm.groupedCatalog && kind in setOf(MediaKind.MOVIE,MediaKind.SERIES)
+    val groupSession=session.takeIf{grouped}
+    val sourceScope=remember(sources){identitySourceScope(sources.map{it.id})}
+    val browseScope=remember(ids,kind,choice,search,after,before,keys){CatalogBrowseScope(ids,kind,choice,search,after,before,keys)}
+    var opened by remember(kind){mutableStateOf<Pair<Media,Boolean>?>(null)}
+    fun openDetails(item:Media,compact:Boolean){opened=item to compact}
+    val rawCount by remember(browseScope){vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys)}.collectAsState(initial=0)
+    val count by remember(browseScope,groupSession,sourceScope){
+        if(groupSession!=null)vm.dao.groupedCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,session=groupSession,sourceScope=sourceScope)
+        else vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys)
+    }.collectAsState(initial=0)
+    val media=remember(browseScope,groupSession,sourceScope){vm.page(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,groupSession=groupSession,sourceScope=sourceScope)}.collectAsLazyPagingItems()
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         CatalogSearchPanel(search,{search=it},"Zoeken",sources,effectiveSource,::selectSource,
             favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
@@ -453,13 +489,17 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             if(kind==MediaKind.MOVIE || kind==MediaKind.SERIES) MetadataFilterControls(choice.metadata){update(choice.copy(metadata=it))}
         }
         CatalogDisplayControls(choice,if(filterState.loading || filterState.failed)0 else count,::update)
+        if(kind in setOf(MediaKind.MOVIE,MediaKind.SERIES))Row(verticalAlignment=Alignment.CenterVertically){
+            FilterChip(selected=grouped,onClick={vm.setGroupedCatalog(!grouped)},label={Text(if(grouped)"Gebundeld" else "Losse streams")})
+            Spacer(Modifier.width(8.dp));if(grouped)Text("$rawCount fysieke streams",style=MaterialTheme.typography.labelSmall)
+        }
         when {
             filterState.loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
             filterState.failed -> TextButton(onClick={filterRetry++}){Text("Metadatafilters laden mislukt · opnieuw proberen")}
             media.loadState.refresh is LoadState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
             media.loadState.refresh is LoadState.Error -> TextButton(onClick={media.retry()}){Text("Laden mislukt · opnieuw proberen")}
             media.itemCount==0 -> Empty("Geen resultaten",if(filters.active())"Alleen bekende, goedgekeurde metadata in de gekozen taal telt mee. Wijzig of wis de metadatafilters." else "Synchroniseer je bronnen of wijzig de filters.")
-            choice.layout==CatalogLayout.GRID -> CatalogGrid(media,choice.density,vm)
+            choice.layout==CatalogLayout.GRID -> CatalogGrid(media,choice.density,vm,browseScope,::openDetails)
             else -> {
                 val listState=rememberLazyListState()
                 LaunchedEffect(media,listState,vm.identityEnabled){
@@ -470,7 +510,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                     }.collect{(_,visible)->vm.identityRunner.offer(visible)}
                 }
                 LazyColumn(state=listState,verticalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
-                    items(media.itemCount,key=media.itemKey{it.source+":"+it.id}){i->media[i]?.let{MediaRow(it,vm,showArtwork=true)}}
+                    items(media.itemCount,key=media.itemKey{it.catalogKey()}){i->media[i]?.let{MediaRow(it,vm,showArtwork=true,scope=browseScope,openDetails=::openDetails)}}
                     if(media.loadState.append is LoadState.Loading) item{LinearProgressIndicator(Modifier.fillMaxWidth())}
                     if(media.loadState.append is LoadState.Error) item{TextButton(onClick={media.retry()}){Text("Opnieuw proberen")}}
                 }
@@ -478,15 +518,18 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
     }
     if(chooseGroup) RegionGroupPicker(groups,choice,::update,{chooseGroup=false})
+    opened?.let{(item,compact)->MediaDetailsDialog(item,vm,browseScope,compact){opened=null}}
 }
 @OptIn(ExperimentalFoundationApi::class)
-@Composable fun MediaRow(m:Media,vm:MainModel,showArtwork:Boolean=false) { val favorite=m.id in vm.favorites; val provider=vm.sources.find{it.id==m.source}?.name.orEmpty(); val current by remember(m.source,m.epgId,m.kind){if(m.kind==MediaKind.TV && m.epgId.isNotBlank()) vm.dao.current(m.source,m.epgId,System.currentTimeMillis()) else flowOf(null)}.collectAsState(initial=null)
+@Composable fun MediaRow(m:Media,vm:MainModel,showArtwork:Boolean=false,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null) { val favorite=m.id in vm.favorites; val provider=vm.sources.find{it.id==m.source}?.name.orEmpty(); val current by remember(m.source,m.epgId,m.kind){if(m.kind==MediaKind.TV && m.epgId.isNotBlank()) vm.dao.current(m.source,m.epgId,System.currentTimeMillis()) else flowOf(null)}.collectAsState(initial=null)
     var metadata by remember(m.id,m.source){mutableStateOf(false)}
+    var chooserOnly by remember(m.id,m.source){mutableStateOf(false)}
     val visual=if(showArtwork)rememberMetadataVisual(m) else null
     val cardText=metadataCardText(m,visual?.record)
-    val action=if(m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES) Modifier.combinedClickable(onClick={vm.play(m)},onLongClick={metadata=true},onLongClickLabel="Details") else Modifier.clickable{vm.play(m)}
-    if(metadata) MediaDetailsDialog(m,vm){metadata=false}
-    Card(Modifier.fillMaxWidth().then(action)) { Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) { if(showArtwork) MetadataCardArtwork(m,vm.sources.find{it.id==m.source},visual,Modifier.width(48.dp).height(if(m.kind==MediaKind.TV)36.dp else 72.dp)) else Icon(when(m.kind){MediaKind.TV->Icons.Default.LiveTv;MediaKind.SERIES->Icons.Default.VideoLibrary;else->Icons.Default.Movie},null,Modifier.size(32.dp),tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(cardText.title,maxLines=2,overflow=TextOverflow.Ellipsis); if(m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES)MetadataCardDetails(cardText); Text(listOf(provider,m.group,if(m.kind==MediaKind.EPISODE) "S${m.season} E${m.episode}" else "").filter{it.isNotBlank()}.joinToString(" · "),style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis); current?.let { Text(stripMediaTitleTags(it.title),style=MaterialTheme.typography.labelMedium) }; vm.positions[m.id]?.takeIf{it>0}?.let { Text("Verder kijken · ${it/60000} min",style=MaterialTheme.typography.labelSmall) } }; IconButton(onClick={vm.favorite(m)}){Icon(if(favorite) Icons.Default.Star else Icons.Default.StarBorder,"Favoriet")}; Icon(if(m.kind==MediaKind.SERIES) Icons.Default.ChevronRight else Icons.Default.PlayArrow,null) } }
+    fun details(compact:Boolean){if(openDetails!=null)openDetails(m,compact) else {chooserOnly=compact;metadata=true}}
+    val action=if(m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES) Modifier.combinedClickable(onClick={if(m.variantCount>1)details(true)else vm.play(m)},onLongClick={details(false)},onLongClickLabel="Details") else Modifier.clickable{vm.play(m)}
+    if(metadata) MediaDetailsDialog(m,vm,scope,chooserOnly){metadata=false}
+    Card(Modifier.fillMaxWidth().then(action)) { Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) { if(showArtwork) MetadataCardArtwork(m,vm.sources.find{it.id==m.source},visual,Modifier.width(48.dp).height(if(m.kind==MediaKind.TV)36.dp else 72.dp)) else Icon(when(m.kind){MediaKind.TV->Icons.Default.LiveTv;MediaKind.SERIES->Icons.Default.VideoLibrary;else->Icons.Default.Movie},null,Modifier.size(32.dp),tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(cardText.title,maxLines=2,overflow=TextOverflow.Ellipsis); if(m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES)MetadataCardDetails(cardText); if(m.variantCount>1)Text("${m.variantCount} versies",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary) else Text(listOf(provider,m.group,if(m.kind==MediaKind.EPISODE) "S${m.season} E${m.episode}" else "").filter{it.isNotBlank()}.joinToString(" · "),style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis); current?.let { Text(stripMediaTitleTags(it.title),style=MaterialTheme.typography.labelMedium) }; vm.positions[m.id]?.takeIf{it>0}?.let { Text("Verder kijken · ${it/60000} min",style=MaterialTheme.typography.labelSmall) } }; IconButton(onClick={vm.favorite(m)}){Icon(if(favorite) Icons.Default.Star else Icons.Default.StarBorder,"Favoriet")}; Icon(if(m.kind==MediaKind.SERIES) Icons.Default.ChevronRight else Icons.Default.PlayArrow,null) } }
 }
 private fun dateTime(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd-MM HH:mm"))
 private fun time(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))

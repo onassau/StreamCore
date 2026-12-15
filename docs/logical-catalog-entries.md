@@ -55,3 +55,29 @@ The foreground runner uses actual visible list/grid items (peek, not paging load
 
 
 Implementation hardening before first accepted APK: encrypted remembered identities are read in batches of up to 128 keys; legacy cache BLOBs (which may contain artwork) are read in chunks of at most eight and reduced immediately to compact keyed evidence. No legacy payloads are accumulated across chunks. All evidence is still read within a coherent metadata transaction. This is the same unaccepted v0.5.6/versionCode 27 implementation; CI restarts on the hardened revision.
+
+
+## Revised upcoming increments — owner UX feedback 2026-12-16
+
+| Version | Scope |
+| --- | --- |
+| 0.5.7 | Grouped Catalog & Stream Selection; per-stream play/resume/episode actions; persistent local match confirm/reject review |
+| 0.5.8 | TV Navigation & Browse UX: independent compact country/group menu, single selection, right-scroll dismissal and persisted state |
+| 0.5.9 | Configuration & Resource Management (shifted from 0.5.8) |
+| 0.5.10 | Integration & Acceptance (shifted from 0.5.9) |
+| 0.6.0 | Personal Library & Watch History (unchanged) |
+
+This schedule supersedes earlier planned 0.5.8/0.5.9 assignments; historical versions and artifacts are unchanged. Implementation and acceptance pending. See [TV and stream-card design](tv-and-stream-ux.md).
+
+For 0.5.7, incorporate persisted local review outcomes into grouping before enabling grouped browsing. Rejection cannot be bypassed transitively; user-confirmed equivalence is distinct from verified external identity. No external lookup from the worker or from local confirmation.
+
+
+## 0.5.7 implementation submitted
+
+Core 0.5.7, versionCode 28. Movies/Series grouped browsing uses a SQL CTE: apply the existing physical browse predicates first, join revalidated logical membership, compute logical count and deterministic representative (minimum encoded physical key), then order and page. Existing raw page/count remain available via a persistent Gebundeld/Losse streams toggle. Cards show eligible variant count; long press opens full details and short tap on multi-version card opens a compact chooser (no automatic external lookup). Single-variant quick play retained; TV and EPG unchanged. Stable logical presentation key is separate from original source/item IDs. Favorites, playback history and episodes remain physical. No copying external metadata or artwork to variants.
+
+Room schema 9→10 adds logical_publication (ephemeral validation lease) and logical_review (durable pair-level decisions). PMII algorithm 2. A publication is usable in SQL only if its session token, enabled-source scope and active catalog generation stamp match. After process restart or metadata mutation, existing durable relations stay in storage but temporarily render as singleton rows until revalidated. Metadata cache mutations and snapshots share a coroutine mutex; the catalog transaction rechecks active generations. This deliberately conservative invalidation can temporarily increase the displayed count and cause paging refreshes, especially during repeated metadata changes. No per-bucket cross-database revision optimization yet. Worker remains foreground-only and local. No new requests, no new stream probes. Same normalized title bucket required; unknown years stay separate automatically unless verified evidence supports grouping.
+
+Full detail screen removes the fixed footer and radio selection. Each stream has its own Play/Resume/Open seasons and episodes button, compact source label below, actual observed track hints and a Match action above Play for alternatives. Optional outside-browse toggle defaults off and persists. Actual browse SQL predicates determine within/outside status, with separately labelled counts. All variants require current managed visibility and enabled source; action reloads the physical row and checks its identity before playback. Match popup compares titles/years/source/groups, offers Confirm, Reject, Cancel and Reset. Decisions use stable keyed member identifiers and keyed evidence fingerprints. Confirmation is USER_CONFIRMED, distinct from externally verified CONFIRMED. Rejections and stale reviews block grouping even through a third member; conflict or changed evidence requires review. Known mismatched years, kind or approved identities cannot be confirmed. Rejected/review-required variants are separately reviewable, not playable as alternatives. Manual decision invalidates and requeues the bucket. No new external request from match review. A decision tied to an old normalized title is not yet surfaced in a different title bucket; cross-title alias reconciliation remains open. Source removal clears its decisions; new source identity requires new evidence.
+
+[Current specification](grouped-catalog.md). CI and physical acceptance pending.

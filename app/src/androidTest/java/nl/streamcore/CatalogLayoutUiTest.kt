@@ -46,15 +46,15 @@ class CatalogLayoutUiTest {
         compose.onNodeWithText("Testfilm").performClick()
         compose.runOnIdle{check(plays==1 && toggles==1)}
     }
-    @Test fun streamSelectionAndMetadataDisclosureAreIndependent(){
+    @Test fun streamActionsAndMetadataDisclosureAreIndependent(){
         val a=Media("a","source-a","Film (2025)",MediaKind.MOVIE,"https://example.test/a")
         val b=a.copy(id="b",source="source-b")
+        var played="";var reviewed=0
         compose.setContent {
-            var selected by remember{mutableStateOf("a")}
             MaterialTheme { Column {
-                StreamVersionCard(LocalStreamVersion(a,LocalVersionConfidence.CURRENT),"Bron A",selected=="a",null){selected="a"}
-                StreamVersionCard(LocalStreamVersion(b,LocalVersionConfidence.POSSIBLE),"Bron B",selected=="b",
-                    StreamTrackSnapshot(1000L,listOf("en"),listOf("nl"))){selected="b"}
+                StreamVersionCard(LocalStreamVersion(a,LocalVersionConfidence.CURRENT),"Bron A",null,play={played="a"})
+                StreamVersionCard(LocalStreamVersion(b,LocalVersionConfidence.POSSIBLE),"Bron B",
+                    StreamTrackSnapshot(1000L,listOf("en"),listOf("nl")),position=1000L,play={played="b"},review={reviewed++})
                 DetailSection("Cast"){ androidx.compose.material3.Text("Actor") }
             }}
         }
@@ -62,9 +62,14 @@ class CatalogLayoutUiTest {
         compose.onNodeWithText("Audio: EN").assertExists()
         compose.onNodeWithText("Ondertiteling: NL").assertExists()
         compose.onNodeWithText("Mogelijke match · controleer zelf",substring=true).assertExists()
-        compose.onNodeWithText("Bron A").assertIsSelected()
-        compose.onNodeWithText("Bron B").performClick().assertIsSelected()
-        compose.onNodeWithText("Bron A").assertIsNotSelected()
+        compose.onNodeWithText("Match beoordelen").performClick()
+        compose.runOnIdle{check(reviewed==1 && played.isEmpty())}
+        compose.onNodeWithText("Afspelen").performClick()
+        compose.runOnIdle{check(played=="a")}
+        compose.onNodeWithText("Verder kijken").performClick()
+        compose.runOnIdle{check(played=="b")}
+        compose.onNodeWithText("Bron A").assertExists()
+        compose.onNodeWithText("Bron B").assertExists()
         compose.onNodeWithText("Actor").assertDoesNotExist()
         compose.onNodeWithText("Cast").performClick()
         compose.onNodeWithText("Actor").assertExists()

@@ -38,7 +38,7 @@ fun CatalogDisplayControls(choice:BrowseChoice,count:Int,update:(BrowseChoice)->
 }
 
 @Composable
-fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:MainModel) {
+fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:MainModel,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null) {
     val gridState=rememberLazyGridState()
     LaunchedEffect(media,gridState,vm.identityEnabled){
         if(vm.identityEnabled)snapshotFlow{
@@ -50,10 +50,10 @@ fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:MainModel) {
     LazyVerticalGrid(state=gridState,columns=GridCells.Adaptive(density.width.dp),
         horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp),
         contentPadding=PaddingValues(bottom=16.dp)){
-        items(media.itemCount,key=media.itemKey{it.source+":"+it.id}){i->
+        items(media.itemCount,key=media.itemKey{it.catalogKey()}){i->
             media[i]?.let{m->
                 MediaGridCard(m,vm.sources.find{it.id==m.source},m.id in vm.favorites,vm.positions[m.id] ?: 0L,
-                    play={vm.play(m)},favorite={vm.favorite(m)},vm=vm)
+                    play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails)
             }
         }
         if(media.loadState.append is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
@@ -63,12 +63,14 @@ fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:MainModel) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Long,play:()->Unit,favorite:()->Unit,vm:MainModel?=null){
+internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Long,play:()->Unit,favorite:()->Unit,vm:MainModel?=null,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null){
     var metadata by remember(m.id,m.source){mutableStateOf(false)}
+    var chooserOnly by remember(m.id,m.source){mutableStateOf(false)}
     val visual=rememberMetadataVisual(m)
     val cardText=metadataCardText(m,visual?.record)
-    val action=if(m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES) Modifier.combinedClickable(onClick=play,onLongClick={metadata=true},onLongClickLabel="Details") else Modifier.clickable(onClick=play)
-    if(metadata){if(vm!=null)MediaDetailsDialog(m,vm){metadata=false} else MetadataDialog(m){metadata=false}}
+    fun details(compact:Boolean){if(openDetails!=null)openDetails(m,compact) else {chooserOnly=compact;metadata=true}}
+    val action=if(m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES) Modifier.combinedClickable(onClick={if(m.variantCount>1 && vm!=null)details(true)else play()},onLongClick={details(false)},onLongClickLabel="Details") else Modifier.clickable(onClick=play)
+    if(metadata){if(vm!=null)MediaDetailsDialog(m,vm,scope,chooserOnly){metadata=false} else MetadataDialog(m){metadata=false}}
     Card(Modifier.fillMaxWidth().then(action)){
         Column(Modifier.padding(6.dp)){
             Box{
@@ -85,7 +87,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
             }
             Text(cardText.title,Modifier.padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=2,minLines=2,overflow=TextOverflow.Ellipsis)
             MetadataCardDetails(cardText)
-            Text(m.group.ifBlank{source?.name.orEmpty()},style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
+            Text(if(m.variantCount>1)"${m.variantCount} versies" else m.group.ifBlank{source?.name.orEmpty()},style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
             if(position>0L)Text("Verder · ${position/60000} min",style=MaterialTheme.typography.labelSmall,maxLines=1)
         }
     }

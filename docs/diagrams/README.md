@@ -82,3 +82,9 @@ Private acceptance candidate, CI and physical verification pending.
 ![Progressive index](progressive-identity-index.svg)
 
 [Specification](../progressive-identity-index.md). CI and physical measurement pending.
+
+## Grouped catalog and stream selection
+
+![Grouped catalog](grouped-catalog.svg)
+
+[Specification](../grouped-catalog.md). CI and physical acceptance pending.

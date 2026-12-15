@@ -8,12 +8,12 @@ import org.json.JSONObject
 internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val metadata:MetadataCacheDb,
     private val crypto:CatalogCrypto){
     private val dao=db.identityIndex()
-    companion object{const val ALGORITHM=1;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}
+    companion object{const val ALGORITHM=2;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}
     private fun rowKey(r:VisibleCatalog)=stableId("identity-member",r.source,r.kind,r.id)
     private fun locator(r:VisibleCatalog)=MetadataFilterIdentity(r.source,r.id,r.title,r.kind,r.releaseDate)
     private data class Approved(val token:String,val verified:String?,val year:Int?)
     private data class Snapshot(val evidence:String,val rows:List<VisibleCatalog>,
-        val items:List<IdentityEvidence>,val oversized:Boolean)
+        val items:List<IdentityEvidence>,val oversized:Boolean,val reviews:List<LogicalReview> = emptyList(),val edges:List<ReviewEdge> = emptyList())
     private fun remember(r:MetadataMatchRow,kind:String,year:Int?):Approved{
         val value= requireNotNull(RememberedMetadataMatch.decode(crypto.open("metadata-match:"+r.key,r.sealed)))
         require(value.kind==kind && value.sourceYear==year)
@@ -72,17 +72,28 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             IdentityEvidence(key,r.releaseYear,tokens.singleOrNull(),namespaces.singleOrNull(),
                 years.singleOrNull(),uncertain)
         }
+        val reviews=dao.reviews(kind,title)
+        val rowByKey=rows.associateBy(::rowKey);val itemByKey=items.associateBy{it.key}
+        val edges=reviews.mapNotNull{review->
+            val a=rowByKey[review.leftKey] ?: return@mapNotNull null
+            val b=rowByKey[review.rightKey] ?: return@mapNotNull null
+            val ea=itemByKey.getValue(review.leftKey);val eb=itemByKey.getValue(review.rightKey)
+            val same=review.leftEvidence==reviewEvidence(a,ea) && review.rightEvidence==reviewEvidence(b,eb)
+            ReviewEdge(review.leftKey,review.rightKey,if(same)review.decision else "REVIEW_REQUIRED")
+        }.sortedWith(compareBy<ReviewEdge>{it.left}.thenBy{it.right})
         val signature=stableId("pmii",ALGORITHM.toString(),kind,title,*rows.zip(items).map{(r,e)->
             stableId(e.key,r.title,r.releaseDate.toString(),e.year.toString(),e.approved.orEmpty(),
                 e.verified.orEmpty(),e.approvedYear.toString(),e.uncertain.toString())
-        }.toTypedArray())
-        return Snapshot(signature,rows,items,false)
+        }.plus(edges.map{stableId(it.left,it.right,it.decision)}).toTypedArray())
+        return Snapshot(signature,rows,items,false,reviews,edges)
     }
     /** Persist only changed evidence; generation itself is not identity. Caller serializes writers. */
-    suspend fun process(task:PendingIdentity,sources:List<String>):Boolean{
+    suspend fun process(task:PendingIdentity,sources:List<String>):Boolean=IdentityPublication.read{session->processLocked(task,sources,session)}
+    private suspend fun processLocked(task:PendingIdentity,sources:List<String>,session:String):Boolean{
+        val stamp=dao.activeStamp()
         val s=snapshot(task.kind,task.identityTitle,sources)
         val previous=dao.checkpoint(task.kind,task.identityTitle)
-        val groups=if(s.oversized || previous?.let{it.evidence==s.evidence && it.algorithm==ALGORITHM && it.related==0}==true)emptyList() else identityGroups(s.items)
+        val groups=if(s.oversized || previous?.let{it.evidence==s.evidence && it.algorithm==ALGORITHM && it.related==0}==true)emptyList() else reviewedGroups(s.items,s.edges)
         val lookup=s.rows.associateBy(::rowKey)
         val members=groups.flatMap{g->
             val id=stableId("logical-v1",task.kind,task.identityTitle,g.discriminator)
@@ -93,9 +104,9 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             // Confirm active catalog evidence has not changed since the metadata snapshot.
             val current=if(sources.isEmpty())emptyList() else dao.candidates(task.kind,task.identityTitle,sources)
             fun fingerprints(rows:List<VisibleCatalog>)=rows.map{listOf(it.source,it.id,it.kind,it.title,it.releaseDate,it.releaseYear,it.generation)}
-            if(fingerprints(current)!=fingerprints(s.rows))return@withTransaction false
+            if(dao.activeStamp()!=stamp || fingerprints(current)!=fingerprints(s.rows))return@withTransaction false
             if(s.rows.isEmpty()){
-                dao.removeBucketMembers(task.kind,task.identityTitle);dao.removeCheckpoint(task.kind,task.identityTitle)
+                dao.removeBucketMembers(task.kind,task.identityTitle);dao.removeCheckpoint(task.kind,task.identityTitle);dao.unpublish(task.kind,task.identityTitle)
             }else if(previous==null || previous.evidence!=s.evidence || previous.algorithm!=ALGORITHM || dao.members(task.kind,task.identityTitle).size!=members.size){
                 if(previous==null && dao.bucketCount()>=MAX_ROWS)return@withTransaction false
                 val old=dao.members(task.kind,task.identityTitle)
@@ -105,6 +116,10 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                 dao.saveCheckpoint(LogicalMediaCheckpoint(task.kind,task.identityTitle,s.evidence,ALGORITHM,
                     s.rows.size.coerceAtMost(MAX_BUCKET),members.size,System.currentTimeMillis(),s.oversized))
             }
+            if(s.rows.isNotEmpty() && members.isNotEmpty()){
+                val publication=LogicalPublication(task.kind,task.identityTitle,s.evidence,session,stamp,identitySourceScope(sources))
+                if(dao.publication(task.kind,task.identityTitle)!=publication)dao.publish(publication)
+            }else dao.unpublish(task.kind,task.identityTitle)
             dao.complete(task.kind,task.identityTitle)
             true
         }
@@ -118,7 +133,71 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         val members=dao.members(kind,title)
         return members.takeIf{it.size==saved.related && it.all{m->m.evidence==saved.evidence}} ?: emptyList()
     }
+
+    private fun reviewEvidence(row:VisibleCatalog,e:IdentityEvidence)=crypto.identityToken("review-v1",e.key,
+        row.title,row.releaseDate.toString(),e.year.toString(),e.approved.orEmpty(),e.verified.orEmpty(),
+        e.approvedYear.toString(),e.uncertain.toString())
+    private fun mediaKey(m:Media)=stableId("identity-member",m.source,m.kind.name,m.id)
+    /** Re-read whole title bucket, never infer a conflict-free pair from only one language. */
+    suspend fun candidatesFor(reference:Media,sources:List<String>):List<LocalStreamVersion> = IdentityPublication.read{
+        val kind=reference.kind.name;val title=reference.identity().key
+        val s=snapshot(kind,title,sources)
+        if(s.oversized)return@read emptyList()
+        val byKey=s.items.associateBy{it.key}
+        val key=mediaKey(reference);val first=byKey[key] ?: return@read emptyList()
+        val visible=dao.visibleKeys(kind,title,sources).toSet()
+        if(PhysicalCatalogKey(reference.source,reference.id) !in visible)return@read emptyList()
+        val groups=reviewedGroups(s.items,s.edges)
+        val sameGroup=groups.find{key in it.keys}
+        s.rows.mapNotNull{row->
+            val other=rowKey(row)
+            if(other==key || PhysicalCatalogKey(row.source,row.id) !in visible)return@mapNotNull null
+            val evidence=byKey.getValue(other)
+            val decision=s.edges.find{setOf(it.left,it.right)==setOf(key,other)}?.decision
+            val confidence=when{
+                decision=="REJECT"->LocalVersionConfidence.REJECTED
+                decision=="REVIEW_REQUIRED"->LocalVersionConfidence.REVIEW_REQUIRED
+                !pairCompatible(first,evidence)->return@mapNotNull null
+                sameGroup?.keys?.contains(other)==true && sameGroup.confidence=="USER_CONFIRMED"->LocalVersionConfidence.USER_CONFIRMED
+                sameGroup?.keys?.contains(other)==true && sameGroup.confidence=="CONFIRMED"->LocalVersionConfidence.CONFIRMED
+                decision=="CONFIRM"->LocalVersionConfidence.REVIEW_REQUIRED
+                else->LocalVersionConfidence.POSSIBLE
+            }
+            val candidate=runCatching{crypto.media(row)}.getOrNull() ?: return@mapNotNull null
+            LocalStreamVersion(candidate,confidence,reviewAllowed=pairCompatible(first,evidence))
+        }
+    }
+    /** Explicit local decisions, not a transfer of an external metadata identity. */
+    suspend fun review(reference:Media,candidate:Media,sources:List<String>,decision:String){
+        require(decision in setOf("CONFIRM","REJECT","RESET"))
+        require(reference.kind==candidate.kind && reference.identity().key==candidate.identity().key)
+        val kind=reference.kind.name;val title=reference.identity().key
+        IdentityPublication.mutate{
+            val stamp=dao.activeStamp()
+            val s=snapshot(kind,title,sources)
+            require(!s.oversized)
+            val keys=listOf(mediaKey(reference),mediaKey(candidate)).sorted()
+            require(keys[0]!=keys[1])
+            val a=s.rows.first{rowKey(it)==keys[0]};val b=s.rows.first{rowKey(it)==keys[1]}
+            val ea=s.items.first{it.key==keys[0]};val eb=s.items.first{it.key==keys[1]}
+            require(decision!="CONFIRM" || pairCompatible(ea,eb)){"Tegenstrijdige matchgegevens"}
+            db.withTransaction{
+                require(dao.activeStamp()==stamp){"Catalogus gewijzigd"}
+                val visible=dao.visibleKeys(kind,title,sources).toSet()
+                require(PhysicalCatalogKey(a.source,a.id) in visible && PhysicalCatalogKey(b.source,b.id) in visible)
+                if(decision=="RESET")dao.removeReview(kind,title,keys[0],keys[1])
+                else{
+                    require(s.reviews.any{it.leftKey==keys[0]&&it.rightKey==keys[1]} || dao.reviewCount()<MAX_ROWS)
+                    dao.putReview(LogicalReview(kind,title,keys[0],keys[1],a.source,b.source,reviewEvidence(a,ea),reviewEvidence(b,eb),decision))
+                }
+                dao.unpublish(kind,title)
+                dao.putPending(listOf(PendingIdentity(kind,title,2,System.currentTimeMillis())));dao.trimQueue()
+            }
+        }
+        // Immediate local revalidation even if the foreground runner is disabled.
+        process(PendingIdentity(kind,title,2,System.currentTimeMillis()),sources)
+    }
     suspend fun prune()=db.withTransaction{
-        dao.pruneMissingMembers();dao.pruneEmptyBuckets();dao.pruneEmptyQueue()
+        dao.pruneMissingMembers();dao.pruneEmptyBuckets();dao.pruneEmptyQueue();dao.prunePublications()
     }
 }

@@ -126,7 +126,7 @@ class CatalogEngine(context:Context) {
     }
     suspend fun clear(source:String) {
         db.withTransaction {
-            db.identityIndex().deleteSourceMembers(source)
+            db.identityIndex().deleteSourceMembers(source);db.identityIndex().deleteSourceReviews(source)
             dao.deleteCatalog(source); dao.deleteActive(source); dao.deleteSeen(source); dao.deleteVisibility(source); dao.deleteCountryOverrides(source); dao.deleteManualOrder(source); dao.deleteRegions(source)
             dao.deleteGuide(source); dao.deleteActiveGuide(source)
             dao.deleteProgress(source)

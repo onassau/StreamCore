@@ -15,8 +15,33 @@ data class LogicalMember(val source:String,val id:String,val kind:String,val ide
 @Entity(tableName="pending_identity",primaryKeys=["kind","identityTitle"])
 data class PendingIdentity(val kind:String,val identityTitle:String,val priority:Int,val queuedAt:Long)
 
+
+@Entity(tableName="logical_publication",primaryKeys=["kind","identityTitle"])
+data class LogicalPublication(val kind:String,val identityTitle:String,val evidence:String,val session:String,val catalogStamp:String,val sourceScope:String)
+
+@Entity(tableName="logical_review",primaryKeys=["kind","identityTitle","leftKey","rightKey"],
+    indices=[Index(value=["leftSource"]),Index(value=["rightSource"])])
+data class LogicalReview(val kind:String,val identityTitle:String,val leftKey:String,val rightKey:String,
+    val leftSource:String,val rightSource:String,val leftEvidence:String,val rightEvidence:String,val decision:String)
+
+/** A session publication is only valid for the exact active catalog generation set. */
+internal const val ACTIVE_IDENTITY_STAMP="SELECT COALESCE(group_concat(token,','),'') FROM (SELECT hex(source)||':'||hex(kind)||':'||hex(generation) AS token FROM active_catalog ORDER BY source,kind)"
+
 @Dao
 interface ProgressiveIdentityDao{
+    @Query(ACTIVE_IDENTITY_STAMP) suspend fun activeStamp():String
+    @Query("SELECT * FROM logical_publication WHERE kind=:kind AND identityTitle=:title") suspend fun publication(kind:String,title:String):LogicalPublication?
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun publish(row:LogicalPublication)
+    @Query("DELETE FROM logical_publication WHERE kind=:kind AND identityTitle=:title") suspend fun unpublish(kind:String,title:String)
+    @Query("DELETE FROM logical_publication WHERE NOT EXISTS (SELECT 1 FROM logical_media m WHERE m.kind=logical_publication.kind AND m.identityTitle=logical_publication.identityTitle)") suspend fun prunePublications()
+    @Query("SELECT * FROM logical_review WHERE kind=:kind AND identityTitle=:title") suspend fun reviews(kind:String,title:String):List<LogicalReview>
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putReview(row:LogicalReview)
+    @Query("DELETE FROM logical_review WHERE kind=:kind AND identityTitle=:title AND leftKey=:left AND rightKey=:right") suspend fun removeReview(kind:String,title:String,left:String,right:String)
+    @Query("SELECT COUNT(*) FROM logical_review") suspend fun reviewCount():Int
+    @Query("DELETE FROM logical_review WHERE leftSource=:source OR rightSource=:source") suspend fun deleteSourceReviews(source:String)
+    @Query("SELECT source,id FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND identityTitle=:title")
+    suspend fun visibleKeys(kind:String,title:String,sources:List<String>):List<PhysicalCatalogKey>
+
     @Query("SELECT * FROM visible_catalog WHERE kind=:kind AND identityTitle=:title AND source IN (:sources) ORDER BY source,id LIMIT 257")
     suspend fun candidates(kind:String,title:String,sources:List<String>):List<VisibleCatalog>
     @Query("SELECT * FROM logical_media WHERE kind=:kind AND identityTitle=:title")
