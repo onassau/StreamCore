@@ -140,7 +140,10 @@ class CatalogEngine(context:Context) {
         migrate(s)
         dao.interrupt(s.id); dao.purgeAbandoned(s.id); dao.purgeAbandonedGuide(s.id)
         if(guideOnly) return guide(s)
+        store.saveMetadata(s.id,store.metadata(s.id).copy(synced=System.currentTimeMillis()))
+        status(s.id,"ACCOUNT",0,"running")
         refreshAccount(s)
+        status(s.id,"ACCOUNT",0,"done")
         val old=store.metadata(s.id)
         val x=xtream(s)
         val warnings=ArrayList<String>()
@@ -206,6 +209,7 @@ class CatalogEngine(context:Context) {
         return try {
             insertProgrammes(s.id,gen,records { emit -> provider.streamGuide(s,guide,ids,emit) })
             currentCoroutineContext().ensureActive()
+            if(dao.stagedGuideCount(s.id,gen)==0) throw GuideImportException("Geen passende EPG-programma’s; vorige gids behouden")
             activateGuide(s.id,gen)
             store.saveMetadata(s.id,old.copy(guideUrl=guide))
             true

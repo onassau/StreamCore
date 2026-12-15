@@ -51,7 +51,10 @@ fun displayExpiry(value: Long?): String = value?.let { Instant.ofEpochMilli(it).
 fun mergeCategory(old: List<Media>, kind: MediaKind, imported: List<Media>): List<Media> =
     (old.filterNot { it.kind==kind || kind==MediaKind.SERIES && it.kind==MediaKind.EPISODE } + imported).distinctBy { it.id }
 
+class GuideImportException(val safeReason:String):Exception()
+
 fun syncError(stage: String,e: Exception): String = "$stage: ${when(e) {
+    is GuideImportException -> e.safeReason
     is java.net.SocketTimeoutException -> "time-out"
     is java.net.UnknownHostException -> "server niet gevonden"
     is java.io.IOException -> "netwerk- of opslagfout"

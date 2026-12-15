@@ -6,7 +6,7 @@
 - Android integration: [#1](https://github.com/onassau/StreamCore/actions/runs/49423092713), successful
 - Test APK: [artifact 16826460199](https://github.com/onassau/StreamCore/actions/runs/49423092653/artifacts/16826460199)
 - Evidence: user-reported physical Android acceptance test, not independently observed.
-- Result: 10 PASS / 13 total; 3 not tested; 0 reported failures. 76.9% of this checklist accepted.
+- Result: 10 PASS / 13 total; 2 not tested; 1 reported failure. 76.9% of this checklist accepted.
 - Decision: partial functional acceptance; keep feature branch separate from main until outstanding acceptance criteria are reviewed.
 
 | Criterion | Status | User-reported result |
@@ -21,7 +21,7 @@
 | Movies | PASS | Select and play movie |
 | Series | PASS | Open series, select and play episode |
 | Live TV | PASS | Open and play channel |
-| EPG | NOT TESTED | Separately sync and inspect guide |
+| EPG | FAIL | 0 programmes; IllegalStateException shown during separate sync |
 | Search | PASS | Search, filter and add favorites |
 | Recovery | NOT TESTED | Cancel import without losing prior catalog |
 
@@ -32,3 +32,10 @@
 3. Recovery: note committed catalog counts, begin a new refresh, cancel before the selected category is activated, restart app. Previously committed category must remain available. Categories committed before cancellation may legitimately have updated counts.
 
 This focused UAT does not establish migration of every historical record, playback resume, multiple-provider behavior, all protocol/codec combinations, security penetration testing, peak heap profiling, or the full original acceptance checklist in acceptance.md. No provider URLs, credentials or subscription identifiers recorded. No production release or merge authorized by these results.
+
+## Screenshot evidence received after initial report
+
+- 10,374 TV channels, 58,710 movies and 21,467 series: 90,551 committed media items, excluding episodes and EPG.
+- Screens show increasing staging counts, a rendered movie frame, and the populated movie and series lists. Exact throughput cannot be established from minute-only timestamps.
+- EPG remains empty and reports IllegalStateException. Account metadata was initially unknown during import, then displayed after completion; last attempt initially read not yet. Account displayed 1/1 after playback, which alone does not prove a connection leak.
+- Two acceptance scenarios remain untested (tab switching during import and cancellation). No provider identifiers or screenshots containing provider data committed.

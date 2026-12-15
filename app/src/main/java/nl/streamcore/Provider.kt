@@ -114,7 +114,9 @@ class Provider {
         input.bufferedReader(Charsets.UTF_8).use { M3u.stream(it.lineSequence(),s,emit) }
     }
     fun streamGuide(s:Source,guide:String,ids:Set<String>,emit:(Programme)->Unit) {
-        readResponse(guide,s,128L*1024*1024) { xmltv(it,ids,emit) }
+        try { readResponse(guide,s,128L*1024*1024) { xmltv(it,ids,emit) } }
+        catch(ex:org.xmlpull.v1.XmlPullParserException) { throw GuideImportException("Ongeldige XMLTV-structuur") }
+        catch(ex:java.util.zip.ZipException) { throw GuideImportException("Ongeldig gzip-bestand") }
     }
     suspend fun sync(s: Source,old: Snapshot,checkpoint: suspend (Snapshot,String)->Unit): Snapshot {
         val x=xtream(s)
@@ -193,7 +195,7 @@ class Provider {
             Media(stableId(s.id,"episode",id),s.id,j.str("title").ifBlank { "Aflevering ${j.str("episode_num")}" },MediaKind.EPISODE,url,series.group,seriesId=series.id,season=j.str("season").toIntOrNull() ?: season.toIntOrNull() ?: 0,episode=j.str("episode_num").toIntOrNull() ?: 0)
         } }.sortedWith(compareBy({it.season},{it.episode},{it.title})).toList()
     }
-    private fun xmltv(raw: InputStream, channelIds: Set<String>, emit:((Programme)->Unit)?=null): List<Programme> {
+    fun xmltv(raw: InputStream, channelIds: Set<String>, emit:((Programme)->Unit)?=null): List<Programme> {
         val stream=raw.buffered()
         stream.mark(2)
         val first=stream.read(); val second=stream.read(); stream.reset()
@@ -207,12 +209,20 @@ class Provider {
         val now = System.currentTimeMillis(); val from = now-24*3600000L; val until = now+7*24*3600000L
         val out = mutableListOf<Programme>(); var count=0
         bounded.use { b ->
-            val p = Xml.newPullParser(); p.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL,false); p.setInput(b,null)
+            val p = Xml.newPullParser(); p.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL,false); check(!p.getFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL)); p.setInput(b,null)
+            var rootSeen=false
             var channel = ""; var start: Long? = null; var end: Long? = null; var title = ""; var desc = ""; var inside = false
             while(p.eventType != XmlPullParser.END_DOCUMENT) {
                 when(p.eventType) {
-                    XmlPullParser.DOCDECL -> error("DOCTYPE niet toegestaan")
+                    XmlPullParser.DOCDECL -> {
+                        // XMLTV commonly declares an external DTD. Do not resolve or process it.
+                        // Reject all internal subsets/entity declarations and non-tv declarations.
+                        val declaration=p.text.orEmpty().trim()
+                        val inert=Regex("""tv(?:\s+SYSTEM\s+(?:"[^"<>\[\]]*"|'[^'<>\[\]]*'))?""")
+                        if(!inert.matches(declaration)) throw GuideImportException("Onveilige XML-documenttypedeclaratie")
+                    }
                     XmlPullParser.START_TAG -> when(p.name) {
+                        "tv" -> if(p.depth==1) rootSeen=true
                         "programme" -> { inside=true; channel=p.getAttributeValue(null,"channel").orEmpty(); start=timestamp(p.getAttributeValue(null,"start")); end=timestamp(p.getAttributeValue(null,"stop")); title=""; desc="" }
                         "title" -> if(inside) { val value=p.nextText(); if(title.isEmpty()) title=value }
                         "desc" -> if(inside) { val value=p.nextText(); if(desc.isEmpty() && channel in channelIds) desc=value.take(2048) }
@@ -221,6 +231,7 @@ class Provider {
                 }
                 p.nextToken()
             }
+            if(!rootSeen) throw GuideImportException("Response is geen XMLTV-programmagids")
         }
         return out
     }
