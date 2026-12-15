@@ -65,3 +65,17 @@ References: [Android app signing](https://developer.android.com/studio/publish/a
 ## Current status
 
 Workflow and smoke test source added. No permanent signing key created or uploaded by the development assistant; owner provisioning and signed workflow execution remain required. Normal CI/debug APK flow is unchanged.
+
+## First official release (v0.4.3)
+
+The release workflow is separate from signed-preview.yml and uses the existing persistent key contract (do not create a replacement if already provisioned). The branch release/v0.4.3 changes versionName to 0.4.3 and versionCode to 13. After Android CI and integration pass on its exact head, and the owner has provisioned and backed up the key and pinned fingerprint as above, review the workflow and tag deliberately:
+
+```bash
+git fetch origin
+git switch release/v0.4.3
+git pull --ff-only
+git tag v0.4.3
+git push origin refs/tags/v0.4.3
+```
+
+The signed release workflow checks the tag/branch/version and successful ordinary CI gates, builds without secrets, signs and verifies the certificate in a separate job, performs emulator installation (and same-signer upgrade from the previous official release when available), then publishes the APK, SHA256SUMS, certificate fingerprint and source commit to a durable private GitHub Release. It refuses to overwrite an existing release. The unsigned candidate artifact from ordinary CI is **not installable or distributable**. The first official release does not prove upgrades from debug builds. Do not close issue #1 until an actual subsequent signed upgrade and app data preservation are tested. Future app versions must use versionCode >=14.

@@ -30,6 +30,24 @@ jobs:
           gradle-version: '8.9'
       - name: Build, lint, unit tests and compile device tests
         run: gradle --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Validate non-debug release variant
+        if: startsWith(github.ref, 'refs/heads/release/')
+        shell: bash
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          test -f "$apk"
+          badging=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk")
+          [[ "$badging" != *application-debuggable* ]]
+          [[ "$badging" == *"package: name='nl.streamcore'"* ]]
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/heads/release/')
+        with:
+          name: StreamCore-unsigned-release-candidate-NOT-INSTALLABLE
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: StreamCore-debug-apk
