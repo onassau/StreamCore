@@ -2,7 +2,7 @@
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
-**Status update (15 December 2026):** The owner successfully retested EPG on v0.2.1-alpha, importing 93,080 programme records after manual refresh and starting live TV from a channel name. The focused checklist is now 11 PASS / 13, with responsiveness and cancellation still open. Tomorrow's programme accuracy and wider channel/timezone coverage remain unverified. Programme-card actions and automatic EPG scheduling are tracked in [issue #2](https://github.com/onassau/StreamCore/issues/2). Persistent signing remains open in [issue #1](https://github.com/onassau/StreamCore/issues/1). The original UAT data below describes the earlier v0.2.0 test.
+**Status update (15 December 2026):** The owner successfully retested EPG on v0.2.1-alpha, importing 93,080 programme records after manual refresh and starting live TV from a channel name. The owner subsequently confirmed that responsiveness during import and cancellation with catalog preservation also passed. The focused checklist is now 13 PASS / 13 (0 failed, 0 pending). This is cumulative acceptance across v0.2.0 and the v0.2.1 retest, not a complete new regression run. Tomorrow's programme accuracy and wider channel/timezone coverage remain unverified. Programme-card actions and automatic EPG scheduling are tracked in [issue #2](https://github.com/onassau/StreamCore/issues/2). Persistent signing remains open in [issue #1](https://github.com/onassau/StreamCore/issues/1). The original UAT data below describes the earlier v0.2.0 test.
 
 **Native Android IPTV player · Local-first media library · Media discovery (planned)**
 
@@ -60,7 +60,7 @@ Legend: **Device PASS** = reported successful physical-device scenario; **CI PAS
 | Full get.php / player_api.php / xmltv.php URL recognition and one-click credential extraction | Device PASS for pasted Xtream URL |
 | M3U/M3U8 and direct media input | Implemented; broad interoperability open |
 | Async catalog ingestion, per-category live counters, persistent catalog | Device PASS |
-| Room/SQLite generations, bounded Flow buffer, 256-record batches, WorkManager | CI PASS; cancellation and background lifecycle acceptance open |
+| Room/SQLite generations, bounded Flow buffer, 256-record batches, WorkManager | CI PASS; device responsiveness and cancellation scenarios PASS; broader background lifecycle acceptance open |
 | Paging 3, source/group filters, search and favorites | Device PASS for sampled scenarios |
 | Movies, on-demand series episodes and live TV via Media3 | Device PASS for sampled streams; codec/protocol matrix open |
 | Existing source configuration migration | Device PASS; complete history and legacy data migration matrix open |
@@ -71,7 +71,7 @@ Legend: **Device PASS** = reported successful physical-device scenario; **CI PAS
 
 ### Physical-device evidence
 
-On 2026-12-15, the owner reported **10 PASS, 1 FAIL, 2 not tested** out of 13 focused UAT scenarios (76.9% of that checklist, not overall product maturity).
+In the initial v0.2.0 test on 2026-12-15, the owner reported **10 PASS, 1 FAIL, 2 not tested**. Subsequent v0.2.1 testing resolved the EPG failure and confirmed the two remaining scenarios. **Final focused UAT: 13/13 PASS**, not a measure of overall product maturity.
 
 | Catalog | Successfully indexed items |
 | --- | ---: |
@@ -82,7 +82,7 @@ On 2026-12-15, the owner reported **10 PASS, 1 FAIL, 2 not tested** out of 13 fo
 
 The screenshots and user report establish that the previously observed catalog crash did not occur in this test and that the three sampled media types played successfully. They do not establish peak heap usage, exact import throughput or every provider/codec combination. The automated synthetic 100,000-record database test is a separate CI check, not a physical-device performance benchmark.
 
-Open acceptance: wider EPG date/time and channel mapping validation, UI responsiveness while changing tabs during import, cancellation preserving the committed catalog. Also investigate the provider-reported 1/1 connection after playback; a delayed provider status is not proof of a connection leak. See [UAT report](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/uat-v0.2-2026-12-15.md) and [EPG hotfix](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/epg-hotfix.md).
+Open acceptance beyond the focused checklist: wider EPG date/time and channel mapping validation, persistent APK signing and data-preserving upgrades. Also investigate the provider-reported 1/1 connection after playback; a delayed provider status is not proof of a connection leak. See [UAT report](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/uat-v0.2-2026-12-15.md) and [EPG hotfix](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/epg-hotfix.md).
 
 ## Architecture and security
 
@@ -172,7 +172,7 @@ A committed Gradle wrapper is not yet available; Gradle 8.9 is configured in CI.
 - [x] Reported device import of 90,551 media items and sampled movie/series/live playback.
 - [x] XMLTV compatibility hotfix, parser security fixtures, account metadata refresh and attempt timestamp improvements; CI passed.
 - [x] **M** Retest actual provider EPG import, current-day display/search and channel launch (v0.2.1). Wider date/time and channel-mapping validation remains open.
-- [ ] **M** Verify UI tab switching during active import, cancellation and restart without losing previous committed media.
+- [x] **M** Verify UI tab switching during active import and cancellation without losing the committed catalog (owner-reported PASS).
 - [ ] **M** Validate multi-provider accounting, source edit/delete, HTTP consent and provider connection release after stopping playback.
 - [ ] **S** Profile actual peak heap, import duration, database size and power usage on representative devices; add redacted diagnostics for failures.
 

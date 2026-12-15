@@ -48,3 +48,7 @@ This focused UAT does not establish migration of every historical record, playba
 - Upgrade installation failed and required reinstall, losing local configuration; separate [issue #1](https://github.com/onassau/StreamCore/issues/1). The earlier migration PASS is not proof of upgrade compatibility across signing keys.
 - EPG auto-refresh and programme interactions: [issue #2](https://github.com/onassau/StreamCore/issues/2).
 - No provider identifiers or screenshots committed. No release or merge authorized by this retest.
+
+## Final focused UAT update — 15 December 2026
+
+The owner explicitly reported PASS for responsiveness during synchronization and PASS for cancellation with catalog preservation. Combined with earlier acceptance and the successful v0.2.1 EPG retest, the focused checklist is complete: **13 PASS / 13, 0 FAIL, 0 pending**. Earlier failed/open results above are historical evidence, superseded for the tested scenarios. This is cumulative owner-reported acceptance, not independent observation or a complete rerun of every scenario on the final APK. The signing-related upgrade failure remains open in issue #1, EPG usability in issue #2, and wider EPG accuracy, multi-provider, security, performance and compatibility validation are not established. No release approval or merge is implied.
