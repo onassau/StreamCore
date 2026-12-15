@@ -10,3 +10,11 @@
 ## Acceptance
 
 Unit fixtures cover gesture math, seek boundaries, track labels, retry bounds, next episode ordering. Existing catalog and XMLTV instrumentation suite remains enabled on this branch. Device tests needed for multi-track media, controls, orientation/fullscreen/brightness restoration, live non-seekable streams, connection release, transient failure recovery and automatic episode advancement. A green build does not prove these device scenarios. Still open: PiP, subtitle styling/delay, buffer/decoder presets, actual dropped-frame stats, intro/credit markers, external player/cast and signing. This is the first v0.3 increment, not a feature-complete milestone.
+
+## v0.3 physical-device acceptance — 2026-12-15
+
+Owner reports UAT complete, except stream diagnostics are partially functional: resolution, AVC and E-AC-3 6-channel audio visible; FPS and bitrate missing on sampled media. Screenshots show nine audio tracks, subtitle track 28, selected languages and next-episode countdown. Record 12 PASS / 13, one PARTIAL (diagnostics), no full failures on the focused checklist. User requested a fourth Stream action separate from display/player settings. Do not treat this as comprehensive network recovery or codec coverage. No provider data or screenshots committed. v0.3 APK stays unchanged; diagnostic refinement is included in v0.4 development. Signing and issues #1/#2 remain deferred.
+
+## v0.4 diagnostics refinement
+
+Separate Stream dialog. Distinguish declared source FPS and average/peak bitrate from observed renderer output FPS and last transfer sample. The transfer sample is bytes/time reported by the per-player bandwidth meter; it is not the encoded stream bitrate or a speed test. Hide transfer samples older than 15 seconds. Renderer counter samples reset at seek, pause, decoder change and when opening the panel. Dropped video buffers refer to the current decoder. No extra network requests, no stream URLs or credentials in diagnostics. Unknown source values remain unknown. Unit tests cover calculation, resets and absent metadata. Device retest needed on actual media; no claim that all sources provide nominal bitrates.

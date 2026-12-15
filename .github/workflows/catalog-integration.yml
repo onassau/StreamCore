@@ -2,7 +2,7 @@ name: Catalog Android integration
 on:
   workflow_dispatch:
   push:
-    branches: [feature/async-catalog-v02, feature/advanced-player-v03]
+    branches: [feature/async-catalog-v02, feature/advanced-player-v03, feature/catalog-management-v04]
   pull_request:
     paths:
       - 'app/src/**'

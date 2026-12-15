@@ -5,6 +5,9 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.media.AudioManager
+import android.os.SystemClock
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.upstream.DefaultBandwidthMeter
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -98,7 +101,7 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
     val latestSave by rememberUpdatedState(save)
     val latestNext by rememberUpdatedState(next)
     val player=remember(m.source,m.id,allowHttp) {
-        ExoPlayer.Builder(context).setMediaSourceFactory(DefaultMediaSourceFactory(OkHttpDataSource.Factory(
+        ExoPlayer.Builder(context).setBandwidthMeter(DefaultBandwidthMeter.Builder(context).build()).setMediaSourceFactory(DefaultMediaSourceFactory(OkHttpDataSource.Factory(
             okhttp3.OkHttpClient.Builder().followSslRedirects(false)
                 .addInterceptor { chain -> if(!allowHttp && !chain.request().url.isHttps) throw java.io.IOException("HTTP niet toegestaan"); chain.proceed(chain.request()) }
                 .addNetworkInterceptor { chain -> if(!allowHttp && !chain.request().url.isHttps) throw java.io.IOException("HTTP niet toegestaan"); chain.proceed(chain.request()) }.build()
@@ -120,6 +123,12 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
     var state by remember(player){mutableIntStateOf(player.playbackState)}
     var videoSize by remember(player){mutableStateOf(VideoSize.UNKNOWN)}
     var scrub by remember{mutableStateOf<Float?>(null)}
+    var renderedFps by remember(player){mutableStateOf<Double?>(null)}
+    var transferBps by remember(player){mutableStateOf<Double?>(null)}
+    var transferAt by remember(player){mutableLongStateOf(0L)}
+    var streamNow by remember(player){mutableLongStateOf(0L)}
+    var droppedFrames by remember(player){mutableStateOf<Int?>(null)}
+    var diagnosticEpoch by remember(player){mutableIntStateOf(0)}
     fun showControls(){controls=true;touch++}
     fun seek(delta:Long) {
         seekTarget(player.currentPosition,delta,player.duration,player.isCurrentMediaItemSeekable)?.let{player.seekTo(it)}
@@ -148,7 +157,17 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
             override fun onPlaybackStateChanged(value:Int){state=value}
             override fun onIsPlayingChanged(value:Boolean){playing=value}
             override fun onVideoSizeChanged(value:VideoSize){videoSize=value}
+            override fun onPositionDiscontinuity(oldPosition:Player.PositionInfo,newPosition:Player.PositionInfo,reason:Int){diagnosticEpoch++;renderedFps=null}
         }
+        val analytics=object:AnalyticsListener {
+            override fun onBandwidthEstimate(eventTime:AnalyticsListener.EventTime,totalLoadTimeMs:Int,totalBytesLoaded:Long,bitrateEstimate:Long){
+                transferRate(totalBytesLoaded,totalLoadTimeMs.toLong())?.let {
+                    transferBps=it
+                    transferAt=SystemClock.elapsedRealtime()
+                }
+            }
+        }
+        player.addAnalyticsListener(analytics)
         player.addListener(listener)
         val observer=LifecycleEventObserver{_,event->
             when(event) {
@@ -161,7 +180,7 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
         window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
             latestSave(player.currentPosition)
-            lifecycle.removeObserver(observer);player.removeListener(listener);player.release()
+            lifecycle.removeObserver(observer);player.removeListener(listener);player.removeAnalyticsListener(analytics);player.release()
             if(!wasKeepOn)window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             if(oldBrightness!=null)window?.let{it.attributes=it.attributes.apply{screenBrightness=oldBrightness}}
             if(oldOrientation!=null)activity?.requestedOrientation=oldOrientation
@@ -184,6 +203,29 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
             tracks=player.currentTracks;playing=player.isPlaying;state=player.playbackState
             if(++ticks%20==0 && playing && m.kind!=MediaKind.TV)latestSave(position)
             delay(500)
+        }
+    }
+    // Sample renderer counters only while the diagnostics panel is open.
+    // Measured output FPS is distinct from encoded source FPS.
+    LaunchedEffect(player,dialog,playing,diagnosticEpoch) {
+        renderedFps=null
+        if(dialog!="stream")return@LaunchedEffect
+        var lastCounters:androidx.media3.exoplayer.DecoderCounters?=null
+        var lastFrames=0
+        var lastAt=0L
+        while(true){
+            val now=SystemClock.elapsedRealtime()
+            streamNow=now
+            val counters=player.videoDecoderCounters
+            counters?.ensureUpdated()
+            droppedFrames=counters?.droppedBufferCount
+            val count=counters?.renderedOutputBufferCount ?: 0
+            renderedFps=if(player.isPlaying && counters!=null && counters===lastCounters)
+                frameOutputRate(lastFrames,count,now-lastAt) else null
+            lastCounters=if(player.isPlaying)counters else null
+            lastFrames=count
+            lastAt=now
+            delay(2000)
         }
     }
     LaunchedEffect(controls,touch,playing,dialog,locked,scrub) {
@@ -283,10 +325,12 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
                 if(nextTitle!=null)IconButton(onClick={nextCancelled=true;player.stop();latestNext()}){Icon(Icons.Default.SkipNext,"Volgende aflevering",tint=Color.White)}
                 IconButton(onClick={full=!full;if(!full)orientation=ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;showControls()}){Icon(if(full)Icons.Default.FullscreenExit else Icons.Default.Fullscreen,"Volledig scherm",tint=Color.White)}
             }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                TextButton(onClick={dialog="audio";showControls()}){Text("Audio",color=playerAccent)}
-                TextButton(onClick={dialog="text";showControls()}){Text("Ondertitels",color=playerAccent)}
-                TextButton(onClick={dialog="settings";showControls()}){Text("Beeld / player",color=playerAccent)}
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(2.dp)){
+                listOf("Audio" to "audio","Ondertitels" to "text","Beeld / player" to "settings","Stream" to "stream").forEach{(label,target)->
+                    TextButton(onClick={dialog=target;showControls()},modifier=Modifier.weight(1f),contentPadding=PaddingValues(horizontal=2.dp,vertical=8.dp)){
+                        Text(label,color=playerAccent,style=MaterialTheme.typography.labelMedium,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                }
             }
         }
         if(error!=null)Card(Modifier.align(Alignment.Center).padding(20.dp)){
@@ -350,14 +394,34 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
                 FilterChip(subtitlesOff,{subtitlesOff=true;prefs.edit().putBoolean("textOff",true).apply();applyPreference(C.TRACK_TYPE_TEXT,preferredText,true)},{Text("Uit")})
             }
             Row(verticalAlignment=Alignment.CenterVertically){Text("Volgende aflevering automatisch",Modifier.weight(1f));Switch(autoNext,{autoNext=it;prefs.edit().putBoolean("autoNext",it).apply()})}
-            HorizontalDivider()
-            Text("Streaminformatie",style=MaterialTheme.typography.labelLarge)
+        }
+    },confirmButton={TextButton(onClick={dialog="";showControls()}){Text("Sluiten")}})
+    if(dialog=="stream")AlertDialog(onDismissRequest={dialog="";showControls()},title={Text("Streaminformatie")},text={
+        Column(Modifier.heightIn(max=480.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             val video=player.videoFormat
             val af=player.audioFormat
-            Text("Beeld: ${videoSize.width} × ${videoSize.height} · ${video?.sampleMimeType ?: "Onbekend"}")
-            Text("FPS: ${video?.frameRate?.takeIf{it>0} ?: "—"} · Bitrate: ${video?.bitrate?.takeIf{it>0}?.let{"${it/1000} kb/s"} ?: "—"}")
-            Text("Audio: ${af?.sampleMimeType ?: "Onbekend"} · ${af?.channelCount?.takeIf{it>0} ?: "—"} kanalen")
+            val resolution=if(videoSize.width>0 && videoSize.height>0) "${videoSize.width} × ${videoSize.height}" else "Onbekend"
+            Text("Beeld",style=MaterialTheme.typography.labelLarge)
+            Text("Resolutie: $resolution")
+            Text("Codec: ${video?.sampleMimeType ?: "Onbekend"}")
+            Text("Bron-FPS: ${video?.frameRate?.takeIf{it>0 && it.isFinite()}?.let{formatFps(it.toDouble())} ?: "Niet gemeld"}")
+            Text("Weergegeven FPS: ${renderedFps?.let{formatFps(it)} ?: if(playing) "Meten…" else "Niet actief"}")
+            Text("Gemelde videobitrate: ${formatBitrate(video?.averageBitrate?.toDouble())}")
+            Text("Gemelde piekbitrate: ${formatBitrate(video?.peakBitrate?.toDouble())}")
+            HorizontalDivider()
+            Text("Audio",style=MaterialTheme.typography.labelLarge)
+            Text("Codec: ${af?.sampleMimeType ?: "Onbekend"}")
+            Text("Kanalen: ${af?.channelCount?.takeIf{it>0} ?: "Onbekend"}")
+            Text("Samplefrequentie: ${af?.sampleRate?.takeIf{it>0}?.let{"$it Hz"} ?: "Niet gemeld"}")
+            Text("Gemelde audiobitrate: ${formatBitrate(af?.averageBitrate?.toDouble())}")
+            HorizontalDivider()
+            Text("Verbinding en weergave",style=MaterialTheme.typography.labelLarge)
+            val recent=transferBps?.takeIf{transferAt>0L && streamNow-transferAt in 0L..15000L}
+            Text("Laatste downloadsnelheid: ${recent?.let{formatBitrate(it)} ?: "Geen recente meting"}")
+            Text("Buffer: ${player.totalBufferedDuration.coerceAtLeast(0L)/1000L} s")
+            Text("Gemiste videobuffers (huidige decoder): ${droppedFrames ?: "Onbekend"}")
             Text("Herstelpogingen: $totalRetries")
+            Text("Weergegeven FPS hangt af van de afspeelsnelheid. Downloadsnelheid is geen mediabitrate. Niet gemelde waarden blijven onbekend.",style=MaterialTheme.typography.bodySmall)
         }
     },confirmButton={TextButton(onClick={dialog="";showControls()}){Text("Sluiten")}})
 }
