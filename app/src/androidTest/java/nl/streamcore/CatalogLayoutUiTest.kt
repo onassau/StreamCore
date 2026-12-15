@@ -61,4 +61,47 @@ class CatalogLayoutUiTest {
         compose.onNodeWithContentDescription("Selecteer "+countryLabel("NL")).assertExists()
         compose.onNodeWithContentDescription("Selecteer "+countryLabel("DE")).assertExists()
     }
+    @Test fun sourcePanelStartsCollapsedAndPreservesFilters(){
+        compose.setContent {
+            var selected by remember{mutableStateOf("")}
+            var favorites by remember{mutableStateOf(false)}
+            var query by remember{mutableStateOf("")}
+            MaterialTheme {
+                CatalogSearchPanel(query,{query=it},"Zoeken",
+                    listOf(Source(id="s",name="Testprovider",url="https://example.test")),selected,{selected=it},
+                    favorites,{favorites=it})
+            }
+        }
+        compose.onNodeWithText("Alle bronnen").assertDoesNotExist()
+        compose.onNodeWithText("Favorieten").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Bronfilters uitklappen").performClick()
+        compose.onNodeWithText("Testprovider").performClick().assertIsSelected()
+        compose.onNodeWithText("Favorieten").performClick().assertIsSelected()
+        compose.onNodeWithContentDescription("Bronfilters inklappen").performClick()
+        compose.onNodeWithText("Testprovider · Favorieten").assertExists()
+        compose.onNodeWithText("Favorieten").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Bronfilters uitklappen").performClick()
+        compose.onNodeWithText("Testprovider").assertIsSelected()
+        compose.onNodeWithText("Favorieten").assertIsSelected()
+    }
+    @Test fun catalogManagerActionsAreOnlyInSettingsMenu(){
+        var reset=0
+        var order=0
+        var help=0
+        compose.setContent {
+            MaterialTheme { CatalogManagerSettings({reset++},{order++},{help++}) }
+        }
+        compose.onNodeWithText("Zichtbaarheid en landen herstellen").assertDoesNotExist()
+        compose.onNodeWithText("Handmatige volgorde herstellen").assertDoesNotExist()
+        compose.onNodeWithText("Uitleg").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Catalogusinstellingen").performClick()
+        compose.onNodeWithText("Zichtbaarheid en landen herstellen").performClick()
+        compose.runOnIdle{check(reset==1&&order==0&&help==0)}
+        compose.onNodeWithContentDescription("Catalogusinstellingen").performClick()
+        compose.onNodeWithText("Handmatige volgorde herstellen").performClick()
+        compose.runOnIdle{check(reset==1&&order==1&&help==0)}
+        compose.onNodeWithContentDescription("Catalogusinstellingen").performClick()
+        compose.onNodeWithText("Uitleg").performClick()
+        compose.runOnIdle{check(reset==1&&order==1&&help==1)}
+    }
 }

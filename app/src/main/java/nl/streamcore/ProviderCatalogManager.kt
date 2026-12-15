@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -68,6 +69,7 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
     var editCountry by remember{mutableStateOf<String?>(null)}
     var reset by remember{mutableStateOf(false)}
     var resetOrder by remember{mutableStateOf(false)}
+    var help by rememberSaveable{mutableStateOf(false)}
     var orderTarget by remember{mutableStateOf<OrderTarget?>(null)}
     val groups by remember(source.id,kind){vm.dao.managedGroups(source.id,kind.name)}.collectAsState(initial=emptyList())
     val rules by remember(source.id,kind){vm.dao.visibilityRules(source.id,kind.name)}.collectAsState(initial=emptyList())
@@ -85,9 +87,8 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
             Column(Modifier.fillMaxSize().padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                 Row(verticalAlignment=Alignment.CenterVertically){
                     IconButton(onClick={back()}){Icon(Icons.Default.ArrowBack,"Terug")}
-                    Column(Modifier.weight(1f)){Text("Catalogus beheren",style=MaterialTheme.typography.titleLarge);Text(source.name,maxLines=1,overflow=TextOverflow.Ellipsis)}
-                    TextButton(onClick={reset=true}){Text("Reset")}
-                    IconButton(onClick={resetOrder=true}){Icon(Icons.Default.Sort,"Handmatige volgorde herstellen")}
+                    Column(Modifier.weight(1f)){Text("Catalogus beheren",style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis);Text(source.name,maxLines=1,overflow=TextOverflow.Ellipsis)}
+                    CatalogManagerSettings(onResetVisibility={reset=true},onResetOrder={resetOrder=true},onHelp={help=true})
                 }
                 Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
                     listOf(MediaKind.TV,MediaKind.MOVIE,MediaKind.SERIES).forEach{k->
@@ -95,7 +96,6 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
                     }
                 }
                 Text("$hidden verborgen · media blijven opgeslagen",style=MaterialTheme.typography.bodySmall)
-                Text("Tik op het oog om te tonen/verbergen; houd vast voor overerving of uitzonderingen. Kies Handmatig in de catalogus voor je volgorde.",style=MaterialTheme.typography.bodySmall)
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
                     Box(Modifier.weight(1f)){
                         OutlinedButton(onClick={countryMenu=true},modifier=Modifier.fillMaxWidth()){
@@ -198,12 +198,19 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
             }
         },confirmButton={TextButton(onClick={orderTarget=null}){Text("Sluiten")}})
     }
+    if(help)AlertDialog(onDismissRequest={help=false},title={Text("Uitleg catalogusbeheer")},text={
+        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            Text("Tik op het oog om te tonen of verbergen. Houd het oog vast voor overerving of uitzonderingen.")
+            Text("De meest specifieke regel wint: media > groep > land > mediatype. Onderliggende uitzonderingen blijven behouden. De aantallen tonen de effectieve zichtbaarheid.")
+            Text("Gebruik de sorteerknoppen om landen, groepen en media te verplaatsen. Kies Handmatig in de catalogus om die volgorde te gebruiken.")
+            Text("Verborgen media en favorieten blijven opgeslagen. Zichtbaarheid en handmatige volgorde kunnen afzonderlijk worden hersteld.")
+        }
+    },confirmButton={TextButton(onClick={help=false}){Text("Sluiten")}})
     if(resetOrder)AlertDialog(onDismissRequest={resetOrder=false},title={Text("Volgorde herstellen?")},text={Text("Verwijdert de handmatige volgorde voor dit mediatype. Zichtbaarheid en favorieten blijven behouden.")},confirmButton={TextButton(onClick={vm.resetManual(source.id,kind);resetOrder=false}){Text("Herstellen")}},dismissButton={TextButton(onClick={resetOrder=false}){Text("Annuleren")}})
     editRule?.let{target->
         val current=rules.firstOrNull{it.scope==target.scope&&it.target==target.target}?.hidden
         AlertDialog(onDismissRequest={editRule=null},title={Text(target.label)},text={
             Column{
-                Text("Een specifiekere regel gaat voor: media > groep > land > mediatype. Een oog schakelt de regel direct om; onderliggende uitzonderingen blijven behouden. De aantallen tonen de effectieve zichtbaarheid.")
                 listOf(null to "Overnemen van bovenliggende regel",false to "Altijd tonen",true to "Verbergen").forEach{(value,label)->
                     Row(verticalAlignment=Alignment.CenterVertically){
                         RadioButton(selected=current==value,onClick={vm.setVisibility(source.id,kind,target.scope,target.target,value);editRule=null})

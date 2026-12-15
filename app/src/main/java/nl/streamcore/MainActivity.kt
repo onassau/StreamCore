@@ -391,12 +391,8 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val count by remember(ids,kind,choice.group,search,choice.favorites,excluded,choice.groupRegion){vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion)}.collectAsState(initial=0)
     val media=remember(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion){vm.page(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion)}.collectAsLazyPagingItems()
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("Zoeken")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
-        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-            FilterChip(effectiveSource.isBlank(),{selectSource("")},{Text("Alle bronnen")})
-            sources.forEach{s->FilterChip(effectiveSource==s.id,{selectSource(s.id)},{Text(s.name)})}
-            FilterChip(choice.favorites,{update(choice.copy(favorites=!choice.favorites))},{Text("Favorieten")})
-        }
+        CatalogSearchPanel(search,{search=it},"Zoeken",sources,effectiveSource,::selectSource,
+            favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))})
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
             OutlinedButton(onClick={chooseGroup=true},modifier=Modifier.weight(1f)){
                 Icon(Icons.Default.FilterList,null,Modifier.size(18.dp))
@@ -449,15 +445,11 @@ private fun time(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).
     val end=date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
     val rows=remember(ids,search,start,end){vm.guidePage(ids,search,start,end)}.collectAsLazyPagingItems()
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("Zender zoeken")},singleLine=true)
+        CatalogSearchPanel(search,{search=it},"Zender zoeken",sources,filter,{filter=it})
         Row(verticalAlignment=Alignment.CenterVertically){
             IconButton(onClick={day--},enabled=day>0){Icon(Icons.Default.ChevronLeft,"Vorige dag")}
             Text(if(day==0)"Vandaag" else date.toString(),modifier=Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
             IconButton(onClick={day++},enabled=day<6){Icon(Icons.Default.ChevronRight,"Volgende dag")}
-        }
-        Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-            FilterChip(filter.isBlank(),{filter=""},{Text("Alle bronnen")})
-            sources.forEach{s->FilterChip(filter==s.id,{filter=s.id},{Text(s.name)})}
         }
         when{
             rows.loadState.refresh is LoadState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())

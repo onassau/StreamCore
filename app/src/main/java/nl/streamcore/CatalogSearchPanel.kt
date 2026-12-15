@@ -1,0 +1,64 @@
+package nl.streamcore
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+
+/** Collapsing the source filters is presentation-only; never clears an active choice. */
+@Composable
+internal fun CatalogSearchPanel(search:String,onSearch:(String)->Unit,placeholder:String,
+    sources:List<Source>,selectedSource:String,onSource:(String)->Unit,
+    favorites:Boolean=false,onFavorites:((Boolean)->Unit)?=null) {
+    var expanded by rememberSaveable{mutableStateOf(false)}
+    val active=selectedSource.isNotBlank() || favorites
+    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)){
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+            OutlinedTextField(search,onSearch,modifier=Modifier.weight(1f),placeholder={Text(placeholder)},
+                leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
+            FilledTonalIconButton(onClick={expanded=!expanded},modifier=Modifier.size(48.dp),
+                colors=IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor=if(expanded||active)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor=if(expanded||active)MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)){
+                Icon(Icons.Default.Tune,if(expanded)"Bronfilters inklappen" else "Bronfilters uitklappen")
+            }
+        }
+        if(!expanded && active){
+            val name=sources.firstOrNull{it.id==selectedSource}?.name ?: "Alle bronnen"
+            Text(listOfNotNull(name,if(favorites)"Favorieten" else null).joinToString(" · "),
+                style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
+        }
+        AnimatedVisibility(visible=expanded){
+            Surface(shape=MaterialTheme.shapes.medium,color=MaterialTheme.colorScheme.surfaceVariant){
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=8.dp,vertical=4.dp),
+                    horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                    FilterChip(selectedSource.isBlank(),{onSource("")},{Text("Alle bronnen")})
+                    sources.forEach{s->FilterChip(selectedSource==s.id,{onSource(s.id)},{Text(s.name)})}
+                    if(onFavorites!=null)FilterChip(favorites,{onFavorites(!favorites)},{Text("Favorieten")})
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun CatalogManagerSettings(onResetVisibility:()->Unit,onResetOrder:()->Unit,onHelp:()->Unit){
+    var open by remember{mutableStateOf(false)}
+    Box{
+        IconButton(onClick={open=true}){Icon(Icons.Default.Settings,"Catalogusinstellingen")}
+        DropdownMenu(expanded=open,onDismissRequest={open=false}){
+            DropdownMenuItem(text={Text("Zichtbaarheid en landen herstellen")},onClick={open=false;onResetVisibility()})
+            DropdownMenuItem(text={Text("Handmatige volgorde herstellen")},onClick={open=false;onResetOrder()})
+            DropdownMenuItem(text={Text("Uitleg")},onClick={open=false;onHelp()},leadingIcon={Icon(Icons.Default.Info,null)})
+        }
+    }
+}
