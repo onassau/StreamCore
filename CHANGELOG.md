@@ -1,6 +1,6 @@
 # StreamCore — Branch changelog
 
-Branch: `feature/metadata-v055` · v0.5.5.4-alpha · versionCode 25.
+Branch: `feature/metadata-v055` · v0.5.5.4.1-alpha · versionCode 26.
 
 Previous verified branch build: [v0.5.5.3-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16929190711). [Companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16925928445).
 
@@ -29,7 +29,8 @@ Previous verified branch build: [v0.5.5.3-alpha debug ZIP](https://github.com/on
 | v0.5.5.1-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49607974473/artifacts/16913911732) | Media Identity Normalization | Both CI workflows passed; physical UAT pending |
 | v0.5.5.2-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915871131) | Headless IPC v2 | Both workflows passed; paired UAT pending |
 | v0.5.5.3-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16929190711) | Intelligent Matching & Poster Prefetch | Both workflows passed; physical UAT pending |
-| v0.5.5.4-alpha | Pending CI | Playback-first Media Details | Pinned playback, local versions, observed tracks and collapsible details |
+| v0.5.5.4-alpha | CI failed | Playback-first Media Details | Duplicate Kotlin trackLanguage overload |
+| v0.5.5.4.1-alpha | Pending CI | Compile repair and accepted clean titles | VersionCode 26; owner acceptance integrated |
 
 Earlier rows are project history, not claims about additional features in this checkout. Debug artifact links expire. Official releases are separately signed. [Complete current changelog](https://github.com/onassau/StreamCore/blob/main/CHANGELOG.md).
 
@@ -42,3 +43,6 @@ Earlier rows are project history, not claims about additional features in this c
 Companion 0.1.2-alpha (versionCode 3): independent bound service and authorization UI; separate debug APK pending CI.
 
 Companion 0.1.3-alpha: parallel poster prefetch and opaque identity refresh; separate APK pending CI.
+
+
+Owner acceptance 2026-12-15: Clean Media Titles v0.5.5.3-titleexp.1, commit 5e72454, with companion 0.1.3-alpha. Seven of eight device checks passed: Movies grid/list, Series/episodes, land/group filters, normalized metadata lookup, existing matches, favorites/playback. TV/EPG remains open: group-brand prefixes may survive; no broad deletion of channel names. Accepted for integration. [Tested APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49644176360/artifacts/16929137528). Both experimental CI workflows passed.

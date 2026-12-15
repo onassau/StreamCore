@@ -73,6 +73,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
             RadioButton(selected=selected,onClick=null)
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
                 Text(sourceName,style=MaterialTheme.typography.titleSmall)
+                Text(m.displayTitle(),style=MaterialTheme.typography.bodyMedium)
                 Text(m.group.ifBlank{"Zonder groep"},style=MaterialTheme.typography.bodySmall)
                 Text(listOfNotNull(m.identity().year?.toString(),
                     when(version.confidence){
@@ -194,7 +195,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                         DetailSection("Lokaal geïmporteerde afleveringen"){
                             episodes.groupBy{it.season}.toSortedMap().forEach{(season,items)->
                                 Text("Seizoen $season · "+items.size,style=MaterialTheme.typography.titleSmall)
-                                items.forEach{episode->Text("E"+episode.episode+" · "+episode.title,style=MaterialTheme.typography.bodySmall)}
+                                items.forEach{episode->Text("E"+episode.episode+" · "+episode.displayTitle(),style=MaterialTheme.typography.bodySmall)}
                             }
                             Text("Kies de serieversie en open de normale seizoensnavigatie.",style=MaterialTheme.typography.bodySmall)
                         }

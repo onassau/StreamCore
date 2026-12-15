@@ -102,7 +102,7 @@ internal fun metadataTrailerIntent(q:MetadataQuery,trailer:MetadataTrailer):Inte
                     else->matches!!.forEach{m->
                         val name=enabled.find{it.id==m.source}?.name ?: return@forEach
                         val year=m.identity().year
-                        Text(m.title+" · "+(year?.toString() ?: "jaar onbekend")+" · "+name)
+                        Text(m.displayTitle()+" · "+(year?.toString() ?: "jaar onbekend")+" · "+name)
                         TextButton(onClick={related=null;onClose();vm.play(m)}){
                             Text(if(m.kind==MediaKind.SERIES)"Afleveringen openen" else "Afspelen")
                         }

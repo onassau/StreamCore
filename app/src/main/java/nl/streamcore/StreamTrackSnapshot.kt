@@ -14,20 +14,20 @@ internal data class StreamTrackSnapshot(val observedAt:Long,val audio:List<Strin
         fun decode(j:JSONObject):StreamTrackSnapshot?=runCatching{
             fun list(key:String):List<String>{
                 val a=j.getJSONArray(key);require(a.length()<=32)
-                return (0 until a.length()).map{a.getString(it).also{v->require(v.length in 1..35 && v==trackLanguage(v))}}.distinct()
+                return (0 until a.length()).map{a.getString(it).also{v->require(v.length in 1..35 && v==normalizeTrackLanguageTag(v))}}.distinct()
             }
             StreamTrackSnapshot(j.getLong("at"),list("audio"),list("subs"))
         }.getOrNull()
     }
 }
-internal fun trackLanguage(raw:String?):String{
+internal fun normalizeTrackLanguageTag(raw:String?):String{
     val token=raw?.trim()?.lowercase(Locale.ROOT).orEmpty()
     return token.takeIf{it.matches(Regex("[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,3}")) && it!="und" && it.length<=35} ?: "und"
 }
 internal fun observedTrackSnapshot(tracks:Tracks,now:Long=System.currentTimeMillis()):StreamTrackSnapshot?{
     if(tracks.groups.none{it.type==C.TRACK_TYPE_VIDEO || it.type==C.TRACK_TYPE_AUDIO || it.type==C.TRACK_TYPE_TEXT})return null
     fun languages(type:Int)=tracks.groups.filter{it.type==type}.flatMap{g->
-        (0 until g.length).map{i->trackLanguage(g.getTrackFormat(i).language)}
+        (0 until g.length).map{i->normalizeTrackLanguageTag(g.getTrackFormat(i).language)}
     }.distinct().take(32)
     return StreamTrackSnapshot(now,languages(C.TRACK_TYPE_AUDIO),languages(C.TRACK_TYPE_TEXT))
 }

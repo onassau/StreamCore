@@ -331,7 +331,7 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
             Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().displayCutoutPadding().statusBarsPadding().background(Color.Black.copy(alpha=.65f)),verticalAlignment=Alignment.CenterVertically){
                 if(!locked) {
                     IconButton(onClick=close){Icon(Icons.Default.ArrowBack,"Terug",tint=Color.White)}
-                    Text(m.title,Modifier.weight(1f),color=Color.White,maxLines=1,overflow=TextOverflow.Ellipsis)
+                    Text(m.displayTitle(),Modifier.weight(1f),color=Color.White,maxLines=1,overflow=TextOverflow.Ellipsis)
                     IconButton(onClick={dialog="settings";showControls()}){Icon(Icons.Default.Settings,"Playerinstellingen",tint=Color.White)}
                 }else Spacer(Modifier.weight(1f))
                 IconButton(onClick={locked=!locked;showControls()}){Icon(if(locked)Icons.Default.Lock else Icons.Default.LockOpen,if(locked)"Ontgrendelen" else "Vergrendelen",tint=Color.White)}

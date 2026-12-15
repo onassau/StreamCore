@@ -131,13 +131,13 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
                         items(rows.itemCount,key=rows.itemKey{it.row.id}){index->rows[index]?.let{item->
                             Row(Modifier.fillMaxWidth().padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
                                 Column(Modifier.weight(1f)){
-                                    Text(item.row.title,maxLines=2,overflow=TextOverflow.Ellipsis)
+                                    Text(displayMediaTitle(item.row.kind,item.row.title,item.row.releaseDate,item.row.releaseYear),maxLines=2,overflow=TextOverflow.Ellipsis)
                                     Text(countryLabel(item.country)+" · "+item.row.category,style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis)
                                 }
-                                IconButton(onClick={orderTarget=OrderTarget(item.row.category,item.row.id,item.row.title)}){Icon(Icons.Default.Sort,"Volgorde media")}
-                                VisibilityToggle(item.hidden,item.row.title,
+                                IconButton(onClick={orderTarget=OrderTarget(item.row.category,item.row.id,displayMediaTitle(item.row.kind,item.row.title,item.row.releaseDate,item.row.releaseYear))}){Icon(Icons.Default.Sort,"Volgorde media")}
+                                VisibilityToggle(item.hidden,displayMediaTitle(item.row.kind,item.row.title,item.row.releaseDate,item.row.releaseYear),
                                     toggle={vm.setVisibility(source.id,kind,"ITEM",item.row.id,!item.hidden)},
-                                    advanced={editRule=RuleTarget("ITEM",item.row.id,item.row.title)})
+                                    advanced={editRule=RuleTarget("ITEM",item.row.id,displayMediaTitle(item.row.kind,item.row.title,item.row.releaseDate,item.row.releaseYear))})
                             }
                             HorizontalDivider()
                         }}

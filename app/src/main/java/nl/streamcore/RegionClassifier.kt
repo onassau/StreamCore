@@ -5,7 +5,15 @@ import java.util.Locale
 
 /** Classifies provider-defined labels, not the language or origin of individual media. */
 object RegionClassifier {
-    private val codes=Locale.getISOCountries().toSet()+"XK"
+    private val isoCountries=Locale.getISOCountries().toSet()
+    private val titleCodes=(Locale.getISOLanguages().toList()+isoCountries+
+        listOf("UK","ENG","NLD","DUT","GER","DEU","FRE","FRA","SPA","POR","ITA","RUS","ARA","TUR","POL","MULTI","DUAL")).map{it.uppercase(Locale.ROOT)}.toSet()
+    /** Strict title-tag vocabulary; category classification remains unchanged. */
+    internal fun isTitleTag(value:String):Boolean{
+        val code=value.uppercase(Locale.ROOT).replace('_','-')
+        return code.substringBefore('-') in titleCodes && ('-' !in code || code.substringAfter('-') in titleCodes)
+    }
+    private val codes=isoCountries+"XK"
     private val aliases=mapOf(
         "NL" to listOf("NL","NLD","NETHERLANDS","HOLLAND","NEDERLAND"),
         "BE" to listOf("BE","BEL","BELGIUM","BELGIE","BELGIË","BELGIQUE"),

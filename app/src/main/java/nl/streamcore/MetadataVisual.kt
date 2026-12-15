@@ -62,7 +62,7 @@ internal fun metadataCardText(media:Media,record:MetadataRecord?):MetadataCardTe
         accepted?.rating?.takeIf{accepted.votes!=0}?.let{add("★ "+String.format(Locale.getDefault(),"%.1f",it)+"/10")}
         accepted?.votes?.let{add(NumberFormat.getIntegerInstance().format(it)+" stemmen")}
     }.joinToString(" · ")
-    return MetadataCardText(accepted?.title ?: identity.title,detail)
+    return MetadataCardText(accepted?.title ?: if(media.kind==MediaKind.MOVIE || media.kind==MediaKind.SERIES)identity.title else media.displayTitle(),detail)
 }
 internal data class MetadataVisual(val record:MetadataRecord,val poster:ImageBitmap?)
 private object VisibleMetadataCache {

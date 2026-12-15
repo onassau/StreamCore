@@ -1,4 +1,4 @@
-# StreamCore — Branch project snapshot: v0.5.5.4-alpha
+# StreamCore — Branch project snapshot: v0.5.5.4.1-alpha
 
 Branch: `feature/metadata-v055` · versionCode 25 · parent 0395b0b (both workflows passed). Current increment under verification.
 
@@ -123,3 +123,11 @@ Regular v0.5.5.3-alpha source 0395b0b passed both workflows. [Core debug ZIP](ht
 [Specification](playback-first-details.md)
 
 ![Playback-first details](diagrams/playback-first-details.svg)
+
+## Repair and acceptance
+
+v0.5.5.4.1-alpha, versionCode 26: repairs Kotlin overload conflict in v0.5.5.4 (trackLanguage already formats display names in PlaybackLogic; normalizeTrackLanguageTag now validates stored track tags). Original failed CI 49647483745 and integration 49647483731. Integrates owner-accepted title experiment with a two-parent merge, preserving playback-first UI and original provider title in Technical information. No database or companion change. Combined CI pending.
+
+Owner acceptance 2026-12-15: Clean Media Titles v0.5.5.3-titleexp.1, commit 5e72454, with companion 0.1.3-alpha. Seven of eight device checks passed: Movies grid/list, Series/episodes, land/group filters, normalized metadata lookup, existing matches, favorites/playback. TV/EPG remains open: group-brand prefixes may survive; no broad deletion of channel names. Accepted for integration. [Tested APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49644176360/artifacts/16929137528). Both experimental CI workflows passed.
+
+[Logical catalog entries — proposed follow-up](logical-catalog-entries.md)
