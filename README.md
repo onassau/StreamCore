@@ -1,72 +1,40 @@
-# StreamCore
+# StreamCore — v0.5.0-alpha
 
-<img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo — crowned S with IPTV play button" width="144">
+<img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**IPTV, the way it should be. Powerful. No ads. No nonsense.**
+**Modular Metadata Foundation — verified development preview**
 
-[![Verified Android CI](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49466568105)
-[![Verified integration tests](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49466568115)
-![Verified preview](docs/badges/preview.svg)
-![Android](docs/badges/android.svg)
+[![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49542586351)
+[![Integration: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49542586444)
+![Branch version](docs/badges/preview.svg)
+![Stage](docs/badges/stage.svg)
 
-StreamCore is a native Android IPTV player that puts your live TV, movies and series in one place. Bring your own authorized Xtream account, M3U playlist or direct stream. Organize your library, find what you want and watch without advertisements, app telemetry or a required cloud account.
+Branch `feature/metadata-v05` · application ID `nl.streamcore` · versionCode 15.
 
-> StreamCore is a player, not a subscription service. No channels, accounts or media are supplied.
+StreamCore is a native local-first Android IPTV player for authorized user-supplied media. No subscription service, bundled media, advertisements or app telemetry. Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE).
 
 ## Download
 
-[**GitHub Releases**](https://github.com/onassau/StreamCore/releases) · [Changelog](CHANGELOG.md)
+**[v0.5.0-alpha Core debug APK (ZIP)](https://github.com/onassau/StreamCore/actions/runs/49542586351/artifacts/16881062966)** · [Verified application source](https://github.com/onassau/StreamCore/commit/7273a791ab9f1309b60b4d24a16610980d8c049b).
 
-**v0.4.3 — Smart Search & Navigation** is the first formal non-debug release candidate. Find the signed APK under GitHub Releases after release verification.
+Development artifact only; sign in to GitHub and extract the APK from the ZIP. A debug APK cannot update an installation signed by the permanent release key.
 
-Android 10 (API 29) or newer. GitHub sign-in and repository access are required. If Android rejects an upgrade because of different signing certificates, do not uninstall blindly: uninstalling removes local app data. See [signing and installation guidance](docs/signing.md).
+Android CI (including release unit tests, lint, optimized unsigned variant and isolated companion compilation/synthetic tests) and Android integration passed on the exact source revision. The download is a Core debug APK, not a signed release or an operational TMDB add-on. Physical UAT and signing upgrade remain open. Android 10+. Preserve local data; do not uninstall or downgrade blindly.
 
-## Features
+## Implemented in this branch
 
-| | |
-| --- | --- |
-| **Live TV & EPG** | Browse programme schedules, search channel and programme names, filter by country and group. |
-| **Movies & series** | List/grid views, three card sizes, provider posters, favorites, collapsible seasons and quick episode navigation. |
-| **Native player** | Audio/subtitle tracks, gesture controls, immersive landscape, playback positions and automatic next episode. |
-| **Smart search** | Normalized title search, ten sorting modes, year range and provider-added date filters, persistent filter selections. |
-| **Catalog management** | Provider/country/group/item visibility, custom ordering, source selection and selective synchronization. |
-| **Local-first library** | Background batched imports, live progress, Room storage, paging and encrypted credentials and sensitive stream URLs. |
+The v0.4.3 playback and catalog baseline plus the provider-neutral long-press movie/series metadata dialog, user-selected Activity-result contract, encrypted separate Room metadata cache and explicit match approval. Separate review-only TMDB companion project with tested network adapter; live requests, token collection and returned external matches are not enabled in the companion. The Core root build does not depend on that project. The deferred v0.4.4 changes have not been merged.
 
-## Get started
+## Build locally
 
-1. Install the APK on Android.
-2. Add your authorized source. Paste a full Xtream playlist URL to populate its connection fields, or use M3U/M3U8 or a direct stream.
-3. Synchronize the catalog. For the TV guide, synchronize TV and then EPG separately.
-4. Use the fine-tune button to customize your search and the settings gear for contextual reset/help.
+JDK 17, Gradle 8.9, Android SDK 35. `gradle :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` or `gradle :app:assembleRelease` (unsigned). Companion validation is separate: `gradle -p addons/tmdb :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
 
-## Built to last
+## Documentation
 
-Kotlin · Jetpack Compose · Media3 · Room · Paging 3 · WorkManager.
+[Branch changelog](CHANGELOG.md) · [Branch plan and evidence](docs/project-plan.md) · [catalog-management.md](docs/catalog-management.md) · [advanced-player.md](docs/advanced-player.md) · [metadata-extension.md](docs/metadata-extension.md) · [README.md](addons/tmdb/README.md) · [Signing](docs/signing.md) · [Store readiness](docs/store-publishing.md).
 
-The library is imported in small batches rather than loading it all into memory. Automated integration coverage includes 100,000 catalog records, migration, filtering, EPG and UI checks. Earlier on-device testing used 90,551 media items and 93,080 programme records. Physical acceptance of the latest changes is tracked separately from automated release gates.
+## Next milestone at this stage
 
-Release builds are gated by Android CI, integration, non-debug package validation, persistent certificate verification and an emulator installation check. The first signed release establishes the upgrade baseline. Release assets include a versioned, R8-optimized APK, SHA-256 checksum, certificate fingerprint and source revision.
+Finish attribution and terms review, encrypted companion credentials, explicit lookup and result selection, language settings, global cache reset, end-to-end testing and separate distributable APKs. Obtain actual F-Droid review; no guarantee of zero AntiFeatures.
 
-## What's next
-
-| Milestone | Focus |
-| --- | --- |
-| v0.5 | Rich metadata and visual library (optional TMDB) |
-| v0.6 | Personal library and watch history |
-| v0.7 | Discovery |
-| v0.8 | Live TV experience |
-| v0.9 | Release preparation and Android TV |
-| v0.10 | Player refinements and import statistics |
-| v1.0 | Stable release |
-
-[Detailed roadmap and engineering plan](docs/project-plan.md) · [Full version history](CHANGELOG.md)
-
-## Development & support
-
-Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE). Free distribution, without advertisements or in-app purchases. Website pending.
-
-- [Current release candidate source](https://github.com/onassau/StreamCore/tree/release/v0.4.3) · [Actions](https://github.com/onassau/StreamCore/actions)
-- [Release notes](docs/releases/v0.4.3.md) · [Build instructions](docs/project-plan.md#build-and-install) · [Signing](docs/signing.md)
-- [Report an issue](https://github.com/onassau/StreamCore/issues) — never include account credentials or private playlist links.
-
-The repository is private. This branch contains the application source for the first formal release. StreamCore remains pre-1.0; provider compatibility and metadata quality vary. Use only sources you are authorized to access.
+For the current product release and global roadmap, see [main](https://github.com/onassau/StreamCore/tree/main). This repository is private; all test badges refer to the tested application revision, not this subsequent documentation-only commit.
