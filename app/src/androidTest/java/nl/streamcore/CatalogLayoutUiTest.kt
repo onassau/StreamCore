@@ -35,11 +35,14 @@ class CatalogLayoutUiTest {
         var toggles=0
         compose.setContent {
             MaterialTheme {
-                MediaGridCard(Media("id","source","Testfilm",MediaKind.MOVIE),null,false,0L,{plays++},{toggles++})
+                MediaGridCard(Media("id","source","NL │ Testfilm (2025)",MediaKind.MOVIE,group="NL | Films"),null,false,0L,{plays++},{toggles++})
             }
         }
         compose.onNodeWithContentDescription("Favoriet toevoegen").performClick()
         compose.runOnIdle{check(toggles==1 && plays==0)}
+        compose.onNodeWithText("NL │ Testfilm (2025)").assertDoesNotExist()
+        compose.onNodeWithText("2025").assertExists()
+        compose.onNodeWithText("NL | Films").assertExists()
         compose.onNodeWithText("Testfilm").performClick()
         compose.runOnIdle{check(plays==1 && toggles==1)}
     }

@@ -26,6 +26,40 @@ class MediaIdentityTest {
         assertEquals("EN | RTL 7",mediaIdentity("TV","EN | RTL 7",null).title)
         assertEquals("ABC | Film",mediaIdentity("MOVIE","ABC | Film",null).title)
     }
+    @Test fun allMediaKindsUseOneConservativeTitleTagParser(){
+        val examples=mapOf(
+            "EN | Mayday" to "Mayday", "MULTI │ Triumph of the Heart - 2025" to "Triumph of the Heart",
+            "NL | Little Children - 2006" to "Little Children", "NL | Assepoester" to "Assepoester",
+            "EN | Safe House (2025)" to "Safe House", "NL | L'infermiera di notte" to "L'infermiera di notte",
+            "DE ｜ NL | Frank en Frey" to "Frank en Frey", "PT-BR | Filme" to "Filme"
+        )
+        for((raw,expected) in examples){
+            for(kind in listOf(MediaKind.MOVIE,MediaKind.SERIES)){
+                val m=Media("id","source",raw,kind,group="NL | Films")
+                assertEquals(raw,expected,m.displayTitle())
+                assertEquals(expected,metadataQuery(m).title)
+                assertEquals(SearchNormalizer.normalize(expected),m.identity().key)
+                assertEquals(raw,m.title)
+                assertEquals("NL",RegionClassifier.classify(m.group))
+            }
+        }
+        val channel=Media("channel","source","NL │ RTL 7 HD",MediaKind.TV,group="NL | TV")
+        assertEquals("RTL 7 HD",channel.displayTitle())
+        assertEquals("RTL 7 HD",metadataCardText(channel,null).title)
+        assertEquals(channel.title,channel.identity().title)
+        val episode=Media("ep","source","MULTI | Lost S02E03",MediaKind.EPISODE)
+        assertEquals("Lost S02E03",episode.displayTitle())
+        assertEquals(EpisodeNumber(2,3),episodeNumber(episode))
+        assertEquals(episode.title,episode.identity().title)
+    }
+    @Test fun ordinaryNamesAndUnknownTagsAreNotDestroyed(){
+        val titles=listOf("It","Us","NL","ABC | Film","EN |","EN |   ","National Geographic","BBC One HD","FRANCE 24","Blade Runner 2049","2001: A Space Odyssey","Law & Order: UK")
+        for(raw in titles)assertEquals(raw,stripMediaTitleTags(raw))
+        assertEquals("RTL 7 HD",stripMediaTitleTags("NL | RTL 7 HD"))
+        assertEquals("  ＢＢＣ One ",stripMediaTitleTags("  ＢＢＣ One "))
+        assertEquals("2026",stripMediaTitleTags("EN | 2026"))
+        assertEquals("EN | 2026",mediaIdentity("TV","EN | 2026",null).title)
+    }
     @Test fun multipleYearEvidenceIsNotSilentlyGuessed(){
         assertNull(mediaIdentity("MOVIE","Film (2025)",null,2026).year)
         assertTrue(mediaIdentity("MOVIE","Film (2025)",null,2026).conflict)

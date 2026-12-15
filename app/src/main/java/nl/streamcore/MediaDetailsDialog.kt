@@ -106,7 +106,6 @@ private data class LocalDetailResult(val versions:List<Media>,val episodes:List<
                             val text=metadataCardText(media,record)
                             Text(text.title,style=MaterialTheme.typography.headlineSmall)
                             MetadataCardDetails(text)
-                            if(text.title!=media.title)Text(media.title,style=MaterialTheme.typography.bodySmall)
                             MetadataFacts(record?.details)
                         }
                     }
@@ -131,7 +130,7 @@ private data class LocalDetailResult(val versions:List<Media>,val episodes:List<
                         result.versions.forEach{version->
                             val name=enabled.find{it.id==version.source}?.name ?: return@forEach
                             OutlinedButton(onClick={onClose();vm.play(version)}){
-                                Text(name+" · "+version.title)
+                                Text(name+" · "+version.displayTitle())
                             }
                         }
                         if(result.versions.isEmpty())Text("Geen extra lokaal bevestigde versies gevonden.",style=MaterialTheme.typography.bodySmall)
@@ -141,7 +140,7 @@ private data class LocalDetailResult(val versions:List<Media>,val episodes:List<
                             result.episodes.groupBy{it.season}.toSortedMap().forEach{(season,episodes)->
                                 Text("Seizoen $season · "+episodes.size+" in deze lijst",style=MaterialTheme.typography.titleSmall)
                                 episodes.forEach{episode->
-                                    Text("E"+episode.episode+" · "+episode.title,style=MaterialTheme.typography.bodySmall)
+                                    Text("E"+episode.episode+" · "+episode.displayTitle(),style=MaterialTheme.typography.bodySmall)
                                 }
                             }
                             Text("Gebruik de afspeelknop hierboven om de normale seizoensnavigatie te openen.",style=MaterialTheme.typography.bodySmall)
@@ -158,6 +157,9 @@ private data class LocalDetailResult(val versions:List<Media>,val episodes:List<
                             if(e.overview.isNotBlank())Text(e.overview,style=MaterialTheme.typography.bodySmall)
                         }
                     }
+                    var rawTitleVisible by remember(media.source,media.id){mutableStateOf(false)}
+                    TextButton(onClick={rawTitleVisible=!rawTitleVisible}){Text(if(rawTitleVisible)"Originele titel verbergen" else "Originele providertitel")}
+                    if(rawTitleVisible)Text(media.title,style=MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(16.dp))
                 }
             }

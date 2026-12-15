@@ -64,3 +64,9 @@ Private acceptance candidate, CI and physical verification pending.
 ![Matching flow](intelligent-matching.svg)
 
 [Specification and acceptance gates](../intelligent-matching.md).
+
+## Clean media titles (experiment)
+
+![Title normalization](clean-media-titles.svg)
+
+[Specification](../clean-media-titles.md).

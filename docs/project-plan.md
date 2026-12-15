@@ -1,6 +1,6 @@
-# StreamCore — Branch project snapshot: v0.5.5.3-alpha
+# StreamCore — Branch project snapshot: v0.5.5.3-titleexp.1
 
-Branch: `feature/metadata-v055` · versionCode 23 · parent 6c330bf (both workflows passed). Current increment under verification.
+Branch: `experiment/clean-media-titles` · versionCode 24 · parent 0395b0b (verification pending at branch creation).
 
 ## Current increment — intelligent matching
 
@@ -110,3 +110,12 @@ Before live lookup, the owner must import an approved official logo as PNG (unmo
 ![Companion lookup acceptance flow](diagrams/companion-acceptance.svg)
 
 Original v0.5.3 (2c3988a) and v0.5.4 (78f2aa0) Android CI and integration workflows passed. New companion and workflow changes require their own verification. Live UAT remains pending.
+
+
+## Experimental iteration
+
+Experimental presentation-only increment v0.5.5.3-titleexp.1 (versionCode 24), based on source 0395b0b, separate branch experiment/clean-media-titles. Centralize the existing conservative title-tag vocabulary in RegionClassifier and extract the same prefix stripping logic from MediaIdentity. Movie/series normalization, release-year evidence, query/identity keys and cache keys remain unchanged. TV and episode display strips recognized explicit leading pipe-delimited tags without stripping numbers or quality labels. Apply to grid/list, series heading, playback and next episode, EPG channel/programme labels, local versions and episodes, related local results, and catalog manager item labels. Original provider title remains available on demand in media details. Keep provider group labels visible separately; do not infer actual audio/subtitles from country labels. No changes to import, database schema, persisted catalog, source or stream IDs, grouping, filters, sorting, matching algorithm, companion or API. Unknown/unmarked tokens are deliberately retained. Existing group parser's more permissive delimiters (colon, compact dash, bracket, full country names) are not automatically used for actual media titles because these may be legitimate title content.
+
+[Acceptance plan](clean-media-titles.md)
+
+![Title normalization](diagrams/clean-media-titles.svg)

@@ -1,15 +1,15 @@
-# StreamCore — v0.5.5.3-alpha
+# StreamCore — 0.5.5.3-titleexp.1
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**Intelligent Matching & Poster Prefetch — development preview pending CI**
+**Clean Media Titles — experimental development preview pending CI**
 
 ![Android CI: pending](docs/badges/build.svg)
 ![Integration: pending](docs/badges/integration.svg)
 ![Branch version](docs/badges/preview.svg)
 ![Stage](docs/badges/stage.svg)
 
-Branch `feature/metadata-v055` · application ID `nl.streamcore` · versionCode 23.
+Branch `experiment/clean-media-titles` · application ID `nl.streamcore` · versionCode 24.
 
 StreamCore is a native local-first Android IPTV player for authorized user-supplied media. No subscription service, bundled media, advertisements or app telemetry. Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE).
 
@@ -104,3 +104,11 @@ Verify v0.5.3 and v0.5.4; measure filter performance. Next functional milestone:
 For the current product release and global roadmap, see [main](https://github.com/onassau/StreamCore/tree/main). This repository is private; the download refers to the previous verified application source; badges show pending checks for this increment.
 
 Owner decisions: [Core neutrality, v0.8 voluntary support and v1.1 advanced TV](docs/core-neutrality-and-support.md).
+
+## Experimental title presentation
+
+Experimental presentation-only increment v0.5.5.3-titleexp.1 (versionCode 24), based on source 0395b0b, separate branch experiment/clean-media-titles. Centralize the existing conservative title-tag vocabulary in RegionClassifier and extract the same prefix stripping logic from MediaIdentity. Movie/series normalization, release-year evidence, query/identity keys and cache keys remain unchanged. TV and episode display strips recognized explicit leading pipe-delimited tags without stripping numbers or quality labels. Apply to grid/list, series heading, playback and next episode, EPG channel/programme labels, local versions and episodes, related local results, and catalog manager item labels. Original provider title remains available on demand in media details. Keep provider group labels visible separately; do not infer actual audio/subtitles from country labels. No changes to import, database schema, persisted catalog, source or stream IDs, grouping, filters, sorting, matching algorithm, companion or API. Unknown/unmarked tokens are deliberately retained. Existing group parser's more permissive delimiters (colon, compact dash, bracket, full country names) are not automatically used for actual media titles because these may be legitimate title content.
+
+[Specification](docs/clean-media-titles.md)
+
+![Title normalization](docs/diagrams/clean-media-titles.svg)
