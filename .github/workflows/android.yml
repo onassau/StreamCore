@@ -1,7 +1,9 @@
 name: Android CI
 on:
   push:
+    paths-ignore: ['docs/**', 'README.md', 'CHANGELOG.md']
   pull_request:
+    paths-ignore: ['docs/**', 'README.md', 'CHANGELOG.md']
   workflow_dispatch:
 permissions:
   contents: read

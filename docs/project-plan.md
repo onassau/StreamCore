@@ -1,8 +1,16 @@
 # StreamCore — Detailed project plan
 
-**Latest status (2026-12-15):** v0.4.3 remains the latest signed release (6a2ae24, versionCode 13); v0.4.4 is the latest owner-accepted build (4f17592, versionCode 14, not signed/published). v0.5.0-alpha (e5adfa1, versionCode 15), including accepted artwork changes, passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49564953177) and [integration](https://github.com/onassau/StreamCore/actions/runs/49564953160); [verified debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49564953177/artifacts/16893074668). New development increment v0.5.0-alpha.2 (0be0bc3, versionCode 16) implements neutral metadata result labels, local language preferences, confirmed global metadata cache reset and automated neutrality smoke checks. New CI, APK and device acceptance pending. External service activation remains blocked on licensing/attribution, and the signed upgrade gate remains open.
+**Latest status (2026-12-15):** v0.4.3 remains latest signed release; v0.4.4 remains latest owner-accepted build. Automated validation of all three metadata previews passed:
 
-Alpha.2 Android integration passed, but Android CI flagged generic AndroidX URL/TLD regex strings in classes4.dex. Targeted DEX string-table inspection and four exact reviewed SHA-256 fingerprints resolve the false-positive mechanism in repair efd126f (CI pending). No broad exception. Parallel v0.5.1-alpha development on feature/metadata-v051 (567407d, versionCode 17; initial d4a2ac2 failed lint) implements local approved title/year/rating/vote-count/poster rendering for movie/series list and grid, with bounded inline poster bytes, encrypted existing cache and provider fallback; both milestones require green CI before acceptance. Live external API remains blocked pending compliant attribution and terms.
+v0.5.0-alpha.2 ([efd126f](https://github.com/onassau/StreamCore/commit/efd126fd58b68b793bcd19167c97f84d02c93280)): [CI](https://github.com/onassau/StreamCore/actions/runs/49571659445) and [integration](https://github.com/onassau/StreamCore/actions/runs/49571659694) passed; [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49571659445/artifacts/16897776037).
+
+v0.5.1-alpha ([567407d](https://github.com/onassau/StreamCore/commit/567407d660001a7a8ea9b3ae8d0b2d3d0faf5626)): [CI](https://github.com/onassau/StreamCore/actions/runs/49574220036) and [integration](https://github.com/onassau/StreamCore/actions/runs/49574219977) passed; [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49574220036/artifacts/16897818025).
+
+v0.5.2-alpha ([c0c3350](https://github.com/onassau/StreamCore/commit/c0c335008411d9ae2e47d85a9d8ecb22eb369d9c)): [CI](https://github.com/onassau/StreamCore/actions/runs/49574247006) and [integration](https://github.com/onassau/StreamCore/actions/runs/49574247002) passed; [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49574247006/artifacts/16897422394).
+
+The v0.5.1 repair history is merged into feature/metadata-v052 at [00b8221](https://github.com/onassau/StreamCore/commit/00b8221d3b83eed33e46b2df7e57281b8088b6e1), with unchanged application tree and new risk-based CI policy pending its adoption run. External API activation and signed upgrade remain open.
+
+Historical defects: generic URL-regex neutrality false positive and Compose preview-state lint; both repaired and verified.
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
@@ -19,7 +27,7 @@ This is the detailed technical planning snapshot from 15 December 2026. For the 
 
 StreamCore is a private, independently developed client for user-supplied, authorized IPTV sources. It combines a scalable local media catalog, native playback and, in future releases, personalized discovery. No channels, subscriptions or provider credentials are bundled. The product direction is a combination of the usability of modern IPTV players, the library experience of media centers and the discovery capabilities of metadata services, without a mandatory cloud account, advertising or application telemetry.
 
-**Current status:** alpha, not production-ready. v0.4.3 is the latest official signed GitHub Release; v0.4.4 is the latest owner-accepted debug build; v0.5.0-alpha is the active development milestone. The five primary destinations are Connecties, Movies, Series, TV and EPG. Development is deliberately separated from the baseline branch.
+**Current status:** alpha, not production-ready. v0.4.3 is the latest official signed GitHub Release; v0.4.4 is the latest owner-accepted debug build; v0.5.2-alpha is the latest automatically verified development milestone. The five primary destinations are Connecties, Movies, Series, TV and EPG. Development is deliberately separated from the baseline branch.
 
 ## Contents
 
@@ -274,7 +282,7 @@ Owner reported Movies posters displaying placeholders in signed v0.4.3; Series, 
 - [x] Regression tests for aliases, URL policy, redirects and encrypted payload round-trip. No Room schema migration.
 - [x] Same-commit Android CI, release build and integration (candidate 4f17592; no signed publication).
 - [x] Owner confirmed Movies artwork recovered in v0.4.3 after synchronization; v0.4.4 subsequently accepted by owner.
-- [ ] Verify accepted artwork changes and tests integrated into v0.5.0 at 69bcc52 with same-commit CI/integration. No separate signing/publication authorized.
+- [x] Verify accepted artwork changes integrated into metadata development with same-commit CI/integration. No separate signing/publication authorized.
 - [ ] First signed in-place upgrade and data preservation acceptance remain open (issue #1). Keep versionCode monotonic; reserve 15 or higher for v0.5.0.
 
 ### v0.5.x — Rich Media Library (planned)
@@ -297,15 +305,15 @@ Owner requested an AntiFeature-free F-Droid candidate plus optional external met
 
 [Architecture and IPC contract](metadata-extension.md).
 
-#### v0.5.1 — Rich Visual Library (implemented in isolated development branch; CI pending)
+#### v0.5.1 — Rich Visual Library (automated verification passed)
 
 [Development source](https://github.com/onassau/StreamCore/commit/d4a2ac273b6288fddca046590781e5ad721c1ed7) · versionCode 17. Local card rendering implemented; no live external service activation or verified distributable yet.
 
 - [ ] Enriched poster/title/year/rating/vote-count cards in list/grid; provider artwork fallback, safe bounded cache and missing-value handling. Respect visibility, filters, ordering and density.
 
-#### v0.5.2 — Media Detail Pages (implemented in isolated branch; CI pending)
+#### v0.5.2 — Media Detail Pages (automated verification passed)
 
-[Current development source](https://github.com/onassau/StreamCore/commit/c0c335008411d9ae2e47d85a9d8ecb22eb369d9c) · versionCode 18. v0.5.2-alpha (versionCode 18) is implemented on feature/metadata-v052 at c0c3350, descended from the v0.5.1 and alpha.2 development revisions. Detail pages support generic extended fields and bounded backdrop/episode data, approved local version discovery, and existing playback/favorites. Initial v0.5.1 integration passed, but Android CI failed Compose preview-state lint; corrected at 567407d and equivalently in v0.5.2 at c0c3350 without suppression. Alpha.2 repair integration passed; Android CI still pending at last check. Both repaired ancestors and new detail revision require green checks before integration/acceptance. No merge to main or signed publication.
+[Verified detail-page source](https://github.com/onassau/StreamCore/commit/c0c335008411d9ae2e47d85a9d8ecb22eb369d9c) · versionCode 18. Both workflows passed. Physical UAT and live API remain pending.
 
 - [ ] Movie/series detail views, direct play and favorites retained, overview, genres, runtime, original language, certification, backdrops and season/episode metadata.
 - [ ] Available provider versions based on verified local match identities, never on an external streaming availability assertion.
@@ -399,6 +407,8 @@ Optional items do not automatically block 1.0 unless promoted to Must by explici
 DVR, scheduled recording, timeshift and multiview may be separately installable extensions; basic TV and EPG stay in Core. No new v1.0 blocking scope.
 
 ## DevSecOps and engineering maturity roadmap
+
+Owner approved [risk-based CI/CD](ci-policy.md) on 2026-12-15; implemented on the active development branch at 00b8221. Initial full adoption validation pending. Main's older-source documentation portal ignores documentation-only pushes/PRs; historical release branches unchanged.
 
 Security and engineering quality progress in parallel with functional development. Stages below are internal planning levels, not an external maturity certification or a claimed score. Prefer repository-native and local/free tools; do not activate paid services or transfer private code without approval.
 

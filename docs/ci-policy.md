@@ -1,0 +1,21 @@
+# Risk-based CI/CD
+
+Owner-approved 15 December 2026. Active development branch feature/metadata-v052 is the adoption point; historical branches and tags remain frozen. No signing/publication or repository visibility change.
+
+| Change impact | Core debug / lint / unit / neutrality | Emulator integration | Independent companion | Optimized unsigned Core |
+| --- | --- | --- | --- | --- |
+| Ordinary Core source / resource / tests | Required | Required | No | No |
+| Metadata IPC/contract/cache/visual boundary | Required | Required | Required | No |
+| Add-on implementation alone | No | Required | Required | No |
+| Store listing | Required | No | No | No |
+| Docs/README/changelog only | No | No | No | No |
+| Gradle, manifest, native code, security XML, R8, CI/tooling, unknown path | Required | Required | Required | Required |
+| Release branch/tag, new branch, manual dispatch, unavailable diff | Required | Required | Required | Required |
+
+The shared Python classifier compares actual Git snapshots (push before versus checked-out HEAD; PR base versus tested merge HEAD). Full fetch, no rename detection (both paths checked), exact commit validation, conservative fallback. It runs embedded policy fixtures in both workflows. The exact classifier blob 101876f56c9b4b7801fb7ad5b30c33dd5c6e03ea passed its fixtures locally plus real temporary Git repository tests for docs-only push, release, manual dispatch, new branch, multi-commit Core push and PR.
+
+Android CI keeps debug build/unit/lint, compiled device tests, source/listing/dependency/APK neutrality, and debug artifact on applicable Core changes. Optimized release tests/lint/R8/neutrality, non-debug/package/size checks and unsigned artifact remain mandatory for high-risk changes. Independent companion jobs run concurrently with Core when required, enumerate standalone Gradle projects, compile/test/lint with synthetic responses only. Emulator integration remains in its existing workflow, with no removal of device tests or 100k catalog regression. Existing integration tests do not yet constitute a live companion end-to-end test; that remains a separate backlog item.
+
+Each workflow has an always-evaluated required-gates job that fails if a required upstream job does not succeed or the classifier fails. A deliberately skipped non-applicable job is not a test pass. Documentation-only successful orchestration does not establish a newly tested APK; keep last verified source and artifact evidence. Do not treat successful orchestration after docs-only pushes as curing earlier failed source builds. Release branches always force full validation even for documentation changes, preserving same-commit release evidence. Manual Run workflow forces full verification. Release signing, certificate pinning, checksum, previous signed upgrade smoke, and owner-approved publishing are unchanged. No branch protection rules were modified; if enabled later, use the stable required-gates job names.
+
+A workflow change itself is high-risk and must pass all checks in the initial adoption run. Routine subsequent Core commits can omit optimized release and companion checks where irrelevant. Version changes in app/build.gradle.kts intentionally force full verification (milestone boundaries). Measure runner minutes and wall-clock over subsequent commits; no measured saving yet.
