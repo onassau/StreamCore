@@ -1,0 +1,363 @@
+package nl.streamcore
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.ActivityInfo
+import android.media.AudioManager
+import android.view.WindowManager
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.Tracks
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.VideoSize
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.delay
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+private tailrec fun Context.activity():Activity? = when(this) {
+    is Activity -> this
+    is ContextWrapper -> if(baseContext===this) null else baseContext.activity()
+    else -> null
+}
+private data class PlayerTrack(val group:Tracks.Group,val index:Int,val number:Int)
+private fun tracksFor(tracks:Tracks,type:Int):List<PlayerTrack> {
+    var count=0
+    return tracks.groups.filter{it.type==type}.flatMap{g->
+        (0 until g.length).map{i->PlayerTrack(g,i,++count)}
+    }
+}
+private fun languageOptions():List<Pair<String,String>> = listOf("" to "Automatisch","nl" to "Nederlands","en" to "Engels","de" to "Duits","fr" to "Frans","es" to "Spaans","it" to "Italiaans","pt" to "Portugees","tr" to "Turks","ar" to "Arabisch")
+private val playerAccent=Color(0xFFA6D8B5)
+
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+@Composable
+fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->Unit,nextTitle:String?=null,next:()->Unit={}) {
+    val context=LocalContext.current
+    val activity=context.activity()
+    val window=activity?.window
+    val lifecycle=LocalLifecycleOwner.current.lifecycle
+    val prefs=remember(context){context.getSharedPreferences("player-preferences",Context.MODE_PRIVATE)}
+    val audio=remember(context){context.getSystemService(Context.AUDIO_SERVICE) as AudioManager}
+    var preferredAudio by remember{mutableStateOf(prefs.getString("audio","").orEmpty())}
+    var preferredText by remember{mutableStateOf(prefs.getString("text","").orEmpty())}
+    var subtitlesOff by remember{mutableStateOf(prefs.getBoolean("textOff",false))}
+    var autoNext by remember{mutableStateOf(prefs.getBoolean("autoNext",true))}
+    var speed by remember{mutableFloatStateOf(1f)}
+    var resize by remember{mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT)}
+    var full by rememberSaveable{mutableStateOf(false)}
+    var orientation by rememberSaveable{mutableIntStateOf(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)}
+    var controls by remember{mutableStateOf(true)}
+    var touch by remember{mutableIntStateOf(0)}
+    var locked by remember{mutableStateOf(false)}
+    var dialog by remember{mutableStateOf("")}
+    var message by remember{mutableStateOf("")}
+    var gestureActive by remember{mutableStateOf(false)}
+    var countdown by remember{mutableIntStateOf(-1)}
+    var nextCancelled by remember{mutableStateOf(false)}
+    var error by remember{mutableStateOf<PlaybackException?>(null)}
+    var retryCount by remember{mutableIntStateOf(0)}
+    var totalRetries by remember{mutableIntStateOf(0)}
+    var foreground by remember{mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))}
+    val latestSave by rememberUpdatedState(save)
+    val latestNext by rememberUpdatedState(next)
+    val player=remember(m.source,m.id,allowHttp) {
+        ExoPlayer.Builder(context).setMediaSourceFactory(DefaultMediaSourceFactory(OkHttpDataSource.Factory(
+            okhttp3.OkHttpClient.Builder().followSslRedirects(false)
+                .addInterceptor { chain -> if(!allowHttp && !chain.request().url.isHttps) throw java.io.IOException("HTTP niet toegestaan"); chain.proceed(chain.request()) }
+                .addNetworkInterceptor { chain -> if(!allowHttp && !chain.request().url.isHttps) throw java.io.IOException("HTTP niet toegestaan"); chain.proceed(chain.request()) }.build()
+        ))).build().apply {
+            trackSelectionParameters=trackSelectionParameters.buildUpon()
+                .setPreferredAudioLanguage(preferredAudio.ifBlank{null})
+                .setPreferredTextLanguage(preferredText.ifBlank{null})
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT,subtitlesOff).build()
+            setMediaItem(MediaItem.Builder().setUri(m.url).apply{if(m.hls)setMimeType(MimeTypes.APPLICATION_M3U8)}.build())
+            if(m.kind!=MediaKind.TV && resume>0)seekTo(resume)
+            prepare();playWhenReady=true
+        }
+    }
+    var tracks by remember(player){mutableStateOf(player.currentTracks)}
+    var position by remember(player){mutableLongStateOf(player.currentPosition)}
+    var duration by remember(player){mutableLongStateOf(player.duration)}
+    var seekable by remember(player){mutableStateOf(false)}
+    var playing by remember(player){mutableStateOf(player.isPlaying)}
+    var state by remember(player){mutableIntStateOf(player.playbackState)}
+    var videoSize by remember(player){mutableStateOf(VideoSize.UNKNOWN)}
+    var scrub by remember{mutableStateOf<Float?>(null)}
+    fun showControls(){controls=true;touch++}
+    fun seek(delta:Long) {
+        seekTarget(player.currentPosition,delta,player.duration,player.isCurrentMediaItemSeekable)?.let{player.seekTo(it)}
+    }
+    fun applyPreference(type:Int,value:String,off:Boolean=false) {
+        val builder=player.trackSelectionParameters.buildUpon().clearOverridesOfType(type).setTrackTypeDisabled(type,off)
+        if(type==C.TRACK_TYPE_AUDIO)builder.setPreferredAudioLanguage(value.ifBlank{null})
+        else builder.setPreferredTextLanguage(value.ifBlank{null})
+        player.trackSelectionParameters=builder.build()
+    }
+    fun selectTrack(type:Int,choice:PlayerTrack) {
+        if(!choice.group.isTrackSupported(choice.index))return
+        player.trackSelectionParameters=player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(type,false)
+            .setOverrideForType(TrackSelectionOverride(choice.group.mediaTrackGroup,listOf(choice.index))).build()
+    }
+    DisposableEffect(player,lifecycle) {
+        val oldBrightness=window?.attributes?.screenBrightness
+        val oldOrientation=activity?.requestedOrientation
+        val wasKeepOn=window?.attributes?.flags?.and(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)!=0
+        val bars=window?.let{WindowCompat.getInsetsController(it,it.decorView)}
+        val oldBarsBehavior=bars?.systemBarsBehavior
+        val listener=object:Player.Listener {
+            override fun onPlayerError(e:PlaybackException){error=e;controls=true}
+            override fun onTracksChanged(value:Tracks){tracks=value}
+            override fun onPlaybackStateChanged(value:Int){state=value}
+            override fun onIsPlayingChanged(value:Boolean){playing=value}
+            override fun onVideoSizeChanged(value:VideoSize){videoSize=value}
+        }
+        player.addListener(listener)
+        val observer=LifecycleEventObserver{_,event->
+            when(event) {
+                Lifecycle.Event.ON_START -> foreground=true
+                Lifecycle.Event.ON_STOP -> {foreground=false;latestSave(player.currentPosition);player.pause();nextCancelled=true}
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose {
+            latestSave(player.currentPosition)
+            lifecycle.removeObserver(observer);player.removeListener(listener);player.release()
+            if(!wasKeepOn)window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            if(oldBrightness!=null)window?.let{it.attributes=it.attributes.apply{screenBrightness=oldBrightness}}
+            if(oldOrientation!=null)activity?.requestedOrientation=oldOrientation
+            bars?.show(WindowInsetsCompat.Type.systemBars())
+            if(oldBarsBehavior!=null)bars?.systemBarsBehavior=oldBarsBehavior
+        }
+    }
+    LaunchedEffect(full,orientation,window) {
+        activity?.requestedOrientation=orientation
+        window?.let {
+            val bars=WindowCompat.getInsetsController(it,it.decorView)
+            bars.systemBarsBehavior=WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if(full)bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+    LaunchedEffect(player) {
+        var ticks=0
+        while(true){
+            position=player.currentPosition;duration=player.duration;seekable=player.isCurrentMediaItemSeekable
+            tracks=player.currentTracks;playing=player.isPlaying;state=player.playbackState
+            if(++ticks%20==0 && playing && m.kind!=MediaKind.TV)latestSave(position)
+            delay(500)
+        }
+    }
+    LaunchedEffect(controls,touch,playing,dialog,locked,scrub) {
+        if(controls && playing && dialog.isBlank() && !locked && scrub==null){delay(4000);controls=false}
+    }
+    LaunchedEffect(message,gestureActive){if(message.isNotBlank()&&!gestureActive){delay(1000);message=""}}
+    LaunchedEffect(error,foreground) {
+        val failure=error ?: return@LaunchedEffect
+        if(!foreground || !retryablePlaybackError(failure.errorCode))return@LaunchedEffect
+        val wait=retryDelayMillis(retryCount) ?: return@LaunchedEffect
+        delay(wait)
+        retryCount++;totalRetries++
+        error=null
+        player.prepare();player.play()
+    }
+    LaunchedEffect(state,autoNext,nextTitle,nextCancelled,foreground) {
+        if(state==Player.STATE_ENDED && nextTitle!=null && autoNext && !nextCancelled && foreground) {
+            for(i in 5 downTo 1){countdown=i;delay(1000)}
+            countdown=-1
+            nextCancelled=true
+            player.stop()
+            latestNext()
+        } else countdown=-1
+    }
+    BackHandler { if(locked){locked=false;showControls()} else if(full){full=false;orientation=ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;showControls()} else close() }
+
+    Box(Modifier.fillMaxSize().background(Color.Black).then(if(full)Modifier else Modifier.safeDrawingPadding())){
+        AndroidView(factory={PlayerView(it).apply{this.player=player;useController=false;setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)}},
+            modifier=Modifier.fillMaxSize(),update={it.player=player;it.resizeMode=resize})
+        Box(Modifier.fillMaxSize()
+            .pointerInput(player,locked) {
+                detectTapGestures(onTap={if(locked){showControls()}else{controls=!controls;touch++}},onDoubleTap={p->
+                    if(!locked && player.isCurrentMediaItemSeekable && player.duration>0){
+                        val delta=if(p.x<size.width/2f)-10000L else 10000L;seek(delta)
+                        message=if(delta<0)"−10 s" else "+10 s";showControls()
+                    }
+                })
+            }
+            .pointerInput(player,locked) {
+                if(locked)return@pointerInput
+                var zone=GestureZone.SEEK;var startPosition=0L;var initial=0f;var dx=0f;var dy=0f;var target:Long?=null
+                detectDragGestures(onDragStart={p->
+                    zone=gestureZone(p.x,size.width.toFloat());dx=0f;dy=0f;target=null;startPosition=player.currentPosition
+                    initial=when(zone){
+                        GestureZone.BRIGHTNESS -> window?.attributes?.screenBrightness?.takeIf{it>=0f} ?: runCatching{android.provider.Settings.System.getInt(context.contentResolver,android.provider.Settings.System.SCREEN_BRIGHTNESS)/255f}.getOrDefault(0.5f)
+                        GestureZone.VOLUME -> audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat()/audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                        GestureZone.SEEK -> 0f
+                    }
+                    gestureActive=true
+                },onDragEnd={target?.let{player.seekTo(it)};gestureActive=false},onDragCancel={gestureActive=false;target=null}){change,drag->
+                    change.consume();dx+=drag.x;dy+=drag.y
+                    when(zone){
+                        GestureZone.BRIGHTNESS -> if(abs(dy)>=abs(dx)){
+                            val level=adjustedLevel(initial,dy,size.height.toFloat()).coerceAtLeast(0.01f)
+                            window?.let{it.attributes=it.attributes.apply{screenBrightness=level}}
+                            message="Helderheid ${(level*100).roundToInt()}%"
+                        }
+                        GestureZone.VOLUME -> if(abs(dy)>=abs(dx)){
+                            val level=adjustedLevel(initial,dy,size.height.toFloat())
+                            val max=audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                            val step=(level*max).roundToInt()
+                            runCatching{audio.setStreamVolume(AudioManager.STREAM_MUSIC,step,0)}
+                            message="Volume ${(step*100f/max).roundToInt()}%"
+                        }
+                        GestureZone.SEEK -> if(abs(dx)>abs(dy)){
+                            target=seekTarget(startPosition,horizontalSeekDelta(dx,size.width.toFloat()),player.duration,player.isCurrentMediaItemSeekable)
+                            target?.let{message=playbackClock(it)}
+                        }
+                    }
+                }
+            })
+        if(state==Player.STATE_BUFFERING && error==null)CircularProgressIndicator(Modifier.align(Alignment.Center),color=playerAccent)
+        if(message.isNotBlank())Surface(color=Color.Black.copy(alpha=.75f),shape=MaterialTheme.shapes.medium,modifier=Modifier.align(Alignment.Center)){
+            Text(message,color=Color.White,modifier=Modifier.padding(16.dp))
+        }
+        if(controls || locked) {
+            Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().background(Color.Black.copy(alpha=.65f)),verticalAlignment=Alignment.CenterVertically){
+                if(!locked) {
+                    IconButton(onClick=close){Icon(Icons.Default.ArrowBack,"Terug",tint=Color.White)}
+                    Text(m.title,Modifier.weight(1f),color=Color.White,maxLines=1,overflow=TextOverflow.Ellipsis)
+                    IconButton(onClick={dialog="settings";showControls()}){Icon(Icons.Default.Settings,"Playerinstellingen",tint=Color.White)}
+                }else Spacer(Modifier.weight(1f))
+                IconButton(onClick={locked=!locked;showControls()}){Icon(if(locked)Icons.Default.Lock else Icons.Default.LockOpen,if(locked)"Ontgrendelen" else "Vergrendelen",tint=Color.White)}
+            }
+        }
+        if(controls&&!locked)Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().background(Color.Black.copy(alpha=.75f)).padding(8.dp)){
+            if(seekable && duration>0){
+                Slider(value=scrub ?: (position.toFloat()/duration).coerceIn(0f,1f),onValueChange={scrub=it;showControls()},onValueChangeFinished={scrub?.let{player.seekTo((duration*it).toLong())};scrub=null},colors=SliderDefaults.colors(thumbColor=playerAccent,activeTrackColor=playerAccent))
+                Text("${playbackClock(scrub?.let{(duration*it).toLong()} ?: position)} / ${playbackClock(duration)}",color=Color.White)
+            }else Text(if(m.kind==MediaKind.TV)"● LIVE" else playbackClock(position),color=playerAccent)
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
+                IconButton(onClick={seek(-10000);showControls()},enabled=seekable&&duration>0){Icon(Icons.Default.Replay10,"10 seconden terug",tint=if(seekable)Color.White else Color.Gray)}
+                IconButton(onClick={if(player.isPlaying)player.pause() else {if(state==Player.STATE_ENDED){nextCancelled=true;player.seekTo(0)};player.play()};showControls()}){
+                    Icon(if(playing)Icons.Default.Pause else Icons.Default.PlayArrow,if(playing)"Pauzeren" else "Afspelen",tint=Color.White,modifier=Modifier.size(34.dp))
+                }
+                IconButton(onClick={seek(10000);showControls()},enabled=seekable&&duration>0){Icon(Icons.Default.Forward10,"10 seconden vooruit",tint=if(seekable)Color.White else Color.Gray)}
+                if(nextTitle!=null)IconButton(onClick={nextCancelled=true;player.stop();latestNext()}){Icon(Icons.Default.SkipNext,"Volgende aflevering",tint=Color.White)}
+                IconButton(onClick={full=!full;if(!full)orientation=ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;showControls()}){Icon(if(full)Icons.Default.FullscreenExit else Icons.Default.Fullscreen,"Volledig scherm",tint=Color.White)}
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                TextButton(onClick={dialog="audio";showControls()}){Text("Audio",color=playerAccent)}
+                TextButton(onClick={dialog="text";showControls()}){Text("Ondertitels",color=playerAccent)}
+                TextButton(onClick={dialog="settings";showControls()}){Text("Beeld / player",color=playerAccent)}
+            }
+        }
+        if(error!=null)Card(Modifier.align(Alignment.Center).padding(20.dp)){
+            Column(Modifier.padding(16.dp)){
+                Text("Afspelen onderbroken",style=MaterialTheme.typography.titleMedium)
+                Text("Foutcode ${error?.errorCode ?: 0}.",style=MaterialTheme.typography.bodySmall)
+                if(retryablePlaybackError(error?.errorCode ?: 0)&&retryDelayMillis(retryCount)!=null&&foreground)Text("Automatisch herstel ${retryCount+1}/3")
+                Row{TextButton(onClick={retryCount=0;error=null;player.prepare();player.play()}){Text("Opnieuw proberen")};TextButton(onClick=close){Text("Sluiten")}}
+            }
+        }
+        if(countdown>0)Card(Modifier.align(Alignment.Center).padding(16.dp)){
+            Column(Modifier.padding(16.dp)){
+                Text("Volgende aflevering over $countdown s")
+                Text(nextTitle.orEmpty())
+                Row{TextButton(onClick={nextCancelled=true;countdown=-1}){Text("Annuleren")};TextButton(onClick={nextCancelled=true;player.stop();latestNext()}){Text("Nu afspelen")}}
+            }
+        }
+    }
+    if(dialog=="audio"||dialog=="text"){
+        val type=if(dialog=="audio")C.TRACK_TYPE_AUDIO else C.TRACK_TYPE_TEXT
+        val options=tracksFor(tracks,type)
+        AlertDialog(onDismissRequest={dialog="";showControls()},title={Text(if(type==C.TRACK_TYPE_AUDIO)"Audiotracks" else "Ondertitels")},text={
+            Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState())){
+                TextButton(onClick={applyPreference(type,if(type==C.TRACK_TYPE_AUDIO)preferredAudio else preferredText);dialog=""}){Text("Automatisch / voorkeur")}
+                if(type==C.TRACK_TYPE_TEXT)TextButton(onClick={applyPreference(type,preferredText,true);dialog=""}){Text("Uitgeschakeld")}
+                if(options.isEmpty())Text("Geen tracks door de stream gemeld.")
+                options.forEach{t->
+                    val f=t.group.getTrackFormat(t.index)
+                    val enabled=t.group.isTrackSupported(t.index)
+                    Row(Modifier.fillMaxWidth().clickable(enabled=enabled){selectTrack(type,t);dialog=""}.padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
+                        RadioButton(selected=t.group.isTrackSelected(t.index),onClick=null,enabled=enabled)
+                        Text(trackTitle(f.language,t.number,f.label,f.selectionFlags and C.SELECTION_FLAG_FORCED!=0,f.roleFlags and (C.ROLE_FLAG_CAPTION or C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND)!=0,f.channelCount)+(if(enabled)"" else " · Niet ondersteund"),Modifier.weight(1f))
+                    }
+                }
+            }
+        },confirmButton={TextButton(onClick={dialog="";showControls()}){Text("Sluiten")}})
+    }
+    if(dialog=="settings")AlertDialog(onDismissRequest={dialog="";showControls()},title={Text("Playerinstellingen")},text={
+        Column(Modifier.heightIn(max=480.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text("Beeldverhouding",style=MaterialTheme.typography.labelLarge)
+            Row(Modifier.horizontalScroll(rememberScrollState())){
+                listOf("Fit" to AspectRatioFrameLayout.RESIZE_MODE_FIT,"Vullen" to AspectRatioFrameLayout.RESIZE_MODE_FILL,"Zoom" to AspectRatioFrameLayout.RESIZE_MODE_ZOOM).forEach{(label,value)->FilterChip(resize==value,{resize=value},{Text(label)},Modifier.padding(end=4.dp))}
+            }
+            Text("Schermoriëntatie",style=MaterialTheme.typography.labelLarge)
+            Row(Modifier.horizontalScroll(rememberScrollState())){
+                listOf("Auto" to ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,"Portrait" to ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,"Landscape" to ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE).forEach{(label,value)->FilterChip(orientation==value,{orientation=value},{Text(label)},Modifier.padding(end=4.dp))}
+            }
+            if(m.kind!=MediaKind.TV){
+                Text("Afspeelsnelheid: $speed×")
+                Row(Modifier.horizontalScroll(rememberScrollState())){
+                    listOf(.5f,.75f,1f,1.25f,1.5f,2f).forEach{v->FilterChip(speed==v,{speed=v;player.setPlaybackSpeed(v)},{Text("$v×")},Modifier.padding(end=4.dp))}
+                }
+            }
+            Text("Standaard audiotaal",style=MaterialTheme.typography.labelLarge)
+            Row(Modifier.horizontalScroll(rememberScrollState())){
+                languageOptions().forEach{(code,label)->FilterChip(preferredAudio==code,{preferredAudio=code;prefs.edit().putString("audio",code).apply();applyPreference(C.TRACK_TYPE_AUDIO,code)},{Text(label)},Modifier.padding(end=4.dp))}
+            }
+            Text("Standaard ondertiteltaal",style=MaterialTheme.typography.labelLarge)
+            Row(Modifier.horizontalScroll(rememberScrollState())){
+                languageOptions().forEach{(code,label)->FilterChip(!subtitlesOff&&preferredText==code,{preferredText=code;subtitlesOff=false;prefs.edit().putString("text",code).putBoolean("textOff",false).apply();applyPreference(C.TRACK_TYPE_TEXT,code)},{Text(label)},Modifier.padding(end=4.dp))}
+                FilterChip(subtitlesOff,{subtitlesOff=true;prefs.edit().putBoolean("textOff",true).apply();applyPreference(C.TRACK_TYPE_TEXT,preferredText,true)},{Text("Uit")})
+            }
+            Row(verticalAlignment=Alignment.CenterVertically){Text("Volgende aflevering automatisch",Modifier.weight(1f));Switch(autoNext,{autoNext=it;prefs.edit().putBoolean("autoNext",it).apply()})}
+            HorizontalDivider()
+            Text("Streaminformatie",style=MaterialTheme.typography.labelLarge)
+            val video=player.videoFormat
+            val af=player.audioFormat
+            Text("Beeld: ${videoSize.width} × ${videoSize.height} · ${video?.sampleMimeType ?: "Onbekend"}")
+            Text("FPS: ${video?.frameRate?.takeIf{it>0} ?: "—"} · Bitrate: ${video?.bitrate?.takeIf{it>0}?.let{"${it/1000} kb/s"} ?: "—"}")
+            Text("Audio: ${af?.sampleMimeType ?: "Onbekend"} · ${af?.channelCount?.takeIf{it>0} ?: "—"} kanalen")
+            Text("Herstelpogingen: $totalRetries")
+        }
+    },confirmButton={TextButton(onClick={dialog="";showControls()}){Text("Sluiten")}})
+}

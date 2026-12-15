@@ -219,6 +219,19 @@ class MainModel(app:Application):AndroidViewModel(app) {
         playing=m
     }
     fun stop(){playing=null}
+    fun nextEpisode(current:Media):Media? {
+        if(current.kind!=MediaKind.EPISODE) return null
+        return followingEpisode(current,episodes)
+    }
+    fun playNext(current:Media) {
+        val next=nextEpisode(current) ?: return
+        if(playing?.id!=current.id) return
+        stop()
+        viewModelScope.launch {
+            kotlinx.coroutines.delay(500)
+            if(playing==null && selectedSeries?.id==current.seriesId) play(next)
+        }
+    }
     fun position(m:Media,pos:Long){if(m.kind==MediaKind.TV || pos<0)return;positions=positions+(m.id to pos);val copy=positions;viewModelScope.launch(Dispatchers.IO){runCatching{store.savePositions(copy)}}}
     fun favorite(m:Media) {
         favorites=if(m.id in favorites) favorites-m.id else favorites+m.id
@@ -240,7 +253,12 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
 @Composable fun StreamCore(vm: MainModel=viewModel()) {
     var tab by rememberSaveable { mutableIntStateOf(0) }; var editing by remember { mutableStateOf<Source?>(null) }; var add by remember { mutableStateOf(false) }; var settings by remember { mutableStateOf(false) }
     val playing=vm.playing; val series=vm.selectedSeries
-    if(playing!=null) { Playback(playing,vm.sources.find { it.id==playing.source }?.allowHttp ?: false,vm.positions[playing.id] ?: 0L,{ vm.position(playing,it) },{ vm.stop() }); return }
+    if(playing!=null) {
+        key(playing.source,playing.id) {
+            Playback(playing,vm.sources.find { it.id==playing.source }?.allowHttp ?: false,vm.positions[playing.id] ?: 0L,{ vm.position(playing,it) },{ vm.stop() },vm.nextEpisode(playing)?.title, { vm.playNext(playing) })
+        }
+        return
+    }
     BackHandler(series!=null) { vm.closeSeries() }
     Scaffold(topBar={ TopAppBar(title={ Column { Text(if(series!=null) series.title else "StreamCore",maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Text(tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant) } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } },actions={ IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings=true}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(tab==0 && series==null && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ NavigationBar { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(title,style=MaterialTheme.typography.labelSmall,maxLines=1)}) } } }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
@@ -252,7 +270,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     if(add || editing!=null) SourceDialog(editing,{add=false;editing=null},{vm.saveSource(it);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
-    if(settings) AlertDialog(onDismissRequest={settings=false},title={Text("StreamCore · 0.2.1 alpha")},text={Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.")},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
+    if(settings) AlertDialog(onDismissRequest={settings=false},title={Text("StreamCore · 0.3.0 alpha")},text={Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.")},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
 }
 @Composable fun Connections(vm: MainModel,edit:(Source)->Unit) {
     val active=vm.sources.filter { it.enabled }; val unique=active.distinctBy { runCatching { xtream(it)?.accountKey() }.getOrNull() ?: it.id }; val accounts=unique.mapNotNull { vm.snapshots[it.id]?.account }
@@ -407,11 +425,4 @@ private fun time(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).
             }
         }
     }
-}
-@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-@Composable fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->Unit) {
-    val context=LocalContext.current; val lifecycle=androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle; var error by remember { mutableStateOf(false) }; val player=remember(m.id) { ExoPlayer.Builder(context).setMediaSourceFactory(DefaultMediaSourceFactory(OkHttpDataSource.Factory(okhttp3.OkHttpClient.Builder().followSslRedirects(false).addInterceptor { chain -> if(!allowHttp && !chain.request().url.isHttps) throw java.io.IOException("HTTP niet toegestaan"); chain.proceed(chain.request()) }.addNetworkInterceptor { chain -> if(!allowHttp && !chain.request().url.isHttps) throw java.io.IOException("HTTP niet toegestaan"); chain.proceed(chain.request()) }.build()))).build().apply { val media=MediaItem.Builder().setUri(m.url).apply { if(m.hls) setMimeType(MimeTypes.APPLICATION_M3U8) }.build(); setMediaItem(media); if(m.kind!=MediaKind.TV && resume>0) seekTo(resume); prepare(); playWhenReady=true } }
-    DisposableEffect(player,lifecycle) { val listener=object: Player.Listener { override fun onPlayerError(e:PlaybackException) { error=true } }; player.addListener(listener); val observer=LifecycleEventObserver { _,event -> if(event==Lifecycle.Event.ON_STOP) { save(player.currentPosition); player.pause() } }; lifecycle.addObserver(observer); val window=(context as? ComponentActivity)?.window; window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); onDispose { save(player.currentPosition); lifecycle.removeObserver(observer); player.removeListener(listener); player.release(); window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) } }
-    BackHandler(onBack=close)
-    Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) { Row(Modifier.fillMaxWidth().padding(6.dp),verticalAlignment=Alignment.CenterVertically) { IconButton(onClick=close){Icon(Icons.Default.ArrowBack,"Terug",tint=Color.White)}; Text(m.title,color=Color.White,modifier=Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis) }; AndroidView(factory={PlayerView(it).apply{this.player=player;useController=true}},modifier=Modifier.fillMaxWidth().weight(1f),update={it.player=player}); if(error) { Text("Stream kan niet worden afgespeeld.",color=Color.White,modifier=Modifier.padding(12.dp)); TextButton(onClick={error=false;player.prepare();player.play()}){Text("Opnieuw proberen")} } }
 }
