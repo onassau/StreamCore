@@ -1,5 +1,8 @@
 # Acceptance checklist — run on real Android after successful CI
 
+> Historical initial-alpha baseline document. For actual v0.4.4 scope and verification see [branch project snapshot](project-plan.md) and [README](../README.md). Historical requirements and results are preserved.
+
+
 ## Build
 - [ ] Gradle resolves all dependencies, Kotlin/Compose compile and Android lint passes.
 - [ ] Debug APK installs on Android 10+; test at least one current Android device and a foldable.
