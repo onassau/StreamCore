@@ -620,3 +620,8 @@ Viewport-prioritized persistent local matching, optional constrained background 
 
 
 CI-only repair at [a706561](https://github.com/onassau/StreamCore/commit/a706561f1a66cd1f89a1516c582829cf859fab10): v0.5.5.4.1-alpha, versionCode 26 unchanged. Original 7b817c2 passed debug build, lint, unit tests, neutrality, companion and integration; Android CI failed at artifact filename version validation (five numeric components). Shared fail-closed parser and early fixture/Gradle checks now support 3–6 components. New workflows pending; optimized release and new artifact not yet verified.
+
+
+## Versioning convention (supersedes proposed nested version numbers)
+
+SemVer 2.0.0 is the default. Next target 0.5.6: alpha.1 (progressive identity index), alpha.2 (grouped catalog), alpha.3 (configuration and resource management), beta.1 (integration and acceptance); further pre-release iterations as necessary. Existing 0.6 and later milestones stay unchanged. Current and historical version names remain intact. See [versioning policy](versioning.md).

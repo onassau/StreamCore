@@ -1,0 +1,11 @@
+# Versioning policy
+
+Owner direction, 2026-12-15: Semantic Versioning 2.0.0 is the default. Avoid extending the numeric core to four or five components as normal development practice.
+
+- Use MAJOR.MINOR.PATCH with optional SemVer pre-release identifiers (alpha.1, alpha.2, beta.1, rc.1). Build metadata is optional; commit SHAs and CI run IDs remain the primary build provenance.
+- During 0.x initial development, retain the established functional roadmap milestones (0.6 Personal Library, 0.7 Discovery, etc.) and use pre-release iterations within the next planned version. From 1.0.0, incompatible public API/IPC changes increment MAJOR, compatible public functionality increments MINOR, and compatible bug fixes increment PATCH. Document the compatibility contract before stable release.
+- Proposed next development target 0.5.6 (remaining metadata/catalog UX scope): 0.5.6-alpha.1 progressive identity index; alpha.2 grouped catalog and stream selection; alpha.3 configuration/resource management (including proposed cache policy review); beta.1 integration and acceptance. Further fixes increment the applicable pre-release counter; release candidates use rc.N where needed. A final version or public release requires the established acceptance and owner approval; no automatic publication.
+- Keep Android versionCode strictly increasing for every new distributable application revision within its application ID. Next Core application revision uses at least 27, following current code 26. Companion has its own independent SemVer and versionCode; change only when its source changes. CI-only retries/repairs with identical app source need not bump versionName/code.
+- Preserve historical tags, APK names, branches, version codes, changelog rows and CI evidence. Current 0.5.5.4.1-alpha is a legacy exception; no rename or rebuild solely for numbering.
+- Future CI should enforce strict SemVer for new versions, with narrowly documented explicit exceptions for historical or owner-approved deviations; the current permissive artifact-name parser remains a filename safety check, not a SemVer compliance check. Add the policy gate on the next implementation revision, without interrupting the current CI.
+- Source: https://semver.org/ (SemVer 2.0.0).

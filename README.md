@@ -128,3 +128,8 @@ v0.5.5.4 failed both workflows due to conflicting Kotlin trackLanguage overloads
 ## CI packaging repair
 
 CI-only repair at [a706561](https://github.com/onassau/StreamCore/commit/a706561f1a66cd1f89a1516c582829cf859fab10): v0.5.5.4.1-alpha, versionCode 26 unchanged. Original 7b817c2 passed debug build, lint, unit tests, neutrality, companion and integration; Android CI failed at artifact filename version validation (five numeric components). Shared fail-closed parser and early fixture/Gradle checks now support 3–6 components. New workflows pending; optimized release and new artifact not yet verified.
+
+
+## Versioning
+
+New versions follow [Semantic Versioning 2.0.0](https://semver.org/) with numbered pre-releases. [Project versioning policy](docs/versioning.md).

@@ -91,3 +91,8 @@ Owner acceptance 2026-12-15: Clean Media Titles v0.5.5.3-titleexp.1, commit 5e72
 ## Progressive local identity index — revised design
 
 Viewport-prioritized persistent local matching, optional constrained background continuation, grouped paging after browse filters, and opt-in additional detail variants outside soft filters. Hard visibility and source restrictions remain enforced. No catalog-wide external enrichment. Design only; [specification](logical-catalog-entries.md).
+
+
+## Versioning convention (supersedes proposed nested version numbers)
+
+SemVer 2.0.0 is the default. Next target 0.5.6: alpha.1 (progressive identity index), alpha.2 (grouped catalog), alpha.3 (configuration and resource management), beta.1 (integration and acceptance); further pre-release iterations as necessary. Existing 0.6 and later milestones stay unchanged. Current and historical version names remain intact. See [versioning policy](versioning.md).
