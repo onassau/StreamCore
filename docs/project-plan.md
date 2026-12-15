@@ -328,9 +328,15 @@ v0.5.3-alpha (versionCode 19) implements persistent local metadata filters withi
 
 - [ ] Optional cached-metadata filters for genre, rating, minimum vote count, runtime, language and certification within existing fine-tune panel. Explicit unknown handling, no unbounded network fetching.
 
-#### v0.5.4 — Extended Metadata
+#### v0.5.4 — Extended Metadata (Core implementation; CI pending)
 
-- [ ] Cast/crew, trailers, similar titles, production companies, external IDs, local metadata refresh and manual match correction.
+Active development: [feature/metadata-v054](https://github.com/onassau/StreamCore/tree/feature/metadata-v054) (v0.5.4-alpha, versionCode 20, [source 78f2aa0](https://github.com/onassau/StreamCore/commit/78f2aa05f3a588d23662e1401d731b669b9d4619), CI pending). Parent v0.5.3-alpha remains under independent verification.
+
+v0.5.4-alpha (versionCode 20) implements Core-side extended metadata: cast, crew, production companies, related titles, trailer descriptions, opaque external references, and manual title/year refresh and match replacement. Optional bounded JSON is encrypted in the existing cache and backward compatible. Related titles use a bounded, user-initiated local candidate search. Trailer opening uses a separate generic chooser action after consent; no URL or external ID is consumed or passed. No operational trailer handler or live external API is supplied yet. Additional providers, secure companion credentials and attribution review remain open.
+
+![Extended metadata trust boundaries](diagrams/extended-metadata.svg)
+
+- [ ] Verify implemented Core-side cast/crew, descriptive trailers, similar-title local candidates, production companies, opaque external IDs, manual metadata refresh and match correction; operational trailer handler remains open.
 - [ ] Additional metadata providers only after privacy/license/cost review.
 
 **Exit:** no 90k-request enrichment sweep; image failures never block playback; match ambiguity visible; proper add-on-local attribution and API credential handling. External services optional; commercial rights separate. Streaming availability data must satisfy applicable attribution without violating Core neutrality; otherwise omit the integration. Discovery lists remain v0.7; watch history remains v0.6.

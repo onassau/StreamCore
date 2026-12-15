@@ -31,3 +31,11 @@ v0.5.3-alpha (versionCode 19) implements persistent local metadata filters withi
 ![Local metadata filtering flow](diagrams/metadata-filters.svg)
 
 The local SQL predicate was independently exercised with 90,000 synthetic rows and 1,000 matches on SQLite 3.46.1 in a desktop/container environment: expected counts 1,000 (active), 0 (no approved matches), and 90,000 (inactive) verified; this is not Android/Room or device performance evidence.
+
+## v0.5.4 extended metadata (Core implementation; verification pending)
+
+v0.5.4-alpha (versionCode 20) implements Core-side extended metadata: cast, crew, production companies, related titles, trailer descriptions, opaque external references, and manual title/year refresh and match replacement. Optional bounded JSON is encrypted in the existing cache and backward compatible. Related titles use a bounded, user-initiated local candidate search. Trailer opening uses a separate generic chooser action after consent; no URL or external ID is consumed or passed. No operational trailer handler or live external API is supplied yet. Additional providers, secure companion credentials and attribution review remain open.
+
+![Extended metadata trust boundaries](diagrams/extended-metadata.svg)
+
+[Current detailed contract and source documentation](https://github.com/onassau/StreamCore/blob/78f2aa05f3a588d23662e1401d731b669b9d4619/docs/metadata-extension.md).
