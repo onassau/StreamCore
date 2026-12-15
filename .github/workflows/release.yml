@@ -231,4 +231,6 @@ jobs:
           else
             test "$existing" = "$GITHUB_SHA" || { echo "Existing tag points elsewhere; refusing to publish."; exit 1; }
           fi
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --title "StreamCore $tag — Smart Search & Navigation" --notes-file "$notes" --latest "candidate/StreamCore-$tag.apk" candidate/SHA256SUMS candidate/certificate-sha256.txt candidate/source-commit.txt
+          title=$(sed -n '1s/^# //p' "$notes")
+          [[ "$title" == "StreamCore $tag"* ]]
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$title" --notes-file "$notes" --latest "candidate/StreamCore-$tag.apk" candidate/SHA256SUMS candidate/certificate-sha256.txt candidate/source-commit.txt
