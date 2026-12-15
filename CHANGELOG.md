@@ -20,7 +20,8 @@ Each app version, including every patch and hotfix, has its own row. Install the
 | v0.4.3-alpha | [Download](https://github.com/onassau/StreamCore/actions/runs/49466568105/artifacts/16845427223) | Smart search & navigation ✅ | Normalized search, year/recent filters, EPG programme search and region filters, multilingual collapsible seasons; CI passed |
 | v0.4.3 | [Signed APK](https://github.com/onassau/StreamCore/releases/download/v0.4.3/StreamCore-v0.4.3.apk) | First non-debug release ✅ | 5,039,231 bytes; versionCode 13; R8 optimization; pinned certificate and emulator installation passed; [release evidence](https://github.com/onassau/StreamCore/actions/runs/49534504811) |
 | v0.4.4 | [Accepted debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49540487960/artifacts/16881430563) | Owner accepted (not signed/published) | CI/integration passed; owner accepted v0.4.4 on 2026-12-15; detailed device tests not recorded |
-| v0.5.0-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49542586351/artifacts/16881062966) | Metadata foundation (verified development preview) | Core generic metadata activity protocol, encrypted local cache, separate review-only metadata adapter; Android CI and integration passed on 7273a79; no live integration or signed release yet |
+| v0.5.0-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49564953177/artifacts/16893074668) | Metadata foundation (verified development preview) | Accepted artwork compatibility, generic metadata IPC and local cache; Android CI/integration passed on e5adfa1; external lookup remains disabled |
+| v0.5.0-alpha.2 | Pending CI | Core neutrality & metadata settings | Neutral result labels, language preferences, global cache reset and CI source/dependency/APK checks; pending verification |
 
 ## Publication rule
 
