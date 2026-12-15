@@ -24,7 +24,7 @@ internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boo
     val listState=rememberLazyListState()
     LaunchedEffect(sections){
         if(!initialized && sections.isNotEmpty()){
-            expanded=arrayListOf(sections.first().key);initialized=true
+            expanded=arrayListOf((sections.firstOrNull{(it.number ?: 0)>0} ?: sections.first()).key);initialized=true
         }
     }
     LaunchedEffect(jump,sections,expanded){

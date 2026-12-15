@@ -16,9 +16,11 @@ fun episodeNumber(media:Media):EpisodeNumber {
     val parsedEpisode=parsed?.groupValues?.get(2)?.toIntOrNull() ?: episodePattern.find(media.title)?.groupValues?.get(1)?.toIntOrNull()
     return EpisodeNumber(media.season.takeIf{it>0} ?: parsedSeason,media.episode.takeIf{it>0} ?: parsedEpisode)
 }
-private val episodeComparator=compareBy<Media>{episodeNumber(it).season ?: Int.MAX_VALUE}
-    .thenBy{episodeNumber(it).episode ?: Int.MAX_VALUE}.thenBy{it.title}.thenBy{it.id}
-fun orderedEpisodes(episodes:List<Media>):List<Media> = episodes.distinctBy{it.source to it.id}.sortedWith(episodeComparator)
+fun orderedEpisodes(episodes:List<Media>):List<Media> =
+    episodes.distinctBy{it.source to it.id}.map{it to episodeNumber(it)}
+        .sortedWith(compareBy<Pair<Media,EpisodeNumber>>{it.second.season ?: Int.MAX_VALUE}
+            .thenBy{it.second.episode ?: Int.MAX_VALUE}.thenBy{it.first.title}.thenBy{it.first.id})
+        .map{it.first}
 data class SeasonSection(val number:Int?,val episodes:List<Media>){
     val key:String get()=number?.toString() ?: "unknown"
     val label:String get()=when(number){null->"Onbekend seizoen";0->"Specials";else->"Seizoen "+number}
