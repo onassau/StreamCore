@@ -28,3 +28,9 @@ Reusable, version-controlled SVG diagrams for the project's architecture and eng
 - Retain generic Core terminology. Service-specific brands and details belong in add-on documentation only.
 - Do not use phone screenshots of discussions as canonical project diagrams. Use fictional data for UI illustrations and label them as concepts, not screenshots.
 - For significant architecture, security, CI/CD, data-flow or navigation changes, update the relevant visual(s) alongside the Markdown documentation in the same commit.
+
+## Local metadata filtering
+
+![Approved cache to paged catalog results](metadata-filters.svg)
+
+[Metadata architecture and filter behavior](../metadata-extension.md). Development increment v0.5.3, validation pending.

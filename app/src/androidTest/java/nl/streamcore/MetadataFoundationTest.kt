@@ -61,6 +61,23 @@ class MetadataFoundationTest {
         result.removeExtra("details")
         assertNotNull(metadataResult(result,"nonce","MOVIE"))
     }
+    @Test fun filterLocatorsRemainEncryptedAndBackwardCompatible()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,MetadataCacheDb::class.java).build()
+        try{
+            val cache=MetadataCache(db,CatalogCrypto(SecretKeySpec(ByteArray(32){(it+1).toByte()},"AES")))
+            val record=MetadataRecord("Example","42","Synthetic title","MOVIE",2001,"",8.0,100)
+            val identity=MetadataFilterIdentity("private-source","private-id","Original title","MOVIE",null)
+            val key=identity.key("nl-NL")
+            cache.save(key,record,1000,identity,"nl-NL")
+            assertEquals(identity,cache.filterEntry(key,1001)?.identity)
+            assertEquals("nl-NL",cache.filterEntry(key,1001)?.language)
+            assertFalse(String(db.cache().get(key,1001)!!.sealed,Charsets.ISO_8859_1).contains("private-source"))
+            cache.save("legacy",record,1000)
+            assertNull(cache.filterEntry("legacy",1001)?.identity)
+            assertEquals(record,cache.filterEntry("legacy",1001)?.record)
+            assertNull(cache.filterEntry(key,1000+MetadataProtocol.TTL))
+        }finally{db.close()}
+    }
     @Test fun cacheIsEncryptedScopedExpiringAndRemovable()=runBlocking{
         val db=Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,MetadataCacheDb::class.java).build()
         try{

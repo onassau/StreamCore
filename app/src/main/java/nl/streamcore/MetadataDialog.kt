@@ -114,7 +114,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
                 Row{
                     TextButton(onClick={candidate=null}){Text("Negeren")}
                     TextButton(enabled=!loading,onClick={scope.launch{
-                        try{val c=cache();withContext(Dispatchers.IO){c.save(key,record)};saved=record;candidate=null}
+                        try{val c=cache();withContext(Dispatchers.IO){c.save(key,record,identity=MetadataFilterIdentity.from(media),language=language)};saved=record;candidate=null}
                         catch(e:kotlinx.coroutines.CancellationException){throw e}
                         catch(_:Exception){message="Opslaan mislukt."}
                     }}){Text("Match opslaan")}

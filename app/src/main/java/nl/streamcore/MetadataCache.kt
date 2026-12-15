@@ -7,7 +7,12 @@ import org.json.JSONObject
 @Entity(tableName="metadata_cache")
 internal data class MetadataCacheRow(@PrimaryKey val key:String,val expiresAt:Long,val savedAt:Long,val sealed:ByteArray)
 
+internal data class MetadataCacheStamp(val key:String,val expiresAt:Long,val savedAt:Long)
+internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:MetadataFilterIdentity?,val language:String?)
+
 @Dao internal interface MetadataCacheDao {
+    @Query("SELECT `key`,expiresAt,savedAt FROM metadata_cache ORDER BY `key` LIMIT 1000")
+    fun stamps():kotlinx.coroutines.flow.Flow<List<MetadataCacheStamp>>
     @Query("SELECT * FROM metadata_cache WHERE `key`=:key AND expiresAt>:now LIMIT 1")
     suspend fun get(key:String,now:Long):MetadataCacheRow?
     @Query("SELECT * FROM metadata_cache WHERE `key`=:key LIMIT 1")
@@ -38,22 +43,39 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
     fun watch(key:String)=db.cache().watch(key)
     fun decode(row:MetadataCacheRow,now:Long=System.currentTimeMillis()):MetadataRecord?{
         if(row.expiresAt<=now)return null
-        return runCatching{
-            val j=JSONObject(crypto.open("metadata:"+row.key,row.sealed))
+        return runCatching{decodeJson(JSONObject(crypto.open("metadata:"+row.key,row.sealed)))}.getOrNull()
+    }
+    private fun decodeJson(j:JSONObject):MetadataRecord? =
             MetadataRecord(j.getString("provider"),j.getString("externalId"),j.getString("title"),j.getString("kind"),
                 j.optInt("year").takeIf{it!=0},j.getString("overview"),
                 if(j.isNull("rating"))null else j.getDouble("rating"),
                 if(j.isNull("votes"))null else j.getInt("votes"),
                 j.optString("poster","").takeUnless{it.isBlank() || it=="null"},
                 MetadataDetailCodec.parse(j.optString("details","").takeIf{it.isNotBlank()},j.getString("kind"),j.optString("backdrop","").takeIf{it.isNotBlank()})).takeIf{it.valid()}
+    fun stamps()=db.cache().stamps()
+    suspend fun filterEntry(key:String,now:Long):MetadataFilterEntry?{
+        val row=db.cache().get(key,now) ?: return null
+        return runCatching{
+            val j=JSONObject(crypto.open("metadata:"+key,row.sealed))
+            val record=decodeJson(j) ?: return null
+            val l=j.optJSONObject("locator")
+            val lang=l?.optString("language")
+            val identity=l?.let{MetadataFilterIdentity(it.getString("source"),it.getString("id"),it.getString("title"),
+                it.getString("kind"),if(it.isNull("releaseDate"))null else it.getLong("releaseDate"))}
+            if(identity!=null && (lang==null || identity.key(lang)!=key || identity.kind!=record.kind))return null
+            MetadataFilterEntry(record,identity,lang)
         }.getOrNull()
     }
-    suspend fun save(key:String,record:MetadataRecord,now:Long=System.currentTimeMillis()){
+    suspend fun save(key:String,record:MetadataRecord,now:Long=System.currentTimeMillis(),
+        identity:MetadataFilterIdentity?=null,language:String?=null){
+        require(identity==null || language!=null && identity.key(language)==key && identity.kind==record.kind)
         require(record.valid())
         val j=JSONObject().put("provider",record.provider).put("externalId",record.externalId)
             .put("title",record.title).put("kind",record.kind).put("year",record.year ?: JSONObject.NULL)
             .put("overview",record.overview).put("rating",record.rating ?: JSONObject.NULL).put("votes",record.votes ?: JSONObject.NULL)
             .apply{
+                if(identity!=null)put("locator",JSONObject().put("source",identity.source).put("id",identity.id)
+                    .put("title",identity.title).put("kind",identity.kind).put("releaseDate",identity.releaseDate ?: JSONObject.NULL).put("language",language))
                 record.posterBase64?.let{put("poster",it)}
                 record.details?.let{d->put("details",MetadataDetailCodec.encode(d));d.backdropBase64?.let{put("backdrop",it)}}
             }

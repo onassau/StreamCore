@@ -62,6 +62,7 @@ internal fun catalogFilterSummary(choice:BrowseChoice):List<String> = buildList 
     if(choice.sort!=BrowseSort.ADDED_NEW)add(choice.sort.shortLabel)
     if(choice.yearFrom!=null||choice.yearTo!=null)add("${choice.yearFrom ?: "…"}–${choice.yearTo ?: "…"}")
     if(choice.addedPeriod!=AddedPeriod.ALL)add(choice.addedPeriod.label)
+    if(choice.metadata.active())add("Metadatafilters")
 }
 
 @Composable

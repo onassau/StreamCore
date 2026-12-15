@@ -66,6 +66,28 @@ class CatalogIntegrationTest {
         assertEquals(setOf("id-1","other"),dao.detailCandidates(listOf("demo","second"),"MOVIE",SearchNormalizer.normalize("Example")).map{it.id}.toSet())
         assertTrue(dao.detailCandidates(listOf("demo"),"SERIES",SearchNormalizer.normalize("Example")).isEmpty())
     }
+    @Test fun metadataFilterIsAppliedBeforePagingAndCountAcrossSources()=runBlocking{
+        val rows=(0 until 1050).map{media(it)}
+        val other=rows.first().copy(source="other",title="Other, title")
+        dao.insert(rows.map{crypto.row(it,"a")}+crypto.row(other,"a"))
+        dao.activate(ActiveCatalog("demo","MOVIE","a"))
+        dao.activate(ActiveCatalog("other","MOVIE","a"))
+        val selected=rows.drop(50).map{MetadataFilterIdentity.from(it).token()}.joinToString(",",postfix=",")
+        assertEquals(1000,dao.resultCount(listOf("demo","other"),"MOVIE","", "",false,metadataKeys=selected).first())
+        val page=dao.page(listOf("demo","other"),"MOVIE","","",false,metadataKeys=selected)
+            .load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page
+        assertEquals(40,page.data.size)
+        assertEquals("id-50",page.data.first().id)
+        assertEquals(0,dao.resultCount(listOf("demo"),"MOVIE","","",false,metadataKeys="").first())
+        assertEquals(1050,dao.resultCount(listOf("demo"),"MOVIE","","",false).first())
+        assertEquals(1,dao.resultCount(listOf("other"),"MOVIE","","",false,
+            metadataKeys=MetadataFilterIdentity.from(other).token()+",").first())
+        val changed=other.copy(title="Changed")
+        dao.insert(listOf(crypto.row(changed,"b")))
+        dao.activate(ActiveCatalog("other","MOVIE","b"))
+        assertEquals(0,dao.resultCount(listOf("other"),"MOVIE","","",false,
+            metadataKeys=MetadataFilterIdentity.from(other).token()+",").first())
+    }
     @Test fun failedGenerationDoesNotReplaceVisibleCatalog()=runBlocking {
         dao.insert(listOf(crypto.row(media(1),"old")))
         dao.activate(ActiveCatalog("demo","MOVIE","old"))

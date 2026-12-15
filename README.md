@@ -1,21 +1,21 @@
-# StreamCore — v0.5.2-alpha
+# StreamCore — v0.5.3-alpha
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**Media Detail Pages — verified development preview**
+**Advanced Metadata Filters — development preview pending CI**
 
-[![Verified Android CI](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49574247006)
-[![Verified integration](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49574247002)
+![Android CI: pending](docs/badges/build.svg)
+![Integration: pending](docs/badges/integration.svg)
 ![Branch version](docs/badges/preview.svg)
 ![Stage](docs/badges/stage.svg)
 
-Branch `feature/metadata-v052` · application ID `nl.streamcore` · versionCode 18.
+Branch `feature/metadata-v053` · application ID `nl.streamcore` · versionCode 19.
 
 StreamCore is a native local-first Android IPTV player for authorized user-supplied media. No subscription service, bundled media, advertisements or app telemetry. Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE).
 
 ## Download
 
-**[v0.5.2-alpha Core debug APK (ZIP)](https://github.com/onassau/StreamCore/actions/runs/49574247006/artifacts/16897422394)** · [Verified application source](https://github.com/onassau/StreamCore/commit/c0c335008411d9ae2e47d85a9d8ecb22eb369d9c).
+**Previous verified preview: [v0.5.2-alpha Core debug APK (ZIP)](https://github.com/onassau/StreamCore/actions/runs/49574247006/artifacts/16897422394)** · [Verified application source](https://github.com/onassau/StreamCore/commit/c0c335008411d9ae2e47d85a9d8ecb22eb369d9c).
 
 Development artifact only; sign in to GitHub and extract the APK from the ZIP. A debug APK cannot update an installation signed by the permanent release key.
 
@@ -23,7 +23,13 @@ Android CI (including release unit tests, lint, optimized unsigned variant and i
 
 ## Implemented in this branch
 
-v0.5.2-alpha (versionCode 18) passed both quality gates at c0c3350. The v0.5.1 repair history is integrated; the new CI orchestration is pending its own verification.
+v0.5.3-alpha (versionCode 19) adds persistent, provider-neutral metadata filters for Movies and Series within the existing fine-tune panel. All selected criteria are AND-combined: exact genre (case insensitive), minimum rating, minimum votes, runtime range, original language code, and region-qualified certification. Missing or expired values never satisfy a selected predicate. Reset filters restores defaults without clearing catalog, approved metadata, source visibility or layout.
+
+Filtering is performed before Room paging and result counting. Only approved encrypted cache entries (maximum 1,000) are considered; no external lookup or mass enrichment. Newly saved matches include an encrypted catalog identity and metadata language; old records without this optional locator are resolved against committed catalog identity projections in batches of 512, without decrypting stream URLs or artwork. The locator is validated against the existing cache key. Exact source, media ID, title and release date are checked again in SQL; a single bound token parameter and recursive CTE avoid older SQLite bind-variable limits. Unfiltered catalog behavior remains the default. Cache changes, selected metadata language, active catalog generation changes and expiry trigger recalculation. Invalid/corrupt records are excluded. This is a local approved-cache filter, not an external discovery service. No schema migration or new dependency. Legacy identity scan and large-catalog latency require measurement.
+
+![Local metadata filtering flow](docs/diagrams/metadata-filters.svg)
+
+v0.5.2-alpha (versionCode 18) passed both quality gates at c0c3350. The v0.5.1 repair history is integrated; risk-based CI adoption at 00b8221 and docs-only validation at 2548904 both passed. The new v0.5.3 checks are pending.
 
 New: full-screen movie and series details via long press, original one-tap playback and favorites retained. Generic optional genres, runtime, original language, region-qualified classification, overview, backdrop, season and episode information. Only explicit approved cached data is displayed; missing fields remain unknown. Actual local versions are derived from enabled, visible, committed catalog rows and a separately approved matching opaque identity; candidate lookup is deliberately bounded to 100 exact normalized-title matches, not a complete availability index. Local episodes are bounded to 200 rows and kept separate from descriptive external episode information (50 maximum). Direct playback/series navigation uses the existing player and source checks. Optional details JSON (48 Ki characters) and inline backdrop (96 KiB, up to 768×512) are backward compatible with existing version-1 responses, encrypted within the existing cache, and do not require a schema migration. No external metadata requests, service-specific UI or live service activation.
 
@@ -47,8 +53,8 @@ JDK 17, Gradle 8.9, Android SDK 35. `gradle :app:testDebugUnitTest :app:lintDebu
 
 ## Next milestone at this stage
 
-Verify [risk-based CI/CD](docs/ci-policy.md). Next planned functional scope: v0.5.3 cached metadata filters. Finish add-on-local attribution and terms review, encrypted companion credentials, explicit lookup and result selection, end-to-end testing and separate distributable APKs. Obtain actual F-Droid review; no guarantee of zero AntiFeatures.
+Verify v0.5.3 filters and measure local resolution performance. Next planned functional scope: v0.5.4 extended metadata. Finish add-on-local attribution and terms review, encrypted companion credentials, explicit lookup and result selection, end-to-end testing and separate distributable APKs. Obtain actual F-Droid review; no guarantee of zero AntiFeatures.
 
-For the current product release and global roadmap, see [main](https://github.com/onassau/StreamCore/tree/main). This repository is private; badges and download refer to the exact previously verified application source; CI adoption is separately pending.
+For the current product release and global roadmap, see [main](https://github.com/onassau/StreamCore/tree/main). This repository is private; the download refers to the previous verified application source; badges show pending checks for this increment.
 
 Owner decisions: [Core neutrality, v0.8 voluntary support and v1.1 advanced TV](docs/core-neutrality-and-support.md).
