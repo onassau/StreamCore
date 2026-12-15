@@ -72,3 +72,13 @@ The initial v0.5.1 Android CI (49572174648) failed Compose ProduceStateDoesNotAs
 - v0.5.2-alpha: [source c0c3350](https://github.com/onassau/StreamCore/commit/c0c335008411d9ae2e47d85a9d8ecb22eb369d9c), [Android CI](https://github.com/onassau/StreamCore/actions/runs/49574247006), [integration](https://github.com/onassau/StreamCore/actions/runs/49574247002), [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49574247006/artifacts/16897422394). Both workflows passed (including optimized unsigned Core and isolated companion).
 
 All three original quality gates completed successfully. Formal v0.5.1 repair history integrated into latest branch. The prior risk-based CI adoption passed at 00b8221, as did documentation-only checks at 2548904. New v0.5.3 application changes require their own gates. See [CI policy](ci-policy.md). Earlier pending statements above describe historical development states, superseded by this evidence.
+
+## Independent companion acceptance increment
+
+Private companion acceptance candidate 0.1.1-alpha (versionCode 2) adds explicit API search, result selection, selected detail fetch and optional bounded artwork, encrypted installation-local bearer token storage, and a separate debug APK artifact. Core application source and version remain unchanged at 0.5.4-alpha (versionCode 20). No token embedded, no live request from CI, no mass enrichment. Real-device verification pending.
+
+Before live lookup, the owner must import an approved official logo as PNG (unmodified branding/aspect ratio; file local, max 512 KiB), enter their own API Read Access Token, and confirm the applicable API terms permit this private integration, including local caching, artwork handling and transfer/display by the separate host with attribution confined to the add-on. The official attribution file could not be retrieved during implementation, so it is not bundled. If host-side branding is required or rights are unclear, leave the integration disabled. The acknowledgment is not legal proof or provider approval. No public distribution or F-Droid submission is authorized.
+
+![Companion lookup acceptance flow](diagrams/companion-acceptance.svg)
+
+Original v0.5.3 (2c3988a) and v0.5.4 (78f2aa0) Android CI and integration workflows passed. New companion and workflow changes require their own verification. Live UAT remains pending.

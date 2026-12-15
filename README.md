@@ -2,7 +2,7 @@
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**Extended Metadata — development preview pending CI**
+**Extended Metadata — verified Core; independent companion acceptance candidate**
 
 ![Android CI: pending](docs/badges/build.svg)
 ![Integration: pending](docs/badges/integration.svg)
@@ -20,6 +20,16 @@ StreamCore is a native local-first Android IPTV player for authorized user-suppl
 Development artifact only; sign in to GitHub and extract the APK from the ZIP. A debug APK cannot update an installation signed by the permanent release key.
 
 Android CI (including release unit tests, lint, optimized unsigned variant and isolated companion compilation/synthetic tests) and Android integration passed on the exact source revision. The download is a Core debug APK, not a signed release or an operational metadata add-on. Physical UAT and signing upgrade remain open. Android 10+. Preserve local data; do not uninstall or downgrade blindly.
+
+## Companion acceptance candidate
+
+Private companion acceptance candidate 0.1.1-alpha (versionCode 2) adds explicit API search, result selection, selected detail fetch and optional bounded artwork, encrypted installation-local bearer token storage, and a separate debug APK artifact. Core application source and version remain unchanged at 0.5.4-alpha (versionCode 20). No token embedded, no live request from CI, no mass enrichment. Real-device verification pending.
+
+Before live lookup, the owner must import an approved official logo as PNG (unmodified branding/aspect ratio; file local, max 512 KiB), enter their own API Read Access Token, and confirm the applicable API terms permit this private integration, including local caching, artwork handling and transfer/display by the separate host with attribution confined to the add-on. The official attribution file could not be retrieved during implementation, so it is not bundled. If host-side branding is required or rights are unclear, leave the integration disabled. The acknowledgment is not legal proof or provider approval. No public distribution or F-Droid submission is authorized.
+
+[Independent add-on setup and acceptance](addons/tmdb/README.md)
+
+![Explicit companion lookup and approval flow](docs/diagrams/companion-acceptance.svg)
 
 ## Implemented in this branch
 

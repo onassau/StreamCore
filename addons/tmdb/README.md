@@ -1,11 +1,29 @@
-# StreamCore Metadata for TMDB (review project)
+# StreamCore Metadata for TMDB — private acceptance candidate 0.1.1-alpha
 
-Separate Android application, package nl.streamcore.metadata.tmdb. Not included in the root StreamCore build. No APK from this directory is currently intended for distribution. The base app remains fully usable without it.
+Standalone Android app, package `nl.streamcore.metadata.tmdb`, versionCode 2. Core remains provider-neutral and does not compile this project. This is a private debug UAT candidate, not an official release.
 
-Build locally with JDK 17, Android SDK 35 and Gradle 8.9: `gradle -p addons/tmdb :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+## Setup and acceptance
 
-This increment implements the search adapter with a fixed HTTPS production origin, bearer authentication, bounded responses, no redirects and local rate-limit backoff. Tests use synthetic responses and a loopback mock server, never real credentials. The activity validates the versioned request and shows a review-only message. It does not collect a key, call TMDB or return a match yet.
+1. Install the separate companion APK from the **StreamCore-companion-debug-apks** CI artifact ZIP after successful validation. Install a compatible Core v0.5.4-alpha build separately. Do not uninstall a signed Core installation or replace its signing key to force an upgrade.
+2. Open the companion from its launcher. Register for your own API Read Access Token in [TMDB account API settings](https://www.themoviedb.org/settings/api). Review the actual terms at registration, [official API documentation](https://developer.themoviedb.org/docs/getting-started), and [attribution requirements](https://developer.themoviedb.org/docs/faq).
+3. Import an approved logo as PNG from [official logos and attribution](https://www.themoviedb.org/about/logos-attribution), preserving its colors and aspect ratio (lossless raster conversion if required). File stays on device; no unofficial asset is shipped. About/Credits and the prescribed notice are visible. Confirm the applicable terms permit this private use and transfer/display/cache in the separate Core app with attribution in the companion. If not confirmed, do not enable live lookup. This is not a legal review or approval from TMDB.
+4. Paste the token into the secure token dialog on your device. It is encrypted using AES-256-GCM and Android Keystore. Do not share it in chat, logs, or repository secrets.
+5. In Core long-press a movie/series, choose metadata, then select the companion. Press Search, choose a result, optionally download artwork, review and return the selected match. Core requires a second explicit approval before caching.
+6. Verify title/year/rating/votes, overview, genres, runtime, original language, region-qualified classification where unambiguous, season count, cast/crew, companies, related titles and descriptive trailers. Verify filters and deletion, wrong-year/cancel, wrong token, no network and artwork failure. Episode-level details and an operational trailer handler remain out of scope for this candidate.
+7. Delete the token from the companion to revoke local use. Core metadata can be removed separately via its cache controls. If a debug signing certificate differs from a prior companion installation, export no credentials: uninstall only the companion after noting that its stored token/settings will be deleted.
 
-Activation gates: verify actual API terms accepted during registration, approved logo and attribution placement including host presentation, privacy disclosures, encrypted token storage, explicit lookup and result selection, cancellation and integration tests. Use the user's API Read Access Token only in the companion; no token in the core. No claim that this is a distributable F-Droid add-on or that the core is guaranteed free of AntiFeatures. Before submitting Core, consider a separate public source repository for the companion or explicit source exclusions required by maintainers.
+## Network and privacy
 
-Owner decision: all service-specific names, branding, credentials, API endpoints, configuration and required attribution belong in this add-on. Do not send branded UI or require the Core host to render service-specific attribution. If the applicable API terms require host-side branding, keep the integration disabled until a compliant design is approved; no license or attribution workaround. The Core app and store listing must remain generic. No live activation yet.
+Search requests are explicit and capped to the first 20 results. Selection fetches one detail response with append_to_response; no catalog-wide search. Optional poster and backdrop downloads use fixed HTTPS CDN origin, no token, no redirects and bounded content; static JPEG output fits the host IPC limits. Only title/type/year/language are sent during search. Selected external ID is used by the companion for details. No IPTV URLs/accounts or viewing history leave Core. API returns are untrusted; no raw trailer URL or video key is sent to Core. HTTP 429 causes backoff shared by search and detail in the current activity instance. No automatic retries or telemetry. No background enrichment. No token supplied to CI.
+
+## Build and tests
+
+JDK 17, Android SDK 35, Gradle 8.9:
+`gradle -p addons/tmdb :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+Synthetic MockWebServer tests cover search, details, mapping, bounds, rejection and rate limiting. CI verifies the debug APK signature and uploads the versioned APK plus SHA256SUMS separately from Core. Physical end-to-end live API acceptance is still required.
+
+## License and branding
+
+Before live lookup, the owner must import an approved official logo as PNG (unmodified branding/aspect ratio; file local, max 512 KiB), enter their own API Read Access Token, and confirm the applicable API terms permit this private integration, including local caching, artwork handling and transfer/display by the separate host with attribution confined to the add-on. The official attribution file could not be retrieved during implementation, so it is not bundled. If host-side branding is required or rights are unclear, leave the integration disabled. The acknowledgment is not legal proof or provider approval. No public distribution or F-Droid submission is authorized.
+
+API terms/attribution, image and cache rights and F-Droid classification require actual review before public distribution. No provider-specific name or dependency is added to Core. Official references: https://developer.themoviedb.org/docs/search-and-query-for-details and https://developer.themoviedb.org/docs/authentication-application.

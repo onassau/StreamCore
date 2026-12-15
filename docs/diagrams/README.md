@@ -40,3 +40,9 @@ Reusable, version-controlled SVG diagrams for the project's architecture and eng
 ![Extended metadata trust boundaries and explicit actions](extended-metadata.svg)
 
 [Metadata architecture and optional fields](../metadata-extension.md). Core increment v0.5.4; verification and operational trailer handler pending.
+
+## Companion acceptance flow
+
+![Explicit lookup, result selection and second approval](companion-acceptance.svg)
+
+Private acceptance candidate, CI and physical verification pending.

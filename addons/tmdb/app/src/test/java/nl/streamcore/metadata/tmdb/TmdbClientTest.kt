@@ -24,6 +24,42 @@ class TmdbClientTest {
         assertNull(result[0].rating)
         assertEquals(8.0,result[1].rating!!,0.0)
     }
+    @Test fun detailsUseSelectedIdAndMapCoreCompatibleFields(){
+        val selected=Match("42","Film","MOVIE",2001,"",null,null)
+        val raw="""{"id":42,"title":"Film","release_date":"2001-01-01","runtime":112,"original_language":"en","vote_count":100,"vote_average":8.0,"genres":[{"name":"Drama"}],"poster_path":"/Poster.jpg","backdrop_path":"/Backdrop.jpg","credits":{"cast":[{"name":"Actor","character":"Lead"}],"crew":[{"name":"Director","job":"Director"}]},"release_dates":{"results":[{"iso_3166_1":"NL","release_dates":[{"certification":"12"}]}]},"recommendations":{"results":[{"title":"Another film","release_date":"2002-01-01"},{"title":"Adult","adult":true}]},"videos":{"results":[{"name":"Official preview","type":"Trailer","iso_639_1":"en","key":"external-key"}]},"external_ids":{"imdb_id":"tt123"},"production_companies":[{"name":"Studio"}]}"""
+        MockWebServer().use{server->
+            server.enqueue(MockResponse().setBody(raw))
+            val c=TmdbClient(server.url("/3/"))
+            val response=c.details(selected,"nl-NL","synthetic") as ApiOutcome.Data
+            val request=server.takeRequest()
+            assertEquals("/3/movie/42",request.requestUrl!!.encodedPath)
+            assertEquals("Bearer synthetic",request.getHeader("Authorization"))
+            assertTrue(request.requestUrl!!.queryParameter("append_to_response")!!.contains("credits"))
+            val e=mapDetails(selected,response.json,"nl-NL")
+            val d=org.json.JSONObject(e.details)
+            val x=org.json.JSONObject(e.extended)
+            assertEquals(112,d.getInt("runtime"))
+            assertEquals("NL",d.getString("certificationRegion"))
+            assertEquals("12",d.getString("certification"))
+            assertEquals("Drama",d.getJSONArray("genres").getString(0))
+            assertEquals("Actor",x.getJSONArray("cast").getJSONObject(0).getString("name"))
+            assertEquals(1,x.getJSONArray("related").length())
+            assertFalse(e.extended.contains("external-key"))
+            assertEquals("/Poster.jpg",e.posterPath)
+            assertEquals(8.0,e.match.rating!!,0.0)
+        }
+    }
+    @Test fun invalidPathsAndMismatchedDetailsAreRejected(){
+        assertNull(imagePath("https://example.test/secret.jpg"))
+        assertNull(imagePath("/../secret.jpg"))
+        assertNull(imagePath("/file.svg"))
+        assertEquals("/abc-123.jpg",imagePath("/abc-123.jpg"))
+        assertFalse(tokenValid("Bearer secret"))
+        assertTrue(tokenValid("synthetic"))
+        val selected=Match("42","Film","MOVIE",null,"",null,null)
+        assertTrue(runCatching{mapDetails(selected,org.json.JSONObject("""{"id":43}"""),"nl-NL")}.isFailure)
+        assertTrue(runCatching{mapDetails(selected,org.json.JSONObject("""{"id":42,"adult":true}"""),"nl-NL")}.isFailure)
+    }
     @Test fun rateLimitPreventsFurtherRequestsAndRedirectsAreNotFollowed(){
         MockWebServer().use{server->
             server.enqueue(MockResponse().setResponseCode(429).setHeader("Retry-After","30"))

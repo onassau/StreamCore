@@ -41,45 +41,73 @@ internal fun parseMatches(raw:String,kind:String):List<Match> {
         Match(id.toString(),title,kind,year,j.optString("overview","").takeUnless{it=="null"}.orEmpty().take(2000),rating,votes)
     }.distinctBy{it.id}
 }
-/** Network adapter is deliberately not wired to the UI until the API terms and attribution gate is satisfied. */
+/** All API requests share one bounded, non-redirecting transport and rate-limit gate. */
+internal sealed interface ApiOutcome {
+    data class Data(val json:JSONObject):ApiOutcome
+    data class Backoff(val seconds:Long):ApiOutcome
+    data object Rejected:ApiOutcome
+    data object Failed:ApiOutcome
+}
+internal fun tokenValid(token:String)=token.isNotBlank() && token.length<=4096 && token.all{it>' ' && it<='~'}
+internal fun detailUrl(match:Match,language:String,base:HttpUrl="https://api.themoviedb.org/3/".toHttpUrl()):HttpUrl{
+    require(match.id.matches(Regex("[1-9][0-9]{0,18}")) && match.kind in setOf("MOVIE","SERIES"))
+    require(language.matches(Regex("[a-z]{2}(-[A-Z]{2})?")))
+    return base.newBuilder().addPathSegment(if(match.kind=="MOVIE")"movie" else "tv").addPathSegment(match.id)
+        .addQueryParameter("language",language)
+        .addQueryParameter("append_to_response",if(match.kind=="MOVIE")
+            "credits,videos,recommendations,external_ids,release_dates" else "credits,videos,recommendations,external_ids,content_ratings")
+        .build()
+}
 internal class TmdbClient(
     private val base:HttpUrl="https://api.themoviedb.org/3/".toHttpUrl(),
     private val http:OkHttpClient=OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
-        .connectTimeout(8,TimeUnit.SECONDS).readTimeout(10,TimeUnit.SECONDS).callTimeout(15,TimeUnit.SECONDS).build(),
+        .connectTimeout(8,TimeUnit.SECONDS).readTimeout(10,TimeUnit.SECONDS).callTimeout(15,TimeUnit.SECONDS)
+        .retryOnConnectionFailure(false).build(),
     private val clock:()->Long=System::currentTimeMillis
 ){
     private var retryAt=0L
-    @Synchronized fun search(q:Lookup,token:String):SearchOutcome {
-        if(!q.valid() || token.isBlank() || token.length>4096 || token.any{it<= ' ' || it>'~'})return SearchOutcome.Rejected
+    fun cancel(){http.dispatcher.cancelAll()}
+    @Synchronized private fun request(url:HttpUrl,token:String):ApiOutcome{
+        if(!tokenValid(token))return ApiOutcome.Rejected
         val now=clock()
-        if(now<retryAt)return SearchOutcome.Backoff((retryAt-now+999)/1000)
+        if(now<retryAt)return ApiOutcome.Backoff((retryAt-now+999)/1000)
         return try{
-            val request=Request.Builder().url(searchUrl(q,base)).header("Authorization","Bearer "+token)
+            val request=Request.Builder().url(url).header("Authorization","Bearer "+token)
                 .header("Accept","application/json").build()
             http.newCall(request).execute().use{response->
                 when{
                     response.code==429->{
                         val seconds=response.header("Retry-After")?.toLongOrNull()?.coerceIn(1,3600) ?: 60L
                         retryAt=clock()+seconds*1000
-                        SearchOutcome.Backoff(seconds)
+                        ApiOutcome.Backoff(seconds)
                     }
-                    response.code==401 || response.code==403->SearchOutcome.Rejected
-                    !response.isSuccessful->SearchOutcome.Failed
-                    else->{
-                        val body=response.body ?: throw IOException("Missing response")
-                        val limit=1024L*1024
-                        if(body.contentLength()>limit)throw IOException("Response limit")
-                        val source=body.source()
-                        val bytes=okio.Buffer()
-                        while(true){
-                            val n=source.read(bytes,minOf(8192L,limit-bytes.size+1))
-                            if(n<0)break
-                            if(bytes.size>limit)throw IOException("Response limit")
-                        }
-                        SearchOutcome.Results(parseMatches(bytes.readUtf8(),q.kind))
-                    }
+                    response.code==401 || response.code==403->ApiOutcome.Rejected
+                    !response.isSuccessful->ApiOutcome.Failed
+                    else->ApiOutcome.Data(JSONObject(readBounded(response.body ?: throw IOException("Missing response"),1024L*1024).toString(Charsets.UTF_8)))
                 }
             }
-        }catch(_:Exception){SearchOutcome.Failed}
+        }catch(_:Exception){ApiOutcome.Failed}
     }
+    fun search(q:Lookup,token:String):SearchOutcome{
+        if(!q.valid())return SearchOutcome.Rejected
+        return when(val result=request(searchUrl(q,base),token)){
+            is ApiOutcome.Data->runCatching{SearchOutcome.Results(parseMatches(result.json.toString(),q.kind))}.getOrElse{SearchOutcome.Failed}
+            is ApiOutcome.Backoff->SearchOutcome.Backoff(result.seconds)
+            ApiOutcome.Rejected->SearchOutcome.Rejected
+            ApiOutcome.Failed->SearchOutcome.Failed
+        }
+    }
+    fun details(match:Match,language:String,token:String):ApiOutcome=
+        runCatching{request(detailUrl(match,language,base),token)}.getOrElse{ApiOutcome.Failed}
+}
+internal fun readBounded(body:okhttp3.ResponseBody,limit:Long):ByteArray{
+    if(body.contentLength()>limit)throw IOException("Response limit")
+    val source=body.source()
+    val bytes=okio.Buffer()
+    while(true){
+        val n=source.read(bytes,minOf(8192L,limit-bytes.size+1))
+        if(n<0)break
+        if(bytes.size>limit)throw IOException("Response limit")
+    }
+    return bytes.readByteArray()
 }

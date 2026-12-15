@@ -28,3 +28,9 @@ Previous verified branch build: [v0.5.2-alpha debug ZIP](https://github.com/onas
 | v0.5.4-alpha | Pending CI | Extended Metadata | Cast, crew, companies, related local candidates, descriptive trailers, opaque references and manual match correction; Core implementation pending validation; no operational trailer handler |
 
 Earlier rows are project history, not claims about additional features in this checkout. Debug artifact links expire. Official releases are separately signed. [Complete current changelog](https://github.com/onassau/StreamCore/blob/main/CHANGELOG.md).
+
+## Independent companion
+
+| Version | Status | Scope |
+| --- | --- | --- |
+| 0.1.1-alpha | CI pending | Secure token, explicit API lookup and selection, optional artwork, private acceptance APK artifact |
