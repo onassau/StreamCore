@@ -625,3 +625,13 @@ CI-only repair at [a706561](https://github.com/onassau/StreamCore/commit/a706561
 ## Versioning convention (supersedes proposed nested version numbers)
 
 New functional increments use sequential three-component versions: **0.5.6** (Progressive Media Identity Index), **0.5.7** (Grouped Catalog & Stream Selection), **0.5.8** (Configuration & Resource Management), **0.5.9** (Integration & Acceptance). Continue with 0.5.10, 0.5.11, etc. as needed. Optional maturity suffixes do not encode functional roadmap steps. Intervening application hotfixes consume the next available patch number and shift future targets if necessary. Existing 0.6.0 and later milestones stay unchanged; historical versions and artifacts remain intact. See [versioning policy](versioning.md).
+
+## Progressive identity index — current implementation
+
+Verified Core 0.5.5.4.1-alpha (a706561, code 26): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49656714205) and [integration](https://github.com/onassau/StreamCore/actions/runs/49656714178) passed. [Core debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16935118991), [companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16934048760). Combined physical UAT pending.
+
+Core v0.5.6 (versionCode 27) [source d2ac86d](https://github.com/onassau/StreamCore/commit/d2ac86d743cdf61a9f47d3e69011bc15653c59ab) on feature/metadata-v055: progressive local identity checkpoints and relationships, conservative same-title matching, persistent bounded queue, visible list/grid and detail priority, foreground-only runner, catalog migration 8→9 and strict three-component version policy. Companion 0.1.3-alpha unchanged. Tests submitted, CI pending. No new network requests. Grouped catalog and cross-filter selection remain v0.5.7; full storage configuration and background continuation remain v0.5.8; 100k full index measurements and UAT remain v0.5.9.
+
+[Specification and tests](progressive-identity-index.md)
+
+![Progressive index](diagrams/progressive-identity-index.svg)

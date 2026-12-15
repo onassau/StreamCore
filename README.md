@@ -133,3 +133,13 @@ CI-only repair at [a706561](https://github.com/onassau/StreamCore/commit/a706561
 ## Versioning
 
 New versions use three-component [SemVer](https://semver.org/) syntax with sequential patch increments during 0.x development (0.5.6, 0.5.7, 0.5.8, 0.5.9, 0.5.10, etc.). [Project versioning policy](docs/versioning.md).
+
+## Current progressive index increment
+
+Verified Core 0.5.5.4.1-alpha (a706561, code 26): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49656714205) and [integration](https://github.com/onassau/StreamCore/actions/runs/49656714178) passed. [Core debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16935118991), [companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16934048760). Combined physical UAT pending.
+
+Core v0.5.6 (versionCode 27) [source d2ac86d](https://github.com/onassau/StreamCore/commit/d2ac86d743cdf61a9f47d3e69011bc15653c59ab) on feature/metadata-v055: progressive local identity checkpoints and relationships, conservative same-title matching, persistent bounded queue, visible list/grid and detail priority, foreground-only runner, catalog migration 8→9 and strict three-component version policy. Companion 0.1.3-alpha unchanged. Tests submitted, CI pending. No new network requests. Grouped catalog and cross-filter selection remain v0.5.7; full storage configuration and background continuation remain v0.5.8; 100k full index measurements and UAT remain v0.5.9.
+
+[Specification and tests](docs/progressive-identity-index.md)
+
+![Progressive index](docs/diagrams/progressive-identity-index.svg)

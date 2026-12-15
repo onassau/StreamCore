@@ -84,3 +84,9 @@ Private acceptance candidate; CI and physical verification pending.
 [Design and acceptance criteria](../logical-catalog-entries.md).
 
 The logical catalog diagram now describes the proposed progressive local index and separate browse/detail filter scopes.
+
+## Progressive identity index (implementation)
+
+![Progressive index](progressive-identity-index.svg)
+
+[Specification](../progressive-identity-index.md). CI and physical measurement pending; the full target diagram remains in logical-catalog-entries.svg.
