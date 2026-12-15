@@ -1,5 +1,7 @@
 package nl.streamcore
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -13,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -38,6 +41,20 @@ private fun kindLabel(kind:MediaKind)=when(kind){MediaKind.TV->"TV";MediaKind.MO
 private data class RuleTarget(val scope:String,val target:String,val label:String)
 private data class OrderTarget(val group:String?,val target:String,val label:String,val countryLevel:Boolean=false)
 
+@OptIn(ExperimentalFoundationApi::class)
+@Composable private fun VisibilityToggle(hidden:Boolean,label:String,toggle:()->Unit,advanced:()->Unit){
+    Box(Modifier.size(48.dp).combinedClickable(
+        role=Role.Button,
+        onClickLabel=if(hidden)"Tonen" else "Verbergen",
+        onLongClickLabel="Zichtbaarheidsregel",
+        onClick=toggle,onLongClick=advanced
+    ),contentAlignment=Alignment.Center){
+        Icon(if(hidden)Icons.Default.VisibilityOff else Icons.Default.Visibility,
+            contentDescription=(if(hidden)"Verborgen: " else "Zichtbaar: ")+label,
+            tint=if(hidden)MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary)
+    }
+}
+
 @Composable
 fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
     var kind by rememberSaveable{mutableStateOf(MediaKind.TV)}
@@ -58,6 +75,9 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
     val countries=remember(groups){groups.map{it.country}.distinct()}
     var expanded by rememberSaveable(source.id,kind){mutableStateOf(arrayListOf<String>())}
     val visibleGroups=remember(groups,country,search){groups.filter{(country.isBlank()||it.country==country) && (it.category.contains(search.trim(),true)||countryLabel(it.country).contains(search.trim(),true))}}
+    fun explicit(scope:String,target:String)=rules.firstOrNull{it.scope==scope&&it.target==target}?.hidden
+    fun regionHidden(code:String)=explicit("COUNTRY",code) ?: explicit("TYPE","") ?: false
+    fun groupHidden(code:String,group:String)=explicit("GROUP",group) ?: regionHidden(code)
     fun chooseCountry(value:String){if(value.isNotBlank())expanded=ArrayList((expanded+value).distinct());country=value;category=null;itemsMode=false;hiddenOnly=false;countryMenu=false;search=""}
     fun back(){if(itemsMode){itemsMode=false;category=null;search="";hiddenOnly=false}else close()}
     Dialog(onDismissRequest={back()},properties=DialogProperties(usePlatformDefaultWidth=false)){
@@ -75,7 +95,7 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
                     }
                 }
                 Text("$hidden verborgen · media blijven opgeslagen",style=MaterialTheme.typography.bodySmall)
-                Text("Klap een land of categorie open. Sorteer landen, groepen en media afzonderlijk; kies Handmatig in de catalogus.",style=MaterialTheme.typography.bodySmall)
+                Text("Tik op het oog om te tonen/verbergen; houd vast voor overerving of uitzonderingen. Kies Handmatig in de catalogus voor je volgorde.",style=MaterialTheme.typography.bodySmall)
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
                     Box(Modifier.weight(1f)){
                         OutlinedButton(onClick={countryMenu=true},modifier=Modifier.fillMaxWidth()){
@@ -115,9 +135,9 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
                                     Text(countryLabel(item.country)+" · "+item.row.category,style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis)
                                 }
                                 IconButton(onClick={orderTarget=OrderTarget(item.row.category,item.row.id,item.row.title)}){Icon(Icons.Default.Sort,"Volgorde media")}
-                                IconButton(onClick={editRule=RuleTarget("ITEM",item.row.id,item.row.title)}){
-                                    Icon(if(item.hidden)Icons.Default.VisibilityOff else Icons.Default.Visibility,if(item.hidden)"Verborgen" else "Zichtbaar")
-                                }
+                                VisibilityToggle(item.hidden,item.row.title,
+                                    toggle={vm.setVisibility(source.id,kind,"ITEM",item.row.id,!item.hidden)},
+                                    advanced={editRule=RuleTarget("ITEM",item.row.id,item.row.title)})
                             }
                             HorizontalDivider()
                         }}
@@ -140,12 +160,14 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
                                         }
                                     }
                                     IconButton(onClick={orderTarget=OrderTarget(null,code,countryLabel(code),true)}){Icon(Icons.Default.Sort,"Volgorde land / categorie")}
-                                    IconButton(onClick={editRule=RuleTarget("COUNTRY",code,countryLabel(code))}){Icon(if(visible==0)Icons.Default.VisibilityOff else Icons.Default.Visibility,"Zichtbaarheid land / categorie")}
+                                    VisibilityToggle(regionHidden(code),countryLabel(code),
+                                        toggle={vm.setVisibility(source.id,kind,"COUNTRY",code,!regionHidden(code))},
+                                        advanced={editRule=RuleTarget("COUNTRY",code,countryLabel(code))})
                                 }
                                 HorizontalDivider()
                             }
                             if(code in expanded || search.isNotBlank())items(children,key={"group:"+it.category}){g->
-                            Row(Modifier.fillMaxWidth().padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
+                            Row(Modifier.fillMaxWidth().padding(start=20.dp,top=4.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically){
                                 TextButton(onClick={category=g.category;itemsMode=true;search="";hiddenOnly=false},modifier=Modifier.weight(1f)){
                                     Column(Modifier.fillMaxWidth()){
                                         Text(g.category.ifBlank{"Zonder groep"},maxLines=2,overflow=TextOverflow.Ellipsis)
@@ -154,9 +176,9 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
                                 }
                                 IconButton(onClick={orderTarget=OrderTarget(null,g.category,g.category.ifBlank{"Zonder groep"})}){Icon(Icons.Default.Sort,"Volgorde groep")}
                                 IconButton(onClick={editCountry=g.category}){Icon(Icons.Default.Public,"Land corrigeren")}
-                                IconButton(onClick={editRule=RuleTarget("GROUP",g.category,g.category.ifBlank{"Zonder groep"})}){
-                                    Icon(if(g.hiddenCount==g.count)Icons.Default.VisibilityOff else Icons.Default.Visibility,"Zichtbaarheid groep")
-                                }
+                                VisibilityToggle(groupHidden(g.country,g.category),g.category.ifBlank{"Zonder groep"},
+                                    toggle={vm.setVisibility(source.id,kind,"GROUP",g.category,!groupHidden(g.country,g.category))},
+                                    advanced={editRule=RuleTarget("GROUP",g.category,g.category.ifBlank{"Zonder groep"})})
                             }
                             HorizontalDivider()
                             }
@@ -181,7 +203,7 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
         val current=rules.firstOrNull{it.scope==target.scope&&it.target==target.target}?.hidden
         AlertDialog(onDismissRequest={editRule=null},title={Text(target.label)},text={
             Column{
-                Text("Een specifiekere regel gaat voor: media > groep > land > mediatype.")
+                Text("Een specifiekere regel gaat voor: media > groep > land > mediatype. Een oog schakelt de regel direct om; onderliggende uitzonderingen blijven behouden. De aantallen tonen de effectieve zichtbaarheid.")
                 listOf(null to "Overnemen van bovenliggende regel",false to "Altijd tonen",true to "Verbergen").forEach{(value,label)->
                     Row(verticalAlignment=Alignment.CenterVertically){
                         RadioButton(selected=current==value,onClick={vm.setVisibility(source.id,kind,target.scope,target.target,value);editRule=null})

@@ -40,7 +40,10 @@ data class VisibilityRule(val source:String,val kind:String,val scope:String,val
 @Entity(tableName="country_overrides",primaryKeys=["source","kind","category"])
 data class CountryOverride(val source:String,val kind:String,val category:String,val country:String)
 
-private const val CLASSIFIED_SQL="SELECT v.*,COALESCE(o.country,CASE trim(substr(upper(trim(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(v.category,'│','|'),'┃','|'),'｜','|'),'¦','|'),'❘','|'),' ',' '),' ',' '),'​',''),'﻿',''),' - ','|'),' – ','|'),' — ','|'),' :','|'),':','|'),']','|'),')','|'),'[',''),'(',''))),1,instr(upper(trim(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(v.category,'│','|'),'┃','|'),'｜','|'),'¦','|'),'❘','|'),' ',' '),' ',' '),'​',''),'﻿',''),' - ','|'),' – ','|'),' — ','|'),' :','|'),':','|'),']','|'),')','|'),'[',''),'(','')))||'|','|')-1)) WHEN 'NL' THEN 'NL' WHEN 'NLD' THEN 'NL' WHEN 'NETHERLANDS' THEN 'NL' WHEN 'HOLLAND' THEN 'NL' WHEN 'NEDERLAND' THEN 'NL' WHEN 'BE' THEN 'BE' WHEN 'BEL' THEN 'BE' WHEN 'BELGIUM' THEN 'BE' WHEN 'BELGIE' THEN 'BE' WHEN 'BELGIË' THEN 'BE' WHEN 'BELGIQUE' THEN 'BE' WHEN 'DE' THEN 'DE' WHEN 'DEU' THEN 'DE' WHEN 'GER' THEN 'DE' WHEN 'GERMANY' THEN 'DE' WHEN 'DEUTSCHLAND' THEN 'DE' WHEN 'FR' THEN 'FR' WHEN 'FRA' THEN 'FR' WHEN 'FRANCE' THEN 'FR' WHEN 'UK' THEN 'GB' WHEN 'GB' THEN 'GB' WHEN 'GBR' THEN 'GB' WHEN 'UNITED KINGDOM' THEN 'GB' WHEN 'GREAT BRITAIN' THEN 'GB' WHEN 'IE' THEN 'IE' WHEN 'IRL' THEN 'IE' WHEN 'IRELAND' THEN 'IE' WHEN 'US' THEN 'US' WHEN 'USA' THEN 'US' WHEN 'UNITED STATES' THEN 'US' WHEN 'ES' THEN 'ES' WHEN 'ESP' THEN 'ES' WHEN 'SPAIN' THEN 'ES' WHEN 'ESPAÑA' THEN 'ES' WHEN 'IT' THEN 'IT' WHEN 'ITA' THEN 'IT' WHEN 'ITALY' THEN 'IT' WHEN 'ITALIA' THEN 'IT' WHEN 'PT' THEN 'PT' WHEN 'PRT' THEN 'PT' WHEN 'PORTUGAL' THEN 'PT' WHEN 'TR' THEN 'TR' WHEN 'TUR' THEN 'TR' WHEN 'TURKEY' THEN 'TR' WHEN 'TÜRKİYE' THEN 'TR' WHEN 'PL' THEN 'PL' WHEN 'POL' THEN 'PL' WHEN 'POLAND' THEN 'PL' WHEN 'POLSKA' THEN 'PL' WHEN 'EN' THEN 'EN' WHEN 'ENG' THEN 'EN' WHEN 'ENGLISH' THEN 'EN' WHEN 'MULTI' THEN 'MULTI' WHEN 'MULTILINGUAL' THEN 'MULTI' WHEN 'MULTI LANGUAGE' THEN 'MULTI' WHEN 'MULTI-LANGUAGE' THEN 'MULTI' WHEN 'MULTI AUDIO' THEN 'MULTI' WHEN 'INT' THEN 'INT' WHEN 'WORLD' THEN 'INT' WHEN 'INTERNATIONAL' THEN 'INT' WHEN 'GLOBAL' THEN 'INT' WHEN 'FOR ADULTS' THEN 'ADULT' WHEN 'ADULT' THEN 'ADULT' WHEN 'ADULTS' THEN 'ADULT' WHEN 'XXX' THEN 'ADULT' WHEN '18+' THEN 'ADULT' WHEN 'ADULT CONTENT' THEN 'ADULT' WHEN '18 PLUS' THEN 'ADULT' WHEN 'AR' THEN 'AR_LABEL' WHEN 'ARABIC' THEN 'AR_LABEL' WHEN 'ARAB' THEN 'AR_LABEL' WHEN 'LATAM' THEN 'LATAM' WHEN 'LATINO' THEN 'LATAM' WHEN 'LATIN AMERICA' THEN 'LATAM' WHEN 'MENA' THEN 'MENA' WHEN 'NORDIC' THEN 'NORDIC' WHEN 'SCANDINAVIA' THEN 'NORDIC' ELSE CASE WHEN trim(substr(upper(trim(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(v.category,'│','|'),'┃','|'),'｜','|'),'¦','|'),'❘','|'),' ',' '),' ',' '),'​',''),'﻿',''),' - ','|'),' – ','|'),' — ','|'),' :','|'),':','|'),']','|'),')','|'),'[',''),'(',''))),1,instr(upper(trim(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(v.category,'│','|'),'┃','|'),'｜','|'),'¦','|'),'❘','|'),' ',' '),' ',' '),'​',''),'﻿',''),' - ','|'),' – ','|'),' — ','|'),' :','|'),':','|'),']','|'),')','|'),'[',''),'(','')))||'|','|')-1)) IN ('NL','BE','DE','FR','ES','IT','PT','GB','IE','US','CA','AU','NZ','AT','CH','DK','NO','SE','FI','IS','PL','CZ','SK','HU','RO','BG','GR','TR','MA','DZ','TN','EG','SA','AE','QA','IN','PK','BD','LK','JP','KR','CN','HK','TW','TH','VN','ID','MY','SG','PH','BR','AR','MX','CL','CO','PE','ZA','NG','KE','UA','RU','HR','RS','BA','SI','AL','MK','ME','LT','LV','EE','LU','MT','CY','IL','IR','IQ','JO','LB','SY','AM','GE','AZ','KZ','UZ','AD','AF','AG','AI','AO','AS','AW','AX','BB','BF','BI','BJ','BL','BM','BN','BO','BQ','BS','BT','BV','BW','BY','BZ','CC','CD','CF','CG','CI','CK','CM','CR','CU','CV','CW','CX','DJ','DM','DO','EC','EH','ER','ET','FJ','FK','FM','FO','GA','GD','GF','GG','GH','GI','GL','GM','GN','GP','GQ','GS','GT','GU','GW','GY','HM','HN','HT','IM','IO','JE','JM','KG','KI','KM','KN','KP','KW','KY','LA','LC','LI','LR','LS','LY','MC','MD','MF','MG','MH','ML','MM','MN','MO','MP','MQ','MR','MS','MU','MV','MW','MZ','NA','NC','NE','NF','NI','NP','NR','NU','OM','PA','PF','PG','PM','PN','PR','PS','PW','PY','RE','RW','SB','SC','SD','SH','SJ','SL','SM','SN','SO','SR','SS','ST','SV','SX','SZ','TC','TD','TF','TG','TJ','TK','TL','TM','TO','TT','TV','TZ','UG','UM','UY','VA','VC','VE','VG','VI','VU','WF','WS','YE','YT','ZM','ZW','XK') THEN trim(substr(upper(trim(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(v.category,'│','|'),'┃','|'),'｜','|'),'¦','|'),'❘','|'),' ',' '),' ',' '),'​',''),'﻿',''),' - ','|'),' – ','|'),' — ','|'),' :','|'),':','|'),']','|'),')','|'),'[',''),'(',''))),1,instr(upper(trim(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(v.category,'│','|'),'┃','|'),'｜','|'),'¦','|'),'❘','|'),' ',' '),' ',' '),'​',''),'﻿',''),' - ','|'),' – ','|'),' — ','|'),' :','|'),':','|'),']','|'),')','|'),'[',''),'(','')))||'|','|')-1)) ELSE 'UNKNOWN' END END) AS country FROM visible_catalog v LEFT JOIN country_overrides o ON o.source=v.source AND o.kind=v.kind AND o.category=v.category"
+@Entity(tableName="group_regions",primaryKeys=["source","kind","category"])
+data class GroupRegion(val source:String,val kind:String,val category:String,val country:String)
+
+private const val CLASSIFIED_SQL="SELECT v.*,COALESCE(o.country,r.country,'UNKNOWN') AS country FROM visible_catalog v LEFT JOIN group_regions r ON r.source=v.source AND r.kind=v.kind AND r.category=v.category LEFT JOIN country_overrides o ON o.source=v.source AND o.kind=v.kind AND o.category=v.category"
 private const val MANAGED_SQL="SELECT c.*,COALESCE(i.hidden,g.hidden,n.hidden,t.hidden,0) AS hidden FROM classified_catalog c LEFT JOIN visibility_rules i ON i.source=c.source AND i.kind=c.kind AND i.scope='ITEM' AND i.target=c.id LEFT JOIN visibility_rules g ON g.source=c.source AND g.kind=c.kind AND g.scope='GROUP' AND g.target=c.category LEFT JOIN visibility_rules n ON n.source=c.source AND n.kind=c.kind AND n.scope='COUNTRY' AND n.target=c.country LEFT JOIN visibility_rules t ON t.source=c.source AND t.kind=c.kind AND t.scope='TYPE' AND t.target=''"
 @Entity(tableName="manual_order",indices=[Index(value=["source","kind","scope","category","target"],unique=true)])
 data class ManualRank(@PrimaryKey(autoGenerate=true) val seq:Long=0,val source:String,val kind:String,val scope:String,val category:String,val target:String,val position:Long?=null)
@@ -83,7 +86,16 @@ data class VisibleProgramme(val source:String,val generation:String,val id:Strin
 
 @Dao
 interface CatalogDao {
-    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun insert(rows:List<CatalogRow>)
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun insertRows(rows:List<CatalogRow>)
+    @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun insertRegions(rows:List<GroupRegion>)
+    @Transaction suspend fun insert(rows:List<CatalogRow>) {
+        if(rows.isEmpty())return
+        insertRegions(rows.distinctBy{Triple(it.source,it.kind,it.category)}.map{
+            GroupRegion(it.source,it.kind,it.category,RegionClassifier.classify(it.category))
+        })
+        insertRows(rows)
+    }
+    @Query("DELETE FROM group_regions WHERE source=:source") suspend fun deleteRegions(source:String)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun insertGuide(rows:List<ProgrammeRow>)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun activate(row:ActiveCatalog)
     @Query("INSERT OR IGNORE INTO catalog_seen(source,id,firstSeen) SELECT source,id,:at FROM catalog WHERE source=:source AND generation=:gen AND kind=:kind") suspend fun recordSeen(source:String,gen:String,kind:String,at:Long?)
@@ -146,7 +158,7 @@ interface CatalogDao {
     @Query("DELETE FROM migrated_sources WHERE source=:source") suspend fun deleteMigration(source:String)
 }
 
-@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=5,exportSchema=false)
+@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=5,exportSchema=false)
 abstract class CatalogDb:RoomDatabase() {
     abstract fun catalog():CatalogDao
     companion object {
@@ -162,10 +174,14 @@ abstract class CatalogDb:RoomDatabase() {
                 db.execSQL("CREATE VIEW `visible_catalog` AS "+VISIBLE_CATALOG_SQL)
             }
         }
+        private fun createRegionTable(db:SupportSQLiteDatabase) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `group_regions` (`source` TEXT NOT NULL,`kind` TEXT NOT NULL,`category` TEXT NOT NULL,`country` TEXT NOT NULL,PRIMARY KEY(`source`,`kind`,`category`))")
+        }
         val MIGRATION_2_3=object:Migration(2,3){
             override fun migrate(db:SupportSQLiteDatabase) {
                 db.execSQL("CREATE TABLE IF NOT EXISTS `visibility_rules` (`source` TEXT NOT NULL,`kind` TEXT NOT NULL,`scope` TEXT NOT NULL,`target` TEXT NOT NULL,`hidden` INTEGER NOT NULL,PRIMARY KEY(`source`,`kind`,`scope`,`target`))")
                 db.execSQL("CREATE TABLE IF NOT EXISTS `country_overrides` (`source` TEXT NOT NULL,`kind` TEXT NOT NULL,`category` TEXT NOT NULL,`country` TEXT NOT NULL,PRIMARY KEY(`source`,`kind`,`category`))")
+                createRegionTable(db)
                 db.execSQL("CREATE VIEW `classified_catalog` AS "+CLASSIFIED_SQL)
                 db.execSQL("CREATE VIEW `managed_catalog` AS "+MANAGED_SQL)
             }
@@ -182,6 +198,16 @@ abstract class CatalogDb:RoomDatabase() {
                 db.execSQL("DROP VIEW IF EXISTS ordered_catalog")
                 db.execSQL("DROP VIEW IF EXISTS managed_catalog")
                 db.execSQL("DROP VIEW IF EXISTS classified_catalog")
+                createRegionTable(db)
+                // Classify distinct existing groups once, without decoding media or requiring a resync.
+                db.query("SELECT DISTINCT source,kind,category FROM catalog").use { groups ->
+                    while(groups.moveToNext()){
+                        val source=groups.getString(0)
+                        val kind=groups.getString(1)
+                        val category=groups.getString(2)
+                        db.execSQL("INSERT OR REPLACE INTO group_regions(source,kind,category,country) VALUES(?,?,?,?)",arrayOf(source,kind,category,RegionClassifier.classify(category)))
+                    }
+                }
                 db.execSQL("CREATE VIEW `classified_catalog` AS "+CLASSIFIED_SQL)
                 db.execSQL("CREATE VIEW `managed_catalog` AS "+MANAGED_SQL)
                 db.execSQL("CREATE VIEW `ordered_catalog` AS "+ORDERED_SQL)

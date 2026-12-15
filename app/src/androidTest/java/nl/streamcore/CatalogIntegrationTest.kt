@@ -190,6 +190,12 @@ class CatalogIntegrationTest {
         assertEquals(2,dao.hiddenCount("demo","MOVIE").first())
         dao.setVisibility(VisibilityRule("demo","MOVIE","COUNTRY","ADULT",true))
         assertEquals(3,dao.hiddenCount("demo","MOVIE").first())
+        dao.setVisibility(VisibilityRule("demo","MOVIE","GROUP",labels[0],false))
+        assertEquals(2,dao.hiddenCount("demo","MOVIE").first())
+        dao.setVisibility(VisibilityRule("demo","MOVIE","ITEM","id-1",true))
+        assertEquals(3,dao.hiddenCount("demo","MOVIE").first())
+        dao.setVisibility(VisibilityRule("demo","MOVIE","ITEM","id-1",false))
+        assertEquals(2,dao.hiddenCount("demo","MOVIE").first())
         dao.resetVisibility("demo","MOVIE")
         val ordering=ManualOrdering(db)
         ordering.move("demo","MOVIE",null,"NL",ManualMove.FIRST,true)
@@ -199,6 +205,11 @@ class CatalogIntegrationTest {
         val page=dao.page(listOf("demo"),"MOVIE","","",false,"MANUAL").load(PagingSource.LoadParams.Refresh(null,40,false))
         assertEquals(listOf(labels[1],labels[0]),(page as PagingSource.LoadResult.Page).data.take(2).map{it.category})
         assertEquals(labels.size,dao.counts().first().single().count)
+        // New groups are classified on ingestion; aborted imports never become visible.
+        dao.insert(listOf(crypto.row(media(50).copy(group="ES │ Cine"),"pending")))
+        assertFalse(dao.managedGroups("demo","MOVIE").first().any{it.country=="ES"})
+        dao.activate(ActiveCatalog("demo","MOVIE","pending"))
+        assertEquals("ES",dao.managedGroups("demo","MOVIE").first().single().country)
     }
     @Test fun authenticatedCiphertextRejectsWrongRow() {
         val sealed=crypto.seal("media:source:one","secret")
