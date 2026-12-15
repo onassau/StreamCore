@@ -20,7 +20,7 @@ class CatalogMigrationTest {
         val file=context.getDatabasePath(name)
         file.parentFile?.mkdirs()
         val crypto=CatalogCrypto(SecretKeySpec(ByteArray(32){(it+1).toByte()},"AES"))
-        val media=Media("existing","demo","Existing",MediaKind.MOVIE,"https://example.test/a","Films")
+        val media=Media("existing","demo","Existing",MediaKind.MOVIE,"https://example.test/a","NL │ Films")
         val row=crypto.row(media,"active")
         try {
             SQLiteDatabase.openOrCreateDatabase(file,null).use { sql->
@@ -52,6 +52,11 @@ class CatalogMigrationTest {
                 val result=dao.page(listOf("demo"),"MOVIE","","",false,"PROVIDER_ORDER").load(PagingSource.LoadParams.Refresh(null,40,false))
                 val visible=(result as PagingSource.LoadResult.Page).data.single()
                 assertEquals(media,crypto.media(visible))
+                assertEquals("NL",dao.managedGroups("demo","MOVIE").first().single().country)
+                dao.setVisibility(VisibilityRule("demo","MOVIE","COUNTRY","NL",true))
+                assertEquals(0,dao.resultCount(listOf("demo"),"MOVIE","","",false).first())
+                assertEquals(1,dao.counts().first().single().count)
+                dao.clearVisibility("demo","MOVIE","COUNTRY","NL")
                 assertNull(visible.firstSeen);assertNull(visible.providerOrder)
                 assertEquals(listOf("existing"),dao.observeFavorites().first())
                 assertTrue(dao.migrated("demo"))
