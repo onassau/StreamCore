@@ -16,6 +16,7 @@ internal data class MetadataCacheStamp(val key:String,val expiresAt:Long,val sav
 internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:MetadataFilterIdentity?,val language:String?)
 
 @Dao internal interface MetadataCacheDao {
+    @Query("SELECT (SELECT COUNT(*) FROM metadata_match)+(SELECT COUNT(*) FROM metadata_cache)") fun identityChanges():kotlinx.coroutines.flow.Flow<Int>
     @Query("SELECT `key`,expiresAt,savedAt FROM metadata_cache ORDER BY `key` LIMIT 1000")
     fun stamps():kotlinx.coroutines.flow.Flow<List<MetadataCacheStamp>>
     @Query("SELECT * FROM metadata_cache WHERE `key`=:key AND expiresAt>:now LIMIT 1")
@@ -29,6 +30,8 @@ internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:M
     suspend fun trim()
     @Query("DELETE FROM metadata_cache") suspend fun clear()
     @Query("SELECT * FROM metadata_match WHERE `key`=:key") suspend fun match(key:String):MetadataMatchRow?
+    @Query("SELECT * FROM metadata_match WHERE `key` IN (:keys)") suspend fun matches(keys:List<String>):List<MetadataMatchRow>
+    @Query("SELECT * FROM metadata_cache WHERE `key` IN (:keys)") suspend fun evidenceRecords(keys:List<String>):List<MetadataCacheRow>
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putMatch(row:MetadataMatchRow)
     @Query("DELETE FROM metadata_match WHERE `key`=:key") suspend fun removeMatch(key:String)
     @Query("DELETE FROM metadata_match") suspend fun clearMatches()

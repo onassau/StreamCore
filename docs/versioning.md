@@ -1,0 +1,18 @@
+# Versioning policy
+
+Owner direction, 2026-12-15 (revised): use a simple three-component version number, MAJOR.MINOR.PATCH, for StreamCore. During 0.x initial development, increment PATCH for each functional development increment or application hotfix (0.5.6, 0.5.7, 0.5.8, 0.5.9, 0.5.10, 0.5.11, etc.). Do not routinely nest numeric components or use numbered pre-releases to represent functional milestones. An optional -alpha, -beta or -rc suffix may indicate maturity when useful; exceptional deviations require an explicit reason and owner agreement. This is a project-specific pre-1.0 convention using SemVer syntax; after stable 1.0.0 apply SemVer compatibility semantics to the documented public API/IPC contract.
+
+| Target | Scope |
+| --- | --- |
+| 0.5.6 | Progressive Media Identity Index: persistent relations, local matching, runner and queue |
+| 0.5.7 | Grouped Catalog & Stream Selection: grouped paging, counts, optional cross-filter detail variants |
+| 0.5.8 | Configuration & Resource Management: settings, storage budgets, background work, statistics and proposed cache-policy review |
+| 0.5.9 | Integration & Acceptance: 100k+ items, regression, storage and performance measurements |
+
+These are planned development targets, not published releases. If an intervening application fix consumes a version, advance subsequent milestones to the next available patch number; do not add another numeric level. 0.5.10 and later are valid versions, not decimal numbers. Retain the roadmap for 0.6.0 Personal Library, 0.7.0 Discovery, 0.8.0 voluntary donations and later milestones.
+
+- Android versionCode increases independently for every new distributable application revision within its application ID. Next Core revision uses at least 27, following current code 26. Companions retain independent versionName/versionCode and change only when their source changes.
+- CI-only fixes with identical app source need not change application version. Commit SHA and workflow run identify the build. Do not equate development numbering with acceptance or authorization to publish.
+- Preserve historical tags, APK names, branches, version codes, changelog rows and CI evidence. Current 0.5.5.4.1-alpha is a legacy exception; no rename/rebuild solely for numbering.
+- Future CI policy gate checks three-component SemVer syntax for new versions, with narrowly documented exceptions. The existing artifact filename validator remains a safety check. Implemented in v0.5.6 as the early Gradle version policy gate; exact historical exceptions are listed in tools/apk-version.py.
+- Reference: https://semver.org/ (SemVer 2.0.0; initial development allows a project-specific convention).

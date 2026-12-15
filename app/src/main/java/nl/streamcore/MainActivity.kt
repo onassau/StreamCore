@@ -16,6 +16,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -37,6 +38,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.MediaItem
@@ -76,6 +79,11 @@ class MainModel(app:Application):AndroidViewModel(app) {
     val browsePreferences=BrowsePreferences(app)
     val engine=CatalogEngine(app)
     val dao=engine.dao
+    internal val identityRunner by lazy{ProgressiveIdentityRunner(app,engine)}
+    internal var identityEpoch by mutableLongStateOf(0L); private set
+    internal var identityEnabled by mutableStateOf(app.getSharedPreferences("logical_catalog",0).getBoolean("progressive_matching",true)); private set
+    internal fun enableIdentityIndex(value:Boolean){identityRunner.setEnabled(value);identityEnabled=value;identityEpoch++}
+    internal fun invalidateIdentityIndex(catalogChanged:Boolean=false){identityRunner.invalidate(catalogChanged);identityEpoch++}
     private val work=WorkManager.getInstance(app)
     var sources by mutableStateOf<List<Source>>(emptyList()); private set
     var snapshots by mutableStateOf<Map<String,Snapshot>>(emptyMap()); private set
@@ -97,6 +105,14 @@ class MainModel(app:Application):AndroidViewModel(app) {
     val importing:Boolean get()=workInfos.any{!it.state.isFinished}
 
     init {
+        viewModelScope.launch {
+            try{dao.identityGenerations().distinctUntilChanged().collect{invalidateIdentityIndex(true)}}
+            catch(e:CancellationException){throw e}catch(_:Exception){/* Optional index */}
+        }
+        viewModelScope.launch {
+            try{MetadataCacheDb.get(app).cache().identityChanges().collect{invalidateIdentityIndex()}}
+            catch(e:CancellationException){throw e}catch(_:Exception){/* Optional index */}
+        }
         viewModelScope.launch { dao.counts().collect{counts=it} }
         viewModelScope.launch { dao.guideCounts().collect{guideCounts=it} }
         viewModelScope.launch { dao.observeProgress().collect{progress=it} }
@@ -291,6 +307,17 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     var confirmBrowseReset by remember{mutableStateOf(false)}
     var metadataSettings by remember{mutableStateOf(false)}
     val playing=vm.playing; val series=vm.selectedSeries
+    val lifecycle=LocalLifecycleOwner.current.lifecycle
+    val identitySources=vm.sources.filter{it.enabled}.map{it.id}.sorted()
+    LaunchedEffect(identitySources){vm.invalidateIdentityIndex(true)}
+    LaunchedEffect(lifecycle,vm.identityEnabled,vm.initialized,vm.busy,vm.importing,playing!=null,identitySources){
+        if(vm.identityEnabled && vm.initialized && !vm.busy && !vm.importing && playing==null){
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){
+                try{vm.identityRunner.run(identitySources)}
+                catch(e:CancellationException){throw e}catch(_:Exception){/* Optional index must not block playback. */}
+            }
+        }
+    }
     if(playing!=null) {
         key(playing.source,playing.id) {
             Playback(playing,vm.sources.find { it.id==playing.source }?.allowHttp ?: false,vm.positions[playing.id] ?: 0L,{ vm.position(playing,it) },{ vm.stop() },vm.nextEpisode(playing)?.displayTitle(), { vm.playNext(playing) })
@@ -308,7 +335,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     if(add || editing!=null) SourceDialog(editing,{add=false;editing=null},{vm.saveSource(it);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
-    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · 0.5.5.4.1 alpha")}},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");TextButton(onClick={settings=false;metadataSettings=true}){Text("Metadata-instellingen")};if(tab in 1..4 && series==null)TextButton(onClick={settings=false;confirmBrowseReset=true}){Text("Zoekfilters herstellen")}}},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
+    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · 0.5.6")}},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");TextButton(onClick={settings=false;metadataSettings=true}){Text("Metadata-instellingen")};Row(verticalAlignment=Alignment.CenterVertically){Checkbox(checked=vm.identityEnabled,onCheckedChange=vm::enableIdentityIndex);Text("Lokale streammatching tijdens browsen")};if(tab in 1..4 && series==null)TextButton(onClick={settings=false;confirmBrowseReset=true}){Text("Zoekfilters herstellen")}}},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
     if(metadataSettings)MetadataSettingsDialog{metadataSettings=false}
     if(confirmBrowseReset)AlertDialog(onDismissRequest={confirmBrowseReset=false},title={Text("Zoekfilters herstellen?")},text={Text("Herstel de zoekfilters en sortering van de huidige bron en tab. Providerzichtbaarheid en weergave blijven behouden.")},confirmButton={TextButton(onClick={
         if(tab==4){val source=vm.browsePreferences.guideSource().takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.writeGuide(source,vm.browsePreferences.readGuide(source).resetFilters())}
@@ -433,10 +460,20 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             media.loadState.refresh is LoadState.Error -> TextButton(onClick={media.retry()}){Text("Laden mislukt · opnieuw proberen")}
             media.itemCount==0 -> Empty("Geen resultaten",if(filters.active())"Alleen bekende, goedgekeurde metadata in de gekozen taal telt mee. Wijzig of wis de metadatafilters." else "Synchroniseer je bronnen of wijzig de filters.")
             choice.layout==CatalogLayout.GRID -> CatalogGrid(media,choice.density,vm)
-            else -> LazyColumn(verticalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
-                items(media.itemCount,key=media.itemKey{it.source+":"+it.id}){i->media[i]?.let{MediaRow(it,vm,showArtwork=true)}}
-                if(media.loadState.append is LoadState.Loading) item{LinearProgressIndicator(Modifier.fillMaxWidth())}
-                if(media.loadState.append is LoadState.Error) item{TextButton(onClick={media.retry()}){Text("Opnieuw proberen")}}
+            else -> {
+                val listState=rememberLazyListState()
+                LaunchedEffect(media,listState,vm.identityEnabled){
+                    if(vm.identityEnabled)snapshotFlow{
+                        vm.identityEpoch to listState.layoutInfo.visibleItemsInfo.mapNotNull{i->
+                            i.index.takeIf{it in 0 until media.itemCount}?.let{media.peek(it)}
+                        }
+                    }.collect{(_,visible)->vm.identityRunner.offer(visible)}
+                }
+                LazyColumn(state=listState,verticalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
+                    items(media.itemCount,key=media.itemKey{it.source+":"+it.id}){i->media[i]?.let{MediaRow(it,vm,showArtwork=true)}}
+                    if(media.loadState.append is LoadState.Loading) item{LinearProgressIndicator(Modifier.fillMaxWidth())}
+                    if(media.loadState.append is LoadState.Error) item{TextButton(onClick={media.retry()}){Text("Opnieuw proberen")}}
+                }
             }
         }
     }

@@ -19,13 +19,31 @@ def from_badging(text):
         raise ValueError("Expected exactly one manifest versionName")
     return validate(values[0])
 
+# New Gradle versions use three numeric components; exact historical exceptions only.
+SEMVER_CORE = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-(?:alpha|beta|rc)(?:\.(?:0|[1-9][0-9]*))?)?")
+LEGACY_VERSIONS = {"0.5.5.4.1-alpha", "0.5.5.3-titleexp.1"}
+
+def validate_policy(value):
+    validate(value)
+    if value not in LEGACY_VERSIONS and not SEMVER_CORE.fullmatch(value):
+        raise ValueError("New app version must follow the three-component version policy")
+    return value
+
 def from_gradle(path):
     values = re.findall(r'\bversionName\s*=\s*"([^"]+)"', Path(path).read_text())
     if len(values) != 1:
         raise ValueError("Expected exactly one literal versionName in " + str(path))
-    return validate(values[0])
+    return validate_policy(values[0])
 
 def self_test():
+    for value in ("0.5.6", "0.5.10", "0.1.3-alpha", "1.0.0-rc", "0.5.5.4.1-alpha"):
+        assert validate_policy(value) == value
+    for value in ("0.5.6.1", "0.5.6.1-alpha", "0.05.6", "0.5.06", "0.5.6-alpha.01"):
+        try:
+            validate_policy(value)
+        except ValueError:
+            continue
+        raise AssertionError("Non-policy version accepted")
     for value in ("0.4.3", "0.5.5.3-titleexp.1", "0.5.5.4.1-alpha", "0.5.5.5.1-alpha", "0.1.3-alpha"):
         assert from_badging("package: name='nl.streamcore' versionCode='26' versionName='" + value + "'\napplication-label:'Example'") == value
     for value in ("", "0.5", "../0.5.5", "0.5.5/evil", "0.5.5 alpha", "0.5.5-", "0.5.5..1", "0.5.5-alpha\nbad", "0.5.5.1.2.3.4"):

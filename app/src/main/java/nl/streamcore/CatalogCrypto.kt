@@ -8,6 +8,16 @@ import javax.crypto.spec.GCMParameterSpec
 
 /** The data key is wrapped by the existing Android Keystore-backed Store. */
 class CatalogCrypto(private val key:SecretKey) {
+    /** Keyed, domain-separated local identity token; no external identifier is stored in plaintext. */
+    internal fun identityToken(vararg values:String):String{
+        val mac=javax.crypto.Mac.getInstance("HmacSHA256")
+        mac.init(javax.crypto.spec.SecretKeySpec(requireNotNull(key.encoded),"HmacSHA256"))
+        for(v in listOf("logical-identity-v1")+values){
+            val bytes=v.toByteArray(Charsets.UTF_8)
+            mac.update(java.nio.ByteBuffer.allocate(4).putInt(bytes.size).array());mac.update(bytes)
+        }
+        return mac.doFinal().joinToString(""){b->"%02x".format(b.toInt() and 255)}
+    }
     fun seal(aad:String,plain:String):ByteArray {
         val c=Cipher.getInstance("AES/GCM/NoPadding")
         c.init(Cipher.ENCRYPT_MODE,key)

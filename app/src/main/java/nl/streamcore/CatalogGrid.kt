@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -17,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.collect
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
@@ -37,7 +39,15 @@ fun CatalogDisplayControls(choice:BrowseChoice,count:Int,update:(BrowseChoice)->
 
 @Composable
 fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:MainModel) {
-    LazyVerticalGrid(columns=GridCells.Adaptive(density.width.dp),
+    val gridState=rememberLazyGridState()
+    LaunchedEffect(media,gridState,vm.identityEnabled){
+        if(vm.identityEnabled)snapshotFlow{
+            vm.identityEpoch to gridState.layoutInfo.visibleItemsInfo.mapNotNull{i->
+                i.index.takeIf{it in 0 until media.itemCount}?.let{media.peek(it)}
+            }
+        }.collect{(_,visible)->vm.identityRunner.offer(visible)}
+    }
+    LazyVerticalGrid(state=gridState,columns=GridCells.Adaptive(density.width.dp),
         horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp),
         contentPadding=PaddingValues(bottom=16.dp)){
         items(media.itemCount,key=media.itemKey{it.source+":"+it.id}){i->

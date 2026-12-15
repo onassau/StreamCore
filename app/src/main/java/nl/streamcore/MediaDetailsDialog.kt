@@ -109,6 +109,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     var failed by remember(media.source,media.id){mutableStateOf(false)}
     var selectedKey by rememberSaveable(media.source,media.id){mutableStateOf(detailVersionKey(media))}
     val current=LocalStreamVersion(media,LocalVersionConfidence.CURRENT)
+    LaunchedEffect(media,vm.identityEpoch,vm.identityEnabled){if(vm.identityEnabled)vm.identityRunner.offer(listOf(media),2)}
     LaunchedEffect(media,record,language,ids,vm.counts){
         failed=false
         try{

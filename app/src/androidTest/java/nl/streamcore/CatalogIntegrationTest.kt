@@ -44,6 +44,29 @@ class CatalogIntegrationTest {
         assertEquals(1,dao.resultCount(listOf("demo"),"MOVIE","","Movie 099999",false).first())
         val match=dao.page(listOf("demo"),"MOVIE","","movie-099999",false).load(PagingSource.LoadParams.Refresh(null,40,false))
         assertEquals("id-99999",(match as PagingSource.LoadResult.Page).data.single().id)
+        // Exercise the new relation index against the existing 100k fixture, not a second bulk import.
+        val md=Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,MetadataCacheDb::class.java).build()
+        try{
+            val a=media(100001).copy(title="NL | Shared film (2026)")
+            val b=media(100002).copy(title="MULTI | Shared film (2026)")
+            dao.insert(listOf(a,b).map{crypto.row(it,gen)})
+            fun pragma(sql:String):Long=db.openHelper.readableDatabase.query(sql).use{c->check(c.moveToFirst());c.getLong(0)}
+            val startPages=pragma("PRAGMA page_count")
+            val start=System.nanoTime()
+            val index=ProgressiveIdentityIndex(db,md,crypto)
+            for(i in 0 until 64){
+                val key=media(i).identity().key
+                assertTrue(index.process(PendingIdentity("MOVIE",key,1,i.toLong()),listOf("demo")))
+            }
+            assertTrue(index.process(PendingIdentity("MOVIE","sharedfilm",2,100L),listOf("demo")))
+            assertEquals(2,index.validatedMembers("MOVIE","sharedfilm",listOf("demo")).size)
+            assertEquals(65,db.identityIndex().bucketCount())
+            assertEquals(2,db.identityIndex().memberCount())
+            assertEquals(100002,dao.resultCount(listOf("demo"),"MOVIE","","",false).first())
+            val bytes=(pragma("PRAGMA page_count")-startPages).coerceAtLeast(0)*pragma("PRAGMA page_size")
+            println("PMII 65 buckets in 100002-row catalog: "+(System.nanoTime()-start)/1_000_000+" ms; allocated page delta "+bytes+" bytes")
+            assertTrue("Unexpected index allocation: "+bytes,bytes<4L*1024*1024)
+        }finally{md.close()}
     }
     @Test fun movieArtworkAlternativesRemainEncryptedAndBackwardCompatible()=runBlocking {
         val original=media(1).copy(logo="https://images.example.test/main.jpg",artworkAlternatives=listOf("https://images.example.test/second.jpg?token=synthetic","https://images.example.test/third.jpg"))

@@ -90,6 +90,7 @@ data class VisibleProgramme(val source:String,val generation:String,val id:Strin
 
 @Dao
 interface CatalogDao {
+    @Query("SELECT * FROM active_catalog ORDER BY source,kind") fun identityGenerations():Flow<List<ActiveCatalog>>
     @Query("SELECT * FROM active_catalog WHERE source IN (:sources) AND kind=:kind ORDER BY source")
     fun metadataGenerations(sources:List<String>,kind:String):Flow<List<ActiveCatalog>>
     @Query("SELECT source,id,title,kind,releaseDate FROM catalog WHERE source=:source AND generation=:generation AND kind=:kind AND (:after IS NULL OR id>:after) ORDER BY id LIMIT 512")
@@ -172,9 +173,10 @@ interface CatalogDao {
     @Query("DELETE FROM migrated_sources WHERE source=:source") suspend fun deleteMigration(source:String)
 }
 
-@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=8,exportSchema=false)
+@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class,LogicalMediaCheckpoint::class,LogicalMember::class,PendingIdentity::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=9,exportSchema=false)
 abstract class CatalogDb:RoomDatabase() {
     abstract fun catalog():CatalogDao
+    abstract fun identityIndex():ProgressiveIdentityDao
     companion object {
         val MIGRATION_1_2=object:Migration(1,2){
             override fun migrate(db:SupportSQLiteDatabase) {
@@ -296,9 +298,18 @@ abstract class CatalogDb:RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_catalog_kind_identityTitle ON catalog(kind,identityTitle)")
             }
         }
+        val MIGRATION_8_9=object:Migration(8,9){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("CREATE TABLE IF NOT EXISTS logical_media (kind TEXT NOT NULL,identityTitle TEXT NOT NULL,evidence TEXT NOT NULL,algorithm INTEGER NOT NULL,examined INTEGER NOT NULL,related INTEGER NOT NULL,checkedAt INTEGER NOT NULL,oversized INTEGER NOT NULL,PRIMARY KEY(kind,identityTitle))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS logical_member (source TEXT NOT NULL,id TEXT NOT NULL,kind TEXT NOT NULL,identityTitle TEXT NOT NULL,logicalId TEXT NOT NULL,confidence TEXT NOT NULL,evidence TEXT NOT NULL,PRIMARY KEY(source,id,kind))")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_logical_member_kind_identityTitle ON logical_member(kind,identityTitle)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_logical_member_logicalId ON logical_member(logicalId)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS pending_identity (kind TEXT NOT NULL,identityTitle TEXT NOT NULL,priority INTEGER NOT NULL,queuedAt INTEGER NOT NULL,PRIMARY KEY(kind,identityTitle))")
+            }
+        }
         @Volatile private var instance:CatalogDb?=null
         fun open(context:Context):CatalogDb=instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8).build().also{instance=it}
+            instance ?: Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9).build().also{instance=it}
         }
     }
 }

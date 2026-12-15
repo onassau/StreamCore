@@ -76,3 +76,9 @@ Private acceptance candidate, CI and physical verification pending.
 ![Logical entries](logical-catalog-entries.svg)
 
 [Design and acceptance criteria](../logical-catalog-entries.md).
+
+## Progressive identity index (implementation)
+
+![Progressive index](progressive-identity-index.svg)
+
+[Specification](../progressive-identity-index.md). CI and physical measurement pending.
