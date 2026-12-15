@@ -34,9 +34,9 @@ import kotlinx.coroutines.withContext
     details.seasons?.let{Text("Seizoenen volgens metadata: $it")}
 }
 @Composable private fun DetailsBackdrop(encoded:String?){
-    val backdrop by produceState<ImageBitmap?>(null,encoded){
-        value=null
-        if(encoded!=null)value=withContext(Dispatchers.IO){decodeMetadataPoster(encoded,landscape=true)?.asImageBitmap()}
+    var backdrop by remember(encoded){mutableStateOf<ImageBitmap?>(null)}
+    LaunchedEffect(encoded){
+        backdrop=withContext(Dispatchers.IO){decodeMetadataPoster(encoded,landscape=true)?.asImageBitmap()}
     }
     backdrop?.let{Image(it,contentDescription=null,modifier=Modifier.fillMaxWidth().aspectRatio(16f/9f),contentScale=ContentScale.Fit)}
 }
