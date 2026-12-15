@@ -19,6 +19,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Validate artifact version policy before Android builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/apk-version.py --self-test
+          python3 tools/apk-version.py --gradle app/build.gradle.kts addons/*/app/build.gradle.kts
       - name: Determine required quality gates
         id: classify
         run: python3 tools/ci-impact.py
@@ -63,8 +69,7 @@ jobs:
           set -euo pipefail
           apk=app/build/outputs/apk/debug/app-debug.apk
           badging=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk")
-          version=$(printf '%s\n' "$badging" | sed -n "s/.* versionName='\([^']*\)'.*/\1/p")
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.][0-9]+)?(-[A-Za-z0-9.-]+)?$ ]]
+          version=$(printf '%s\n' "$badging" | python3 tools/apk-version.py)
           mkdir -p dist
           cp "$apk" "dist/StreamCore-v$version-debug.apk"
           echo "APP_VERSION=$version" >> "$GITHUB_ENV"
@@ -156,8 +161,7 @@ jobs:
             apk="$project/app/build/outputs/apk/debug/app-debug.apk"
             test -f "$apk"
             badging=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk")
-            version=$(printf '%s\n' "$badging" | sed -n "s/.* versionName='\([^']*\)'.*/\1/p")
-            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]
+            version=$(printf '%s\n' "$badging" | python3 tools/apk-version.py)
             name=$(basename "$project")
             mkdir -p companion-dist
             cp "$apk" "companion-dist/StreamCore-addon-$name-v$version-debug.apk"

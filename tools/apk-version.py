@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Validate APK artifact versions before using them in filenames. No network."""
+import re
+import sys
+from pathlib import Path
+
+VERSION = re.compile(r"[0-9]+(?:\.[0-9]+){2,5}(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?")
+def validate(value):
+    if len(value) > 80 or not VERSION.fullmatch(value):
+        raise ValueError("Invalid APK version name")
+    return value
+
+def from_badging(text):
+    lines = [line for line in text.splitlines() if line.startswith("package: ")]
+    if len(lines) != 1:
+        raise ValueError("Expected exactly one package declaration")
+    values = re.findall(r" versionName='([^']*)'", lines[0])
+    if len(values) != 1:
+        raise ValueError("Expected exactly one manifest versionName")
+    return validate(values[0])
+
+def from_gradle(path):
+    values = re.findall(r'\bversionName\s*=\s*"([^"]+)"', Path(path).read_text())
+    if len(values) != 1:
+        raise ValueError("Expected exactly one literal versionName in " + str(path))
+    return validate(values[0])
+
+def self_test():
+    for value in ("0.4.3", "0.5.5.3-titleexp.1", "0.5.5.4.1-alpha", "0.5.5.5.1-alpha", "0.1.3-alpha"):
+        assert from_badging("package: name='nl.streamcore' versionCode='26' versionName='" + value + "'\napplication-label:'Example'") == value
+    for value in ("", "0.5", "../0.5.5", "0.5.5/evil", "0.5.5 alpha", "0.5.5-", "0.5.5..1", "0.5.5-alpha\nbad", "0.5.5.1.2.3.4"):
+        try:
+            validate(value)
+        except ValueError:
+            continue
+        raise AssertionError("Invalid fixture accepted")
+    for badging in ("", "application-label:'Example' versionName='0.5.5'", "package: name='x' versionName='0.5.5'\npackage: name='y' versionName='0.5.5'"):
+        try:
+            from_badging(badging)
+        except ValueError:
+            continue
+        raise AssertionError("Invalid badging fixture accepted")
+
+def main():
+    try:
+        if sys.argv[1:] == ["--self-test"]:
+            self_test()
+            print("APK version fixtures passed")
+        elif len(sys.argv) > 2 and sys.argv[1] == "--gradle":
+            for path in sys.argv[2:]:
+                print(path + ": " + from_gradle(path))
+        elif not sys.argv[1:]:
+            print(from_badging(sys.stdin.read()))
+        else:
+            raise ValueError("Usage: apk-version.py [--self-test | --gradle PATH ...]")
+    except (ValueError, OSError) as exc:
+        sys.exit(str(exc))
+
+if __name__ == "__main__":
+    main()
