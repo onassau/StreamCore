@@ -1,6 +1,6 @@
 # StreamCore — Detailed project plan
 
-**Latest status (2026-12-15):** v0.4.0-alpha CI and integration passed on 03a279e; [APK](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023), device acceptance pending. Owner split remaining work into v0.4.1 manual ordering, v0.4.2 grid, v0.4.3 filters. Import statistics deferred to v0.10.x. Earlier v0.3.1 UAT accepted; v0.3.2 device retest waived.
+**Latest status (2026-12-15):** v0.4.0-alpha CI and integration passed on 03a279e; [APK](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023), device acceptance pending. Owner split remaining work into v0.4.1 region classification correction and hierarchical manual ordering, v0.4.2 grid, v0.4.3 filters. Import statistics deferred to v0.10.x. Earlier v0.3.1 UAT accepted; v0.3.2 device retest waived.
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
@@ -217,11 +217,12 @@ Persistent APK signing ([issue #1](https://github.com/onassau/StreamCore/issues/
 - [x] Hierarchical source/type/country/group/item visibility, country overrides, hidden management, selective TV/Movies/Series/EPG sync.
 - [x] Non-destructive Room v1→v3 migration and integration tests.
 - [x] Approved 192×192 logo as adaptive launcher icon and About artwork. Full-resolution master and device visual check remain open.
-- [x] [CI](https://github.com/onassau/StreamCore/actions/runs/49448722324), [integration](https://github.com/onassau/StreamCore/actions/runs/49448722397), [APK](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023) on 03a279e. Physical UAT pending.
+- [x] [CI](https://github.com/onassau/StreamCore/actions/runs/49448722324), [integration](https://github.com/onassau/StreamCore/actions/runs/49448722397), [APK](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023) on 03a279e. Physical UAT identified country labels incorrectly classified as Unknown; v0.4.1 includes the correction.
 
-### v0.4.1 — Manual group and channel ordering
+### v0.4.1 — Region hierarchy and manual ordering
 
-- [ ] Persistent per-provider/media-type group ordering, manual channel/item ordering within group; custom sort mode, reset, deterministic fallback for new items, preserve hidden items and refresh.
+- [x] Implement per-provider/media-type country/region ordering, group order within region, item order within group; manual sort mode, reset and stable identities.
+- [x] Correct region inference for common IPTV Unicode separators and explicit country/language/Adult/Multi labels; expandable region headers, filtering, bulk visibility and overrides. Room migration v4→v5 rebuilds computed views without deleting data. [Commit 3658a7a](https://github.com/onassau/StreamCore/commit/3658a7a1f351609124df4c881645b5a3bbd06d76); CI and physical retest pending. Explicit Unknown visibility rules remain scoped to Unknown; actual provider separator codepoints have not been independently obtained.
 - [ ] Regression and scale tests; same-commit CI/integration and own APK.
 
 ### v0.4.2 — Grid layout

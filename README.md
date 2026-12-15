@@ -24,7 +24,7 @@ The goal is simple: a fast, easy-to-use media app with smart discovery, no ads, 
 2. Install on Android 10 or newer.
 3. Add your own authorized IPTV source and sync your library.
 
-Both Android CI and integration tests passed for v0.4.0-alpha. Device acceptance is pending. Badges show the latest verified build, not live development status.
+Both Android CI and integration tests passed for v0.4.0-alpha. Device testing found a country-classification issue: recognized country labels appeared as Unknown. The fix is included in v0.4.1 and is being validated. Badges show the latest verified build, not live development status.
 
 If Android refuses an update because of a different signing key, do not uninstall the existing app without considering data loss.
 
@@ -53,7 +53,7 @@ Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 m
 | v0.3.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49440297855/artifacts/16833248892) | Player fix ✅ | Separate Stream panel, improved diagnostics; CI and device acceptance passed |
 | v0.3.2 | [Download](https://github.com/onassau/StreamCore/actions/runs/49444117322/artifacts/16834193511) | Fullscreen fix ✅ | Automatic immersive landscape; manual fullscreen in portrait; CI passed |
 | v0.4.0 | [Download](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023) | Catalog management ✅ | Sorting, searchable groups, country visibility, selective sync, new icon; CI passed |
-| v0.4.1 | — | Manual ordering | Custom group and channel order |
+| v0.4.1 | — | Region hierarchy & ordering | Country recognition fix, expandable regions, bulk visibility and custom country/group/channel order |
 | v0.4.2 | — | Grid view | List/grid layout choice |
 | v0.4.3 | — | Advanced filters | Year, newly added and normalized catalog search |
 | v0.5 | — | Rich library | Posters, channel logos, TMDB ratings, movie/series details |

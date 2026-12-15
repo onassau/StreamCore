@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-**[Latest verified preview — v0.4.0-alpha](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023)** · CI and integration passed; device acceptance pending.
+**[Latest verified preview — v0.4.0-alpha](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023)** · CI and integration passed; device testing identified a region-classification defect, addressed in the upcoming v0.4.1.
 
 Each app version, including every patch and hotfix, has its own row. Download the ZIP, extract the APK and install on Android 10+. GitHub login is required. Artifacts expire; the listed artifacts were verified available on 2026-12-15. Debug signing may require reinstalling; doing so removes local data.
 
@@ -14,7 +14,7 @@ Each app version, including every patch and hotfix, has its own row. Download th
 | v0.3.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49440297855/artifacts/16833248892) | Player fix ✅ | Separate Stream panel, improved diagnostics; CI and device acceptance passed |
 | v0.3.2 | [Download](https://github.com/onassau/StreamCore/actions/runs/49444117322/artifacts/16834193511) | Fullscreen fix ✅ | Automatic immersive landscape; manual fullscreen in portrait; CI passed |
 | v0.4.0 | [Download](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023) | Catalog management ✅ | Sorting, searchable groups, country visibility, selective sync, new icon; CI passed |
-| v0.4.1 | — | Manual ordering | Custom group and channel order |
+| v0.4.1 | — | Region hierarchy & ordering | Country recognition fix, expandable regions, bulk visibility and custom country/group/channel order |
 | v0.4.2 | — | Grid view | List/grid layout choice |
 | v0.4.3 | — | Advanced filters | Year, newly added and normalized catalog search |
 
