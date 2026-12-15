@@ -150,6 +150,35 @@ class CatalogIntegrationTest {
         assertTrue((guide as PagingSource.LoadResult.Page).data.isEmpty())
         assertEquals(1,dao.guideCounts().first().single().count)
     }
+    @Test fun manualOrderPersistsAcrossRefreshAndPreservesHiddenItems()=runBlocking {
+        val a=media(1).copy(title="Alpha",group="A",providerOrder=0)
+        val b=media(2).copy(title="Bravo",group="A",providerOrder=1)
+        val c=media(3).copy(title="Charlie",group="B",providerOrder=2)
+        val rows=listOf(a,b,c)
+        dao.insert(rows.map{crypto.row(it,"a")});dao.activate(ActiveCatalog("demo","MOVIE","a"))
+        val order=ManualOrdering(db)
+        order.move("demo","MOVIE",null,"B",ManualMove.FIRST)
+        order.move("demo","MOVIE","A",b.id,ManualMove.UP)
+        suspend fun ids():List<String>{
+            val page=dao.page(listOf("demo"),"MOVIE","","",false,"MANUAL").load(PagingSource.LoadParams.Refresh(null,40,false))
+            return (page as PagingSource.LoadResult.Page).data.map{it.id}
+        }
+        assertEquals(listOf(c.id,b.id,a.id),ids())
+        assertEquals(listOf("B","A"),dao.groupCounts(listOf("demo"),"MOVIE",true).first().map{it.category})
+        val fresh=media(4).copy(title="Aardvark",group="A",providerOrder=0)
+        dao.insert((rows+fresh).map{crypto.row(it,"b")})
+        db.withTransaction {dao.activate(ActiveCatalog("demo","MOVIE","b"));dao.prune("demo","MOVIE","b")}
+        assertEquals(listOf(c.id,b.id,a.id,fresh.id),ids())
+        dao.setVisibility(VisibilityRule("demo","MOVIE","ITEM",b.id,true))
+        assertEquals(listOf(c.id,a.id,fresh.id),ids())
+        order.move("demo","MOVIE","A",fresh.id,ManualMove.FIRST)
+        dao.clearVisibility("demo","MOVIE","ITEM",b.id)
+        assertEquals(listOf(c.id,fresh.id,b.id,a.id),ids())
+        dao.resetManualOrder("demo","MOVIE")
+        assertEquals(listOf("A","B"),dao.groupCounts(listOf("demo"),"MOVIE",true).first().map{it.category})
+        assertEquals(4,ids().size)
+        assertEquals(4,dao.counts().first().single().count)
+    }
     @Test fun authenticatedCiphertextRejectsWrongRow() {
         val sealed=crypto.seal("media:source:one","secret")
         assertTrue(runCatching{crypto.open("media:source:two",sealed)}.isFailure)

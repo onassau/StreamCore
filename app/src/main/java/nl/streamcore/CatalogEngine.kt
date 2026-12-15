@@ -126,7 +126,7 @@ class CatalogEngine(context:Context) {
     }
     suspend fun clear(source:String) {
         db.withTransaction {
-            dao.deleteCatalog(source); dao.deleteActive(source); dao.deleteSeen(source); dao.deleteVisibility(source); dao.deleteCountryOverrides(source)
+            dao.deleteCatalog(source); dao.deleteActive(source); dao.deleteSeen(source); dao.deleteVisibility(source); dao.deleteCountryOverrides(source); dao.deleteManualOrder(source)
             dao.deleteGuide(source); dao.deleteActiveGuide(source)
             dao.deleteProgress(source)
             // Prevent deleted legacy catalog from being resurrected.

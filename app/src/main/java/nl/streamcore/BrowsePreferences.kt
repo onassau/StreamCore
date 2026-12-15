@@ -3,7 +3,7 @@ package nl.streamcore
 import android.content.Context
 
 enum class BrowseSort(val label:String,val shortLabel:String=label) {
-    TITLE_ASC("A–Z"), TITLE_DESC("Z–A"), PROVIDER_ORDER("Provider-volgorde","Provider"),
+    TITLE_ASC("A–Z"), TITLE_DESC("Z–A"), PROVIDER_ORDER("Provider-volgorde","Provider"), MANUAL("Handmatige volgorde","Handmatig"),
     ADDED_NEW("Provider toegevoegd · nieuw–oud","Toegevoegd ↓"), ADDED_OLD("Provider toegevoegd · oud–nieuw","Toegevoegd ↑"),
     RELEASE_NEW("Releasedatum · nieuw–oud","Release ↓"), RELEASE_OLD("Releasedatum · oud–nieuw","Release ↑"),
     SEEN_NEW("Lokaal voor het eerst gezien · nieuw–oud","Gezien ↓"), SEEN_OLD("Lokaal voor het eerst gezien · oud–nieuw","Gezien ↑")

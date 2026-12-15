@@ -29,6 +29,7 @@ private fun countryLabel(code:String):String=when(code){
 }
 private fun kindLabel(kind:MediaKind)=when(kind){MediaKind.TV->"TV";MediaKind.MOVIE->"Movies";MediaKind.SERIES->"Series";else->"Afleveringen"}
 private data class RuleTarget(val scope:String,val target:String,val label:String)
+private data class OrderTarget(val group:String?,val target:String,val label:String)
 
 @Composable
 fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
@@ -42,6 +43,8 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
     var editRule by remember{mutableStateOf<RuleTarget?>(null)}
     var editCountry by remember{mutableStateOf<String?>(null)}
     var reset by remember{mutableStateOf(false)}
+    var resetOrder by remember{mutableStateOf(false)}
+    var orderTarget by remember{mutableStateOf<OrderTarget?>(null)}
     val groups by remember(source.id,kind){vm.dao.managedGroups(source.id,kind.name)}.collectAsState(initial=emptyList())
     val rules by remember(source.id,kind){vm.dao.visibilityRules(source.id,kind.name)}.collectAsState(initial=emptyList())
     val hidden by remember(source.id,kind){vm.dao.hiddenCount(source.id,kind.name)}.collectAsState(initial=0)
@@ -56,6 +59,7 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
                     IconButton(onClick={back()}){Icon(Icons.Default.ArrowBack,"Terug")}
                     Column(Modifier.weight(1f)){Text("Catalogus beheren",style=MaterialTheme.typography.titleLarge);Text(source.name,maxLines=1,overflow=TextOverflow.Ellipsis)}
                     TextButton(onClick={reset=true}){Text("Reset")}
+                    IconButton(onClick={resetOrder=true}){Icon(Icons.Default.Sort,"Handmatige volgorde herstellen")}
                 }
                 Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
                     listOf(MediaKind.TV,MediaKind.MOVIE,MediaKind.SERIES).forEach{k->
@@ -63,6 +67,7 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
                     }
                 }
                 Text("$hidden verborgen · media blijven opgeslagen",style=MaterialTheme.typography.bodySmall)
+                Text("Gebruik de sorteerknop bij een groep of item. Kies Handmatig in de catalogus om je volgorde te zien.",style=MaterialTheme.typography.bodySmall)
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
                     Box(Modifier.weight(1f)){
                         OutlinedButton(onClick={countryMenu=true},modifier=Modifier.fillMaxWidth()){
@@ -101,6 +106,7 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
                                     Text(item.row.title,maxLines=2,overflow=TextOverflow.Ellipsis)
                                     Text(countryLabel(item.country)+" · "+item.row.category,style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis)
                                 }
+                                IconButton(onClick={orderTarget=OrderTarget(item.row.category,item.row.id,item.row.title)}){Icon(Icons.Default.Sort,"Volgorde media")}
                                 IconButton(onClick={editRule=RuleTarget("ITEM",item.row.id,item.row.title)}){
                                     Icon(if(item.hidden)Icons.Default.VisibilityOff else Icons.Default.Visibility,if(item.hidden)"Verborgen" else "Zichtbaar")
                                 }
@@ -120,6 +126,7 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
                                         Text(countryLabel(g.country)+" · "+(g.count-g.hiddenCount)+"/"+g.count+" zichtbaar",style=MaterialTheme.typography.bodySmall)
                                     }
                                 }
+                                IconButton(onClick={orderTarget=OrderTarget(null,g.category,g.category.ifBlank{"Zonder groep"})}){Icon(Icons.Default.Sort,"Volgorde groep")}
                                 IconButton(onClick={editCountry=g.category}){Icon(Icons.Default.Public,"Land corrigeren")}
                                 IconButton(onClick={editRule=RuleTarget("GROUP",g.category,g.category.ifBlank{"Zonder groep"})}){
                                     Icon(if(g.hiddenCount==g.count)Icons.Default.VisibilityOff else Icons.Default.Visibility,"Zichtbaarheid groep")
@@ -132,6 +139,17 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
             }
         }
     }
+    orderTarget?.let{target->
+        AlertDialog(onDismissRequest={orderTarget=null},title={Text(target.label)},text={
+            Column {
+                Text(if(target.group==null)"Volgorde binnen dit mediatype" else "Volgorde binnen de groep (ook verborgen items)")
+                listOf(ManualMove.FIRST to "Helemaal bovenaan",ManualMove.UP to "Eén plaats omhoog",ManualMove.DOWN to "Eén plaats omlaag").forEach{(move,label)->
+                    TextButton(onClick={vm.moveManual(source.id,kind,target.group,target.target,move);orderTarget=null}){Text(label)}
+                }
+            }
+        },confirmButton={TextButton(onClick={orderTarget=null}){Text("Sluiten")}})
+    }
+    if(resetOrder)AlertDialog(onDismissRequest={resetOrder=false},title={Text("Volgorde herstellen?")},text={Text("Verwijdert de handmatige volgorde voor dit mediatype. Zichtbaarheid en favorieten blijven behouden.")},confirmButton={TextButton(onClick={vm.resetManual(source.id,kind);resetOrder=false}){Text("Herstellen")}},dismissButton={TextButton(onClick={resetOrder=false}){Text("Annuleren")}})
     editRule?.let{target->
         val current=rules.firstOrNull{it.scope==target.scope&&it.target==target.target}?.hidden
         AlertDialog(onDismissRequest={editRule=null},title={Text(target.label)},text={

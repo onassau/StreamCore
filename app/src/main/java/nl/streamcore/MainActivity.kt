@@ -232,6 +232,10 @@ class MainModel(app:Application):AndroidViewModel(app) {
         if(country==null)dao.clearCountryOverride(source,kind.name,category)
         else dao.setCountryOverride(CountryOverride(source,kind.name,category,country))
     }
+    fun moveManual(source:String,kind:MediaKind,group:String?,target:String,move:ManualMove)=visibilityTask {
+        ManualOrdering(engine.db).move(source,kind.name,group,target,move)
+    }
+    fun resetManual(source:String,kind:MediaKind)=visibilityTask { dao.resetManualOrder(source,kind.name) }
     fun resetVisibility(source:String,kind:MediaKind)=visibilityTask {
         engine.db.withTransaction { dao.resetVisibility(source,kind.name);dao.resetCountryOverrides(source,kind.name) }
     }
@@ -299,7 +303,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     if(add || editing!=null) SourceDialog(editing,{add=false;editing=null},{vm.saveSource(it);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
-    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · 0.4.0 alpha")}},text={Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.")},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
+    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · 0.4.1 alpha")}},text={Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.")},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
 }
 @Composable fun Connections(vm: MainModel,edit:(Source)->Unit) {
     val active=vm.sources.filter { it.enabled }; val unique=active.distinctBy { runCatching { xtream(it)?.accountKey() }.getOrNull() ?: it.id }; val accounts=unique.mapNotNull { vm.snapshots[it.id]?.account }
@@ -382,7 +386,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     var chooseGroup by rememberSaveable(kind){mutableStateOf(false)}
     var chooseSort by rememberSaveable(kind){mutableStateOf(false)}
-    val groups by remember(ids,kind){vm.dao.groupCounts(ids,kind.name)}.collectAsState(initial=emptyList())
+    val groups by remember(ids,kind,choice.sort){vm.dao.groupCounts(ids,kind.name,choice.sort==BrowseSort.MANUAL)}.collectAsState(initial=emptyList())
     val count by remember(ids,kind,choice.group,search,choice.favorites){vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites)}.collectAsState(initial=0)
     val media=remember(ids,kind,choice,search){vm.page(ids,kind,choice.group,search,choice.favorites,choice.sort)}.collectAsLazyPagingItems()
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
