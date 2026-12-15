@@ -53,6 +53,29 @@ class CatalogIntegrationTest {
         val page=dao.page(listOf("demo"),"MOVIE","","",false).load(PagingSource.LoadParams.Refresh(null,40,false))
         assertEquals("id-1",(page as PagingSource.LoadResult.Page).data.single().id)
     }
+    @Test fun sortingAndGroupCountsUseCommittedRows()=runBlocking {
+        val rows=listOf(media(1).copy(title="Zulu",group="NL | Films"),media(2).copy(title="Alpha",group="NL | Films"),media(3).copy(title="Bravo",group="BE | Films"))
+        dao.insert(rows.map{crypto.row(it,"active")})
+        dao.activate(ActiveCatalog("demo","MOVIE","active"))
+        dao.insert(listOf(crypto.row(media(4).copy(title="Staged",group="Hidden staging"),"pending")))
+        val groups=dao.groupCounts(listOf("demo"),"MOVIE").first()
+        assertEquals(listOf(GroupCount("BE | Films",1),GroupCount("NL | Films",2)),groups)
+        val page=dao.page(listOf("demo"),"MOVIE","NL | Films","",false,true).load(PagingSource.LoadParams.Refresh(null,40,false))
+        assertEquals(listOf("Zulu","Alpha"),(page as PagingSource.LoadResult.Page).data.map{it.title})
+        val asc=dao.page(listOf("demo"),"MOVIE","","",false).load(PagingSource.LoadParams.Refresh(null,40,false))
+        assertEquals(listOf("Alpha","Bravo","Zulu"),(asc as PagingSource.LoadResult.Page).data.map{it.title})
+        assertEquals(2,dao.resultCount(listOf("demo"),"MOVIE","NL | Films","",false).first())
+    }
+    @Test fun browsePreferencesAreScopedAndRestored() {
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val source=java.util.UUID.randomUUID().toString()
+        val p=BrowsePreferences(context)
+        val expected=BrowseChoice("NL | Films",BrowseSort.TITLE_DESC,true)
+        p.write(MediaKind.MOVIE,source,expected)
+        assertEquals(expected,BrowsePreferences(context).read(MediaKind.MOVIE,source))
+        assertEquals(BrowseChoice(),p.read(MediaKind.TV,source))
+        assertEquals(BrowseChoice(),p.read(MediaKind.MOVIE,source+"other"))
+    }
     @Test fun authenticatedCiphertextRejectsWrongRow() {
         val sealed=crypto.seal("media:source:one","secret")
         assertTrue(runCatching{crypto.open("media:source:two",sealed)}.isFailure)

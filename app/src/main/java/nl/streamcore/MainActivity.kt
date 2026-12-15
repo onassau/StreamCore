@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
 class MainModel(app:Application):AndroidViewModel(app) {
     private val store=Store(app)
     private val provider=Provider()
+    val browsePreferences=BrowsePreferences(app)
     val engine=CatalogEngine(app)
     val dao=engine.dao
     private val work=WorkManager.getInstance(app)
@@ -202,9 +203,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
     }
     fun closeSeries(){selectedSeries=null;episodes=emptyList()}
-    fun page(ids:List<String>,kind:MediaKind,group:String,search:String,onlyFavorites:Boolean):Flow<PagingData<Media>> =
+    fun page(ids:List<String>,kind:MediaKind,group:String,search:String,onlyFavorites:Boolean,descending:Boolean=false):Flow<PagingData<Media>> =
         Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)) {
-            dao.page(ids,kind.name,group,search,onlyFavorites)
+            dao.page(ids,kind.name,group,search,onlyFavorites,descending)
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
     fun guidePage(ids:List<String>,search:String,start:Long,end:Long):Flow<PagingData<Media>> =
         Pager(PagingConfig(pageSize=25,prefetchDistance=5,enablePlaceholders=false,maxSize=100)) {
@@ -270,7 +271,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     if(add || editing!=null) SourceDialog(editing,{add=false;editing=null},{vm.saveSource(it);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
-    if(settings) AlertDialog(onDismissRequest={settings=false},title={Text("StreamCore · 0.3.2 alpha")},text={Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.")},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
+    if(settings) AlertDialog(onDismissRequest={settings=false},title={Text("StreamCore · 0.4.0 alpha")},text={Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.")},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
 }
 @Composable fun Connections(vm: MainModel,edit:(Source)->Unit) {
     val active=vm.sources.filter { it.enabled }; val unique=active.distinctBy { runCatching { xtream(it)?.accountKey() }.getOrNull() ?: it.id }; val accounts=unique.mapNotNull { vm.snapshots[it.id]?.account }
@@ -336,24 +337,50 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
 }
 @Composable fun Catalog(vm:MainModel,kind:MediaKind) {
     var search by rememberSaveable(kind){mutableStateOf("")}
-    var source by rememberSaveable(kind){mutableStateOf("")}
-    var group by rememberSaveable(kind){mutableStateOf("")}
-    var favorites by rememberSaveable(kind){mutableStateOf(false)}
+    var source by remember(kind){mutableStateOf(vm.browsePreferences.source(kind))}
     val sources=vm.sources.filter{it.enabled}
-    val ids=sources.filter{source.isBlank() || it.id==source}.map{it.id}
-    val groups by remember(ids,kind){vm.dao.groups(ids,kind.name)}.collectAsState(initial=emptyList())
-    val count by remember(ids,kind,group,search,favorites){vm.dao.resultCount(ids,kind.name,group,search,favorites)}.collectAsState(initial=0)
-    val media=remember(ids,kind,group,search,favorites){vm.page(ids,kind,group,search,favorites)}.collectAsLazyPagingItems()
+    val effectiveSource=source.takeIf{candidate->sources.any{it.id==candidate}}.orEmpty()
+    val ids=sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.map{it.id}
+    var choice by remember(kind,effectiveSource){mutableStateOf(vm.browsePreferences.read(kind,effectiveSource))}
+    fun update(next:BrowseChoice) {
+        choice=next
+        vm.browsePreferences.write(kind,effectiveSource,next)
+    }
+    fun selectSource(id:String) {
+        vm.browsePreferences.setSource(kind,id)
+        source=id
+    }
+    var chooseGroup by rememberSaveable(kind){mutableStateOf(false)}
+    var chooseSort by rememberSaveable(kind){mutableStateOf(false)}
+    val groups by remember(ids,kind){vm.dao.groupCounts(ids,kind.name)}.collectAsState(initial=emptyList())
+    val count by remember(ids,kind,choice.group,search,choice.favorites){vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites)}.collectAsState(initial=0)
+    val media=remember(ids,kind,choice,search){vm.page(ids,kind,choice.group,search,choice.favorites,choice.sort==BrowseSort.TITLE_DESC)}.collectAsLazyPagingItems()
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("Zoeken")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
         Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-            FilterChip(source.isBlank(),{source="";group=""},{Text("Alle bronnen")})
-            sources.forEach{s->FilterChip(source==s.id,{source=s.id;group=""},{Text(s.name)})}
-            FilterChip(favorites,{favorites=!favorites},{Text("Favorieten")})
+            FilterChip(effectiveSource.isBlank(),{selectSource("")},{Text("Alle bronnen")})
+            sources.forEach{s->FilterChip(effectiveSource==s.id,{selectSource(s.id)},{Text(s.name)})}
+            FilterChip(choice.favorites,{update(choice.copy(favorites=!choice.favorites))},{Text("Favorieten")})
         }
-        if(groups.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-            FilterChip(group.isBlank(),{group=""},{Text("Alle groepen")})
-            groups.forEach{g->FilterChip(group==g,{group=g},{Text(g)})}
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
+            OutlinedButton(onClick={chooseGroup=true},modifier=Modifier.weight(1f)){
+                Icon(Icons.Default.FilterList,null,Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(choice.group.ifBlank{"Alle groepen"},Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
+                Icon(Icons.Default.ArrowDropDown,null)
+            }
+            Box {
+                OutlinedButton(onClick={chooseSort=true}){
+                    Icon(Icons.Default.Sort,null,Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(choice.sort.label)
+                }
+                DropdownMenu(expanded=chooseSort,onDismissRequest={chooseSort=false}){
+                    BrowseSort.entries.forEach{sort->
+                        DropdownMenuItem(text={Text(sort.label)},onClick={update(choice.copy(sort=sort));chooseSort=false},trailingIcon={if(choice.sort==sort)Icon(Icons.Default.Check,"Geselecteerd")})
+                    }
+                }
+            }
         }
         Text("$count items",style=MaterialTheme.typography.labelMedium)
         when {
@@ -367,6 +394,31 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             }
         }
     }
+    if(chooseGroup)GroupPicker(groups,choice.group,{update(choice.copy(group=it));chooseGroup=false},{chooseGroup=false})
+}
+@Composable private fun GroupPicker(groups:List<GroupCount>,selected:String,select:(String)->Unit,close:()->Unit) {
+    var query by rememberSaveable{mutableStateOf("")}
+    val filtered=remember(groups,query){groups.filter{it.category.contains(query.trim(),ignoreCase=true)}}
+    AlertDialog(onDismissRequest=close,title={Text("Groep kiezen")},text={
+        Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+            OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("Groepen zoeken")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
+            TextButton(onClick={select("")}){Text(if(selected.isBlank())"✓ Alle groepen" else "Alle groepen")}
+            Text("${filtered.size} groepen",style=MaterialTheme.typography.labelSmall)
+            if(filtered.isEmpty())Text("Geen groepen gevonden",style=MaterialTheme.typography.bodyMedium)
+            LazyColumn(Modifier.heightIn(max=320.dp)){
+                items(filtered,key={it.category}){group->
+                    Row(Modifier.fillMaxWidth().clickable{select(group.category)}.padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
+                        RadioButton(selected==group.category,onClick=null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(group.category,Modifier.weight(1f))
+                        Spacer(Modifier.width(8.dp))
+                        Text(group.count.toString(),style=MaterialTheme.typography.labelMedium)
+                    }
+                    HorizontalDivider()
+                }
+            }
+        }
+    },confirmButton={TextButton(onClick=close){Text("Sluiten")}})
 }
 @Composable fun MediaRow(m:Media,vm:MainModel) { val favorite=m.id in vm.favorites; val provider=vm.sources.find{it.id==m.source}?.name.orEmpty(); val current by remember(m.source,m.epgId,m.kind){if(m.kind==MediaKind.TV && m.epgId.isNotBlank()) vm.dao.current(m.source,m.epgId,System.currentTimeMillis()) else flowOf(null)}.collectAsState(initial=null)
     Card(Modifier.fillMaxWidth().clickable { vm.play(m) }) { Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) { Icon(when(m.kind){MediaKind.TV->Icons.Default.LiveTv;MediaKind.SERIES->Icons.Default.VideoLibrary;else->Icons.Default.Movie},null,Modifier.size(32.dp),tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(m.title,maxLines=2,overflow=TextOverflow.Ellipsis); Text(listOf(provider,m.group,if(m.kind==MediaKind.EPISODE) "S${m.season} E${m.episode}" else "").filter{it.isNotBlank()}.joinToString(" · "),style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis); current?.let { Text(it.title,style=MaterialTheme.typography.labelMedium) }; vm.positions[m.id]?.takeIf{it>0}?.let { Text("Verder kijken · ${it/60000} min",style=MaterialTheme.typography.labelSmall) } }; IconButton(onClick={vm.favorite(m)}){Icon(if(favorite) Icons.Default.Star else Icons.Default.StarBorder,"Favoriet")}; Icon(if(m.kind==MediaKind.SERIES) Icons.Default.ChevronRight else Icons.Default.PlayArrow,null) } }

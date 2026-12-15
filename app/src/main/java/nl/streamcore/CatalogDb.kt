@@ -28,6 +28,7 @@ data class FavoriteRow(val id:String)
 
 data class CatalogCount(val source:String,val kind:String,val count:Int)
 data class GuideCount(val source:String,val count:Int)
+data class GroupCount(val category:String,val count:Int)
 
 @DatabaseView(viewName="visible_catalog",value="SELECT c.* FROM catalog c INNER JOIN active_catalog a ON c.source=a.source AND c.kind=a.kind AND c.generation=a.generation")
 data class VisibleCatalog(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray)
@@ -56,9 +57,10 @@ interface CatalogDao {
     @Query("SELECT source,COUNT(*) AS count FROM visible_programmes GROUP BY source") fun guideCounts():Flow<List<GuideCount>>
     @Query("SELECT * FROM import_progress") fun observeProgress():Flow<List<ImportProgress>>
     @Query("UPDATE import_progress SET phase='interrupted',message='Vorige import onderbroken' WHERE source=:source AND phase='running'") suspend fun interrupt(source:String)
-    @Query("SELECT * FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND (:groupName='' OR category=:groupName) AND (:search='' OR instr(lower(title),lower(:search))>0) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites)) ORDER BY title COLLATE NOCASE,id") fun page(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean):PagingSource<Int,VisibleCatalog>
+    @Query("SELECT * FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND (:groupName='' OR category=:groupName) AND (:search='' OR instr(lower(title),lower(:search))>0) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites)) ORDER BY CASE WHEN :descending=0 THEN title END COLLATE NOCASE ASC, CASE WHEN :descending=1 THEN title END COLLATE NOCASE DESC,source,id") fun page(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,descending:Boolean=false):PagingSource<Int,VisibleCatalog>
     @Query("SELECT COUNT(*) FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND (:groupName='' OR category=:groupName) AND (:search='' OR instr(lower(title),lower(:search))>0) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites))") fun resultCount(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean):Flow<Int>
     @Query("SELECT DISTINCT category FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND category!='' ORDER BY category COLLATE NOCASE") fun groups(sources:List<String>,kind:String):Flow<List<String>>
+    @Query("SELECT category,COUNT(*) AS count FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND category!='' GROUP BY category ORDER BY category COLLATE NOCASE,category") fun groupCounts(sources:List<String>,kind:String):Flow<List<GroupCount>>
     @Query("SELECT * FROM visible_catalog WHERE source=:source AND kind='EPISODE' AND seriesId=:id ORDER BY season,episode,title") suspend fun episodes(source:String,id:String):List<VisibleCatalog>
     @Query("SELECT DISTINCT epgId FROM visible_catalog WHERE source=:source AND kind='TV' AND epgId!=''") suspend fun channelIds(source:String):List<String>
     @Query("SELECT * FROM visible_catalog c WHERE c.source IN (:sources) AND c.kind='TV' AND c.epgId!='' AND (:search='' OR instr(lower(c.title),lower(:search))>0) AND EXISTS(SELECT 1 FROM visible_programmes p WHERE p.source=c.source AND p.channel=c.epgId AND p.end>:start AND p.start<:end) ORDER BY c.title COLLATE NOCASE,c.id") fun guidePage(sources:List<String>,search:String,start:Long,end:Long):PagingSource<Int,VisibleCatalog>
