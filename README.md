@@ -22,7 +22,7 @@ The goal is simple: a fast, easy-to-use media app with smart discovery, no ads, 
 2. Install on Android 10 or newer.
 3. Add your own authorized IPTV source and sync your library.
 
-Both automated build and Android integration tests passed for this preview. The EPG fix still needs a real-device retest.
+Both automated build and Android integration tests passed for this preview. The EPG fix also passed a real-device retest. Refresh EPG manually after TV sync.
 
 If Android refuses an update because of a different signing key, do not uninstall the existing app without considering data loss. [Persistent signing (issue #1)](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/signing.md) is being prepared; owner key setup and upgrade tests are still required.
 
@@ -37,7 +37,7 @@ If Android refuses an update because of a different signing key, do not uninstal
 - **Provider overview:** account status, connection limits and subscription expiry when available.
 - **Privacy:** encrypted credentials and sensitive stream URLs, HTTPS preferred.
 
-Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 movies and 21,467 series. Movie, series and live TV playback passed the owner's tests. The EPG, switching tabs during sync and cancellation still need further testing.
+Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 movies and 21,467 series. Movie, series and live TV playback passed the owner's tests. The EPG imported another **93,080 programme records**, and tapping a channel name starts live TV. Switching tabs during sync and cancellation still need further testing.
 
 ## 🗺️ What's next?
 
@@ -45,7 +45,7 @@ Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 m
 | --- | --- | --- |
 | v0.1 | First working app | Initial player and provider setup |
 | v0.2 | Fast library ✅ | Background sync, live counters, database and paging |
-| v0.2.1 | Stability 🔧 | EPG fix and remaining device tests |
+| v0.2.1 | Stability 🔧 | EPG works; two device tests remain |
 | v0.3 | Better player | Audio/subtitle tracks, brightness/volume gestures, fullscreen, next episode |
 | v0.4 | Easier browsing | Sorting, searchable groups, country filters, hide individual channels |
 | v0.5 | Rich library | Posters, channel logos, TMDB ratings, movie/series details |

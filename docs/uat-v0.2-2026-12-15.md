@@ -39,3 +39,12 @@ This focused UAT does not establish migration of every historical record, playba
 - Screens show increasing staging counts, a rendered movie frame, and the populated movie and series lists. Exact throughput cannot be established from minute-only timestamps.
 - EPG remains empty and reports IllegalStateException. Account metadata was initially unknown during import, then displayed after completion; last attempt initially read not yet. Account displayed 1/1 after playback, which alone does not prove a connection leak.
 - Two acceptance scenarios remain untested (tab switching during import and cancellation). No provider identifiers or screenshots containing provider data committed.
+
+## v0.2.1-alpha retest (15 December 2026)
+
+- Application revision: 1992f1a27059dafc054f2d2b27cdaa22a3be0aea; owner-reported physical Android test with screenshots. EPG imported 93,080 records after manual refresh following TV sync. Current-day channel search, programme display and tapping channel name to start live TV passed. Programme tiles are not clickable (usability issue, not an import failure).
+- Updated focused acceptance: **11 PASS / 13, 0 current functional failures, 2 not tested (responsiveness during import and cancellation)**. This supersedes the earlier EPG failure for the tested scenario only. Tomorrow's schedule, timezone accuracy and broad mapping coverage have not been independently checked.
+- 90,551 media items + 93,080 programme records = 183,631 indexed records. Account metadata visible; provider reported 0/1 active connections before playback.
+- Upgrade installation failed and required reinstall, losing local configuration; separate [issue #1](https://github.com/onassau/StreamCore/issues/1). The earlier migration PASS is not proof of upgrade compatibility across signing keys.
+- EPG auto-refresh and programme interactions: [issue #2](https://github.com/onassau/StreamCore/issues/2).
+- No provider identifiers or screenshots committed. No release or merge authorized by this retest.
