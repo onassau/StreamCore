@@ -27,7 +27,7 @@ This is the detailed technical planning snapshot from 15 December 2026. For the 
 
 StreamCore is a private, independently developed client for user-supplied, authorized IPTV sources. It combines a scalable local media catalog, native playback and, in future releases, personalized discovery. No channels, subscriptions or provider credentials are bundled. The product direction is a combination of the usability of modern IPTV players, the library experience of media centers and the discovery capabilities of metadata services, without a mandatory cloud account, advertising or application telemetry.
 
-**Current status:** alpha, not production-ready. v0.4.3 is the latest official signed GitHub Release; v0.4.4 is the latest owner-accepted debug build; v0.5.2-alpha is the latest automatically verified development milestone; v0.5.3-alpha is under verification. The five primary destinations are Connecties, Movies, Series, TV and EPG. Development is deliberately separated from the baseline branch.
+**Current status:** alpha, not production-ready. v0.4.3 is the latest official signed GitHub Release; v0.4.4 is the latest owner-accepted debug build; v0.5.4-alpha is the latest automatically verified Core development milestone. The five primary destinations are Connecties, Movies, Series, TV and EPG. Development is deliberately separated from the baseline branch.
 
 ## Contents
 
@@ -318,7 +318,7 @@ Owner requested an AntiFeature-free F-Droid candidate plus optional external met
 - [ ] Movie/series detail views, direct play and favorites retained, overview, genres, runtime, original language, certification, backdrops and season/episode metadata.
 - [ ] Available provider versions based on verified local match identities, never on an external streaming availability assertion.
 
-#### v0.5.3 — Metadata Filters (implemented; CI pending)
+#### v0.5.3 — Metadata Filters (automated verification passed)
 
 Active development: [feature/metadata-v053](https://github.com/onassau/StreamCore/tree/feature/metadata-v053) (v0.5.3-alpha, versionCode 19, [source 2c3988a](https://github.com/onassau/StreamCore/commit/2c3988ad6767cacf012a03d840905439ce2100a5), CI pending).
 
@@ -328,7 +328,7 @@ v0.5.3-alpha (versionCode 19) implements persistent local metadata filters withi
 
 - [ ] Optional cached-metadata filters for genre, rating, minimum vote count, runtime, language and certification within existing fine-tune panel. Explicit unknown handling, no unbounded network fetching.
 
-#### v0.5.4 — Extended Metadata (Core implementation; CI pending)
+#### v0.5.4 — Extended Metadata (Core automated verification passed)
 
 Active development: [feature/metadata-v054](https://github.com/onassau/StreamCore/tree/feature/metadata-v054) (v0.5.4-alpha, versionCode 20, [source 78f2aa0](https://github.com/onassau/StreamCore/commit/78f2aa05f3a588d23662e1401d731b669b9d4619), CI pending). Parent v0.5.3-alpha remains under independent verification.
 
@@ -543,3 +543,15 @@ This README is the planning baseline, not a guarantee of implementation. Keep st
 ## Branch documentation governance
 
 Every source branch must maintain a README, branch changelog, project snapshot and status badges that match its actual Gradle version and verified application revision. Keep immutable evidence links and identify debug artifacts, signed releases, deferred candidates and UAT separately. Update branch documents as part of each version's publication workflow; main is the project-wide product/documentation portal, not the current app-source baseline. Historical architecture and UAT records remain intact and clearly scoped. Do not copy a prior branch's current-version download/badges into a new branch. See [branch index and checklist](branches.md).
+
+## Latest verification and independent companion acceptance
+
+v0.5.3-alpha ([2c3988a](https://github.com/onassau/StreamCore/commit/2c3988ad6767cacf012a03d840905439ce2100a5)): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49583969453) and [integration](https://github.com/onassau/StreamCore/actions/runs/49583969429) passed; [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49583969453/artifacts/16902429745).
+
+v0.5.4-alpha ([78f2aa0](https://github.com/onassau/StreamCore/commit/78f2aa05f3a588d23662e1401d731b669b9d4619)): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49585926319) and [integration](https://github.com/onassau/StreamCore/actions/runs/49585926337) passed; [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49585926319/artifacts/16902806963).
+
+Independent companion 0.1.1-alpha (versionCode 2) is implemented on [feature/companion-acceptance](https://github.com/onassau/StreamCore/tree/feature/companion-acceptance), source [d37ce25](https://github.com/onassau/StreamCore/commit/d37ce25b0472f61fcd3e23bfa0449bbd72fc28bf). Private UAT candidate: encrypted token storage, locally imported approved logo and review confirmation, explicit live search and result selection, selected detail fetch and optional bounded artwork, and a separate APK artifact. [New CI run](https://github.com/onassau/StreamCore/actions/runs/49590156210) in progress at last check. Core application source and version remain unchanged. No operational trailer handler or season-level episode fetching yet. Actual API terms must permit the host display/cache and artwork use with add-on-local attribution; if not, live use stays disabled. No public release authorized.
+
+![Companion lookup acceptance flow](diagrams/companion-acceptance.svg)
+
+Earlier pending statements describe historical development states and are superseded by this evidence.

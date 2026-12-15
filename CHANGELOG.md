@@ -24,9 +24,15 @@ Each app version, including every patch and hotfix, has its own row. Install the
 | v0.5.0-alpha.2 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49571659445/artifacts/16897776037) | Core neutrality & settings | Android CI and integration passed on [efd126f](https://github.com/onassau/StreamCore/commit/efd126fd58b68b793bcd19167c97f84d02c93280); no signed release or physical UAT acceptance |
 | v0.5.1-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49574220036/artifacts/16897818025) | Rich Visual Library | Android CI and integration passed on [567407d](https://github.com/onassau/StreamCore/commit/567407d660001a7a8ea9b3ae8d0b2d3d0faf5626); no signed release or physical UAT acceptance |
 | v0.5.2-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49574247006/artifacts/16897422394) | Media Detail Pages | Android CI and integration passed on [c0c3350](https://github.com/onassau/StreamCore/commit/c0c335008411d9ae2e47d85a9d8ecb22eb369d9c); no signed release or physical UAT acceptance |
-| v0.5.3-alpha | Pending CI | Advanced Metadata Filters | Approved cache filters before paging/count, persistent scope, exact local identity; [source](https://github.com/onassau/StreamCore/commit/2c3988ad6767cacf012a03d840905439ce2100a5); no verified APK yet |
-| v0.5.4-alpha | Pending CI | Extended Metadata | Core-side cast, crew, companies, related candidates, trailer handoff and opaque references; [source](https://github.com/onassau/StreamCore/commit/78f2aa05f3a588d23662e1401d731b669b9d4619); no verified APK or live handler yet |
+| v0.5.3-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49583969453/artifacts/16902429745) | Advanced Metadata Filters | Android CI and integration passed on [2c3988a](https://github.com/onassau/StreamCore/commit/2c3988ad6767cacf012a03d840905439ce2100a5); no signed release or physical UAT acceptance |
+| v0.5.4-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49585926319/artifacts/16902806963) | Extended Metadata | Android CI and integration passed on [78f2aa0](https://github.com/onassau/StreamCore/commit/78f2aa05f3a588d23662e1401d731b669b9d4619); no signed release or physical UAT acceptance |
 
 ## Publication rule
 
 Keep the full project release history here only; each branch maintains its own scope-specific changelog and current artifact link. The README links to the current release and changelog, not older APKs. Publish the exact version's signed APK under GitHub Releases after release verification; debug artifacts remain explicitly labeled previews. Link only after applicable CI and integration checks pass and the artifact is available. Keep previous versions and mark expired artifacts explicitly. Update the top-level download link and badges together. Planned milestones are listed in the [README roadmap](README.md#whats-next). v0.4.1–0.4.3 are separate sequential releases. A dash means not yet verified/downloadable. For all branch documentation, see [branch documentation policy](docs/branches.md).
+
+## Independent companion
+
+| Version | Status | Scope |
+| --- | --- | --- |
+| 0.1.1-alpha | CI pending | Secure token, explicit API lookup and selection, optional artwork, private acceptance APK artifact |

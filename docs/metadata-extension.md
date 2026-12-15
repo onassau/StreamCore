@@ -39,3 +39,13 @@ v0.5.4-alpha (versionCode 20) implements Core-side extended metadata: cast, crew
 ![Extended metadata trust boundaries](diagrams/extended-metadata.svg)
 
 [Current detailed contract and source documentation](https://github.com/onassau/StreamCore/blob/78f2aa05f3a588d23662e1401d731b669b9d4619/docs/metadata-extension.md).
+
+## Current independent companion acceptance increment
+
+v0.5.3-alpha ([2c3988a](https://github.com/onassau/StreamCore/commit/2c3988ad6767cacf012a03d840905439ce2100a5)): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49583969453) and [integration](https://github.com/onassau/StreamCore/actions/runs/49583969429) passed; [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49583969453/artifacts/16902429745).
+
+v0.5.4-alpha ([78f2aa0](https://github.com/onassau/StreamCore/commit/78f2aa05f3a588d23662e1401d731b669b9d4619)): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49585926319) and [integration](https://github.com/onassau/StreamCore/actions/runs/49585926337) passed; [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49585926319/artifacts/16902806963).
+
+Independent companion 0.1.1-alpha (versionCode 2) is implemented on [feature/companion-acceptance](https://github.com/onassau/StreamCore/tree/feature/companion-acceptance), source [d37ce25](https://github.com/onassau/StreamCore/commit/d37ce25b0472f61fcd3e23bfa0449bbd72fc28bf). Private UAT candidate: encrypted token storage, locally imported approved logo and review confirmation, explicit live search and result selection, selected detail fetch and optional bounded artwork, and a separate APK artifact. [New CI run](https://github.com/onassau/StreamCore/actions/runs/49590156210) in progress at last check. Core application source and version remain unchanged. No operational trailer handler or season-level episode fetching yet. Actual API terms must permit the host display/cache and artwork use with add-on-local attribution; if not, live use stays disabled. No public release authorized.
+
+![Companion lookup acceptance flow](diagrams/companion-acceptance.svg)

@@ -50,7 +50,7 @@ The library is imported in small batches rather than loading it all into memory.
 
 Release builds are gated by Android CI, integration, non-debug package validation, persistent certificate verification and an emulator installation check. The first signed release establishes the upgrade baseline. Release assets include a versioned, R8-optimized APK, SHA-256 checksum, certificate fingerprint and source revision.
 
-Latest owner-accepted build: **v0.4.4** (debug, versionCode 14; not a signed GitHub Release). Latest verified development preview: **[v0.5.2-alpha debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49574247006/artifacts/16897422394)** (versionCode 18, exact source c0c3350; both workflows passed). Risk-based CI/CD adoption passed. Active development: [feature/metadata-v054](https://github.com/onassau/StreamCore/tree/feature/metadata-v054) (v0.5.4-alpha, versionCode 20, [source 78f2aa0](https://github.com/onassau/StreamCore/commit/78f2aa05f3a588d23662e1401d731b669b9d4619), CI pending). Parent v0.5.3-alpha remains under independent verification.
+Latest verified development preview: **[v0.5.4-alpha Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49585926319/artifacts/16902806963)** (versionCode 20, exact source 78f2aa0; both workflows passed). Active development: independent companion acceptance candidate.
 
 ## What's next
 
@@ -84,3 +84,7 @@ Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT L
 The repository is private. The default branch is the documentation and older source baseline; the current released application source is available at the v0.4.3 tag. StreamCore remains pre-1.0; provider compatibility and metadata quality vary. Use only sources you are authorized to access.
 
 [Store publication readiness](docs/store-publishing.md) · [Branch documentation and development status](docs/branches.md)
+
+Independent companion 0.1.1-alpha (versionCode 2) is implemented on [feature/companion-acceptance](https://github.com/onassau/StreamCore/tree/feature/companion-acceptance), source [d37ce25](https://github.com/onassau/StreamCore/commit/d37ce25b0472f61fcd3e23bfa0449bbd72fc28bf). Private UAT candidate: encrypted token storage, locally imported approved logo and review confirmation, explicit live search and result selection, selected detail fetch and optional bounded artwork, and a separate APK artifact. [New CI run](https://github.com/onassau/StreamCore/actions/runs/49590156210) in progress at last check. Core application source and version remain unchanged. No operational trailer handler or season-level episode fetching yet. Actual API terms must permit the host display/cache and artwork use with add-on-local attribution; if not, live use stays disabled. No public release authorized.
+
+![Companion lookup acceptance flow](docs/diagrams/companion-acceptance.svg)
