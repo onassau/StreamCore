@@ -143,3 +143,6 @@ Core v0.5.6 (versionCode 27) [source d2ac86d](https://github.com/onassau/StreamC
 [Specification and tests](docs/progressive-identity-index.md)
 
 ![Progressive index](docs/diagrams/progressive-identity-index.svg)
+
+
+Latest implementation revision 24d5ad1 further bounds legacy metadata evidence reads to eight cache BLOBs per chunk, retaining only compact keyed evidence. VersionCode 27 remains unchanged before first verified artifact; new CI pending.
