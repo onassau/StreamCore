@@ -261,17 +261,17 @@ Deferred beyond these releases: safe sync schedules, global search, saved preset
 
 Store distribution preparation: [requirements and metadata checklist](store-publishing.md). Publisher oNassau, support onassau@vannassau.online, free distribution and MIT licensing confirmed. Play target API 36 migration, third-party license/asset review and explicit authorization to make source public for F-Droid remain separate gates. Website and privacy policy URL pending. No store submission authorized.
 
-### v0.4.4 — Artwork compatibility hotfix (candidate)
+### v0.4.4 — Artwork compatibility candidate (deferred)
 
-Owner reported Movies posters displaying placeholders in signed v0.4.3; Series, TV and EPG artwork still works. Root cause in the actual provider data/HTTP response not reproduced. Candidate 4f175925603bbb1195675e3662ec02adf4001196 on release/v0.4.4, versionCode 14.
+Owner reported Movies posters displaying placeholders in signed v0.4.3; Series, TV and EPG artwork still works. Owner subsequently confirmed that the same signed v0.4.3 installation displayed movie posters again after Movies synchronization, with screenshots. Physical poster retest passed. Exact cause not established; no need to issue a separate hotfix solely for this observation. Candidate 4f175925603bbb1195675e3662ec02adf4001196 on release/v0.4.4, versionCode 14.
 
 - [x] Import up to three distinct valid movie artwork URLs from provider-supplied aliases; encrypted backward-compatible storage and bounded on-error fallback.
 - [x] Allow at most three same-origin redirects without cross-origin requests, HTTP downgrade, added credentials or disk caching. Retain all other artwork limits.
 - [x] Regression tests for aliases, URL policy, redirects and encrypted payload round-trip. No Room schema migration.
 - [ ] Same-commit Android CI, release build and integration.
-- [ ] Owner installs the signed update over v0.4.3, verifies app data retention and refreshes Movies to import new metadata; verify actual poster rendering and no Series/TV/EPG regression.
-- [ ] Owner-triggered signing/publication. No new release or change to v0.4.3 tag until verified.
-- [ ] Reserve versionCode 15 or higher for v0.5.0 after hotfix.
+- [x] Owner confirmed Movies artwork recovered in v0.4.3 after synchronization; no candidate installation required.
+- [ ] Review candidate changes and CI outcomes for possible inclusion in v0.5.0; do not merge unverified changes. No v0.4.4 signing/publication planned.
+- [ ] First signed in-place upgrade and data preservation acceptance remain open (issue #1). Keep versionCode monotonic; reserve 15 or higher for v0.5.0.
 
 ### v0.5.x — Rich Media Library (planned)
 
