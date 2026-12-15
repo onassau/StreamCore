@@ -45,7 +45,7 @@ Kotlin · Jetpack Compose · Media3 · Room · Paging 3 · WorkManager.
 
 The library is imported in small batches rather than loading it all into memory. Automated integration coverage includes 100,000 catalog records, migration, filtering, EPG and UI checks. Earlier on-device testing used 90,551 media items and 93,080 programme records. Physical acceptance of the latest changes is tracked separately from automated release gates.
 
-Release builds are gated by Android CI, integration, non-debug package validation, persistent certificate verification and an emulator installation check. The first signed release establishes the upgrade baseline. Release assets include the APK, SHA-256 checksum, certificate fingerprint and source revision.
+Release builds are gated by Android CI, integration, non-debug package validation, persistent certificate verification and an emulator installation check. The first signed release establishes the upgrade baseline. Release assets include a versioned, R8-optimized APK, SHA-256 checksum, certificate fingerprint and source revision.
 
 ## What's next
 

@@ -113,15 +113,17 @@ jobs:
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools/zipalign" -f -P 16 4 input/app-release-unsigned.apk "$tmp/aligned.apk"
           mkdir -p candidate
-          "$tools/apksigner" sign --ks "$tmp/preview.p12" --ks-type PKCS12 --ks-key-alias streamcore-preview --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_PASSWORD --out candidate/StreamCore.apk "$tmp/aligned.apk"
+          tag=$(printf '%s' "$GITHUB_REF_NAME" | cut -d/ -f2)
+          apk="candidate/StreamCore-$tag.apk"
+          "$tools/apksigner" sign --ks "$tmp/preview.p12" --ks-type PKCS12 --ks-key-alias streamcore-preview --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_PASSWORD --out "$apk" "$tmp/aligned.apk"
           unset SIGNING_PASSWORD
-          result=$("$tools/apksigner" verify --verbose --print-certs candidate/StreamCore.apk)
+          result=$("$tools/apksigner" verify --verbose --print-certs "$apk")
           mapfile -t digests < <(printf '%s\n' "$result" | sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p')
           test "${#digests[@]}" -eq 1
           test "${digests[0],,}" = "${EXPECTED_CERT,,}" || { echo "Signing certificate does not match pinned fingerprint."; exit 1; }
-          "$tools/zipalign" -c -P 16 4 candidate/StreamCore.apk
+          "$tools/zipalign" -c -P 16 4 "$apk"
           printf '%s\n' "${digests[0],,}" > candidate/certificate-sha256.txt
-          (cd candidate && sha256sum StreamCore.apk > SHA256SUMS)
+          (cd candidate && sha256sum "StreamCore-$tag.apk" > SHA256SUMS)
           printf '%s\n' "$GITHUB_SHA" > candidate/source-commit.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -155,9 +157,10 @@ jobs:
           mkdir -p previous
           if [[ -n "$previous" ]]; then
             test "$previous" != "$(printf '%s' "$GITHUB_REF_NAME" | cut -d/ -f2)"
-            gh release download "$previous" --repo "$GITHUB_REPOSITORY" --pattern StreamCore.apk --pattern SHA256SUMS --dir previous
-            test -f previous/StreamCore.apk
+            gh release download "$previous" --repo "$GITHUB_REPOSITORY" --pattern "StreamCore-$previous.apk" --pattern SHA256SUMS --dir previous
+            test -f "previous/StreamCore-$previous.apk"
             (cd previous && sha256sum -c SHA256SUMS)
+            mv "previous/StreamCore-$previous.apk" previous/StreamCore.apk
           else
             echo "First official release: fresh-install smoke test only."
           fi
@@ -181,7 +184,7 @@ jobs:
           arch: x86_64
           target: default
           disable-animations: true
-          script: bash tools/preview-upgrade-smoke.sh candidate/StreamCore.apk "$EXPECTED_CERT" previous/StreamCore.apk
+          script: bash tools/preview-upgrade-smoke.sh candidate/StreamCore-v*.apk "$EXPECTED_CERT" previous/StreamCore.apk
       - name: Publish only after successful signing and installation checks
         uses: actions/upload-artifact@v4
         with:
@@ -228,4 +231,4 @@ jobs:
           else
             test "$existing" = "$GITHUB_SHA" || { echo "Existing tag points elsewhere; refusing to publish."; exit 1; }
           fi
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --title "StreamCore $tag — Smart Search & Navigation" --notes-file "$notes" --latest candidate/StreamCore.apk candidate/SHA256SUMS candidate/certificate-sha256.txt candidate/source-commit.txt
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --title "StreamCore $tag — Smart Search & Navigation" --notes-file "$notes" --latest "candidate/StreamCore-$tag.apk" candidate/SHA256SUMS candidate/certificate-sha256.txt candidate/source-commit.txt
