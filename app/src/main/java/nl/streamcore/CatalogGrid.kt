@@ -55,17 +55,20 @@ fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:MainModel) {
 @Composable
 internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Long,play:()->Unit,favorite:()->Unit){
     var metadata by remember(m.id,m.source){mutableStateOf(false)}
+    val visual=rememberMetadataVisual(m)
+    val cardText=metadataCardText(m,visual?.record)
     val action=if(m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES) Modifier.combinedClickable(onClick=play,onLongClick={metadata=true},onLongClickLabel="Metadata") else Modifier.clickable(onClick=play)
     if(metadata) MetadataDialog(m){metadata=false}
     Card(Modifier.fillMaxWidth().then(action)){
         Column(Modifier.padding(6.dp)){
             Box{
-                ProviderArtwork(m,source,Modifier.fillMaxWidth().aspectRatio(if(m.kind==MediaKind.TV)16f/9f else 2f/3f))
+                MetadataCardArtwork(m,source,visual,Modifier.fillMaxWidth().aspectRatio(if(m.kind==MediaKind.TV)16f/9f else 2f/3f))
                 FilledTonalIconButton(onClick=favorite,modifier=Modifier.align(Alignment.TopEnd).size(40.dp)){
                     Icon(if(isFavorite)Icons.Default.Star else Icons.Default.StarBorder,if(isFavorite)"Favoriet verwijderen" else "Favoriet toevoegen",Modifier.size(20.dp))
                 }
             }
-            Text(m.title,Modifier.padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=2,minLines=2,overflow=TextOverflow.Ellipsis)
+            Text(cardText.title,Modifier.padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=2,minLines=2,overflow=TextOverflow.Ellipsis)
+            MetadataCardDetails(cardText)
             Text(m.group.ifBlank{source?.name.orEmpty()},style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
             if(position>0L)Text("Verder · ${position/60000} min",style=MaterialTheme.typography.labelSmall,maxLines=1)
         }

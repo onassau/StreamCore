@@ -22,6 +22,19 @@ class MetadataContractTest {
         assertEquals("es-ES",metadataLanguage("es-ES"))
         assertEquals("en-US",metadataQuery(movie,metadataLanguage("en-US")).language)
     }
+    @Test fun visualMetadataDoesNotInventValuesOrCrossKinds(){
+        val enriched=metadataCardText(movie,record)
+        assertEquals("Amelie",enriched.title)
+        assertTrue(enriched.detail.contains("2001"))
+        assertTrue(enriched.detail.contains("/10"))
+        assertTrue(enriched.detail.contains("100"))
+        val fallback=metadataCardText(movie,null)
+        assertEquals(movie.title,fallback.title)
+        assertFalse(fallback.detail.contains("/10"))
+        assertEquals(fallback,metadataCardText(movie,record.copy(kind="SERIES")))
+        assertFalse(metadataCardText(movie,record.copy(votes=0)).detail.contains("/10"))
+        assertFalse(record.copy(posterBase64="x".repeat(MetadataProtocol.MAX_POSTER_BASE64+1)).valid())
+    }
     @Test fun invalidResultsAndCrossSourceCacheKeysAreRejected(){
         assertFalse(record.copy(rating=Double.NaN).valid())
         assertFalse(record.copy(rating=11.0).valid())

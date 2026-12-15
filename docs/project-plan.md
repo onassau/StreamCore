@@ -1,14 +1,18 @@
-# StreamCore — Branch project snapshot: v0.5.0-alpha.2
+# StreamCore — Branch project snapshot: v0.5.1-alpha
 
-Branch: `feature/metadata-v05` · previous verified revision [e5adfa1](https://github.com/onassau/StreamCore/commit/e5adfa1f3a7735afc076243cd8171338f1ce393c) · new versionCode 16.
+Branch: `feature/metadata-v051` · previous verified revision [e5adfa1](https://github.com/onassau/StreamCore/commit/e5adfa1f3a7735afc076243cd8171338f1ce393c) · new versionCode 17.
 
 ## Functional scope
+
+v0.5.1-alpha (versionCode 17) is an isolated development increment on feature/metadata-v051, based on the alpha.2 repair efd126f. Its release and acceptance depend on both the alpha.2 repair and the new revision passing all checks.
+
+User-approved cached metadata now enriches movie and series grid/list cards with title, year, rating, vote count and optional inline static JPEG/PNG poster. Missing values are omitted; original catalog identity, filtering, sorting, favorites and one-tap playback are unchanged. Only composed cards observe an indexed cache key; updates, language changes, reset and expiry are reflected without bulk enrichment. Poster transport is optional and backward-compatible (96 KiB compressed, 512×768 max, no URL or network), with existing encrypted 7-day/1,000-row cache and provider artwork fallback. Live external lookup and add-on credential/attribution review remain incomplete.
 
 The v0.4.3 playback and catalog baseline with v0.4.4 artwork compatibility plus the provider-neutral long-press movie/series metadata dialog, user-selected Activity-result contract, encrypted separate Room metadata cache and explicit match approval. Separate review-only metadata companion project with tested network adapter; live requests, token collection and returned external matches are not enabled in the companion. The Core root build does not depend on that project. The previous alpha preview at e5adfa1 includes the accepted v0.4.4 artwork implementation and regression tests; both workflows passed. New in alpha.2: neutral result headings (no provider label rendered), five local metadata language preferences, confirmed global metadata-only cache reset, source/listing/dependency and debug/optimized APK neutrality smoke checks with negative fixtures. New CI, APK and device acceptance are pending.
 
 ## Verification and acceptance
 
-Alpha.2 checks are pending. The completed checks below refer only to the previous verified alpha (e5adfa1).
+Alpha.2 repair and v0.5.1 checks are pending. The completed checks below refer only to the previous verified alpha (e5adfa1).
 
 - [x] [Android CI](https://github.com/onassau/StreamCore/actions/runs/49564953177).
 - [x] [Android integration](https://github.com/onassau/StreamCore/actions/runs/49564953160).

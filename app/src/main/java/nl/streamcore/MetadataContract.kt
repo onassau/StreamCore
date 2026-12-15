@@ -6,6 +6,8 @@ internal object MetadataProtocol {
     const val VERSION=1
     const val MAX_TITLE=200
     const val MAX_OVERVIEW=2000
+    const val MAX_POSTER_BYTES=96*1024
+    const val MAX_POSTER_BASE64=128*1024
     const val TTL=7*86_400_000L
 }
 internal data class MetadataQuery(val title:String,val kind:String,val year:Int?,val language:String) {
@@ -14,12 +16,13 @@ internal data class MetadataQuery(val title:String,val kind:String,val year:Int?
         language.matches(Regex("[a-z]{2}(-[A-Z]{2})?"))
 }
 internal data class MetadataRecord(val provider:String,val externalId:String,val title:String,val kind:String,
-    val year:Int?,val overview:String,val rating:Double?,val votes:Int?) {
+    val year:Int?,val overview:String,val rating:Double?,val votes:Int?,val posterBase64:String?=null) {
     fun valid()=provider.isNotBlank() && provider.length<=100 && externalId.isNotBlank() &&
         externalId.length<=128 && title.isNotBlank() && title.length<=MetadataProtocol.MAX_TITLE &&
         kind in setOf("MOVIE","SERIES") && (year==null || year in 1800..2199) &&
         overview.length<=MetadataProtocol.MAX_OVERVIEW &&
-        (rating==null || rating.isFinite() && rating in 0.0..10.0) && (votes==null || votes>=0)
+        (rating==null || rating.isFinite() && rating in 0.0..10.0) && (votes==null || votes>=0) &&
+        (posterBase64==null || posterBase64.length in 1..MetadataProtocol.MAX_POSTER_BASE64)
 }
 /** Conservative suggestions only; the user approves every returned record. */
 internal fun metadataMatches(query:MetadataQuery,record:MetadataRecord):Boolean =

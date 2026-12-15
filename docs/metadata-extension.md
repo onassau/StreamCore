@@ -24,3 +24,9 @@ Core uses neutral result headings. Opaque external identity fields remain intern
 
 ### Neutrality gate correction
 The failed alpha.2 run 49568561895 flagged classes4.dex. Independent inspection of the previous verified APK (e5adfa1) identified four generic AndroidX URL/TLD recognition regex strings listing registered .imdb and .netflix top-level domains, not service integrations. The checker now reads actual DEX string tables and exempts only those four exact SHA-256 fingerprints in DEX, with negative fixtures. Other source, APK assets, dependency and store-listing checks remain enforced. New CI verification pending; no claim of F-Droid classification.
+
+## v0.5.1 visual library contract extension
+
+User-approved cached metadata now enriches movie and series grid/list cards with title, year, rating, vote count and optional inline static JPEG/PNG poster. Missing values are omitted; original catalog identity, filtering, sorting, favorites and one-tap playback are unchanged. Only composed cards observe an indexed cache key; updates, language changes, reset and expiry are reflected without bulk enrichment. Poster transport is optional and backward-compatible (96 KiB compressed, 512×768 max, no URL or network), with existing encrypted 7-day/1,000-row cache and provider artwork fallback. Live external lookup and add-on credential/attribution review remain incomplete.
+
+The optional Activity result extra `poster` is a byte array, accepted only after image bounds/type validation and stored as encrypted Base64 with the approved record. Missing or invalid poster falls back to existing provider artwork. No new Room schema or external endpoint. Existing response contract remains valid without poster. License obligations must be resolved by each extension; this increment does not activate a live service.

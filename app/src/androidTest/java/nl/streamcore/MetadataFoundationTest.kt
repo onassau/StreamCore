@@ -25,6 +25,26 @@ class MetadataFoundationTest {
         assertNull(metadataResult(result,"nonce","SERIES"))
         assertNull(metadataResult(result.putExtra("rating",99.0),"nonce","MOVIE"))
     }
+    @Test fun optionalInlinePosterIsBoundedAndNeverAnExternalUrl(){
+        val bitmap=android.graphics.Bitmap.createBitmap(32,48,android.graphics.Bitmap.Config.ARGB_8888)
+        val out=java.io.ByteArrayOutputStream()
+        try{
+            assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out))
+            val encoded=safePosterBase64(out.toByteArray())
+            assertNotNull(encoded)
+            val decoded=decodeMetadataPoster(encoded)
+            assertNotNull(decoded)
+            assertEquals(32,decoded!!.width)
+            decoded.recycle()
+            assertNull(safePosterBase64("https://example.test/a.jpg".toByteArray()))
+            assertNull(safePosterBase64(ByteArray(MetadataProtocol.MAX_POSTER_BYTES+1)))
+            assertNull(decodeMetadataPoster("not valid"))
+            val result=Intent().putExtra("version",1).putExtra("nonce","nonce").putExtra("kind","MOVIE")
+                .putExtra("provider","Example").putExtra("externalId","42").putExtra("title","Test")
+                .putExtra("poster",out.toByteArray())
+            assertEquals(encoded,metadataResult(result,"nonce","MOVIE")?.posterBase64)
+        }finally{bitmap.recycle()}
+    }
     @Test fun cacheIsEncryptedScopedExpiringAndRemovable()=runBlocking{
         val db=Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,MetadataCacheDb::class.java).build()
         try{
@@ -37,11 +57,15 @@ class MetadataFoundationTest {
             assertFalse(String(db.cache().get("key",1001)!!.sealed,Charsets.ISO_8859_1).contains("Synthetic"))
             cache.remove("key")
             assertNull(cache.read("key",1001))
+            val posterRecord=record.copy(posterBase64="YWJjZA==")
+            cache.save("poster-key",posterRecord,1000)
+            assertEquals(posterRecord,cache.read("poster-key",1001))
             cache.save("nl-key",record,1000)
             cache.save("en-key",record,1000)
             cache.clear()
             assertNull(cache.read("nl-key",1001))
             assertNull(cache.read("en-key",1001))
+            assertNull(cache.read("poster-key",1001))
         }finally{db.close()}
     }
 }

@@ -10,6 +10,8 @@ internal data class MetadataCacheRow(@PrimaryKey val key:String,val expiresAt:Lo
 @Dao internal interface MetadataCacheDao {
     @Query("SELECT * FROM metadata_cache WHERE `key`=:key AND expiresAt>:now LIMIT 1")
     suspend fun get(key:String,now:Long):MetadataCacheRow?
+    @Query("SELECT * FROM metadata_cache WHERE `key`=:key LIMIT 1")
+    fun watch(key:String):kotlinx.coroutines.flow.Flow<MetadataCacheRow?>
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun put(row:MetadataCacheRow)
     @Query("DELETE FROM metadata_cache WHERE `key`=:key") suspend fun remove(key:String)
     @Query("DELETE FROM metadata_cache WHERE expiresAt<=:now") suspend fun prune(now:Long)
@@ -31,12 +33,18 @@ internal abstract class MetadataCacheDb:RoomDatabase(){
 internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:CatalogCrypto){
     suspend fun read(key:String,now:Long=System.currentTimeMillis()):MetadataRecord?{
         val row=db.cache().get(key,now) ?: return null
+        return decode(row,now)
+    }
+    fun watch(key:String)=db.cache().watch(key)
+    fun decode(row:MetadataCacheRow,now:Long=System.currentTimeMillis()):MetadataRecord?{
+        if(row.expiresAt<=now)return null
         return runCatching{
-            val j=JSONObject(crypto.open("metadata:"+key,row.sealed))
+            val j=JSONObject(crypto.open("metadata:"+row.key,row.sealed))
             MetadataRecord(j.getString("provider"),j.getString("externalId"),j.getString("title"),j.getString("kind"),
                 j.optInt("year").takeIf{it!=0},j.getString("overview"),
                 if(j.isNull("rating"))null else j.getDouble("rating"),
-                if(j.isNull("votes"))null else j.getInt("votes")).takeIf{it.valid()}
+                if(j.isNull("votes"))null else j.getInt("votes"),
+                j.optString("poster","").takeUnless{it.isBlank() || it=="null"}).takeIf{it.valid()}
         }.getOrNull()
     }
     suspend fun save(key:String,record:MetadataRecord,now:Long=System.currentTimeMillis()){
@@ -44,6 +52,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
         val j=JSONObject().put("provider",record.provider).put("externalId",record.externalId)
             .put("title",record.title).put("kind",record.kind).put("year",record.year ?: JSONObject.NULL)
             .put("overview",record.overview).put("rating",record.rating ?: JSONObject.NULL).put("votes",record.votes ?: JSONObject.NULL)
+            .apply{record.posterBase64?.let{put("poster",it)}}
         db.withTransaction {
             db.cache().prune(now)
             db.cache().put(MetadataCacheRow(key,now+MetadataProtocol.TTL,now,crypto.seal("metadata:"+key,j.toString())))

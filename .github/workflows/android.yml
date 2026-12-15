@@ -48,7 +48,7 @@ jobs:
           cp "$apk" "dist/StreamCore-v$version-debug.apk"
           echo "APP_VERSION=$version" >> "$GITHUB_ENV"
       - name: Validate non-debug release variant
-        if: startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/heads/feature/metadata-v05'
+        if: startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/feature/metadata-v05')
         shell: bash
         run: |
           set -euo pipefail
@@ -66,7 +66,7 @@ jobs:
           printf 'debug_bytes=%s\nunsigned_release_bytes=%s\n' "$debug_bytes" "$release_bytes" > dist/apk-sizes.txt
           cat dist/apk-sizes.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
-        if: startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/heads/feature/metadata-v05'
+        if: startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/feature/metadata-v05')
         with:
           name: StreamCore-unsigned-release-candidate-NOT-INSTALLABLE
           path: |
@@ -90,5 +90,5 @@ jobs:
             app/build/outputs/mapping/release/
 
       - name: Validate isolated metadata companion (no live API)
-        if: github.ref == 'refs/heads/feature/metadata-v05'
+        if: startsWith(github.ref, 'refs/heads/feature/metadata-v05')
         run: gradle --no-daemon -p addons/tmdb :app:testDebugUnitTest :app:lintDebug :app:assembleDebug

@@ -32,7 +32,8 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
         data.getStringExtra("title").orEmpty(),data.getStringExtra("kind").orEmpty(),
         data.getIntExtra("year",0).takeIf{it!=0},data.getStringExtra("overview").orEmpty(),
         if(data.hasExtra("rating"))data.getDoubleExtra("rating",Double.NaN) else null,
-        if(data.hasExtra("votes"))data.getIntExtra("votes",-1) else null)
+        if(data.hasExtra("votes"))data.getIntExtra("votes",-1) else null,
+        safePosterBase64(data.getByteArrayExtra("poster")))
         .takeIf{it.valid() && it.kind==kind}
 }.getOrNull()
 
@@ -76,6 +77,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
             saved?.let{record->
                 Text("Lokaal opgeslagen",style=MaterialTheme.typography.labelMedium)
                 Text(record.title)
+                MetadataPosterPreview(record.posterBase64)
                 record.rating?.let{Text("Waardering: $it / 10")}
                 Text(record.overview)
                 TextButton(onClick={scope.launch{
@@ -105,6 +107,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
                 Text("Metadataresultaat",style=MaterialTheme.typography.titleSmall)
                 Text(record.title+" "+(record.year?.toString() ?: ""))
                 if(!metadataMatches(query.copy(title=title.trim()),record))Text("Titel of jaar wijkt af. Controleer de match.")
+                MetadataPosterPreview(record.posterBase64)
                 Text(record.overview)
                 Row{
                     TextButton(onClick={candidate=null}){Text("Negeren")}

@@ -1,6 +1,9 @@
 package nl.streamcore
 
 import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /** Local preferences only; no external account or service identifiers. */
 internal class MetadataPreferences(context:Context) {
@@ -9,5 +12,10 @@ internal class MetadataPreferences(context:Context) {
     fun setLanguage(value:String){
         require(value in metadataLanguages)
         prefs.edit().putString("language",value).apply()
+        revision.update{it+1}
+    }
+    companion object {
+        private val revision=MutableStateFlow(0L)
+        val changes=revision.asStateFlow()
     }
 }
