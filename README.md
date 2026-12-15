@@ -91,6 +91,10 @@ Independent companion 0.1.1-alpha (versionCode 2) is implemented on [feature/com
 
 ## Current UX increment
 
-Owner approved v0.5.5 with a 2–5 s metadata/candidate-list target and about 5 s user selection budget. Unknown year: newest plausible exact-title/kind release recommended first, older versions remain selectable. Bounded concurrent candidate thumbnail prefetch and reuse after selection; no blocking on images. First increment v0.5.5.1-alpha, versionCode 21, [source 5c16da9](https://github.com/onassau/StreamCore/commit/5c16da93ff98abba659bb5d303ed52d568ebafdb), adds shared media identity normalization, explicit year fields and indexed catalog identity with non-destructive Room 7→8 backfill. CI pending. Headless service and automatic matching remain planned. Both previous companion acceptance workflows passed at d37ce25; focused live owner scenario verified, broader UAT open.
+v0.5.5.1-alpha source 5c16da9 passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49607974473) and [integration](https://github.com/onassau/StreamCore/actions/runs/49607974462); [Core debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49607974473/artifacts/16913911732). No new signed release or physical acceptance.
 
-[Seamless metadata plan](docs/seamless-metadata-plan.md)
+Core v0.5.5.2-alpha (versionCode 22) and independent companion v0.1.2-alpha (versionCode 3) on [feature/metadata-v055](https://github.com/onassau/StreamCore/tree/feature/metadata-v055), [source 6c330bf](https://github.com/onassau/StreamCore/commit/6c330bfbf26c56bc908d070852f5c48895ccf89e), implement explicit bound-service Messenger IPC v2, remembered signer-pinned service, owner pairing, Core-native search/selection, selected artwork and automatic save. CI pending. Automatic detail-open lookup, confident auto-selection, parallel thumbnail prefetch and playback-first redesign remain subsequent increments. Positive paired live UAT and timing measurement remain open.
+
+[Seamless metadata plan](docs/seamless-metadata-plan.md) · [Headless protocol](docs/headless-ipc.md)
+
+![Headless IPC](docs/diagrams/headless-ipc.svg)

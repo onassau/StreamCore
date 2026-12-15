@@ -1,6 +1,6 @@
 # v0.5.5 — Seamless Metadata Experience (owner approved)
 
-Owner UAT, 2026-12-15. Status: owner approved; first implementation increment under CI validation. Baseline: Core 0.5.4-alpha and companion 0.1.1-alpha, source d37ce25. The owner demonstrated live search, artwork download, result return and rendering of related titles for Safe House (2025). This is a focused successful live scenario, not full UAT.
+Owner UAT, 2026-12-15. Status: owner approved; identity normalization verified; headless service implementation submitted. Baseline: Core 0.5.4-alpha and companion 0.1.1-alpha, source d37ce25. The owner demonstrated live search, artwork download, result return and rendering of related titles for Safe House (2025). This is a focused successful live scenario, not full UAT.
 
 ![Target interaction flow](diagrams/seamless-metadata.svg)
 
@@ -8,7 +8,7 @@ Owner UAT, 2026-12-15. Status: owner approved; first implementation increment un
 
 One-time setup and explicit enablement of automatic metadata on opening Movies/Series details. Remain in Core thereafter. Zero additional taps for a reliable unique match; one candidate-selection tap when multiple plausible matches remain. Playback is always explicit, available immediately, independent of metadata success. Do not query an entire catalog, trigger lookups on every visible grid item, or require an add-on for basic playback.
 
-## 0.5.5.1 — identity and title hygiene (implementation submitted)
+## 0.5.5.1 — identity and title hygiene (CI passed)
 
 - Preserve raw provider title, stable item IDs, stream URLs, groups, favorites, watch positions and source identity. Separate display title, metadata lookup title, release-year evidence and comparison key.
 - Normalize Unicode whitespace and separators before parsing anchored, recognized language/region prefixes (including repeated tags, spaces, vertical bar variants); do not strip arbitrary words or numeric movie names. Remove recognized terminal year annotations and unambiguous quality/edition tags only from lookup/display. Preserve the raw title in technical details. No duplicate year in card UI.
@@ -16,7 +16,7 @@ One-time setup and explicit enablement of automatic metadata on opening Movies/S
 - Existing import only accepts complete ISO release dates from release_date/releaseDate; catalogReleaseYear recognizes bracketed years and a trailing dash-year. Add validated explicit year fields when available (separate year, never fabricate Jan 1), terminal year conventions with numeric-title safeguards, and evidence/conflict handling. Do not derive release year from added date, sync date, current year or selected year filter. Missing/conflicting evidence is unknown. A year filter does not manufacture evidence. No 2026-specific exclusion was found in the inspected year parser.
 - Use the same parsed identity for local related-title and version search and year filters, with migration/backfill and performance tests as needed. Do not rewrite raw imported titles.
 
-## 0.5.5.2 — provider-neutral service protocol v2
+## 0.5.5.2 — provider-neutral service protocol v2 (implementation submitted)
 
 - Introduce an independently versioned, asynchronous bound-service contract (AIDL or Messenger; evaluate before implementation). Discover compatible services via generic intent action, remember owner-selected explicit component and signing identity; never hardcode a vendor package. Negotiate version and capabilities. Pair/authorize caller identity on the add-on side using UID/package/signature checks; do not assume common signing certificates. Verify remembered component/signature, handle removal/update, disconnection and timeouts. Avoid a hidden Activity workaround.
 - Setup UI remains in add-on only for credential/consent/configuration/diagnostics. Add-on returns generic setup-required state; Core launches setup only on user action. Normal lookup never launches an add-on Activity. Keep existing protocol v1 as a clearly labeled manual fallback.
@@ -46,4 +46,14 @@ One-time setup and explicit enablement of automatic metadata on opening Movies/S
 
 ## First increment scope
 
-Core v0.5.5.1-alpha, versionCode 21: shared MediaIdentity parser, recognized Unicode country/language prefixes, terminal year and quality annotations, explicit provider year fields, conflict detection, clean Movies/Series card titles, separate indexed local identity for matching, non-destructive Room 7→8 backfill. Raw titles, stream URLs, IDs and existing cache keys retained. Unmarked terminal numeric titles are preserved unless corroborated by provider release evidence. Existing imports need a source sync to retrieve previously ignored standalone year fields. No headless service or automatic candidate matching yet; companion 0.1.1-alpha unchanged. CI/device validation pending.
+Core v0.5.5.1-alpha, versionCode 21: shared MediaIdentity parser, recognized Unicode country/language prefixes, terminal year and quality annotations, explicit provider year fields, conflict detection, clean Movies/Series card titles, separate indexed local identity for matching, non-destructive Room 7→8 backfill. Raw titles, stream URLs, IDs and existing cache keys retained. Unmarked terminal numeric titles are preserved unless corroborated by provider release evidence. Existing imports need a source sync to retrieve previously ignored standalone year fields. No headless service or automatic candidate matching yet; companion 0.1.1-alpha unchanged. Automated verification passed at 5c16da9; physical UAT pending.
+
+## Headless increment scope
+
+Core v0.5.5.2-alpha (versionCode 22) and independent companion v0.1.2-alpha (versionCode 3): implemented Messenger IPC v2, explicit service discovery, remembered component/current signing certificate, one-time host authorization and revocation, readiness/capabilities, search, selected details plus automatic artwork, candidate artwork operation and cancellation. Core owns the search and candidate selection UI. Selecting one candidate saves the validated metadata to the existing encrypted cache without a second approval or separate artwork button. Legacy Activity v1 is an explicitly labeled fallback. The app still requires a user-initiated lookup and manual candidate selection in this increment; automatic detail-open lookup, confident auto-selection, parallel candidate poster prefetch/reuse, durable match identity and the playback-first redesign are subsequent work. CI and device acceptance pending.
+
+v0.5.5.1-alpha source [5c16da9](https://github.com/onassau/StreamCore/commit/5c16da93ff98abba659bb5d303ed52d568ebafdb) passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49607974473) and [integration](https://github.com/onassau/StreamCore/actions/runs/49607974462). [Core debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49607974473/artifacts/16913911732). Previous companion 0.1.1-alpha [debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49607974473/artifacts/16910559875). These are prior verified artifacts, not the new versions.
+
+![Headless IPC architecture](diagrams/headless-ipc.svg)
+
+[Protocol specification and test scope](headless-ipc.md).

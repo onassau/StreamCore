@@ -49,3 +49,13 @@ v0.5.4-alpha ([78f2aa0](https://github.com/onassau/StreamCore/commit/78f2aa05f3a
 Independent companion 0.1.1-alpha (versionCode 2) is implemented on [feature/companion-acceptance](https://github.com/onassau/StreamCore/tree/feature/companion-acceptance), source [d37ce25](https://github.com/onassau/StreamCore/commit/d37ce25b0472f61fcd3e23bfa0449bbd72fc28bf). Private UAT candidate: encrypted token storage, locally imported approved logo and review confirmation, explicit live search and result selection, selected detail fetch and optional bounded artwork, and a separate APK artifact. [New CI run](https://github.com/onassau/StreamCore/actions/runs/49590156210) in progress at last check. Core application source and version remain unchanged. No operational trailer handler or season-level episode fetching yet. Actual API terms must permit the host display/cache and artwork use with add-on-local attribution; if not, live use stays disabled. No public release authorized.
 
 ![Companion lookup acceptance flow](diagrams/companion-acceptance.svg)
+
+## Version 2 headless service (implementation submitted)
+
+v0.5.5.1-alpha source 5c16da9 passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49607974473) and [integration](https://github.com/onassau/StreamCore/actions/runs/49607974462); [Core debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49607974473/artifacts/16913911732). No new signed release or physical acceptance.
+
+Core v0.5.5.2-alpha (versionCode 22) and independent companion v0.1.2-alpha (versionCode 3) on [feature/metadata-v055](https://github.com/onassau/StreamCore/tree/feature/metadata-v055), [source 6c330bf](https://github.com/onassau/StreamCore/commit/6c330bfbf26c56bc908d070852f5c48895ccf89e), implement explicit bound-service Messenger IPC v2, remembered signer-pinned service, owner pairing, Core-native search/selection, selected artwork and automatic save. CI pending. Automatic detail-open lookup, confident auto-selection, parallel thumbnail prefetch and playback-first redesign remain subsequent increments. Positive paired live UAT and timing measurement remain open.
+
+![Headless IPC](diagrams/headless-ipc.svg)
+
+[Protocol specification](headless-ipc.md). Earlier v1-only descriptions are historical.
