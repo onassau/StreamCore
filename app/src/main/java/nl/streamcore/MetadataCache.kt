@@ -51,7 +51,8 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
                 if(j.isNull("rating"))null else j.getDouble("rating"),
                 if(j.isNull("votes"))null else j.getInt("votes"),
                 j.optString("poster","").takeUnless{it.isBlank() || it=="null"},
-                MetadataDetailCodec.parse(j.optString("details","").takeIf{it.isNotBlank()},j.getString("kind"),j.optString("backdrop","").takeIf{it.isNotBlank()})).takeIf{it.valid()}
+                MetadataDetailCodec.parse(j.optString("details","").takeIf{it.isNotBlank()},j.getString("kind"),j.optString("backdrop","").takeIf{it.isNotBlank()}),
+                MetadataExtendedCodec.parse(j.optString("extended","").takeIf{it.isNotBlank()})).takeIf{it.valid()}
     fun stamps()=db.cache().stamps()
     suspend fun filterEntry(key:String,now:Long):MetadataFilterEntry?{
         val row=db.cache().get(key,now) ?: return null
@@ -77,6 +78,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
                 if(identity!=null)put("locator",JSONObject().put("source",identity.source).put("id",identity.id)
                     .put("title",identity.title).put("kind",identity.kind).put("releaseDate",identity.releaseDate ?: JSONObject.NULL).put("language",language))
                 record.posterBase64?.let{put("poster",it)}
+                record.extended?.let{put("extended",MetadataExtendedCodec.encode(it))}
                 record.details?.let{d->put("details",MetadataDetailCodec.encode(d));d.backdropBase64?.let{put("backdrop",it)}}
             }
         db.withTransaction {

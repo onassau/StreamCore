@@ -52,6 +52,17 @@ class MetadataContractTest {
         assertFalse(MetadataDetails(episodes=listOf(episode,episode)).valid("SERIES"))
         assertTrue(MetadataDetails(seasons=1,episodes=listOf(episode)).valid("SERIES"))
     }
+    @Test fun extendedDataHasBoundedListsAndOpaqueIdentifiers(){
+        val data=MetadataExtended(cast=listOf(MetadataCredit("Actor","Role")),
+            related=listOf(MetadataRelated("Related","SERIES",2000)),
+            identifiers=listOf(MetadataOpaqueId("example","abc")))
+        assertTrue(record.copy(extended=data).valid())
+        assertFalse(data.copy(cast=List(31){MetadataCredit("Actor","Role")}).valid())
+        assertFalse(data.copy(related=listOf(MetadataRelated("Related","TV"))).valid())
+        assertFalse(data.copy(trailers=listOf(MetadataTrailer("X","invalid"))).valid())
+        assertFalse(data.copy(identifiers=listOf(MetadataOpaqueId("x","1"),MetadataOpaqueId("x","2"))).valid())
+        assertFalse(data.copy(companies=listOf("x".repeat(121))).valid())
+    }
     @Test fun invalidResultsAndCrossSourceCacheKeysAreRejected(){
         assertFalse(record.copy(rating=Double.NaN).valid())
         assertFalse(record.copy(rating=11.0).valid())

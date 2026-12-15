@@ -108,6 +108,7 @@ private data class LocalDetailResult(val versions:List<Media>,val episodes:List<
                     val overview=record?.overview?.takeIf{it.isNotBlank()} ?: media.description.takeIf{it.isNotBlank()}
                     if(overview!=null){Text("Samenvatting",style=MaterialTheme.typography.titleMedium);Text(overview)}
                     else Text("Geen samenvatting beschikbaar.",style=MaterialTheme.typography.bodySmall)
+                    record?.extended?.let{ExtendedMetadataSection(media,record,language,vm,onClose)}
                     OutlinedButton(onClick={edit=true}){Text("Metadata zoeken of wijzigen")}
                     HorizontalDivider()
                     Text("Beschikbaar in mijn catalogus",style=MaterialTheme.typography.titleMedium)

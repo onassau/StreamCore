@@ -1,8 +1,14 @@
-# StreamCore — Branch project snapshot: v0.5.3-alpha
+# StreamCore — Branch project snapshot: v0.5.4-alpha
 
-Branch: `feature/metadata-v053` · previous verified revision [e5adfa1](https://github.com/onassau/StreamCore/commit/e5adfa1f3a7735afc076243cd8171338f1ce393c) · new versionCode 19.
+Branch: `feature/metadata-v054` · versionCode 20 · parent v0.5.3-alpha 2c3988a (verification pending). Last fully verified application source: c0c3350 (v0.5.2).
 
 ## Functional scope
+
+v0.5.4-alpha (versionCode 20) implements the Core portion of Extended Metadata: cast and crew, production companies, descriptive trailers, related titles and opaque external references, plus explicit metadata refresh and manual title/year match correction. The optional version-1 response extra `extended` accepts at most 32 Ki characters of JSON; bounded lists (cast 30, crew 20, companies 20, related 20, trailers 10, identifiers 10). Invalid optional payloads are omitted without invalidating the base record. Approved data is encrypted in the existing cache; old records remain compatible. External reference values and namespaces remain internal and are never rendered as branded UI or passed to another app.
+
+Related titles trigger an explicit, local search of enabled visible committed catalog rows (100 exact normalized-title candidates maximum); known conflicting years are excluded and unknown years remain visible as unknown. Results are unverified candidates; user selects a local item before existing playback or series navigation. Trailer descriptions contain no URL. A separate generic activity action `nl.streamcore.action.METADATA_TRAILER` is offered after user confirmation and opens the Android chooser with title, year, kind, language and trailer name only. No external service URL, external identifier, IPTV source or credentials are passed. There is not yet a compatible operational trailer handler supplied by this repository. Companion authentication, live lookup, API terms/attribution, and additional providers remain blocked/open. No new dependency or database schema migration. No signing or distribution.
+
+![Extended metadata trust boundaries](diagrams/extended-metadata.svg)
 
 v0.5.3-alpha (versionCode 19) adds persistent, provider-neutral metadata filters for Movies and Series within the existing fine-tune panel. All selected criteria are AND-combined: exact genre (case insensitive), minimum rating, minimum votes, runtime range, original language code, and region-qualified certification. Missing or expired values never satisfy a selected predicate. Reset filters restores defaults without clearing catalog, approved metadata, source visibility or layout.
 
@@ -36,7 +42,7 @@ JDK 17, Gradle 8.9, SDK 35. `gradle :app:testDebugUnitTest :app:lintDebug :app:a
 
 ## Functional roadmap
 
-Verify alpha.2, v0.5.1 and v0.5.2 independently. Next planned increment: extended metadata (v0.5.4), after v0.5.3 verification. Finish add-on-local attribution and terms review, encrypted companion credentials, explicit lookup and result selection, end-to-end testing and separate distributable APKs. Obtain actual F-Droid review; no guarantee of zero AntiFeatures.
+Verify v0.5.3 and v0.5.4 independently; v0.6 is next after applicable gates. Finish add-on-local attribution and terms review, encrypted companion credentials, explicit lookup and result selection, end-to-end testing and separate distributable APKs. Obtain actual F-Droid review; no guarantee of zero AntiFeatures.
 
 ## DevSecOps and engineering maturity roadmap
 

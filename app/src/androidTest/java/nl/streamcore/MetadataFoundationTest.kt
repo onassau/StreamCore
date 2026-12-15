@@ -61,6 +61,31 @@ class MetadataFoundationTest {
         result.removeExtra("details")
         assertNotNull(metadataResult(result,"nonce","MOVIE"))
     }
+    @Test fun extendedPayloadRoundTripsAndTrailerRequestsDoNotCarryUrls(){
+        val e=MetadataExtended(cast=listOf(MetadataCredit("Example Actor","Lead")),
+            crew=listOf(MetadataCredit("Example Director","Director")),companies=listOf("Example Studio"),
+            related=listOf(MetadataRelated("Another film","MOVIE",2002)),
+            trailers=listOf(MetadataTrailer("Official preview","en")),
+            identifiers=listOf(MetadataOpaqueId("example","abc42")))
+        val raw=MetadataExtendedCodec.encode(e)
+        assertEquals(e,MetadataExtendedCodec.parse(raw))
+        assertNull(MetadataExtendedCodec.parse("x".repeat(MetadataExtendedCodec.MAX_JSON+1)))
+        assertNull(MetadataExtendedCodec.parse("{\"related\":[{\"title\":\"X\",\"kind\":\"TV\"}]}"))
+        assertNull(MetadataExtendedCodec.parse("{\"cast\":{}}"))
+        val result=Intent().putExtra("version",1).putExtra("nonce","nonce").putExtra("kind","MOVIE")
+            .putExtra("provider","Example").putExtra("externalId","42").putExtra("title","Test")
+            .putExtra("extended",raw)
+        assertEquals(e,metadataResult(result,"nonce","MOVIE")?.extended)
+        result.putExtra("extended","invalid")
+        assertNotNull(metadataResult(result,"nonce","MOVIE"))
+        assertNull(metadataResult(result,"nonce","MOVIE")?.extended)
+        val request=metadataTrailerIntent(MetadataQuery("Test","MOVIE",2001,"nl-NL"),e.trailers.first())
+        assertEquals(MetadataProtocol.TRAILER_ACTION,request.action)
+        assertEquals(setOf("version","title","kind","year","language","trailerTitle"),request.extras!!.keySet())
+        assertNull(request.data)
+        assertNull(request.component)
+        assertNull(request.`package`)
+    }
     @Test fun filterLocatorsRemainEncryptedAndBackwardCompatible()=runBlocking{
         val db=Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,MetadataCacheDb::class.java).build()
         try{
@@ -92,6 +117,10 @@ class MetadataFoundationTest {
             assertNull(cache.read("key",1001))
             val posterRecord=record.copy(posterBase64="YWJjZA==")
             val detailRecord=posterRecord.copy(details=MetadataDetails(listOf("Drama"),90,"en","12","NL"))
+            val extendedRecord=detailRecord.copy(extended=MetadataExtended(cast=listOf(MetadataCredit("Synthetic actor","Lead"))))
+            cache.save("extended-key",extendedRecord,1000)
+            assertEquals(extendedRecord,cache.read("extended-key",1001))
+            assertFalse(String(db.cache().get("extended-key",1001)!!.sealed,Charsets.ISO_8859_1).contains("Synthetic actor"))
             cache.save("detail-key",detailRecord,1000)
             assertEquals(detailRecord,cache.read("detail-key",1001))
             cache.save("poster-key",posterRecord,1000)
@@ -103,6 +132,7 @@ class MetadataFoundationTest {
             assertNull(cache.read("en-key",1001))
             assertNull(cache.read("poster-key",1001))
             assertNull(cache.read("detail-key",1001))
+            assertNull(cache.read("extended-key",1001))
         }finally{db.close()}
     }
 }

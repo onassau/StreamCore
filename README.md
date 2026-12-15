@@ -1,15 +1,15 @@
-# StreamCore — v0.5.3-alpha
+# StreamCore — v0.5.4-alpha
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**Advanced Metadata Filters — development preview pending CI**
+**Extended Metadata — development preview pending CI**
 
 ![Android CI: pending](docs/badges/build.svg)
 ![Integration: pending](docs/badges/integration.svg)
 ![Branch version](docs/badges/preview.svg)
 ![Stage](docs/badges/stage.svg)
 
-Branch `feature/metadata-v053` · application ID `nl.streamcore` · versionCode 19.
+Branch `feature/metadata-v054` · application ID `nl.streamcore` · versionCode 20.
 
 StreamCore is a native local-first Android IPTV player for authorized user-supplied media. No subscription service, bundled media, advertisements or app telemetry. Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE).
 
@@ -22,6 +22,12 @@ Development artifact only; sign in to GitHub and extract the APK from the ZIP. A
 Android CI (including release unit tests, lint, optimized unsigned variant and isolated companion compilation/synthetic tests) and Android integration passed on the exact source revision. The download is a Core debug APK, not a signed release or an operational metadata add-on. Physical UAT and signing upgrade remain open. Android 10+. Preserve local data; do not uninstall or downgrade blindly.
 
 ## Implemented in this branch
+
+v0.5.4-alpha (versionCode 20) implements the Core portion of Extended Metadata: cast and crew, production companies, descriptive trailers, related titles and opaque external references, plus explicit metadata refresh and manual title/year match correction. The optional version-1 response extra `extended` accepts at most 32 Ki characters of JSON; bounded lists (cast 30, crew 20, companies 20, related 20, trailers 10, identifiers 10). Invalid optional payloads are omitted without invalidating the base record. Approved data is encrypted in the existing cache; old records remain compatible. External reference values and namespaces remain internal and are never rendered as branded UI or passed to another app.
+
+Related titles trigger an explicit, local search of enabled visible committed catalog rows (100 exact normalized-title candidates maximum); known conflicting years are excluded and unknown years remain visible as unknown. Results are unverified candidates; user selects a local item before existing playback or series navigation. Trailer descriptions contain no URL. A separate generic activity action `nl.streamcore.action.METADATA_TRAILER` is offered after user confirmation and opens the Android chooser with title, year, kind, language and trailer name only. No external service URL, external identifier, IPTV source or credentials are passed. There is not yet a compatible operational trailer handler supplied by this repository. Companion authentication, live lookup, API terms/attribution, and additional providers remain blocked/open. No new dependency or database schema migration. No signing or distribution.
+
+![Extended metadata trust boundaries](docs/diagrams/extended-metadata.svg)
 
 v0.5.3-alpha (versionCode 19) adds persistent, provider-neutral metadata filters for Movies and Series within the existing fine-tune panel. All selected criteria are AND-combined: exact genre (case insensitive), minimum rating, minimum votes, runtime range, original language code, and region-qualified certification. Missing or expired values never satisfy a selected predicate. Reset filters restores defaults without clearing catalog, approved metadata, source visibility or layout.
 
@@ -53,7 +59,7 @@ JDK 17, Gradle 8.9, Android SDK 35. `gradle :app:testDebugUnitTest :app:lintDebu
 
 ## Next milestone at this stage
 
-Verify v0.5.3 filters and measure local resolution performance. Next planned functional scope: v0.5.4 extended metadata. Finish add-on-local attribution and terms review, encrypted companion credentials, explicit lookup and result selection, end-to-end testing and separate distributable APKs. Obtain actual F-Droid review; no guarantee of zero AntiFeatures.
+Verify v0.5.3 and v0.5.4; measure filter performance. Next functional milestone: v0.6 Personal Library, subject to outstanding metadata acceptance gates. Finish add-on-local attribution and terms review, encrypted companion credentials, explicit lookup and result selection, end-to-end testing and separate distributable APKs. Obtain actual F-Droid review; no guarantee of zero AntiFeatures.
 
 For the current product release and global roadmap, see [main](https://github.com/onassau/StreamCore/tree/main). This repository is private; the download refers to the previous verified application source; badges show pending checks for this increment.
 

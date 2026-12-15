@@ -34,3 +34,9 @@ Reusable, version-controlled SVG diagrams for the project's architecture and eng
 ![Approved cache to paged catalog results](metadata-filters.svg)
 
 [Metadata architecture and filter behavior](../metadata-extension.md). Development increment v0.5.3, validation pending.
+
+## Extended metadata
+
+![Extended metadata trust boundaries and explicit actions](extended-metadata.svg)
+
+[Metadata architecture and optional fields](../metadata-extension.md). Core increment v0.5.4; verification and operational trailer handler pending.

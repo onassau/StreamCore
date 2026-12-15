@@ -52,3 +52,23 @@ v0.5.3-alpha (versionCode 19) adds persistent, provider-neutral metadata filters
 Filtering is performed before Room paging and result counting. Only approved encrypted cache entries (maximum 1,000) are considered; no external lookup or mass enrichment. Newly saved matches include an encrypted catalog identity and metadata language; old records without this optional locator are resolved against committed catalog identity projections in batches of 512, without decrypting stream URLs or artwork. The locator is validated against the existing cache key. Exact source, media ID, title and release date are checked again in SQL; a single bound token parameter and recursive CTE avoid older SQLite bind-variable limits. Unfiltered catalog behavior remains the default. Cache changes, selected metadata language, active catalog generation changes and expiry trigger recalculation. Invalid/corrupt records are excluded. This is a local approved-cache filter, not an external discovery service. No schema migration or new dependency. Legacy identity scan and large-catalog latency require measurement.
 
 ![Metadata filter data flow](diagrams/metadata-filters.svg)
+
+## v0.5.4 extended metadata (Core implementation pending verification)
+
+v0.5.4-alpha (versionCode 20) implements the Core portion of Extended Metadata: cast and crew, production companies, descriptive trailers, related titles and opaque external references, plus explicit metadata refresh and manual title/year match correction. The optional version-1 response extra `extended` accepts at most 32 Ki characters of JSON; bounded lists (cast 30, crew 20, companies 20, related 20, trailers 10, identifiers 10). Invalid optional payloads are omitted without invalidating the base record. Approved data is encrypted in the existing cache; old records remain compatible. External reference values and namespaces remain internal and are never rendered as branded UI or passed to another app.
+
+Related titles trigger an explicit, local search of enabled visible committed catalog rows (100 exact normalized-title candidates maximum); known conflicting years are excluded and unknown years remain visible as unknown. Results are unverified candidates; user selects a local item before existing playback or series navigation. Trailer descriptions contain no URL. A separate generic activity action `nl.streamcore.action.METADATA_TRAILER` is offered after user confirmation and opens the Android chooser with title, year, kind, language and trailer name only. No external service URL, external identifier, IPTV source or credentials are passed. There is not yet a compatible operational trailer handler supplied by this repository. Companion authentication, live lookup, API terms/attribution, and additional providers remain blocked/open. No new dependency or database schema migration. No signing or distribution.
+
+![Extended metadata trust boundaries](diagrams/extended-metadata.svg)
+
+### Optional extended response fields
+
+| Field | Shape |
+| --- | --- |
+| cast, crew | Array of {name, role} |
+| companies | Array of strings |
+| related | Array of {title, kind, year?} |
+| trailers | Array of {title, language?} (descriptive only) |
+| identifiers | Array of {namespace, value} (opaque; encrypted, not rendered) |
+
+Trailer action extras: version, title, kind, year (0 unknown), language, trailerTitle. This is a one-way explicit chooser handoff; no URL, component, package name or URI grant. Existing lookup companions do not automatically become trailer handlers. Service-specific adapters must implement and document this independently after review.

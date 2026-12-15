@@ -1,6 +1,6 @@
 # StreamCore — Branch changelog
 
-Branch: `feature/metadata-v053` · v0.5.3-alpha · versionCode 19.
+Branch: `feature/metadata-v054` · v0.5.4-alpha · versionCode 20.
 
 Previous verified branch build: [v0.5.2-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49574247006/artifacts/16897422394). [Source revision](https://github.com/onassau/StreamCore/commit/c0c335008411d9ae2e47d85a9d8ecb22eb369d9c).
 
@@ -25,5 +25,6 @@ Previous verified branch build: [v0.5.2-alpha debug ZIP](https://github.com/onas
 | v0.5.1-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49574220036/artifacts/16897818025) | Rich Visual Library | Cached enriched title, year, rating, votes, bounded local poster and provider fallback; both workflows passed |
 | v0.5.2-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49574247006/artifacts/16897422394) | Media Detail Pages | Generic extended details, backdrop, separate local versions and episode information; both workflows passed |
 | v0.5.3-alpha | Pending CI | Advanced Metadata Filters | Approved cache filters before paging/count, persistent scope, exact local identity, no external lookup; pending verification |
+| v0.5.4-alpha | Pending CI | Extended Metadata | Cast, crew, companies, related local candidates, descriptive trailers, opaque references and manual match correction; Core implementation pending validation; no operational trailer handler |
 
 Earlier rows are project history, not claims about additional features in this checkout. Debug artifact links expire. Official releases are separately signed. [Complete current changelog](https://github.com/onassau/StreamCore/blob/main/CHANGELOG.md).

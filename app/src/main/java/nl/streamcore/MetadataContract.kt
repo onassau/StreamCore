@@ -3,6 +3,7 @@ package nl.streamcore
 /** Provider-neutral, user-initiated IPC. No source identity, credentials or URLs cross this boundary. */
 internal object MetadataProtocol {
     const val ACTION="nl.streamcore.action.METADATA_LOOKUP"
+    const val TRAILER_ACTION="nl.streamcore.action.METADATA_TRAILER"
     const val VERSION=1
     const val MAX_TITLE=200
     const val MAX_OVERVIEW=2000
@@ -16,14 +17,14 @@ internal data class MetadataQuery(val title:String,val kind:String,val year:Int?
         language.matches(Regex("[a-z]{2}(-[A-Z]{2})?"))
 }
 internal data class MetadataRecord(val provider:String,val externalId:String,val title:String,val kind:String,
-    val year:Int?,val overview:String,val rating:Double?,val votes:Int?,val posterBase64:String?=null,val details:MetadataDetails?=null) {
+    val year:Int?,val overview:String,val rating:Double?,val votes:Int?,val posterBase64:String?=null,val details:MetadataDetails?=null,val extended:MetadataExtended?=null) {
     fun valid()=provider.isNotBlank() && provider.length<=100 && externalId.isNotBlank() &&
         externalId.length<=128 && title.isNotBlank() && title.length<=MetadataProtocol.MAX_TITLE &&
         kind in setOf("MOVIE","SERIES") && (year==null || year in 1800..2199) &&
         overview.length<=MetadataProtocol.MAX_OVERVIEW &&
         (rating==null || rating.isFinite() && rating in 0.0..10.0) && (votes==null || votes>=0) &&
         (posterBase64==null || posterBase64.length in 1..MetadataProtocol.MAX_POSTER_BASE64) &&
-        (details==null || details.valid(kind))
+        (details==null || details.valid(kind)) && (extended==null || extended.valid())
 }
 /** Conservative suggestions only; the user approves every returned record. */
 internal fun metadataMatches(query:MetadataQuery,record:MetadataRecord):Boolean =

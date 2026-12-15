@@ -34,7 +34,8 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
         if(data.hasExtra("rating"))data.getDoubleExtra("rating",Double.NaN) else null,
         if(data.hasExtra("votes"))data.getIntExtra("votes",-1) else null,
         safePosterBase64(data.getByteArrayExtra("poster")),
-        MetadataDetailCodec.parse(data.getStringExtra("details"),kind,safePosterBase64(data.getByteArrayExtra("backdrop"),landscape=true)))
+        MetadataDetailCodec.parse(data.getStringExtra("details"),kind,safePosterBase64(data.getByteArrayExtra("backdrop"),landscape=true)),
+        MetadataExtendedCodec.parse(data.getStringExtra("extended")))
         .takeIf{it.valid() && it.kind==kind}
 }.getOrNull()
 
@@ -45,6 +46,9 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
     val query=remember(media,language){metadataQuery(media,language)}
     val key=remember(media,language){metadataCacheKey(media,language)}
     var title by rememberSaveable(key){mutableStateOf(query.title)}
+    var year by rememberSaveable(key){mutableStateOf(query.year?.toString().orEmpty())}
+    var requestedTitle by rememberSaveable(key){mutableStateOf(query.title)}
+    var requestedYear by rememberSaveable(key){mutableStateOf(query.year ?: 0)}
     var pending by rememberSaveable(key){mutableStateOf("")}
     var candidate by remember{mutableStateOf<MetadataRecord?>(null)}
     var saved by remember{mutableStateOf<MetadataRecord?>(null)}
@@ -80,6 +84,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
                 Text(record.title)
                 MetadataPosterPreview(record.posterBase64)
                 MetadataFacts(record.details)
+                ExtendedMetadataPreview(record.extended)
                 record.rating?.let{Text("Waardering: $it / 10")}
                 Text(record.overview)
                 TextButton(onClick={scope.launch{
@@ -92,32 +97,37 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
             Text("Optionele metadata-app",style=MaterialTheme.typography.titleSmall)
             Text("Je kiest zelf een geïnstalleerde app. Alleen onderstaande titel, mediatype, jaar en taal worden gedeeld. Er worden geen IPTV-inloggegevens of streamlinks gedeeld.")
             OutlinedTextField(value=title,onValueChange={title=it.take(MetadataProtocol.MAX_TITLE)},label={Text("Zoektitel")},singleLine=true)
-            TextButton(enabled=title.isNotBlank() && pending.isEmpty(),onClick={
-                val q=query.copy(title=title.trim())
+            OutlinedTextField(year,{year=it.filter(Char::isDigit).take(4)},label={Text("Zoekjaar (optioneel)")},singleLine=true)
+            val validYear=year.isBlank() || year.toIntOrNull()?.let{it in 1800..2199}==true
+            TextButton(enabled=title.isNotBlank() && validYear && pending.isEmpty(),onClick={
+                val q=query.copy(title=title.trim(),year=year.toIntOrNull())
                 if(!q.valid()){message="Ongeldige zoektitel.";return@TextButton}
                 candidate=null
                 message=null
                 val nonce=UUID.randomUUID().toString()
                 val intent=metadataIntent(q,nonce)
                 if(intent.resolveActivity(context.packageManager)==null){message="Geen compatibele metadata-app geïnstalleerd.";return@TextButton}
+                requestedTitle=q.title;requestedYear=q.year ?: 0
                 pending=nonce
                 try{launcher.launch(Intent.createChooser(intent,"Kies metadata-app"))}
                 catch(_:Exception){pending="";message="Metadata-app kon niet worden geopend."}
-            }){Text("Kies metadata-app")}
+            }){Text(if(saved==null)"Kies metadata-app" else "Metadata opnieuw zoeken")}
             candidate?.let{record->
                 HorizontalDivider()
                 Text("Metadataresultaat",style=MaterialTheme.typography.titleSmall)
                 Text(record.title+" "+(record.year?.toString() ?: ""))
-                if(!metadataMatches(query.copy(title=title.trim()),record))Text("Titel of jaar wijkt af. Controleer de match.")
+                if(!metadataMatches(query.copy(title=requestedTitle,year=requestedYear.takeIf{it!=0}),record) || !metadataMatches(query,record))Text("Titel of jaar wijkt af. Controleer de match.")
                 MetadataPosterPreview(record.posterBase64)
                 Text(record.overview)
+                ExtendedMetadataPreview(record.extended)
+                saved?.let{Text("Vervangt de opgeslagen match: "+it.title+" ("+(it.year?.toString() ?: "jaar onbekend")+")",style=MaterialTheme.typography.bodySmall)}
                 Row{
                     TextButton(onClick={candidate=null}){Text("Negeren")}
                     TextButton(enabled=!loading,onClick={scope.launch{
                         try{val c=cache();withContext(Dispatchers.IO){c.save(key,record,identity=MetadataFilterIdentity.from(media),language=language)};saved=record;candidate=null}
                         catch(e:kotlinx.coroutines.CancellationException){throw e}
                         catch(_:Exception){message="Opslaan mislukt."}
-                    }}){Text("Match opslaan")}
+                    }}){Text(if(saved==null)"Match opslaan" else "Match vervangen")}
                 }
             }
             message?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
