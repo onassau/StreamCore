@@ -63,6 +63,8 @@ Release builds are gated by Android CI, integration, non-debug package validatio
 
 ## Development & support
 
+Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE). Free distribution, without advertisements or in-app purchases. Website pending.
+
 - [Current release candidate source](https://github.com/onassau/StreamCore/tree/release/v0.4.3) · [Actions](https://github.com/onassau/StreamCore/actions)
 - [Release notes](docs/releases/v0.4.3.md) · [Build instructions](docs/project-plan.md#build-and-install) · [Signing](docs/signing.md)
 - [Report an issue](https://github.com/onassau/StreamCore/issues) — never include account credentials or private playlist links.

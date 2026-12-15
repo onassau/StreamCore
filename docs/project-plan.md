@@ -302,7 +302,7 @@ Security and engineering quality progress in parallel with functional developmen
 ### M1 — Repeatability and repository governance (next parallel work package)
 
 - [ ] Commit Gradle wrapper with verified wrapper JAR/distribution checksum; pin versions and document toolchain.
-- [ ] Add CONTRIBUTING.md, AGENTS.md, SECURITY.md, CHANGELOG.md, CODEOWNERS, architecture decision records (ADRs), support/bug reporting instructions and license decision.
+- [ ] Add CONTRIBUTING.md, AGENTS.md, SECURITY.md, CHANGELOG.md, CODEOWNERS, architecture decision records (ADRs), support/bug reporting instructions. MIT project license selected; third-party license and asset review pending.
 - [ ] Add bug/feature/security issue workflows and PR template with acceptance, risk, data migration, test evidence and rollback fields; security reports handled privately.
 - [ ] Establish labels: component, type, priority P0–P3, status, needs-testing, security and technical debt. Define triage/ready/done and linked acceptance criteria.
 - [ ] Document branch naming, review expectations, SemVer/pre-release tags, protected baseline and change approvals.

@@ -1,0 +1,18 @@
+# Owner-approved store listing settings; reference for manual store registration.
+# This is not a Play Console submission or an F-Droid build recipe.
+app_name: StreamCore
+application_id: nl.streamcore
+publisher: oNassau
+support_email: onassau@vannassau.online
+website: null
+privacy_policy_url: null
+license: MIT
+distribution: free
+contains_ads: false
+in_app_purchases: false
+default_listing_locale: en-US
+listing_locales:
+  - en-US
+  - nl-NL
+google_play_category: VIDEO_PLAYERS
+fdroid_category: Multimedia
