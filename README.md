@@ -1,6 +1,6 @@
 # StreamCore
 
-**IPTV, the way it should be.**
+**IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
 [![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49426531185)
 [![Integration tests: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49426531211)
