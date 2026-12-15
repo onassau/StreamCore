@@ -2,7 +2,7 @@
 
 Branch: `feature/metadata-v052` · v0.5.2-alpha · versionCode 18.
 
-Previous verified branch build: [v0.5.0-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49564953177/artifacts/16893074668). [Source revision](https://github.com/onassau/StreamCore/commit/e5adfa1f3a7735afc076243cd8171338f1ce393c).
+Current verified branch build: [v0.5.2-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49574247006/artifacts/16897422394). [Source revision](https://github.com/onassau/StreamCore/commit/c0c335008411d9ae2e47d85a9d8ecb22eb369d9c).
 
 | Version | APK | Focus | Highlights |
 | --- | --- | --- | --- |
@@ -21,8 +21,8 @@ Previous verified branch build: [v0.5.0-alpha debug ZIP](https://github.com/onas
 | v0.4.3 | [Signed APK](https://github.com/onassau/StreamCore/releases/download/v0.4.3/StreamCore-v0.4.3.apk) | First non-debug release ✅ | 5,039,231 bytes; versionCode 13; R8 optimization; pinned certificate and emulator installation passed; [release evidence](https://github.com/onassau/StreamCore/actions/runs/49534504811) |
 | v0.4.4 | [Accepted debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49540487960/artifacts/16881430563) | Owner accepted (not signed/published) | CI/integration passed; owner accepted v0.4.4 on 2026-12-15; detailed device tests not recorded |
 | v0.5.0-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49564953177/artifacts/16893074668) | Verified development preview | Core metadata protocol and local cache; accepted artwork compatibility; isolated review-only metadata adapter; CI and integration passed at e5adfa1; no signed release or active live external lookup | 
-| v0.5.0-alpha.2 | Pending CI | Core neutrality & metadata settings | Neutral UI labels, language preferences, confirmed global cache reset and automated source/dependency/APK checks; pending verification |
-| v0.5.1-alpha | Pending CI | Rich Visual Library | Cached enriched title, year, rating, votes, bounded local poster and provider fallback; pending verification |
-| v0.5.2-alpha | Pending CI | Media Detail Pages | Generic extended details, backdrop, separate local versions and episode information; pending verification |
+| v0.5.0-alpha.2 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49571659445/artifacts/16897776037) | Core neutrality & metadata settings | Neutral UI labels, language preferences, confirmed global cache reset and automated source/dependency/APK checks; both workflows passed |
+| v0.5.1-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49574220036/artifacts/16897818025) | Rich Visual Library | Cached enriched title, year, rating, votes, bounded local poster and provider fallback; both workflows passed |
+| v0.5.2-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49574247006/artifacts/16897422394) | Media Detail Pages | Generic extended details, backdrop, separate local versions and episode information; both workflows passed |
 
 Earlier rows are project history, not claims about additional features in this checkout. Debug artifact links expire. Official releases are separately signed. [Complete current changelog](https://github.com/onassau/StreamCore/blob/main/CHANGELOG.md).

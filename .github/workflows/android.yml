@@ -6,10 +6,31 @@ on:
 permissions:
   contents: read
 jobs:
-  build:
+  impact:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      core: ${{ steps.classify.outputs.core }}
+      integration: ${{ steps.classify.outputs.integration }}
+      companion: ${{ steps.classify.outputs.companion }}
+      release: ${{ steps.classify.outputs.release }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Determine required quality gates
+        id: classify
+        run: python3 tools/ci-impact.py
+  build:
+    needs: impact
+    if: needs.impact.outputs.core == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -48,7 +69,7 @@ jobs:
           cp "$apk" "dist/StreamCore-v$version-debug.apk"
           echo "APP_VERSION=$version" >> "$GITHUB_ENV"
       - name: Validate non-debug release variant
-        if: startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/feature/metadata-v05')
+        if: needs.impact.outputs.release == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -66,7 +87,7 @@ jobs:
           printf 'debug_bytes=%s\nunsigned_release_bytes=%s\n' "$debug_bytes" "$release_bytes" > dist/apk-sizes.txt
           cat dist/apk-sizes.txt >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
-        if: startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/feature/metadata-v05')
+        if: needs.impact.outputs.release == 'true'
         with:
           name: StreamCore-unsigned-release-candidate-NOT-INSTALLABLE
           path: |
@@ -89,6 +110,76 @@ jobs:
             app/build/reports/lint-results-release.html
             app/build/outputs/mapping/release/
 
-      - name: Validate isolated metadata companion (no live API)
-        if: startsWith(github.ref, 'refs/heads/feature/metadata-v05')
-        run: gradle --no-daemon -p addons/tmdb :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+  companion:
+    needs: impact
+    if: needs.impact.outputs.companion == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configure preinstalled Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          "$SDKMANAGER" --version
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Validate independent companions (no live API)
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          projects=(addons/*/settings.gradle.kts addons/*/settings.gradle)
+          test "${#projects[@]}" -gt 0
+          for settings in "${projects[@]}"; do
+            project=$(dirname "$settings")
+            gradle --no-daemon -p "$project" :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: companion-test-and-lint-reports
+          path: |
+            addons/*/app/build/reports/tests/
+            addons/*/app/build/reports/lint-results-debug.html
+          if-no-files-found: warn
+  required:
+    name: Android CI required gates
+    needs: [impact, build, companion]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      IMPACT: ${{ needs.impact.result }}
+      CORE_REQUIRED: ${{ needs.impact.outputs.core }}
+      CORE_RESULT: ${{ needs.build.result }}
+      COMPANION_REQUIRED: ${{ needs.impact.outputs.companion }}
+      COMPANION_RESULT: ${{ needs.companion.result }}
+      RELEASE_REQUIRED: ${{ needs.impact.outputs.release }}
+    steps:
+      - name: Enforce applicable gates
+        run: |
+          set -euo pipefail
+          test "$IMPACT" = success
+          check() {
+            if [[ "$1" == true ]]; then test "$2" = success
+            elif [[ "$1" == false ]]; then test "$2" = skipped
+            else return 1; fi
+          }
+          check "$CORE_REQUIRED" "$CORE_RESULT"
+          check "$COMPANION_REQUIRED" "$COMPANION_RESULT"
+          if [[ "$RELEASE_REQUIRED" == true ]]; then test "$CORE_REQUIRED" = true
+          else test "$RELEASE_REQUIRED" = false; fi

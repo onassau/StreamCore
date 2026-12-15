@@ -2,16 +2,29 @@ name: Catalog Android integration
 on:
   workflow_dispatch:
   push:
-    branches: [feature/async-catalog-v02, feature/advanced-player-v03, feature/catalog-management-v04-final, feature/metadata-v05, feature/metadata-v051, feature/metadata-v052, 'release/**']
   pull_request:
-    paths:
-      - 'app/src/**'
-      - '**/*.gradle.kts'
-      - '.github/workflows/catalog-integration.yml'
 permissions:
   contents: read
 jobs:
+  impact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      core: ${{ steps.classify.outputs.core }}
+      integration: ${{ steps.classify.outputs.integration }}
+      companion: ${{ steps.classify.outputs.companion }}
+      release: ${{ steps.classify.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Determine required quality gates
+        id: classify
+        run: python3 tools/ci-impact.py
   device:
+    needs: impact
+    if: needs.impact.outputs.integration == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -52,3 +65,21 @@ jobs:
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/
           if-no-files-found: warn
+  required:
+    name: Catalog integration required gate
+    needs: [impact, device]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      IMPACT: ${{ needs.impact.result }}
+      REQUIRED: ${{ needs.impact.outputs.integration }}
+      RESULT: ${{ needs.device.result }}
+    steps:
+      - name: Enforce applicable gate
+        run: |
+          set -euo pipefail
+          test "$IMPACT" = success
+          if [[ "$REQUIRED" == true ]]; then test "$RESULT" = success
+          elif [[ "$REQUIRED" == false ]]; then test "$RESULT" = skipped
+          else exit 1; fi
