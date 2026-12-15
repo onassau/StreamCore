@@ -52,3 +52,9 @@ Private acceptance candidate, CI and physical verification pending.
 ![One-time setup and Core-only matching](seamless-metadata.svg)
 
 [Owner-approved v0.5.5 plan](../seamless-metadata-plan.md). First identity increment submitted; headless flow remains planned.
+
+## Headless metadata service
+
+![Headless metadata IPC v2](headless-ipc.svg)
+
+[Protocol specification](../headless-ipc.md). Implementation submitted, validation pending.

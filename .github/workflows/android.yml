@@ -137,6 +137,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Verify identical generic IPC wire sources
+        run: |
+          set -euo pipefail
+          for file in MetadataWire.kt SigningIdentity.kt; do
+            cmp "app/src/main/java/nl/streamcore/ipc/$file" "addons/tmdb/app/src/main/java/nl/streamcore/ipc/$file"
+          done
       - name: Validate independent companions (no live API)
         shell: bash
         run: |

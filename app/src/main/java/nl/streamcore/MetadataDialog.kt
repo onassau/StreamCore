@@ -54,6 +54,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
     var saved by remember{mutableStateOf<MetadataRecord?>(null)}
     var message by remember{mutableStateOf<String?>(null)}
     var loading by remember{mutableStateOf(true)}
+    var manual by rememberSaveable(key){mutableStateOf(false)}
     suspend fun cache():MetadataCache=withContext(Dispatchers.IO){
         MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto())
     }
@@ -74,7 +75,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
     }
     AlertDialog(onDismissRequest=onClose,title={Text("Metadata")},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text(media.title,style=MaterialTheme.typography.titleMedium)
+            Text(query.title,style=MaterialTheme.typography.titleMedium)
             query.year?.let{Text("Jaar: $it")}
             Text("Metadatataal: "+metadataLanguages.getValue(language),style=MaterialTheme.typography.labelMedium)
             if(media.description.isNotBlank())Text(media.description.take(2000))
@@ -99,7 +100,12 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
             OutlinedTextField(value=title,onValueChange={title=it.take(MetadataProtocol.MAX_TITLE)},label={Text("Zoektitel")},singleLine=true)
             OutlinedTextField(year,{year=it.filter(Char::isDigit).take(4)},label={Text("Zoekjaar (optioneel)")},singleLine=true)
             val validYear=year.isBlank() || year.toIntOrNull()?.let{it in 1800..2199}==true
-            TextButton(enabled=title.isNotBlank() && validYear && pending.isEmpty(),onClick={
+            if(validYear && title.isNotBlank()){
+                val edited=query.copy(title=title.trim(),year=year.toIntOrNull())
+                androidx.compose.runtime.key(edited){HeadlessLookupPanel(media,edited){record->saved=record;candidate=null}}
+            }
+            TextButton(onClick={manual=!manual}){Text(if(manual)"Handmatige route verbergen" else "Handmatige metadata-app (oude route)")}
+            if(manual)TextButton(enabled=title.isNotBlank() && validYear && pending.isEmpty(),onClick={
                 val q=query.copy(title=title.trim(),year=year.toIntOrNull())
                 if(!q.valid()){message="Ongeldige zoektitel.";return@TextButton}
                 candidate=null

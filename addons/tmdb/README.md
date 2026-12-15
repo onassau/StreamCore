@@ -1,6 +1,6 @@
-# StreamCore Metadata for TMDB — private acceptance candidate 0.1.1-alpha
+# StreamCore Metadata for TMDB — private acceptance candidate 0.1.2-alpha
 
-Standalone Android app, package `nl.streamcore.metadata.tmdb`, versionCode 2. Core remains provider-neutral and does not compile this project. This is a private debug UAT candidate, not an official release.
+Standalone Android app, package `nl.streamcore.metadata.tmdb`, versionCode 3. Core remains provider-neutral and does not compile this project. This is a private debug UAT candidate, not an official release.
 
 ## Setup and acceptance
 
@@ -27,3 +27,7 @@ Synthetic MockWebServer tests cover search, details, mapping, bounds, rejection 
 Before live lookup, the owner must import an approved official logo as PNG (unmodified branding/aspect ratio; file local, max 512 KiB), enter their own API Read Access Token, and confirm the applicable API terms permit this private integration, including local caching, artwork handling and transfer/display by the separate host with attribution confined to the add-on. The official attribution file could not be retrieved during implementation, so it is not bundled. If host-side branding is required or rights are unclear, leave the integration disabled. The acknowledgment is not legal proof or provider approval. No public distribution or F-Droid submission is authorized.
 
 API terms/attribution, image and cache rights and F-Droid classification require actual review before public distribution. No provider-specific name or dependency is added to Core. Official references: https://developer.themoviedb.org/docs/search-and-query-for-details and https://developer.themoviedb.org/docs/authentication-application.
+
+## v0.1.2-alpha headless service
+
+Install with Core v0.5.5.2-alpha. Existing token/logo/review remain if Android permits an in-place update with the same signing certificate. In Core's metadata dialog choose the compatible service, select Koppelen / instellen, verify the calling package and signer displayed in this add-on and authorize once. Return to Core and use Zoeken binnen StreamCore. Choose a candidate in Core; details and artwork are requested automatically and saved there. Use the add-on launcher to revoke headless access or update credentials. Old Activity lookup remains manual fallback. No live token in CI. See [generic v2 specification](../../docs/headless-ipc.md). Full paired UAT and parallel thumbnail prefetch remain pending.

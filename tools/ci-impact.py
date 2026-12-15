@@ -12,6 +12,7 @@ FULL = dict.fromkeys(KEYS, True)
 IPC = {
     "MetadataContract.kt", "MetadataDetails.kt", "MetadataDialog.kt",
     "MetadataVisual.kt", "MetadataCache.kt", "MetadataPreferences.kt",
+    "HeadlessLookupPanel.kt", "MetadataServiceClient.kt", "MetadataWire.kt", "SigningIdentity.kt", "MetadataHeadlessTest.kt",
 }
 
 def classify(paths, full=False):
@@ -34,7 +35,8 @@ def classify(paths, full=False):
             result["core"] = result["integration"] = True
             if Path(path).name in IPC:
                 result["companion"] = True
-            if (path.endswith("/AndroidManifest.xml") or
+            if (Path(path).name in {"MetadataServiceClient.kt", "MetadataWire.kt", "SigningIdentity.kt"} or
+                path.endswith("/AndroidManifest.xml") or
                 "/res/xml/" in path or "/jniLibs/" in path or
                 "/cpp/" in path or not path.startswith(
                     ("app/src/main/", "app/src/test/", "app/src/androidTest/", "app/src/debug/"))):
@@ -76,6 +78,9 @@ def self_test():
     assert classify(["addons/example/app/src/main/Example.kt"]) == dict(core=False,integration=True,companion=True,release=False)
     assert classify(["fastlane/metadata/android/en-US/title.txt"]) == dict(core=True,integration=False,companion=False,release=False)
     assert classify(["app/src/main/AndroidManifest.xml"]) == FULL
+    assert classify(["app/src/main/java/nl/streamcore/ipc/MetadataWire.kt"]) == FULL
+    assert classify(["app/src/main/java/nl/streamcore/MetadataServiceClient.kt"]) == FULL
+    assert classify(["app/src/main/java/nl/streamcore/HeadlessLookupPanel.kt"]) == dict(core=True,integration=True,companion=True,release=False)
     assert classify(["app/build.gradle.kts"]) == FULL
     assert classify([".github/workflows/android.yml"]) == FULL
     assert classify(["unknown-file"]) == FULL

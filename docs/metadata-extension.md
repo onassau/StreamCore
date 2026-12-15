@@ -82,3 +82,11 @@ Before live lookup, the owner must import an approved official logo as PNG (unmo
 ![Companion lookup acceptance flow](diagrams/companion-acceptance.svg)
 
 No new Core code or IPC fields were introduced. Service-specific setup lives in the add-on. Older review-only descriptions are historical; this increment includes a locally gated live path. No operational trailer handler or season/episode detail fetch yet.
+
+## Version 2 headless service (implementation submitted)
+
+Core v0.5.5.2-alpha (versionCode 22) and independent companion v0.1.2-alpha (versionCode 3): implemented Messenger IPC v2, explicit service discovery, remembered component/current signing certificate, one-time host authorization and revocation, readiness/capabilities, search, selected details plus automatic artwork, candidate artwork operation and cancellation. Core owns the search and candidate selection UI. Selecting one candidate saves the validated metadata to the existing encrypted cache without a second approval or separate artwork button. Legacy Activity v1 is an explicitly labeled fallback. The app still requires a user-initiated lookup and manual candidate selection in this increment; automatic detail-open lookup, confident auto-selection, parallel candidate poster prefetch/reuse, durable match identity and the playback-first redesign are subsequent work. CI and device acceptance pending.
+
+![Headless IPC](diagrams/headless-ipc.svg)
+
+[Protocol specification](headless-ipc.md). Earlier v1-only descriptions are historical.

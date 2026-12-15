@@ -1,21 +1,21 @@
-# StreamCore — v0.5.5.1-alpha
+# StreamCore — v0.5.5.2-alpha
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**Media Identity Normalization — development preview pending CI**
+**Headless Companion IPC v2 — development preview pending CI**
 
 ![Android CI: pending](docs/badges/build.svg)
 ![Integration: pending](docs/badges/integration.svg)
 ![Branch version](docs/badges/preview.svg)
 ![Stage](docs/badges/stage.svg)
 
-Branch `feature/metadata-v055` · application ID `nl.streamcore` · versionCode 21.
+Branch `feature/metadata-v055` · application ID `nl.streamcore` · versionCode 22.
 
 StreamCore is a native local-first Android IPTV player for authorized user-supplied media. No subscription service, bundled media, advertisements or app telemetry. Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE).
 
 ## Download
 
-**Previous verified preview: [v0.5.4-alpha Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49585926319/artifacts/16902806963)** · [Source](https://github.com/onassau/StreamCore/commit/78f2aa05f3a588d23662e1401d731b669b9d4619).
+**Previous verified preview: [v0.5.5.1-alpha Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49607974473/artifacts/16913911732)** · [Source](https://github.com/onassau/StreamCore/commit/5c16da93ff98abba659bb5d303ed52d568ebafdb).
 
 Development artifact only; sign in to GitHub and extract the APK from the ZIP. A debug APK cannot update an installation signed by the permanent release key.
 
@@ -31,7 +31,17 @@ Before live lookup, the owner must import an approved official logo as PNG (unmo
 
 ![Explicit companion lookup and approval flow](docs/diagrams/companion-acceptance.svg)
 
-## Current increment
+## Current increment — headless IPC v2
+
+Core v0.5.5.2-alpha (versionCode 22) and independent companion v0.1.2-alpha (versionCode 3): implemented Messenger IPC v2, explicit service discovery, remembered component/current signing certificate, one-time host authorization and revocation, readiness/capabilities, search, selected details plus automatic artwork, candidate artwork operation and cancellation. Core owns the search and candidate selection UI. Selecting one candidate saves the validated metadata to the existing encrypted cache without a second approval or separate artwork button. Legacy Activity v1 is an explicitly labeled fallback. The app still requires a user-initiated lookup and manual candidate selection in this increment; automatic detail-open lookup, confident auto-selection, parallel candidate poster prefetch/reuse, durable match identity and the playback-first redesign are subsequent work. CI and device acceptance pending.
+
+v0.5.5.1-alpha source [5c16da9](https://github.com/onassau/StreamCore/commit/5c16da93ff98abba659bb5d303ed52d568ebafdb) passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49607974473) and [integration](https://github.com/onassau/StreamCore/actions/runs/49607974462). [Core debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49607974473/artifacts/16913911732). Previous companion 0.1.1-alpha [debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49607974473/artifacts/16910559875). These are prior verified artifacts, not the new versions.
+
+[Protocol specification](docs/headless-ipc.md)
+
+![Headless IPC](docs/diagrams/headless-ipc.svg)
+
+## Prior increment
 
 Core v0.5.5.1-alpha, versionCode 21: shared MediaIdentity parser, recognized Unicode country/language prefixes, terminal year and quality annotations, explicit provider year fields, conflict detection, clean Movies/Series card titles, separate indexed local identity for matching, non-destructive Room 7→8 backfill. Raw titles, stream URLs, IDs and existing cache keys retained. Unmarked terminal numeric titles are preserved unless corroborated by provider release evidence. Existing imports need a source sync to retrieve previously ignored standalone year fields. No headless service or automatic candidate matching yet; companion 0.1.1-alpha unchanged. CI/device validation pending.
 

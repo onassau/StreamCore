@@ -1,8 +1,18 @@
-# StreamCore — Branch project snapshot: v0.5.5.1-alpha
+# StreamCore — Branch project snapshot: v0.5.5.2-alpha
 
-Branch: `feature/metadata-v055` · versionCode 21 · parent d37ce25 (both workflows passed). Current increment under verification.
+Branch: `feature/metadata-v055` · versionCode 22 · parent 5c16da9 (both workflows passed). Current increment under verification.
 
-## Current increment
+## Current increment — headless IPC v2
+
+Core v0.5.5.2-alpha (versionCode 22) and independent companion v0.1.2-alpha (versionCode 3): implemented Messenger IPC v2, explicit service discovery, remembered component/current signing certificate, one-time host authorization and revocation, readiness/capabilities, search, selected details plus automatic artwork, candidate artwork operation and cancellation. Core owns the search and candidate selection UI. Selecting one candidate saves the validated metadata to the existing encrypted cache without a second approval or separate artwork button. Legacy Activity v1 is an explicitly labeled fallback. The app still requires a user-initiated lookup and manual candidate selection in this increment; automatic detail-open lookup, confident auto-selection, parallel candidate poster prefetch/reuse, durable match identity and the playback-first redesign are subsequent work. CI and device acceptance pending.
+
+v0.5.5.1-alpha source [5c16da9](https://github.com/onassau/StreamCore/commit/5c16da93ff98abba659bb5d303ed52d568ebafdb) passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49607974473) and [integration](https://github.com/onassau/StreamCore/actions/runs/49607974462). [Core debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49607974473/artifacts/16913911732). Previous companion 0.1.1-alpha [debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49607974473/artifacts/16910559875). These are prior verified artifacts, not the new versions.
+
+![Headless service](diagrams/headless-ipc.svg)
+
+[Protocol specification](headless-ipc.md)
+
+## Prior increment
 
 Core v0.5.5.1-alpha, versionCode 21: shared MediaIdentity parser, recognized Unicode country/language prefixes, terminal year and quality annotations, explicit provider year fields, conflict detection, clean Movies/Series card titles, separate indexed local identity for matching, non-destructive Room 7→8 backfill. Raw titles, stream URLs, IDs and existing cache keys retained. Unmarked terminal numeric titles are preserved unless corroborated by provider release evidence. Existing imports need a source sync to retrieve previously ignored standalone year fields. No headless service or automatic candidate matching yet; companion 0.1.1-alpha unchanged. CI/device validation pending.
 

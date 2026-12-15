@@ -12,7 +12,7 @@ internal data class Lookup(val title:String,val kind:String,val year:Int?,val la
     fun valid()=title.isNotBlank() && title.length<=200 && kind in setOf("MOVIE","SERIES") &&
         (year==null || year in 1800..2199) && language.matches(Regex("[a-z]{2}(-[A-Z]{2})?"))
 }
-internal data class Match(val id:String,val title:String,val kind:String,val year:Int?,val overview:String,val rating:Double?,val votes:Int?)
+internal data class Match(val id:String,val title:String,val kind:String,val year:Int?,val overview:String,val rating:Double?,val votes:Int?,val originalTitle:String?=null,val posterPath:String?=null)
 internal sealed interface SearchOutcome {
     data class Results(val matches:List<Match>):SearchOutcome
     data class Backoff(val seconds:Long):SearchOutcome
@@ -38,7 +38,9 @@ internal fun parseMatches(raw:String,kind:String):List<Match> {
         val year=j.optString(if(kind=="MOVIE")"release_date" else "first_air_date","").take(4).toIntOrNull()?.takeIf{it in 1800..2199}
         val votes=j.optInt("vote_count",-1).takeIf{it>=0}
         val rating=j.optDouble("vote_average",Double.NaN).takeIf{votes!=null && votes>0 && it.isFinite() && it in 0.0..10.0}
-        Match(id.toString(),title,kind,year,j.optString("overview","").takeUnless{it=="null"}.orEmpty().take(2000),rating,votes)
+        Match(id.toString(),title,kind,year,j.optString("overview","").takeUnless{it=="null"}.orEmpty().take(2000),rating,votes,
+            j.optString(if(kind=="MOVIE")"original_title" else "original_name","").trim().take(200).takeIf{it.isNotBlank() && it!="null"},
+            imagePath(j.optString("poster_path","")))
     }.distinctBy{it.id}
 }
 /** All API requests share one bounded, non-redirecting transport and rate-limit gate. */

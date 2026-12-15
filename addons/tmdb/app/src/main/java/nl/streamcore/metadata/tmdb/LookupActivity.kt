@@ -10,6 +10,8 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.*
 import java.io.File
+import nl.streamcore.ipc.MetadataWire
+import nl.streamcore.ipc.SigningIdentity
 import java.util.concurrent.Executors
 
 /** Private owner-acceptance companion. Every network operation requires explicit user interaction. */
@@ -44,6 +46,9 @@ class LookupActivity:Activity(){
                     intent.getIntExtra("year",0).takeIf{it!=0},intent.getStringExtra("language").orEmpty()).also{require(it.valid())}
             }.getOrNull()
             if(query==null){finish();return}
+        }else if(intent.action==MetadataWire.SETUP){
+            val caller=callingPackage
+            if(caller==null || SigningIdentity.fingerprint(this,caller)==null){finish();return}
         }else if(intent.action!=Intent.ACTION_MAIN){finish();return}
         showHome()
     }
@@ -110,6 +115,26 @@ class LookupActivity:Activity(){
         }
         column.addView(confirm)
         column.addView(label("Only the selected title, type, year and language are sent to TMDB when you press Search. No IPTV account, source URL or watch history is sent. Artwork is downloaded separately without the token."))
+        if(intent.action==MetadataWire.SETUP){
+            val caller=callingPackage
+            val pin=caller?.let{SigningIdentity.fingerprint(this,it)}
+            if(caller!=null && pin!=null){
+                column.addView(label("Authorize headless access",20f))
+                column.addView(label("Host: "+caller+"\nSigning SHA-256: "+pin))
+                column.addView(label("Allow this installed app to request metadata and artwork without reopening this screen. You can revoke access here at any time."))
+                button("Authorize and return"){
+                    if(!allowed()){status.text="Complete token, approved logo and review first.";return@button}
+                    if(HostPairing(this).pair(caller,pin)){setResult(RESULT_OK);finish()}
+                    else status.text="Host identity changed or could not be verified."
+                }
+            }
+        }
+        HostPairing(this).pairedName()?.let{host->
+            column.addView(label("Authorized host: "+host))
+            button("Revoke headless access"){
+                if(HostPairing(this).clear())showHome() else status.text="Revocation failed."
+            }
+        }
         if(q!=null)button("Search TMDB"){
             if(!allowed()){status.text="Complete token, approved logo and terms review first.";return@button}
             val token=credentials.read() ?: return@button

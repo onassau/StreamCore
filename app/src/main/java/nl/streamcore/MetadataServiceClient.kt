@@ -1,0 +1,186 @@
+package nl.streamcore
+
+import android.content.*
+import android.content.pm.PackageManager
+import android.os.*
+import nl.streamcore.ipc.MetadataWire as W
+import nl.streamcore.ipc.SigningIdentity
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.json.JSONArray
+import java.util.UUID
+
+internal data class ExtensionChoice(val component:ComponentName,val fingerprint:String,val label:String){
+    fun trusted(context:Context)=SigningIdentity.fingerprint(context,component.packageName)==fingerprint &&
+        discoverMetadataServices(context).any{it.component==component && it.fingerprint==fingerprint}
+}
+internal fun discoverMetadataServices(context:Context):List<ExtensionChoice>{
+    return context.packageManager.queryIntentServices(Intent(W.SERVICE),0).mapNotNull{info->
+        val s=info.serviceInfo ?: return@mapNotNull null
+        if(!s.exported || !s.enabled || s.packageName==context.packageName)return@mapNotNull null
+        val fingerprint=SigningIdentity.fingerprint(context,s.packageName) ?: return@mapNotNull null
+        val uid=SigningIdentity.uid(context,s.packageName) ?: return@mapNotNull null
+        if(!SigningIdentity.ownsUid(context,s.packageName,uid))return@mapNotNull null
+        ExtensionChoice(ComponentName(s.packageName,s.name),fingerprint,info.loadLabel(context.packageManager).toString().take(100))
+    }.distinctBy{it.component}.sortedBy{it.label}
+}
+internal class ExtensionPreference(private val context:Context){
+    private val prefs=context.getSharedPreferences("metadata_extension",Context.MODE_PRIVATE)
+    fun read():ExtensionChoice?{
+        val component=ComponentName.unflattenFromString(prefs.getString("component",null) ?: return null) ?: return null
+        val pin=prefs.getString("fingerprint",null) ?: return null
+        return discoverMetadataServices(context).firstOrNull{it.component==component && it.fingerprint==pin}
+    }
+    fun hasSelection()=prefs.contains("component")
+    fun choose(choice:ExtensionChoice):Boolean=choice.trusted(context) &&
+        prefs.edit().putString("component",choice.component.flattenToString()).putString("fingerprint",choice.fingerprint).commit()
+    fun clear(){prefs.edit().clear().apply()}
+}
+internal fun extensionSetupIntent(context:Context,choice:ExtensionChoice):Intent?{
+    if(!choice.trusted(context))return null
+    val intent=Intent(W.SETUP).setPackage(choice.component.packageName)
+    val activities=context.packageManager.queryIntentActivities(intent,PackageManager.MATCH_DEFAULT_ONLY)
+        .filter{it.activityInfo.exported && it.activityInfo.packageName==choice.component.packageName}
+    val a=activities.singleOrNull()?.activityInfo ?: return null
+    return intent.setComponent(ComponentName(a.packageName,a.name))
+}
+internal data class HeadlessCandidate(val handle:String,val title:String,val kind:String,val year:Int?,
+    val originalTitle:String?,val overview:String,val rating:Double?,val votes:Int?)
+internal data class HeadlessSearch(val session:String,val candidates:List<HeadlessCandidate>)
+internal class MetadataServiceError(val status:String,val retrySeconds:Long=0):Exception(status)
+internal fun parseHeadlessSearch(data:Bundle,kind:String):HeadlessSearch{
+    val session=data.getString("session")
+    require(W.validId(session))
+    val raw=data.getString("candidates") ?: error("Missing candidates")
+    require(raw.length<=W.MAX_CANDIDATE_JSON)
+    val list=JSONArray(raw)
+    require(list.length()<=W.MAX_CANDIDATES)
+    val candidates=(0 until list.length()).map{i->
+        val j=list.getJSONObject(i)
+        val handle=j.getString("handle");require(W.validId(handle))
+        val title=j.getString("title");require(title.isNotBlank() && title.length<=200)
+        require(j.getString("kind")==kind)
+        val year=if(j.isNull("year"))null else j.getInt("year").also{require(it in 1800..2199)}
+        val original=if(j.isNull("originalTitle"))null else j.getString("originalTitle").also{require(it.isNotBlank() && it.length<=200)}
+        val overview=j.getString("overview");require(overview.length<=240)
+        val rating=if(j.isNull("rating"))null else j.getDouble("rating").also{require(it.isFinite() && it in 0.0..10.0)}
+        val votes=if(j.isNull("votes"))null else j.getInt("votes").also{require(it>=0)}
+        HeadlessCandidate(handle,title,kind,year,original,overview,rating,votes)
+    }
+    require(candidates.distinctBy{it.handle}.size==candidates.size)
+    return HeadlessSearch(requireNotNull(session),candidates)
+}
+
+/** A single interactive session. All client state is confined to the main dispatcher. */
+internal class MetadataServiceClient(context:Context,private val choice:ExtensionChoice):AutoCloseable{
+    private val context=context.applicationContext
+    private val connectionReady=CompletableDeferred<Messenger>()
+    private var bound=false
+    private var closed=false
+    private var remote:Messenger?=null
+    private var expectedUid=-1
+    private data class Pending(val id:String,val op:Int,val result:CompletableDeferred<Bundle>)
+    private var pending:Pending?=null
+    private val replies=Messenger(object:Handler(Looper.getMainLooper()){
+        override fun handleMessage(msg:Message){
+            if(closed || msg.what!=W.RESPONSE || msg.sendingUid!=expectedUid)return
+            val p=pending ?: return
+            try{
+                val data=msg.data
+                if(data.getString("id")!=p.id || data.getInt("operation")!=p.op)return
+                if(data.getInt("version",-1)!=W.VERSION){p.result.completeExceptionally(MetadataServiceError(W.INCOMPATIBLE));return}
+                p.result.complete(data)
+            }catch(_:Exception){p.result.completeExceptionally(MetadataServiceError(W.INVALID))}
+        }
+    })
+    private val connection=object:ServiceConnection{
+        override fun onServiceConnected(name:ComponentName,binder:IBinder){
+            if(closed)return
+            if(name!=choice.component || !choice.trusted(context)){disconnected();return}
+            remote=Messenger(binder)
+            connectionReady.complete(requireNotNull(remote))
+        }
+        override fun onServiceDisconnected(name:ComponentName){disconnected()}
+        override fun onBindingDied(name:ComponentName){disconnected()}
+        override fun onNullBinding(name:ComponentName){disconnected()}
+    }
+    private fun disconnected(){
+        remote=null
+        val error=MetadataServiceError(W.FAILED)
+        connectionReady.completeExceptionally(error)
+        pending?.result?.completeExceptionally(error)
+    }
+    suspend fun connect()=withContext(Dispatchers.Main.immediate){
+        check(!closed && !bound)
+        if(!choice.trusted(context))throw MetadataServiceError(W.UNPAIRED)
+        expectedUid=SigningIdentity.uid(context,choice.component.packageName) ?: throw MetadataServiceError(W.FAILED)
+        bound=context.bindService(Intent(W.SERVICE).setComponent(choice.component),connection,Context.BIND_AUTO_CREATE)
+        if(!bound)throw MetadataServiceError(W.FAILED)
+        try{withTimeout(5000L){connectionReady.await()};Unit}
+        catch(e:Exception){close();throw e}
+    }
+    private fun send(op:Int,data:Bundle){
+        val m=remote ?: throw MetadataServiceError(W.FAILED)
+        m.send(Message.obtain(null,op).apply{this.data=data;replyTo=replies})
+    }
+    private suspend fun call(op:Int,fields:Bundle=Bundle(),timeout:Long=25000L):Bundle=withContext(Dispatchers.Main.immediate){
+        check(!closed && pending==null)
+        if(!choice.trusted(context))throw MetadataServiceError(W.UNPAIRED)
+        val id=UUID.randomUUID().toString()
+        val p=Pending(id,op,CompletableDeferred())
+        pending=p
+        try{
+            send(op,Bundle(fields).apply{putInt("version",W.VERSION);putString("id",id)})
+            val result=withTimeout(timeout){p.result.await()}
+            val status=result.getString("status") ?: W.INVALID
+            if(status!=W.OK)throw MetadataServiceError(status,result.getLong("retrySeconds").coerceIn(0,3600))
+            result
+        }finally{
+            if(!p.result.isCompleted)runCatching{
+                send(W.CANCEL,Bundle().apply{putInt("version",W.VERSION);putString("id",UUID.randomUUID().toString());putString("target",id)})
+            }
+            pending=null
+        }
+    }
+    suspend fun status(){
+        val response=call(W.STATUS,timeout=5000L)
+        val capabilities=response.getString("capabilities").orEmpty().split(",").toSet()
+        if(!capabilities.containsAll(setOf("search","details","artwork","cancel")))throw MetadataServiceError(W.INCOMPATIBLE)
+    }
+    suspend fun search(q:MetadataQuery):HeadlessSearch{
+        require(q.valid())
+        return parseHeadlessSearch(call(W.SEARCH,Bundle().apply{
+            putString("title",q.title);putString("kind",q.kind);putInt("year",q.year ?: 0);putString("language",q.language)
+        }),q.kind)
+    }
+    suspend fun details(s:HeadlessSearch,c:HeadlessCandidate):MetadataRecord{
+        require(c in s.candidates)
+        val data=call(W.DETAILS,Bundle().apply{putString("session",s.session);putString("handle",c.handle)},timeout=45000L)
+        require(data.getString("handle")==c.handle)
+        // Reuse the same bounded Core response validation as manual IPC. No URL or component consumed.
+        val nonce=UUID.randomUUID().toString()
+        val intent=Intent().putExtras(data).putExtra("version",MetadataProtocol.VERSION).putExtra("nonce",nonce)
+        val record=withContext(Dispatchers.Default){metadataResult(intent,nonce,c.kind)} ?: throw MetadataServiceError(W.INVALID)
+        require(c.year==null || record.year==c.year)
+        require(SearchNormalizer.normalize(record.title) in listOfNotNull(c.title,c.originalTitle).map{SearchNormalizer.normalize(it)})
+        return record
+    }
+    suspend fun artwork(s:HeadlessSearch,c:HeadlessCandidate):ByteArray?{
+        require(c in s.candidates)
+        val data=call(W.ARTWORK,Bundle().apply{putString("session",s.session);putString("handle",c.handle)},timeout=18000L)
+        require(data.getString("handle")==c.handle)
+        return withContext(Dispatchers.Default){safePosterBytes(data.getByteArray("poster"))}
+    }
+    override fun close(){
+        if(closed)return
+        closed=true
+        pending?.let{p->runCatching{send(W.CANCEL,Bundle().apply{
+            putInt("version",W.VERSION);putString("id",UUID.randomUUID().toString());putString("target",p.id)
+        })};p.result.cancel()}
+        pending=null
+        if(bound)runCatching{context.unbindService(connection)}
+        bound=false;remote=null;connectionReady.cancel()
+    }
+}
