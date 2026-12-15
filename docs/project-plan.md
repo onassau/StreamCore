@@ -1,6 +1,6 @@
 # StreamCore — Detailed project plan
 
-**Latest status (2026-12-15):** v0.4.1-alpha CI and integration passed on 613e596; [APK](https://github.com/onassau/StreamCore/actions/runs/49453355743/artifacts/16839047312). Region fix device retest pending. v0.4.2 list/grid and density settings authorized; v0.4.3 filters follow after verified APK publication. Import statistics deferred to v0.10.x.
+**Latest status (2026-12-15):** v0.4.2-alpha CI and integration passed on b29c673; [APK](https://github.com/onassau/StreamCore/actions/runs/49455025170/artifacts/16839258741). Owner requested default provider-added descending and expandable region picker with bulk selection. Implement as v0.4.2.1 on verified grid baseline before v0.4.3; device UAT pending. Import statistics deferred to v0.10.x.
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
@@ -225,10 +225,14 @@ Persistent APK signing ([issue #1](https://github.com/onassau/StreamCore/issues/
 - [x] Correct region inference for common IPTV Unicode separators and explicit country/language/Adult/Multi labels; expandable region headers, filtering, bulk visibility and overrides. Room v4→v5 adds an indexed region table populated by a Kotlin classifier and rebuilds views. Direct eye toggles at region, group and item levels; long press for inheritance. Explicit Unknown rules remain scoped to Unknown. Actual provider separator codepoints and device retest remain pending.
 - [x] [CI](https://github.com/onassau/StreamCore/actions/runs/49453355743), [integration](https://github.com/onassau/StreamCore/actions/runs/49453355827), [APK](https://github.com/onassau/StreamCore/actions/runs/49453355743/artifacts/16839047312) on 613e596. Migration, parser and hierarchy regression tests passed.
 
-### v0.4.2 — Grid layout
+### v0.4.2 — Grid layout (CI verified)
 
-- [ ] Switch list/grid per tab/source, three card densities, adaptive columns and paged items. Movies/series use portrait cards; TV uses compact logo cards. Existing provider artwork or placeholders only; richer posters/metadata remain v0.5. Secure, bounded image loading.
-- [ ] Regression and scale tests; same-commit CI/integration and own APK.
+- [x] Switch list/grid per tab/source, three card densities, adaptive columns and paged items. Movies/series use portrait cards; TV uses compact logo cards. Existing provider artwork or placeholders only; richer posters/metadata remain v0.5. Secure, bounded image loading.
+- [x] [CI](https://github.com/onassau/StreamCore/actions/runs/49455025170), [integration](https://github.com/onassau/StreamCore/actions/runs/49455025320), [APK](https://github.com/onassau/StreamCore/actions/runs/49455025170/artifacts/16839258741) on b29c673. Existing tests and new UI/artwork policy tests passed.
+
+### v0.4.2.1 — Browse filter hotfix
+
+- [ ] Default provider-added newest first; retain explicitly saved sort choices. Expandable country/region groups in browse picker, bulk eye toggles scoped to browse selection, not provider visibility. Preserve manual order and stored preferences. Publish independently before v0.4.3.
 
 ### v0.4.3 — Advanced filters
 

@@ -4,8 +4,8 @@
 
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-[![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49453355743)
-[![Integration tests: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49453355827)
+[![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49455025170)
+[![Integration tests: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49455025320)
 ![Preview version](docs/badges/preview.svg)
 ![Android](docs/badges/android.svg)
 ![Stage](docs/badges/stage.svg)
@@ -18,13 +18,13 @@ The goal is simple: a fast, easy-to-use media app with smart discovery, no ads, 
 
 ## 📱 Try it out
 
-**[Download the latest preview — v0.4.1-alpha](https://github.com/onassau/StreamCore/actions/runs/49453355743/artifacts/16839047312)**
+**[Download the latest preview — v0.4.2-alpha](https://github.com/onassau/StreamCore/actions/runs/49455025170/artifacts/16839258741)**
 
 1. Sign in to GitHub, download the ZIP and extract the APK.
 2. Install on Android 10 or newer.
 3. Add your own authorized IPTV source and sync your library.
 
-Both Android CI and integration tests passed for v0.4.1-alpha. The region-classification correction and direct visibility controls are ready for a device retest. Badges show the latest verified build, not live development status.
+Both Android CI and integration tests passed for v0.4.2-alpha. Device UAT for the grid and the region fix remains pending. Badges show the latest verified build, not live development status.
 
 If Android refuses an update because of a different signing key, do not uninstall the existing app without considering data loss.
 
@@ -54,7 +54,8 @@ Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 m
 | v0.3.2 | [Download](https://github.com/onassau/StreamCore/actions/runs/49444117322/artifacts/16834193511) | Fullscreen fix ✅ | Automatic immersive landscape; manual fullscreen in portrait; CI passed |
 | v0.4.0 | [Download](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023) | Catalog management ✅ | Sorting, searchable groups, country visibility, selective sync, new icon; CI passed |
 | v0.4.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49453355743/artifacts/16839047312) | Region hierarchy & ordering ✅ | Region recognition, expandable headers, direct visibility toggles and custom country/group/channel order; CI passed |
-| v0.4.2 | — | Grid view | List/grid layout choice |
+| v0.4.2 | [Download](https://github.com/onassau/StreamCore/actions/runs/49455025170/artifacts/16839258741) | Grid view ✅ | Adaptive list/grid, three densities, provider artwork, favorites; CI passed |
+| v0.4.2.1 | — | Browse filter fix | Default provider-added descending, expandable region group picker and bulk selection |
 | v0.4.3 | — | Advanced filters | Year, newly added and normalized catalog search |
 | v0.5 | — | Rich library | Posters, channel logos, TMDB ratings, movie/series details |
 | v0.6 | — | Your library | Recently watched, continue watching, watchlist, credits-aware completion |
