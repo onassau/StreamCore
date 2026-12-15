@@ -67,6 +67,12 @@ Latest owner-accepted build: **v0.4.4** (debug, versionCode 14; not a signed Git
 
 [Detailed roadmap and engineering plan](docs/project-plan.md) · [Full version history](CHANGELOG.md) · [Metadata extension architecture](docs/metadata-extension.md)
 
+## Architecture & engineering
+
+![StreamCore Core and optional metadata add-on architecture](docs/diagrams/metadata-companion.svg)
+
+[Visual documentation index](docs/diagrams/README.md) · [Risk-based CI/CD pipeline and quality gate matrix](docs/ci-policy.md)
+
 ## Development & support
 
 Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE). Free distribution, without advertisements or in-app purchases. Website pending.

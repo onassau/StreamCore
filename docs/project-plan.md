@@ -408,6 +408,11 @@ DVR, scheduled recording, timeshift and multiview may be separately installable 
 
 ## DevSecOps and engineering maturity roadmap
 
+![Risk-based CI/CD overview](diagrams/ci-pipeline.svg)
+
+[Visual documentation index](diagrams/README.md) · [CI/CD policy and quality gate matrix](ci-policy.md)
+
+
 Owner approved [risk-based CI/CD](ci-policy.md) on 2026-12-15; implemented on the active development branch at 00b8221. Initial full adoption validation pending. Main's older-source documentation portal ignores documentation-only pushes/PRs; historical release branches unchanged.
 
 Security and engineering quality progress in parallel with functional development. Stages below are internal planning levels, not an external maturity certification or a claimed score. Prefer repository-native and local/free tools; do not activate paid services or transfer private code without approval.

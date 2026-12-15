@@ -1,0 +1,30 @@
+# StreamCore — visual documentation
+
+Reusable, version-controlled SVG diagrams for the project's architecture and engineering policies. These are source-controlled illustrations, not screenshots or test evidence.
+
+## Risk-based pipeline
+
+![Change classification, parallel applicable jobs and full release path](ci-pipeline.svg)
+
+[CI policy](../ci-policy.md)
+
+## Quality gate matrix
+
+![Required checks for each change category](ci-quality-gates.svg)
+
+[CI policy and text matrix](../ci-policy.md)
+
+## Modular metadata architecture
+
+![Independent optional metadata companion with explicit request, approved result and local cache](metadata-companion.svg)
+
+[Metadata architecture and contract](../metadata-extension.md)
+
+## Diagram maintenance
+
+- Keep SVG source under docs/diagrams/ and embed using relative Markdown image links.
+- Use readable labels, accessible title/description, high contrast, no remote images, scripts, fonts or external services.
+- Keep diagrams synchronized with the implementation and ADRs. Distinguish planned capability, actual implementation, test evidence and acceptance.
+- Retain generic Core terminology. Service-specific brands and details belong in add-on documentation only.
+- Do not use phone screenshots of discussions as canonical project diagrams. Use fictional data for UI illustrations and label them as concepts, not screenshots.
+- For significant architecture, security, CI/CD, data-flow or navigation changes, update the relevant visual(s) alongside the Markdown documentation in the same commit.
