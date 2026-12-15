@@ -1,0 +1,67 @@
+package nl.streamcore
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.itemKey
+
+@Composable
+fun CatalogDisplayControls(choice:BrowseChoice,count:Int,update:(BrowseChoice)->Unit) {
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        Text("$count items",Modifier.weight(1f),style=MaterialTheme.typography.labelMedium)
+        FilterChip(selected=choice.layout==CatalogLayout.LIST,onClick={update(choice.copy(layout=CatalogLayout.LIST))},label={Text("Lijst")},leadingIcon={Icon(Icons.Default.ViewList,null,Modifier.size(18.dp))})
+        FilterChip(selected=choice.layout==CatalogLayout.GRID,onClick={update(choice.copy(layout=CatalogLayout.GRID))},label={Text("Grid")},leadingIcon={Icon(Icons.Default.GridView,null,Modifier.size(18.dp))})
+    }
+    if(choice.layout==CatalogLayout.GRID)Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        CardDensity.entries.forEach{density->
+            FilterChip(selected=choice.density==density,onClick={update(choice.copy(density=density))},label={Text(density.label)})
+        }
+    }
+}
+
+@Composable
+fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:MainModel) {
+    LazyVerticalGrid(columns=GridCells.Adaptive(density.width.dp),
+        horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp),
+        contentPadding=PaddingValues(bottom=16.dp)){
+        items(media.itemCount,key=media.itemKey{it.source+":"+it.id}){i->
+            media[i]?.let{m->
+                MediaGridCard(m,vm.sources.find{it.id==m.source},m.id in vm.favorites,vm.positions[m.id] ?: 0L,
+                    play={vm.play(m)},favorite={vm.favorite(m)})
+            }
+        }
+        if(media.loadState.append is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
+        if(media.loadState.append is LoadState.Error)item(span={GridItemSpan(maxLineSpan)}){TextButton(onClick={media.retry()}){Text("Opnieuw proberen")}}
+    }
+}
+
+@Composable
+internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Long,play:()->Unit,favorite:()->Unit){
+    Card(Modifier.fillMaxWidth().clickable(onClick=play)){
+        Column(Modifier.padding(6.dp)){
+            Box{
+                ProviderArtwork(m,source,Modifier.fillMaxWidth().aspectRatio(if(m.kind==MediaKind.TV)16f/9f else 2f/3f))
+                FilledTonalIconButton(onClick=favorite,modifier=Modifier.align(Alignment.TopEnd).size(40.dp)){
+                    Icon(if(isFavorite)Icons.Default.Star else Icons.Default.StarBorder,if(isFavorite)"Favoriet verwijderen" else "Favoriet toevoegen",Modifier.size(20.dp))
+                }
+            }
+            Text(m.title,Modifier.padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=2,minLines=2,overflow=TextOverflow.Ellipsis)
+            Text(m.group.ifBlank{source?.name.orEmpty()},style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
+            if(position>0L)Text("Verder · ${position/60000} min",style=MaterialTheme.typography.labelSmall,maxLines=1)
+        }
+    }
+}

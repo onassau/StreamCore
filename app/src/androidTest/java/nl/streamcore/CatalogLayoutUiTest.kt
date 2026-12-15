@@ -1,0 +1,32 @@
+package nl.streamcore
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.*
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class CatalogLayoutUiTest {
+    @get:Rule val compose=createComposeRule()
+    @Test fun layoutAndDensityControlsAreIndependentOfSortAndFilters(){
+        compose.setContent {
+            var choice by remember{mutableStateOf(BrowseChoice(group="NL",sort=BrowseSort.MANUAL,favorites=true))}
+            MaterialTheme{CatalogDisplayControls(choice,100000){next->
+                check(next.group=="NL" && next.sort==BrowseSort.MANUAL && next.favorites)
+                choice=next
+            }}
+        }
+        compose.onNodeWithText("Lijst").assertIsSelected()
+        compose.onNodeWithText("Grid").performClick().assertIsSelected()
+        compose.onNodeWithText("Normaal").assertIsSelected()
+        compose.onNodeWithText("Compact").performClick().assertIsSelected()
+        compose.onNodeWithText("Lijst").performClick().assertIsSelected()
+        compose.onNodeWithText("Compact").assertDoesNotExist()
+        compose.onNodeWithText("Grid").performClick()
+        compose.onNodeWithText("Compact").assertIsSelected()
+    }
+}

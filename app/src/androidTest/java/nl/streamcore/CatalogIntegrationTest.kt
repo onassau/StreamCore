@@ -93,7 +93,7 @@ class CatalogIntegrationTest {
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val source=java.util.UUID.randomUUID().toString()
         val p=BrowsePreferences(context)
-        val expected=BrowseChoice("NL | Films",BrowseSort.TITLE_DESC,true)
+        val expected=BrowseChoice("NL | Films",BrowseSort.TITLE_DESC,true,CatalogLayout.GRID,CardDensity.COMPACT)
         p.write(MediaKind.MOVIE,source,expected)
         assertEquals(expected,BrowsePreferences(context).read(MediaKind.MOVIE,source))
         assertEquals(BrowseChoice(),p.read(MediaKind.TV,source))

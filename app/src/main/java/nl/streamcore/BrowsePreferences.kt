@@ -8,7 +8,11 @@ enum class BrowseSort(val label:String,val shortLabel:String=label) {
     RELEASE_NEW("Releasedatum · nieuw–oud","Release ↓"), RELEASE_OLD("Releasedatum · oud–nieuw","Release ↑"),
     SEEN_NEW("Lokaal voor het eerst gezien · nieuw–oud","Gezien ↓"), SEEN_OLD("Lokaal voor het eerst gezien · oud–nieuw","Gezien ↑")
 }
-data class BrowseChoice(val group:String="",val sort:BrowseSort=BrowseSort.TITLE_ASC,val favorites:Boolean=false)
+enum class CatalogLayout { LIST, GRID }
+enum class CardDensity(val label:String,val width:Int) {
+    LARGE("Groot",168), NORMAL("Normaal",112), COMPACT("Compact",84)
+}
+data class BrowseChoice(val group:String="",val sort:BrowseSort=BrowseSort.TITLE_ASC,val favorites:Boolean=false,val layout:CatalogLayout=CatalogLayout.LIST,val density:CardDensity=CardDensity.NORMAL)
 
 /** Local UI preferences, scoped to media kind and selected source. No provider URLs or credentials. */
 class BrowsePreferences(context:Context) {
@@ -19,10 +23,12 @@ class BrowsePreferences(context:Context) {
     fun read(kind:MediaKind,source:String):BrowseChoice {
         val p=prefix(kind,source)
         val sort=BrowseSort.entries.firstOrNull{it.name==prefs.getString(p+"sort",null)} ?: BrowseSort.TITLE_ASC
-        return BrowseChoice(prefs.getString(p+"group","").orEmpty(),sort,prefs.getBoolean(p+"favorites",false))
+        val layout=CatalogLayout.entries.firstOrNull{it.name==prefs.getString(p+"layout",null)} ?: CatalogLayout.LIST
+        val density=CardDensity.entries.firstOrNull{it.name==prefs.getString(p+"density",null)} ?: CardDensity.NORMAL
+        return BrowseChoice(prefs.getString(p+"group","").orEmpty(),sort,prefs.getBoolean(p+"favorites",false),layout,density)
     }
     fun write(kind:MediaKind,source:String,choice:BrowseChoice) {
         val p=prefix(kind,source)
-        prefs.edit().putString(p+"group",choice.group).putString(p+"sort",choice.sort.name).putBoolean(p+"favorites",choice.favorites).apply()
+        prefs.edit().putString(p+"group",choice.group).putString(p+"sort",choice.sort.name).putBoolean(p+"favorites",choice.favorites).putString(p+"layout",choice.layout.name).putString(p+"density",choice.density.name).apply()
     }
 }
