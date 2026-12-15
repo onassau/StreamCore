@@ -4,8 +4,8 @@
 
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-[![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49440297855)
-[![Integration tests: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49440297843)
+[![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49444117322)
+[![Integration tests: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49444117325)
 ![Preview version](docs/badges/preview.svg)
 ![Android](docs/badges/android.svg)
 ![Stage](docs/badges/stage.svg)
@@ -18,13 +18,13 @@ The goal is simple: a fast, easy-to-use media app with smart discovery, no ads, 
 
 ## 📱 Try it out
 
-**[Download the latest preview — v0.3.1-alpha](https://github.com/onassau/StreamCore/actions/runs/49440297855/artifacts/16833248892)**
+**[Download the latest preview — v0.3.2-alpha](https://github.com/onassau/StreamCore/actions/runs/49444117322/artifacts/16834193511)**
 
 1. Sign in to GitHub, download the ZIP and extract the APK.
 2. Install on Android 10 or newer.
 3. Add your own authorized IPTV source and sync your library.
 
-Both Android CI and integration tests passed for v0.3.1-alpha. The owner accepted the Stream diagnostics fix. v0.3.2-alpha adds automatic immersive landscape playback and is being validated in CI. The badges show the latest verified build, not live development status.
+Both Android CI and integration tests passed for v0.3.2-alpha. The owner accepted v0.3.1 and waived a separate device retest of the automatic immersive landscape patch. The badges show the latest verified build, not live development status.
 
 If Android refuses an update because of a different signing key, do not uninstall the existing app without considering data loss.
 
@@ -51,7 +51,7 @@ Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 m
 | v0.2.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49426531185/artifacts/16827297535) | Stability ✅ | EPG works; 13/13 focused device tests passed |
 | v0.3.0 | [Download](https://github.com/onassau/StreamCore/actions/runs/49433809630/artifacts/16831235139) | Better player | Audio/subtitle tracks, gestures, fullscreen, next episode; UAT accepted with diagnostics follow-up |
 | v0.3.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49440297855/artifacts/16833248892) | Player fix ✅ | Separate Stream panel, improved diagnostics; CI and device acceptance passed |
-| v0.3.2 | — | Fullscreen fix · CI | Automatic immersive landscape; manual fullscreen in portrait |
+| v0.3.2 | [Download](https://github.com/onassau/StreamCore/actions/runs/49444117322/artifacts/16834193511) | Fullscreen fix ✅ | Automatic immersive landscape; manual fullscreen in portrait; CI passed |
 | v0.4 | — | Easier browsing | Sorting, searchable groups, country filters, hide individual channels, new app icon |
 | v0.5 | — | Rich library | Posters, channel logos, TMDB ratings, movie/series details |
 | v0.6 | — | Your library | Recently watched, continue watching, watchlist, credits-aware completion |
@@ -84,7 +84,7 @@ The aim is to use free, local or GitHub-native tools wherever possible. SonarQub
 
 ## 💻 For enthusiasts and developers
 
-The accepted v0.2.1 preview lives on [feature/async-catalog-v02](https://github.com/onassau/StreamCore/tree/feature/async-catalog-v02). The accepted player preview lives on [feature/advanced-player-v03](https://github.com/onassau/StreamCore/tree/feature/advanced-player-v03); the v0.3.2 patch uses the same branch. v0.4 can begin after successful v0.3.2 CI and APK verification; the owner waived another device UAT. `main` still contains the older application baseline.
+The accepted v0.2.1 preview lives on [feature/async-catalog-v02](https://github.com/onassau/StreamCore/tree/feature/async-catalog-v02). The accepted player preview lives on [feature/advanced-player-v03](https://github.com/onassau/StreamCore/tree/feature/advanced-player-v03); the v0.3.2 patch uses the same branch. v0.4 is cleared to begin from the verified v0.3.2 revision; the owner waived another device UAT. `main` still contains the older application baseline.
 
 - [Build locally](docs/project-plan.md#build-and-install) — JDK 17, Gradle 8.9, Android SDK 35.
 - [How the catalog engine works](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/async-catalog.md)
