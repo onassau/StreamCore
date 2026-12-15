@@ -12,7 +12,7 @@ FULL = dict.fromkeys(KEYS, True)
 IPC = {
     "MetadataContract.kt", "MetadataDetails.kt", "MetadataDialog.kt",
     "MetadataVisual.kt", "MetadataCache.kt", "MetadataPreferences.kt",
-    "HeadlessLookupPanel.kt", "MetadataServiceClient.kt", "MetadataWire.kt", "SigningIdentity.kt", "MetadataHeadlessTest.kt",
+    "HeadlessLookupPanel.kt", "MetadataServiceClient.kt", "MetadataWire.kt", "SigningIdentity.kt", "MetadataHeadlessTest.kt", "IntelligentMatching.kt", "AutomaticMetadataPanel.kt", "RememberedMetadataMatch.kt",
 }
 
 def classify(paths, full=False):

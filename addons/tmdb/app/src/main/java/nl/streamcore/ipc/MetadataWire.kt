@@ -10,6 +10,10 @@ object MetadataWire {
     const val DETAILS=3
     const val ARTWORK=4
     const val CANCEL=5
+    const val PREFETCH=6
+    const val REFRESH=7
+    const val POSTER_EVENT=101
+    const val MAX_PREFETCH=20
     const val RESPONSE=100
     const val OK="ok"
     const val UNPAIRED="unpaired"
@@ -26,6 +30,6 @@ object MetadataWire {
     const val MAX_CANDIDATE_JSON=32*1024
     const val MAX_IMAGE=96*1024
     const val SESSION_MS=5*60*1000L
-    const val CAPABILITIES="search,details,artwork,cancel"
+    const val CAPABILITIES="search,details,artwork,cancel,prefetch,refresh"
     fun validId(value:String?)=value!=null && value.matches(Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}"))
 }

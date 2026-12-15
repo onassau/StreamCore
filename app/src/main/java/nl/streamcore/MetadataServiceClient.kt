@@ -83,9 +83,25 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
     private var expectedUid=-1
     private data class Pending(val id:String,val op:Int,val result:CompletableDeferred<Bundle>)
     private var pending:Pending?=null
+    private var posterSession:HeadlessSearch?=null
+    private var posterReceiver:((String,ByteArray)->Unit)?=null
+    private var capabilities=emptySet<String>()
     private val replies=Messenger(object:Handler(Looper.getMainLooper()){
         override fun handleMessage(msg:Message){
-            if(closed || msg.what!=W.RESPONSE || msg.sendingUid!=expectedUid)return
+            if(closed || msg.sendingUid!=expectedUid)return
+            if(msg.what==W.POSTER_EVENT){
+                runCatching{
+                    val data=msg.data
+                    val session=posterSession ?: return
+                    val handle=data.getString("handle") ?: return
+                    if(data.getInt("version")!=W.VERSION || data.getString("session")!=session.session ||
+                        session.candidates.none{it.handle==handle})return
+                    val bytes=data.getByteArray("poster") ?: return
+                    if(bytes.size in 1..W.MAX_IMAGE)posterReceiver?.invoke(handle,bytes)
+                }
+                return
+            }
+            if(msg.what!=W.RESPONSE)return
             val p=pending ?: return
             try{
                 val data=msg.data
@@ -146,7 +162,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
     }
     suspend fun status(){
         val response=call(W.STATUS,timeout=5000L)
-        val capabilities=response.getString("capabilities").orEmpty().split(",").toSet()
+        capabilities=response.getString("capabilities").orEmpty().split(",").toSet()
         if(!capabilities.containsAll(setOf("search","details","artwork","cancel")))throw MetadataServiceError(W.INCOMPATIBLE)
     }
     suspend fun search(q:MetadataQuery):HeadlessSearch{
@@ -167,6 +183,27 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         require(SearchNormalizer.normalize(record.title) in listOfNotNull(c.title,c.originalTitle).map{SearchNormalizer.normalize(it)})
         return record
     }
+    suspend fun prefetch(s:HeadlessSearch,choices:List<HeadlessCandidate>,onPoster:(String,ByteArray)->Unit){
+        if("prefetch" !in capabilities || choices.isEmpty())return
+        require(choices.size<=W.MAX_PREFETCH && choices.all{it in s.candidates})
+        posterSession=s;posterReceiver=onPoster
+        call(W.PREFETCH,Bundle().apply{
+            putString("session",s.session);putStringArrayList("handles",ArrayList(choices.map{it.handle}))
+        },timeout=5000L)
+    }
+    suspend fun refresh(match:RememberedMetadataMatch,language:String):MetadataRecord{
+        if("refresh" !in capabilities)throw MetadataServiceError(W.INCOMPATIBLE)
+        val data=call(W.REFRESH,Bundle().apply{
+            putString("externalId",match.externalId);putString("title",match.title);putString("kind",match.kind)
+            putInt("year",match.year ?: 0);putString("language",language)
+        },timeout=45000L)
+        val nonce=UUID.randomUUID().toString()
+        val intent=Intent().putExtras(data).putExtra("version",MetadataProtocol.VERSION).putExtra("nonce",nonce)
+        val record=withContext(Dispatchers.Default){metadataResult(intent,nonce,match.kind)} ?: throw MetadataServiceError(W.INVALID)
+        require(record.externalId==match.externalId && record.provider==match.provider &&
+            (match.year==null || record.year==match.year))
+        return record
+    }
     suspend fun artwork(s:HeadlessSearch,c:HeadlessCandidate):ByteArray?{
         require(c in s.candidates)
         val data=call(W.ARTWORK,Bundle().apply{putString("session",s.session);putString("handle",c.handle)},timeout=18000L)
@@ -176,6 +213,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
     override fun close(){
         if(closed)return
         closed=true
+        posterSession=null;posterReceiver=null
         pending?.let{p->runCatching{send(W.CANCEL,Bundle().apply{
             putInt("version",W.VERSION);putString("id",UUID.randomUUID().toString());putString("target",p.id)
         })};p.result.cancel()}

@@ -1,6 +1,6 @@
-# StreamCore Metadata for TMDB — private acceptance candidate 0.1.2-alpha
+# StreamCore Metadata for TMDB — private acceptance candidate 0.1.3-alpha
 
-Standalone Android app, package `nl.streamcore.metadata.tmdb`, versionCode 3. Core remains provider-neutral and does not compile this project. This is a private debug UAT candidate, not an official release.
+Standalone Android app, package `nl.streamcore.metadata.tmdb`, versionCode 4. Core remains provider-neutral and does not compile this project. This is a private debug UAT candidate, not an official release.
 
 ## Setup and acceptance
 
@@ -31,3 +31,7 @@ API terms/attribution, image and cache rights and F-Droid classification require
 ## v0.1.2-alpha headless service
 
 Install with Core v0.5.5.2-alpha. Existing token/logo/review remain if Android permits an in-place update with the same signing certificate. In Core's metadata dialog choose the compatible service, select Koppelen / instellen, verify the calling package and signer displayed in this add-on and authorize once. Return to Core and use Zoeken binnen StreamCore. Choose a candidate in Core; details and artwork are requested automatically and saved there. Use the add-on launcher to revoke headless access or update credentials. Old Activity lookup remains manual fallback. No live token in CI. See [generic v2 specification](../../docs/headless-ipc.md). Full paired UAT and parallel thumbnail prefetch remain pending.
+
+## v0.1.3-alpha
+
+Install with Core v0.5.5.3-alpha. Existing configuration and host authorization remain if same signer and application data preserved. Enable automatic metadata in Core after pairing. Search candidates appear in Core; poster prefetch (three parallel workers), selected artwork reuse and refresh by remembered opaque ID are implemented. Private UAT only. See [matching specification](../../docs/intelligent-matching.md). CI and device timings pending.

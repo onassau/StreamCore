@@ -55,6 +55,7 @@ private data class LocalDetailResult(val versions:List<Media>,val episodes:List<
     val ids=enabled.map{it.id}
     val source=enabled.find{it.id==media.source}
     var edit by rememberSaveable(media.source,media.id){mutableStateOf(false)}
+    var manualOpened by remember(media.source,media.id){mutableStateOf(false)}
     var local by remember(media.source,media.id,record,language,ids){mutableStateOf<LocalDetailResult?>(null)}
     var failed by remember(media.source,media.id,record,language,ids){mutableStateOf(false)}
     LaunchedEffect(media,record,language,ids,vm.counts){
@@ -94,6 +95,10 @@ private data class LocalDetailResult(val versions:List<Media>,val episodes:List<
                 }
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                     verticalArrangement=Arrangement.spacedBy(12.dp)){
+                    if(source!=null)Button(onClick={onClose();vm.play(media)},modifier=Modifier.fillMaxWidth()){
+                        Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(6.dp))
+                        Text(if(media.kind==MediaKind.SERIES)"Afleveringen openen" else if((vm.positions[media.id] ?: 0L)>0L)"Verder kijken" else "Afspelen")
+                    }
                     DetailsBackdrop(record?.details?.backdropBase64)
                     Row(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically){
                         MetadataCardArtwork(media,source,visual,Modifier.width(100.dp).height(150.dp))
@@ -105,11 +110,12 @@ private data class LocalDetailResult(val versions:List<Media>,val episodes:List<
                             MetadataFacts(record?.details)
                         }
                     }
+                    if(!edit && !manualOpened && source!=null)AutomaticMetadataPanel(media,language){manualOpened=true;edit=true}
                     val overview=record?.overview?.takeIf{it.isNotBlank()} ?: media.description.takeIf{it.isNotBlank()}
                     if(overview!=null){Text("Samenvatting",style=MaterialTheme.typography.titleMedium);Text(overview)}
                     else Text("Geen samenvatting beschikbaar.",style=MaterialTheme.typography.bodySmall)
                     record?.extended?.let{ExtendedMetadataSection(media,record,language,vm,onClose)}
-                    OutlinedButton(onClick={edit=true}){Text("Metadata zoeken of wijzigen")}
+                    OutlinedButton(onClick={manualOpened=true;edit=true}){Text("Metadata zoeken of wijzigen")}
                     HorizontalDivider()
                     Text("Beschikbaar in mijn catalogus",style=MaterialTheme.typography.titleMedium)
                     if(source!=null){

@@ -1,0 +1,26 @@
+package nl.streamcore
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class IntelligentMatchingTest{
+    private val q=MetadataQuery("Safe House","MOVIE",null,"nl-NL")
+    private fun c(id:String,title:String="Safe House",year:Int?=2025,kind:String="MOVIE",alias:String?=null)=
+        HeadlessCandidate(id,title,kind,year,alias,"",7.0,100)
+    @Test fun unknownYearPrefersNewestButDoesNotDiscardOlder(){
+        val recent=c("recent");val older=c("old",year=2012)
+        val r=rankMetadataMatches(q,listOf(older,c("unrelated","Other",2026),recent))
+        assertEquals(listOf(recent,older),r.choices);assertEquals(recent,r.recommended);assertNull(r.automatic)
+    }
+    @Test fun knownYearAndAliasWinOverRecency(){
+        val old=c("old","Veilig huis",2012,alias="Safe House")
+        val r=rankMetadataMatches(q.copy(year=2012),listOf(c("new"),old,c("series",kind="SERIES")))
+        assertEquals(old,r.automatic)
+    }
+    @Test fun weakAndConflictingCandidatesRequireChoice(){
+        assertNull(rankMetadataMatches(q,listOf(c("other","Other"))).automatic)
+        assertNull(rankMetadataMatches(q.copy(year=2012),listOf(c("new"))).automatic)
+        assertNull(rankMetadataMatches(q.copy(year=2025),listOf(c("new"),c("unknown",year=null))).automatic)
+        assertEquals(c("only"),rankMetadataMatches(q,listOf(c("only"))).automatic)
+    }
+}

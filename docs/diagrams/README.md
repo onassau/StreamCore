@@ -58,3 +58,9 @@ Private acceptance candidate, CI and physical verification pending.
 ![Headless metadata IPC v2](headless-ipc.svg)
 
 [Protocol specification](../headless-ipc.md). Implementation submitted, validation pending.
+
+## Intelligent matching and poster prefetch
+
+![Matching flow](intelligent-matching.svg)
+
+[Specification and acceptance gates](../intelligent-matching.md).

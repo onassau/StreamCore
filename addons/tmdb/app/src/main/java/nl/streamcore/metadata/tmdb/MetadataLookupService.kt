@@ -9,6 +9,9 @@ import org.json.JSONObject
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.Callable
 
 /** No Activity launches, no background scheduler; one authorized interactive request at a time. */
 class MetadataLookupService:Service(){
@@ -22,6 +25,12 @@ class MetadataLookupService:Service(){
     private val api=TmdbClient()
     private val artwork=ArtworkClient()
     private val worker=Executors.newSingleThreadExecutor()
+    private val images=Executors.newFixedThreadPool(3)
+    private val selectedImages=Executors.newFixedThreadPool(2)
+    private data class ImageTask(val client:ArtworkClient,val future:Future<ByteArray?>)
+    private val prefetch=linkedMapOf<String,ImageTask>()
+    private var selectedTask:ImageTask?=null
+    private var prefetchedSession:String?=null
     private val main=Handler(Looper.getMainLooper())
     private var active:Request?=null
     @Volatile private var cancelled=false
@@ -48,6 +57,40 @@ class MetadataLookupService:Service(){
             r.reply.send(Message.obtain(null,W.RESPONSE).apply{this.data=data})
         }catch(_:Exception){/* Caller disappeared. No retry or logging. */}
     }
+    private fun stopPrefetch(keep:String?=null):ImageTask?{
+        val selected=keep?.let{prefetch[it]}
+        prefetch.entries.filter{it.key!=keep}.forEach{(_,task)->task.client.cancel();task.future.cancel(true)}
+        prefetch.clear()
+        return selected
+    }
+    private fun cancelImages(){
+        stopPrefetch()
+        selectedTask?.let{it.client.cancel();it.future.cancel(true)}
+        selectedTask=null
+    }
+    private fun prefetchPosters(r:Request,s:Session,handles:List<String>){
+        stopPrefetch()
+        prefetchedSession=s.id
+        for(handle in handles){
+            val candidate=s.candidates.getValue(handle)
+            val client=ArtworkClient()
+            val future=images.submit(Callable<ByteArray?>{
+                if(Thread.currentThread().isInterrupted || destroyed)return@Callable null
+                val bytes=client.fetch(candidate.match.posterPath,false)
+                main.post{
+                    if(!destroyed && session===s && prefetch.containsKey(handle) && pairing.authorized(r.uid) &&
+                        configured() && SystemClock.elapsedRealtime()<s.expires && bytes!=null){
+                        runCatching{r.reply.send(Message.obtain(null,W.POSTER_EVENT).apply{
+                            data=Bundle().apply{putInt("version",W.VERSION);putString("session",s.id)
+                                putString("handle",handle);putByteArray("poster",bytes)}
+                        })}
+                    }
+                }
+                bytes
+            })
+            prefetch[handle]=ImageTask(client,future)
+        }
+    }
     private fun receive(msg:Message){
         val reply=msg.replyTo ?: return
         val b=runCatching{msg.data}.getOrNull() ?: return
@@ -59,7 +102,7 @@ class MetadataLookupService:Service(){
             if(!pairing.authorized(r.uid)){respond(r,Result(W.UNPAIRED));return}
             if(r.op==W.CANCEL){
                 if(active?.let{it.uid==r.uid && it.reply.binder==reply.binder && it.id==b.getString("target")}==true){
-                    cancelled=true;api.cancel();artwork.cancel()
+                    cancelled=true;api.cancel();artwork.cancel();cancelImages()
                 }
                 respond(r,Result(W.OK));return
             }
@@ -70,17 +113,40 @@ class MetadataLookupService:Service(){
                     Result(if(token!=null)W.OK else W.SETUP_REQUIRED,Bundle().apply{putString("capabilities",W.CAPABILITIES)})
                 };return
             }
-            if(r.op !in setOf(W.SEARCH,W.DETAILS,W.ARTWORK)){respond(r,Result(W.INVALID));return}
+            if(r.op !in setOf(W.SEARCH,W.DETAILS,W.ARTWORK,W.PREFETCH,W.REFRESH)){respond(r,Result(W.INVALID));return}
             if(active!=null){respond(r,Result(W.BUSY));return}
             if(r.op==W.SEARCH){
                 val q=Lookup(b.getString("title").orEmpty(),b.getString("kind").orEmpty(),
                     b.getInt("year",0).takeIf{it!=0},b.getString("language").orEmpty())
                 if(!q.valid()){respond(r,Result(W.INVALID));return}
-                session=null
+                cancelImages();session=null
                 start(r){token->if(token==null)Result(W.SETUP_REQUIRED) else search(r,q,token)}
                 return
             }
+            if(r.op==W.REFRESH){
+                val q=Lookup(b.getString("title").orEmpty(),b.getString("kind").orEmpty(),
+                    b.getInt("year",0).takeIf{it!=0},b.getString("language").orEmpty())
+                val external=b.getString("externalId").orEmpty()
+                if(!q.valid() || !external.matches(Regex("[1-9][0-9]{0,18}"))){respond(r,Result(W.INVALID));return}
+                cancelImages();session=null
+                val c=Candidate(UUID.randomUUID().toString(),Match(external,q.title,q.kind,q.year,"",null,null))
+                start(r){token->if(token==null)Result(W.SETUP_REQUIRED) else details(q,c,token,null)}
+                return
+            }
             val s=session
+            if(r.op==W.PREFETCH){
+                if(s!=null && prefetchedSession==s.id){respond(r,Result(W.BUSY));return}
+                val handles=b.getStringArrayList("handles").orEmpty()
+                if(s==null || s.uid!=r.uid || s.owner!=reply.binder || s.id!=b.getString("session") ||
+                    SystemClock.elapsedRealtime()>=s.expires || handles.size !in 1..W.MAX_PREFETCH ||
+                    handles.distinct().size!=handles.size || handles.any{it !in s.candidates}){
+                    respond(r,Result(W.INVALID));return
+                }
+                start(r,onSuccess={if(session===s)prefetchPosters(r,s,handles)}){token->
+                    Result(if(token==null)W.SETUP_REQUIRED else W.OK)
+                }
+                return
+            }
             val handle=b.getString("handle")
             val candidate=handle?.let{s?.candidates?.get(it)}
             if(s==null || s.uid!=r.uid || s.owner!=reply.binder || s.id!=b.getString("session") ||
@@ -94,23 +160,30 @@ class MetadataLookupService:Service(){
                         artwork.fetch(candidate.match.posterPath,false)?.let{putByteArray("poster",it)}
                     })
                 }
-            }else start(r){token->if(token==null)Result(W.SETUP_REQUIRED) else details(s,candidate,token)}
+            }else{
+                val selected=stopPrefetch(candidate.handle)
+                selectedTask=selected
+                start(r){token->
+                    try{if(token==null)Result(W.SETUP_REQUIRED) else details(s.query,candidate,token,selected)}
+                    finally{selected?.client?.cancel();selected?.future?.cancel(true)}
+                }
+            }
         }catch(_:Exception){respond(r,Result(W.INVALID))}
     }
     private fun watch(binder:IBinder){
         if(owner==binder)return
         death?.let{old->runCatching{owner?.unlinkToDeath(old,0)}}
-        session=null
+        cancelImages();session=null
         owner=binder
         val recipient=IBinder.DeathRecipient{main.post{
             if(owner==binder){
-                session=null;cancelled=true;api.cancel();artwork.cancel();owner=null;death=null
+                session=null;cancelled=true;api.cancel();artwork.cancel();cancelImages();owner=null;death=null
             }
         }}
         try{binder.linkToDeath(recipient,0);death=recipient}
         catch(e:Exception){owner=null;death=null;throw e}
     }
-    private fun start(r:Request,task:(String?)->Result){
+    private fun start(r:Request,onSuccess:()->Unit={},task:(String?)->Result){
         watch(r.reply.binder)
         active=r;cancelled=false
         worker.execute{
@@ -122,10 +195,12 @@ class MetadataLookupService:Service(){
                 if(destroyed)return@post
                 active=null
                 if(cancelled || !pairing.authorized(r.uid) || !r.reply.binder.isBinderAlive){
-                    session=null
+                    cancelImages();session=null
                     if(!cancelled)respond(r,Result(W.UNPAIRED))
                 }else{
                     result.session?.let{session=it}
+                    if(result.status==W.OK)onSuccess()
+                    if(r.op==W.DETAILS)selectedTask=null
                     respond(r,result)
                 }
             }
@@ -150,13 +225,22 @@ class MetadataLookupService:Service(){
         SearchOutcome.Rejected->Result(W.REJECTED)
         SearchOutcome.Failed->Result(W.FAILED)
     }
-    private fun details(s:Session,c:Candidate,token:String):Result=when(val response=api.details(c.match,s.query.language,token)){
+    private fun details(q:Lookup,c:Candidate,token:String,selected:ImageTask?):Result=when(val response=api.details(c.match,q.language,token)){
         is ApiOutcome.Data->{
-            val detail=mapDetails(c.match,response.json,s.query.language)
+            val detail=mapDetails(c.match,response.json,q.language)
             val m=detail.match
             // Images use fixed origin, bounded bytes and no token. Failure does not discard text.
-            val poster=if(!cancelled && !destroyed)artwork.fetch(detail.posterPath,false) else null
-            val backdrop=if(!cancelled && !destroyed)artwork.fetch(detail.backdropPath,true) else null
+            val posterWork=selectedImages.submit(Callable<ByteArray?>{
+                if(cancelled || destroyed)return@Callable null
+                val reused=if(c.match.posterPath==detail.posterPath)runCatching{selected?.future?.get(12,TimeUnit.SECONDS)}.getOrNull() else null
+                reused ?: if(!cancelled && !destroyed)artwork.fetch(detail.posterPath,false) else null
+            })
+            val backdropWork=selectedImages.submit(Callable<ByteArray?>{
+                if(cancelled || destroyed)null else artwork.fetch(detail.backdropPath,true)
+            })
+            val poster=runCatching{posterWork.get(15,TimeUnit.SECONDS)}.getOrNull()
+            val backdrop=runCatching{backdropWork.get(1,TimeUnit.SECONDS)}.getOrNull()
+            posterWork.cancel(true);backdropWork.cancel(true)
             Result(W.OK,Bundle().apply{
                 putString("handle",c.handle);putString("provider","TMDB");putString("externalId",m.id)
                 putString("title",m.title);putString("kind",m.kind);putInt("year",m.year ?: 0)
@@ -170,13 +254,13 @@ class MetadataLookupService:Service(){
         ApiOutcome.Failed->Result(W.FAILED)
     }
     override fun onUnbind(intent:Intent?):Boolean{
-        session=null;cancelled=true;api.cancel();artwork.cancel()
+        session=null;cancelled=true;api.cancel();artwork.cancel();cancelImages()
         death?.let{d->runCatching{owner?.unlinkToDeath(d,0)}}
         owner=null;death=null
         return false
     }
     override fun onDestroy(){
-        destroyed=true;api.cancel();artwork.cancel();worker.shutdownNow()
+        destroyed=true;api.cancel();artwork.cancel();cancelImages();worker.shutdownNow();images.shutdownNow();selectedImages.shutdownNow()
         death?.let{d->runCatching{owner?.unlinkToDeath(d,0)}}
         owner=null;death=null
         super.onDestroy()

@@ -2,10 +2,15 @@ package nl.streamcore
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import org.json.JSONObject
 
 @Entity(tableName="metadata_cache")
 internal data class MetadataCacheRow(@PrimaryKey val key:String,val expiresAt:Long,val savedAt:Long,val sealed:ByteArray)
+
+@Entity(tableName="metadata_match")
+internal data class MetadataMatchRow(@PrimaryKey val key:String,val savedAt:Long,val sealed:ByteArray)
 
 internal data class MetadataCacheStamp(val key:String,val expiresAt:Long,val savedAt:Long)
 internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:MetadataFilterIdentity?,val language:String?)
@@ -23,14 +28,22 @@ internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:M
     @Query("DELETE FROM metadata_cache WHERE `key` IN (SELECT `key` FROM metadata_cache ORDER BY savedAt DESC LIMIT -1 OFFSET 1000)")
     suspend fun trim()
     @Query("DELETE FROM metadata_cache") suspend fun clear()
+    @Query("SELECT * FROM metadata_match WHERE `key`=:key") suspend fun match(key:String):MetadataMatchRow?
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putMatch(row:MetadataMatchRow)
+    @Query("DELETE FROM metadata_match WHERE `key`=:key") suspend fun removeMatch(key:String)
+    @Query("DELETE FROM metadata_match") suspend fun clearMatches()
+    @Query("DELETE FROM metadata_match WHERE `key` IN (SELECT `key` FROM metadata_match ORDER BY savedAt DESC LIMIT -1 OFFSET 100000)") suspend fun trimMatches()
 }
-@Database(entities=[MetadataCacheRow::class],version=1,exportSchema=false)
+@Database(entities=[MetadataCacheRow::class,MetadataMatchRow::class],version=2,exportSchema=false)
 internal abstract class MetadataCacheDb:RoomDatabase(){
     abstract fun cache():MetadataCacheDao
     companion object {
+        val MIGRATION_1_2=object:Migration(1,2){
+            override fun migrate(db:SupportSQLiteDatabase){db.execSQL("CREATE TABLE IF NOT EXISTS metadata_match (`key` TEXT NOT NULL PRIMARY KEY, savedAt INTEGER NOT NULL, sealed BLOB NOT NULL)")}
+        }
         @Volatile private var instance:MetadataCacheDb?=null
         fun get(context:Context):MetadataCacheDb=instance ?: synchronized(this){
-            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").build().also{instance=it}
+            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2).build().also{instance=it}
         }
     }
 }
@@ -68,7 +81,8 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
         }.getOrNull()
     }
     suspend fun save(key:String,record:MetadataRecord,now:Long=System.currentTimeMillis(),
-        identity:MetadataFilterIdentity?=null,language:String?=null){
+        identity:MetadataFilterIdentity?=null,language:String?=null,match:RememberedMetadataMatch?=null){
+        require(match==null || match.valid() && match.externalId==record.externalId && match.provider==record.provider && match.kind==record.kind)
         require(identity==null || language!=null && identity.key(language)==key && identity.kind==record.kind)
         require(record.valid())
         val j=JSONObject().put("provider",record.provider).put("externalId",record.externalId)
@@ -85,8 +99,13 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
             db.cache().prune(now)
             db.cache().put(MetadataCacheRow(key,now+MetadataProtocol.TTL,now,crypto.seal("metadata:"+key,j.toString())))
             db.cache().trim()
+            if(match==null)db.cache().removeMatch(key)
+            else {db.cache().putMatch(MetadataMatchRow(key,now,crypto.seal("metadata-match:"+key,match.json())));db.cache().trimMatches()}
         }
     }
-    suspend fun remove(key:String)=db.cache().remove(key)
-    suspend fun clear()=db.cache().clear()
+    suspend fun match(key:String):RememberedMetadataMatch?=db.cache().match(key)?.let{row->
+        runCatching{RememberedMetadataMatch.decode(crypto.open("metadata-match:"+key,row.sealed))}.getOrNull()
+    }
+    suspend fun remove(key:String)=db.withTransaction{db.cache().remove(key);db.cache().removeMatch(key)}
+    suspend fun clear()=db.withTransaction{db.cache().clear();db.cache().clearMatches()}
 }

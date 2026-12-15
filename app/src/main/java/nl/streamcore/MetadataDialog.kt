@@ -147,11 +147,18 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
     val preferences=remember(context){MetadataPreferences(context)}
     val scope=rememberCoroutineScope()
     var language by remember{mutableStateOf(preferences.language())}
+    var automatic by remember{mutableStateOf(preferences.automatic())}
     var confirm by remember{mutableStateOf(false)}
     var clearing by remember{mutableStateOf(false)}
     var message by remember{mutableStateOf<String?>(null)}
     AlertDialog(onDismissRequest={if(!clearing)onClose()},title={Text("Metadata-instellingen")},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(4.dp)){
+            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+                Checkbox(checked=automatic,enabled=!clearing,onCheckedChange={automatic=it;preferences.setAutomatic(it)})
+                Text("Metadata automatisch ophalen bij openen details")
+            }
+            Text("Alleen met een gekoppelde app. Titel, type, jaar en taal worden dan automatisch gedeeld. Geen catalogusbrede zoekopdrachten.",style=MaterialTheme.typography.bodySmall)
+            HorizontalDivider()
             Text("Taal voor optionele metadata",style=MaterialTheme.typography.titleSmall)
             metadataLanguages.forEach{(code,label)->
                 Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
@@ -167,13 +174,13 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
             if(!confirm){
                 TextButton(enabled=!clearing,onClick={confirm=true;message=null}){Text("Alle opgeslagen metadata wissen")}
             }else{
-                Text("Dit verwijdert alle lokaal verrijkte metadata voor alle talen. Je catalogus, bronnen, favorieten en kijkposities blijven behouden.")
+                Text("Dit verwijdert alle lokaal verrijkte metadata en onthouden matches voor alle talen. Je catalogus, bronnen, favorieten en kijkposities blijven behouden.")
                 Row{
                     TextButton(enabled=!clearing,onClick={confirm=false}){Text("Annuleren")}
                     TextButton(enabled=!clearing,onClick={scope.launch{
                         clearing=true
                         try{
-                            withContext(Dispatchers.IO){MetadataCacheDb.get(context).cache().clear()}
+                            withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto()).clear()}
                             message="Metadatacache gewist.";confirm=false
                         }catch(e:kotlinx.coroutines.CancellationException){throw e}
                         catch(_:Exception){message="Wissen mislukt."}

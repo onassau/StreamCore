@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nl.streamcore.ipc.MetadataWire as W
 
-private fun extensionError(e:Exception):String=when{
+internal fun extensionError(e:Exception):String=when{
     e is TimeoutCancellationException->"Metadata-app reageert niet op tijd."
     e is MetadataServiceError->when(e.status){
         W.UNPAIRED->"Koppel de metadata-app eenmalig."
@@ -43,6 +43,7 @@ private fun extensionError(e:Exception):String=when{
     var busy by remember{mutableStateOf(false)}
     var message by remember{mutableStateOf<String?>(null)}
     var setupRequired by remember{mutableStateOf(false)}
+    var automatic by remember{mutableStateOf(MetadataPreferences(context).automatic())}
     val launcher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){
         setupRequired=false
         message=if(it.resultCode==android.app.Activity.RESULT_OK)"Koppeling opgeslagen. Je kunt nu zoeken zonder appwissel." else "Koppeling niet voltooid."
@@ -75,6 +76,10 @@ private fun extensionError(e:Exception):String=when{
     }else{
         val item=chosen!!
         Text("Gekozen app: "+item.label,style=MaterialTheme.typography.bodySmall)
+        Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+            Checkbox(checked=automatic,onCheckedChange={automatic=it;MetadataPreferences(context).setAutomatic(it)})
+            Text("Automatisch ophalen bij openen details")
+        }
         Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
             TextButton(enabled=!busy,onClick={
                 resetSession();val intent=extensionSetupIntent(context,item)
@@ -124,7 +129,8 @@ private fun extensionError(e:Exception):String=when{
                             withContext(Dispatchers.IO){
                                 val cache=MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto())
                                 cache.save(metadataCacheKey(media,query.language),record,
-                                    identity=MetadataFilterIdentity.from(media),language=query.language)
+                                    identity=MetadataFilterIdentity.from(media),language=query.language,
+                                    match=RememberedMetadataMatch.from(item,record,media.identity().year))
                             }
                             if(client===connection){onSaved(record);message="Match opgeslagen."}
                         }catch(e:TimeoutCancellationException){if(client===connection)message=extensionError(e)}

@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.update
 /** Local preferences only; no external account or service identifiers. */
 internal class MetadataPreferences(context:Context) {
     private val prefs=context.applicationContext.getSharedPreferences("metadata_preferences",Context.MODE_PRIVATE)
+    fun automatic()=prefs.getBoolean("automatic",false)
+    fun setAutomatic(value:Boolean){prefs.edit().putBoolean("automatic",value).apply();revision.update{it+1}}
     fun language()=metadataLanguage(prefs.getString("language",null))
     fun setLanguage(value:String){
         require(value in metadataLanguages)

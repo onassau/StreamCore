@@ -1,21 +1,21 @@
-# StreamCore — v0.5.5.2-alpha
+# StreamCore — v0.5.5.3-alpha
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**Headless Companion IPC v2 — development preview pending CI**
+**Intelligent Matching & Poster Prefetch — development preview pending CI**
 
 ![Android CI: pending](docs/badges/build.svg)
 ![Integration: pending](docs/badges/integration.svg)
 ![Branch version](docs/badges/preview.svg)
 ![Stage](docs/badges/stage.svg)
 
-Branch `feature/metadata-v055` · application ID `nl.streamcore` · versionCode 22.
+Branch `feature/metadata-v055` · application ID `nl.streamcore` · versionCode 23.
 
 StreamCore is a native local-first Android IPTV player for authorized user-supplied media. No subscription service, bundled media, advertisements or app telemetry. Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE).
 
 ## Download
 
-**Previous verified preview: [v0.5.5.1-alpha Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49607974473/artifacts/16913911732)** · [Source](https://github.com/onassau/StreamCore/commit/5c16da93ff98abba659bb5d303ed52d568ebafdb).
+**Previous verified preview: [v0.5.5.2-alpha Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915871131)** · [companion 0.1.2-alpha](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915036608).
 
 Development artifact only; sign in to GitHub and extract the APK from the ZIP. A debug APK cannot update an installation signed by the permanent release key.
 
@@ -31,7 +31,19 @@ Before live lookup, the owner must import an approved official logo as PNG (unmo
 
 ![Explicit companion lookup and approval flow](docs/diagrams/companion-acceptance.svg)
 
-## Current increment — headless IPC v2
+## Current increment — intelligent matching
+
+Core v0.5.5.3-alpha (versionCode 23), companion v0.1.3-alpha (versionCode 4). Explicit opt-in enables automatic lookup when a Movie/Series detail page opens; fresh cache bypasses network, one automatic session at a time, short in-memory negative cache and rate-limit delay. Exact localized/original title and compatible year/kind outrank recency. Unknown year: newest exact plausible result recommended, older matches remain selectable; only a strong unique candidate is automatic. Known-year miss retries once without year. Core-native choices appear before optional posters; maximum 20 displayed candidates, three parallel poster workers, bounded image events, session-correlated validation. Selection cancels other poster jobs, reuses matching prefetched image when available and fetches selected poster/backdrop concurrently. Validated record is saved without a second approval. A separate encrypted identity table (metadata cache Room migration 1→2, maximum 100,000 entries) survives seven-day payload expiry and 1,000-record payload trimming. Pinned companion/opaque ID refresh avoids repeated selection; changed source year or signer requires manual correction. Legacy cache rows are preserved without inventing trusted signer identity. Remove/clear deletes remembered matches; opening manual editing cancels automatic work for that detail view. A primary play button is added near the top; full playback-first redesign and stream tracks are v0.5.5.4. No catalog-wide lookup, new external Core dependency, or service-specific Core implementation. CI and physical performance pending.
+
+Current bounds and limits: first useful metadata/candidate list target 2–5 seconds, selection budget about 5 seconds; not measured. Selected detail response still waits for bounded image work, so slow networks can exceed target. Poster work is optional; cancellation is best effort. API backoff is service-instance scoped, with additional automatic per-title pause in Core; persistent global backoff across process restarts remains open. Positive paired live and synthetic end-to-end tests, migration-on-device, prefetch reuse/cancellation timing, process death, retention review and full playback UI remain acceptance items.
+
+v0.5.5.2-alpha / companion 0.1.2-alpha source [6c330bf](https://github.com/onassau/StreamCore/commit/6c330bfbf26c56bc908d070852f5c48895ccf89e) passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49612311762) and [integration](https://github.com/onassau/StreamCore/actions/runs/49612311770). Prior verified debug ZIPs: [Core](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915871131) and [companion](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915036608). Physical paired UAT remains open.
+
+[Matching specification](docs/intelligent-matching.md)
+
+![Matching flow](docs/diagrams/intelligent-matching.svg)
+
+## Prior increment — headless IPC v2
 
 Core v0.5.5.2-alpha (versionCode 22) and independent companion v0.1.2-alpha (versionCode 3): implemented Messenger IPC v2, explicit service discovery, remembered component/current signing certificate, one-time host authorization and revocation, readiness/capabilities, search, selected details plus automatic artwork, candidate artwork operation and cancellation. Core owns the search and candidate selection UI. Selecting one candidate saves the validated metadata to the existing encrypted cache without a second approval or separate artwork button. Legacy Activity v1 is an explicitly labeled fallback. The app still requires a user-initiated lookup and manual candidate selection in this increment; automatic detail-open lookup, confident auto-selection, parallel candidate poster prefetch/reuse, durable match identity and the playback-first redesign are subsequent work. CI and device acceptance pending.
 

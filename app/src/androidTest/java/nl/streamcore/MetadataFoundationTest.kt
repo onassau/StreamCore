@@ -103,6 +103,23 @@ class MetadataFoundationTest {
             assertNull(cache.filterEntry(key,1000+MetadataProtocol.TTL))
         }finally{db.close()}
     }
+    @Test fun rememberedIdentitySurvivesExpiryAndIsRemovedWithMetadata()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,MetadataCacheDb::class.java).build()
+        try{
+            val cache=MetadataCache(db,CatalogCrypto(SecretKeySpec(ByteArray(32){(it+1).toByte()},"AES")))
+            val record=MetadataRecord("Example","42","Synthetic title","MOVIE",2012,"",8.0,100)
+            val match=RememberedMetadataMatch("example/.Service","synthetic-pin","Example","42","Synthetic title","MOVIE",2012,null)
+            cache.save("key",record,1000,match=match)
+            assertEquals(match,cache.match("key"))
+            assertNull(cache.read("key",1000+MetadataProtocol.TTL))
+            db.cache().prune(1000+MetadataProtocol.TTL)
+            assertEquals(match,cache.match("key"))
+            assertFalse(String(db.cache().match("key")!!.sealed,Charsets.ISO_8859_1).contains("Synthetic title"))
+            cache.remove("key");assertNull(cache.match("key"))
+            cache.save("key",record,1000,match=match)
+            cache.clear();assertNull(cache.match("key"))
+        }finally{db.close()}
+    }
     @Test fun cacheIsEncryptedScopedExpiringAndRemovable()=runBlocking{
         val db=Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,MetadataCacheDb::class.java).build()
         try{
