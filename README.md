@@ -1,21 +1,21 @@
-# StreamCore — v0.5.4-alpha
+# StreamCore — v0.5.5.1-alpha
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**Extended Metadata — verified Core; independent companion acceptance candidate**
+**Media Identity Normalization — development preview pending CI**
 
 ![Android CI: pending](docs/badges/build.svg)
 ![Integration: pending](docs/badges/integration.svg)
 ![Branch version](docs/badges/preview.svg)
 ![Stage](docs/badges/stage.svg)
 
-Branch `feature/metadata-v054` · application ID `nl.streamcore` · versionCode 20.
+Branch `feature/metadata-v055` · application ID `nl.streamcore` · versionCode 21.
 
 StreamCore is a native local-first Android IPTV player for authorized user-supplied media. No subscription service, bundled media, advertisements or app telemetry. Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE).
 
 ## Download
 
-**Previous verified preview: [v0.5.2-alpha Core debug APK (ZIP)](https://github.com/onassau/StreamCore/actions/runs/49574247006/artifacts/16897422394)** · [Verified application source](https://github.com/onassau/StreamCore/commit/c0c335008411d9ae2e47d85a9d8ecb22eb369d9c).
+**Previous verified preview: [v0.5.4-alpha Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49585926319/artifacts/16902806963)** · [Source](https://github.com/onassau/StreamCore/commit/78f2aa05f3a588d23662e1401d731b669b9d4619).
 
 Development artifact only; sign in to GitHub and extract the APK from the ZIP. A debug APK cannot update an installation signed by the permanent release key.
 
@@ -31,7 +31,15 @@ Before live lookup, the owner must import an approved official logo as PNG (unmo
 
 ![Explicit companion lookup and approval flow](docs/diagrams/companion-acceptance.svg)
 
-## Implemented in this branch
+## Current increment
+
+Core v0.5.5.1-alpha, versionCode 21: shared MediaIdentity parser, recognized Unicode country/language prefixes, terminal year and quality annotations, explicit provider year fields, conflict detection, clean Movies/Series card titles, separate indexed local identity for matching, non-destructive Room 7→8 backfill. Raw titles, stream URLs, IDs and existing cache keys retained. Unmarked terminal numeric titles are preserved unless corroborated by provider release evidence. Existing imports need a source sync to retrieve previously ignored standalone year fields. No headless service or automatic candidate matching yet; companion 0.1.1-alpha unchanged. CI/device validation pending.
+
+[Approved seamless metadata plan](docs/seamless-metadata-plan.md)
+
+![Target UX](docs/diagrams/seamless-metadata.svg)
+
+## Earlier implemented functionality
 
 v0.5.4-alpha (versionCode 20) implements the Core portion of Extended Metadata: cast and crew, production companies, descriptive trailers, related titles and opaque external references, plus explicit metadata refresh and manual title/year match correction. The optional version-1 response extra `extended` accepts at most 32 Ki characters of JSON; bounded lists (cast 30, crew 20, companies 20, related 20, trailers 10, identifiers 10). Invalid optional payloads are omitted without invalidating the base record. Approved data is encrypted in the existing cache; old records remain compatible. External reference values and namespaces remain internal and are never rendered as branded UI or passed to another app.
 

@@ -2,7 +2,7 @@
 
 Prepared for private review; no store submission or public repository change is authorized.
 
-> Branch snapshot: v0.5.4-alpha (versionCode 20; verification pending). The product's published release remains v0.4.3. Store submission is not authorized.
+> Branch snapshot: v0.5.5.1-alpha (versionCode 21; verification pending).
 
 ## Product identity
 - App name: StreamCore

@@ -50,10 +50,10 @@ internal fun metadataTrailerIntent(q:MetadataQuery,trailer:MetadataTrailer):Inte
         try{
             matches=withContext(Dispatchers.IO){
                 if(ids.isEmpty())emptyList()
-                else vm.dao.detailCandidates(ids,selected.kind,SearchNormalizer.normalize(selected.title))
+                else vm.dao.detailCandidates(ids,selected.kind,mediaIdentity(selected.kind,selected.title,null,selected.year).key)
                     .mapNotNull{row->runCatching{vm.engine.crypto.media(row)}.getOrNull()}
                     .filter{m->
-                        val year=catalogReleaseYear(m.kind.name,m.title,m.releaseDate)
+                        val year=m.identity().year
                         !(m.source==media.source && m.id==media.id) &&
                             (m.kind==MediaKind.SERIES || m.url.isNotBlank()) &&
                             (selected.year==null || year==null || selected.year==year)
@@ -109,7 +109,7 @@ internal fun metadataTrailerIntent(q:MetadataQuery,trailer:MetadataTrailer):Inte
                     matches!!.isEmpty()->Text("Geen lokale kandidaten gevonden.")
                     else->matches!!.forEach{m->
                         val name=enabled.find{it.id==m.source}?.name ?: return@forEach
-                        val year=catalogReleaseYear(m.kind.name,m.title,m.releaseDate)
+                        val year=m.identity().year
                         Text(m.title+" · "+(year?.toString() ?: "jaar onbekend")+" · "+name)
                         TextButton(onClick={related=null;onClose();vm.play(m)}){
                             Text(if(m.kind==MediaKind.SERIES)"Afleveringen openen" else "Afspelen")

@@ -56,8 +56,8 @@ class CatalogIntegrationTest {
         assertTrue(crypto.media(rows.getValue("id-2")).artworkAlternatives.isEmpty())
     }
     @Test fun detailCandidatesOnlyUseActiveEnabledRequestedSourcesAndExactTitle()=runBlocking {
-        val same=media(1).copy(title="Example")
-        val other=same.copy(id="other",source="second")
+        val same=media(1).copy(title="EN │ Example (2026)")
+        val other=same.copy(id="other",source="second",title="NL | Example [2026]")
         dao.insert(listOf(crypto.row(same,"active"),crypto.row(other,"active"),crypto.row(same.copy(id="staged"),"pending"),
             crypto.row(same.copy(id="similar",title="Example 2"),"active")))
         dao.activate(ActiveCatalog("demo","MOVIE","active"))
@@ -65,6 +65,17 @@ class CatalogIntegrationTest {
         assertEquals(listOf("id-1"),dao.detailCandidates(listOf("demo"),"MOVIE",SearchNormalizer.normalize("Example")).map{it.id})
         assertEquals(setOf("id-1","other"),dao.detailCandidates(listOf("demo","second"),"MOVIE",SearchNormalizer.normalize("Example")).map{it.id}.toSet())
         assertTrue(dao.detailCandidates(listOf("demo"),"SERIES",SearchNormalizer.normalize("Example")).isEmpty())
+    }
+    @Test fun explicitYearAndNormalizedIdentityPersistWithoutChangingRawTitle()=runBlocking{
+        val m=media(1).copy(title="EN ｜ New Film 4K",providerYear=2026)
+        dao.insert(listOf(crypto.row(m,"a")))
+        dao.activate(ActiveCatalog("demo","MOVIE","a"))
+        val row=dao.detailCandidates(listOf("demo"),"MOVIE","newfilm").single()
+        assertEquals(m.title,row.title)
+        assertEquals(2026,row.releaseYear)
+        assertNull(row.releaseDate)
+        assertEquals(2026,crypto.media(row).providerYear)
+        assertEquals(1,dao.resultCount(listOf("demo"),"MOVIE","","New Film",false,yearFrom=2026,yearTo=2026).first())
     }
     @Test fun metadataFilterIsAppliedBeforePagingAndCountAcrossSources()=runBlocking{
         val rows=(0 until 1050).map{media(it)}

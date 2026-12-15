@@ -1,8 +1,16 @@
-# StreamCore — Branch project snapshot: v0.5.4-alpha
+# StreamCore — Branch project snapshot: v0.5.5.1-alpha
 
-Branch: `feature/metadata-v054` · versionCode 20 · parent v0.5.3-alpha 2c3988a (verification pending). Last fully verified application source: c0c3350 (v0.5.2).
+Branch: `feature/metadata-v055` · versionCode 21 · parent d37ce25 (both workflows passed). Current increment under verification.
 
-## Functional scope
+## Current increment
+
+Core v0.5.5.1-alpha, versionCode 21: shared MediaIdentity parser, recognized Unicode country/language prefixes, terminal year and quality annotations, explicit provider year fields, conflict detection, clean Movies/Series card titles, separate indexed local identity for matching, non-destructive Room 7→8 backfill. Raw titles, stream URLs, IDs and existing cache keys retained. Unmarked terminal numeric titles are preserved unless corroborated by provider release evidence. Existing imports need a source sync to retrieve previously ignored standalone year fields. No headless service or automatic candidate matching yet; companion 0.1.1-alpha unchanged. CI/device validation pending.
+
+[Approved plan and acceptance criteria](seamless-metadata-plan.md)
+
+![Target UX](diagrams/seamless-metadata.svg)
+
+## Earlier functional scope
 
 v0.5.4-alpha (versionCode 20) implements the Core portion of Extended Metadata: cast and crew, production companies, descriptive trailers, related titles and opaque external references, plus explicit metadata refresh and manual title/year match correction. The optional version-1 response extra `extended` accepts at most 32 Ki characters of JSON; bounded lists (cast 30, crew 20, companies 20, related 20, trailers 10, identifiers 10). Invalid optional payloads are omitted without invalidating the base record. Approved data is encrypted in the existing cache; old records remain compatible. External reference values and namespaces remain internal and are never rendered as branded UI or passed to another app.
 

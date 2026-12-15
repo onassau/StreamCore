@@ -20,7 +20,7 @@ class CatalogMigrationTest {
         val file=context.getDatabasePath(name)
         file.parentFile?.mkdirs()
         val crypto=CatalogCrypto(SecretKeySpec(ByteArray(32){(it+1).toByte()},"AES"))
-        val media=Media("existing","demo","Existing",MediaKind.MOVIE,"https://example.test/a","NL │ Films")
+        val media=Media("existing","demo","EN │ Existing (2026)",MediaKind.MOVIE,"https://example.test/a","NL │ Films")
         val row=crypto.row(media,"active")
         try {
             SQLiteDatabase.openOrCreateDatabase(file,null).use { sql->
@@ -49,14 +49,15 @@ class CatalogMigrationTest {
                 sql.version=1
             }
             val migrated:CatalogDb=Room.databaseBuilder(context,CatalogDb::class.java,name)
-                .addMigrations(CatalogDb.MIGRATION_1_2,CatalogDb.MIGRATION_2_3,CatalogDb.MIGRATION_3_4,CatalogDb.MIGRATION_4_5,CatalogDb.MIGRATION_5_6,CatalogDb.MIGRATION_6_7).build()
+                .addMigrations(CatalogDb.MIGRATION_1_2,CatalogDb.MIGRATION_2_3,CatalogDb.MIGRATION_3_4,CatalogDb.MIGRATION_4_5,CatalogDb.MIGRATION_5_6,CatalogDb.MIGRATION_6_7,CatalogDb.MIGRATION_7_8).build()
             try {
                 val dao=migrated.catalog()
                 val result=dao.page(listOf("demo"),"MOVIE","","",false,"PROVIDER_ORDER").load(PagingSource.LoadParams.Refresh(null,40,false))
                 val visible=(result as PagingSource.LoadResult.Page).data.single()
                 assertEquals(media,crypto.media(visible))
-                assertEquals("existing",visible.normalizedTitle)
-                assertNull(visible.releaseYear)
+                assertEquals("enexisting2026",visible.normalizedTitle)
+                assertEquals("existing",visible.identityTitle)
+                assertEquals(2026,visible.releaseYear)
                 val programme=migrated.catalog().programmes("demo","rtl",0L,300L).first().single()
                 assertEquals("Mr. Bean",programme.title)
                 assertEquals("mrbean",programme.normalizedTitle)

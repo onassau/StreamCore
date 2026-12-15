@@ -65,7 +65,7 @@ private data class LocalDetailResult(val versions:List<Media>,val episodes:List<
                 val crypto=vm.engine.crypto
                 val cache=MetadataCache(MetadataCacheDb.get(context),crypto)
                 val candidates=if(record!=null && ids.isNotEmpty()){
-                    vm.dao.detailCandidates(ids,media.kind.name,SearchNormalizer.normalize(media.title))
+                    vm.dao.detailCandidates(ids,media.kind.name,media.identity().key)
                 }else emptyList()
                 val versions=candidates.mapNotNull{row->
                     if(row.source==media.source && row.id==media.id)return@mapNotNull null

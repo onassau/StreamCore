@@ -55,13 +55,14 @@ internal fun decodeMetadataPoster(encoded:String?,landscape:Boolean=false):Bitma
 internal data class MetadataCardText(val title:String,val detail:String)
 internal fun metadataCardText(media:Media,record:MetadataRecord?):MetadataCardText {
     val accepted=record?.takeIf{it.kind==media.kind.name && it.valid()}
-    val year=accepted?.year ?: catalogReleaseYear(media.kind.name,media.title,media.releaseDate)
+    val identity=media.identity()
+    val year=accepted?.year ?: identity.year
     val detail=buildList{
         year?.let{add(it.toString())}
         accepted?.rating?.takeIf{accepted.votes!=0}?.let{add("★ "+String.format(Locale.getDefault(),"%.1f",it)+"/10")}
         accepted?.votes?.let{add(NumberFormat.getIntegerInstance().format(it)+" stemmen")}
     }.joinToString(" · ")
-    return MetadataCardText(accepted?.title ?: media.title,detail)
+    return MetadataCardText(accepted?.title ?: identity.title,detail)
 }
 internal data class MetadataVisual(val record:MetadataRecord,val poster:ImageBitmap?)
 private object VisibleMetadataCache {

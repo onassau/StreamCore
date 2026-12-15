@@ -36,10 +36,7 @@ internal val metadataLanguages=linkedMapOf("nl-NL" to "Nederlands","en-US" to "E
 internal fun metadataLanguage(value:String?)=value?.takeIf{it in metadataLanguages} ?: "nl-NL"
 
 internal fun metadataQuery(m:Media,language:String="nl-NL"):MetadataQuery {
-    val year=catalogReleaseYear(m.kind.name,m.title,m.releaseDate)
-    val title=m.title.trim().replace(Regex("^[A-Za-z]{2,5}\\s*[|│]\\s*"),"")
-        .let{if(year!=null)it.replace(Regex("\\s*(?:\\($year\\)|\\[$year\\]|[-–—]\\s*$year)\\s*$"),"") else it}
-        .trim().take(MetadataProtocol.MAX_TITLE)
-    return MetadataQuery(title,m.kind.name,year,language)
+    val identity=m.identity()
+    return MetadataQuery(identity.title.take(MetadataProtocol.MAX_TITLE),m.kind.name,identity.year,language)
 }
 internal fun metadataCacheKey(m:Media,language:String)=stableId("metadata-v1",m.source,m.kind.name,m.id,m.title,m.releaseDate.toString(),language)

@@ -23,12 +23,12 @@ class CatalogCrypto(private val key:SecretKey) {
     }
     fun row(m:Media,gen:String):CatalogRow {
         val payload=JSONObject().put("url",m.url).put("logo",m.logo).put("description",m.description)
-            .apply{if(m.artworkAlternatives.isNotEmpty())put("artwork",JSONArray(m.artworkAlternatives.take(2)))}.toString()
-        return CatalogRow(m.source,gen,m.id,m.kind.name,m.title,m.group,m.epgId,m.seriesId,m.season,m.episode,m.hls,seal("media:"+m.source+":"+m.id,payload),m.providerOrder,m.providerAdded,m.releaseDate)
+            .apply{if(m.artworkAlternatives.isNotEmpty())put("artwork",JSONArray(m.artworkAlternatives.take(2)));m.providerYear?.let{put("providerYear",it)}}.toString()
+        return CatalogRow(m.source,gen,m.id,m.kind.name,m.title,m.group,m.epgId,m.seriesId,m.season,m.episode,m.hls,seal("media:"+m.source+":"+m.id,payload),m.providerOrder,m.providerAdded,m.releaseDate,releaseYear=m.identity().year,identityTitle=m.identity().key)
     }
     fun media(row:VisibleCatalog):Media {
         val j=JSONObject(open("media:"+row.source+":"+row.id,row.sealed))
-        return Media(row.id,row.source,row.title,MediaKind.valueOf(row.kind),j.optString("url"),row.category,row.epgId,j.optString("logo"),row.seriesId,j.optString("description"),row.season,row.episode,row.hls,row.providerOrder,row.providerAdded,row.releaseDate,row.firstSeen,j.optJSONArray("artwork")?.let{arr->(0 until minOf(2,arr.length())).map{arr.optString(it)}.filter{it.isNotBlank()}}.orEmpty())
+        return Media(row.id,row.source,row.title,MediaKind.valueOf(row.kind),j.optString("url"),row.category,row.epgId,j.optString("logo"),row.seriesId,j.optString("description"),row.season,row.episode,row.hls,row.providerOrder,row.providerAdded,row.releaseDate,row.firstSeen,j.optJSONArray("artwork")?.let{arr->(0 until minOf(2,arr.length())).map{arr.optString(it)}.filter{it.isNotBlank()}}.orEmpty(),j.optInt("providerYear",-1).takeIf{it in 1800..2199})
     }
     fun guide(source:String,gen:String,p:Programme):ProgrammeRow {
         val id=stableId(source,p.channel,p.start.toString(),p.end.toString(),p.title)
