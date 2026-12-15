@@ -78,3 +78,11 @@ Core v0.5.5.4-alpha (versionCode 25) based directly on regular 0395b0b, not the 
 No preflight stream inspection in this increment. Track observations are hints from a previous playback session, not a guarantee of current tracks; no observed tracks does not prove absence. Series track availability is per episode. Resolution and codec details remain in player diagnostics, not the new detail cards. Current selection behavior of grid/list playback is unchanged: long press opens details. Full physical UAT, timing measurements, positive IPC scenarios and actual device track inspection remain open. No signed release or publication.
 
 [Specification](playback-first-details.md)
+
+## Repair and grouping feedback
+
+v0.5.5.4.1-alpha, versionCode 26: repairs Kotlin overload conflict in v0.5.5.4 (trackLanguage already formats display names in PlaybackLogic; normalizeTrackLanguageTag now validates stored track tags). Original failed CI 49647483745 and integration 49647483731. Integrates owner-accepted title experiment with a two-parent merge, preserving playback-first UI and original provider title in Technical information. No database or companion change. Combined CI pending.
+
+Owner acceptance 2026-12-15: Clean Media Titles v0.5.5.3-titleexp.1, commit 5e72454, with companion 0.1.3-alpha. Seven of eight device checks passed: Movies grid/list, Series/episodes, land/group filters, normalized metadata lookup, existing matches, favorites/playback. TV/EPG remains open: group-brand prefixes may survive; no broad deletion of channel names. Accepted for integration. [Tested APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49644176360/artifacts/16929137528). Both experimental CI workflows passed.
+
+[Logical catalog entries — planned v0.5.5.5](logical-catalog-entries.md)

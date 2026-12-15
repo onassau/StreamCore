@@ -600,3 +600,13 @@ Core v0.5.5.4-alpha (versionCode 25) [source 581882b](https://github.com/onassau
 [Specification](playback-first-details.md)
 
 ![Playback-first details](diagrams/playback-first-details.svg)
+
+## Owner acceptance and playback repair
+
+Owner acceptance 2026-12-15: clean-title experiment 5e72454 with companion 0.1.3-alpha. 7/8 physical checks passed (Movies grid/list, Series/episodes, filters, metadata search, existing matches, favorites/playback). TV/EPG remains open; group-brand prefix handling requires separate conservative design. Owner accepted integration.
+
+v0.5.5.4 failed both workflows due to conflicting Kotlin trackLanguage overloads. Companion passed. Repair v0.5.5.4.1-alpha, versionCode 26, [source 7b817c2](https://github.com/onassau/StreamCore/commit/7b817c2dba913c056adafc09e2a4db78aeb9fe80), renames the storage normalizer and merges accepted title changes while retaining playback-first UI. Combined CI pending. No new companion or database migration. Catalog-wide one-card-per-title grouping is a proposed v0.5.5.5 increment, distinct from existing local stream selection.
+
+[Logical catalog entries plan](logical-catalog-entries.md)
+
+![Logical entries](diagrams/logical-catalog-entries.svg)

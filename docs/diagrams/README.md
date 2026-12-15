@@ -76,3 +76,9 @@ Private acceptance candidate; CI and physical verification pending.
 ![Playback-first details](playback-first-details.svg)
 
 [Specification](../playback-first-details.md).
+
+## Logical catalog entries (planned)
+
+![Logical entries](logical-catalog-entries.svg)
+
+[Design and acceptance criteria](../logical-catalog-entries.md).
