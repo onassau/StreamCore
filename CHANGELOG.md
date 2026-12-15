@@ -52,3 +52,6 @@ Companion 0.1.3-alpha (versionCode 4): prefetch and refresh; private acceptance 
 
 
 Owner acceptance 2026-12-15: clean-title experiment 5e72454 with companion 0.1.3-alpha. 7/8 physical checks passed (Movies grid/list, Series/episodes, filters, metadata search, existing matches, favorites/playback). TV/EPG remains open; group-brand prefix handling requires separate conservative design. Owner accepted integration.
+
+
+CI-only repair at [a706561](https://github.com/onassau/StreamCore/commit/a706561f1a66cd1f89a1516c582829cf859fab10): v0.5.5.4.1-alpha, versionCode 26 unchanged. Original 7b817c2 passed debug build, lint, unit tests, neutrality, companion and integration; Android CI failed at artifact filename version validation (five numeric components). Shared fail-closed parser and early fixture/Gradle checks now support 3–6 components. New workflows pending; optimized release and new artifact not yet verified.

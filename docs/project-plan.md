@@ -617,3 +617,6 @@ v0.5.5.4 failed both workflows due to conflicting Kotlin trackLanguage overloads
 Viewport-prioritized persistent local matching, optional constrained background continuation, grouped paging after browse filters, and opt-in additional detail variants outside soft filters. Hard visibility and source restrictions remain enforced. No catalog-wide external enrichment. Design only; [specification](logical-catalog-entries.md).
 
 ![Progressive local identity index](diagrams/logical-catalog-entries.svg)
+
+
+CI-only repair at [a706561](https://github.com/onassau/StreamCore/commit/a706561f1a66cd1f89a1516c582829cf859fab10): v0.5.5.4.1-alpha, versionCode 26 unchanged. Original 7b817c2 passed debug build, lint, unit tests, neutrality, companion and integration; Android CI failed at artifact filename version validation (five numeric components). Shared fail-closed parser and early fixture/Gradle checks now support 3–6 components. New workflows pending; optimized release and new artifact not yet verified.
