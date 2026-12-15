@@ -1,6 +1,6 @@
 # StreamCore — Detailed project plan
 
-**Latest status (2026-12-15):** First official signed [v0.4.3 release](https://github.com/onassau/StreamCore/releases/tag/v0.4.3) published on 6a2ae24 (versionCode 13). [APK](https://github.com/onassau/StreamCore/releases/download/v0.4.3/StreamCore-v0.4.3.apk) is 5,039,231 bytes. Android CI, integration, signing and emulator fresh-install/launch passed. Physical UAT and subsequent signed upgrade/data preservation remain pending; issue #1 stays open. v0.5.0 next (versionCode >=14).
+**Latest status (2026-12-15):** v0.5.0 development initiated on feature/metadata-v05; first Core and isolated companion adapter committed (7273a79), validation pending. First official signed [v0.4.3 release](https://github.com/onassau/StreamCore/releases/tag/v0.4.3) published on 6a2ae24 (versionCode 13). [APK](https://github.com/onassau/StreamCore/releases/download/v0.4.3/StreamCore-v0.4.3.apk) is 5,039,231 bytes. Android CI, integration, signing and emulator fresh-install/launch passed. Physical UAT and subsequent signed upgrade/data preservation remain pending; issue #1 stays open. v0.5.0 next (versionCode >=14).
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
@@ -277,15 +277,21 @@ Owner reported Movies posters displaying placeholders in signed v0.4.3; Series, 
 
 Release increments use verified non-debug v0.4.3 commit 6a2ae24d95683ef5d258b6c39404cae3f85fc6a0 as baseline. VersionCode starts at 15 or higher following the v0.4.4 hotfix. No functional merge to main, retain the established release signing identity, and no real provider credentials or user catalog data in tests. Each increment needs same-commit Android CI, integration, an APK and publication before the next release.
 
-#### v0.5.0 — Metadata Foundation
+#### v0.5.0 — Metadata Foundation (in development)
 
-- [ ] Review current TMDB API terms, noncommercial/commercial licensing, attribution, image guidelines, credential options and rate limits using official documentation before enabling network integration.
-- [ ] Optional metadata settings, explicit opt-in, language selection, local encrypted API credentials where required; no bundled secret, no required cloud account, no IPTV account data sent externally.
-- [ ] Separate Room metadata cache and match records; source/type/item identity distinct from TMDB movie/TV IDs. Non-destructive migration; TTL, negative cache, cache clearing and retry controls.
-- [ ] Safe HTTPS client, bounded concurrency, deduplicated requests, cancellation, timeout, 429/Retry-After and backoff. On-demand enrichment only; no full 90k catalog sweep.
-- [ ] Match valid supplied TMDB ID first; otherwise conservative title/year/type matching, confidence and ambiguity, no automatic uncertain link. Preserve provider title/URL and playback independently.
-- [ ] Foundation tests using local fake responses: correct matches, ambiguous matches, offline, timeout, rate limit, cache and credential redaction; migration and existing 100k regression retained.
-- [ ] Exit: optional metadata works without affecting playback or imports, attribution and credential flow verified, no external calls when disabled, verified APK and docs.
+Owner requested an AntiFeature-free F-Droid candidate plus optional external metadata functionality. Choose provider-neutral Core with a separate companion APK rather than hard-coupled TMDB in Core. Both independently usable/signed; actual F-Droid review required. No promotion or hardcoded TMDB endpoint in Core. Public source requires separate owner permission.
+
+- [x] Review official F-Droid AntiFeatures/inclusion rules and official TMDB API FAQ, authentication, rate limiting, search and attribution requirements. Actual registration terms, image/cache rights and approved logo/attribution still require review before activation.
+- [x] Provider-neutral versioned Activity-result protocol; explicit user selection and confirmation; title/type/year/language only, no source credentials or stream URL. No exported host service, shared UID, dynamic loading or blanket package visibility.
+- [x] Separate encrypted Room metadata cache (7 days, max 1,000 records, per-item removal); original database unchanged. Core supports manual approved matches and local provider metadata in long-press movie/series dialog; playback remains one tap. Cache expiry is not a license determination.
+- [x] Initial companion project under addons/tmdb, independent package/build, HTTP adapter with bounded response, no redirects, bearer auth and 429 backoff; fake network tests. Review-only activity validates requests; network and token collection intentionally disabled until terms/attribution gates.
+- [ ] Verify same-commit Android CI, release build, integration and companion compilation/tests on 7273a791ab9f1309b60b4d24a16610980d8c049b. No artifact link until applicable gates pass.
+- [ ] Finalize approved logo and attribution in companion and presentation within Core, privacy policy/data flow disclosure, encrypted token storage, language selection, explicit real lookup/result selection, cancellation, negative caching, global cache reset.
+- [ ] Verify end-to-end companion request/response, no requests without user action, no runtime dependency on companion and no external metadata calls in clean Core; physical UAT and signing upgrade. F-Droid source/dependency/license/AntiFeature review and separate store submission.
+- [ ] Review deferred v0.4.4 artwork changes only after both candidate workflows succeed; no separate hotfix publication.
+- [ ] Exit: verified v0.5.0 APKs and accurate distribution documentation. No bulk enrichment.
+
+[Architecture and IPC contract](metadata-extension.md).
 
 #### v0.5.1 — Rich Visual Library
 

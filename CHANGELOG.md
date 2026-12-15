@@ -20,6 +20,7 @@ Each app version, including every patch and hotfix, has its own row. Install the
 | v0.4.3-alpha | [Download](https://github.com/onassau/StreamCore/actions/runs/49466568105/artifacts/16845427223) | Smart search & navigation ✅ | Normalized search, year/recent filters, EPG programme search and region filters, multilingual collapsible seasons; CI passed |
 | v0.4.3 | [Signed APK](https://github.com/onassau/StreamCore/releases/download/v0.4.3/StreamCore-v0.4.3.apk) | First non-debug release ✅ | 5,039,231 bytes; versionCode 13; R8 optimization; pinned certificate and emulator installation passed; [release evidence](https://github.com/onassau/StreamCore/actions/runs/49534504811) |
 | v0.4.4 | — | Deferred candidate (not released) | v0.4.3 movie posters recovered after owner refreshed Movies; preserve candidate for review during v0.5.0 |
+| v0.5.0-alpha | — | Metadata foundation (development) | Core generic metadata activity protocol, encrypted local cache, separate review-only TMDB adapter; CI pending on 7273a79; no live integration or release yet |
 
 ## Publication rule
 

@@ -54,7 +54,7 @@ Release builds are gated by Android CI, integration, non-debug package validatio
 
 | Milestone | Focus |
 | --- | --- |
-| v0.5 | Rich metadata and visual library (optional TMDB) |
+| v0.5 | Provider-neutral local metadata foundation and independently installable optional metadata extensions |
 | v0.6 | Personal library and watch history |
 | v0.7 | Discovery |
 | v0.8 | Live TV experience |
@@ -62,7 +62,7 @@ Release builds are gated by Android CI, integration, non-debug package validatio
 | v0.10 | Player refinements and import statistics |
 | v1.0 | Stable release |
 
-[Detailed roadmap and engineering plan](docs/project-plan.md) · [Full version history](CHANGELOG.md)
+[Detailed roadmap and engineering plan](docs/project-plan.md) · [Full version history](CHANGELOG.md) · [Metadata extension architecture](docs/metadata-extension.md)
 
 ## Development & support
 
