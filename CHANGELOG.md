@@ -38,6 +38,9 @@ Keep the full project release history here only; each branch maintains its own s
 | 0.1.1-alpha | CI pending | Secure token, explicit API lookup and selection, optional artwork, private acceptance APK artifact |
 
 | v0.5.5.1-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49607974473/artifacts/16913911732) | Media Identity Normalization | Android CI and integration passed on 5c16da9 |
-| v0.5.5.2-alpha | Pending CI | Headless Companion IPC v2 | Core search, selected details/artwork and save; [source](https://github.com/onassau/StreamCore/commit/6c330bfbf26c56bc908d070852f5c48895ccf89e) |
+| v0.5.5.2-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915871131) | Headless IPC v2 | Both workflows passed; [companion 0.1.2-alpha](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915036608) |
+| v0.5.5.3-alpha | Pending CI | Intelligent Matching & Poster Prefetch | Opt-in lookup, ranked choices, parallel artwork and remembered match; [source](https://github.com/onassau/StreamCore/commit/0395b0becdd508d2ee722352aadc3e006815f2a1) |
 
 Companion 0.1.2-alpha (versionCode 3): headless service, private acceptance build pending CI.
+
+Companion 0.1.3-alpha (versionCode 4): prefetch and refresh; private acceptance build pending CI.

@@ -558,7 +558,7 @@ Earlier pending statements describe historical development states and are supers
 
 ## Owner-approved UAT-driven UX milestone v0.5.5
 
-[Seamless Metadata Experience — implementation plan and acceptance criteria](seamless-metadata-plan.md), before v0.6. Owner approved. Identity normalization verified; headless service implementation submitted.
+[Seamless Metadata Experience — implementation plan and acceptance criteria](seamless-metadata-plan.md), before v0.6. Owner approved. Headless IPC verified; intelligent matching implementation submitted.
 
 
 v0.5.5.1-alpha source 5c16da9 passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49607974473) and [integration](https://github.com/onassau/StreamCore/actions/runs/49607974462); [Core debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49607974473/artifacts/16913911732). No new signed release or physical acceptance.
@@ -569,3 +569,14 @@ Core v0.5.5.2-alpha (versionCode 22) and independent companion v0.1.2-alpha (ver
 [Headless IPC specification](headless-ipc.md)
 
 ![Headless IPC](diagrams/headless-ipc.svg)
+
+
+## Current matching increment
+
+v0.5.5.2-alpha / companion 0.1.2-alpha source 6c330bf passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49612311762) and [integration](https://github.com/onassau/StreamCore/actions/runs/49612311770). Prior verified debug ZIPs: [Core](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915871131) and [companion](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915036608). Paired physical UAT pending.
+
+Core v0.5.5.3-alpha (versionCode 23) and companion 0.1.3-alpha (versionCode 4), [source 0395b0b](https://github.com/onassau/StreamCore/commit/0395b0becdd508d2ee722352aadc3e006815f2a1), on [feature/metadata-v055](https://github.com/onassau/StreamCore/tree/feature/metadata-v055): automatic opt-in detail lookup, newest-first plausible matching, three parallel poster workers, selected artwork reuse, encrypted remembered match and refresh after cache expiry. No service-specific implementation in Core. CI and physical timings pending; 2–5 seconds is a target, not a measured result. Full playback-first redesign and stream tracks remain next increment.
+
+[Matching specification](intelligent-matching.md)
+
+![Matching flow](diagrams/intelligent-matching.svg)

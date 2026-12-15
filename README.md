@@ -91,10 +91,10 @@ Independent companion 0.1.1-alpha (versionCode 2) is implemented on [feature/com
 
 ## Current UX increment
 
-v0.5.5.1-alpha source 5c16da9 passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49607974473) and [integration](https://github.com/onassau/StreamCore/actions/runs/49607974462); [Core debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49607974473/artifacts/16913911732). No new signed release or physical acceptance.
+v0.5.5.2-alpha / companion 0.1.2-alpha source 6c330bf passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49612311762) and [integration](https://github.com/onassau/StreamCore/actions/runs/49612311770). Prior verified debug ZIPs: [Core](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915871131) and [companion](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915036608). Paired physical UAT pending.
 
-Core v0.5.5.2-alpha (versionCode 22) and independent companion v0.1.2-alpha (versionCode 3) on [feature/metadata-v055](https://github.com/onassau/StreamCore/tree/feature/metadata-v055), [source 6c330bf](https://github.com/onassau/StreamCore/commit/6c330bfbf26c56bc908d070852f5c48895ccf89e), implement explicit bound-service Messenger IPC v2, remembered signer-pinned service, owner pairing, Core-native search/selection, selected artwork and automatic save. CI pending. Automatic detail-open lookup, confident auto-selection, parallel thumbnail prefetch and playback-first redesign remain subsequent increments. Positive paired live UAT and timing measurement remain open.
+Core v0.5.5.3-alpha (versionCode 23) and companion 0.1.3-alpha (versionCode 4), [source 0395b0b](https://github.com/onassau/StreamCore/commit/0395b0becdd508d2ee722352aadc3e006815f2a1), on [feature/metadata-v055](https://github.com/onassau/StreamCore/tree/feature/metadata-v055): automatic opt-in detail lookup, newest-first plausible matching, three parallel poster workers, selected artwork reuse, encrypted remembered match and refresh after cache expiry. No service-specific implementation in Core. CI and physical timings pending; 2–5 seconds is a target, not a measured result. Full playback-first redesign and stream tracks remain next increment.
 
-[Seamless metadata plan](docs/seamless-metadata-plan.md) · [Headless protocol](docs/headless-ipc.md)
+[Seamless metadata plan](docs/seamless-metadata-plan.md) · [Intelligent matching](docs/intelligent-matching.md)
 
-![Headless IPC](docs/diagrams/headless-ipc.svg)
+![Matching flow](docs/diagrams/intelligent-matching.svg)
