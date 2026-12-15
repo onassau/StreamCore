@@ -1,6 +1,6 @@
 # StreamCore — Detailed project plan
 
-**Latest status (2026-12-15):** v0.3.0-alpha CI and integration passed; device acceptance pending. See the [README](../README.md) for the latest APK and current status. Older build tables below are historical evidence. Branding is planned for v0.4, optional player refinements for v0.10.
+**Latest status (2026-12-15):** v0.3.0-alpha CI and integration passed; owner accepted the focused device scope with one partial result (stream diagnostics). v0.4 development has started with the diagnostic refinement; no v0.4 release yet. See the [README](../README.md) for the latest APK and current status. Older build tables below are historical evidence. Branding is planned for v0.4, optional player refinements for v0.10.
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
@@ -181,7 +181,7 @@ A committed Gradle wrapper is not yet available; Gradle 8.9 is configured in CI.
 
 ### v0.3 — Advanced Media Player & playback usability (scope agreed)
 
-The owner has limited this milestone to the first advanced-player implementation on [feature/advanced-player-v03](https://github.com/onassau/StreamCore/tree/feature/advanced-player-v03). Both CI workflows passed on application commit [037d38e](https://github.com/onassau/StreamCore/commit/037d38eb036401d96ca36ab69c4dcb09cc97bbd0): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49433809630), [integration](https://github.com/onassau/StreamCore/actions/runs/49433809510). [APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49433809630/artifacts/16831235139) is available. Physical-device acceptance is pending. This APK retains the old app icon and debug signing. Do not start v0.4 application development until the owner has checked v0.3.
+The owner has limited this milestone to the first advanced-player implementation on [feature/advanced-player-v03](https://github.com/onassau/StreamCore/tree/feature/advanced-player-v03). Both CI workflows passed on application commit [037d38e](https://github.com/onassau/StreamCore/commit/037d38eb036401d96ca36ab69c4dcb09cc97bbd0): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49433809630), [integration](https://github.com/onassau/StreamCore/actions/runs/49433809510). [APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49433809630/artifacts/16831235139) is available. Owner-reported UAT is complete: 12 PASS, 1 PARTIAL (stream diagnostics). Screenshots show working multi-language audio/subtitle selection, language settings and next-episode countdown. Resolution and codec details are visible but FPS and bitrate are missing on the sampled stream. The v0.3 APK retains the old icon and debug signing and is unchanged. The owner requested a separate fourth Stream action. This follow-up is included in v0.4, not a blocking v0.3 rebuild.
 
 - [ ] **M** Embedded audio/subtitle selection by language and track number, supported status, forced/SDH labels, subtitles off and saved default languages.
 - [ ] **M** Hidden left/right quarter brightness and media volume gestures, central horizontal seek, double tap +/-10 seconds and seek bar for seekable media.
@@ -197,6 +197,8 @@ Deferred player enhancements are planned for v0.10; see below.
 Persistent APK signing ([issue #1](https://github.com/onassau/StreamCore/issues/1)) and EPG usability ([issue #2](https://github.com/onassau/StreamCore/issues/2)) are explicitly deferred by the owner. Signing remains necessary before a stable release, but is not a gate for the v0.3 debug preview. No change to key custody or signing workflow is authorized here. Existing update/reinstall limitations remain.
 
 ### v0.4 — Catalog Management & provider preferences
+
+- [ ] **M** Separate Stream diagnostics from display/player settings; show source-reported FPS/bitrate when available, measured renderer FPS and recent transfer speed separately, with explicit unknown values. Implementation committed to [feature/catalog-management-v04](https://github.com/onassau/StreamCore/tree/feature/catalog-management-v04) ([8b3a1dd](https://github.com/onassau/StreamCore/commit/8b3a1dda0b311b4d9bbb1a3dac58f0daba9e9d11)); CI and device retest pending. Preserve existing player behavior.
 
 - [ ] **M** Adopt the approved StreamCore branding: crowned gradient S with IPTV lettering inside the play button. The README preview is stored at [streamcore-logo.webp](branding/streamcore-logo.webp). Add the full-resolution master artwork and Android adaptive launcher icon with safe-zone padding, legacy/round icon resources where appropriate, and check launcher, app info, system splash and About/settings usage. Preserve the existing package ID, theme and signing. Validate actual launcher rendering and small-size legibility. Start implementation only after owner v0.3 player acceptance.
 
