@@ -385,33 +385,15 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         source=id
     }
     var chooseGroup by rememberSaveable(kind){mutableStateOf(false)}
-    var chooseSort by rememberSaveable(kind){mutableStateOf(false)}
     val groups by remember(ids,kind,choice.sort){vm.dao.browseGroups(ids,kind.name,choice.sort==BrowseSort.MANUAL)}.collectAsState(initial=emptyList())
     val excluded=remember(choice.excludedRegions){choice.excludedRegions.sorted()}
     val count by remember(ids,kind,choice.group,search,choice.favorites,excluded,choice.groupRegion){vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion)}.collectAsState(initial=0)
     val media=remember(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion){vm.page(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion)}.collectAsLazyPagingItems()
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         CatalogSearchPanel(search,{search=it},"Zoeken",sources,effectiveSource,::selectSource,
-            favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))})
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
-            OutlinedButton(onClick={chooseGroup=true},modifier=Modifier.weight(1f)){
-                Icon(Icons.Default.FilterList,null,Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(choice.group.ifBlank{if(choice.groupRegion.isNotBlank())"Zonder groep" else if(excluded.isEmpty())"Alle groepen" else "Landenfilter · ${excluded.size} uit"},Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
-                Icon(Icons.Default.ArrowDropDown,null)
-            }
-            Box {
-                OutlinedButton(onClick={chooseSort=true}){
-                    Icon(Icons.Default.Sort,null,Modifier.size(18.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(choice.sort.shortLabel,maxLines=1)
-                }
-                DropdownMenu(expanded=chooseSort,onDismissRequest={chooseSort=false}){
-                    BrowseSort.entries.forEach{sort->
-                        DropdownMenuItem(text={Text(sort.label)},onClick={update(choice.copy(sort=sort));chooseSort=false},trailingIcon={if(choice.sort==sort)Icon(Icons.Default.Check,"Geselecteerd")})
-                    }
-                }
-            }
+            favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
+            additionalSummary=catalogFilterSummary(choice)){
+            CatalogGroupSortControls(choice,onGroup={chooseGroup=true},onSort={update(choice.copy(sort=it))})
         }
         CatalogDisplayControls(choice,count,::update)
         when {

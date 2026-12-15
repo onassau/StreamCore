@@ -14,13 +14,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-/** Collapsing the source filters is presentation-only; never clears an active choice. */
+/** Collapsing the fine-tune panel is presentation-only; never clears an active choice. */
 @Composable
 internal fun CatalogSearchPanel(search:String,onSearch:(String)->Unit,placeholder:String,
     sources:List<Source>,selectedSource:String,onSource:(String)->Unit,
-    favorites:Boolean=false,onFavorites:((Boolean)->Unit)?=null) {
+    favorites:Boolean=false,onFavorites:((Boolean)->Unit)?=null,
+    additionalSummary:List<String> = emptyList(),additionalFilters:@Composable ()->Unit = {}) {
     var expanded by rememberSaveable{mutableStateOf(false)}
-    val active=selectedSource.isNotBlank() || favorites
+    val active=selectedSource.isNotBlank() || favorites || additionalSummary.isNotEmpty()
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)){
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
             OutlinedTextField(search,onSearch,modifier=Modifier.weight(1f),placeholder={Text(placeholder)},
@@ -29,22 +30,57 @@ internal fun CatalogSearchPanel(search:String,onSearch:(String)->Unit,placeholde
                 colors=IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor=if(expanded||active)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                     contentColor=if(expanded||active)MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)){
-                Icon(Icons.Default.Tune,if(expanded)"Bronfilters inklappen" else "Bronfilters uitklappen")
+                Icon(Icons.Default.Tune,if(expanded)"Zoekfilters inklappen" else "Zoekfilters uitklappen")
             }
         }
         if(!expanded && active){
             val name=sources.firstOrNull{it.id==selectedSource}?.name ?: "Alle bronnen"
-            Text(listOfNotNull(name,if(favorites)"Favorieten" else null).joinToString(" · "),
+            Text((listOfNotNull(name.takeIf{selectedSource.isNotBlank()||favorites},if(favorites)"Favorieten" else null)+additionalSummary).joinToString(" · "),
                 style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
         }
         AnimatedVisibility(visible=expanded){
             Surface(shape=MaterialTheme.shapes.medium,color=MaterialTheme.colorScheme.surfaceVariant){
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal=8.dp,vertical=4.dp),
-                    horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                    FilterChip(selectedSource.isBlank(),{onSource("")},{Text("Alle bronnen")})
-                    sources.forEach{s->FilterChip(selectedSource==s.id,{onSource(s.id)},{Text(s.name)})}
-                    if(onFavorites!=null)FilterChip(favorites,{onFavorites(!favorites)},{Text("Favorieten")})
+                Column(Modifier.fillMaxWidth().padding(8.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                        FilterChip(selectedSource.isBlank(),{onSource("")},{Text("Alle bronnen")})
+                        sources.forEach{s->FilterChip(selectedSource==s.id,{onSource(s.id)},{Text(s.name)})}
+                        if(onFavorites!=null)FilterChip(favorites,{onFavorites(!favorites)},{Text("Favorieten")})
+                    }
+                    additionalFilters()
                 }
+            }
+        }
+    }
+}
+
+internal fun catalogFilterSummary(choice:BrowseChoice):List<String> = buildList {
+    if(choice.group.isNotBlank())add(choice.group)
+    else if(choice.groupRegion.isNotBlank())add("Zonder groep")
+    if(choice.excludedRegions.isNotEmpty())add("${choice.excludedRegions.size} landen uit")
+    if(choice.sort!=BrowseSort.ADDED_NEW)add(choice.sort.shortLabel)
+}
+
+@Composable
+internal fun CatalogGroupSortControls(choice:BrowseChoice,onGroup:()->Unit,onSort:(BrowseSort)->Unit){
+    var chooseSort by remember{mutableStateOf(false)}
+    // Separate full-width rows keep labels legible on narrow displays.
+    OutlinedButton(onClick=onGroup,modifier=Modifier.fillMaxWidth()){
+        Icon(Icons.Default.FilterList,null,Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(choice.group.ifBlank{if(choice.groupRegion.isNotBlank())"Zonder groep" else if(choice.excludedRegions.isEmpty())"Alle groepen" else "Landenfilter · ${choice.excludedRegions.size} uit"},Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
+        Icon(Icons.Default.ArrowDropDown,null)
+    }
+    Box(Modifier.fillMaxWidth()){
+        OutlinedButton(onClick={chooseSort=true},modifier=Modifier.fillMaxWidth()){
+            Icon(Icons.Default.Sort,null,Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(choice.sort.shortLabel,Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
+            Icon(Icons.Default.ArrowDropDown,null)
+        }
+        DropdownMenu(expanded=chooseSort,onDismissRequest={chooseSort=false}){
+            BrowseSort.entries.forEach{sort->
+                DropdownMenuItem(text={Text(sort.label)},onClick={onSort(sort);chooseSort=false},trailingIcon={if(choice.sort==sort)Icon(Icons.Default.Check,"Geselecteerd")})
             }
         }
     }

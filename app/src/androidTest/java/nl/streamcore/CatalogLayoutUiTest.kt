@@ -74,13 +74,13 @@ class CatalogLayoutUiTest {
         }
         compose.onNodeWithText("Alle bronnen").assertDoesNotExist()
         compose.onNodeWithText("Favorieten").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Bronfilters uitklappen").performClick()
+        compose.onNodeWithContentDescription("Zoekfilters uitklappen").performClick()
         compose.onNodeWithText("Testprovider").performClick().assertIsSelected()
         compose.onNodeWithText("Favorieten").performClick().assertIsSelected()
-        compose.onNodeWithContentDescription("Bronfilters inklappen").performClick()
+        compose.onNodeWithContentDescription("Zoekfilters inklappen").performClick()
         compose.onNodeWithText("Testprovider · Favorieten").assertExists()
         compose.onNodeWithText("Favorieten").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Bronfilters uitklappen").performClick()
+        compose.onNodeWithContentDescription("Zoekfilters uitklappen").performClick()
         compose.onNodeWithText("Testprovider").assertIsSelected()
         compose.onNodeWithText("Favorieten").assertIsSelected()
     }
@@ -103,5 +103,31 @@ class CatalogLayoutUiTest {
         compose.onNodeWithContentDescription("Catalogusinstellingen").performClick()
         compose.onNodeWithText("Uitleg").performClick()
         compose.runOnIdle{check(reset==1&&order==1&&help==1)}
+    }
+    @Test fun fineTunePanelAlsoContainsGroupAndSortControls(){
+        var groupOpens=0
+        compose.setContent {
+            var choice by remember{mutableStateOf(BrowseChoice())}
+            MaterialTheme {
+                CatalogSearchPanel("",{},"Zoeken",emptyList(),"",{},
+                    additionalSummary=catalogFilterSummary(choice)){
+                    CatalogGroupSortControls(choice,{groupOpens++},{choice=choice.copy(sort=it)})
+                }
+            }
+        }
+        compose.onNodeWithText("Alle groepen").assertDoesNotExist()
+        compose.onNodeWithText("Toegevoegd ↓").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Zoekfilters uitklappen").performClick()
+        compose.onNodeWithText("Alle groepen").performClick()
+        compose.runOnIdle{check(groupOpens==1)}
+        compose.onNodeWithText("Toegevoegd ↓").performClick()
+        compose.onNodeWithText(BrowseSort.MANUAL.label).performClick()
+        compose.onNodeWithText("Handmatig").assertExists()
+        compose.onNodeWithContentDescription("Zoekfilters inklappen").performClick()
+        compose.onNodeWithText("Alle groepen").assertDoesNotExist()
+        compose.onNodeWithText("Handmatig").assertExists()
+        compose.onNodeWithContentDescription("Zoekfilters uitklappen").performClick()
+        compose.onNodeWithText("Handmatig").performClick()
+        compose.onNodeWithText(BrowseSort.MANUAL.label).assertExists()
     }
 }
