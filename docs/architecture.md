@@ -41,3 +41,9 @@ flowchart TD
 
 ## Risks
 Unofficial Xtream variants, provider rate limits, large playlists/EPG memory footprint, missing metadata, incompatible codecs and cleartext legacy providers. API requests are sequential and bounded; snapshots are retained on errors where possible. Catalog warning states may be partial. No DRM circumvention or bundled streams.
+
+## Current modular metadata architecture (v0.5.2 development)
+
+![Core and optional companion separation](diagrams/metadata-companion.svg)
+
+This visual is a later architecture increment; it does not replace the historical initial-alpha view above. See [current metadata architecture](metadata-extension.md) and [visual documentation](diagrams/README.md).

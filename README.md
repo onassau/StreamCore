@@ -39,6 +39,10 @@ JDK 17, Gradle 8.9, Android SDK 35. `gradle :app:testDebugUnitTest :app:lintDebu
 
 ## Documentation
 
+[Visual architecture and CI/CD diagrams](docs/diagrams/README.md) · [Risk-based CI/CD](docs/ci-policy.md)
+
+![StreamCore Core and optional metadata add-on architecture](docs/diagrams/metadata-companion.svg)
+
 [Branch changelog](CHANGELOG.md) · [Branch plan and evidence](docs/project-plan.md) · [catalog-management.md](docs/catalog-management.md) · [advanced-player.md](docs/advanced-player.md) · [metadata-extension.md](docs/metadata-extension.md) · [Signing](docs/signing.md) · [Store readiness](docs/store-publishing.md).
 
 ## Next milestone at this stage

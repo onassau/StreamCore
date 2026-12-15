@@ -34,6 +34,11 @@ Verify alpha.2, v0.5.1 and v0.5.2 independently. Next planned increment: cached 
 
 ## DevSecOps and engineering maturity roadmap
 
+![Risk-based CI/CD overview](diagrams/ci-pipeline.svg)
+
+[Visual documentation index](diagrams/README.md) · [CI/CD policy and quality gate matrix](ci-policy.md)
+
+
 Retain existing quality gates and permanent release signing identity. No credentials in source control. Physical acceptance and issue #1 data-preserving signed upgrade remain open. See [current global project plan](https://github.com/onassau/StreamCore/blob/main/docs/project-plan.md) for all future milestones and engineering targets. [Original detailed planning snapshot (historical)](https://github.com/onassau/StreamCore/blob/7273a791ab9f1309b60b4d24a16610980d8c049b/docs/project-plan.md).
 
 ## Technical records

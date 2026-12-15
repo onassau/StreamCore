@@ -2,6 +2,14 @@
 
 Owner-approved 15 December 2026. Active development branch feature/metadata-v052 is the adoption point; historical branches and tags remain frozen. No signing/publication or repository visibility change.
 
+## Pipeline overview
+
+![Risk-based pipeline: applicable parallel checks and official release gates](diagrams/ci-pipeline.svg)
+
+## Change impact matrix
+
+![Core, emulator integration, companion and release validation by change category](diagrams/ci-quality-gates.svg)
+
 | Change impact | Core debug / lint / unit / neutrality | Emulator integration | Independent companion | Optimized unsigned Core |
 | --- | --- | --- | --- | --- |
 | Ordinary Core source / resource / tests | Required | Required | No | No |

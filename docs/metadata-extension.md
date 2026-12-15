@@ -2,6 +2,12 @@
 
 Decision: keep StreamCore Core (nl.streamcore) fully functional without extensions. Core must contain no service-specific names, branding, endpoints, credentials, SDKs, package IDs, promotion or attribution. See [Core neutrality policy](core-neutrality-and-support.md). MIT source remains private until owner explicitly approves public source access. F-Droid maintainers decide actual AntiFeatures; audit dependencies, assets, provider URLs, known vulnerabilities and promotion. No guarantee of acceptance or zero flags.
 
+## Architecture overview
+
+![Provider-neutral Core with independent optional companion, explicit IPC and approved encrypted cache](diagrams/metadata-companion.svg)
+
+The diagram shows the implemented interactive boundary and the intended external lookup path; live external lookup and secure credential storage are not yet enabled.
+
 ## Initial working contract (version 1)
 The host exposes no exported metadata service. It invokes a user-selected installed activity with action nl.streamcore.action.METADATA_LOOKUP only after an explicit user gesture. Android's activity result mechanism returns a response; no shared UID, dynamic code, broad package enumeration or storage permissions. Compatible apps may be independently signed, avoiding a shared signature permission that would break when F-Droid signs the base app differently. This is a deliberately interactive protocol, not yet background enrichment.
 
