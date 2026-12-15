@@ -14,7 +14,7 @@ import javax.crypto.spec.SecretKeySpec
 
 @RunWith(AndroidJUnit4::class)
 class CatalogMigrationTest {
-    @Test fun v1CatalogUpgradesWithoutLosingCommittedRowsOrInventingDates()=runBlocking {
+    @Test fun v1CatalogUpgradesWithoutLosingCommittedRowsOrInventingDates():Unit=runBlocking<Unit> {
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val name="migration-${java.util.UUID.randomUUID()}.db"
         val file=context.getDatabasePath(name)
@@ -45,7 +45,9 @@ class CatalogMigrationTest {
                 sql.execSQL("INSERT INTO migrated_sources VALUES('demo')")
                 sql.version=1
             }
-            Room.databaseBuilder(context,CatalogDb::class.java,name).addMigrations(CatalogDb.MIGRATION_1_2,CatalogDb.MIGRATION_2_3).build().use { migrated->
+            val migrated:CatalogDb=Room.databaseBuilder(context,CatalogDb::class.java,name)
+                .addMigrations(CatalogDb.MIGRATION_1_2,CatalogDb.MIGRATION_2_3).build()
+            try {
                 val dao=migrated.catalog()
                 val result=dao.page(listOf("demo"),"MOVIE","","",false,"PROVIDER_ORDER").load(PagingSource.LoadParams.Refresh(null,40,false))
                 val visible=(result as PagingSource.LoadResult.Page).data.single()
@@ -56,6 +58,8 @@ class CatalogMigrationTest {
                 dao.recordSeen("demo","active","MOVIE",12345L)
                 val again=dao.page(listOf("demo"),"MOVIE","","",false).load(PagingSource.LoadParams.Refresh(null,40,false))
                 assertNull((again as PagingSource.LoadResult.Page).data.single().firstSeen)
+            } finally {
+                migrated.close()
             }
         }finally{context.deleteDatabase(name)}
     }

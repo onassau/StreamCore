@@ -34,3 +34,7 @@ Still open: provider order and real date metadata, country/group/item visibility
 
 - Per-source menu accepts any non-empty combination of TV, Movies, Series, EPG. Xtream requests selected catalog categories only, M3U must download its complete playlist and filters the streaming import before activation. Series always includes the EPISODE kind. EPG runs last if selected. Other active generations are unchanged. Existing whole-catalog and EPG-only entry points and queued WorkManager data remain compatible. Same per-source unique-work and cancellation rules. Invalid bitmasks fail rather than broaden scope.
 - Added selection unit tests, selective activation preservation and hidden TV/EPG coverage. These exercise selection logic and database behavior, not a live provider. Safe schedules and per-category historical attempt/success/duration statistics still open.
+
+## CI repair: migration test compilation
+
+The integration runs 49446706326, 49447410901 and 49447550156 failed before device tests could execute. The latest and initial failing job logs identify CatalogMigrationTest.kt: RoomDatabase is not compatible with the Closeable.use overload in this toolchain, cascading into runBlocking inference errors. Use an explicit Unit return and close Room in finally before deleting the test database. All migration assertions and production migrations remain unchanged. Android CI now also assembles the instrumentation APK to catch compilation regressions before device execution; the emulator workflow remains mandatory. Runtime validation is pending on this fix.
