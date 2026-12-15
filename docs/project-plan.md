@@ -1,6 +1,6 @@
 # StreamCore — Detailed project plan
 
-**Latest status (2026-12-15):** v0.4.2.1-alpha on 92eaf03: Android CI passed; integration passed. [APK](https://github.com/onassau/StreamCore/actions/runs/49458888423/artifacts/16842018450). Device UAT for the new UI pending. v0.4.3 advanced filters remain next, inside the fine-tune panel. Import statistics deferred to v0.10.x.
+**Latest status (2026-12-15):** v0.4.2.1-alpha remains the latest verified preview. Owner UAT expanded v0.4.3 with EPG region filters, normalized programme search and season navigation. Initial changes committed at f6219ce; CI pending. General catalog year/recent filters and normalized browse search still open. Import statistics deferred to v0.10.x.
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
@@ -240,7 +240,9 @@ Persistent APK signing ([issue #1](https://github.com/onassau/StreamCore/issues/
 ### v0.4.3 — Advanced filters
 
 - [ ] Year and newly-added filters based on known metadata, normalized search, persistent/resettable filter selections; no invented dates. Preserve visibility and sorting. Place additional filter controls inside the fine-tune panel.
-- [ ] Regression and scale tests; same-commit CI/integration and own APK.
+- [ ] EPG fine-tune: persistent independent source/country/group selection, normalized channel and programme-title search scoped to the selected day, correct empty state; show matching programmes. Initial implementation committed; validation pending.
+- [ ] Series detail: collapsible season sections, quick season contents/jump, structured numbers first and title-pattern fallback (S01E02, 1x02, Season/Seizoen, specials, unknown); same ordering for autoplay. Initial implementation committed; validation pending.
+- [ ] Non-destructive schema 5→6 title normalization backfill; preserve prior encrypted payloads, active generations and metadata. Regression, UI, migration and scale tests; same-commit CI/integration and own APK.
 
 Deferred beyond these releases: safe sync schedules, global search, saved presets, custom groups, duplicate/version grouping, index tuning, provider priority, incremental updates, expiry alerts, optional exclusion during import and configured failover. Import statistics move to v0.10.x per owner. No change to signing or issues #1/#2.
 

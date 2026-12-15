@@ -17,7 +17,7 @@ Each app version, including every patch and hotfix, has its own row. Download th
 | v0.4.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49453355743/artifacts/16839047312) | Region hierarchy & ordering ✅ | Region recognition, expandable headers, direct visibility toggles and custom country/group/channel order; CI passed |
 | v0.4.2 | [Download](https://github.com/onassau/StreamCore/actions/runs/49455025170/artifacts/16839258741) | Grid view ✅ | Adaptive list/grid, three densities, provider artwork, favorites; CI passed |
 | v0.4.2.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49458888423/artifacts/16842018450) | Cleaner catalog ✅ | Default newest added, expandable country picker, bulk selection, collapsible search filters, settings menu; CI and integration passed |
-| v0.4.3 | — | Advanced filters | Year, newly added and normalized catalog search |
+| v0.4.3 | — | Smart search & navigation | Year and recent-added filters, normalized search, EPG region/programme search, collapsible seasons |
 
 ## Publication rule
 
