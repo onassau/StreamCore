@@ -1,6 +1,6 @@
 # StreamCore — Detailed project plan
 
-**Latest status (2026-12-15):** Verified v0.4.3-alpha remains the current downloadable debug preview. Owner requested first formal non-debug v0.4.3 before metadata work. Release candidate fdc4a2b on release/v0.4.3, versionCode 13; ordinary CI and integration, signing provisioning and release installation/publication gates pending. v0.5.0 starts only after release; versionCode >=14. Physical UAT pending.
+**Latest status (2026-12-15):** Verified v0.4.3-alpha remains the current downloadable debug preview. Owner requested first formal non-debug v0.4.3 before metadata work. Release candidate 6a2ae24 on release/v0.4.3, versionCode 13; ordinary CI and integration, signing provisioning and release installation/publication gates pending. v0.5.0 starts only after release; versionCode >=14. Physical UAT pending.
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
@@ -257,7 +257,7 @@ Deferred beyond these releases: safe sync schedules, global search, saved preset
 - [ ] Owner explicitly dispatches Signed release APK from reviewed release branch; pipeline creates exact tag after signing and installation gates.
 - [ ] Update README, current-release badges and changelog to exact verified release URL. Do not mark debug or unsigned artifacts as signed releases. Issue #1 requires future signed upgrade and data-preservation UAT.
 
-Store distribution preparation: [requirements and metadata checklist](store-publishing.md). Play target API 36 migration and F-Droid open-source/license decision remain separate gates. No store submission authorized.
+Store distribution preparation: [requirements and metadata checklist](store-publishing.md). Publisher oNassau, support onassau@vannassau.online, free distribution and MIT licensing confirmed. Play target API 36 migration, third-party license/asset review and explicit authorization to make source public for F-Droid remain separate gates. Website and privacy policy URL pending. No store submission authorized.
 
 ### v0.5.x — Rich Media Library (planned)
 
@@ -389,7 +389,7 @@ Security and engineering quality progress in parallel with functional developmen
 ### M1 — Repeatability and repository governance (next parallel work package)
 
 - [ ] Commit Gradle wrapper with verified wrapper JAR/distribution checksum; pin versions and document toolchain.
-- [ ] Add CONTRIBUTING.md, AGENTS.md, SECURITY.md, CHANGELOG.md, CODEOWNERS, architecture decision records (ADRs), support/bug reporting instructions and license decision.
+- [ ] Add CONTRIBUTING.md, AGENTS.md, SECURITY.md, CHANGELOG.md, CODEOWNERS, architecture decision records (ADRs), support/bug reporting instructions. MIT project license selected; third-party license and asset review pending.
 - [ ] Add bug/feature/security issue workflows and PR template with acceptance, risk, data migration, test evidence and rollback fields; security reports handled privately.
 - [ ] Establish labels: component, type, priority P0–P3, status, needs-testing, security and technical debt. Define triage/ready/done and linked acceptance criteria.
 - [ ] Document branch naming, review expectations, SemVer/pre-release tags, protected baseline and change approvals.

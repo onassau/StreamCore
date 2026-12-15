@@ -8,8 +8,12 @@ Prepared for private review; no store submission or public repository change is 
 - Category proposal: Video Players & Editors (Google Play); Multimedia (F-Droid).
 - Current release: 0.4.3, versionCode 13, minSdk 29, compile/targetSdk 35.
 - Default listing language: English; Dutch localization included. App UI is currently Dutch.
-- Suggested distribution price: free; no ads or in-app purchases currently. Owner must confirm pricing and publisher identity.
-- Publisher name, support email, public support URL, privacy policy URL: owner to provide. Do not invent or publish personal contact details.
+- Publisher: **oNassau** (owner-approved listing name; store account legal identity and verification remain separate).
+- Support email: **onassau@vannassau.online**.
+- Distribution: **free**, without ads or in-app purchases. Owner-approved.
+- Project license: **MIT**; see [LICENSE](../LICENSE). Third-party dependencies and assets retain their respective licenses; review and required notices remain open.
+- Website/public support URL: not yet determined. Privacy policy URL: pending. Do not infer either from the email domain.
+- Owner-approved settings: [store-metadata.yml](store-metadata.yml).
 - Google Play requires target API 36 for new mobile apps as of 31 August 2026; migrate SDK/toolchain and test Android 16 separately before submission.
 - New Play apps use signed AAB and Play App Signing. Before permanent signing, decide whether to reuse the release app-signing key across channels; use a distinct upload key for Play. Do not disclose keys. F-Droid normally signs its own builds; reproducible-build route may allow developer signature.
 
@@ -24,7 +28,7 @@ Fastlane listing text and changelog for en-US and nl-NL supplied. Still needed: 
 - Confirm rights, avoid screenshots/listing suggesting unauthorized streaming. If new personal developer account subject to policy, closed test with at least 12 opted-in testers continuously for 14 days before production access.
 
 ## Official F-Droid
-- Blocked while repository is private or lacks approved FLOSS license. Owner must explicitly decide whether to open source and select license after dependency/artwork review. No automatic public visibility/license change.
+- MIT license selected and added to the project. Official F-Droid inclusion remains blocked while source is private. Owner must separately authorize public source access after dependency/artwork and secret-history review. No automatic repository visibility change.
 - Public source, release tag, buildable source with free dependencies/toolchain, license/copyright notices, issue tracker and F-Droid build recipe; review reproducibility and AntiFeatures against actual code. No embedded proprietary SDKs or credentials.
 - Fastlane listing titles, summary, full description, changelogs, icon/screenshots and optional feature graphic. F-Droid metadata fields include Categories, License, AuthorName, AuthorEmail, AuthorWebSite, WebSite, SourceCode, IssueTracker, Changelog, RepoType, Repo, Builds, update-check metadata. Optional donation/translation links.
 - A private self-hosted F-Droid-compatible repository is a separate distribution option, not inclusion in official F-Droid.
