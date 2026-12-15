@@ -2,6 +2,8 @@
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
+**Status update (15 December 2026):** The owner successfully retested EPG on v0.2.1-alpha, importing 93,080 programme records after manual refresh and starting live TV from a channel name. The focused checklist is now 11 PASS / 13, with responsiveness and cancellation still open. Tomorrow's programme accuracy and wider channel/timezone coverage remain unverified. Programme-card actions and automatic EPG scheduling are tracked in [issue #2](https://github.com/onassau/StreamCore/issues/2). Persistent signing remains open in [issue #1](https://github.com/onassau/StreamCore/issues/1). The original UAT data below describes the earlier v0.2.0 test.
+
 **Native Android IPTV player · Local-first media library · Media discovery (planned)**
 
 [![Main Android CI](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Amain)
@@ -35,7 +37,7 @@ Status snapshot: **2026-12-15**. The workflow badges above reflect GitHub Action
 | Branch | Application version | Status |
 | --- | --- | --- |
 | [main](https://github.com/onassau/StreamCore/tree/main) | 0.1.1-alpha | Build-verified baseline; older catalog architecture, not fully accepted on device |
-| [feature/async-catalog-v02](https://github.com/onassau/StreamCore/tree/feature/async-catalog-v02) | 0.2.1-alpha | Latest tested CI preview; EPG hotfix awaiting device retest |
+| [feature/async-catalog-v02](https://github.com/onassau/StreamCore/tree/feature/async-catalog-v02) | 0.2.1-alpha | Latest tested CI preview; EPG hotfix passed device retest |
 | [chore/devsecops-foundation](https://github.com/onassau/StreamCore/tree/chore/devsecops-foundation) | Foundation branch | DevSecOps implementation pending; not an integrated quality platform |
 
 | Build | APK | Evidence |
@@ -63,7 +65,7 @@ Legend: **Device PASS** = reported successful physical-device scenario; **CI PAS
 | Movies, on-demand series episodes and live TV via Media3 | Device PASS for sampled streams; codec/protocol matrix open |
 | Existing source configuration migration | Device PASS; complete history and legacy data migration matrix open |
 | Playback position persistence | Implemented; resume behavior not fully accepted |
-| XMLTV / gzip, exact channel matching and day-based EPG | CI PASS on 0.2.1; physical-device EPG failed on 0.2.0 and requires retest |
+| XMLTV / gzip, exact channel matching and day-based EPG | CI PASS on 0.2.1; physical-device EPG failed on 0.2.0; import/display/channel launch passed on 0.2.1 |
 | Encrypted credentials and sensitive media payloads | Implemented; crypto integration tests passed; independent security assessment open |
 | Poster grid, ratings, advanced tracks/gestures, discovery, watchlist, Android TV | Planned |
 
@@ -80,7 +82,7 @@ On 2026-12-15, the owner reported **10 PASS, 1 FAIL, 2 not tested** out of 13 fo
 
 The screenshots and user report establish that the previously observed catalog crash did not occur in this test and that the three sampled media types played successfully. They do not establish peak heap usage, exact import throughput or every provider/codec combination. The automated synthetic 100,000-record database test is a separate CI check, not a physical-device performance benchmark.
 
-Open acceptance: EPG retest with 0.2.1, UI responsiveness while changing tabs during import, cancellation preserving the committed catalog. Also investigate the provider-reported 1/1 connection after playback; a delayed provider status is not proof of a connection leak. See [UAT report](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/uat-v0.2-2026-12-15.md) and [EPG hotfix](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/epg-hotfix.md).
+Open acceptance: wider EPG date/time and channel mapping validation, UI responsiveness while changing tabs during import, cancellation preserving the committed catalog. Also investigate the provider-reported 1/1 connection after playback; a delayed provider status is not proof of a connection leak. See [UAT report](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/uat-v0.2-2026-12-15.md) and [EPG hotfix](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/epg-hotfix.md).
 
 ## Architecture and security
 
@@ -148,7 +150,7 @@ A committed Gradle wrapper is not yet available; Gradle 8.9 is configured in CI.
 2. Paste a complete playlist link, or enter the server URL, username and password. For recognized Xtream links choose **Gebruik als Xtream-login**. The parser preserves ports, server subpaths and URL-encoded credentials. Do not share real links or credentials in issue reports.
 3. Save the source and observe live counters. A new category becomes available after activation; previous committed items remain available during refresh.
 4. Browse Movies, Series or TV, use source/group filters, search and favorite items. Series details load episodes on demand.
-5. Refresh EPG separately after TV import; provide an optional explicit XMLTV URL or use the provider-derived guide URL. The hotfix still needs physical-device verification.
+5. Refresh EPG separately after TV import; provide an optional explicit XMLTV URL or use the provider-derived guide URL. The hotfix passed basic physical-device verification; wider EPG accuracy checks remain open.
 6. Refresh provider account status independently when available. Use the source menu to cancel an active import or manage sources.
 
 ## Functional roadmap
@@ -169,7 +171,7 @@ A committed Gradle wrapper is not yet available; Gradle 8.9 is configured in CI.
 - [x] CI unit tests/lint/APK, emulator integration and synthetic 100k-record test.
 - [x] Reported device import of 90,551 media items and sampled movie/series/live playback.
 - [x] XMLTV compatibility hotfix, parser security fixtures, account metadata refresh and attempt timestamp improvements; CI passed.
-- [ ] **M** Retest actual provider EPG; validate date/time and sampled channel mapping.
+- [x] **M** Retest actual provider EPG import, current-day display/search and channel launch (v0.2.1). Wider date/time and channel-mapping validation remains open.
 - [ ] **M** Verify UI tab switching during active import, cancellation and restart without losing previous committed media.
 - [ ] **M** Validate multi-provider accounting, source edit/delete, HTTP consent and provider connection release after stopping playback.
 - [ ] **S** Profile actual peak heap, import duration, database size and power usage on representative devices; add redacted diagnostics for failures.
