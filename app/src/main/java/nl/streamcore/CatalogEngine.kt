@@ -140,10 +140,12 @@ class CatalogEngine(context:Context) {
         catch(e:CancellationException) { throw e }
         catch(e:Exception) { store.saveMetadata(s.id,old.copy(warning=syncError("Accountstatus",e))) }
     }
-    suspend fun sync(s:Source,guideOnly:Boolean):Boolean {
+    suspend fun sync(s:Source,guideOnly:Boolean):Boolean=sync(s,SyncSelection.legacy(guideOnly))
+    suspend fun sync(s:Source,selection:SyncSelection):Boolean {
         migrate(s)
         dao.interrupt(s.id); dao.purgeAbandoned(s.id); dao.purgeAbandonedGuide(s.id)
-        if(guideOnly) return guide(s)
+        if(selection.mediaKinds.isEmpty()) return guide(s)
+        val selectedKinds=selection.catalogKinds
         store.saveMetadata(s.id,store.metadata(s.id).copy(synced=System.currentTimeMillis()))
         status(s.id,"ACCOUNT",0,"running")
         refreshAccount(s)
@@ -172,33 +174,34 @@ class CatalogEngine(context:Context) {
                 false
             }
         }
-        suspend fun playlist():Boolean=import(kinds) { gen ->
+        suspend fun playlist():Boolean=import(selectedKinds) { gen ->
             var result:Playlist?=null
-            insertMedia(s.id,gen,records { emit -> result=provider.streamPlaylist(s,emit) },kinds)
+            insertMedia(s.id,gen,records { emit -> result=provider.streamPlaylist(s,emit) }.filter{it.kind.name in selectedKinds},selectedKinds)
             val parsed=checkNotNull(result)
             if(parsed.isHls) {
                 dao.discard(s.id,gen)
-                insertMedia(s.id,gen,parsed.media.asFlow(),kinds)
+                insertMedia(s.id,gen,parsed.media.asFlow().filter{it.kind.name in selectedKinds},selectedKinds)
             }
             if(s.epg.isBlank()) guideUrl=parsed.epgUrl ?: guideUrl
         }
         if(direct) {
-            import(kinds) { gen ->
+            import(selectedKinds) { gen ->
                 val m=Media(stableId(s.id,s.url),s.id,s.name,if(path.substringAfterLast('.') in setOf("mp4","mkv")) MediaKind.MOVIE else MediaKind.TV,s.url,hls=path.endsWith(".m3u8"))
-                insertMedia(s.id,gen,flowOf(m),kinds)
+                insertMedia(s.id,gen,flowOf(m).filter{it.kind.name in selectedKinds},selectedKinds)
             }
         } else if(x!=null && s.kind!=SourceKind.M3U) {
             var successes=0
             val formats=old.account?.formats.orEmpty()
             val format=if("ts" !in formats && "m3u8" in formats) "m3u8" else "ts"
-            for(kind in listOf(MediaKind.TV,MediaKind.MOVIE,MediaKind.SERIES)) {
+            for(kind in selection.mediaKinds) {
                 val group=if(kind==MediaKind.SERIES) listOf(kind.name,MediaKind.EPISODE.name) else listOf(kind.name)
                 if(import(group) { gen -> insertMedia(s.id,gen,records { emit -> provider.streamCatalog(x,s,kind,format,emit) },group) }) successes++
             }
             if(successes==0 && path.endsWith("get.php")) { if(playlist()) warnings.clear() }
         } else playlist()
         store.saveMetadata(s.id,old.copy(synced=System.currentTimeMillis(),guideUrl=guideUrl,warning=warnings.joinToString(" · ").ifBlank{null}))
-        return warnings.isEmpty()
+        val guideOk=if(selection.epg)guide(s) else true
+        return warnings.isEmpty() && guideOk
     }
     private suspend fun guide(s:Source):Boolean {
         val old=store.metadata(s.id)

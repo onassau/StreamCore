@@ -124,6 +124,32 @@ class CatalogIntegrationTest {
         dao.resetVisibility("demo","MOVIE");dao.resetCountryOverrides("demo","MOVIE")
         assertEquals(3,dao.resultCount(listOf("demo"),"MOVIE","","",false).first())
     }
+    @Test fun selectiveActivationPreservesOtherMediaAndGuide()=runBlocking {
+        val tv=Media("tv","demo","Channel",MediaKind.TV,"https://example.test/tv",epgId="channel")
+        val film=media(1)
+        dao.insert(listOf(tv,film).map{crypto.row(it,"old")})
+        dao.activate(ActiveCatalog("demo","TV","old"));dao.activate(ActiveCatalog("demo","MOVIE","old"))
+        val programme=Programme("channel","Programme",100L,200L)
+        dao.insertGuide(listOf(crypto.guide("demo","guide",programme)))
+        dao.activateGuide(ActiveGuide("demo","guide"))
+        val selection=SyncSelection(SyncSelection.MOVIES)
+        dao.insert(listOf(crypto.row(media(2),"new")))
+        db.withTransaction {
+            for(kind in selection.catalogKinds){
+                dao.activate(ActiveCatalog("demo",kind,"new"))
+                dao.prune("demo",kind,"new")
+            }
+        }
+        val movies=dao.page(listOf("demo"),"MOVIE","","",false).load(PagingSource.LoadParams.Refresh(null,40,false))
+        val channels=dao.page(listOf("demo"),"TV","","",false).load(PagingSource.LoadParams.Refresh(null,40,false))
+        assertEquals("id-2",(movies as PagingSource.LoadResult.Page).data.single().id)
+        assertEquals("tv",(channels as PagingSource.LoadResult.Page).data.single().id)
+        assertEquals(1,dao.guideCounts().first().single().count)
+        dao.setVisibility(VisibilityRule("demo","TV","ITEM","tv",true))
+        val guide=dao.guidePage(listOf("demo"),"",0L,300L).load(PagingSource.LoadParams.Refresh(null,40,false))
+        assertTrue((guide as PagingSource.LoadResult.Page).data.isEmpty())
+        assertEquals(1,dao.guideCounts().first().single().count)
+    }
     @Test fun authenticatedCiphertextRejectsWrongRow() {
         val sealed=crypto.seal("media:source:one","secret")
         assertTrue(runCatching{crypto.open("media:source:two",sealed)}.isFailure)

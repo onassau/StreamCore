@@ -14,16 +14,17 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
     override suspend fun doWork():Result = withContext(Dispatchers.IO) {
         val id=inputData.getString("source") ?: return@withContext Result.failure()
         val guide=inputData.getBoolean("guide",false)
+        val selection=runCatching{SyncSelection.fromInput(if(inputData.hasKeyWithValueOfType<Int>("selection"))inputData.getInt("selection",0) else null,guide)}.getOrElse{return@withContext Result.failure()}
         CatalogEngine.gate.withLock {
             try {
                 val s=Store(applicationContext).sources().find{it.id==id && it.enabled} ?: return@withLock Result.success()
                 setForeground(getForegroundInfo())
-                if(CatalogEngine(applicationContext).sync(s,guide)) Result.success() else Result.failure()
+                if(CatalogEngine(applicationContext).sync(s,selection)) Result.success() else Result.failure()
             } catch(e:CancellationException) { throw e }
             catch(e:Exception) {
                 val dao=CatalogDb.open(applicationContext).catalog()
                 dao.interrupt(id)
-                dao.progress(ImportProgress(id,if(guide) "EPG" else "IMPORT",0,"failed",syncError("Import",e)))
+                dao.progress(ImportProgress(id,if(selection.mediaKinds.isEmpty()) "EPG" else "IMPORT",0,"failed",syncError("Import",e)))
                 Result.failure()
             }
         }
@@ -45,9 +46,10 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
     companion object {
         const val TAG="streamcore-catalog"
         fun name(id:String)="catalog-$id"
-        fun enqueue(context:Context,source:Source,guide:Boolean) {
+        fun enqueue(context:Context,source:Source,guide:Boolean)=enqueue(context,source,SyncSelection.legacy(guide))
+        fun enqueue(context:Context,source:Source,selection:SyncSelection) {
             val request=OneTimeWorkRequestBuilder<CatalogWorker>()
-                .setInputData(workDataOf("source" to source.id,"guide" to guide))
+                .setInputData(workDataOf("source" to source.id,"selection" to selection.mask))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .addTag(TAG).addTag(name(source.id)).build()
             WorkManager.getInstance(context).enqueueUniqueWork(name(source.id),ExistingWorkPolicy.KEEP,request)
