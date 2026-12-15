@@ -1,0 +1,37 @@
+package nl.streamcore
+
+/** Provider-neutral, user-initiated IPC. No source identity, credentials or URLs cross this boundary. */
+internal object MetadataProtocol {
+    const val ACTION="nl.streamcore.action.METADATA_LOOKUP"
+    const val VERSION=1
+    const val MAX_TITLE=200
+    const val MAX_OVERVIEW=2000
+    const val TTL=7*86_400_000L
+}
+internal data class MetadataQuery(val title:String,val kind:String,val year:Int?,val language:String) {
+    fun valid()=title.isNotBlank() && title.length<=MetadataProtocol.MAX_TITLE &&
+        kind in setOf("MOVIE","SERIES") && (year==null || year in 1800..2199) &&
+        language.matches(Regex("[a-z]{2}(-[A-Z]{2})?"))
+}
+internal data class MetadataRecord(val provider:String,val externalId:String,val title:String,val kind:String,
+    val year:Int?,val overview:String,val rating:Double?,val votes:Int?) {
+    fun valid()=provider.isNotBlank() && provider.length<=100 && externalId.isNotBlank() &&
+        externalId.length<=128 && title.isNotBlank() && title.length<=MetadataProtocol.MAX_TITLE &&
+        kind in setOf("MOVIE","SERIES") && (year==null || year in 1800..2199) &&
+        overview.length<=MetadataProtocol.MAX_OVERVIEW &&
+        (rating==null || rating.isFinite() && rating in 0.0..10.0) && (votes==null || votes>=0)
+}
+/** Conservative suggestions only; the user approves every returned record. */
+internal fun metadataMatches(query:MetadataQuery,record:MetadataRecord):Boolean =
+    query.valid() && record.valid() && query.kind==record.kind &&
+        SearchNormalizer.normalize(query.title)==SearchNormalizer.normalize(record.title) &&
+        (query.year==null || record.year==query.year)
+
+internal fun metadataQuery(m:Media,language:String="nl-NL"):MetadataQuery {
+    val year=catalogReleaseYear(m.kind.name,m.title,m.releaseDate)
+    val title=m.title.trim().replace(Regex("^[A-Za-z]{2,5}\\s*[|│]\\s*"),"")
+        .let{if(year!=null)it.replace(Regex("\\s*(?:\\($year\\)|\\[$year\\]|[-–—]\\s*$year)\\s*$"),"") else it}
+        .trim().take(MetadataProtocol.MAX_TITLE)
+    return MetadataQuery(title,m.kind.name,year,language)
+}
+internal fun metadataCacheKey(m:Media,language:String)=stableId("metadata-v1",m.source,m.kind.name,m.id,m.title,m.releaseDate.toString(),language)

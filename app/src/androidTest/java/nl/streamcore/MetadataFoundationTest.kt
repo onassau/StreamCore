@@ -1,0 +1,42 @@
+package nl.streamcore
+
+import android.content.Intent
+import androidx.room.Room
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import javax.crypto.spec.SecretKeySpec
+
+@RunWith(AndroidJUnit4::class)
+class MetadataFoundationTest {
+    @Test fun requestContainsOnlyAllowedFieldsAndResponseRequiresNonce(){
+        val q=MetadataQuery("Test","MOVIE",2001,"nl-NL")
+        val request=metadataIntent(q,"nonce")
+        assertEquals(setOf("version","nonce","title","kind","year","language"),request.extras!!.keySet())
+        assertNull(request.data)
+        val result=Intent().putExtra("version",1).putExtra("nonce","nonce").putExtra("kind","MOVIE")
+            .putExtra("provider","Test provider").putExtra("externalId","42").putExtra("title","Test")
+            .putExtra("year",2001).putExtra("rating",8.0)
+        assertNotNull(metadataResult(result,"nonce","MOVIE"))
+        assertNull(metadataResult(result,"wrong","MOVIE"))
+        assertNull(metadataResult(result,"nonce","SERIES"))
+        assertNull(metadataResult(result.putExtra("rating",99.0),"nonce","MOVIE"))
+    }
+    @Test fun cacheIsEncryptedScopedExpiringAndRemovable()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,MetadataCacheDb::class.java).build()
+        try{
+            val cache=MetadataCache(db,CatalogCrypto(SecretKeySpec(ByteArray(32){(it+1).toByte()},"AES")))
+            val record=MetadataRecord("Example","42","Synthetic title","MOVIE",2001,"Synthetic overview",8.0,100)
+            cache.save("key",record,1000)
+            assertEquals(record,cache.read("key",1001))
+            assertNull(cache.read("other",1001))
+            assertNull(cache.read("key",1000+MetadataProtocol.TTL))
+            assertFalse(String(db.cache().get("key",1001)!!.sealed,Charsets.ISO_8859_1).contains("Synthetic"))
+            cache.remove("key")
+            assertNull(cache.read("key",1001))
+        }finally{db.close()}
+    }
+}

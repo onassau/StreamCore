@@ -1,6 +1,8 @@
 package nl.streamcore
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -49,9 +51,13 @@ fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:MainModel) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Long,play:()->Unit,favorite:()->Unit){
-    Card(Modifier.fillMaxWidth().clickable(onClick=play)){
+    var metadata by remember(m.id,m.source){mutableStateOf(false)}
+    val action=if(m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES) Modifier.combinedClickable(onClick=play,onLongClick={metadata=true},onLongClickLabel="Metadata") else Modifier.clickable(onClick=play)
+    if(metadata) MetadataDialog(m){metadata=false}
+    Card(Modifier.fillMaxWidth().then(action)){
         Column(Modifier.padding(6.dp)){
             Box{
                 ProviderArtwork(m,source,Modifier.fillMaxWidth().aspectRatio(if(m.kind==MediaKind.TV)16f/9f else 2f/3f))
