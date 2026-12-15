@@ -4,8 +4,8 @@
 
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-[![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49455025170)
-[![Integration tests: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49455025320)
+[![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49458888423)
+[![Integration tests: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49458888465)
 ![Preview version](docs/badges/preview.svg)
 ![Android](docs/badges/android.svg)
 ![Stage](docs/badges/stage.svg)
@@ -18,13 +18,13 @@ The goal is simple: a fast, easy-to-use media app with smart discovery, no ads, 
 
 ## 📱 Try it out
 
-**[Download the latest preview — v0.4.2-alpha](https://github.com/onassau/StreamCore/actions/runs/49455025170/artifacts/16839258741)**
+**[Download the latest preview — v0.4.2.1-alpha](https://github.com/onassau/StreamCore/actions/runs/49458888423/artifacts/16842018450)**
 
 1. Sign in to GitHub, download the ZIP and extract the APK.
 2. Install on Android 10 or newer.
 3. Add your own authorized IPTV source and sync your library.
 
-Both Android CI and integration tests passed for v0.4.2-alpha. Device UAT for the grid and the region fix remains pending. Badges show the latest verified build, not live development status.
+Both Android CI and integration tests passed for v0.4.2.1-alpha. Device UAT for the new UI remains pending. Badges show the latest verified build, not live development status.
 
 If Android refuses an update because of a different signing key, do not uninstall the existing app without considering data loss.
 
@@ -36,10 +36,13 @@ If Android refuses an update because of a different signing key, do not uninstal
 - **Easy setup:** Xtream, M3U/M3U8 and direct streams. Paste a full Xtream playlist link to fill in the login fields.
 - **Fast library sync:** live counters, background imports, selective sync and locally stored catalogs.
 - **Find what you want:** ten sorting modes, searchable groups, provider/country visibility rules, favorites and saved playback positions.
+- **Flexible display:** list or grid, three card sizes, provider posters and channel logos where available.
 - **Provider overview:** account status, connection limits and subscription expiry when available.
 - **Privacy:** encrypted credentials and sensitive stream URLs, HTTPS preferred.
 
 Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 movies and 21,467 series. Movie, series and live TV playback passed the owner's tests. The EPG imported another **93,080 programme records**, and tapping a channel name starts live TV. All 13 focused v0.2 device acceptance tests passed, including switching tabs during sync and cancellation without catalog loss. v0.3.0 had 12 PASS and one partial result; the owner accepted the v0.3.1 diagnostics fix, completing the focused player UAT. APK upgrades without reinstalling remain a separate open issue.
+
+The latest preview puts source, favorites, group/region and sort controls behind one fine-tune button. Catalog management keeps reset actions and help in its settings menu.
 
 ## 🗺️ Changelog & roadmap
 
@@ -55,7 +58,7 @@ Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 m
 | v0.4.0 | [Download](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023) | Catalog management ✅ | Sorting, searchable groups, country visibility, selective sync, new icon; CI passed |
 | v0.4.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49453355743/artifacts/16839047312) | Region hierarchy & ordering ✅ | Region recognition, expandable headers, direct visibility toggles and custom country/group/channel order; CI passed |
 | v0.4.2 | [Download](https://github.com/onassau/StreamCore/actions/runs/49455025170/artifacts/16839258741) | Grid view ✅ | Adaptive list/grid, three densities, provider artwork, favorites; CI passed |
-| v0.4.2.1 | — | Browse filter fix | Default provider-added descending, expandable region group picker and bulk selection |
+| v0.4.2.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49458888423/artifacts/16842018450) | Cleaner catalog ✅ | Default newest added, expandable country picker, bulk selection, collapsible search filters, settings menu; CI and integration passed |
 | v0.4.3 | — | Advanced filters | Year, newly added and normalized catalog search |
 | v0.5 | — | Rich library | Posters, channel logos, TMDB ratings, movie/series details |
 | v0.6 | — | Your library | Recently watched, continue watching, watchlist, credits-aware completion |

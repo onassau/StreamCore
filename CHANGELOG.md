@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-**[Latest verified preview — v0.4.2-alpha](https://github.com/onassau/StreamCore/actions/runs/49455025170/artifacts/16839258741)** · CI and integration passed; device UAT pending.
+**[Latest verified preview — v0.4.2.1-alpha](https://github.com/onassau/StreamCore/actions/runs/49458888423/artifacts/16842018450)** · CI and integration passed; device UAT pending.
 
 Each app version, including every patch and hotfix, has its own row. Download the ZIP, extract the APK and install on Android 10+. GitHub login is required. Artifacts expire; the listed artifacts were verified available on 2026-12-15. Debug signing may require reinstalling; doing so removes local data.
 
@@ -16,7 +16,7 @@ Each app version, including every patch and hotfix, has its own row. Download th
 | v0.4.0 | [Download](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023) | Catalog management ✅ | Sorting, searchable groups, country visibility, selective sync, new icon; CI passed |
 | v0.4.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49453355743/artifacts/16839047312) | Region hierarchy & ordering ✅ | Region recognition, expandable headers, direct visibility toggles and custom country/group/channel order; CI passed |
 | v0.4.2 | [Download](https://github.com/onassau/StreamCore/actions/runs/49455025170/artifacts/16839258741) | Grid view ✅ | Adaptive list/grid, three densities, provider artwork, favorites; CI passed |
-| v0.4.2.1 | — | Browse filter fix | Default provider-added descending, expandable region group picker and bulk selection |
+| v0.4.2.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49458888423/artifacts/16842018450) | Cleaner catalog ✅ | Default newest added, expandable country picker, bulk selection, collapsible search filters, settings menu; CI and integration passed |
 | v0.4.3 | — | Advanced filters | Year, newly added and normalized catalog search |
 
 ## Publication rule
