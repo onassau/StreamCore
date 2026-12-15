@@ -555,3 +555,7 @@ Independent companion 0.1.1-alpha (versionCode 2) is implemented on [feature/com
 ![Companion lookup acceptance flow](diagrams/companion-acceptance.svg)
 
 Earlier pending statements describe historical development states and are superseded by this evidence.
+
+## Proposed UAT-driven UX milestone v0.5.5
+
+[Seamless Metadata Experience — implementation plan and acceptance criteria](seamless-metadata-plan.md), before v0.6. Pending implementation and owner approval.

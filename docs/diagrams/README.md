@@ -46,3 +46,9 @@ Reusable, version-controlled SVG diagrams for the project's architecture and eng
 ![Explicit lookup, result selection and second approval](companion-acceptance.svg)
 
 Private acceptance candidate; CI and physical verification pending.
+
+## Seamless metadata target flow
+
+![One-time setup and Core-only matching](seamless-metadata.svg)
+
+[Proposed v0.5.5 plan](../seamless-metadata-plan.md). Not yet implemented.
