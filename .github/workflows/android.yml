@@ -81,3 +81,7 @@ jobs:
             app/build/reports/lint-results-debug.html
             app/build/reports/lint-results-release.html
             app/build/outputs/mapping/release/
+
+      - name: Validate isolated metadata companion (no live API)
+        if: github.ref == 'refs/heads/feature/metadata-v05'
+        run: gradle --no-daemon -p addons/tmdb :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
