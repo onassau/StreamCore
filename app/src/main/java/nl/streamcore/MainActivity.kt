@@ -209,9 +209,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
     }
     fun closeSeries(){selectedSeries=null;episodes=emptyList()}
-    fun page(ids:List<String>,kind:MediaKind,group:String,search:String,onlyFavorites:Boolean,sort:BrowseSort=BrowseSort.ADDED_NEW,excludedRegions:List<String> = emptyList(),groupRegion:String=""):Flow<PagingData<Media>> =
+    fun page(ids:List<String>,kind:MediaKind,group:String,search:String,onlyFavorites:Boolean,sort:BrowseSort=BrowseSort.ADDED_NEW,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE):Flow<PagingData<Media>> =
         Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)) {
-            dao.page(ids,kind.name,group,search,onlyFavorites,sort.name,excludedRegions,groupRegion)
+            dao.page(ids,kind.name,group,search,onlyFavorites,sort.name,excludedRegions,groupRegion,yearFrom,yearTo,addedAfter,addedBefore)
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
     fun managedPage(source:String,kind:MediaKind,country:String,category:String?,search:String,hiddenOnly:Boolean):Flow<PagingData<ManagedCatalog>> =
         Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)) {
@@ -285,6 +285,8 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun StreamCore(vm: MainModel=viewModel()) {
     var tab by rememberSaveable { mutableIntStateOf(0) }; var editing by remember { mutableStateOf<Source?>(null) }; var add by remember { mutableStateOf(false) }; var settings by remember { mutableStateOf(false) }
+    var browseReset by remember{mutableIntStateOf(0)}
+    var confirmBrowseReset by remember{mutableStateOf(false)}
     val playing=vm.playing; val series=vm.selectedSeries
     if(playing!=null) {
         key(playing.source,playing.id) {
@@ -298,12 +300,17 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             if(vm.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); vm.syncStage?.let { Text(it,Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.labelMedium) } }
             if(series!=null) {
                 SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy){ MediaRow(it,vm) }
-            } else when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE); 2 -> Catalog(vm,MediaKind.SERIES); 3 -> Catalog(vm,MediaKind.TV); 4 -> Guide(vm) }
+            } else key(browseReset,tab) { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE); 2 -> Catalog(vm,MediaKind.SERIES); 3 -> Catalog(vm,MediaKind.TV); 4 -> Guide(vm) } }
         }
     }
     if(add || editing!=null) SourceDialog(editing,{add=false;editing=null},{vm.saveSource(it);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
-    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · 0.4.3 alpha")}},text={Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.")},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
+    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · 0.4.3 alpha")}},text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");if(tab in 1..4 && series==null)TextButton(onClick={settings=false;confirmBrowseReset=true}){Text("Zoekfilters herstellen")}}},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
+    if(confirmBrowseReset)AlertDialog(onDismissRequest={confirmBrowseReset=false},title={Text("Zoekfilters herstellen?")},text={Text("Herstel de zoekfilters en sortering van de huidige bron en tab. Providerzichtbaarheid en weergave blijven behouden.")},confirmButton={TextButton(onClick={
+        if(tab==4){val source=vm.browsePreferences.guideSource().takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.writeGuide(source,vm.browsePreferences.readGuide(source).resetFilters())}
+        else if(tab in 1..3){val kind=listOf(MediaKind.MOVIE,MediaKind.SERIES,MediaKind.TV)[tab-1];val source=vm.browsePreferences.source(kind).takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.write(kind,source,vm.browsePreferences.read(kind,source).resetFilters())}
+        browseReset++;confirmBrowseReset=false
+    }){Text("Herstellen")}},dismissButton={TextButton(onClick={confirmBrowseReset=false}){Text("Annuleren")}})
 }
 @Composable fun Connections(vm: MainModel,edit:(Source)->Unit) {
     val active=vm.sources.filter { it.enabled }; val unique=active.distinctBy { runCatching { xtream(it)?.accountKey() }.getOrNull() ?: it.id }; val accounts=unique.mapNotNull { vm.snapshots[it.id]?.account }
@@ -387,13 +394,22 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     var chooseGroup by rememberSaveable(kind){mutableStateOf(false)}
     val groups by remember(ids,kind,choice.sort){vm.dao.browseGroups(ids,kind.name,choice.sort==BrowseSort.MANUAL)}.collectAsState(initial=emptyList())
     val excluded=remember(choice.excludedRegions){choice.excludedRegions.sorted()}
-    val count by remember(ids,kind,choice.group,search,choice.favorites,excluded,choice.groupRegion){vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion)}.collectAsState(initial=0)
-    val media=remember(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion){vm.page(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion)}.collectAsLazyPagingItems()
+    val effectiveYearFrom=choice.yearFrom.takeIf{kind!=MediaKind.TV}
+    val effectiveYearTo=choice.yearTo.takeIf{kind!=MediaKind.TV}
+    val now by produceState(System.currentTimeMillis(),choice.addedPeriod){
+        value=System.currentTimeMillis()
+        if(choice.addedPeriod!=AddedPeriod.ALL)while(true){kotlinx.coroutines.delay(60_000);value=System.currentTimeMillis()}
+    }
+    val after=choice.addedPeriod.cutoff(now)
+    val before=if(after==null)Long.MAX_VALUE else now
+    val count by remember(ids,kind,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before){vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before)}.collectAsState(initial=0)
+    val media=remember(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before){vm.page(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before)}.collectAsLazyPagingItems()
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         CatalogSearchPanel(search,{search=it},"Zoeken",sources,effectiveSource,::selectSource,
             favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
             additionalSummary=catalogFilterSummary(choice)){
             CatalogGroupSortControls(choice,onGroup={chooseGroup=true},onSort={update(choice.copy(sort=it))})
+            AdvancedCatalogFilters(kind,choice,::update)
         }
         CatalogDisplayControls(choice,count,::update)
         when {

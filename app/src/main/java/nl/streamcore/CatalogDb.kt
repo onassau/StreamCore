@@ -8,7 +8,7 @@ import androidx.paging.PagingSource
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName="catalog",primaryKeys=["source","generation","id"],indices=[Index(value=["source","kind","generation"]),Index(value=["kind","title"]),Index(value=["source","epgId"]),Index(value=["source","seriesId"])])
-data class CatalogRow(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray,val providerOrder:Long?=null,val providerAdded:Long?=null,val releaseDate:Long?=null,@ColumnInfo(defaultValue="''") val normalizedTitle:String=SearchNormalizer.normalize(title))
+data class CatalogRow(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray,val providerOrder:Long?=null,val providerAdded:Long?=null,val releaseDate:Long?=null,@ColumnInfo(defaultValue="''") val normalizedTitle:String=SearchNormalizer.normalize(title),val releaseYear:Int?=catalogReleaseYear(kind,title,releaseDate))
 
 @Entity(tableName="catalog_seen",primaryKeys=["source","id"])
 data class CatalogSeen(val source:String,val id:String,val firstSeen:Long?)
@@ -51,7 +51,7 @@ data class ManualRank(@PrimaryKey(autoGenerate=true) val seq:Long=0,val source:S
 private const val ORDERED_SQL="SELECT m.*,COALESCE(n.position,n.seq) AS countryRank,COALESCE(g.position,g.seq) AS groupRank,COALESCE(i.position,i.seq) AS itemRank FROM managed_catalog m LEFT JOIN manual_order n ON n.source=m.source AND n.kind=m.kind AND n.scope='COUNTRY' AND n.category='' AND n.target=m.country LEFT JOIN manual_order g ON g.source=m.source AND g.kind=m.kind AND g.scope='GROUP' AND g.category='' AND g.target=m.category LEFT JOIN manual_order i ON i.source=m.source AND i.kind=m.kind AND i.scope='ITEM' AND i.category=m.category AND i.target=m.id"
 private const val GROUP_ORDER="CASE WHEN countryRank IS NULL THEN 1 ELSE 0 END,countryRank,country,CASE WHEN groupRank IS NULL THEN 1 ELSE 0 END,groupRank,category COLLATE NOCASE,category"
 private const val ITEM_ORDER="CASE WHEN itemRank IS NULL THEN 1 ELSE 0 END,itemRank,CASE WHEN providerOrder IS NULL THEN 1 ELSE 0 END,providerOrder,title COLLATE NOCASE,id"
-private const val MEDIA_COLUMNS="source,generation,id,kind,title,category,epgId,seriesId,season,episode,hls,sealed,providerOrder,providerAdded,releaseDate,firstSeen,normalizedTitle"
+private const val MEDIA_COLUMNS="source,generation,id,kind,title,category,epgId,seriesId,season,episode,hls,sealed,providerOrder,providerAdded,releaseDate,firstSeen,normalizedTitle,releaseYear"
 
 private const val VISIBLE_CATALOG_SQL="SELECT c.*,s.firstSeen AS firstSeen FROM catalog c INNER JOIN active_catalog a ON c.source=a.source AND c.kind=a.kind AND c.generation=a.generation LEFT JOIN catalog_seen s ON c.source=s.source AND c.id=s.id"
 private const val CATALOG_ORDER = "CASE WHEN :sort IN ('PROVIDER_ORDER','MANUAL') THEN source END ASC, " +
@@ -72,7 +72,7 @@ private const val CATALOG_ORDER = "CASE WHEN :sort IN ('PROVIDER_ORDER','MANUAL'
     "title COLLATE NOCASE ASC,source,id"
 
 @DatabaseView(viewName="visible_catalog",value=VISIBLE_CATALOG_SQL)
-data class VisibleCatalog(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray,val providerOrder:Long?=null,val providerAdded:Long?=null,val releaseDate:Long?=null,val firstSeen:Long?=null,val normalizedTitle:String=SearchNormalizer.normalize(title))
+data class VisibleCatalog(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray,val providerOrder:Long?=null,val providerAdded:Long?=null,val releaseDate:Long?=null,val firstSeen:Long?=null,val normalizedTitle:String=SearchNormalizer.normalize(title),val releaseYear:Int?=catalogReleaseYear(kind,title,releaseDate))
 
 @DatabaseView(viewName="classified_catalog",value=CLASSIFIED_SQL)
 data class ClassifiedCatalog(@Embedded val row:VisibleCatalog,val country:String)
@@ -117,8 +117,8 @@ interface CatalogDao {
     @Query("SELECT source,COUNT(*) AS count FROM visible_programmes GROUP BY source") fun guideCounts():Flow<List<GuideCount>>
     @Query("SELECT * FROM import_progress") fun observeProgress():Flow<List<ImportProgress>>
     @Query("UPDATE import_progress SET phase='interrupted',message='Vorige import onderbroken' WHERE source=:source AND phase='running'") suspend fun interrupt(source:String)
-    @Query("SELECT " + MEDIA_COLUMNS + " FROM ordered_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND ((:groupName='' AND :groupRegion='') OR category=:groupName) AND (:groupRegion='' OR country=:groupRegion) AND country NOT IN (:excludedRegions) AND (:search='' OR instr(lower(title),lower(:search))>0) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites)) ORDER BY " + CATALOG_ORDER) fun page(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,sort:String="TITLE_ASC",excludedRegions:List<String> = emptyList(),groupRegion:String=""):PagingSource<Int,VisibleCatalog>
-    @Query("SELECT COUNT(*) FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND ((:groupName='' AND :groupRegion='') OR category=:groupName) AND (:groupRegion='' OR country=:groupRegion) AND country NOT IN (:excludedRegions) AND (:search='' OR instr(lower(title),lower(:search))>0) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites))") fun resultCount(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,excludedRegions:List<String> = emptyList(),groupRegion:String=""):Flow<Int>
+    @Query("SELECT " + MEDIA_COLUMNS + " FROM ordered_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND ((:groupName='' AND :groupRegion='') OR category=:groupName) AND (:groupRegion='' OR country=:groupRegion) AND country NOT IN (:excludedRegions) AND (:search='' OR :normalizedSearch='' OR instr(normalizedTitle,:normalizedSearch)>0) AND (:yearFrom IS NULL OR releaseYear>=:yearFrom) AND (:yearTo IS NULL OR releaseYear<=:yearTo) AND (:addedAfter IS NULL OR (providerAdded>=:addedAfter AND providerAdded<=:addedBefore)) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites)) ORDER BY " + CATALOG_ORDER) fun page(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,sort:String="TITLE_ASC",excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search)):PagingSource<Int,VisibleCatalog>
+    @Query("SELECT COUNT(*) FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND ((:groupName='' AND :groupRegion='') OR category=:groupName) AND (:groupRegion='' OR country=:groupRegion) AND country NOT IN (:excludedRegions) AND (:search='' OR :normalizedSearch='' OR instr(normalizedTitle,:normalizedSearch)>0) AND (:yearFrom IS NULL OR releaseYear>=:yearFrom) AND (:yearTo IS NULL OR releaseYear<=:yearTo) AND (:addedAfter IS NULL OR (providerAdded>=:addedAfter AND providerAdded<=:addedBefore)) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites))") fun resultCount(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search)):Flow<Int>
     @Query("SELECT DISTINCT category FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND category!='' ORDER BY category COLLATE NOCASE") fun groups(sources:List<String>,kind:String):Flow<List<String>>
     @Query("SELECT category,COUNT(*) AS count FROM ordered_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND category!='' GROUP BY category ORDER BY CASE WHEN :manual=1 AND MIN(countryRank) IS NULL THEN 1 ELSE 0 END, CASE WHEN :manual=1 THEN MIN(countryRank) END, CASE WHEN :manual=1 THEN MIN(country) END, CASE WHEN :manual=1 AND MIN(groupRank) IS NULL THEN 1 ELSE 0 END, CASE WHEN :manual=1 THEN MIN(groupRank) END,category COLLATE NOCASE,category") fun groupCounts(sources:List<String>,kind:String,manual:Boolean=false):Flow<List<GroupCount>>
     @Query("SELECT country,category,COUNT(*) AS count FROM ordered_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind GROUP BY country,category ORDER BY CASE WHEN :manual=1 AND MIN(countryRank) IS NULL THEN 1 ELSE 0 END, CASE WHEN :manual=1 THEN MIN(countryRank) END,country, CASE WHEN :manual=1 AND MIN(groupRank) IS NULL THEN 1 ELSE 0 END, CASE WHEN :manual=1 THEN MIN(groupRank) END,category COLLATE NOCASE,category") fun browseGroups(sources:List<String>,kind:String,manual:Boolean=false):Flow<List<BrowseGroup>>
@@ -161,7 +161,7 @@ interface CatalogDao {
     @Query("DELETE FROM migrated_sources WHERE source=:source") suspend fun deleteMigration(source:String)
 }
 
-@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=6,exportSchema=false)
+@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=7,exportSchema=false)
 abstract class CatalogDb:RoomDatabase() {
     abstract fun catalog():CatalogDao
     companion object {
@@ -243,9 +243,29 @@ abstract class CatalogDb:RoomDatabase() {
                 }
             }
         }
+        val MIGRATION_6_7=object:Migration(6,7){
+            override fun migrate(db:SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE catalog ADD COLUMN releaseYear INTEGER")
+                val update=db.compileStatement("UPDATE catalog SET releaseYear=? WHERE rowid=?")
+                try {
+                    var last=0L
+                    while(true){
+                        val batch=mutableListOf<Pair<Long,Int?>>()
+                        db.query("SELECT rowid,kind,title,releaseDate FROM catalog WHERE rowid>? ORDER BY rowid LIMIT 500",arrayOf(last)).use { rows->
+                            while(rows.moveToNext())batch.add(rows.getLong(0) to catalogReleaseYear(rows.getString(1),rows.getString(2),if(rows.isNull(3))null else rows.getLong(3)))
+                        }
+                        if(batch.isEmpty())break
+                        for((rowId,year) in batch){
+                            if(year==null)update.bindNull(1) else update.bindLong(1,year.toLong())
+                            update.bindLong(2,rowId);update.executeUpdateDelete();last=rowId
+                        }
+                    }
+                }finally{update.close()}
+            }
+        }
         @Volatile private var instance:CatalogDb?=null
         fun open(context:Context):CatalogDb=instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6).build().also{instance=it}
+            instance ?: Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7).build().also{instance=it}
         }
     }
 }

@@ -11,6 +11,8 @@ private const val START="(?<![\\p{L}\\p{N}])"
 private const val END="(?![\\p{L}\\p{N}])"
 private const val SEP="[\\s\\p{Z}._:–—-]*"
 private val episodePatterns=listOf(
+    Regex("(?iu)"+START+"(\\d{1,3})\\.?"+SEP+SEASON_WORD+SEP+"(\\d{1,4})\\.?"+SEP+EPISODE_WORD+END),
+    Regex("(?iu)"+START+"(\\d{1,3})\\.?"+SEP+SEASON_WORD+SEP+EPISODE_WORD+SEP+"(\\d{1,4})(?!\\d)"),
     Regex("(?iu)"+START+"S"+SEP+"(\\d{1,3})"+SEP+"E(?:P)?"+SEP+"(\\d{1,4})(?!\\d)"),
     Regex("(?iu)"+START+"(\\d{1,3})\\s*x\\s*(\\d{1,4})(?!\\d)"),
     Regex("(?iu)"+START+SEASON_WORD+SEP+"(\\d{1,3})"+SEP+EPISODE_WORD+SEP+"(\\d{1,4})(?!\\d)"),

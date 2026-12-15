@@ -49,13 +49,14 @@ class CatalogMigrationTest {
                 sql.version=1
             }
             val migrated:CatalogDb=Room.databaseBuilder(context,CatalogDb::class.java,name)
-                .addMigrations(CatalogDb.MIGRATION_1_2,CatalogDb.MIGRATION_2_3,CatalogDb.MIGRATION_3_4,CatalogDb.MIGRATION_4_5,CatalogDb.MIGRATION_5_6).build()
+                .addMigrations(CatalogDb.MIGRATION_1_2,CatalogDb.MIGRATION_2_3,CatalogDb.MIGRATION_3_4,CatalogDb.MIGRATION_4_5,CatalogDb.MIGRATION_5_6,CatalogDb.MIGRATION_6_7).build()
             try {
                 val dao=migrated.catalog()
                 val result=dao.page(listOf("demo"),"MOVIE","","",false,"PROVIDER_ORDER").load(PagingSource.LoadParams.Refresh(null,40,false))
                 val visible=(result as PagingSource.LoadResult.Page).data.single()
                 assertEquals(media,crypto.media(visible))
                 assertEquals("existing",visible.normalizedTitle)
+                assertNull(visible.releaseYear)
                 val programme=migrated.catalog().programmes("demo","rtl",0L,300L).first().single()
                 assertEquals("Mr. Bean",programme.title)
                 assertEquals("mrbean",programme.normalizedTitle)

@@ -2,6 +2,7 @@ package nl.streamcore
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -40,7 +41,7 @@ internal fun CatalogSearchPanel(search:String,onSearch:(String)->Unit,placeholde
         }
         AnimatedVisibility(visible=expanded){
             Surface(shape=MaterialTheme.shapes.medium,color=MaterialTheme.colorScheme.surfaceVariant){
-                Column(Modifier.fillMaxWidth().padding(8.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                Column(Modifier.fillMaxWidth().heightIn(max=300.dp).verticalScroll(rememberScrollState()).padding(8.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement=Arrangement.spacedBy(6.dp)){
                         FilterChip(selectedSource.isBlank(),{onSource("")},{Text("Alle bronnen")})
@@ -59,6 +60,8 @@ internal fun catalogFilterSummary(choice:BrowseChoice):List<String> = buildList 
     else if(choice.groupRegion.isNotBlank())add("Zonder groep")
     if(choice.excludedRegions.isNotEmpty())add("${choice.excludedRegions.size} landen uit")
     if(choice.sort!=BrowseSort.ADDED_NEW)add(choice.sort.shortLabel)
+    if(choice.yearFrom!=null||choice.yearTo!=null)add("${choice.yearFrom ?: "…"}–${choice.yearTo ?: "…"}")
+    if(choice.addedPeriod!=AddedPeriod.ALL)add(choice.addedPeriod.label)
 }
 
 @Composable

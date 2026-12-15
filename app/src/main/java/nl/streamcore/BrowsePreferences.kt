@@ -12,7 +12,7 @@ enum class CatalogLayout { LIST, GRID }
 enum class CardDensity(val label:String,val width:Int) {
     LARGE("Groot",144), NORMAL("Normaal",100), COMPACT("Compact",72)
 }
-data class BrowseChoice(val group:String="",val sort:BrowseSort=BrowseSort.ADDED_NEW,val favorites:Boolean=false,val layout:CatalogLayout=CatalogLayout.LIST,val density:CardDensity=CardDensity.NORMAL,val excludedRegions:Set<String> = emptySet(),val groupRegion:String="")
+data class BrowseChoice(val group:String="",val sort:BrowseSort=BrowseSort.ADDED_NEW,val favorites:Boolean=false,val layout:CatalogLayout=CatalogLayout.LIST,val density:CardDensity=CardDensity.NORMAL,val excludedRegions:Set<String> = emptySet(),val groupRegion:String="",val yearFrom:Int?=null,val yearTo:Int?=null,val addedPeriod:AddedPeriod=AddedPeriod.ALL)
 
 /** Local UI preferences, scoped to media kind and selected source. No provider URLs or credentials. */
 class BrowsePreferences(context:Context) {
@@ -29,10 +29,10 @@ class BrowsePreferences(context:Context) {
         val sort=BrowseSort.entries.firstOrNull{it.name==prefs.getString(p+"sort",null)} ?: BrowseSort.ADDED_NEW
         val layout=CatalogLayout.entries.firstOrNull{it.name==prefs.getString(p+"layout",null)} ?: CatalogLayout.LIST
         val density=CardDensity.entries.firstOrNull{it.name==prefs.getString(p+"density",null)} ?: CardDensity.NORMAL
-        return BrowseChoice(prefs.getString(p+"group","").orEmpty(),sort,prefs.getBoolean(p+"favorites",false),layout,density,prefs.getStringSet(p+"excludedRegions",emptySet()).orEmpty().toSet(),prefs.getString(p+"groupRegion","").orEmpty())
+        return BrowseChoice(prefs.getString(p+"group","").orEmpty(),sort,prefs.getBoolean(p+"favorites",false),layout,density,prefs.getStringSet(p+"excludedRegions",emptySet()).orEmpty().toSet(),prefs.getString(p+"groupRegion","").orEmpty(),prefs.getInt(p+"yearFrom",0).takeIf{it in 1800..2199},prefs.getInt(p+"yearTo",0).takeIf{it in 1800..2199},AddedPeriod.entries.firstOrNull{it.name==prefs.getString(p+"addedPeriod",null)} ?: AddedPeriod.ALL)
     }
     fun write(kind:MediaKind,source:String,choice:BrowseChoice)=writePrefix(prefix(kind,source),choice)
     private fun writePrefix(p:String,choice:BrowseChoice) {
-        prefs.edit().putString(p+"group",choice.group).putString(p+"sort",choice.sort.name).putBoolean(p+"favorites",choice.favorites).putString(p+"layout",choice.layout.name).putString(p+"density",choice.density.name).putStringSet(p+"excludedRegions",choice.excludedRegions.toSet()).putString(p+"groupRegion",choice.groupRegion).apply()
+        prefs.edit().putString(p+"group",choice.group).putString(p+"sort",choice.sort.name).putBoolean(p+"favorites",choice.favorites).putString(p+"layout",choice.layout.name).putString(p+"density",choice.density.name).putStringSet(p+"excludedRegions",choice.excludedRegions.toSet()).putString(p+"groupRegion",choice.groupRegion).putInt(p+"yearFrom",choice.yearFrom ?: 0).putInt(p+"yearTo",choice.yearTo ?: 0).putString(p+"addedPeriod",choice.addedPeriod.name).apply()
     }
 }

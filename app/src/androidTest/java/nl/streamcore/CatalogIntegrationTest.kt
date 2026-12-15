@@ -41,6 +41,9 @@ class CatalogIntegrationTest {
         assertEquals(40,rows.size)
         assertFalse(String(rows.first().sealed,Charsets.ISO_8859_1).contains("example.test"))
         assertEquals(media(0),crypto.media(rows.first()))
+        assertEquals(1,dao.resultCount(listOf("demo"),"MOVIE","","Movie 099999",false).first())
+        val match=dao.page(listOf("demo"),"MOVIE","","movie-099999",false).load(PagingSource.LoadParams.Refresh(null,40,false))
+        assertEquals("id-99999",(match as PagingSource.LoadResult.Page).data.single().id)
     }
     @Test fun failedGenerationDoesNotReplaceVisibleCatalog()=runBlocking {
         dao.insert(listOf(crypto.row(media(1),"old")))
@@ -93,11 +96,29 @@ class CatalogIntegrationTest {
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val source=java.util.UUID.randomUUID().toString()
         val p=BrowsePreferences(context)
-        val expected=BrowseChoice("NL | Films",BrowseSort.TITLE_DESC,true,CatalogLayout.GRID,CardDensity.COMPACT,setOf("DE","ADULT"),"NL")
+        val expected=BrowseChoice("NL | Films",BrowseSort.TITLE_DESC,true,CatalogLayout.GRID,CardDensity.COMPACT,setOf("DE","ADULT"),"NL",2000,2026,AddedPeriod.WEEK)
         p.write(MediaKind.MOVIE,source,expected)
         assertEquals(expected,BrowsePreferences(context).read(MediaKind.MOVIE,source))
         assertEquals(BrowseChoice(),p.read(MediaKind.TV,source))
         assertEquals(BrowseChoice(),p.read(MediaKind.MOVIE,source+"other"))
+    }
+    @Test fun advancedFiltersCombineWithVisibilityAndPaging()=runBlocking {
+        val records=listOf(
+            media(1).copy(title="Amélie (2001)",group="NL | Films",providerAdded=2000),
+            media(2).copy(title="Amelie (2001)",group="DE | Films",providerAdded=2000),
+            media(3).copy(title="Amelie (2001)",group="NL | Films",providerAdded=500),
+            media(4).copy(title="Amelie",group="NL | Films",providerAdded=2000),
+            media(5).copy(title="Amelie (2001)",group="NL | Films"),
+            media(6).copy(title="Amelie (2001)",group="NL | Films",providerAdded=4000)
+        )
+        dao.insert(records.map{crypto.row(it,"a")});dao.activate(ActiveCatalog("demo","MOVIE","a"))
+        val ids=listOf("demo")
+        dao.setVisibility(VisibilityRule("demo","MOVIE","COUNTRY","DE",true))
+        val page=dao.page(ids,"MOVIE","","amelie",false,"ADDED_NEW",emptyList(),"",2001,2001,1000,3000)
+            .load(PagingSource.LoadParams.Refresh(null,40,false))
+        assertEquals(listOf("id-1"),(page as PagingSource.LoadResult.Page).data.map{it.id})
+        assertEquals(1,dao.resultCount(ids,"MOVIE","","AMÉLIE",false,emptyList(),"",2001,2001,1000,3000).first())
+        assertEquals(5,dao.resultCount(ids,"MOVIE","","amelie",false).first())
     }
     @Test fun browseRegionsFilterPagesWithoutChangingProviderVisibility()=runBlocking {
         val records=listOf(media(1).copy(group="NL | Films"),media(2).copy(group="DE | Films"),media(3).copy(group="DE | Series"),media(4).copy(group="BE | Films"))
