@@ -99,6 +99,31 @@ class CatalogIntegrationTest {
         assertEquals(BrowseChoice(),p.read(MediaKind.TV,source))
         assertEquals(BrowseChoice(),p.read(MediaKind.MOVIE,source+"other"))
     }
+    @Test fun visibilityRulesRespectHierarchyAndRefreshWithoutDeletingMedia()=runBlocking {
+        val nl=media(1).copy(group="NL | Films")
+        val be=media(2).copy(group="BE | Films")
+        val unknown=media(3).copy(group="EN | Comedy")
+        val rows=listOf(nl,be,unknown)
+        dao.insert(rows.map{crypto.row(it,"a")});dao.activate(ActiveCatalog("demo","MOVIE","a"))
+        assertEquals(setOf("NL","BE","UNKNOWN"),dao.managedGroups("demo","MOVIE").first().map{it.country}.toSet())
+        dao.setVisibility(VisibilityRule("demo","MOVIE","COUNTRY","NL",true))
+        assertEquals(2,dao.resultCount(listOf("demo"),"MOVIE","","",false).first())
+        dao.setVisibility(VisibilityRule("demo","MOVIE","GROUP",nl.group,false))
+        assertEquals(3,dao.resultCount(listOf("demo"),"MOVIE","","",false).first())
+        dao.setVisibility(VisibilityRule("demo","MOVIE","ITEM",nl.id,true))
+        assertEquals(1,dao.hiddenCount("demo","MOVIE").first())
+        dao.insert(rows.map{crypto.row(it,"b")})
+        db.withTransaction {dao.activate(ActiveCatalog("demo","MOVIE","b"));dao.prune("demo","MOVIE","b")}
+        assertEquals(3,dao.counts().first().single().count)
+        assertEquals(2,dao.resultCount(listOf("demo"),"MOVIE","","",false).first())
+        val page=dao.managedPage("demo","MOVIE","",null,"",true).load(PagingSource.LoadParams.Refresh(null,40,false))
+        assertEquals(nl.id,(page as PagingSource.LoadResult.Page).data.single().row.id)
+        dao.clearVisibility("demo","MOVIE","ITEM",nl.id)
+        dao.setCountryOverride(CountryOverride("demo","MOVIE",unknown.group,"GB"))
+        assertEquals(setOf("NL","BE","GB"),dao.managedGroups("demo","MOVIE").first().map{it.country}.toSet())
+        dao.resetVisibility("demo","MOVIE");dao.resetCountryOverrides("demo","MOVIE")
+        assertEquals(3,dao.resultCount(listOf("demo"),"MOVIE","","",false).first())
+    }
     @Test fun authenticatedCiphertextRejectsWrongRow() {
         val sealed=crypto.seal("media:source:one","secret")
         assertTrue(runCatching{crypto.open("media:source:two",sealed)}.isFailure)

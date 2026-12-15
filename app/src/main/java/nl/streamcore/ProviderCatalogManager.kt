@@ -1,0 +1,164 @@
+package nl.streamcore
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.paging.LoadState
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
+import java.util.Locale
+
+private val countryCodes=listOf("UNKNOWN","INT")+Locale.getISOCountries().toList()
+private fun countryLabel(code:String):String=when(code){
+    "UNKNOWN"->"Onbekend"
+    "INT"->"Internationaal"
+    else -> Locale("",code).getDisplayCountry(Locale.forLanguageTag("nl")).ifBlank{code}+" · "+code
+}
+private fun kindLabel(kind:MediaKind)=when(kind){MediaKind.TV->"TV";MediaKind.MOVIE->"Movies";MediaKind.SERIES->"Series";else->"Afleveringen"}
+private data class RuleTarget(val scope:String,val target:String,val label:String)
+
+@Composable
+fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
+    var kind by rememberSaveable{mutableStateOf(MediaKind.TV)}
+    var country by rememberSaveable(kind){mutableStateOf("")}
+    var category by rememberSaveable(kind,country){mutableStateOf<String?>(null)}
+    var itemsMode by rememberSaveable(kind){mutableStateOf(false)}
+    var search by rememberSaveable(kind,country,category,itemsMode){mutableStateOf("")}
+    var hiddenOnly by rememberSaveable(kind){mutableStateOf(false)}
+    var countryMenu by remember{mutableStateOf(false)}
+    var editRule by remember{mutableStateOf<RuleTarget?>(null)}
+    var editCountry by remember{mutableStateOf<String?>(null)}
+    var reset by remember{mutableStateOf(false)}
+    val groups by remember(source.id,kind){vm.dao.managedGroups(source.id,kind.name)}.collectAsState(initial=emptyList())
+    val rules by remember(source.id,kind){vm.dao.visibilityRules(source.id,kind.name)}.collectAsState(initial=emptyList())
+    val hidden by remember(source.id,kind){vm.dao.hiddenCount(source.id,kind.name)}.collectAsState(initial=0)
+    val countries=remember(groups){groups.map{it.country}.distinct().sortedBy(::countryLabel)}
+    val visibleGroups=remember(groups,country,search){groups.filter{(country.isBlank()||it.country==country) && (it.category.contains(search.trim(),true)||countryLabel(it.country).contains(search.trim(),true))}}
+    fun chooseCountry(value:String){country=value;category=null;itemsMode=false;hiddenOnly=false;countryMenu=false;search=""}
+    fun back(){if(itemsMode){itemsMode=false;category=null;search="";hiddenOnly=false}else close()}
+    Dialog(onDismissRequest={back()},properties=DialogProperties(usePlatformDefaultWidth=false)){
+        Surface(modifier=Modifier.fillMaxSize().safeDrawingPadding(),color=MaterialTheme.colorScheme.surface){
+            Column(Modifier.fillMaxSize().padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                Row(verticalAlignment=Alignment.CenterVertically){
+                    IconButton(onClick={back()}){Icon(Icons.Default.ArrowBack,"Terug")}
+                    Column(Modifier.weight(1f)){Text("Catalogus beheren",style=MaterialTheme.typography.titleLarge);Text(source.name,maxLines=1,overflow=TextOverflow.Ellipsis)}
+                    TextButton(onClick={reset=true}){Text("Reset")}
+                }
+                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                    listOf(MediaKind.TV,MediaKind.MOVIE,MediaKind.SERIES).forEach{k->
+                        FilterChip(selected=kind==k,onClick={kind=k;country="";category=null;itemsMode=false;hiddenOnly=false;search=""},label={Text(kindLabel(k))})
+                    }
+                }
+                Text("$hidden verborgen · media blijven opgeslagen",style=MaterialTheme.typography.bodySmall)
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
+                    Box(Modifier.weight(1f)){
+                        OutlinedButton(onClick={countryMenu=true},modifier=Modifier.fillMaxWidth()){
+                            Text(if(country.isBlank())"Alle landen" else countryLabel(country),Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
+                            Icon(Icons.Default.ArrowDropDown,null)
+                        }
+                        DropdownMenu(expanded=countryMenu,onDismissRequest={countryMenu=false}){
+                            DropdownMenuItem(text={Text("Alle landen")},onClick={chooseCountry("")})
+                            countries.forEach{c->DropdownMenuItem(text={Text(countryLabel(c))},onClick={chooseCountry(c)})}
+                        }
+                    }
+                    val scope=if(country.isBlank())"TYPE" else "COUNTRY"
+                    val selectedRule=rules.firstOrNull{it.scope==scope&&it.target==country}
+                    OutlinedButton(onClick={editRule=if(country.isBlank())RuleTarget("TYPE","",kindLabel(kind)) else RuleTarget("COUNTRY",country,countryLabel(country))}){
+                        Icon(if(selectedRule?.hidden==true)Icons.Default.VisibilityOff else Icons.Default.Visibility,null,Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Regel")
+                    }
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    FilterChip(!itemsMode,{itemsMode=false;category=null;search="";hiddenOnly=false},{Text("Groepen")})
+                    FilterChip(itemsMode&&!hiddenOnly,{itemsMode=true;category=null;search="";hiddenOnly=false},{Text("Media")})
+                    FilterChip(itemsMode&&hiddenOnly,{hiddenOnly=!hiddenOnly;itemsMode=true;category=null;search=""},{Text("Verborgen")})
+                }
+                if(itemsMode && category!=null)Text("Groep: "+category.orEmpty().ifBlank{"Zonder groep"},style=MaterialTheme.typography.labelLarge)
+                OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),placeholder={Text(if(itemsMode)"Media zoeken" else "Groepen zoeken")},singleLine=true,leadingIcon={Icon(Icons.Default.Search,null)})
+                if(itemsMode){
+                    val rows=remember(source.id,kind,country,category,search,hiddenOnly){vm.managedPage(source.id,kind,country,category,search,hiddenOnly)}.collectAsLazyPagingItems()
+                    if(rows.loadState.refresh is LoadState.Loading)LinearProgressIndicator(Modifier.fillMaxWidth())
+                    else if(rows.loadState.refresh is LoadState.Error)TextButton(onClick={rows.retry()}){Text("Opnieuw proberen")}
+                    else if(rows.itemCount==0)Text("Geen media gevonden.")
+                    LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                        items(rows.itemCount,key=rows.itemKey{it.row.id}){index->rows[index]?.let{item->
+                            Row(Modifier.fillMaxWidth().padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
+                                Column(Modifier.weight(1f)){
+                                    Text(item.row.title,maxLines=2,overflow=TextOverflow.Ellipsis)
+                                    Text(countryLabel(item.country)+" · "+item.row.category,style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis)
+                                }
+                                IconButton(onClick={editRule=RuleTarget("ITEM",item.row.id,item.row.title)}){
+                                    Icon(if(item.hidden)Icons.Default.VisibilityOff else Icons.Default.Visibility,if(item.hidden)"Verborgen" else "Zichtbaar")
+                                }
+                            }
+                            HorizontalDivider()
+                        }}
+                        if(rows.loadState.append is LoadState.Loading)item{LinearProgressIndicator(Modifier.fillMaxWidth())}
+                        if(rows.loadState.append is LoadState.Error)item{TextButton(onClick={rows.retry()}){Text("Opnieuw proberen")}}
+                    }
+                }else{
+                    LazyColumn(Modifier.weight(1f)){
+                        items(visibleGroups,key={it.category}){g->
+                            Row(Modifier.fillMaxWidth().padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
+                                TextButton(onClick={category=g.category;itemsMode=true;search="";hiddenOnly=false},modifier=Modifier.weight(1f)){
+                                    Column(Modifier.fillMaxWidth()){
+                                        Text(g.category.ifBlank{"Zonder groep"},maxLines=2,overflow=TextOverflow.Ellipsis)
+                                        Text(countryLabel(g.country)+" · "+(g.count-g.hiddenCount)+"/"+g.count+" zichtbaar",style=MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                                IconButton(onClick={editCountry=g.category}){Icon(Icons.Default.Public,"Land corrigeren")}
+                                IconButton(onClick={editRule=RuleTarget("GROUP",g.category,g.category.ifBlank{"Zonder groep"})}){
+                                    Icon(if(g.hiddenCount==g.count)Icons.Default.VisibilityOff else Icons.Default.Visibility,"Zichtbaarheid groep")
+                                }
+                            }
+                            HorizontalDivider()
+                        }
+                    }
+                }
+            }
+        }
+    }
+    editRule?.let{target->
+        val current=rules.firstOrNull{it.scope==target.scope&&it.target==target.target}?.hidden
+        AlertDialog(onDismissRequest={editRule=null},title={Text(target.label)},text={
+            Column{
+                Text("Een specifiekere regel gaat voor: media > groep > land > mediatype.")
+                listOf(null to "Overnemen van bovenliggende regel",false to "Altijd tonen",true to "Verbergen").forEach{(value,label)->
+                    Row(verticalAlignment=Alignment.CenterVertically){
+                        RadioButton(selected=current==value,onClick={vm.setVisibility(source.id,kind,target.scope,target.target,value);editRule=null})
+                        TextButton(onClick={vm.setVisibility(source.id,kind,target.scope,target.target,value);editRule=null}){Text(label)}
+                    }
+                }
+            }
+        },confirmButton={TextButton(onClick={editRule=null}){Text("Sluiten")}})
+    }
+    editCountry?.let{group->
+        var filter by remember(group){mutableStateOf("")}
+        AlertDialog(onDismissRequest={editCountry=null},title={Text("Land corrigeren")},text={
+            Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
+                OutlinedTextField(filter,{filter=it},singleLine=true,placeholder={Text("Land zoeken")})
+                TextButton(onClick={vm.setCountry(source.id,kind,group,null);editCountry=null}){Text("Automatisch herkennen")}
+                LazyColumn(Modifier.heightIn(max=300.dp)){
+                    items(countryCodes.filter{countryLabel(it).contains(filter.trim(),true)}.sortedBy(::countryLabel)){c->
+                        TextButton(onClick={vm.setCountry(source.id,kind,group,c);editCountry=null}){Text(countryLabel(c))}
+                    }
+                }
+            }
+        },confirmButton={TextButton(onClick={editCountry=null}){Text("Sluiten")}})
+    }
+    if(reset)AlertDialog(onDismissRequest={reset=false},title={Text("Filters herstellen?")},text={Text("Alle zichtbaarheid- en landcorrecties voor dit mediatype worden verwijderd. De catalogus en favorieten blijven behouden.")},confirmButton={TextButton(onClick={vm.resetVisibility(source.id,kind);reset=false;country="";category=null;hiddenOnly=false}){Text("Herstellen")}},dismissButton={TextButton(onClick={reset=false}){Text("Annuleren")}})
+}

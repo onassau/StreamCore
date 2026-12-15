@@ -34,6 +34,15 @@ data class FavoriteRow(val id:String)
 data class CatalogCount(val source:String,val kind:String,val count:Int)
 data class GuideCount(val source:String,val count:Int)
 data class GroupCount(val category:String,val count:Int)
+data class ManagedGroup(val country:String,val category:String,val count:Int,val hiddenCount:Int)
+@Entity(tableName="visibility_rules",primaryKeys=["source","kind","scope","target"])
+data class VisibilityRule(val source:String,val kind:String,val scope:String,val target:String,val hidden:Boolean)
+@Entity(tableName="country_overrides",primaryKeys=["source","kind","category"])
+data class CountryOverride(val source:String,val kind:String,val category:String,val country:String)
+
+private const val CLASSIFIED_SQL="SELECT v.*,COALESCE(o.country,CASE WHEN (CASE WHEN instr(v.category,'|')>0 THEN upper(trim(substr(v.category,1,instr(v.category,'|')-1))) WHEN instr(v.category,':')>0 THEN upper(trim(substr(v.category,1,instr(v.category,':')-1))) ELSE '' END)='UK' THEN 'GB' WHEN (CASE WHEN instr(v.category,'|')>0 THEN upper(trim(substr(v.category,1,instr(v.category,'|')-1))) WHEN instr(v.category,':')>0 THEN upper(trim(substr(v.category,1,instr(v.category,':')-1))) ELSE '' END) IN ('INT','WORLD','INTERNATIONAL') THEN 'INT' WHEN (CASE WHEN instr(v.category,'|')>0 THEN upper(trim(substr(v.category,1,instr(v.category,'|')-1))) WHEN instr(v.category,':')>0 THEN upper(trim(substr(v.category,1,instr(v.category,':')-1))) ELSE '' END) IN ('NL','BE','DE','FR','ES','IT','PT','GB','IE','US','CA','AU','NZ','AT','CH','DK','NO','SE','FI','IS','PL','CZ','SK','HU','RO','BG','GR','TR','MA','DZ','TN','EG','SA','AE','QA','IN','PK','BD','LK','JP','KR','CN','HK','TW','TH','VN','ID','MY','SG','PH','BR','AR','MX','CL','CO','PE','ZA','NG','KE','UA','RU','HR','RS','BA','SI','AL','MK','ME','LT','LV','EE','LU','MT','CY','IL','IR','IQ','JO','LB','SY','AM','GE','AZ','KZ','UZ') THEN (CASE WHEN instr(v.category,'|')>0 THEN upper(trim(substr(v.category,1,instr(v.category,'|')-1))) WHEN instr(v.category,':')>0 THEN upper(trim(substr(v.category,1,instr(v.category,':')-1))) ELSE '' END) ELSE 'UNKNOWN' END) AS country FROM visible_catalog v LEFT JOIN country_overrides o ON o.source=v.source AND o.kind=v.kind AND o.category=v.category"
+private const val MANAGED_SQL="SELECT c.*,COALESCE(i.hidden,g.hidden,n.hidden,t.hidden,0) AS hidden FROM classified_catalog c LEFT JOIN visibility_rules i ON i.source=c.source AND i.kind=c.kind AND i.scope='ITEM' AND i.target=c.id LEFT JOIN visibility_rules g ON g.source=c.source AND g.kind=c.kind AND g.scope='GROUP' AND g.target=c.category LEFT JOIN visibility_rules n ON n.source=c.source AND n.kind=c.kind AND n.scope='COUNTRY' AND n.target=c.country LEFT JOIN visibility_rules t ON t.source=c.source AND t.kind=c.kind AND t.scope='TYPE' AND t.target=''"
+private const val MEDIA_COLUMNS="source,generation,id,kind,title,category,epgId,seriesId,season,episode,hls,sealed,providerOrder,providerAdded,releaseDate,firstSeen"
 
 private const val VISIBLE_CATALOG_SQL="SELECT c.*,s.firstSeen AS firstSeen FROM catalog c INNER JOIN active_catalog a ON c.source=a.source AND c.kind=a.kind AND c.generation=a.generation LEFT JOIN catalog_seen s ON c.source=s.source AND c.id=s.id"
 private const val CATALOG_ORDER = "CASE WHEN :sort='PROVIDER_ORDER' THEN source END ASC, " +
@@ -50,6 +59,11 @@ private const val CATALOG_ORDER = "CASE WHEN :sort='PROVIDER_ORDER' THEN source 
 
 @DatabaseView(viewName="visible_catalog",value=VISIBLE_CATALOG_SQL)
 data class VisibleCatalog(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray,val providerOrder:Long?=null,val providerAdded:Long?=null,val releaseDate:Long?=null,val firstSeen:Long?=null)
+
+@DatabaseView(viewName="classified_catalog",value=CLASSIFIED_SQL)
+data class ClassifiedCatalog(@Embedded val row:VisibleCatalog,val country:String)
+@DatabaseView(viewName="managed_catalog",value=MANAGED_SQL)
+data class ManagedCatalog(@Embedded val row:VisibleCatalog,val country:String,val hidden:Boolean)
 
 @DatabaseView(viewName="visible_programmes",value="SELECT p.* FROM programmes p INNER JOIN active_guide a ON p.source=a.source AND p.generation=a.generation")
 data class VisibleProgramme(val source:String,val generation:String,val id:String,val channel:String,val title:String,val start:Long,val end:Long,val sealed:ByteArray)
@@ -77,15 +91,27 @@ interface CatalogDao {
     @Query("SELECT source,COUNT(*) AS count FROM visible_programmes GROUP BY source") fun guideCounts():Flow<List<GuideCount>>
     @Query("SELECT * FROM import_progress") fun observeProgress():Flow<List<ImportProgress>>
     @Query("UPDATE import_progress SET phase='interrupted',message='Vorige import onderbroken' WHERE source=:source AND phase='running'") suspend fun interrupt(source:String)
-    @Query("SELECT * FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND (:groupName='' OR category=:groupName) AND (:search='' OR instr(lower(title),lower(:search))>0) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites)) ORDER BY " + CATALOG_ORDER) fun page(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,sort:String="TITLE_ASC"):PagingSource<Int,VisibleCatalog>
-    @Query("SELECT COUNT(*) FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND (:groupName='' OR category=:groupName) AND (:search='' OR instr(lower(title),lower(:search))>0) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites))") fun resultCount(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean):Flow<Int>
-    @Query("SELECT DISTINCT category FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND category!='' ORDER BY category COLLATE NOCASE") fun groups(sources:List<String>,kind:String):Flow<List<String>>
-    @Query("SELECT category,COUNT(*) AS count FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND category!='' GROUP BY category ORDER BY category COLLATE NOCASE,category") fun groupCounts(sources:List<String>,kind:String):Flow<List<GroupCount>>
+    @Query("SELECT " + MEDIA_COLUMNS + " FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND (:groupName='' OR category=:groupName) AND (:search='' OR instr(lower(title),lower(:search))>0) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites)) ORDER BY " + CATALOG_ORDER) fun page(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,sort:String="TITLE_ASC"):PagingSource<Int,VisibleCatalog>
+    @Query("SELECT COUNT(*) FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND (:groupName='' OR category=:groupName) AND (:search='' OR instr(lower(title),lower(:search))>0) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites))") fun resultCount(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean):Flow<Int>
+    @Query("SELECT DISTINCT category FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND category!='' ORDER BY category COLLATE NOCASE") fun groups(sources:List<String>,kind:String):Flow<List<String>>
+    @Query("SELECT category,COUNT(*) AS count FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND category!='' GROUP BY category ORDER BY category COLLATE NOCASE,category") fun groupCounts(sources:List<String>,kind:String):Flow<List<GroupCount>>
     @Query("SELECT * FROM visible_catalog WHERE source=:source AND kind='EPISODE' AND seriesId=:id ORDER BY season,episode,title") suspend fun episodes(source:String,id:String):List<VisibleCatalog>
     @Query("SELECT DISTINCT epgId FROM visible_catalog WHERE source=:source AND kind='TV' AND epgId!=''") suspend fun channelIds(source:String):List<String>
-    @Query("SELECT * FROM visible_catalog c WHERE c.source IN (:sources) AND c.kind='TV' AND c.epgId!='' AND (:search='' OR instr(lower(c.title),lower(:search))>0) AND EXISTS(SELECT 1 FROM visible_programmes p WHERE p.source=c.source AND p.channel=c.epgId AND p.end>:start AND p.start<:end) ORDER BY c.title COLLATE NOCASE,c.id") fun guidePage(sources:List<String>,search:String,start:Long,end:Long):PagingSource<Int,VisibleCatalog>
+    @Query("SELECT " + MEDIA_COLUMNS + " FROM managed_catalog c WHERE c.hidden=0 AND c.source IN (:sources) AND c.kind='TV' AND c.epgId!='' AND (:search='' OR instr(lower(c.title),lower(:search))>0) AND EXISTS(SELECT 1 FROM visible_programmes p WHERE p.source=c.source AND p.channel=c.epgId AND p.end>:start AND p.start<:end) ORDER BY c.title COLLATE NOCASE,c.id") fun guidePage(sources:List<String>,search:String,start:Long,end:Long):PagingSource<Int,VisibleCatalog>
     @Query("SELECT * FROM visible_programmes WHERE source=:source AND channel=:channel AND end>:start AND start<:end ORDER BY start") fun programmes(source:String,channel:String,start:Long,end:Long):Flow<List<VisibleProgramme>>
     @Query("SELECT * FROM visible_programmes WHERE source=:source AND channel=:channel AND end>:now AND start<=:now ORDER BY start DESC LIMIT 1") fun current(source:String,channel:String,now:Long):Flow<VisibleProgramme?>
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun setVisibility(rule:VisibilityRule)
+    @Query("DELETE FROM visibility_rules WHERE source=:source AND kind=:kind AND scope=:scope AND target=:target") suspend fun clearVisibility(source:String,kind:String,scope:String,target:String)
+    @Query("SELECT * FROM visibility_rules WHERE source=:source AND kind=:kind") fun visibilityRules(source:String,kind:String):Flow<List<VisibilityRule>>
+    @Query("DELETE FROM visibility_rules WHERE source=:source") suspend fun deleteVisibility(source:String)
+    @Query("DELETE FROM visibility_rules WHERE source=:source AND kind=:kind") suspend fun resetVisibility(source:String,kind:String)
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun setCountryOverride(rule:CountryOverride)
+    @Query("DELETE FROM country_overrides WHERE source=:source AND kind=:kind AND category=:category") suspend fun clearCountryOverride(source:String,kind:String,category:String)
+    @Query("DELETE FROM country_overrides WHERE source=:source") suspend fun deleteCountryOverrides(source:String)
+    @Query("DELETE FROM country_overrides WHERE source=:source AND kind=:kind") suspend fun resetCountryOverrides(source:String,kind:String)
+    @Query("SELECT country,category,COUNT(*) AS count,SUM(hidden) AS hiddenCount FROM managed_catalog WHERE source=:source AND kind=:kind GROUP BY country,category ORDER BY country,category COLLATE NOCASE") fun managedGroups(source:String,kind:String):Flow<List<ManagedGroup>>
+    @Query("SELECT * FROM managed_catalog WHERE source=:source AND kind=:kind AND (:country='' OR country=:country) AND (:category IS NULL OR category=:category) AND (:search='' OR instr(lower(title),lower(:search))>0) AND (:hiddenOnly=0 OR hidden=1) ORDER BY title COLLATE NOCASE,id") fun managedPage(source:String,kind:String,country:String,category:String?,search:String,hiddenOnly:Boolean):PagingSource<Int,ManagedCatalog>
+    @Query("SELECT COUNT(*) FROM managed_catalog WHERE source=:source AND kind=:kind AND hidden=1") fun hiddenCount(source:String,kind:String):Flow<Int>
     @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun favorite(row:FavoriteRow)
     @Query("DELETE FROM favorites WHERE id=:id") suspend fun unfavorite(id:String)
     @Query("SELECT id FROM favorites") fun observeFavorites():Flow<List<String>>
@@ -97,7 +123,7 @@ interface CatalogDao {
     @Query("DELETE FROM migrated_sources WHERE source=:source") suspend fun deleteMigration(source:String)
 }
 
-@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class],views=[VisibleCatalog::class,VisibleProgramme::class],version=2,exportSchema=false)
+@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class],version=3,exportSchema=false)
 abstract class CatalogDb:RoomDatabase() {
     abstract fun catalog():CatalogDao
     companion object {
@@ -113,9 +139,17 @@ abstract class CatalogDb:RoomDatabase() {
                 db.execSQL("CREATE VIEW `visible_catalog` AS "+VISIBLE_CATALOG_SQL)
             }
         }
+        val MIGRATION_2_3=object:Migration(2,3){
+            override fun migrate(db:SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `visibility_rules` (`source` TEXT NOT NULL,`kind` TEXT NOT NULL,`scope` TEXT NOT NULL,`target` TEXT NOT NULL,`hidden` INTEGER NOT NULL,PRIMARY KEY(`source`,`kind`,`scope`,`target`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `country_overrides` (`source` TEXT NOT NULL,`kind` TEXT NOT NULL,`category` TEXT NOT NULL,`country` TEXT NOT NULL,PRIMARY KEY(`source`,`kind`,`category`))")
+                db.execSQL("CREATE VIEW `classified_catalog` AS "+CLASSIFIED_SQL)
+                db.execSQL("CREATE VIEW `managed_catalog` AS "+MANAGED_SQL)
+            }
+        }
         @Volatile private var instance:CatalogDb?=null
         fun open(context:Context):CatalogDb=instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").addMigrations(MIGRATION_1_2).build().also{instance=it}
+            instance ?: Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3).build().also{instance=it}
         }
     }
 }

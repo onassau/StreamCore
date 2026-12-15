@@ -45,7 +45,7 @@ class CatalogMigrationTest {
                 sql.execSQL("INSERT INTO migrated_sources VALUES('demo')")
                 sql.version=1
             }
-            Room.databaseBuilder(context,CatalogDb::class.java,name).addMigrations(CatalogDb.MIGRATION_1_2).build().use { migrated->
+            Room.databaseBuilder(context,CatalogDb::class.java,name).addMigrations(CatalogDb.MIGRATION_1_2,CatalogDb.MIGRATION_2_3).build().use { migrated->
                 val dao=migrated.catalog()
                 val result=dao.page(listOf("demo"),"MOVIE","","",false,"PROVIDER_ORDER").load(PagingSource.LoadParams.Refresh(null,40,false))
                 val visible=(result as PagingSource.LoadResult.Page).data.single()
