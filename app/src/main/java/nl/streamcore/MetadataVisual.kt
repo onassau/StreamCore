@@ -107,9 +107,9 @@ private object VisibleMetadataCache {
 }
 
 @Composable internal fun MetadataPosterPreview(encoded:String?){
-    val poster by produceState<ImageBitmap?>(null,encoded){
-        value=null
-        if(encoded!=null)value=withContext(Dispatchers.IO){decodeMetadataPoster(encoded)?.asImageBitmap()}
+    var poster by remember(encoded){mutableStateOf<ImageBitmap?>(null)}
+    LaunchedEffect(encoded){
+        poster=withContext(Dispatchers.IO){decodeMetadataPoster(encoded)?.asImageBitmap()}
     }
     poster?.let{Image(it,contentDescription=null,modifier=Modifier.width(90.dp).height(135.dp),contentScale=ContentScale.Fit)}
 }

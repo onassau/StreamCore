@@ -41,3 +41,5 @@ Retain existing quality gates and permanent release signing identity. No credent
 v0.8 = voluntary support / Buy me a coffee; advanced Live TV and EPG move to v1.1 (optional extensions where appropriate). See [requirements and acceptance](core-neutrality-and-support.md). No branded provider UI in Core. The new alpha.2 uses neutral result labels; current CI remains pending.
 
 Alpha.2 initial Android CI failed at the Core neutrality check (classes4.dex); integration passed. Correction: exact fingerprints of four independently inspected generic URL validation regex strings, with actual DEX string parsing. No broad name or library exemption. Retry pending.
+
+The initial v0.5.1 Android CI (49572174648) failed Compose ProduceStateDoesNotAssignValue lint; integration passed. Poster previews use explicit remembered state and keyed LaunchedEffect instead. The same correction applies to detail backdrops on the v0.5.2 branch. No lint suppression. New verification pending.
