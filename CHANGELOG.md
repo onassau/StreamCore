@@ -24,6 +24,7 @@ Each app version, including every patch and hotfix, has its own row. Install the
 | v0.5.0-alpha.2 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49571659445/artifacts/16897776037) | Core neutrality & settings | Android CI and integration passed on [efd126f](https://github.com/onassau/StreamCore/commit/efd126fd58b68b793bcd19167c97f84d02c93280); no signed release or physical UAT acceptance |
 | v0.5.1-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49574220036/artifacts/16897818025) | Rich Visual Library | Android CI and integration passed on [567407d](https://github.com/onassau/StreamCore/commit/567407d660001a7a8ea9b3ae8d0b2d3d0faf5626); no signed release or physical UAT acceptance |
 | v0.5.2-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49574247006/artifacts/16897422394) | Media Detail Pages | Android CI and integration passed on [c0c3350](https://github.com/onassau/StreamCore/commit/c0c335008411d9ae2e47d85a9d8ecb22eb369d9c); no signed release or physical UAT acceptance |
+| v0.5.3-alpha | Pending CI | Advanced Metadata Filters | Approved cache filters before paging/count, persistent scope, exact local identity; [source](https://github.com/onassau/StreamCore/commit/2c3988ad6767cacf012a03d840905439ce2100a5); no verified APK yet |
 
 ## Publication rule
 

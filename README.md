@@ -50,7 +50,7 @@ The library is imported in small batches rather than loading it all into memory.
 
 Release builds are gated by Android CI, integration, non-debug package validation, persistent certificate verification and an emulator installation check. The first signed release establishes the upgrade baseline. Release assets include a versioned, R8-optimized APK, SHA-256 checksum, certificate fingerprint and source revision.
 
-Latest owner-accepted build: **v0.4.4** (debug, versionCode 14; not a signed GitHub Release). Latest verified development preview: **[v0.5.2-alpha debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49574247006/artifacts/16897422394)** (versionCode 18, exact source c0c3350; both workflows passed). Active branch: [feature/metadata-v052](https://github.com/onassau/StreamCore/tree/feature/metadata-v052), now adopting [risk-based CI/CD](docs/ci-policy.md). See the [changelog](CHANGELOG.md) for accepted build downloads.
+Latest owner-accepted build: **v0.4.4** (debug, versionCode 14; not a signed GitHub Release). Latest verified development preview: **[v0.5.2-alpha debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49574247006/artifacts/16897422394)** (versionCode 18, exact source c0c3350; both workflows passed). Risk-based CI/CD adoption passed. Active development: [feature/metadata-v053](https://github.com/onassau/StreamCore/tree/feature/metadata-v053) (v0.5.3-alpha, versionCode 19, [source 2c3988a](https://github.com/onassau/StreamCore/commit/2c3988ad6767cacf012a03d840905439ce2100a5), CI pending).
 
 ## What's next
 

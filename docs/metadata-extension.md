@@ -23,3 +23,11 @@ Official references:
 - https://developer.android.com/privacy-and-security/security-tips
 
 No store submission, publication or change of repository visibility in this increment. Same-commit Core CI and integration, standalone companion compilation/tests, and release optimization checks passed on 7273a791ab9f1309b60b4d24a16610980d8c049b. Live lookup and distribution remain pending. Existing signed v0.4.3 remains latest; versionCode 15 is reserved for v0.5.0-alpha. Candidate v0.4.4 stays separate pending review.
+
+## v0.5.3 filter design and implementation (pending CI)
+
+v0.5.3-alpha (versionCode 19) implements persistent local metadata filters within Movies/Series fine-tune: genre, minimum rating/votes, runtime range, original language and region-qualified certification. Approved non-expired cache data only; all active predicates must match. Existing visibility, sources, search, ordering and paging retained. New approved records carry an encrypted local identity; legacy records are resolved via bounded local identity projections. Single bound token parameter avoids SQLite variable-count limits. No external API or new dependency; no database schema migration. Android CI/integration, physical acceptance and large-catalog device performance remain pending.
+
+![Local metadata filtering flow](diagrams/metadata-filters.svg)
+
+The local SQL predicate was independently exercised with 90,000 synthetic rows and 1,000 matches on SQLite 3.46.1 in a desktop/container environment: expected counts 1,000 (active), 0 (no approved matches), and 90,000 (inactive) verified; this is not Android/Room or device performance evidence.

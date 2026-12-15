@@ -8,7 +8,7 @@ v0.5.1-alpha ([567407d](https://github.com/onassau/StreamCore/commit/567407d6600
 
 v0.5.2-alpha ([c0c3350](https://github.com/onassau/StreamCore/commit/c0c335008411d9ae2e47d85a9d8ecb22eb369d9c)): [CI](https://github.com/onassau/StreamCore/actions/runs/49574247006) and [integration](https://github.com/onassau/StreamCore/actions/runs/49574247002) passed; [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49574247006/artifacts/16897422394).
 
-The v0.5.1 repair history is merged into feature/metadata-v052 at [00b8221](https://github.com/onassau/StreamCore/commit/00b8221d3b83eed33e46b2df7e57281b8088b6e1), with unchanged application tree and new risk-based CI policy pending its adoption run. External API activation and signed upgrade remain open.
+The v0.5.1 repair history is merged into feature/metadata-v052 at [00b8221](https://github.com/onassau/StreamCore/commit/00b8221d3b83eed33e46b2df7e57281b8088b6e1), with unchanged application tree; subsequent full risk-based CI adoption passed. External API activation and signed upgrade remain open.
 
 Historical defects: generic URL-regex neutrality false positive and Compose preview-state lint; both repaired and verified.
 
@@ -27,7 +27,7 @@ This is the detailed technical planning snapshot from 15 December 2026. For the 
 
 StreamCore is a private, independently developed client for user-supplied, authorized IPTV sources. It combines a scalable local media catalog, native playback and, in future releases, personalized discovery. No channels, subscriptions or provider credentials are bundled. The product direction is a combination of the usability of modern IPTV players, the library experience of media centers and the discovery capabilities of metadata services, without a mandatory cloud account, advertising or application telemetry.
 
-**Current status:** alpha, not production-ready. v0.4.3 is the latest official signed GitHub Release; v0.4.4 is the latest owner-accepted debug build; v0.5.2-alpha is the latest automatically verified development milestone. The five primary destinations are Connecties, Movies, Series, TV and EPG. Development is deliberately separated from the baseline branch.
+**Current status:** alpha, not production-ready. v0.4.3 is the latest official signed GitHub Release; v0.4.4 is the latest owner-accepted debug build; v0.5.2-alpha is the latest automatically verified development milestone; v0.5.3-alpha is under verification. The five primary destinations are Connecties, Movies, Series, TV and EPG. Development is deliberately separated from the baseline branch.
 
 ## Contents
 
@@ -318,7 +318,13 @@ Owner requested an AntiFeature-free F-Droid candidate plus optional external met
 - [ ] Movie/series detail views, direct play and favorites retained, overview, genres, runtime, original language, certification, backdrops and season/episode metadata.
 - [ ] Available provider versions based on verified local match identities, never on an external streaming availability assertion.
 
-#### v0.5.3 — Metadata Filters
+#### v0.5.3 — Metadata Filters (implemented; CI pending)
+
+Active development: [feature/metadata-v053](https://github.com/onassau/StreamCore/tree/feature/metadata-v053) (v0.5.3-alpha, versionCode 19, [source 2c3988a](https://github.com/onassau/StreamCore/commit/2c3988ad6767cacf012a03d840905439ce2100a5), CI pending).
+
+v0.5.3-alpha (versionCode 19) implements persistent local metadata filters within Movies/Series fine-tune: genre, minimum rating/votes, runtime range, original language and region-qualified certification. Approved non-expired cache data only; all active predicates must match. Existing visibility, sources, search, ordering and paging retained. New approved records carry an encrypted local identity; legacy records are resolved via bounded local identity projections. Single bound token parameter avoids SQLite variable-count limits. No external API or new dependency; no database schema migration. Android CI/integration, physical acceptance and large-catalog device performance remain pending.
+
+![Local approved metadata filtering flow](diagrams/metadata-filters.svg)
 
 - [ ] Optional cached-metadata filters for genre, rating, minimum vote count, runtime, language and certification within existing fine-tune panel. Explicit unknown handling, no unbounded network fetching.
 
@@ -413,7 +419,7 @@ DVR, scheduled recording, timeshift and multiview may be separately installable 
 [Visual documentation index](diagrams/README.md) · [CI/CD policy and quality gate matrix](ci-policy.md)
 
 
-Owner approved [risk-based CI/CD](ci-policy.md) on 2026-12-15; implemented on the active development branch at 00b8221. Initial full adoption validation pending. Main's older-source documentation portal ignores documentation-only pushes/PRs; historical release branches unchanged.
+Owner approved [risk-based CI/CD](ci-policy.md) on 2026-12-15; implemented on the active development branch at 00b8221. Initial full adoption validation passed. Risk-based CI adoption at [00b8221](https://github.com/onassau/StreamCore/commit/00b8221d3b83eed33e46b2df7e57281b8088b6e1) passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49578974174) and [integration](https://github.com/onassau/StreamCore/actions/runs/49578974209). Subsequent docs-only checks at [2548904](https://github.com/onassau/StreamCore/commit/2548904cd9e13f3c12a31e671212862c433a62e7) passed [CI](https://github.com/onassau/StreamCore/actions/runs/49581571158) and [integration orchestration](https://github.com/onassau/StreamCore/actions/runs/49581571021); not new APK evidence. Main's older-source documentation portal ignores documentation-only pushes/PRs; historical release branches unchanged.
 
 Security and engineering quality progress in parallel with functional development. Stages below are internal planning levels, not an external maturity certification or a claimed score. Prefer repository-native and local/free tools; do not activate paid services or transfer private code without approval.
 
