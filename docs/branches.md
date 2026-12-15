@@ -33,4 +33,6 @@ The documentation-only commits do not change app source or the verified APKs. Un
 
 Future versions should satisfy this checklist before publication. This is a documented procedure, not yet an automated enforcement rule.
 
-| [feature/metadata-v055](https://github.com/onassau/StreamCore/tree/feature/metadata-v055) | 0.5.5.3-alpha / companion 0.1.3-alpha | 23 / 4 | Matching CI pending | [6c330bf](https://github.com/onassau/StreamCore/commit/6c330bfbf26c56bc908d070852f5c48895ccf89e) | [0395b0b](https://github.com/onassau/StreamCore/commit/0395b0becdd508d2ee722352aadc3e006815f2a1) |
+| [feature/metadata-v055](https://github.com/onassau/StreamCore/tree/feature/metadata-v055) | 0.5.5.3-alpha / companion 0.1.3-alpha | 23 / 4 | Both matching workflows passed; physical UAT pending | [6c330bf](https://github.com/onassau/StreamCore/commit/6c330bfbf26c56bc908d070852f5c48895ccf89e) | [0395b0b](https://github.com/onassau/StreamCore/commit/0395b0becdd508d2ee722352aadc3e006815f2a1) |
+
+| [experiment/clean-media-titles](https://github.com/onassau/StreamCore/tree/experiment/clean-media-titles) | 0.5.5.3-titleexp.1 | 24 | Experimental; CI pending | 0395b0b (parent) | [5e72454](https://github.com/onassau/StreamCore/commit/5e72454520605b10348b060ea8ac66816b783cdd) |

@@ -98,3 +98,11 @@ Core v0.5.5.3-alpha (versionCode 23) and companion 0.1.3-alpha (versionCode 4), 
 [Seamless metadata plan](docs/seamless-metadata-plan.md) · [Intelligent matching](docs/intelligent-matching.md)
 
 ![Matching flow](docs/diagrams/intelligent-matching.svg)
+
+## Experimental title cleanup
+
+v0.5.5.3-alpha source 0395b0b passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49640538607) and [Android Integration](https://github.com/onassau/StreamCore/actions/runs/49640538440). [Core debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16929190711). [Companion 0.1.3-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16925928445). Physical UAT remains pending.
+
+Experimental presentation-only iteration [v0.5.5.3-titleexp.1](https://github.com/onassau/StreamCore/tree/experiment/clean-media-titles), versionCode 24, [source 5e72454](https://github.com/onassau/StreamCore/commit/5e72454520605b10348b060ea8ac66816b783cdd). Shared conservative title-tag stripping extended across UI, preserving raw identity, existing matching, group filters and database schema. New [Android CI](https://github.com/onassau/StreamCore/actions/runs/49644176360) and [integration](https://github.com/onassau/StreamCore/actions/runs/49644176628) pending. Not merged into the active feature branch. Reserve versionCode 24 for this experiment.
+
+[Specification](docs/clean-media-titles.md)

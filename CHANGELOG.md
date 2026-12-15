@@ -39,8 +39,10 @@ Keep the full project release history here only; each branch maintains its own s
 
 | v0.5.5.1-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49607974473/artifacts/16913911732) | Media Identity Normalization | Android CI and integration passed on 5c16da9 |
 | v0.5.5.2-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915871131) | Headless IPC v2 | Both workflows passed; [companion 0.1.2-alpha](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915036608) |
-| v0.5.5.3-alpha | Pending CI | Intelligent Matching & Poster Prefetch | Opt-in lookup, ranked choices, parallel artwork and remembered match; [source](https://github.com/onassau/StreamCore/commit/0395b0becdd508d2ee722352aadc3e006815f2a1) |
+| v0.5.5.3-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16929190711) | Intelligent Matching & Poster Prefetch | Both workflows passed; physical UAT pending |
 
 Companion 0.1.2-alpha (versionCode 3): headless service, private acceptance build pending CI.
 
 Companion 0.1.3-alpha (versionCode 4): prefetch and refresh; private acceptance build pending CI.
+
+| v0.5.5.3-titleexp.1 | Pending CI | Experimental clean titles | [Separate branch](https://github.com/onassau/StreamCore/tree/experiment/clean-media-titles); no merge yet |
