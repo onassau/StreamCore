@@ -1,6 +1,6 @@
 # StreamCore — Detailed project plan
 
-**Latest status (2026-12-15):** v0.3.0-alpha CI and integration passed; owner accepted the focused device scope with one partial result (stream diagnostics). The diagnostic correction belongs to v0.3.1-alpha on the v0.3 branch; CI and integration passed and the owner accepted v0.3.1. The final player patch v0.3.2 adds automatic immersive landscape playback; CI and integration passed and APK availability is verified. The owner waived further physical-device UAT before v0.4; the patch has not been independently device-tested. See the [README](../README.md) for the latest APK and current status. Older build tables below are historical evidence. Branding is planned for v0.4, optional player refinements for v0.10.
+**Latest status (2026-12-15):** v0.4.0-alpha CI and integration passed on 03a279e; [APK](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023), device acceptance pending. Owner split remaining work into v0.4.1 manual ordering, v0.4.2 grid, v0.4.3 filters. Import statistics deferred to v0.10.x. Earlier v0.3.1 UAT accepted; v0.3.2 device retest waived.
 
 This is the detailed technical planning snapshot from 15 December 2026. For the short introduction and downloads, see the [README](../README.md). Roadmap items and quality targets are proposals unless marked complete.
 
@@ -211,22 +211,30 @@ Persistent APK signing ([issue #1](https://github.com/onassau/StreamCore/issues/
 
 **Exit:** met: successful CI/integration and verified APK. Owner waived a separate physical-device retest, not the automated quality gates. The dormant v0.4 branch must not be used as a release source; start v0.4 from the validated v0.3.2 revision. No force-push or branch deletion is needed now.
 
-### v0.4 — Catalog Management & provider preferences (cleared to begin)
+### v0.4.0 — Catalog Management & Branding (CI verified)
 
-- [ ] **M** Adopt the approved StreamCore branding: crowned gradient S with IPTV lettering inside the play button. The README preview is stored at [streamcore-logo.webp](branding/streamcore-logo.webp). Add the full-resolution master artwork and Android adaptive launcher icon with safe-zone padding, legacy/round icon resources where appropriate, and check launcher, app info, system splash and About/settings usage. Preserve the existing package ID, theme and signing. Validate actual launcher rendering and small-size legibility. Start implementation only after v0.3.2 CI and APK verification.
+- [x] Nine sort modes, searchable group picker, persisted browse preferences.
+- [x] Hierarchical source/type/country/group/item visibility, country overrides, hidden management, selective TV/Movies/Series/EPG sync.
+- [x] Non-destructive Room v1→v3 migration and integration tests.
+- [x] Approved 192×192 logo as adaptive launcher icon and About artwork. Full-resolution master and device visual check remain open.
+- [x] [CI](https://github.com/onassau/StreamCore/actions/runs/49448722324), [integration](https://github.com/onassau/StreamCore/actions/runs/49448722397), [APK](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023) on 03a279e. Physical UAT pending.
 
-- [ ] **M** Sorting: title ascending/descending; newest/oldest release, provider-added date, first-seen date and original provider order as distinct modes. Unknown timestamps explicitly handled, stable tie-breaks.
-- [ ] **M** Replace endless horizontal group chips with searchable category picker, counts and selected-state indication; remember selection per tab/source.
-- [ ] **M** Provider settings hierarchy: provider → media type → country → group → channel/item. Bulk show/hide, individual overrides, group/channel ordering, search and reset. Apply to TV, movies and series.
-- [ ] **M** Infer country from provider labels such as NL / BE prefixes, support manual corrections and Unknown/International; do not infer unsupported countries as fact.
-- [ ] **M** Persist visibility rules across sync and ID changes where identity can be established; hidden items stay stored by default, with explicit manage-hidden view and undo.
-- [ ] **M** Compact list and poster/grid layout foundation, year filter, newly added items, normalized search and persistent sort/filter preferences.
-- [ ] **M** Selective sync (TV/Movies/Series/EPG), safe schedule options and import stats (last attempt, success, duration, counts).
-- [ ] **S** Global search, saved filter presets, custom groups, duplicate title grouping and version selection (language, resolution, HDR where known).
-- [ ] **S** FTS/index tuning, provider priority, incremental updates when supported, expiry alerts, optional exclusion at import rather than display time.
-- [ ] **C** Provider failover with explicit configuration, connection-limit checks and matching confidence; data usage statistics.
+### v0.4.1 — Manual group and channel ordering
 
-**Exit:** large-catalog paging and search remain bounded; hidden/sorted state survives refresh/restart; no regression to IDs, favorites or import generations.
+- [ ] Persistent per-provider/media-type group ordering, manual channel/item ordering within group; custom sort mode, reset, deterministic fallback for new items, preserve hidden items and refresh.
+- [ ] Regression and scale tests; same-commit CI/integration and own APK.
+
+### v0.4.2 — Grid layout
+
+- [ ] Switch list/grid per tab/source, adaptive columns and paged items. Placeholder or existing artwork only; richer posters/metadata remain v0.5.
+- [ ] Regression and scale tests; same-commit CI/integration and own APK.
+
+### v0.4.3 — Advanced filters
+
+- [ ] Year and newly-added filters based on known metadata, normalized search, persistent/resettable filter selections; no invented dates. Preserve visibility and sorting.
+- [ ] Regression and scale tests; same-commit CI/integration and own APK.
+
+Deferred beyond these releases: safe sync schedules, global search, saved presets, custom groups, duplicate/version grouping, index tuning, provider priority, incremental updates, expiry alerts, optional exclusion during import and configured failover. Import statistics move to v0.10.x per owner. No change to signing or issues #1/#2.
 
 ### v0.5 — Metadata Engine & visual library
 
@@ -286,7 +294,9 @@ Persistent APK signing ([issue #1](https://github.com/onassau/StreamCore/issues/
 
 **Exit:** release preparation passes agreed functional, security and performance gates with no unresolved release-blocking defects; final release-candidate validation follows v0.10.
 
-### v0.10 — Player refinements (deferred; not v0.3 exit criteria)
+### v0.10.x — Player and engineering refinements (deferred)
+
+- [ ] Extended import statistics by source/type: last attempt, success, duration, imported counts and sanitized errors. Safe scheduling and diagnostics can be evaluated separately.
 
 - [ ] Picture-in-Picture.
 - [ ] Subtitle styling, subtitle delay and audio sync where supported.

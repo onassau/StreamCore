@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-**[Latest verified preview — v0.3.2-alpha](https://github.com/onassau/StreamCore/actions/runs/49444117322/artifacts/16834193511)** · CI and integration passed; separate device retest waived.
+**[Latest verified preview — v0.4.0-alpha](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023)** · CI and integration passed; device acceptance pending.
 
 Each app version, including every patch and hotfix, has its own row. Download the ZIP, extract the APK and install on Android 10+. GitHub login is required. Artifacts expire; the listed artifacts were verified available on 2026-12-15. Debug signing may require reinstalling; doing so removes local data.
 
@@ -13,7 +13,11 @@ Each app version, including every patch and hotfix, has its own row. Download th
 | v0.3.0 | [Download](https://github.com/onassau/StreamCore/actions/runs/49433809630/artifacts/16831235139) | Better player | Audio/subtitle tracks, gestures, fullscreen, next episode; UAT accepted with diagnostics follow-up |
 | v0.3.1 | [Download](https://github.com/onassau/StreamCore/actions/runs/49440297855/artifacts/16833248892) | Player fix ✅ | Separate Stream panel, improved diagnostics; CI and device acceptance passed |
 | v0.3.2 | [Download](https://github.com/onassau/StreamCore/actions/runs/49444117322/artifacts/16834193511) | Fullscreen fix ✅ | Automatic immersive landscape; manual fullscreen in portrait; CI passed |
+| v0.4.0 | [Download](https://github.com/onassau/StreamCore/actions/runs/49448722324/artifacts/16838055023) | Catalog management ✅ | Sorting, searchable groups, country visibility, selective sync, new icon; CI passed |
+| v0.4.1 | — | Manual ordering | Custom group and channel order |
+| v0.4.2 | — | Grid view | List/grid layout choice |
+| v0.4.3 | — | Advanced filters | Year, newly added and normalized catalog search |
 
 ## Publication rule
 
-For each version, update this table and the README changelog with the latest verified APK for that exact version. Link only after applicable CI and integration checks pass and the artifact is available. Keep previous versions and mark expired artifacts explicitly. Update the top-level download link and badges together. Planned milestones are listed in the [README roadmap](README.md#changelog--roadmap). v0.4 is cleared to begin from the verified v0.3.2 revision; the owner waived another device UAT.
+For each version, update this table and the README changelog with the latest verified APK for that exact version. Link only after applicable CI and integration checks pass and the artifact is available. Keep previous versions and mark expired artifacts explicitly. Update the top-level download link and badges together. Planned milestones are listed in the [README roadmap](README.md#changelog--roadmap). v0.4.1–0.4.3 are separate sequential releases. A dash means not yet verified/downloadable.
