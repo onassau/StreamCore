@@ -41,3 +41,6 @@ fun playbackClock(ms:Long):String {
     return if(seconds>=3600) String.format(Locale.ROOT,"%d:%02d:%02d",seconds/3600,(seconds/60)%60,seconds%60)
     else String.format(Locale.ROOT,"%02d:%02d",seconds/60,seconds%60)
 }
+
+/** Landscape is always immersive; portrait fullscreen is explicitly requested. */
+fun playerFullscreen(landscape:Boolean,portraitFullscreen:Boolean):Boolean = landscape || portraitFullscreen

@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PlaybackLogicTest {
+    @Test fun fullscreenFollowsOrientationAndExplicitPortraitChoice() {
+        assertFalse(playerFullscreen(false,false))
+        assertTrue(playerFullscreen(false,true))
+        assertTrue(playerFullscreen(true,false))
+        assertTrue(playerFullscreen(true,true))
+        // On return to portrait the UI starts with a fresh manual selection.
+        assertFalse(playerFullscreen(false,false))
+    }
     @Test fun zonesUseOuterQuarters() {
         assertEquals(GestureZone.BRIGHTNESS,gestureZone(24f,100f))
         assertEquals(GestureZone.SEEK,gestureZone(25f,100f))

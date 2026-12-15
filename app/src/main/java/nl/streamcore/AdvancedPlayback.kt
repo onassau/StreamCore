@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.view.ViewTreeObserver
 import android.media.AudioManager
 import android.os.SystemClock
 import androidx.media3.exoplayer.analytics.AnalyticsListener
@@ -28,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -84,7 +87,10 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
     var autoNext by remember{mutableStateOf(prefs.getBoolean("autoNext",true))}
     var speed by remember{mutableFloatStateOf(1f)}
     var resize by remember{mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT)}
-    var full by rememberSaveable{mutableStateOf(false)}
+    val landscape=LocalConfiguration.current.orientation==Configuration.ORIENTATION_LANDSCAPE
+    var portraitFullscreen by rememberSaveable(landscape){mutableStateOf(false)}
+    val full=playerFullscreen(landscape,portraitFullscreen)
+    val latestFullscreen by rememberUpdatedState(full)
     var orientation by rememberSaveable{mutableIntStateOf(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED)}
     var controls by remember{mutableStateOf(true)}
     var touch by remember{mutableIntStateOf(0)}
@@ -151,6 +157,11 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
         val wasKeepOn=window?.attributes?.flags?.and(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)!=0
         val bars=window?.let{WindowCompat.getInsetsController(it,it.decorView)}
         val oldBarsBehavior=bars?.systemBarsBehavior
+        val decor=window?.decorView
+        val focusListener=ViewTreeObserver.OnWindowFocusChangeListener { focused ->
+            if(focused && latestFullscreen) bars?.hide(WindowInsetsCompat.Type.systemBars())
+        }
+        decor?.viewTreeObserver?.addOnWindowFocusChangeListener(focusListener)
         val listener=object:Player.Listener {
             override fun onPlayerError(e:PlaybackException){error=e;controls=true}
             override fun onTracksChanged(value:Tracks){tracks=value}
@@ -184,12 +195,16 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
             if(!wasKeepOn)window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             if(oldBrightness!=null)window?.let{it.attributes=it.attributes.apply{screenBrightness=oldBrightness}}
             if(oldOrientation!=null)activity?.requestedOrientation=oldOrientation
+            decor?.viewTreeObserver?.takeIf{it.isAlive}?.removeOnWindowFocusChangeListener(focusListener)
             bars?.show(WindowInsetsCompat.Type.systemBars())
             if(oldBarsBehavior!=null)bars?.systemBarsBehavior=oldBarsBehavior
         }
     }
-    LaunchedEffect(full,orientation,window) {
-        activity?.requestedOrientation=orientation
+    LaunchedEffect(orientation,activity) {
+        if(activity?.requestedOrientation!=orientation)activity?.requestedOrientation=orientation
+    }
+    LaunchedEffect(full,landscape,window,foreground) {
+        if(!foreground)return@LaunchedEffect
         window?.let {
             val bars=WindowCompat.getInsetsController(it,it.decorView)
             bars.systemBarsBehavior=WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -250,7 +265,7 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
             latestNext()
         } else countdown=-1
     }
-    BackHandler { if(locked){locked=false;showControls()} else if(full){full=false;orientation=ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;showControls()} else close() }
+    BackHandler { if(locked){locked=false;showControls()} else if(!landscape && full){portraitFullscreen=false;showControls()} else close() }
 
     Box(Modifier.fillMaxSize().background(Color.Black).then(if(full)Modifier else Modifier.safeDrawingPadding())){
         AndroidView(factory={PlayerView(it).apply{this.player=player;useController=false;setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)}},
@@ -302,7 +317,7 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
             Text(message,color=Color.White,modifier=Modifier.padding(16.dp))
         }
         if(controls || locked) {
-            Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().background(Color.Black.copy(alpha=.65f)),verticalAlignment=Alignment.CenterVertically){
+            Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().displayCutoutPadding().statusBarsPadding().background(Color.Black.copy(alpha=.65f)),verticalAlignment=Alignment.CenterVertically){
                 if(!locked) {
                     IconButton(onClick=close){Icon(Icons.Default.ArrowBack,"Terug",tint=Color.White)}
                     Text(m.title,Modifier.weight(1f),color=Color.White,maxLines=1,overflow=TextOverflow.Ellipsis)
@@ -311,7 +326,7 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
                 IconButton(onClick={locked=!locked;showControls()}){Icon(if(locked)Icons.Default.Lock else Icons.Default.LockOpen,if(locked)"Ontgrendelen" else "Vergrendelen",tint=Color.White)}
             }
         }
-        if(controls&&!locked)Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().background(Color.Black.copy(alpha=.75f)).padding(8.dp)){
+        if(controls&&!locked)Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().displayCutoutPadding().navigationBarsPadding().background(Color.Black.copy(alpha=.75f)).padding(8.dp)){
             if(seekable && duration>0){
                 Slider(value=scrub ?: (position.toFloat()/duration).coerceIn(0f,1f),onValueChange={scrub=it;showControls()},onValueChangeFinished={scrub?.let{player.seekTo((duration*it).toLong())};scrub=null},colors=SliderDefaults.colors(thumbColor=playerAccent,activeTrackColor=playerAccent))
                 Text("${playbackClock(scrub?.let{(duration*it).toLong()} ?: position)} / ${playbackClock(duration)}",color=Color.White)
@@ -323,7 +338,7 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
                 }
                 IconButton(onClick={seek(10000);showControls()},enabled=seekable&&duration>0){Icon(Icons.Default.Forward10,"10 seconden vooruit",tint=if(seekable)Color.White else Color.Gray)}
                 if(nextTitle!=null)IconButton(onClick={nextCancelled=true;player.stop();latestNext()}){Icon(Icons.Default.SkipNext,"Volgende aflevering",tint=Color.White)}
-                IconButton(onClick={full=!full;if(!full)orientation=ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;showControls()}){Icon(if(full)Icons.Default.FullscreenExit else Icons.Default.Fullscreen,"Volledig scherm",tint=Color.White)}
+                if(!landscape)IconButton(onClick={portraitFullscreen=!portraitFullscreen;showControls()}){Icon(if(full)Icons.Default.FullscreenExit else Icons.Default.Fullscreen,if(full)"Volledig scherm verlaten" else "Volledig scherm",tint=Color.White)}
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(2.dp)){
                 listOf("Audio" to "audio","Ondertitels" to "text","Beeld / player" to "settings","Stream" to "stream").forEach{(label,target)->
