@@ -70,3 +70,9 @@ Private acceptance candidate; CI and physical verification pending.
 ![Title normalization boundary](clean-media-titles.svg)
 
 [Specification](../clean-media-titles.md).
+
+## Playback-first media details
+
+![Playback-first details](playback-first-details.svg)
+
+[Specification](../playback-first-details.md).

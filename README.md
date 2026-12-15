@@ -106,3 +106,13 @@ v0.5.5.3-alpha source 0395b0b passed [Android CI](https://github.com/onassau/Str
 Experimental presentation-only iteration [v0.5.5.3-titleexp.1](https://github.com/onassau/StreamCore/tree/experiment/clean-media-titles), versionCode 24, [source 5e72454](https://github.com/onassau/StreamCore/commit/5e72454520605b10348b060ea8ac66816b783cdd). Shared conservative title-tag stripping extended across UI, preserving raw identity, existing matching, group filters and database schema. New [Android CI](https://github.com/onassau/StreamCore/actions/runs/49644176360) and [integration](https://github.com/onassau/StreamCore/actions/runs/49644176628) pending. Not merged into the active feature branch. Reserve versionCode 24 for this experiment.
 
 [Specification](docs/clean-media-titles.md)
+
+## Current playback-first increment
+
+Clean-title experiment 5e72454 passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49644176360) and [Android integration](https://github.com/onassau/StreamCore/actions/runs/49644176628). [Experimental APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49644176360/artifacts/16929137528). Owner acceptance pending; not merged.
+
+Core v0.5.5.4-alpha (versionCode 25) [source 581882b](https://github.com/onassau/StreamCore/commit/581882bf29bd6ae32a89cb8c52967ac36d9b3808) on feature/metadata-v055, based directly on regular 0395b0b: pinned playback action, local stream selection and confidence labels, observed audio/subtitle hints per stream, collapsible metadata, compact favorite icon. Companion 0.1.3-alpha unchanged. CI pending. No new stream probes or external Core services. Experimental title branch remains independent.
+
+[Specification](docs/playback-first-details.md)
+
+![Playback-first details](docs/diagrams/playback-first-details.svg)

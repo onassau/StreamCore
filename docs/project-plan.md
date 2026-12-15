@@ -590,3 +590,13 @@ Experimental presentation-only iteration [v0.5.5.3-titleexp.1](https://github.co
 [Specification](clean-media-titles.md)
 
 ![Clean titles](diagrams/clean-media-titles.svg)
+
+## Playback-first development
+
+Clean-title experiment 5e72454 passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49644176360) and [Android integration](https://github.com/onassau/StreamCore/actions/runs/49644176628). [Experimental APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49644176360/artifacts/16929137528). Owner acceptance pending; not merged.
+
+Core v0.5.5.4-alpha (versionCode 25) [source 581882b](https://github.com/onassau/StreamCore/commit/581882bf29bd6ae32a89cb8c52967ac36d9b3808) on feature/metadata-v055, based directly on regular 0395b0b: pinned playback action, local stream selection and confidence labels, observed audio/subtitle hints per stream, collapsible metadata, compact favorite icon. Companion 0.1.3-alpha unchanged. CI pending. No new stream probes or external Core services. Experimental title branch remains independent.
+
+[Specification](playback-first-details.md)
+
+![Playback-first details](diagrams/playback-first-details.svg)

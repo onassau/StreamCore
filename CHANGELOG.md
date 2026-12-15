@@ -45,4 +45,6 @@ Companion 0.1.2-alpha (versionCode 3): headless service, private acceptance buil
 
 Companion 0.1.3-alpha (versionCode 4): prefetch and refresh; private acceptance build pending CI.
 
-| v0.5.5.3-titleexp.1 | Pending CI | Experimental clean titles | [Separate branch](https://github.com/onassau/StreamCore/tree/experiment/clean-media-titles); no merge yet |
+| v0.5.5.3-titleexp.1 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49644176360/artifacts/16929137528) | Experimental clean titles | Both workflows passed; owner acceptance pending |
+
+| v0.5.5.4-alpha | Pending CI | Playback-first Media Details | Pinned playback, local versions and observed track hints; [source](https://github.com/onassau/StreamCore/commit/581882bf29bd6ae32a89cb8c52967ac36d9b3808) |
