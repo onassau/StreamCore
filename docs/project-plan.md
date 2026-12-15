@@ -6,9 +6,8 @@ This is the detailed technical planning snapshot from 15 December 2026. For the 
 
 **Native Android IPTV player · Local-first media library · Media discovery (planned)**
 
-[![Main Android CI](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Amain)
-[![Preview Android CI](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=feature%2Fasync-catalog-v02)](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Afeature%2Fasync-catalog-v02)
-[![Preview integration tests](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=feature%2Fasync-catalog-v02)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml?query=branch%3Afeature%2Fasync-catalog-v02)
+[![Preview Android CI: passed](badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49426531185)
+[![Preview integration tests: passed](badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49426531211)
 ![Preview version](badges/preview.svg)
 ![Android platform](badges/android.svg)
 ![Kotlin](badges/kotlin.svg)
@@ -32,7 +31,7 @@ StreamCore is a private, independently developed client for user-supplied, autho
 
 ## Current status and download
 
-Status snapshot: **2026-12-15**. The workflow badges above reflect GitHub Actions status dynamically where GitHub permits rendering for a private repository; the local version/platform badges are a documentation snapshot, not live release data. Signed-in users can always follow the workflow links. No third-party badge service, SonarQube account or external status integration is required.
+Status snapshot: **2026-12-15**. The local badges above are a verified v0.2.1-alpha status snapshot, not live release data. Build and integration badges link to the successful runs; signed-in users can follow Actions for current status. No third-party badge service, SonarQube account or external status integration is required.
 
 | Branch | Application version | Status |
 | --- | --- | --- |
@@ -292,7 +291,7 @@ Security and engineering quality progress in parallel with functional developmen
 | Private repository, branch separation | Active | Preserve least privilege and no unreviewed merge |
 | GitHub Actions Android CI | Active: unit tests, Lint, debug APK | Required checks on reviewed changes |
 | Android emulator integration | Active on preview, 100k synthetic catalog and crypto/XMLTV fixtures | Required device regressions and explicit test reporting |
-| Native workflow badges | README links added | Branch-aware status, avoid false green badges |
+| Local status badges | README links added | Verified release snapshots with links to exact runs; avoid false green badges |
 | Coverage / static analysis | Not integrated | Kover, Detekt, KtLint, enforce baseline and ratchet |
 | Secret and dependency scanning | Not integrated | Gitleaks, OSV/appropriate dependency scanning, Dependabot |
 | Central quality dashboard | Not integrated | Optional SonarQube Cloud only after private-repo plan/privacy review |

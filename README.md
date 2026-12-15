@@ -1,9 +1,9 @@
 # StreamCore
 
-**Your TV, movies and series. One Android app.**
+**IPTV, the way it should be.**
 
-[![Android CI](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=feature%2Fasync-catalog-v02)](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Afeature%2Fasync-catalog-v02)
-[![Integration tests](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=feature%2Fasync-catalog-v02)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml?query=branch%3Afeature%2Fasync-catalog-v02)
+[![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49426531185)
+[![Integration tests: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49426531211)
 ![Preview version](docs/badges/preview.svg)
 ![Android](docs/badges/android.svg)
 ![Stage](docs/badges/stage.svg)
@@ -22,7 +22,7 @@ The goal is simple: a fast, easy-to-use media app with smart discovery, no ads, 
 2. Install on Android 10 or newer.
 3. Add your own authorized IPTV source and sync your library.
 
-Both automated build and Android integration tests passed for this preview. The EPG fix also passed a real-device retest. Refresh EPG manually after TV sync.
+Both automated build and Android integration tests passed for this preview. The badges above show the verified results for v0.2.1-alpha, not live development status. The EPG fix also passed a real-device retest. Refresh EPG manually after TV sync.
 
 If Android refuses an update because of a different signing key, do not uninstall the existing app without considering data loss.
 
@@ -78,7 +78,7 @@ The aim is to use free, local or GitHub-native tools wherever possible. SonarQub
 
 ## 💻 For enthusiasts and developers
 
-The latest preview is developed on [feature/async-catalog-v02](https://github.com/onassau/StreamCore/tree/feature/async-catalog-v02); `main` still contains the older application baseline.
+The accepted v0.2.1 preview lives on [feature/async-catalog-v02](https://github.com/onassau/StreamCore/tree/feature/async-catalog-v02). The next player update is in development on [feature/advanced-player-v03](https://github.com/onassau/StreamCore/tree/feature/advanced-player-v03); `main` still contains the older application baseline.
 
 - [Build locally](docs/project-plan.md#build-and-install) — JDK 17, Gradle 8.9, Android SDK 35.
 - [How the catalog engine works](https://github.com/onassau/StreamCore/blob/feature/async-catalog-v02/docs/async-catalog.md)
@@ -86,4 +86,4 @@ The latest preview is developed on [feature/async-catalog-v02](https://github.co
 - [Full project plan and technical details](docs/project-plan.md)
 - [Report a bug or suggest a feature](https://github.com/onassau/StreamCore/issues) — never include account credentials or private playlist links.
 
-The repository is private. GitHub sign-in and access are required for downloads and links. Live badges depend on GitHub's private-repository rendering; version and platform badges are maintained locally.
+The repository is private. GitHub sign-in and access are required for downloads and links. Badges are stored in this repository. Build and test badges link directly to the verified preview runs; see Actions for live development status.
