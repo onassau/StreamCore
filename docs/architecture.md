@@ -1,5 +1,8 @@
 # StreamCore — Software Architecture Description (v0.1 alpha)
 
+> Historical initial-alpha document. Actual v0.4.3 scope and evidence: [branch project snapshot](project-plan.md). Original requirements and records remain intact.
+
+
 ## Context and scope
 Native Android media client. User configures their own authorized sources. No central account service, cloud, ads, analytics or bundled media. Target Android 10+, SDK 35. App ID `nl.streamcore` is provisional.
 

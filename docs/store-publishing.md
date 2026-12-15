@@ -6,7 +6,7 @@ Prepared for private review; no store submission or public repository change is 
 - App name: StreamCore
 - Application ID: nl.streamcore (keep stable; verify namespace ownership/availability before registering).
 - Category proposal: Video Players & Editors (Google Play); Multimedia (F-Droid).
-- Current release: 0.4.3, versionCode 13, minSdk 29, compile/targetSdk 35.
+- Current [signed release](https://github.com/onassau/StreamCore/releases/tag/v0.4.3): 0.4.3, versionCode 13, minSdk 29, compile/targetSdk 35; GitHub APK 5,039,231 bytes. Store submission pending.
 - Default listing language: English; Dutch localization included. App UI is currently Dutch.
 - Publisher: **oNassau** (owner-approved listing name; store account legal identity and verification remain separate).
 - Support email: **onassau@vannassau.online**.
@@ -15,7 +15,7 @@ Prepared for private review; no store submission or public repository change is 
 - Website/public support URL: not yet determined. Privacy policy URL: pending. Do not infer either from the email domain.
 - Owner-approved settings: [store-metadata.yml](store-metadata.yml).
 - Google Play requires target API 36 for new mobile apps as of 31 August 2026; migrate SDK/toolchain and test Android 16 separately before submission.
-- New Play apps use signed AAB and Play App Signing. Before permanent signing, decide whether to reuse the release app-signing key across channels; use a distinct upload key for Play. Do not disclose keys. F-Droid normally signs its own builds; reproducible-build route may allow developer signature.
+- New Play apps use signed AAB and Play App Signing. A permanent GitHub release key is now established. Decide whether to import that same app-signing key into Play App Signing before enrollment; use a distinct upload key for Play. Do not disclose keys. F-Droid normally signs its own builds; reproducible-build route may allow developer signature.
 
 ## Listing assets
 Fastlane listing text and changelog for en-US and nl-NL supplied. Still needed: final 512x512 Play icon, 1024x500 feature graphic, at least two real phone screenshots (no provider credentials, copyrighted programme artwork or unauthorized content), optional tablet/TV screenshots only when supported. Use synthetic demo catalog. Review logo and third-party asset rights.
@@ -28,6 +28,7 @@ Fastlane listing text and changelog for en-US and nl-NL supplied. Still needed: 
 - Confirm rights, avoid screenshots/listing suggesting unauthorized streaming. If new personal developer account subject to policy, closed test with at least 12 opted-in testers continuously for 14 days before production access.
 
 ## Official F-Droid
+- Distribution architecture: Core must not contain a hardwired proprietary metadata service; separately installable provider-neutral extension protocol under review. The optional TMDB companion uses a separate package/build and is not required for playback. Review NonFreeNet, NonFreeAdd, NonFreeDep, NonFreeAssets, TetheredNet and other actual flags with maintainers; no guarantee of zero AntiFeatures. See [metadata architecture](metadata-extension.md). If needed, separate source repositories or F-Droid build exclusions; do not hide behavior or promote non-free extensions in Core.
 - MIT license selected and added to the project. Official F-Droid inclusion remains blocked while source is private. Owner must separately authorize public source access after dependency/artwork and secret-history review. No automatic repository visibility change.
 - Public source, release tag, buildable source with free dependencies/toolchain, license/copyright notices, issue tracker and F-Droid build recipe; review reproducibility and AntiFeatures against actual code. No embedded proprietary SDKs or credentials.
 - Fastlane listing titles, summary, full description, changelogs, icon/screenshots and optional feature graphic. F-Droid metadata fields include Categories, License, AuthorName, AuthorEmail, AuthorWebSite, WebSite, SourceCode, IssueTracker, Changelog, RepoType, Repo, Builds, update-check metadata. Optional donation/translation links.
