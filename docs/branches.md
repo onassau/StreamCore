@@ -12,7 +12,8 @@ Updated 15 December 2026. `main` is the project-wide product and roadmap portal,
 | [release/v0.4.3](https://github.com/onassau/StreamCore/tree/release/v0.4.3) | 0.4.3 | 13 | Official signed release; tag unchanged | [6a2ae24](https://github.com/onassau/StreamCore/commit/6a2ae24) | [3e57443](https://github.com/onassau/StreamCore/commit/3e57443) |
 | [release/v0.4.4](https://github.com/onassau/StreamCore/tree/release/v0.4.4) | 0.4.4 | 14 | CI verified, owner accepted 2026-12-15; no signed release | [4f17592](https://github.com/onassau/StreamCore/commit/4f17592) | [5799a46](https://github.com/onassau/StreamCore/commit/5799a46) |
 | [feature/metadata-v05](https://github.com/onassau/StreamCore/tree/feature/metadata-v05) | 0.5.0-alpha.2 | 16 | Integration passed; CI repair pending | [e5adfa1](https://github.com/onassau/StreamCore/commit/e5adfa1) (previous alpha) | [efd126f](https://github.com/onassau/StreamCore/commit/efd126f) (repair) |
-| [feature/metadata-v051](https://github.com/onassau/StreamCore/tree/feature/metadata-v051) | 0.5.1-alpha | 17 | Isolated visual library, CI pending | — | [d4a2ac2](https://github.com/onassau/StreamCore/commit/d4a2ac2) |
+| [feature/metadata-v051](https://github.com/onassau/StreamCore/tree/feature/metadata-v051) | 0.5.1-alpha | 17 | Initial integration passed; lint repair pending | — | [567407d](https://github.com/onassau/StreamCore/commit/567407d) (repair) |
+| [feature/metadata-v052](https://github.com/onassau/StreamCore/tree/feature/metadata-v052) | 0.5.2-alpha | 18 | Isolated detail pages, CI pending | — | [c0c3350](https://github.com/onassau/StreamCore/commit/c0c3350) |
 
 The documentation-only commits do not change app source or the verified APKs. They may trigger fresh CI runs; existing evidence always points at the exact original tested source. Older versions can have lower versionCode values and incompatible schemas; do not install them over a newer version.
 

@@ -22,7 +22,8 @@ Each app version, including every patch and hotfix, has its own row. Install the
 | v0.4.4 | [Accepted debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49540487960/artifacts/16881430563) | Owner accepted (not signed/published) | CI/integration passed; owner accepted v0.4.4 on 2026-12-15; detailed device tests not recorded |
 | v0.5.0-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49564953177/artifacts/16893074668) | Metadata foundation (verified development preview) | Accepted artwork compatibility, generic metadata IPC and local cache; Android CI/integration passed on e5adfa1; external lookup remains disabled |
 | v0.5.0-alpha.2 | Pending repaired CI | Core neutrality & metadata settings | Initial CI false positive in generic domain regex; integration passed. [Repair](https://github.com/onassau/StreamCore/commit/efd126fd58b68b793bcd19167c97f84d02c93280) pending checks. |
-| v0.5.1-alpha | Pending CI | Rich Visual Library | Local enriched list/grid cards and bounded inline posters; [source](https://github.com/onassau/StreamCore/commit/d4a2ac273b6288fddca046590781e5ad721c1ed7); live external lookup still disabled. |
+| v0.5.1-alpha | Pending repaired CI | Rich Visual Library | Local enriched cards and bounded posters; initial integration passed, lint correction [567407d](https://github.com/onassau/StreamCore/commit/567407d660001a7a8ea9b3ae8d0b2d3d0faf5626) pending verification. |
+| v0.5.2-alpha | Pending CI | Media Detail Pages | Extended details, backdrop, local version discovery and episode information; [source c0c3350](https://github.com/onassau/StreamCore/commit/c0c335008411d9ae2e47d85a9d8ecb22eb369d9c). |
 
 ## Publication rule
 
