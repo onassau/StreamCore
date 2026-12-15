@@ -47,7 +47,7 @@ Kotlin · Jetpack Compose · Media3 · Room · Paging 3 · WorkManager.
 
 The library is imported in small batches rather than loading it all into memory. Automated integration coverage includes 100,000 catalog records, migration, filtering, EPG and UI checks. Earlier on-device testing used 90,551 media items and 93,080 programme records. Latest physical acceptance and signed installation are not yet verified.
 
-Release builds are gated by Android CI, integration, non-debug package validation, persistent certificate verification and an emulator installation check. The first signed release establishes the upgrade baseline. Release assets include the APK, SHA-256 checksum, certificate fingerprint and source revision.
+Release builds are gated by Android CI, integration, non-debug package validation, persistent certificate verification and an emulator installation check. The first signed release establishes the upgrade baseline. Release assets include a versioned, R8-optimized APK, SHA-256 checksum, certificate fingerprint and source revision.
 
 ## What's next
 
@@ -70,3 +70,5 @@ Release builds are gated by Android CI, integration, non-debug package validatio
 - [Report an issue](https://github.com/onassau/StreamCore/issues) — never include account credentials or private playlist links.
 
 The repository is private. The default branch is the documentation and older source baseline; current application source is on the release branch. StreamCore remains pre-1.0; provider compatibility and metadata quality vary. Use only sources you are authorized to access.
+
+[Store publication readiness](docs/store-publishing.md)

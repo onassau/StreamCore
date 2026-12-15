@@ -1,0 +1,7 @@
+StreamCore brings your own authorized IPTV sources together in one local-first Android app. Browse live TV, movies and series using Xtream accounts, M3U playlists or direct streams.
+
+Organize your library with country and group filters, custom ordering, favorites and flexible list or grid layouts. Search normalized titles, filter by release year or provider-added date, and navigate collapsible series seasons. Search TV guide programme names and browse schedules by day.
+
+Enjoy native playback with audio and subtitle selection, gesture controls, immersive landscape mode and automatic next-episode playback. Catalog synchronization runs in the background. Credentials and sensitive stream URLs are encrypted locally.
+
+StreamCore contains no advertising or app telemetry and requires no StreamCore cloud account. It is a player, not an IPTV service: no subscriptions, channels or media are provided. Only use sources you are authorized to access. Provider compatibility and metadata quality vary.

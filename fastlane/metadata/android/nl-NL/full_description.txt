@@ -1,0 +1,7 @@
+StreamCore brengt je eigen geautoriseerde IPTV-bronnen samen in één Android-app. Bekijk live-tv, films en series via Xtream-accounts, M3U-afspeellijsten of directe streams.
+
+Organiseer je bibliotheek met landen- en groepsfilters, handmatige sortering, favorieten en lijst- of rasterweergave. Zoek op genormaliseerde titels, filter op verschijningsjaar of toevoegingsdatum en navigeer door inklapbare seizoenen. Zoek op programmatitels in de tv-gids en bekijk de planning per dag.
+
+De native speler ondersteunt audio- en ondertitelkeuze, gebaren, volledig scherm in landschap en automatisch de volgende aflevering. Synchronisatie verloopt op de achtergrond; inloggegevens en gevoelige stream-URL's worden lokaal versleuteld.
+
+Geen advertenties, apptelemetrie of verplicht StreamCore-cloudaccount. StreamCore is een speler, geen IPTV-dienst: er worden geen abonnementen, zenders of media geleverd. Gebruik uitsluitend bronnen waarvoor je toestemming hebt. Compatibiliteit en metadata zijn afhankelijk van de bron.
