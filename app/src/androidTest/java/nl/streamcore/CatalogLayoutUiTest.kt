@@ -43,6 +43,29 @@ class CatalogLayoutUiTest {
         compose.onNodeWithText("Testfilm").performClick()
         compose.runOnIdle{check(plays==1 && toggles==1)}
     }
+    @Test fun streamSelectionAndMetadataDisclosureAreIndependent(){
+        val a=Media("a","source-a","Film (2025)",MediaKind.MOVIE,"https://example.test/a")
+        val b=a.copy(id="b",source="source-b")
+        compose.setContent {
+            var selected by remember{mutableStateOf("a")}
+            MaterialTheme { Column {
+                StreamVersionCard(LocalStreamVersion(a,LocalVersionConfidence.CURRENT),"Bron A",selected=="a",null){selected="a"}
+                StreamVersionCard(LocalStreamVersion(b,LocalVersionConfidence.POSSIBLE),"Bron B",selected=="b",
+                    StreamTrackSnapshot(1000L,listOf("en"),listOf("nl"))){selected="b"}
+                DetailSection("Cast"){ androidx.compose.material3.Text("Actor") }
+            }}
+        }
+        compose.onNodeWithText("Audio: Onbekend").assertExists()
+        compose.onNodeWithText("Audio: EN").assertExists()
+        compose.onNodeWithText("Ondertiteling: NL").assertExists()
+        compose.onNodeWithText("Mogelijke match · controleer zelf",substring=true).assertExists()
+        compose.onNodeWithText("Bron A").assertIsSelected()
+        compose.onNodeWithText("Bron B").performClick().assertIsSelected()
+        compose.onNodeWithText("Bron A").assertIsNotSelected()
+        compose.onNodeWithText("Actor").assertDoesNotExist()
+        compose.onNodeWithText("Cast").performClick()
+        compose.onNodeWithText("Actor").assertExists()
+    }
     @Test fun regionPickerBulkToggleAndExpansion(){
         compose.setContent {
             var choice by remember{mutableStateOf(BrowseChoice())}

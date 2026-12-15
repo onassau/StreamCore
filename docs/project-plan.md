@@ -1,6 +1,6 @@
-# StreamCore — Branch project snapshot: v0.5.5.3-alpha
+# StreamCore — Branch project snapshot: v0.5.5.4-alpha
 
-Branch: `feature/metadata-v055` · versionCode 23 · parent 6c330bf (both workflows passed). Current increment under verification.
+Branch: `feature/metadata-v055` · versionCode 25 · parent 0395b0b (both workflows passed). Current increment under verification.
 
 ## Current increment — intelligent matching
 
@@ -110,3 +110,16 @@ Before live lookup, the owner must import an approved official logo as PNG (unmo
 ![Companion lookup acceptance flow](diagrams/companion-acceptance.svg)
 
 Original v0.5.3 (2c3988a) and v0.5.4 (78f2aa0) Android CI and integration workflows passed. New companion and workflow changes require their own verification. Live UAT remains pending.
+
+
+## Current playback-first increment
+
+Core v0.5.5.4-alpha (versionCode 25) based directly on regular 0395b0b, not the experimental branch. Companion remains 0.1.3-alpha (versionCode 4). Compact poster/title/score/runtime/genres header, local source selection before optional metadata, and a persistent play/continue/episodes action outside the scroll container. Current stream immediately available if enabled and valid. Indexed exact-title local candidates without mandatory external enrichment; reject conflicting year, kind, or approved identities; explicitly distinguish possible and confirmed variants. No automatic stream switch or merge of watch state. Collapsible overview, facts, artwork, cast, crew, companies, trailers, related titles, episode and technical sections. Metadata edit in overflow; smaller 30dp visible favorite circle with 48dp touch target. Capture observed audio/text languages from existing Media3 playback only, store encrypted local bounded 256-entry cache keyed by source/item/stream URL hash, expire after seven days. Unknown until observed, no speculative language based on provider prefix and no extra stream connections. No database migration or companion changes.
+
+No preflight stream inspection in this increment. Track observations are hints from a previous playback session, not a guarantee of current tracks; no observed tracks does not prove absence. Series track availability is per episode. Resolution and codec details remain in player diagnostics, not the new detail cards. Current selection behavior of grid/list playback is unchanged: long press opens details. Full physical UAT, timing measurements, positive IPC scenarios and actual device track inspection remain open. No signed release or publication.
+
+Regular v0.5.5.3-alpha source 0395b0b passed both workflows. [Core debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16929190711) and [companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16925928445). Separate clean-title experiment source 5e72454 also passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49644176360) and [Android integration](https://github.com/onassau/StreamCore/actions/runs/49644176628). [Experimental APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49644176360/artifacts/16929137528). Owner acceptance pending; experiment not merged.
+
+[Specification](playback-first-details.md)
+
+![Playback-first details](diagrams/playback-first-details.svg)

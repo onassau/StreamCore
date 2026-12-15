@@ -63,8 +63,14 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
         Column(Modifier.padding(6.dp)){
             Box{
                 MetadataCardArtwork(m,source,visual,Modifier.fillMaxWidth().aspectRatio(if(m.kind==MediaKind.TV)16f/9f else 2f/3f))
-                FilledTonalIconButton(onClick=favorite,modifier=Modifier.align(Alignment.TopEnd).size(40.dp)){
-                    Icon(if(isFavorite)Icons.Default.Star else Icons.Default.StarBorder,if(isFavorite)"Favoriet verwijderen" else "Favoriet toevoegen",Modifier.size(20.dp))
+                IconButton(onClick=favorite,modifier=Modifier.align(Alignment.TopEnd).size(48.dp)){
+                    Surface(shape=androidx.compose.foundation.shape.CircleShape,color=MaterialTheme.colorScheme.surface.copy(alpha=0.82f),modifier=Modifier.size(30.dp)){
+                        Box(contentAlignment=Alignment.Center){
+                            Icon(if(isFavorite)Icons.Default.Star else Icons.Default.StarBorder,
+                                if(isFavorite)"Favoriet verwijderen" else "Favoriet toevoegen",
+                                Modifier.size(18.dp),tint=if(isFavorite)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
                 }
             }
             Text(cardText.title,Modifier.padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=2,minLines=2,overflow=TextOverflow.Ellipsis)

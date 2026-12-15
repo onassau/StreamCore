@@ -1,8 +1,8 @@
 # StreamCore — Branch changelog
 
-Branch: `feature/metadata-v055` · v0.5.5.3-alpha · versionCode 23.
+Branch: `feature/metadata-v055` · v0.5.5.4-alpha · versionCode 25.
 
-Previous verified branch build: [v0.5.5.2-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915871131). [Companion 0.1.2-alpha](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915036608).
+Previous verified branch build: [v0.5.5.3-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16929190711). [Companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16925928445).
 
 | Version | APK | Focus | Highlights |
 | --- | --- | --- | --- |
@@ -28,7 +28,8 @@ Previous verified branch build: [v0.5.5.2-alpha debug ZIP](https://github.com/on
 | v0.5.4-alpha | Pending CI | Extended Metadata | Cast, crew, companies, related local candidates, descriptive trailers, opaque references and manual match correction; Core implementation pending validation; no operational trailer handler |
 | v0.5.5.1-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49607974473/artifacts/16913911732) | Media Identity Normalization | Both CI workflows passed; physical UAT pending |
 | v0.5.5.2-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915871131) | Headless IPC v2 | Both workflows passed; paired UAT pending |
-| v0.5.5.3-alpha | Pending CI | Intelligent Matching & Poster Prefetch | Opt-in lookup, ranked choices, parallel artwork and remembered match |
+| v0.5.5.3-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16929190711) | Intelligent Matching & Poster Prefetch | Both workflows passed; physical UAT pending |
+| v0.5.5.4-alpha | Pending CI | Playback-first Media Details | Pinned playback, local versions, observed tracks and collapsible details |
 
 Earlier rows are project history, not claims about additional features in this checkout. Debug artifact links expire. Official releases are separately signed. [Complete current changelog](https://github.com/onassau/StreamCore/blob/main/CHANGELOG.md).
 

@@ -64,3 +64,9 @@ Private acceptance candidate, CI and physical verification pending.
 ![Matching flow](intelligent-matching.svg)
 
 [Specification and acceptance gates](../intelligent-matching.md).
+
+## Playback-first media details
+
+![Playback-first details](playback-first-details.svg)
+
+[Specification](../playback-first-details.md).

@@ -1,21 +1,21 @@
-# StreamCore — v0.5.5.3-alpha
+# StreamCore — v0.5.5.4-alpha
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**Intelligent Matching & Poster Prefetch — development preview pending CI**
+**Playback-first Media Details — development preview pending CI**
 
 ![Android CI: pending](docs/badges/build.svg)
 ![Integration: pending](docs/badges/integration.svg)
 ![Branch version](docs/badges/preview.svg)
 ![Stage](docs/badges/stage.svg)
 
-Branch `feature/metadata-v055` · application ID `nl.streamcore` · versionCode 23.
+Branch `feature/metadata-v055` · application ID `nl.streamcore` · versionCode 25.
 
 StreamCore is a native local-first Android IPTV player for authorized user-supplied media. No subscription service, bundled media, advertisements or app telemetry. Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE).
 
 ## Download
 
-**Previous verified preview: [v0.5.5.2-alpha Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915871131)** · [companion 0.1.2-alpha](https://github.com/onassau/StreamCore/actions/runs/49612311762/artifacts/16915036608).
+**Previous verified preview: [v0.5.5.3-alpha Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16929190711)** · [companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16925928445).
 
 Development artifact only; sign in to GitHub and extract the APK from the ZIP. A debug APK cannot update an installation signed by the permanent release key.
 
@@ -31,7 +31,19 @@ Before live lookup, the owner must import an approved official logo as PNG (unmo
 
 ![Explicit companion lookup and approval flow](docs/diagrams/companion-acceptance.svg)
 
-## Current increment — intelligent matching
+## Current increment — playback-first details
+
+Core v0.5.5.4-alpha (versionCode 25) based directly on regular 0395b0b, not the experimental branch. Companion remains 0.1.3-alpha (versionCode 4). Compact poster/title/score/runtime/genres header, local source selection before optional metadata, and a persistent play/continue/episodes action outside the scroll container. Current stream immediately available if enabled and valid. Indexed exact-title local candidates without mandatory external enrichment; reject conflicting year, kind, or approved identities; explicitly distinguish possible and confirmed variants. No automatic stream switch or merge of watch state. Collapsible overview, facts, artwork, cast, crew, companies, trailers, related titles, episode and technical sections. Metadata edit in overflow; smaller 30dp visible favorite circle with 48dp touch target. Capture observed audio/text languages from existing Media3 playback only, store encrypted local bounded 256-entry cache keyed by source/item/stream URL hash, expire after seven days. Unknown until observed, no speculative language based on provider prefix and no extra stream connections. No database migration or companion changes.
+
+No preflight stream inspection in this increment. Track observations are hints from a previous playback session, not a guarantee of current tracks; no observed tracks does not prove absence. Series track availability is per episode. Resolution and codec details remain in player diagnostics, not the new detail cards. Current selection behavior of grid/list playback is unchanged: long press opens details. Full physical UAT, timing measurements, positive IPC scenarios and actual device track inspection remain open. No signed release or publication.
+
+Regular v0.5.5.3-alpha source 0395b0b passed both workflows. [Core debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16929190711) and [companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16925928445). Separate clean-title experiment source 5e72454 also passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49644176360) and [Android integration](https://github.com/onassau/StreamCore/actions/runs/49644176628). [Experimental APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49644176360/artifacts/16929137528). Owner acceptance pending; experiment not merged.
+
+[Specification](docs/playback-first-details.md)
+
+![Playback-first details](docs/diagrams/playback-first-details.svg)
+
+## Prior increment — intelligent matching
 
 Core v0.5.5.3-alpha (versionCode 23), companion v0.1.3-alpha (versionCode 4). Explicit opt-in enables automatic lookup when a Movie/Series detail page opens; fresh cache bypasses network, one automatic session at a time, short in-memory negative cache and rate-limit delay. Exact localized/original title and compatible year/kind outrank recency. Unknown year: newest exact plausible result recommended, older matches remain selectable; only a strong unique candidate is automatic. Known-year miss retries once without year. Core-native choices appear before optional posters; maximum 20 displayed candidates, three parallel poster workers, bounded image events, session-correlated validation. Selection cancels other poster jobs, reuses matching prefetched image when available and fetches selected poster/backdrop concurrently. Validated record is saved without a second approval. A separate encrypted identity table (metadata cache Room migration 1→2, maximum 100,000 entries) survives seven-day payload expiry and 1,000-record payload trimming. Pinned companion/opaque ID refresh avoids repeated selection; changed source year or signer requires manual correction. Legacy cache rows are preserved without inventing trusted signer identity. Remove/clear deletes remembered matches; opening manual editing cancels automatic work for that detail view. A primary play button is added near the top; full playback-first redesign and stream tracks are v0.5.5.4. No catalog-wide lookup, new external Core dependency, or service-specific Core implementation. CI and physical performance pending.
 

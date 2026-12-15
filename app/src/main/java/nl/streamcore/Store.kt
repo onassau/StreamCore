@@ -104,7 +104,27 @@ class Store(context: Context) {
     fun favorites(): Set<String> = read("favorites")?.let { val a=JSONArray(it); (0 until a.length()).map { i -> a.getString(i) }.toSet() }.orEmpty()
     fun saveFavorites(f: Set<String>) = write("favorites",JSONArray(f.toList()).toString())
 
-    companion object { private val keyLock=Any(); private val catalogKeyLock=Any() }
+    companion object { private val keyLock=Any(); private val catalogKeyLock=Any(); private val streamTrackLock=Any() }
+    internal fun readStreamTracks(media:List<Media>,now:Long=System.currentTimeMillis()):Map<String,StreamTrackSnapshot> = synchronized(streamTrackLock){
+        val j=runCatching{JSONObject(read("observed-stream-tracks") ?: "{}")}.getOrElse{JSONObject()}
+        media.mapNotNull{m->
+            val k=streamTrackKey(m)
+            j.optJSONObject(k)?.let{StreamTrackSnapshot.decode(it)}?.takeIf{it.fresh(now)}?.let{k to it}
+        }.toMap()
+    }
+    internal fun saveStreamTracks(media:Media,snapshot:StreamTrackSnapshot)=synchronized(streamTrackLock){
+        val j=runCatching{JSONObject(read("observed-stream-tracks") ?: "{}")}.getOrElse{JSONObject()}
+        val key=streamTrackKey(media)
+        val old=j.optJSONObject(key)?.let{StreamTrackSnapshot.decode(it)}
+        if(old!=null && old.audio==snapshot.audio && old.subtitles==snapshot.subtitles &&
+            snapshot.observedAt-old.observedAt in 0L..3600000L)return@synchronized
+        j.put(key,snapshot.json())
+        val retained=j.keys().asSequence().mapNotNull{k->j.optJSONObject(k)?.let{StreamTrackSnapshot.decode(it)}?.takeIf{it.fresh(snapshot.observedAt)}?.let{k to it}}
+            .sortedByDescending{it.second.observedAt}.take(256).toList()
+        val out=JSONObject()
+        retained.forEach{(k,v)->out.put(k,v.json())}
+        write("observed-stream-tracks",out.toString())
+    }
     fun catalogCrypto():CatalogCrypto = synchronized(catalogKeyLock) {
         val raw=read("catalog-key")?.let { android.util.Base64.decode(it,android.util.Base64.NO_WRAP) } ?: ByteArray(32).also {
             java.security.SecureRandom().nextBytes(it)

@@ -54,6 +54,9 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -219,6 +222,14 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
             if(++ticks%20==0 && playing && m.kind!=MediaKind.TV)latestSave(position)
             delay(500)
         }
+    }
+    // Persist only tracks already exposed by normal playback; never open a second stream.
+    LaunchedEffect(player,tracks,state){
+        if(state!=Player.STATE_READY)return@LaunchedEffect
+        val observed=observedTrackSnapshot(tracks) ?: return@LaunchedEffect
+        try{withContext(Dispatchers.IO){Store(context.applicationContext).saveStreamTracks(m,observed)}}
+        catch(e:CancellationException){throw e}
+        catch(_:Exception){/* Optional local hint must never interrupt playback. */}
     }
     // Sample renderer counters only while the diagnostics panel is open.
     // Measured output FPS is distinct from encoded source FPS.

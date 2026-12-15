@@ -62,25 +62,19 @@ internal fun metadataTrailerIntent(q:MetadataQuery,trailer:MetadataTrailer):Inte
         }catch(ex:CancellationException){throw ex}
         catch(_:Exception){failed=true}
     }
-    if(e.cast.isNotEmpty()){
-        HorizontalDivider()
-        Text("Cast",style=MaterialTheme.typography.titleMedium)
+    if(e.cast.isNotEmpty())DetailSection("Cast · "+e.cast.size){
         e.cast.forEach{Text(it.name+(if(it.role.isBlank())"" else " · "+it.role),style=MaterialTheme.typography.bodyMedium)}
     }
-    if(e.crew.isNotEmpty()){
-        Text("Crew",style=MaterialTheme.typography.titleMedium)
+    if(e.crew.isNotEmpty())DetailSection("Crew · "+e.crew.size){
         e.crew.forEach{Text(it.name+if(it.role.isBlank())"" else " · "+it.role,style=MaterialTheme.typography.bodyMedium)}
     }
-    if(e.companies.isNotEmpty()){
-        Text("Productiebedrijven",style=MaterialTheme.typography.titleMedium)
+    if(e.companies.isNotEmpty())DetailSection("Productiebedrijven"){
         Text(e.companies.joinToString(" · "))
     }
-    if(e.identifiers.isNotEmpty()){
+    if(e.identifiers.isNotEmpty())DetailSection("Externe referenties"){
         Text("${e.identifiers.size} externe referenties lokaal opgeslagen.",style=MaterialTheme.typography.bodySmall)
     }
-    if(e.trailers.isNotEmpty()){
-        HorizontalDivider()
-        Text("Trailers",style=MaterialTheme.typography.titleMedium)
+    if(e.trailers.isNotEmpty())DetailSection("Trailers · "+e.trailers.size){
         e.trailers.forEach{item->
             OutlinedButton(onClick={notice=null;trailer=item},modifier=Modifier.fillMaxWidth()){
                 Text(item.title+ (item.language?.let{" · "+it} ?: ""))
@@ -88,9 +82,7 @@ internal fun metadataTrailerIntent(q:MetadataQuery,trailer:MetadataTrailer):Inte
         }
         Text("Openen vereist een compatibele optionele app. Geen trailerlinks in Core.",style=MaterialTheme.typography.bodySmall)
     }
-    if(e.related.isNotEmpty()){
-        HorizontalDivider()
-        Text("Gerelateerde titels",style=MaterialTheme.typography.titleMedium)
+    if(e.related.isNotEmpty())DetailSection("Gerelateerde titels · "+e.related.size){
         Text("Zoek lokaal naar mogelijke versies; dit is geen bevestiging van beschikbaarheid.",style=MaterialTheme.typography.bodySmall)
         e.related.forEach{item->
             OutlinedButton(onClick={related=item},modifier=Modifier.fillMaxWidth()){

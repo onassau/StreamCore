@@ -1,6 +1,6 @@
 # v0.5.5 — Seamless Metadata Experience (owner approved)
 
-Owner UAT, 2026-12-15. Status: owner approved; headless IPC automated verification passed; intelligent matching implementation submitted. Baseline: Core 0.5.4-alpha and companion 0.1.1-alpha, source d37ce25. The owner demonstrated live search, artwork download, result return and rendering of related titles for Safe House (2025). This is a focused successful live scenario, not full UAT.
+Owner UAT, 2026-12-15. Status: owner approved; headless IPC automated verification passed; intelligent matching CI passed; playback-first implementation submitted. Baseline: Core 0.5.4-alpha and companion 0.1.1-alpha, source d37ce25. The owner demonstrated live search, artwork download, result return and rendering of related titles for Safe House (2025). This is a focused successful live scenario, not full UAT.
 
 ![Target interaction flow](diagrams/seamless-metadata.svg)
 
@@ -23,14 +23,14 @@ One-time setup and explicit enablement of automatic metadata on opening Movies/S
 - Generic operations: readiness, search, selected-candidate details/artwork, cancellation. Carry request ID, query/title aliases, optional year, kind, language; candidate handle is opaque and scoped to the selected service/request. No source identity, URLs, credentials or history cross IPC. Return bounded candidate summaries, details, poster/backdrop bytes and explicit error/retry states. Validate caller, schema, request correlation, bounds and image formats; avoid Binder transaction limit using small payloads or scoped bounded streaming for artwork. No executable data or remote URLs in Core.
 - User opts in to automatic queries and preferred extension once. Service-specific names, tokens, endpoints, implementation and attribution remain in add-on. For design, use the owner's stated single-product data-exchange assumption; this is not independently verified provider permission or a public distribution approval.
 
-## 0.5.5.3 — matching and persistence (implementation submitted)
+## 0.5.5.3 — matching and persistence (CI passed)
 
 - On opening detail screen, show local data and playback immediately; consult cache and remembered match before any request. If no fresh data, issue one deduplicated cancellable request. Use year when reliable; when no match, retry once without year and rank original/localized titles and known release evidence. No guessed year. Never auto-select merely because the first result is popular or the list contains one weak candidate.
 - Auto-accept only one defensible exact/alias identity with compatible known year and kind, or a uniquely strong exact identity when year unknown and no plausible ambiguity. When the source year is unknown, rank plausible same-title/kind candidates newest released first and highlight the newest as recommended, retaining older releases as selectable alternatives; never prioritize an unrelated title merely for recency. A known year takes precedence. Multiple plausible candidates or low confidence: compact Core-native cards (poster thumbnail, title, year, rating, short description); one tap selects, fetches details and artwork automatically, validates, saves and updates the detail screen. Prefetch bounded thumbnail posters concurrently for the displayed choices while selection is available; prioritize the recommended candidate, reuse its already fetched image and cancel remaining requests after selection. Do not block the choices on artwork. Unrelated search results do not force a choice. Zero matches: edit title/year or retry, no blocked playback.
 - Separate durable, encrypted user/automatic match identity from expiring metadata payloads, subject to permitted retention; current cache TTL seven days and cap 1000 must not erase the user's selection or cause repeated matching. Refresh by known opaque ID when allowed; do not silently replace approved matches. Provide undo, manual correction, forget/reset, negative-cache TTL and explicit refresh. Design migration from existing encrypted v1 records without changing raw catalog identity; if retention constraints prohibit durable external ID, document alternate behavior.
 - Bound concurrency, retries, rate limits, response size and storage. Deduplicate in-flight lookups. Cancel stale work on navigation; prevent late writes for wrong item. No automatic cross-provider fallback or bulk enrichment.
 
-## 0.5.5.4 — playback-first detail UI
+## 0.5.5.4 — playback-first detail UI (implementation submitted)
 
 - Compact header with clean title, year, rating, runtime, genres and artwork. Primary Play/Continue Watching or Episodes action visible immediately, with sticky bottom action when scrolling. Keep play and explicit source choice separate from metadata.
 - Local source versions near top; find possible local variants using normalized title + kind + year evidence, not requiring a separate metadata lookup for each. Distinguish confirmed identity vs plausible local candidate; never merge remakes, versions or watch state by title alone. Show source and known quality/edition information; selection remains explicit.
@@ -69,3 +69,12 @@ v0.5.5.2-alpha / companion 0.1.2-alpha source [6c330bf](https://github.com/onass
 [Matching specification](intelligent-matching.md)
 
 ![Matching flow](diagrams/intelligent-matching.svg)
+
+
+## Playback-first scope
+
+Core v0.5.5.4-alpha (versionCode 25) based directly on regular 0395b0b, not the experimental branch. Companion remains 0.1.3-alpha (versionCode 4). Compact poster/title/score/runtime/genres header, local source selection before optional metadata, and a persistent play/continue/episodes action outside the scroll container. Current stream immediately available if enabled and valid. Indexed exact-title local candidates without mandatory external enrichment; reject conflicting year, kind, or approved identities; explicitly distinguish possible and confirmed variants. No automatic stream switch or merge of watch state. Collapsible overview, facts, artwork, cast, crew, companies, trailers, related titles, episode and technical sections. Metadata edit in overflow; smaller 30dp visible favorite circle with 48dp touch target. Capture observed audio/text languages from existing Media3 playback only, store encrypted local bounded 256-entry cache keyed by source/item/stream URL hash, expire after seven days. Unknown until observed, no speculative language based on provider prefix and no extra stream connections. No database migration or companion changes.
+
+No preflight stream inspection in this increment. Track observations are hints from a previous playback session, not a guarantee of current tracks; no observed tracks does not prove absence. Series track availability is per episode. Resolution and codec details remain in player diagnostics, not the new detail cards. Current selection behavior of grid/list playback is unchanged: long press opens details. Full physical UAT, timing measurements, positive IPC scenarios and actual device track inspection remain open. No signed release or publication.
+
+[Specification](playback-first-details.md)
