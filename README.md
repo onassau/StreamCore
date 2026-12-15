@@ -37,7 +37,7 @@ If Android refuses an update because of a different signing key, do not uninstal
 - **Provider overview:** account status, connection limits and subscription expiry when available.
 - **Privacy:** encrypted credentials and sensitive stream URLs, HTTPS preferred.
 
-Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 movies and 21,467 series. Movie, series and live TV playback passed the owner's tests. The EPG imported another **93,080 programme records**, and tapping a channel name starts live TV. Switching tabs during sync and cancellation still need further testing.
+Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 movies and 21,467 series. Movie, series and live TV playback passed the owner's tests. The EPG imported another **93,080 programme records**, and tapping a channel name starts live TV. All 13 focused device acceptance tests have now passed, including switching tabs during sync and cancellation without catalog loss. APK upgrades without reinstalling remain a separate open issue.
 
 ## 🗺️ What's next?
 
@@ -45,7 +45,7 @@ Tested on a real phone with **90,551 media items**: 10,374 TV channels, 58,710 m
 | --- | --- | --- |
 | v0.1 | First working app | Initial player and provider setup |
 | v0.2 | Fast library ✅ | Background sync, live counters, database and paging |
-| v0.2.1 | Stability 🔧 | EPG works; two device tests remain |
+| v0.2.1 | Stability ✅ | EPG works; 13/13 focused device tests passed |
 | v0.3 | Better player | Audio/subtitle tracks, brightness/volume gestures, fullscreen, next episode |
 | v0.4 | Easier browsing | Sorting, searchable groups, country filters, hide individual channels |
 | v0.5 | Rich library | Posters, channel logos, TMDB ratings, movie/series details |
