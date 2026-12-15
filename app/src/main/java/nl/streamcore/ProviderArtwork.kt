@@ -29,10 +29,7 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /** Use only the artwork already supplied by an enabled source; never add account credentials. */
-internal fun artworkUrl(media:Media,source:Source?):String? {
-    if(source==null || !source.enabled || source.id!=media.source || media.logo.isBlank() || media.logo.length>4096)return null
-    return runCatching { validateUrl(media.logo,source.allowHttp).toASCIIString() }.getOrNull()
-}
+internal fun artworkUrl(media:Media,source:Source?):String? = artworkUrls(media,source).firstOrNull()
 
 internal fun artworkCacheKey(media:Media,url:String):String=stableId("artwork",media.source,url)
 
@@ -49,7 +46,17 @@ private object ArtworkLoader {
             .followRedirects(false).followSslRedirects(false)
             .connectTimeout(8,TimeUnit.SECONDS).readTimeout(12,TimeUnit.SECONDS).callTimeout(20,TimeUnit.SECONDS)
             .addInterceptor{chain->
-                val response=chain.proceed(chain.request())
+                val original=chain.request()
+                var request=original
+                var response=chain.proceed(request)
+                var redirects=0
+                while(response.code in listOf(301,302,303,307,308)){
+                    val next=artworkRedirect(original.url,request.url,response.header("Location"))
+                    response.close()
+                    if(next==null || redirects++>=3)throw IOException("Artwork redirect rejected")
+                    request=original.newBuilder().url(next).build()
+                    response=chain.proceed(request)
+                }
                 val body=response.body ?: return@addInterceptor response
                 if(body.contentLength()>MAX_BYTES){
                     response.close()
@@ -91,7 +98,9 @@ fun ProviderArtwork(media:Media,source:Source?,modifier:Modifier=Modifier) {
         MediaKind.SERIES->Icons.Default.VideoLibrary
         else->Icons.Default.Movie
     })
-    val url=remember(media.logo,media.source,source){artworkUrl(media,source)}
+    val urls=remember(media.logo,media.artworkAlternatives,media.kind,media.source,source){artworkUrls(media,source)}
+    var index by remember(media.id,media.source,urls){mutableIntStateOf(0)}
+    val url=urls.getOrNull(index)
     val request=remember(url,media.source,context){
         ImageRequest.Builder(context).data(url)
             .memoryCacheKey(url?.let{artworkCacheKey(media,it)})
@@ -102,5 +111,6 @@ fun ProviderArtwork(media:Media,source:Source?,modifier:Modifier=Modifier) {
     AsyncImage(model=request,imageLoader=loader,contentDescription=null,
         modifier=modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant),
         placeholder=fallback,error=fallback,fallback=fallback,
+        onError={if(url==urls.getOrNull(index) && index+1<urls.size)index++},
         contentScale=ContentScale.Fit)
 }

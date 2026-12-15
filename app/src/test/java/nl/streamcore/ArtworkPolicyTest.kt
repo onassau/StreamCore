@@ -2,6 +2,7 @@ package nl.streamcore
 
 import org.junit.Assert.*
 import org.junit.Test
+import okhttp3.HttpUrl.Companion.toHttpUrl
 
 class ArtworkPolicyTest {
     private val source=Source(id="source",name="Test",url="https://example.test")
@@ -17,6 +18,25 @@ class ArtworkPolicyTest {
         val http=media.copy(logo="http://example.test/logo.png")
         assertNull(artworkUrl(http,source))
         assertEquals(http.logo,artworkUrl(http,source.copy(allowHttp=true)))
+    }
+    @Test fun vodAliasesSkipInvalidPrimaryAndLimitDistinctFallbacks(){
+        val cover="https://images.example.test/cover.jpg"
+        val poster="https://images.example.test/poster.png"
+        val row=mapOf("stream_icon" to "null","cover" to cover,"movie_image" to cover,"cover_big" to poster,"poster" to "https://images.example.test/third.jpg","poster_url" to "https://images.example.test/fourth.jpg")
+        assertEquals(listOf(cover,poster,"https://images.example.test/third.jpg"),movieArtwork(row,false))
+        assertEquals(listOf(cover),movieArtwork(mapOf("stream_icon" to "http://example.test/unsafe.jpg","cover" to cover),false))
+        assertEquals(listOf("http://example.test/unsafe.jpg",cover),movieArtwork(mapOf("stream_icon" to "http://example.test/unsafe.jpg","cover" to cover),true))
+        val movie=media.copy(logo="null",artworkAlternatives=listOf(cover,poster,"file:///bad"))
+        assertEquals(listOf(cover,poster),artworkUrls(movie,source))
+        assertTrue(artworkUrls(movie,source.copy(enabled=false)).isEmpty())
+        assertTrue(artworkUrls(movie.copy(kind=MediaKind.TV),source).isEmpty())
+    }
+    @Test fun artworkRedirectNeverLeavesOriginalOrigin(){
+        val origin="https://images.example.test/start.jpg".toHttpUrl()
+        assertEquals("https://images.example.test/new.jpg",artworkRedirect(origin,origin,"/new.jpg").toString())
+        for(target in listOf("https://other.example.test/a","http://images.example.test/a","https://images.example.test:444/a","https://user:pass@images.example.test/a","/a#fragment","file:///etc/passwd","//other.example.test/a")){
+            assertNull(target,artworkRedirect(origin,origin,target))
+        }
     }
     @Test fun cacheIdentityIsHashedAndSourceScoped(){
         val url="https://example.test/a?password=secret"

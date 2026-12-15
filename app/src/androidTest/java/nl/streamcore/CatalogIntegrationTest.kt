@@ -45,6 +45,16 @@ class CatalogIntegrationTest {
         val match=dao.page(listOf("demo"),"MOVIE","","movie-099999",false).load(PagingSource.LoadParams.Refresh(null,40,false))
         assertEquals("id-99999",(match as PagingSource.LoadResult.Page).data.single().id)
     }
+    @Test fun movieArtworkAlternativesRemainEncryptedAndBackwardCompatible()=runBlocking {
+        val original=media(1).copy(logo="https://images.example.test/main.jpg",artworkAlternatives=listOf("https://images.example.test/second.jpg?token=synthetic","https://images.example.test/third.jpg"))
+        dao.insert(listOf(crypto.row(original,"a"),crypto.row(media(2),"a")))
+        dao.activate(ActiveCatalog("demo","MOVIE","a"))
+        val page=dao.page(listOf("demo"),"MOVIE","","",false).load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page
+        val rows=page.data.associateBy{it.id}
+        assertEquals(original,crypto.media(rows.getValue(original.id)))
+        assertFalse(String(rows.getValue(original.id).sealed,Charsets.ISO_8859_1).contains("synthetic"))
+        assertTrue(crypto.media(rows.getValue("id-2")).artworkAlternatives.isEmpty())
+    }
     @Test fun failedGenerationDoesNotReplaceVisibleCatalog()=runBlocking {
         dao.insert(listOf(crypto.row(media(1),"old")))
         dao.activate(ActiveCatalog("demo","MOVIE","old"))
