@@ -33,7 +33,7 @@ The documentation-only commits do not change app source or the verified APKs. Un
 
 Future versions should satisfy this checklist before publication. This is a documented procedure, not yet an automated enforcement rule.
 
-| [feature/metadata-v055](https://github.com/onassau/StreamCore/tree/feature/metadata-v055) | 0.5.7 / companion 0.1.3-alpha | 28 / 4 | Grouped catalog CI pending | [24d5ad1](https://github.com/onassau/StreamCore/commit/24d5ad1dc9f17b0d7398d76c33eff56cda18decd) | [27aa496](https://github.com/onassau/StreamCore/commit/27aa4964943c3d1d5058203931c0aa448df562f4) |
+| [feature/metadata-v055](https://github.com/onassau/StreamCore/tree/feature/metadata-v055) | 0.5.7 / companion 0.1.3-alpha | 28 / 4 | Grouped catalog CI passed; physical UAT pending | [24d5ad1](https://github.com/onassau/StreamCore/commit/24d5ad1dc9f17b0d7398d76c33eff56cda18decd) | [27aa496](https://github.com/onassau/StreamCore/commit/27aa4964943c3d1d5058203931c0aa448df562f4) |
 
 | [experiment/clean-media-titles](https://github.com/onassau/StreamCore/tree/experiment/clean-media-titles) | 0.5.5.3-titleexp.1 | 24 | Owner accepted 7/8; TV/EPG open; integrated in 7b817c2 | 0395b0b (parent) | [5e72454](https://github.com/onassau/StreamCore/commit/5e72454520605b10348b060ea8ac66816b783cdd) |
 
@@ -42,3 +42,6 @@ New development versions follow the [versioning policy](versioning.md): sequenti
 
 
 Core 0.5.6, versionCode 27, exact revision [24d5ad1](https://github.com/onassau/StreamCore/commit/24d5ad1dc9f17b0d7398d76c33eff56cda18decd): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49670747200) and [Catalog Android integration](https://github.com/onassau/StreamCore/actions/runs/49670747198) passed. [Debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941402335); [test and lint reports](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941497124). Physical acceptance remains pending; screenshots alone do not identify installed build. No signed release authorized.
+
+
+Core 0.5.7 / VersionCode 28, commit [27aa496](https://github.com/onassau/StreamCore/commit/27aa4964943c3d1d5058203931c0aa448df562f4): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49677454396) and [Catalog Android integration](https://github.com/onassau/StreamCore/actions/runs/49677454346) passed. [Debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49677454396/artifacts/16944328909). Physical UAT and import throughput investigation remain open; no signed release authorized.

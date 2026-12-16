@@ -667,3 +667,11 @@ Next: 0.5.8 TV Navigation & Browse UX; 0.5.9 Configuration & Resource Management
 ## Owner feedback — grouping presentation and artwork (planned)
 
 0.5.8 restores the automatically visible immersive backdrop in full details (regression from v0.5.4 to playback-first layout; keep compact chooser lightweight). 0.5.9 adds temporary Live SQL / Live UI / Deferred grouping presentation selector, using one PMII engine; 0.5.10 compares and removes unused experimental modes after owner decision. No version changes. Unsafe links and hard visibility always invalidate immediately. See [experiment and artwork design](grouping-presentation-experiment.md).
+
+
+## Owner feedback — import performance and compact scores
+
+0.5.8 includes an import-throughput investigation (reported v0.5.6 regression; PMII and sync share the catalog mutex, causality unproven) and shared compact catalog rating/vote formatting. Instrument and compare before optimizing; preserve full detail ratings and exact stored values. [Investigation and acceptance](import-performance-and-compact-scores.md).
+
+
+Core 0.5.7 / VersionCode 28, commit [27aa496](https://github.com/onassau/StreamCore/commit/27aa4964943c3d1d5058203931c0aa448df562f4): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49677454396) and [Catalog Android integration](https://github.com/onassau/StreamCore/actions/runs/49677454346) passed. [Debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49677454396/artifacts/16944328909). Physical UAT and import throughput investigation remain open; no signed release authorized.

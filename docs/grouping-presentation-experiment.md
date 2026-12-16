@@ -29,3 +29,8 @@ Source audit: v0.5.4 MediaDetailsDialog calls DetailsBackdrop directly near the 
 Use same catalog, enabled sources, filters, sort, viewport and PMII seed for all strategies; run cold and warm scenarios. Capture physical count and logical count separately, time to first useful page, time from valid relation publication to visible grouping, frame jank, p50/p95 paging/scroll latency, memory, number of refreshes, unexpected anchor displacement in pixels/items and duplicate/missing cards across page boundaries. Include 100k+ fixture, rapid scrolling, 2+ streams across pages, explicit reject while browsing, changed generation, hidden source, user refresh, grid/list and restart. Never claim exact loaded-window logical total. Record user preference separately from automated data and compare quality tradeoffs. All modes must preserve direct physical playback and favorites/history. Remove experiment on owner choice; do not retain three permanent engines.
 
 Artwork acceptance: backdrop visible without tapping a disclosure when cached; poster/title/rating legible; no duplicate primary artwork panel; stream buttons accessible without fixed clipping; offline/no-art fallback; compact chooser remains compact. Capture device screenshots for UAT. Core-neutrality and existing gates remain required.
+
+
+## Owner feedback — import performance and compact scores
+
+0.5.8 includes an import-throughput investigation (reported v0.5.6 regression; PMII and sync share the catalog mutex, causality unproven) and shared compact catalog rating/vote formatting. Instrument and compare before optimizing; preserve full detail ratings and exact stored values. [Investigation and acceptance](import-performance-and-compact-scores.md).
