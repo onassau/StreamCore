@@ -692,3 +692,14 @@ Next: 0.5.9 configuration, storage/cache and grouping experiment; 0.5.10 accepta
 Use `feature/v000-topic`: version first (numeric version components without dots for the current 0.5.x series), lowercase descriptive kebab-case topic second. Examples: `feature/v058-tv-navigation`, `feature/v059-resource-management`, `feature/v0510-integration-acceptance`. Create a separate branch from the verified previous application revision for every new functional version. Keep repair commits on the same unaccepted version branch. Read actual versionName/versionCode from Gradle; keep the version-specific README, changelog, badges, exact tested source and APK evidence aligned before completion. Preserve existing legacy refs and historical artifact URLs; no forced ref updates or renumbering. Do not start 0.5.9 until 0.5.8 is accepted for continuation. This is a documented Definition of Done, not yet an automated branch-name gate.
 
 Active branch: [feature/v058-tv-navigation](https://github.com/onassau/StreamCore/tree/feature/v058-tv-navigation). Both original repair workflows passed at f047f07; physical UAT pending.
+
+
+## Current implementation — resource management
+
+Core v0.5.9, VersionCode 30, [feature/v059-resource-management](https://github.com/onassau/StreamCore/tree/feature/v059-resource-management), [source da659d1](https://github.com/onassau/StreamCore/commit/da659d10a6bc6d69c670c2363f7c88aa56ae02ee), verified application baseline f047f07 (canonical docs parent a5da1088). Temporary Live SQL / Live UI / Deferred grouping presentation, 25/50/100 MiB soft PMII budget with measured file/estimated index statistics, derived index reset retaining reviews, opt-in constrained local WorkManager queue continuation, seven-day freshness with retained encrypted metadata and trusted detail refresh. Catalog schema 10→11; companion 0.1.3-alpha unchanged. CI and physical acceptance pending; actual index footprint, device A/B, scroll stability and background energy measurements remain open.
+
+[Specification](resource-management.md)
+
+![Resource management](diagrams/resource-management.svg)
+
+Next: v0.5.10 Integration & Acceptance; choose presentation strategy after comparison and remove experimental alternatives.

@@ -114,3 +114,10 @@ The logical catalog diagram now describes the proposed progressive local index a
 ![TV and import diagnostics](tv-immersive-diagnostics.svg)
 
 [Specification](../tv-immersive-diagnostics.md).
+
+
+## Configuration & Resource Management
+
+![Resource management](resource-management.svg)
+
+[Specification](../resource-management.md). CI and physical acceptance pending.

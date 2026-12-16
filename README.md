@@ -168,3 +168,12 @@ Core v0.5.8, VersionCode 29, [source 3b5929a](https://github.com/onassau/StreamC
 
 
 Canonical active development branch: [feature/v058-tv-navigation](https://github.com/onassau/StreamCore/tree/feature/v058-tv-navigation). Verified repair source f047f07; [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49684888562/artifacts/16948825398). Physical acceptance pending. See [branch index](docs/branches.md) and [versioning policy](docs/versioning.md).
+
+
+## Current increment — resource management
+
+Core v0.5.9, VersionCode 30, [feature/v059-resource-management](https://github.com/onassau/StreamCore/tree/feature/v059-resource-management), [source da659d1](https://github.com/onassau/StreamCore/commit/da659d10a6bc6d69c670c2363f7c88aa56ae02ee), verified application baseline f047f07 (canonical docs parent a5da1088). Temporary Live SQL / Live UI / Deferred grouping presentation, 25/50/100 MiB soft PMII budget with measured file/estimated index statistics, derived index reset retaining reviews, opt-in constrained local WorkManager queue continuation, seven-day freshness with retained encrypted metadata and trusted detail refresh. Catalog schema 10→11; companion 0.1.3-alpha unchanged. CI and physical acceptance pending; actual index footprint, device A/B, scroll stability and background energy measurements remain open.
+
+[Specification](docs/resource-management.md)
+
+![Resource management](docs/diagrams/resource-management.svg)
