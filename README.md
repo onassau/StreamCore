@@ -2,20 +2,20 @@
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**Playback-first Media Details — development preview pending CI**
+**Playback-first Media Details — verified source preview · physical acceptance pending**
 
-![Android CI: pending](docs/badges/build.svg)
-![Integration: pending](docs/badges/integration.svg)
+[![Android CI: verified source](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49656714205)
+[![Integration: verified source](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49656714178)
 ![Branch version](docs/badges/preview.svg)
 ![Stage](docs/badges/stage.svg)
 
-Branch `feature/metadata-v055` · application ID `nl.streamcore` · versionCode 26.
+Branch `feature/v055-metadata` · application ID `nl.streamcore` · versionCode 26.
 
 StreamCore is a native local-first Android IPTV player for authorized user-supplied media. No subscription service, bundled media, advertisements or app telemetry. Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE).
 
 ## Download
 
-**Previous verified preview: [v0.5.5.3-alpha Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16929190711)** · [companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49640538607/artifacts/16925928445).
+**[v0.5.5.4.1-alpha Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16935118991)** · exact verified source `a706561`.
 
 Development artifact only; sign in to GitHub and extract the APK from the ZIP. A debug APK cannot update an installation signed by the permanent release key.
 
@@ -128,3 +128,8 @@ Owner acceptance 2026-12-15: Clean Media Titles v0.5.5.3-titleexp.1, commit 5e72
 ## CI packaging repair
 
 CI repair (workflow only): original v0.5.5.4.1 commit 7b817c2 passed debug compilation, lint, unit tests, Core neutrality, companion and Android integration. Android CI failed at APK naming because the previous version regex allowed at most four numeric components; v0.5.5.4.1-alpha has five. Shared fail-closed version parser now accepts 3–6 numeric components with a safe optional prerelease suffix, checks fixtures and literal Gradle versions before Android jobs, and validates actual APK manifest version for both Core and companion. App versionCode 26 and application code unchanged. New workflow validation pending; no previous failed artifact presented as a verified APK.
+
+
+## Version branch provenance
+
+Canonical development branch: `feature/v055-metadata`. Exact verified application source: [a706561](https://github.com/onassau/StreamCore/commit/a706561f1a66cd1f89a1516c582829cf859fab10). [Android CI](https://github.com/onassau/StreamCore/actions/runs/49656714205) and [Android integration](https://github.com/onassau/StreamCore/actions/runs/49656714178) passed on that revision. [Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16935118991). Physical acceptance pending. This branch's documentation-only commit does not change application source. New branch CI is tracked separately.
