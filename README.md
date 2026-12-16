@@ -2,20 +2,20 @@
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**TV Navigation & Immersive Details — development preview pending CI**
+**TV Navigation & Immersive Details — verified source preview · physical acceptance pending**
 
-![Android CI: pending](docs/badges/build.svg)
-![Integration: pending](docs/badges/integration.svg)
+[![Android CI: verified source](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49684888562)
+[![Integration: verified source](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49684888556)
 ![Branch version](docs/badges/preview.svg)
 ![Stage](docs/badges/stage.svg)
 
-Branch `feature/metadata-v055` · application ID `nl.streamcore` · versionCode 29.
+Branch `feature/v058-tv-navigation` · application ID `nl.streamcore` · versionCode 29.
 
 StreamCore is a native local-first Android IPTV player for authorized user-supplied media. No subscription service, bundled media, advertisements or app telemetry. Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE).
 
 ## Download
 
-**Previous verified preview: [v0.5.7 Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49677454396/artifacts/16944328909)**
+**[v0.5.8 Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49684888562/artifacts/16948825398)** · exact verified source `f047f07`.
 
 Development artifact only; sign in to GitHub and extract the APK from the ZIP. A debug APK cannot update an installation signed by the permanent release key.
 
@@ -166,3 +166,8 @@ Verified parent 27aa496 (Core 0.5.7, code 28): [Android CI](https://github.com/o
 [Specification](docs/tv-immersive-diagnostics.md)
 
 ![TV and import diagnostics](docs/diagrams/tv-immersive-diagnostics.svg)
+
+
+## Version branch provenance
+
+Canonical development branch: `feature/v058-tv-navigation`. Exact verified application source: [f047f07](https://github.com/onassau/StreamCore/commit/f047f071fa3f3dc2998543d74709d424179283a1). [Android CI](https://github.com/onassau/StreamCore/actions/runs/49684888562) and [Android integration](https://github.com/onassau/StreamCore/actions/runs/49684888556) passed on that revision. [Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49684888562/artifacts/16948825398). Physical acceptance pending. This branch's documentation-only commit does not change application source. New branch CI is tracked separately.

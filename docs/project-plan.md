@@ -1,6 +1,6 @@
 # StreamCore — Branch project snapshot: v0.5.8
 
-Branch: `feature/metadata-v055` · versionCode 27 · verified parent a706561. Current increment pending CI.
+Branch: `feature/v058-tv-navigation` · versionCode 27 · verified parent a706561. Current increment pending CI.
 
 ## Current increment — intelligent matching
 
@@ -174,3 +174,8 @@ Executed a synthetic in-memory SQLite microbenchmark locally (100,000 rows, 256-
 Added locale/rounding and progress-cadence unit tests, updated compact metadata contract tests, Android fixtures for country-only and empty-category navigation, SQL count/paging intersection and hard visibility, per-source menu preference reopen, exact duplicate-count/staged generation behavior, Compose independent menu/layout and cached backdrop display in full vs compact mode. Existing 100k+ and grouping regressions retained. Submitted to CI; full Android and physical tests pending. Physical menu scroll/anchor retention, large-font and landscape fit and actual import A/B remain open. Grouping presentation experiment remains planned for 0.5.9.
 
 [Current specification](tv-immersive-diagnostics.md).
+
+
+## Version branch provenance
+
+Canonical development branch: `feature/v058-tv-navigation`. Exact verified application source: [f047f07](https://github.com/onassau/StreamCore/commit/f047f071fa3f3dc2998543d74709d424179283a1). [Android CI](https://github.com/onassau/StreamCore/actions/runs/49684888562) and [Android integration](https://github.com/onassau/StreamCore/actions/runs/49684888556) passed on that revision. [Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49684888562/artifacts/16948825398). Physical acceptance pending. This branch's documentation-only commit does not change application source. New branch CI is tracked separately.
