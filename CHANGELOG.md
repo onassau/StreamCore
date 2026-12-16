@@ -1,6 +1,6 @@
 # StreamCore — Branch changelog
 
-Branch: `feature/metadata-v055` · v0.5.7 · versionCode 28.
+Branch: `feature/v057-grouped-catalog` · v0.5.7 · versionCode 28.
 
 Previous verified branch build: [v0.5.5.4.1-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16935118991). [Companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16934048760).
 
@@ -51,3 +51,8 @@ Owner acceptance 2026-12-15: Clean Media Titles v0.5.5.3-titleexp.1, commit 5e72
 
 
 CI repair (workflow only): original v0.5.5.4.1 commit 7b817c2 passed debug compilation, lint, unit tests, Core neutrality, companion and Android integration. Android CI failed at APK naming because the previous version regex allowed at most four numeric components; v0.5.5.4.1-alpha has five. Shared fail-closed version parser now accepts 3–6 numeric components with a safe optional prerelease suffix, checks fixtures and literal Gradle versions before Android jobs, and validates actual APK manifest version for both Core and companion. App versionCode 26 and application code unchanged. New workflow validation pending; no previous failed artifact presented as a verified APK.
+
+
+## Version branch provenance
+
+Canonical development branch: `feature/v057-grouped-catalog`. Exact verified application source: [27aa496](https://github.com/onassau/StreamCore/commit/27aa4964943c3d1d5058203931c0aa448df562f4). [Android CI](https://github.com/onassau/StreamCore/actions/runs/49677454396) and [Android integration](https://github.com/onassau/StreamCore/actions/runs/49677454346) passed on that revision. [Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49677454396/artifacts/16944328909). Physical acceptance pending. This branch's documentation-only commit does not change application source. New branch CI is tracked separately.

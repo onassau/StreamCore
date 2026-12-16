@@ -1,6 +1,6 @@
 # StreamCore — Branch project snapshot: v0.5.7
 
-Branch: `feature/metadata-v055` · versionCode 27 · verified parent a706561. Current increment pending CI.
+Branch: `feature/v057-grouped-catalog` · versionCode 27 · verified parent a706561. Current increment pending CI.
 
 ## Current increment — intelligent matching
 
@@ -159,3 +159,8 @@ Full detail screen removes the fixed footer and radio selection. Each stream has
 [Current specification](grouped-catalog.md). CI and physical acceptance pending.
 
 Next: 0.5.8 TV Navigation & Browse UX; 0.5.9 Configuration; 0.5.10 Acceptance.
+
+
+## Version branch provenance
+
+Canonical development branch: `feature/v057-grouped-catalog`. Exact verified application source: [27aa496](https://github.com/onassau/StreamCore/commit/27aa4964943c3d1d5058203931c0aa448df562f4). [Android CI](https://github.com/onassau/StreamCore/actions/runs/49677454396) and [Android integration](https://github.com/onassau/StreamCore/actions/runs/49677454346) passed on that revision. [Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49677454396/artifacts/16944328909). Physical acceptance pending. This branch's documentation-only commit does not change application source. New branch CI is tracked separately.
