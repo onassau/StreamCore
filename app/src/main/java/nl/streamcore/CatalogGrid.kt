@@ -6,6 +6,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -24,9 +25,14 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 
 @Composable
-fun CatalogDisplayControls(choice:BrowseChoice,count:Int,update:(BrowseChoice)->Unit) {
-    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
-        Text("$count items",Modifier.weight(1f),style=MaterialTheme.typography.labelMedium)
+fun CatalogDisplayControls(choice:BrowseChoice,count:Int,update:(BrowseChoice)->Unit)=CatalogDisplayControls(choice,count,false,null,update)
+
+@Composable
+fun CatalogDisplayControls(choice:BrowseChoice,count:Int,menuOpen:Boolean,onMenu:(()->Unit)?,update:(BrowseChoice)->Unit) {
+    if(onMenu!=null)Text("$count items",style=MaterialTheme.typography.labelMedium)
+    Row(if(onMenu!=null)Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        if(onMenu==null)Text("$count items",Modifier.weight(1f),style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis)
+        if(onMenu!=null)FilterChip(selected=menuOpen,onClick=onMenu,label={Text("Menu")})
         FilterChip(selected=choice.layout==CatalogLayout.LIST,onClick={update(choice.copy(layout=CatalogLayout.LIST))},label={Text("Lijst")},leadingIcon={Icon(Icons.Default.ViewList,null,Modifier.size(18.dp))})
         FilterChip(selected=choice.layout==CatalogLayout.GRID,onClick={update(choice.copy(layout=CatalogLayout.GRID))},label={Text("Grid")},leadingIcon={Icon(Icons.Default.GridView,null,Modifier.size(18.dp))})
     }
@@ -38,8 +44,7 @@ fun CatalogDisplayControls(choice:BrowseChoice,count:Int,update:(BrowseChoice)->
 }
 
 @Composable
-fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:MainModel,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null) {
-    val gridState=rememberLazyGridState()
+fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:MainModel,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null,gridState:LazyGridState=rememberLazyGridState()) {
     LaunchedEffect(media,gridState,vm.identityEnabled){
         if(vm.identityEnabled)snapshotFlow{
             vm.identityEpoch to gridState.layoutInfo.visibleItemsInfo.mapNotNull{i->

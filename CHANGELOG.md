@@ -1,6 +1,6 @@
 # StreamCore — Branch changelog
 
-Branch: `feature/metadata-v055` · v0.5.7 · versionCode 28.
+Branch: `feature/metadata-v055` · v0.5.8 · versionCode 29.
 
 Previous verified branch build: [v0.5.5.4.1-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16935118991). [Companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16934048760).
 
@@ -32,7 +32,8 @@ Previous verified branch build: [v0.5.5.4.1-alpha debug ZIP](https://github.com/
 | v0.5.5.4-alpha | CI failed | Playback-first Media Details | Duplicate Kotlin trackLanguage overload |
 | v0.5.5.4.1-alpha | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16935118991) | Compile repair and accepted clean titles | Both workflows passed at a706561; physical UAT pending |
 | v0.5.6 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941402335) | Progressive Media Identity Index | Both workflows passed at 24d5ad1; UAT pending |
-| v0.5.7 | Pending CI | Grouped Catalog & Stream Selection | Filter-first SQL, per-stream play, durable match review |
+| v0.5.7 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49677454396/artifacts/16944328909) | Grouped Catalog & Stream Selection | Both workflows passed at 27aa496; UAT pending |
+| v0.5.8 | Pending CI | TV Navigation, Immersive Details & Import Diagnostics | Persistent navigation, compact scores, local timing, sampled progress |
 
 Earlier rows are project history, not claims about additional features in this checkout. Debug artifact links expire. Official releases are separately signed. [Complete current changelog](https://github.com/onassau/StreamCore/blob/main/CHANGELOG.md).
 

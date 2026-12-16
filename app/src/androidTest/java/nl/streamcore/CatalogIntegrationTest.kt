@@ -365,4 +365,53 @@ class CatalogIntegrationTest {
         val sealed=crypto.seal("media:source:one","secret")
         assertTrue(runCatching{crypto.open("media:source:two",sealed)}.isFailure)
     }
+
+    @Test fun tvNavigationCountryGroupAndHardVisibilityAgreeWithPaging()=runBlocking{
+        val a=Media("a","demo","Channel A",MediaKind.TV,group="NL | Basis")
+        val b=a.copy(id="b",title="Channel B",group="NL | Sport")
+        val c=a.copy(id="c",title="Channel C",group="DE | Sport")
+        val d=a.copy(id="d",title="Channel D",group="")
+        dao.insert(listOf(a,b,c,d).map{crypto.row(it,"tv")})
+        dao.insertRegions(listOf(GroupRegion("demo","TV",a.group,"NL"),GroupRegion("demo","TV",b.group,"NL"),
+            GroupRegion("demo","TV",c.group,"DE"),GroupRegion("demo","TV","","NL")))
+        dao.activate(ActiveCatalog("demo","TV","tv"))
+        val ids=listOf("demo")
+        suspend fun count(country:String?=null,category:String?=null,excluded:List<String> = emptyList(),
+            group:String="",region:String="")=dao.resultCount(ids,"TV",group,"",false,excluded,region,navCountry=country,navCategory=category).first()
+        assertEquals(4,count());assertEquals(3,count("NL"));assertEquals(1,count("NL",""))
+        assertEquals(1,count("NL","NL | Sport"))
+        assertEquals(0,count("DE",excluded=listOf("DE")))
+        assertEquals(0,count("NL","NL | Sport",group="NL | Basis",region="NL"))
+        dao.setVisibility(VisibilityRule("demo","TV","ITEM","b",true))
+        assertEquals(2,count("NL"))
+        val page=dao.page(ids,"TV","","",false,navCountry="NL").load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,VisibleCatalog>
+        assertEquals(setOf("a","d"),page.data.map{it.id}.toSet())
+        assertFalse(dao.browseGroups(ids,"TV").first().any{it.category==b.group})
+    }
+    @Test fun tvMenuNavigationPreferencesSurviveReopenAndAreScoped(){
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val source="menu-test-"+java.util.UUID.randomUUID()
+        val value=TvNavigation("NL","",setOf("NL","DE"),"g:NL:",3,17)
+        BrowsePreferences(context).writeTvNavigation(source,value)
+        assertEquals(value,BrowsePreferences(context).readTvNavigation(source))
+        assertEquals(TvNavigation(),BrowsePreferences(context).readTvNavigation(source+"-other"))
+    }
+    @Test fun sampledProgressRetainsExactDuplicateCountsAndOldGeneration()=runBlocking{
+        val cadence=ImportProgressCadence()
+        val old=media(1)
+        dao.insert(listOf(crypto.row(old,"old")));dao.activate(ActiveCatalog("demo","MOVIE","old"))
+        val batch=(0 until 256).map{crypto.row(media(it),"new")}
+        var measurements=0
+        repeat(17){i->
+            db.withTransaction{
+                dao.insert(batch)
+                if(cadence.due(i.toLong())){assertEquals(256,dao.stagedCount("demo","new","MOVIE"));measurements++}
+            }
+        }
+        assertEquals(3,measurements)
+        assertEquals(1,dao.counts().first().single().count)
+        assertEquals(256,dao.stagedCount("demo","new","MOVIE"))
+        db.withTransaction{dao.activate(ActiveCatalog("demo","MOVIE","new"));dao.prune("demo","MOVIE","new")}
+        assertEquals(256,dao.counts().first().single().count)
+    }
 }

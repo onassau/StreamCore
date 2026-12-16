@@ -88,3 +88,9 @@ Private acceptance candidate, CI and physical verification pending.
 ![Grouped catalog](grouped-catalog.svg)
 
 [Specification](../grouped-catalog.md). CI and physical acceptance pending.
+
+## TV navigation, immersive details and diagnostics
+
+![TV and import diagnostics](tv-immersive-diagnostics.svg)
+
+[Specification](../tv-immersive-diagnostics.md). Android and physical acceptance pending.

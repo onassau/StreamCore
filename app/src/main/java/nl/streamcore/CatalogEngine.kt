@@ -9,7 +9,7 @@ import kotlinx.coroutines.sync.Mutex
 import java.util.UUID
 
 /** A bounded producer/consumer pipeline. Only a small batch is resident at any time. */
-class CatalogEngine(context:Context) {
+class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
     val db=CatalogDb.open(context)
     val dao=db.catalog()
     private val store=Store(context)
@@ -23,7 +23,7 @@ class CatalogEngine(context:Context) {
     }
 
     private fun <T> records(produce:((T)->Unit)->Unit):Flow<T> = channelFlow {
-        produce { item -> trySendBlocking(item).getOrThrow() }
+        metrics.measure("Provider/producer (incl. backpressure)"){produce { item -> trySendBlocking(item).getOrThrow() }}
     }.buffer(64).flowOn(Dispatchers.IO)
 
     private suspend fun status(source:String,kind:String,count:Int,phase:String,message:String="") =
@@ -31,27 +31,32 @@ class CatalogEngine(context:Context) {
 
     private suspend fun insertMedia(source:String,gen:String,flow:Flow<Media>,kinds:List<String>,report:Boolean=true) {
         val batch=ArrayList<CatalogRow>(BATCH)
-        val seen=HashMap<String,Int>()
+        val cadence=ImportProgressCadence()
         val order=HashMap<String,Long>()
         val touched=HashSet<String>()
         suspend fun flush() {
             if(batch.isEmpty()) return
-            db.withTransaction {
-                dao.insert(batch)
-                if(report) for(kind in touched) {
-                    val count=dao.stagedCount(source,gen,kind)
-                    seen[kind]=count
-                    status(source,kind,count,"running")
+            val show=report && cadence.due(android.os.SystemClock.elapsedRealtime())
+            metrics.measure("Media-batchtransacties"){
+                db.withTransaction {
+                    metrics.measure("Media-insert"){dao.insert(batch)}
+                    if(show){
+                        for(kind in touched){
+                            val count=metrics.measure("Voortgangstelling"){dao.stagedCount(source,gen,kind)}
+                            status(source,kind,count,"running")
+                        }
+                        touched.clear()
+                    }
                 }
             }
-            batch.clear(); touched.clear()
+            batch.clear()
         }
         flow.collect { m ->
             currentCoroutineContext().ensureActive()
             require(m.source==source && m.kind.name in kinds)
             val position=order.getOrDefault(m.kind.name,0L)
             order[m.kind.name]=position+1
-            batch+=crypto.row(if(report)m.copy(providerOrder=position) else m,gen)
+            batch+=metrics.measure("Normalisatie en versleuteling"){crypto.row(if(report)m.copy(providerOrder=position) else m,gen)}
             touched+=m.kind.name
             if(batch.size>=BATCH) flush()
         }
@@ -59,35 +64,41 @@ class CatalogEngine(context:Context) {
     }
     private suspend fun insertProgrammes(source:String,gen:String,flow:Flow<Programme>,report:Boolean=true) {
         val batch=ArrayList<ProgrammeRow>(BATCH)
+        val cadence=ImportProgressCadence()
         suspend fun flush() {
             if(batch.isEmpty()) return
-            db.withTransaction {
+            metrics.measure("EPG-batchtransacties"){db.withTransaction {
                 dao.insertGuide(batch)
-                if(report) status(source,EPG,dao.stagedGuideCount(source,gen),"running")
-            }
+                if(report && cadence.due(android.os.SystemClock.elapsedRealtime())) status(source,EPG,metrics.measure("EPG-voortgangstelling"){dao.stagedGuideCount(source,gen)},"running")
+            }}
             batch.clear()
         }
-        flow.collect { p -> currentCoroutineContext().ensureActive(); batch+=crypto.guide(source,gen,p); if(batch.size>=BATCH) flush() }
+        flow.collect { p -> currentCoroutineContext().ensureActive(); batch+=metrics.measure("EPG-versleuteling"){crypto.guide(source,gen,p)}; if(batch.size>=BATCH) flush() }
         flush()
     }
     private suspend fun activate(source:String,gen:String,kinds:List<String>,recordNew:Boolean=true) {
-        db.withTransaction {
+        val counts=linkedMapOf<String,Int>()
+        metrics.measure("Activatie media"){db.withTransaction {
             for(kind in kinds) {
-                val count=dao.stagedCount(source,gen,kind)
-                dao.recordSeen(source,gen,kind,if(recordNew)System.currentTimeMillis() else null)
+                val count=metrics.measure("Eindtelling"){dao.stagedCount(source,gen,kind)}
+                metrics.measure("Record seen"){dao.recordSeen(source,gen,kind,if(recordNew)System.currentTimeMillis() else null)}
                 dao.activate(ActiveCatalog(source,kind,gen))
                 status(source,kind,count,"done")
-                dao.prune(source,kind,gen)
+                metrics.measure("Oude generatie opruimen"){dao.prune(source,kind,gen)}
+                counts[kind]=count
             }
-        }
+        }}
+        if(recordNew)counts.forEach{(kind,count)->metrics?.committed(kind,count)}
     }
     private suspend fun activateGuide(source:String,gen:String) {
-        db.withTransaction {
+        val count=metrics.measure("Activatie EPG"){db.withTransaction {
             val count=dao.stagedGuideCount(source,gen)
             dao.activateGuide(ActiveGuide(source,gen))
             status(source,EPG,count,"done")
             dao.pruneGuide(source,gen)
-        }
+            count
+        }}
+        metrics?.committed(EPG,count)
     }
     private suspend fun discard(source:String,gen:String,kinds:List<String>,phase:String,message:String,guide:Boolean=false) {
         withContext(NonCancellable) {
@@ -144,13 +155,13 @@ class CatalogEngine(context:Context) {
     }
     suspend fun sync(s:Source,guideOnly:Boolean):Boolean=sync(s,SyncSelection.legacy(guideOnly))
     suspend fun sync(s:Source,selection:SyncSelection):Boolean {
-        migrate(s)
-        dao.interrupt(s.id); dao.purgeAbandoned(s.id); dao.purgeAbandonedGuide(s.id)
+        metrics.measure("Migratie en voorbereiding"){migrate(s)
+        dao.interrupt(s.id); dao.purgeAbandoned(s.id); dao.purgeAbandonedGuide(s.id)}
         if(selection.mediaKinds.isEmpty()) return guide(s)
         val selectedKinds=selection.catalogKinds
         store.saveMetadata(s.id,store.metadata(s.id).copy(synced=System.currentTimeMillis()))
         status(s.id,"ACCOUNT",0,"running")
-        refreshAccount(s)
+        metrics.measure("Accountstatus"){refreshAccount(s)}
         status(s.id,"ACCOUNT",0,"done")
         val old=store.metadata(s.id)
         val x=xtream(s)
@@ -162,7 +173,7 @@ class CatalogEngine(context:Context) {
             val gen=UUID.randomUUID().toString()
             for(kind in group) status(s.id,kind,0,"running")
             return try {
-                produce(gen)
+                metrics.measure("Inlezen "+group.first()){produce(gen)}
                 currentCoroutineContext().ensureActive()
                 activate(s.id,gen,group)
                 true

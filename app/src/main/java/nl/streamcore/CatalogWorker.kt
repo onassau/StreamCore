@@ -15,19 +15,28 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
         val id=inputData.getString("source") ?: return@withContext Result.failure()
         val guide=inputData.getBoolean("guide",false)
         val selection=runCatching{SyncSelection.fromInput(if(inputData.hasKeyWithValueOfType<Int>("selection"))inputData.getInt("selection",0) else null,guide)}.getOrElse{return@withContext Result.failure()}
+        val metrics=if(ImportDiagnostics.enabled(applicationContext))ImportMetrics() else null
+        val entered=android.os.SystemClock.elapsedRealtimeNanos()
+        val enqueued=inputData.getLong("enqueueElapsed",-1L)
+        if(enqueued>=0 && enqueued<=entered)metrics?.add("Wachtrij tot workerstart",entered-enqueued)
+        var outcome="Geannuleerd"
+        try{
         CatalogEngine.gate.withLock {
+            metrics?.add("Wachttijd catalogus-Mutex",android.os.SystemClock.elapsedRealtimeNanos()-entered)
             try {
-                val s=Store(applicationContext).sources().find{it.id==id && it.enabled} ?: return@withLock Result.success()
+                val s=Store(applicationContext).sources().find{it.id==id && it.enabled} ?: run{outcome="Bron niet actief";return@withLock Result.success()}
                 setForeground(getForegroundInfo())
-                if(CatalogEngine(applicationContext).sync(s,selection)) Result.success() else Result.failure()
+                if(CatalogEngine(applicationContext,metrics).sync(s,selection)){outcome="Geslaagd";Result.success()} else {outcome="Onvolledig";Result.failure()}
             } catch(e:CancellationException) { throw e }
             catch(e:Exception) {
+                outcome="Mislukt"
                 val dao=CatalogDb.open(applicationContext).catalog()
                 dao.interrupt(id)
                 dao.progress(ImportProgress(id,if(selection.mediaKinds.isEmpty()) "EPG" else "IMPORT",0,"failed",syncError("Import",e)))
                 Result.failure()
             }
         }
+        }finally{metrics?.let{ImportDiagnostics.save(applicationContext,it.report(outcome))}}
     }
     override suspend fun getForegroundInfo():ForegroundInfo {
         val mgr=applicationContext.getSystemService(NotificationManager::class.java)
@@ -49,7 +58,7 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
         fun enqueue(context:Context,source:Source,guide:Boolean)=enqueue(context,source,SyncSelection.legacy(guide))
         fun enqueue(context:Context,source:Source,selection:SyncSelection) {
             val request=OneTimeWorkRequestBuilder<CatalogWorker>()
-                .setInputData(workDataOf("source" to source.id,"selection" to selection.mask))
+                .setInputData(workDataOf("source" to source.id,"selection" to selection.mask,"enqueueElapsed" to android.os.SystemClock.elapsedRealtimeNanos()))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .addTag(TAG).addTag(name(source.id)).build()
             WorkManager.getInstance(context).enqueueUniqueWork(name(source.id),ExistingWorkPolicy.KEEP,request)

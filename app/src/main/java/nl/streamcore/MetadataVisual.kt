@@ -11,6 +11,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -52,17 +54,25 @@ internal fun decodeMetadataPoster(encoded:String?,landscape:Boolean=false):Bitma
     }catch(_:Exception){null}
 }
 
-internal data class MetadataCardText(val title:String,val detail:String)
-internal fun metadataCardText(media:Media,record:MetadataRecord?):MetadataCardText {
+internal fun compactVotes(votes:Int,locale:Locale=Locale.getDefault()):String{
+    if(votes<100)return NumberFormat.getIntegerInstance(locale).format(votes)
+    val millions=votes>=999_950
+    val divisor=if(millions)1_000_000 else 1000
+    val number=java.math.BigDecimal.valueOf(votes.toLong()).divide(java.math.BigDecimal.valueOf(divisor.toLong()),1,java.math.RoundingMode.HALF_UP)
+    val format=NumberFormat.getNumberInstance(locale).apply{minimumFractionDigits=0;maximumFractionDigits=1;isGroupingUsed=false}
+    return format.format(number)+if(millions)"m" else "k"
+}
+internal data class MetadataCardText(val title:String,val detail:String,val accessibleDetail:String=detail)
+internal fun metadataCardText(media:Media,record:MetadataRecord?,full:Boolean=false):MetadataCardText {
     val accepted=record?.takeIf{it.kind==media.kind.name && it.valid()}
     val identity=media.identity()
     val year=accepted?.year ?: identity.year
-    val detail=buildList{
+    fun label(expanded:Boolean)=buildList{
         year?.let{add(it.toString())}
-        accepted?.rating?.takeIf{accepted.votes!=0}?.let{add("★ "+String.format(Locale.getDefault(),"%.1f",it)+"/10")}
-        accepted?.votes?.let{add(NumberFormat.getIntegerInstance().format(it)+" stemmen")}
+        accepted?.rating?.takeIf{accepted.votes!=0}?.let{add("★ "+String.format(Locale.getDefault(),"%.1f",it)+(if(expanded)"/10" else ""))}
+        accepted?.votes?.let{add(if(expanded)NumberFormat.getIntegerInstance().format(it)+" stemmen" else compactVotes(it))}
     }.joinToString(" · ")
-    return MetadataCardText(accepted?.title ?: if(media.kind==MediaKind.MOVIE || media.kind==MediaKind.SERIES)identity.title else media.displayTitle(),detail)
+    return MetadataCardText(accepted?.title ?: if(media.kind==MediaKind.MOVIE || media.kind==MediaKind.SERIES)identity.title else media.displayTitle(),label(full),label(true))
 }
 internal data class MetadataVisual(val record:MetadataRecord,val poster:ImageBitmap?)
 private object VisibleMetadataCache {
@@ -116,6 +126,6 @@ private object VisibleMetadataCache {
 }
 
 @Composable internal fun MetadataCardDetails(text:MetadataCardText){
-    if(text.detail.isNotBlank())Text(text.detail,style=MaterialTheme.typography.labelSmall,
+    if(text.detail.isNotBlank())Text(text.detail,modifier=Modifier.semantics{contentDescription=text.accessibleDetail},style=MaterialTheme.typography.labelSmall,
         maxLines=1,overflow=TextOverflow.Ellipsis)
 }

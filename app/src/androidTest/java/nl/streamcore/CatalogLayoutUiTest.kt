@@ -200,4 +200,37 @@ class CatalogLayoutUiTest {
         compose.onNodeWithContentDescription("Zoekfilters inklappen").performClick()
         compose.onNodeWithText("1 landen uit").assertExists()
     }
+
+    @Test fun tvMenuAndLayoutControlsAreIndependent(){
+        compose.setContent {
+            var choice by remember{mutableStateOf(BrowseChoice())}
+            var open by remember{mutableStateOf(false)}
+            MaterialTheme{Column{
+                CatalogDisplayControls(choice,7,open,{open=!open}){choice=it}
+                if(open)androidx.compose.material3.Text("TV menu zichtbaar")
+            }}
+        }
+        compose.onNodeWithText("Menu").performClick().assertIsSelected()
+        compose.onNodeWithText("Grid").performClick().assertIsSelected()
+        compose.onNodeWithText("TV menu zichtbaar").assertExists()
+        compose.onNodeWithText("Menu").performClick().assertIsNotSelected()
+        compose.onNodeWithText("Grid").assertIsSelected()
+    }
+    @Test fun immersiveHeaderDisplaysCachedBackdropOnlyInFullMode(){
+        val bitmap=android.graphics.Bitmap.createBitmap(96,54,android.graphics.Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(android.graphics.Color.BLUE)
+        val output=java.io.ByteArrayOutputStream()
+        bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,output);bitmap.recycle()
+        val encoded=android.util.Base64.encodeToString(output.toByteArray(),android.util.Base64.NO_WRAP)
+        val media=Media("a","s","Film (2025)",MediaKind.MOVIE)
+        val visual=MetadataVisual(MetadataRecord("Example","x","Film","MOVIE",2025,"",7.3,12400,
+            details=MetadataDetails(backdropBase64=encoded)),null)
+        val compact=mutableStateOf(false)
+        compose.setContent{MaterialTheme{ImmersiveDetailsHeader(media,null,visual,compact.value)}}
+        compose.waitUntil(5000){compose.onAllNodesWithContentDescription("Achtergrondillustratie").fetchSemanticsNodes().isNotEmpty()}
+        compose.onNodeWithText("/10",substring=true).assertExists()
+        compose.runOnIdle{compact.value=true}
+        compose.onNodeWithContentDescription("Achtergrondillustratie").assertDoesNotExist()
+        compose.onNodeWithText("Film").assertExists()
+    }
 }

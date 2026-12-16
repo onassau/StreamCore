@@ -52,7 +52,9 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                 if(seenEpoch!=generation){recent.clear();seenEpoch=generation}
                 val catalogGeneration=catalogEpoch.get()
                 if(prunedEpoch!=catalogGeneration){
+                    val start=android.os.SystemClock.elapsedRealtime()
                     index.prune()
+                    ImportDiagnostics.prune(app,android.os.SystemClock.elapsedRealtime()-start)
                     prunedEpoch=catalogGeneration
                 }
                 val hints=synchronized(inbox){inbox.values.toList().also{inbox.clear()}}

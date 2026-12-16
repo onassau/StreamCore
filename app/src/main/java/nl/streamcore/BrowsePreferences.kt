@@ -20,6 +20,18 @@ class BrowsePreferences(context:Context) {
     private fun prefix(kind:MediaKind,source:String)=kind.name+":"+source+":"
     fun source(kind:MediaKind):String=prefs.getString(kind.name+":source","").orEmpty()
     fun setSource(kind:MediaKind,source:String){prefs.edit().putString(kind.name+":source",source).apply()}
+    fun readTvNavigation(source:String):TvNavigation{
+        val p=prefix(MediaKind.TV,source)+"menu:"
+        return TvNavigation(prefs.getString(p+"country",null),prefs.getString(p+"category",null),
+            prefs.getStringSet(p+"expanded",emptySet()).orEmpty().toSet(),prefs.getString(p+"anchor",null),
+            prefs.getInt(p+"index",0).coerceAtLeast(0),prefs.getInt(p+"offset",0).coerceAtLeast(0))
+    }
+    fun writeTvNavigation(source:String,value:TvNavigation){
+        val p=prefix(MediaKind.TV,source)+"menu:"
+        prefs.edit().putString(p+"country",value.country).putString(p+"category",value.category)
+            .putStringSet(p+"expanded",value.expanded.toSet()).putString(p+"anchor",value.anchorKey)
+            .putInt(p+"index",value.anchorIndex).putInt(p+"offset",value.anchorOffset).apply()
+    }
     fun guideSource():String=prefs.getString("EPG:source","").orEmpty()
     fun setGuideSource(source:String){prefs.edit().putString("EPG:source",source).apply()}
     fun readGuide(source:String):BrowseChoice=readPrefix("EPG:"+source+":")

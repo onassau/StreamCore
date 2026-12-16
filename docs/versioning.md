@@ -17,3 +17,8 @@ These are planned development targets, not published releases. If an intervening
 - Preserve historical tags, APK names, branches, version codes, changelog rows and CI evidence. Current 0.5.5.4.1-alpha is a legacy exception; no rename/rebuild solely for numbering.
 - Future CI policy gate checks three-component SemVer syntax for new versions, with narrowly documented exceptions. The existing artifact filename validator remains a safety check. Implemented in v0.5.6 as the early Gradle version policy gate; exact historical exceptions are listed in tools/apk-version.py.
 - Reference: https://semver.org/ (SemVer 2.0.0; initial development allows a project-specific convention).
+
+
+## Owner feedback — grouping presentation and artwork (planned)
+
+0.5.8 restores the automatically visible immersive backdrop in full details (regression from v0.5.4 to playback-first layout; keep compact chooser lightweight). 0.5.9 adds temporary Live SQL / Live UI / Deferred grouping presentation selector, using one PMII engine; 0.5.10 compares and removes unused experimental modes after owner decision. No version changes. Unsafe links and hard visibility always invalidate immediately. See [experiment and artwork design](grouping-presentation-experiment.md).

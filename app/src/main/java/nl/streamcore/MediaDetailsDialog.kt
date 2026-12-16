@@ -1,6 +1,10 @@
 package nl.streamcore
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -41,12 +45,34 @@ import kotlinx.coroutines.sync.withLock
     details.certification?.let{Text("Classificatie: "+it+(details.certificationRegion?.let{region->" ($region)"} ?: ""))}
     details.seasons?.let{Text("Seizoenen volgens metadata: $it")}
 }
-@Composable private fun DetailsBackdrop(encoded:String?){
-    var backdrop by remember(encoded){mutableStateOf<ImageBitmap?>(null)}
-    LaunchedEffect(encoded){
+@Composable internal fun ImmersiveDetailsHeader(media:Media,source:Source?,visual:MetadataVisual?,compact:Boolean){
+    val record=visual?.record
+    val encoded=record?.details?.backdropBase64.takeUnless{compact}
+    var backdrop by remember(media.source,media.id,encoded){mutableStateOf<ImageBitmap?>(null)}
+    LaunchedEffect(media.source,media.id,encoded){
         backdrop=withContext(Dispatchers.IO){decodeMetadataPoster(encoded,landscape=true)?.asImageBitmap()}
     }
-    backdrop?.let{Image(it,contentDescription=null,modifier=Modifier.fillMaxWidth().aspectRatio(16f/9f),contentScale=ContentScale.Fit)}
+    val surface=MaterialTheme.colorScheme.surface
+    Column(Modifier.fillMaxWidth()){
+        if(!compact && backdrop!=null){
+            Box(Modifier.fillMaxWidth().aspectRatio(16f/9f).clip(MaterialTheme.shapes.medium)){
+                Image(backdrop!!,contentDescription="Achtergrondillustratie",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Transparent,surface))))
+            }
+        }
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically){
+            MetadataCardArtwork(media,source,visual,Modifier.width(90.dp).height(135.dp))
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                val text=metadataCardText(media,record,full=true)
+                Text(text.title,style=MaterialTheme.typography.headlineSmall)
+                Text(text.detail,style=MaterialTheme.typography.bodySmall)
+                record?.details?.runtime?.let{Text("$it min",style=MaterialTheme.typography.bodySmall)}
+                record?.details?.genres?.takeIf{it.isNotEmpty()}?.let{
+                    Text(it.take(4).joinToString(" · "),style=MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
 }
 
 private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val episodes:List<Media>,
@@ -196,18 +222,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                 }
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                     verticalArrangement=Arrangement.spacedBy(10.dp)){
-                    Row(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically){
-                        MetadataCardArtwork(media,source,visual,Modifier.width(90.dp).height(135.dp))
-                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
-                            val text=metadataCardText(media,record)
-                            Text(text.title,style=MaterialTheme.typography.headlineSmall)
-                            MetadataCardDetails(text)
-                            record?.details?.runtime?.let{Text("$it min",style=MaterialTheme.typography.bodySmall)}
-                            record?.details?.genres?.takeIf{it.isNotEmpty()}?.let{
-                                Text(it.take(4).joinToString(" · "),style=MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
+                    ImmersiveDetailsHeader(media,source,visual,compact)
                     if(compact)TextButton(onClick={compact=false}){Text("Volledige details")}
                     Text("Beschikbare streams · "+versions.size,style=MaterialTheme.typography.titleMedium)
                     if(scope!=null)Row(verticalAlignment=Alignment.CenterVertically){
@@ -239,7 +254,6 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                         Text(overview ?: "Geen samenvatting beschikbaar.")
                     }
                     if(record?.details!=null)DetailSection("Film- en serie-informatie"){MetadataFacts(record.details)}
-                    if(record?.details?.backdropBase64!=null)DetailSection("Artwork"){DetailsBackdrop(record.details.backdropBase64)}
                     record?.extended?.let{ExtendedMetadataSection(media,record,language,vm,onClose)}
                     local?.episodes?.takeIf{it.isNotEmpty()}?.let{episodes->
                         DetailSection("Lokaal geïmporteerde afleveringen"){

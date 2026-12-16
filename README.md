@@ -1,21 +1,21 @@
-# StreamCore — v0.5.7
+# StreamCore — v0.5.8
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**Grouped Catalog & Stream Selection — development preview pending CI**
+**TV Navigation & Immersive Details — development preview pending CI**
 
 ![Android CI: pending](docs/badges/build.svg)
 ![Integration: pending](docs/badges/integration.svg)
 ![Branch version](docs/badges/preview.svg)
 ![Stage](docs/badges/stage.svg)
 
-Branch `feature/metadata-v055` · application ID `nl.streamcore` · versionCode 28.
+Branch `feature/metadata-v055` · application ID `nl.streamcore` · versionCode 29.
 
 StreamCore is a native local-first Android IPTV player for authorized user-supplied media. No subscription service, bundled media, advertisements or app telemetry. Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE).
 
 ## Download
 
-**Previous verified preview: [v0.5.6 Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941402335)**
+**Previous verified preview: [v0.5.7 Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49677454396/artifacts/16944328909)**
 
 Development artifact only; sign in to GitHub and extract the APK from the ZIP. A debug APK cannot update an installation signed by the permanent release key.
 
@@ -152,3 +152,17 @@ Verified parent 24d5ad1, Core 0.5.6 (code 27): [Android CI](https://github.com/o
 [Specification](docs/grouped-catalog.md)
 
 ![Grouped catalog](docs/diagrams/grouped-catalog.svg)
+
+## Current TV and import increment
+
+Core 0.5.8, versionCode 29. Companion 0.1.3-alpha unchanged; catalog Room schema 10 unchanged. TV Menu is independent of List/Grid. It reads eligible country/group hierarchy from the existing managed catalog, intersects a nullable country/category navigation scope with all existing raw page/count predicates, and distinguishes country-only selection from an explicitly empty category. Country expansion, selection and menu anchor/key/offset persist per selected source. The panel closes on right-pane user scroll or Back, not menu scroll or layout updates. The channel list/grid state is retained during width changes. Compact TV rows and adaptive grid improve usability with the 43% panel. Existing group filter and raw IDs remain intact. Invalid selections reconcile to an allowed ancestor or all allowed groups; hard exclusions remain authoritative.
+
+Shared metadataCardText uses a star plus one decimal without /10 on list/grid, compact localized vote counts (0–99 exact, >=100 k, >=999950 m), half-up rounding, no trailing decimal zero. Exact counts and /10 stay in the full header and accessibility label; no storage or sorting changes. The full detail header automatically displays the existing bounded cached landscape backdrop with crop and surface gradient above poster and title/rating. Compact chooser skips backdrop; no cached art uses the existing poster/provider-art fallback. Primary Artwork disclosure removed. Individual stream actions, local reviews and safe navigation insets preserved.
+
+Executed a synthetic in-memory SQLite microbenchmark locally (100,000 rows, 256-row batches, indexed source/kind/generation, three repetitions per condition). Counting every batch: 391 queries, count-time median 969.5 ms (954.7–1000.7), total median 1238.2 ms (1222.2–1267.8). Counting every eighth batch plus final: 49 queries, count-time median 130.3 ms (120.5–135.9), total median 392.1 ms (366.1–396.9). Script tools/benchmark-import-counts.py reproduces the simplified experiment. This isolates repeated COUNT cost, not Android Room, network, encrypted payloads or device import speed. Changed actual media/EPG progress to exact SQL count on first batch, then every eight batches or 750 ms; final activation/cancel still uses exact SQL count, including duplicate IDs. Removed redundant raw-count observation when browsing ungrouped. No mutex or staging semantics weakened. Full device parity target remains unverified.
+
+Verified parent 27aa496 (Core 0.5.7, code 28): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49677454396) and [Android integration](https://github.com/onassau/StreamCore/actions/runs/49677454346) passed. [Previous debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49677454396/artifacts/16944328909). Physical UAT pending.
+
+[Specification](docs/tv-immersive-diagnostics.md)
+
+![TV and import diagnostics](docs/diagrams/tv-immersive-diagnostics.svg)
