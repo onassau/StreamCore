@@ -45,3 +45,15 @@ Core 0.5.6, versionCode 27, exact revision [24d5ad1](https://github.com/onassau/
 
 
 Core 0.5.7 / VersionCode 28, commit [27aa496](https://github.com/onassau/StreamCore/commit/27aa4964943c3d1d5058203931c0aa448df562f4): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49677454396) and [Catalog Android integration](https://github.com/onassau/StreamCore/actions/runs/49677454346) passed. [Debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49677454396/artifacts/16944328909). Physical UAT and import throughput investigation remain open; no signed release authorized.
+
+
+## Canonical version branches (2026-12-16)
+
+| Branch | App version | Verified source | Status |
+| --- | --- | --- | --- |
+| [feature/v055-metadata](https://github.com/onassau/StreamCore/tree/feature/v055-metadata) | 0.5.5.4.1-alpha (historical exception) | [a706561](https://github.com/onassau/StreamCore/commit/a706561f1a66cd1f89a1516c582829cf859fab10) | Both original workflows passed |
+| [feature/v056-progressive-identity](https://github.com/onassau/StreamCore/tree/feature/v056-progressive-identity) | 0.5.6 | [24d5ad1](https://github.com/onassau/StreamCore/commit/24d5ad1dc9f17b0d7398d76c33eff56cda18decd) | Both original workflows passed |
+| [feature/v057-grouped-catalog](https://github.com/onassau/StreamCore/tree/feature/v057-grouped-catalog) | 0.5.7 | [27aa496](https://github.com/onassau/StreamCore/commit/27aa4964943c3d1d5058203931c0aa448df562f4) | Both original workflows passed |
+| [feature/v058-tv-navigation](https://github.com/onassau/StreamCore/tree/feature/v058-tv-navigation) | 0.5.8 | [f047f07](https://github.com/onassau/StreamCore/commit/f047f071fa3f3dc2998543d74709d424179283a1) | [CI passed](https://github.com/onassau/StreamCore/actions/runs/49684888562), [integration passed](https://github.com/onassau/StreamCore/actions/runs/49684888556); [APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49684888562/artifacts/16948825398); UAT pending |
+
+Canonical branches add documentation-only commits to the listed verified source. New branch workflows are separate. The legacy `feature/metadata-v055` ref is frozen at the v0.5.8 repair revision, not the canonical v0.5.5 snapshot; it is retained for existing links. Future development uses canonical version branches. Planned (not created): `feature/v059-resource-management`, `feature/v0510-integration-acceptance`.

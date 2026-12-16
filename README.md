@@ -165,3 +165,6 @@ Core v0.5.8, VersionCode 29, [source 3b5929a](https://github.com/onassau/StreamC
 [Specification](docs/tv-immersive-diagnostics.md)
 
 ![TV and import diagnostics](docs/diagrams/tv-immersive-diagnostics.svg)
+
+
+Canonical active development branch: [feature/v058-tv-navigation](https://github.com/onassau/StreamCore/tree/feature/v058-tv-navigation). Verified repair source f047f07; [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49684888562/artifacts/16948825398). Physical acceptance pending. See [branch index](docs/branches.md) and [versioning policy](docs/versioning.md).
