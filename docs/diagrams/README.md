@@ -100,3 +100,9 @@ Private acceptance candidate, CI and physical verification pending.
 ![Resource management](resource-management.svg)
 
 [Specification](../resource-management.md).
+
+## Integration & Acceptance
+
+![Acceptance workflow](integration-acceptance.svg)
+
+[Measurement protocol and decision gate](../integration-acceptance.md). Measurements and owner decision pending.

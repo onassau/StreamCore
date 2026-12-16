@@ -70,6 +70,51 @@ class CatalogIntegrationTest {
                 .load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,GroupedCatalogRow>
             assertEquals(2,grouped.data.single().variantCount)
             println("Grouped count and search on 100002 rows: "+(System.nanoTime()-groupedAt)/1_000_000+" ms")
+
+            // Same already-seeded catalog, same query, bounded initial load, no extra import.
+            // These are DAO/decode/projection timings, not rendered UI, network or end-to-end startup.
+            val cutoff=android.os.SystemClock.elapsedRealtimeNanos()
+            val sourceIds=listOf("demo")
+            val modes=listOf("LIVE_SQL","LIVE_UI","DEFERRED")
+            val samples=mutableMapOf<String,MutableList<Long>>()
+            suspend fun measure(mode:String,search:String,expectedPhysical:Int,expectedLogical:Int):Long{
+                val started=System.nanoTime()
+                if(mode=="LIVE_UI"){
+                    assertEquals(expectedPhysical,dao.resultCount(sourceIds,"MOVIE","",search,false).first())
+                    val physical=dao.page(sourceIds,"MOVIE","",search,false)
+                        .load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,VisibleCatalog>
+                    val loaded=physical.data.map{crypto.media(it)}
+                    val links=db.identityIndex().publishedMembers("MOVIE",sourceIds,loaded.map{it.id}.distinct(),session,scope).first()
+                    val projected=projectLoaded(loaded,links)
+                    assertEquals(projected.size,projected.map{it.media.catalogKey()}.distinct().size)
+                    assertEquals(loaded.size,projected.sumOf{it.media.variantCount})
+                    if(expectedPhysical<=40)assertEquals(expectedLogical,projected.size)
+                }else{
+                    val at=if(mode=="DEFERRED")cutoff else Long.MAX_VALUE
+                    assertEquals(expectedLogical,dao.groupedCount(sourceIds,"MOVIE","",search,false,session=session,sourceScope=scope,cutoff=at).first())
+                    val page=dao.groupedPage(sourceIds,"MOVIE","",search,false,session=session,sourceScope=scope,cutoff=at)
+                        .load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,GroupedCatalogRow>
+                    assertEquals(minOf(40,expectedLogical),page.data.size)
+                    assertEquals(page.data.size,page.data.map{it.presentationKey}.distinct().size)
+                    page.data.forEach{crypto.media(it.row)}
+                    if(expectedPhysical==2)assertEquals(2,page.data.single().variantCount)
+                }
+                return System.nanoTime()-started
+            }
+            // Warm-up once, then rotate order to reduce systematic first/last bias.
+            for(mode in modes)measure(mode,"",100002,100001)
+            for(round in 0 until 5){
+                for(offset in modes.indices){
+                    val mode=modes[(round+offset)%modes.size]
+                    val elapsed=measure(mode,"",100002,100001)
+                    samples.getOrPut(mode){mutableListOf()}.add(elapsed)
+                    measure(mode,"Shared film",2,1)
+                }
+            }
+            for(mode in modes){
+                val values=samples.getValue(mode).sorted()
+                println("SC_ACCEPTANCE mode=$mode rows=100002 operation=count_initial_page samples_ns=${values.joinToString(",")} median_ns=${values[values.size/2]} max_ns=${values.last()}")
+            }
             val bytes=(pragma("PRAGMA page_count")-startPages).coerceAtLeast(0)*pragma("PRAGMA page_size")
             println("PMII 65 buckets in 100002-row catalog: "+(System.nanoTime()-start)/1_000_000+" ms; allocated page delta "+bytes+" bytes")
             assertTrue("Unexpected index allocation: "+bytes,bytes<4L*1024*1024)

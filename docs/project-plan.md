@@ -1,6 +1,6 @@
-# StreamCore — Branch project snapshot: v0.5.9
+# StreamCore — Branch project snapshot: v0.5.10
 
-Branch: `feature/v059-resource-management` · versionCode 30 · verified application source 4902ca8 · physical UAT pending.
+Branch: `feature/v0510-integration-acceptance` · versionCode 31 · previous verified application source 4902ca8 · CI and physical UAT pending.
 
 ## Current increment — intelligent matching
 
@@ -198,3 +198,7 @@ Seven-day TTL is freshness only. Retained encrypted descriptive data, poster/bac
 ## v0.5.9 verification — 2026-12-16
 
 Initial source da659d1 failed Android CI and integration. [Repair 4902ca8](https://github.com/onassau/StreamCore/commit/4902ca8b7b76f993686e7956e79a6934e6d68fc4) adds the missing `Int` return type to Room DAO `matchCount()`; no tests or gates removed. [Android CI](https://github.com/onassau/StreamCore/actions/runs/49690570829) and [Catalog Android integration](https://github.com/onassau/StreamCore/actions/runs/49690570324) passed on the exact repaired application source. Debug build, lint, unit tests, compiled device tests, emulator integration, Core neutrality, companion validation and APK naming passed. Non-debug release validation was skipped by the risk-based workflow. [Core v0.5.9 debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49690570829/artifacts/16950822095) · [Companion 0.1.3-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49690570829/artifacts/16949174950). Physical UAT and release signing/upgrade remain open. No v0.5.10 work authorized. This documentation-only update does not modify the tested application source.
+
+## v0.5.10 — Integration & Acceptance (in progress)
+
+Owner authorized parallel development on 2026-12-16 while v0.5.9 physical UAT remains pending. Core 0.5.10, versionCode 31; companion unchanged. Baseline: verified application 4902ca8, documentation parent d11bdf1. All three presentation strategies remain selectable until measured results and owner decision. Added comparable synthetic catalog first-page/count timings on the existing 100,002-row fixture, plus loaded-window boundary regressions. No schema or runtime grouping behavior changes in this increment. Full CI, real-device measurements and owner decision pending. [Acceptance protocol](integration-acceptance.md).

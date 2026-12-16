@@ -1,0 +1,1 @@
+Integratie en acceptatie: uitgebreide vergelijkende regressietests voor grote catalogi. Alle drie experimentele groeperingsmodi blijven beschikbaar totdat de fysieke tests en gebruikerskeuze zijn afgerond.
