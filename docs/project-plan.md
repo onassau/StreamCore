@@ -1,6 +1,6 @@
 # StreamCore — Branch project snapshot: v0.5.6
 
-Branch: `feature/metadata-v055` · versionCode 27 · verified parent a706561. Current increment pending CI.
+Branch: `feature/v056-progressive-identity` · versionCode 27 · verified parent a706561. Current increment pending CI.
 
 ## Current increment — intelligent matching
 
@@ -146,3 +146,8 @@ Added pure matcher fixtures (years, namespaces, conflicting approvals and no tra
 [Specification](progressive-identity-index.md)
 
 ![Progressive index](diagrams/progressive-identity-index.svg)
+
+
+## Version branch provenance
+
+Canonical development branch: `feature/v056-progressive-identity`. Exact verified application source: [24d5ad1](https://github.com/onassau/StreamCore/commit/24d5ad1dc9f17b0d7398d76c33eff56cda18decd). [Android CI](https://github.com/onassau/StreamCore/actions/runs/49670747200) and [Android integration](https://github.com/onassau/StreamCore/actions/runs/49670747198) passed on that revision. [Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941402335). Physical acceptance pending. This branch's documentation-only commit does not change application source. New branch CI is tracked separately.
