@@ -1,6 +1,6 @@
 # StreamCore — Branch project snapshot: v0.5.10
 
-Branch: `feature/v0510-integration-acceptance` · versionCode 31 · previous verified application source 4902ca8 · CI and physical UAT pending.
+Branch: `feature/v0510-integration-acceptance` · versionCode 31 · verified application source 2baea17 · full CI passed · physical UAT pending.
 
 ## Current increment — intelligent matching
 
@@ -201,4 +201,8 @@ Initial source da659d1 failed Android CI and integration. [Repair 4902ca8](https
 
 ## v0.5.10 — Integration & Acceptance (in progress)
 
-Owner authorized parallel development on 2026-12-16 while v0.5.9 physical UAT remains pending. Core 0.5.10, versionCode 31; companion unchanged. Baseline: verified application 4902ca8, documentation parent d11bdf1. All three presentation strategies remain selectable until measured results and owner decision. Added comparable synthetic catalog first-page/count timings on the existing 100,002-row fixture, plus loaded-window boundary regressions. No schema or runtime grouping behavior changes in this increment. Full CI, real-device measurements and owner decision pending. [Acceptance protocol](integration-acceptance.md).
+Owner authorized parallel development on 2026-12-16 while v0.5.9 physical UAT remains pending. Core 0.5.10, versionCode 31; companion unchanged. Baseline: verified application 4902ca8, documentation parent d11bdf1. All three presentation strategies remain selectable until measured results and owner decision. Added comparable synthetic catalog first-page/count timings on the existing 100,002-row fixture, plus loaded-window boundary regressions. No schema or runtime grouping behavior changes in this increment. Full CI passed; real-device measurements and owner decision pending. [Acceptance protocol](integration-acceptance.md).
+
+## Verified v0.5.10 evidence — 2026-12-16
+
+Exact tested application source [2baea17](https://github.com/onassau/StreamCore/commit/2baea17cc13d4f6aeaa24eebee64c7aa9d0cd0dc): [Android CI #132](https://github.com/onassau/StreamCore/actions/runs/49726599719) and [Catalog Android integration #85](https://github.com/onassau/StreamCore/actions/runs/49726599585) passed. All applicable gates, including the optimized unsigned non-debug variant, passed. All 52 Android instrumentation tests passed. No source repair, removed tests, or disabled gates. [Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16966728636) · [unchanged companion debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16967015191) · [integration reports and logcat](https://github.com/onassau/StreamCore/actions/runs/49726599585/artifacts/16967032059). Physical UAT and signing remain separate. This documentation commit does not alter tested application or test source.

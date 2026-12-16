@@ -2,7 +2,7 @@
 
 Branch: `feature/v0510-integration-acceptance` · v0.5.10 · versionCode 31.
 
-Previous verified build: [v0.5.9 debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49690570829/artifacts/16950822095). [Companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49690570829/artifacts/16949174950).
+Current verified build: [v0.5.10 debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16966728636). [Companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16967015191).
 
 | Version | APK | Focus | Highlights |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ Previous verified build: [v0.5.9 debug ZIP](https://github.com/onassau/StreamCor
 | v0.5.8 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49684888562/artifacts/16948825398) | TV Navigation, Immersive Details & Import Diagnostics | Both workflows passed at f047f07 |
 | v0.5.9 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49690570829/artifacts/16950822095) | Configuration & Resource Management | Both workflows passed at 4902ca8 after Room return-type repair; temporary grouping modes, soft budget, statistics, background work and stale metadata; physical UAT pending |
 
-| v0.5.10 | Pending CI | Integration & Acceptance | Comparative synthetic measurements and window-boundary regressions; owner choice and physical UAT pending |
+| v0.5.10 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16966728636) | Integration & Acceptance | Full CI and 52 instrumentation tests passed at 2baea17; comparative synthetic results recorded; owner choice and physical UAT pending |
 
 Earlier rows are project history, not claims about additional features in this checkout. Debug artifact links expire. Official releases are separately signed. [Complete current changelog](https://github.com/onassau/StreamCore/blob/main/CHANGELOG.md).
 
@@ -67,4 +67,8 @@ Initial source da659d1 failed Android CI and integration. [Repair 4902ca8](https
 
 ## v0.5.10 — Integration & Acceptance (in progress)
 
-Owner authorized parallel development on 2026-12-16 while v0.5.9 physical UAT remains pending. Core 0.5.10, versionCode 31; companion unchanged. Baseline: verified application 4902ca8, documentation parent d11bdf1. All three presentation strategies remain selectable until measured results and owner decision. Added comparable synthetic catalog first-page/count timings on the existing 100,002-row fixture, plus loaded-window boundary regressions. No schema or runtime grouping behavior changes in this increment. Full CI, real-device measurements and owner decision pending. [Acceptance protocol](docs/integration-acceptance.md).
+Owner authorized parallel development on 2026-12-16 while v0.5.9 physical UAT remains pending. Core 0.5.10, versionCode 31; companion unchanged. Baseline: verified application 4902ca8, documentation parent d11bdf1. All three presentation strategies remain selectable until measured results and owner decision. Added comparable synthetic catalog first-page/count timings on the existing 100,002-row fixture, plus loaded-window boundary regressions. No schema or runtime grouping behavior changes in this increment. Full CI passed; real-device measurements and owner decision pending. [Acceptance protocol](docs/integration-acceptance.md).
+
+## Verified v0.5.10 evidence — 2026-12-16
+
+Exact tested application source [2baea17](https://github.com/onassau/StreamCore/commit/2baea17cc13d4f6aeaa24eebee64c7aa9d0cd0dc): [Android CI #132](https://github.com/onassau/StreamCore/actions/runs/49726599719) and [Catalog Android integration #85](https://github.com/onassau/StreamCore/actions/runs/49726599585) passed. All applicable gates, including the optimized unsigned non-debug variant, passed. All 52 Android instrumentation tests passed. No source repair, removed tests, or disabled gates. [Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16966728636) · [unchanged companion debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16967015191) · [integration reports and logcat](https://github.com/onassau/StreamCore/actions/runs/49726599585/artifacts/16967032059). Physical UAT and signing remain separate. This documentation commit does not alter tested application or test source.
