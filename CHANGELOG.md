@@ -1,8 +1,8 @@
 # StreamCore — Branch changelog
 
-Branch: `feature/v058-tv-navigation` · v0.5.9 · versionCode 30.
+Branch: `feature/v059-resource-management` · v0.5.9 · versionCode 30.
 
-Previous verified branch build: [v0.5.5.4.1-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16935118991). [Companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49656714205/artifacts/16934048760).
+Current verified branch build: [v0.5.9 debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49690570829/artifacts/16950822095). [Companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49690570829/artifacts/16949174950).
 
 | Version | APK | Focus | Highlights |
 | --- | --- | --- | --- |
@@ -34,7 +34,7 @@ Previous verified branch build: [v0.5.5.4.1-alpha debug ZIP](https://github.com/
 | v0.5.6 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49670747200/artifacts/16941402335) | Progressive Media Identity Index | Both workflows passed at 24d5ad1; UAT pending |
 | v0.5.7 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49677454396/artifacts/16944328909) | Grouped Catalog & Stream Selection | Both workflows passed at 27aa496; UAT pending |
 | v0.5.8 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49684888562/artifacts/16948825398) | TV Navigation, Immersive Details & Import Diagnostics | Both workflows passed at f047f07 |
-| v0.5.9 | Pending CI | Configuration & Resource Management | Temporary grouping modes, soft budget, statistics, local background work and stale metadata |
+| v0.5.9 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49690570829/artifacts/16950822095) | Configuration & Resource Management | Both workflows passed at 4902ca8 after Room return-type repair; temporary grouping modes, soft budget, statistics, background work and stale metadata; physical UAT pending |
 
 Earlier rows are project history, not claims about additional features in this checkout. Debug artifact links expire. Official releases are separately signed. [Complete current changelog](https://github.com/onassau/StreamCore/blob/main/CHANGELOG.md).
 
@@ -55,6 +55,10 @@ Owner acceptance 2026-12-15: Clean Media Titles v0.5.5.3-titleexp.1, commit 5e72
 CI repair (workflow only): original v0.5.5.4.1 commit 7b817c2 passed debug compilation, lint, unit tests, Core neutrality, companion and Android integration. Android CI failed at APK naming because the previous version regex allowed at most four numeric components; v0.5.5.4.1-alpha has five. Shared fail-closed version parser now accepts 3–6 numeric components with a safe optional prerelease suffix, checks fixtures and literal Gradle versions before Android jobs, and validates actual APK manifest version for both Core and companion. App versionCode 26 and application code unchanged. New workflow validation pending; no previous failed artifact presented as a verified APK.
 
 
-## Version branch provenance
+## Previous version branch provenance
 
-Canonical development branch: `feature/v058-tv-navigation`. Exact verified application source: [f047f07](https://github.com/onassau/StreamCore/commit/f047f071fa3f3dc2998543d74709d424179283a1). [Android CI](https://github.com/onassau/StreamCore/actions/runs/49684888562) and [Android integration](https://github.com/onassau/StreamCore/actions/runs/49684888556) passed on that revision. [Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49684888562/artifacts/16948825398). Physical acceptance pending. This branch's documentation-only commit does not change application source. New branch CI is tracked separately.
+Canonical v0.5.8 development branch: `feature/v058-tv-navigation`. Exact verified application source: [f047f07](https://github.com/onassau/StreamCore/commit/f047f071fa3f3dc2998543d74709d424179283a1). [Android CI](https://github.com/onassau/StreamCore/actions/runs/49684888562) and [Android integration](https://github.com/onassau/StreamCore/actions/runs/49684888556) passed on that revision. [Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49684888562/artifacts/16948825398). Physical acceptance pending. This branch's documentation-only commit does not change application source. New branch CI is tracked separately.
+
+## v0.5.9 verification — 2026-12-16
+
+Initial source da659d1 failed Android CI and integration. [Repair 4902ca8](https://github.com/onassau/StreamCore/commit/4902ca8b7b76f993686e7956e79a6934e6d68fc4) adds the missing `Int` return type to Room DAO `matchCount()`; no tests or gates removed. [Android CI](https://github.com/onassau/StreamCore/actions/runs/49690570829) and [Catalog Android integration](https://github.com/onassau/StreamCore/actions/runs/49690570324) passed on the exact repaired application source. Debug build, lint, unit tests, compiled device tests, emulator integration, Core neutrality, companion validation and APK naming passed. Non-debug release validation was skipped by the risk-based workflow. [Core v0.5.9 debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49690570829/artifacts/16950822095) · [Companion 0.1.3-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49690570829/artifacts/16949174950). Physical UAT and release signing/upgrade remain open. No v0.5.10 work authorized. This documentation-only update does not modify the tested application source.

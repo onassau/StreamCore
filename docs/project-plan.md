@@ -1,6 +1,6 @@
 # StreamCore — Branch project snapshot: v0.5.9
 
-Branch: `feature/v058-tv-navigation` · versionCode 27 · verified parent a706561. Current increment pending CI.
+Branch: `feature/v059-resource-management` · versionCode 30 · verified application source 4902ca8 · physical UAT pending.
 
 ## Current increment — intelligent matching
 
@@ -176,9 +176,9 @@ Added locale/rounding and progress-cadence unit tests, updated compact metadata 
 [Current specification](tv-immersive-diagnostics.md).
 
 
-## Version branch provenance
+## Previous version branch provenance
 
-Canonical development branch: `feature/v058-tv-navigation`. Exact verified application source: [f047f07](https://github.com/onassau/StreamCore/commit/f047f071fa3f3dc2998543d74709d424179283a1). [Android CI](https://github.com/onassau/StreamCore/actions/runs/49684888562) and [Android integration](https://github.com/onassau/StreamCore/actions/runs/49684888556) passed on that revision. [Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49684888562/artifacts/16948825398). Physical acceptance pending. This branch's documentation-only commit does not change application source. New branch CI is tracked separately.
+Canonical v0.5.8 development branch: `feature/v058-tv-navigation`. Exact verified application source: [f047f07](https://github.com/onassau/StreamCore/commit/f047f071fa3f3dc2998543d74709d424179283a1). [Android CI](https://github.com/onassau/StreamCore/actions/runs/49684888562) and [Android integration](https://github.com/onassau/StreamCore/actions/runs/49684888556) passed on that revision. [Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49684888562/artifacts/16948825398). Physical acceptance pending. This branch's documentation-only commit does not change application source. New branch CI is tracked separately.
 
 
 ## 0.5.9 implementation submitted
@@ -193,4 +193,8 @@ Optional background continuation defaults off, charging-only defaults on. A uniq
 
 Seven-day TTL is freshness only. Retained encrypted descriptive data, poster/backdrop, ratings and votes remain visible while stale; full details label last-known metadata. Metadata filters use retained last-known approved values, disclosed in UI. Automatic detail lookup refreshes a stale record only via previously trusted remembered exact identity, when existing automatic lookup is enabled. No grid/background refresh, no new service/provider dependency. Existing service validates provider/opaque ID/kind/year and trust; retained art from same match reused when refresh omits it. Legacy payload without durable trusted match requires manual refresh. Failed/cancelled lookup leaves old cache visible; compare-and-set protects newer user changes or removal during request. Evict oldest saved payloads on write at existing 1000-row cap and 100 MiB encrypted payload soft storage limit (not physical SQLite file size), independently of approvals; remembered identities are not silently trimmed at the existing 100k cap (new approval rejected at limit). No age-only deletion by normal save or visual expiry. Explicit metadata deletion still removes match; old payloads already deleted by previous releases cannot be recovered. Freshness duration fixed 7d in this increment, not a new polling schedule.
 
-[Specification and tests](resource-management.md). CI and physical acceptance pending.
+[Specification and tests](resource-management.md). Both CI workflows passed on 4902ca8; physical acceptance pending.
+
+## v0.5.9 verification — 2026-12-16
+
+Initial source da659d1 failed Android CI and integration. [Repair 4902ca8](https://github.com/onassau/StreamCore/commit/4902ca8b7b76f993686e7956e79a6934e6d68fc4) adds the missing `Int` return type to Room DAO `matchCount()`; no tests or gates removed. [Android CI](https://github.com/onassau/StreamCore/actions/runs/49690570829) and [Catalog Android integration](https://github.com/onassau/StreamCore/actions/runs/49690570324) passed on the exact repaired application source. Debug build, lint, unit tests, compiled device tests, emulator integration, Core neutrality, companion validation and APK naming passed. Non-debug release validation was skipped by the risk-based workflow. [Core v0.5.9 debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49690570829/artifacts/16950822095) · [Companion 0.1.3-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49690570829/artifacts/16949174950). Physical UAT and release signing/upgrade remain open. No v0.5.10 work authorized. This documentation-only update does not modify the tested application source.

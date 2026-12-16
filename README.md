@@ -2,10 +2,10 @@
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**Configuration & Resource Management — development preview pending CI**
+**Configuration & Resource Management — CI-verified development preview; physical UAT pending**
 
-![Android CI: pending](docs/badges/build.svg)
-![Integration: pending](docs/badges/integration.svg)
+[![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49690570829)
+[![Integration: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49690570324)
 ![Branch version](docs/badges/preview.svg)
 ![Stage](docs/badges/stage.svg)
 
@@ -15,11 +15,11 @@ StreamCore is a native local-first Android IPTV player for authorized user-suppl
 
 ## Download
 
-**Previous verified preview: [v0.5.8 Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49684888562/artifacts/16948825398)**
+**[v0.5.9 Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49690570829/artifacts/16950822095)** · [Companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49690570829/artifacts/16949174950)
 
 Development artifact only; sign in to GitHub and extract the APK from the ZIP. A debug APK cannot update an installation signed by the permanent release key.
 
-Android CI (including release unit tests, lint, optimized unsigned variant and isolated companion compilation/synthetic tests) and Android integration passed on the exact source revision. The download is a Core debug APK, not a signed release or an operational metadata add-on. Physical UAT and signing upgrade remain open. Android 10+. Preserve local data; do not uninstall or downgrade blindly.
+Android CI (debug compilation, unit tests, lint, Core neutrality and isolated companion validation) and Android integration passed on the exact repaired application source 4902ca8. Non-debug release variant validation was skipped under the risk-based policy. The download is a Core debug APK, not a signed release or an operational metadata add-on. Physical UAT and signing upgrade remain open. Android 10+. Preserve local data; do not uninstall or downgrade blindly.
 
 ## Current increment — Progressive Media Identity Index
 
@@ -125,7 +125,7 @@ JDK 17, Gradle 8.9, Android SDK 35. `gradle :app:testDebugUnitTest :app:lintDebu
 
 Verify v0.5.3 and v0.5.4; measure filter performance. Next functional milestone: v0.6 Personal Library, subject to outstanding metadata acceptance gates. Finish add-on-local attribution and terms review, encrypted companion credentials, explicit lookup and result selection, end-to-end testing and separate distributable APKs. Obtain actual F-Droid review; no guarantee of zero AntiFeatures.
 
-For the current product release and global roadmap, see [main](https://github.com/onassau/StreamCore/tree/main). This repository is private; the download refers to the previous verified application source; badges show pending checks for this increment.
+For the current product release and global roadmap, see [main](https://github.com/onassau/StreamCore/tree/main). This repository is private; the download and badges refer to the exact verified v0.5.9 application source 4902ca8.
 
 Owner decisions: [Core neutrality, v0.8 voluntary support and v1.1 advanced TV](docs/core-neutrality-and-support.md).
 
@@ -185,3 +185,7 @@ Verified application baseline f047f07 (Core 0.5.8, code 29): [Android CI](https:
 [Implementation and tests](docs/resource-management.md)
 
 ![Resource management](docs/diagrams/resource-management.svg)
+
+## v0.5.9 verification — 2026-12-16
+
+Initial source da659d1 failed Android CI and integration. [Repair 4902ca8](https://github.com/onassau/StreamCore/commit/4902ca8b7b76f993686e7956e79a6934e6d68fc4) adds the missing `Int` return type to Room DAO `matchCount()`; no tests or gates removed. [Android CI](https://github.com/onassau/StreamCore/actions/runs/49690570829) and [Catalog Android integration](https://github.com/onassau/StreamCore/actions/runs/49690570324) passed on the exact repaired application source. Debug build, lint, unit tests, compiled device tests, emulator integration, Core neutrality, companion validation and APK naming passed. Non-debug release validation was skipped by the risk-based workflow. [Core v0.5.9 debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49690570829/artifacts/16950822095) · [Companion 0.1.3-alpha debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49690570829/artifacts/16949174950). Physical UAT and release signing/upgrade remain open. No v0.5.10 work authorized. This documentation-only update does not modify the tested application source.
