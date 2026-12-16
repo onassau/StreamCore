@@ -34,3 +34,10 @@ Artwork acceptance: backdrop visible without tapping a disclosure when cached; p
 ## Owner feedback — import performance and compact scores
 
 0.5.8 includes an import-throughput investigation (reported v0.5.6 regression; PMII and sync share the catalog mutex, causality unproven) and shared compact catalog rating/vote formatting. Instrument and compare before optimizing; preserve full detail ratings and exact stored values. [Investigation and acceptance](import-performance-and-compact-scores.md).
+
+
+## 0.5.8 artwork implementation
+
+Shared metadataCardText uses a star plus one decimal without /10 on list/grid, compact localized vote counts (0–99 exact, >=100 k, >=999950 m), half-up rounding, no trailing decimal zero. Exact counts and /10 stay in the full header and accessibility label; no storage or sorting changes. The full detail header automatically displays the existing bounded cached landscape backdrop with crop and surface gradient above poster and title/rating. Compact chooser skips backdrop; no cached art uses the existing poster/provider-art fallback. Primary Artwork disclosure removed. Individual stream actions, local reviews and safe navigation insets preserved.
+
+Grouping strategy experiment remains planned for 0.5.9. [Implementation](tv-immersive-diagnostics.md).

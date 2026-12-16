@@ -33,7 +33,7 @@ The documentation-only commits do not change app source or the verified APKs. Un
 
 Future versions should satisfy this checklist before publication. This is a documented procedure, not yet an automated enforcement rule.
 
-| [feature/metadata-v055](https://github.com/onassau/StreamCore/tree/feature/metadata-v055) | 0.5.7 / companion 0.1.3-alpha | 28 / 4 | Grouped catalog CI passed; physical UAT pending | [24d5ad1](https://github.com/onassau/StreamCore/commit/24d5ad1dc9f17b0d7398d76c33eff56cda18decd) | [27aa496](https://github.com/onassau/StreamCore/commit/27aa4964943c3d1d5058203931c0aa448df562f4) |
+| [feature/metadata-v055](https://github.com/onassau/StreamCore/tree/feature/metadata-v055) | 0.5.8 / companion 0.1.3-alpha | 29 / 4 | TV and import CI pending | [27aa496](https://github.com/onassau/StreamCore/commit/27aa4964943c3d1d5058203931c0aa448df562f4) | [3b5929a](https://github.com/onassau/StreamCore/commit/3b5929a5c96b1c7c709e706b5e0ec8501be3511d) |
 
 | [experiment/clean-media-titles](https://github.com/onassau/StreamCore/tree/experiment/clean-media-titles) | 0.5.5.3-titleexp.1 | 24 | Owner accepted 7/8; TV/EPG open; integrated in 7b817c2 | 0395b0b (parent) | [5e72454](https://github.com/onassau/StreamCore/commit/5e72454520605b10348b060ea8ac66816b783cdd) |
 

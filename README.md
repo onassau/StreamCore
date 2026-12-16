@@ -157,3 +157,11 @@ Upcoming scope: 0.5.7 grouped catalog and per-stream playback/match review; 0.5.
 Core v0.5.7 (VersionCode 28), [source 27aa496](https://github.com/onassau/StreamCore/commit/27aa4964943c3d1d5058203931c0aa448df562f4), based on verified 24d5ad1: filter-first grouped SQL paging/counts; revalidated PMII publication; raw view toggle; per-stream play and compact source labels; explicit opt-in cross-filter versions; durable local confirm/reject/reset; schema 9→10. Companion 0.1.3-alpha unchanged. CI and physical acceptance pending; no TV menu or signed release. [Specification](docs/grouped-catalog.md).
 
 ![Grouped catalog](docs/diagrams/grouped-catalog.svg)
+
+## Current TV and import increment
+
+Core v0.5.8, VersionCode 29, [source 3b5929a](https://github.com/onassau/StreamCore/commit/3b5929a5c96b1c7c709e706b5e0ec8501be3511d), verified parent 27aa496. Persistent TV country/group menu with independent list/grid layout and right-pane scroll dismissal; compact ratings/vote counts; restored cached immersive backdrop; local opt-in import timings and sampled exact progress counts. Companion and Room schema unchanged. Synthetic 100k SQLite experiment: 391→49 COUNT queries; median COUNT time 969.5→130.3 ms, not an Android throughput benchmark. Android CI, physical UAT and controlled import A/B pending.
+
+[Specification](docs/tv-immersive-diagnostics.md)
+
+![TV and import diagnostics](docs/diagrams/tv-immersive-diagnostics.svg)

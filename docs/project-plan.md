@@ -675,3 +675,13 @@ Next: 0.5.8 TV Navigation & Browse UX; 0.5.9 Configuration & Resource Management
 
 
 Core 0.5.7 / VersionCode 28, commit [27aa496](https://github.com/onassau/StreamCore/commit/27aa4964943c3d1d5058203931c0aa448df562f4): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49677454396) and [Catalog Android integration](https://github.com/onassau/StreamCore/actions/runs/49677454346) passed. [Debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49677454396/artifacts/16944328909). Physical UAT and import throughput investigation remain open; no signed release authorized.
+
+## Current implementation — TV and import diagnostics
+
+Core v0.5.8, VersionCode 29, [source 3b5929a](https://github.com/onassau/StreamCore/commit/3b5929a5c96b1c7c709e706b5e0ec8501be3511d), verified parent 27aa496. Persistent TV country/group menu with independent list/grid layout and right-pane scroll dismissal; compact ratings/vote counts; restored cached immersive backdrop; local opt-in import timings and sampled exact progress counts. Companion and Room schema unchanged. Synthetic 100k SQLite experiment: 391→49 COUNT queries; median COUNT time 969.5→130.3 ms, not an Android throughput benchmark. Android CI, physical UAT and controlled import A/B pending.
+
+[Specification](tv-immersive-diagnostics.md)
+
+![TV and import diagnostics](diagrams/tv-immersive-diagnostics.svg)
+
+Next: 0.5.9 configuration, storage/cache and grouping experiment; 0.5.10 acceptance.

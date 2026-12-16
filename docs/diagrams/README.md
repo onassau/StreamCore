@@ -108,3 +108,9 @@ The logical catalog diagram now describes the proposed progressive local index a
 ![Presentation experiment](grouping-presentation-experiment.svg)
 
 [Design and comparative acceptance](../grouping-presentation-experiment.md).
+
+## TV navigation, immersive details and diagnostics
+
+![TV and import diagnostics](tv-immersive-diagnostics.svg)
+
+[Specification](../tv-immersive-diagnostics.md).
