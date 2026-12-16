@@ -44,21 +44,21 @@ fun CatalogDisplayControls(choice:BrowseChoice,count:Int,menuOpen:Boolean,onMenu
 }
 
 @Composable
-fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:MainModel,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null,gridState:LazyGridState=rememberLazyGridState()) {
-    LaunchedEffect(media,gridState,vm.identityEnabled){
+internal fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:MainModel,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null,gridState:LazyGridState=rememberLazyGridState(),projection:List<PresentedCard>?=null) {
+    LaunchedEffect(media,gridState,vm.identityEnabled,projection){
         if(vm.identityEnabled)snapshotFlow{
             vm.identityEpoch to gridState.layoutInfo.visibleItemsInfo.mapNotNull{i->
-                i.index.takeIf{it in 0 until media.itemCount}?.let{media.peek(it)}
+                peekPresented(media,projection,i.index)
             }
         }.collect{(_,visible)->vm.identityRunner.offer(visible)}
     }
     LazyVerticalGrid(state=gridState,columns=GridCells.Adaptive(density.width.dp),
         horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp),
         contentPadding=PaddingValues(bottom=16.dp)){
-        items(media.itemCount,key=media.itemKey{it.catalogKey()}){i->
-            media[i]?.let{m->
+        items(projection?.size ?: media.itemCount,key=if(projection==null)media.itemKey{it.catalogKey()} else {i:Int->projection[i].media.catalogKey()}){i->
+            presentedItem(media,projection,i)?.let{m->
                 MediaGridCard(m,vm.sources.find{it.id==m.source},m.id in vm.favorites,vm.positions[m.id] ?: 0L,
-                    play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails)
+                    play={if(m.kind in setOf(MediaKind.MOVIE,MediaKind.SERIES))vm.playVisible(m){} else vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails)
             }
         }
         if(media.loadState.append is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}

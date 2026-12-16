@@ -1,21 +1,21 @@
-# StreamCore — v0.5.8
+# StreamCore — v0.5.9
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**TV Navigation & Immersive Details — verified source preview · physical acceptance pending**
+**Configuration & Resource Management — development preview pending CI**
 
-[![Android CI: verified source](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49684888562)
-[![Integration: verified source](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49684888556)
+![Android CI: pending](docs/badges/build.svg)
+![Integration: pending](docs/badges/integration.svg)
 ![Branch version](docs/badges/preview.svg)
 ![Stage](docs/badges/stage.svg)
 
-Branch `feature/v058-tv-navigation` · application ID `nl.streamcore` · versionCode 29.
+Branch `feature/v059-resource-management` · application ID `nl.streamcore` · versionCode 30.
 
 StreamCore is a native local-first Android IPTV player for authorized user-supplied media. No subscription service, bundled media, advertisements or app telemetry. Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE).
 
 ## Download
 
-**[v0.5.8 Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49684888562/artifacts/16948825398)** · exact verified source `f047f07`.
+**Previous verified preview: [v0.5.8 Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49684888562/artifacts/16948825398)**
 
 Development artifact only; sign in to GitHub and extract the APK from the ZIP. A debug APK cannot update an installation signed by the permanent release key.
 
@@ -168,6 +168,20 @@ Verified parent 27aa496 (Core 0.5.7, code 28): [Android CI](https://github.com/o
 ![TV and import diagnostics](docs/diagrams/tv-immersive-diagnostics.svg)
 
 
-## Version branch provenance
+## Current increment
 
-Canonical development branch: `feature/v058-tv-navigation`. Exact verified application source: [f047f07](https://github.com/onassau/StreamCore/commit/f047f071fa3f3dc2998543d74709d424179283a1). [Android CI](https://github.com/onassau/StreamCore/actions/runs/49684888562) and [Android integration](https://github.com/onassau/StreamCore/actions/runs/49684888556) passed on that revision. [Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49684888562/artifacts/16948825398). Physical acceptance pending. This branch's documentation-only commit does not change application source. New branch CI is tracked separately.
+Core 0.5.9, versionCode 30, feature/v059-resource-management. Companion 0.1.3-alpha unchanged. Non-destructive catalog Room migration 10→11 adds logical_publication.publishedAt, a monotonic timestamp valid only in the current publication session. Metadata Room schema unchanged. Existing physical IDs, filters, favorites, playback/episodes and reviews preserved.
+
+Settings > Catalogus & resources > Experimenteel: Live SQL (default), Live UI, Uitgesteld. Raw/grouped toggle independent. Live SQL retains filter-first SQL grouping/count/paging. Live UI uses normal physical paging, projects only the loaded bounded window through currently validated logical memberships, keeps first physical representative in current window order, and requests normal paging access for visible projected cards; no title-only grouping or global in-memory list. The total on the header is physical, the displayed loaded card count is explicitly partial. The projection falls back to singletons while evidence is unavailable, including unusually large source/key sets. Deferred freezes a publication cutoff for the browse query/session, excludes later positive publications, and offers a local apply/refresh button with pending bucket count. New browse queries/reopen apply current published links. Current source scope, catalog generation, evidence session and physical visibility remain authoritative; rejecting a match or metadata/source invalidation can split entries even in Deferred. Session-wide conservative invalidation can temporarily remove other previously published groups; no claim of frozen UI under safety changes. Scroll anchor relies on stable keys and existing Lazy state; exact cross-group anchoring and comparative latency/jank remain physical acceptance tasks. Compact/full stream chooser, outside-filter opt-in and direct physical actions preserved. Quick play rechecks current managed visibility and identity.
+
+PMII budget options 25/50/100 MiB, default 50. Estimate based on UTF-8 field lengths plus index/row overhead allowance; sample once per active batch interval (at most every 2s or changed epoch/budget), charge new growth conservatively between samples. Stop new checkpoint/member expansion when budget would be exceeded, do not erase existing relationships or reviews. Existing validation/explicit reviews can still update; soft cap, not exact allocation guarantee. Statistics on demand: examined rows in checkpoints (not unique lifetime total), title buckets, related physical members, logical groups, pending queue, confidence counts, review and publication record counts (including old sessions), estimated index, actual whole catalog file and WAL size; optional dbstat actual index page measurement when supported. No database VACUUM on the UI path. Reset clears only derived checkpoints/members/publications/queue and rotates safety session; retains all manual decisions, metadata, physical rows and history. SQLite may reuse freed pages without shrinking file. Existing hard caps remain 100k checkpoints/members/reviews, 512 pending, 256 candidates/title.
+
+Optional background continuation defaults off, charging-only defaults on. A unique WorkManager periodic local job (15-minute minimum scheduling interval, OS best effort) processes up to eight already persisted pending buckets per execution; battery/storage-not-low and optional charging constraints. No full catalog sweep, no new network requests, no foreground service or wake lock added. It skips while app foreground, playback/busy, queued/running catalog import or mutex unavailable, checks preferences and foreground state between buckets. Foreground runner remains existing lifecycle-scoped path. Disabling matching or continuation cancels unique background work. In-memory hints not yet committed are not guaranteed to survive process termination. Android force-stop and scheduling restrictions apply. A bucket already processing may finish before yielding; latency and battery measurements pending.
+
+Seven-day TTL is freshness only. Retained encrypted descriptive data, poster/backdrop, ratings and votes remain visible while stale; full details label last-known metadata. Metadata filters use retained last-known approved values, disclosed in UI. Automatic detail lookup refreshes a stale record only via previously trusted remembered exact identity, when existing automatic lookup is enabled. No grid/background refresh, no new service/provider dependency. Existing service validates provider/opaque ID/kind/year and trust; retained art from same match reused when refresh omits it. Legacy payload without durable trusted match requires manual refresh. Failed/cancelled lookup leaves old cache visible; compare-and-set protects newer user changes or removal during request. Evict oldest saved payloads on write at existing 1000-row cap and 100 MiB encrypted payload soft storage limit (not physical SQLite file size), independently of approvals; remembered identities are not silently trimmed at the existing 100k cap (new approval rejected at limit). No age-only deletion by normal save or visual expiry. Explicit metadata deletion still removes match; old payloads already deleted by previous releases cannot be recovered. Freshness duration fixed 7d in this increment, not a new polling schedule.
+
+Verified application baseline f047f07 (Core 0.5.8, code 29): [Android CI](https://github.com/onassau/StreamCore/actions/runs/49684888562) and [integration](https://github.com/onassau/StreamCore/actions/runs/49684888556) passed. [Previous debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49684888562/artifacts/16948825398). Canonical v0.5.8 documentation parent a5da1088 contains identical application source. Owner authorized continuation; physical UAT remains separate.
+
+[Implementation and tests](docs/resource-management.md)
+
+![Resource management](docs/diagrams/resource-management.svg)

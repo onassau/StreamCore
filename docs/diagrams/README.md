@@ -94,3 +94,9 @@ Private acceptance candidate, CI and physical verification pending.
 ![TV and import diagnostics](tv-immersive-diagnostics.svg)
 
 [Specification](../tv-immersive-diagnostics.md). Android and physical acceptance pending.
+
+## Configuration & Resource Management
+
+![Resource management](resource-management.svg)
+
+[Specification](../resource-management.md).

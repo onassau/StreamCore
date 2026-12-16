@@ -43,6 +43,10 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
         if(sources.isEmpty() || sources.size>900 || !enabled())return@withContext
         val dao=engine.db.identityIndex()
         val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(app),engine.crypto)
+        val resource=ResourcePreferences(app)
+        var budgetSample:IndexBudget?=null
+        var sampledAt=0L
+        var sampledEpoch=-1L
         while(isActive && enabled()){
             if(!CatalogEngine.gate.tryLock()){delay(750);continue}
             var didWork=false
@@ -76,10 +80,16 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                     }
                 }
                 // Yield between small bounded batches; never hold the catalog gate while idle.
-                for(task in dao.next(8)){
+                val tasks=dao.next(8)
+                val now=android.os.SystemClock.elapsedRealtime()
+                if(tasks.isNotEmpty() && (budgetSample==null || sampledEpoch!=generation || now-sampledAt>=2000L || budgetSample?.limit!=resource.budgetMiB()*MIB)){
+                    budgetSample=IndexBudget(resource.budgetMiB()*MIB,dao.estimatedBytes());sampledAt=now;sampledEpoch=generation
+                }
+                val budget=budgetSample
+                for(task in tasks){
                     ensureActive()
                     if(!enabled())break
-                    if(!index.process(task,sources)){paused=true;break}
+                    if(!index.process(task,sources,budget)){paused=true;continue}
                     recent[task.kind to task.identityTitle]=generation
                     while(recent.size>2048)recent.remove(recent.keys.first())
                     didWork=true

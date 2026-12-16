@@ -74,7 +74,7 @@ internal fun metadataCardText(media:Media,record:MetadataRecord?,full:Boolean=fa
     }.joinToString(" · ")
     return MetadataCardText(accepted?.title ?: if(media.kind==MediaKind.MOVIE || media.kind==MediaKind.SERIES)identity.title else media.displayTitle(),label(full),label(true))
 }
-internal data class MetadataVisual(val record:MetadataRecord,val poster:ImageBitmap?)
+internal data class MetadataVisual(val record:MetadataRecord,val poster:ImageBitmap?,val stale:Boolean=false)
 private object VisibleMetadataCache {
     @Volatile private var instance:MetadataCache?=null
     fun get(context:Context):MetadataCache=instance ?: synchronized(this){
@@ -88,20 +88,21 @@ private object VisibleMetadataCache {
     val context=LocalContext.current.applicationContext
     val revision by MetadataPreferences.changes.collectAsState()
     val language=remember(context,revision){MetadataPreferences(context).language()}
-    val key=remember(media.source,media.kind,media.id,media.title,media.releaseDate,language){metadataCacheKey(media,language)}
-    var visual by remember(key){mutableStateOf<MetadataVisual?>(null)}
-    LaunchedEffect(key){
+    val key=remember(media.source,media.kind,media.id,media.title,media.releaseDate,media.providerYear,language){metadataCacheKey(media,language)}
+    var visual by remember(key,media.providerYear){mutableStateOf<MetadataVisual?>(null)}
+    LaunchedEffect(key,media.providerYear){
         try{
             val cache=withContext(Dispatchers.IO){VisibleMetadataCache.get(context)}
             cache.watch(key).collectLatest{row->
                 visual=if(row==null)null else withContext(Dispatchers.IO){
-                    cache.decode(row)?.takeIf{it.kind==media.kind.name}?.let{
-                        MetadataVisual(it,decodeMetadataPoster(it.posterBase64)?.asImageBitmap())
+                    val remembered=cache.match(key)
+                    cache.decode(row)?.takeIf{it.kind==media.kind.name && (remembered==null || remembered.sourceYear==media.identity().year)}?.let{
+                        MetadataVisual(it,decodeMetadataPoster(it.posterBase64)?.asImageBitmap(),row.expiresAt<=System.currentTimeMillis())
                     }
                 }
-                if(row!=null && visual!=null){
-                    delay((row.expiresAt-System.currentTimeMillis()).coerceIn(0L,MetadataProtocol.TTL))
-                    visual=null
+                if(row!=null && visual!=null && row.expiresAt>System.currentTimeMillis()){
+                    delay((row.expiresAt-System.currentTimeMillis()).coerceIn(1L,MetadataProtocol.TTL))
+                    visual=visual?.copy(stale=true)
                 }
             }
         }catch(e:CancellationException){throw e}

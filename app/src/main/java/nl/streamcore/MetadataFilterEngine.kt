@@ -23,7 +23,6 @@ internal suspend fun resolveMetadataTokens(cache:MetadataCache,dao:CatalogDao,
     val legacy=mutableSetOf<String>()
     for(stamp in stamps){
         currentCoroutineContext().ensureActive()
-        if(stamp.expiresAt<=now)continue
         val entry=cache.filterEntry(stamp.key,now) ?: continue
         if(entry.record.kind!=kind || !filter.matches(entry.record))continue
         val identity=entry.identity
@@ -61,15 +60,14 @@ internal suspend fun resolveMetadataTokens(cache:MetadataCache,dao:CatalogDao,
             val cache=withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),vm.engine.crypto)}
             combine(cache.stamps(),vm.dao.metadataGenerations(ids,kind.name)){stamps,generations->stamps to generations}
                 .collectLatest{(stamps,generations)->
-                    while(true){
+                    run{
                         state=MetadataFilterState("",loading=true)
                         val now=System.currentTimeMillis()
                         val tokens=withContext(Dispatchers.IO){
                             resolveMetadataTokens(cache,vm.dao,stamps,generations,kind.name,language,filter,now)
                         }
                         state=MetadataFilterState(tokens)
-                        val next=stamps.filter{it.expiresAt>now}.minOfOrNull{it.expiresAt} ?: break
-                        delay((next-System.currentTimeMillis()).coerceAtLeast(1L))
+                        // Retained last-known approved metadata remains eligible until eviction or replacement.
                     }
                 }
         }catch(e:CancellationException){throw e}

@@ -48,12 +48,13 @@ private object DetailLookupGate{
         if(!query.valid())return@LaunchedEffect
         val cache=try{withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto())}}
         catch(e:CancellationException){throw e}catch(_:Exception){status="Lokale metadata niet beschikbaar.";return@LaunchedEffect}
-        val cached=try{withContext(Dispatchers.IO){cache.read(key) to cache.match(key)}}
+        val cached=try{withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}}
         catch(e:CancellationException){throw e}catch(_:Exception){status="Lokale metadata niet beschikbaar.";return@LaunchedEffect}
         if(cached.second?.let{it.sourceYear!=media.identity().year}==true){
             status="Releasejaar gewijzigd. Controleer de opgeslagen match.";return@LaunchedEffect
         }
-        if(cached.first!=null)return@LaunchedEffect
+        if(cached.first?.stale==false)return@LaunchedEffect
+        if(cached.first!=null && cached.second==null){status="Opgeslagen metadata is verouderd. Vernieuw de match handmatig.";return@LaunchedEffect}
         if(choice==null){status="Koppel een metadata-app om automatisch te verrijken.";return@LaunchedEffect}
         val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
         if(DetailLookupGate.blocked(gateKey)){status="Tijdelijke pauze voor deze titel. Handmatig zoeken blijft mogelijk.";return@LaunchedEffect}
@@ -67,7 +68,10 @@ private object DetailLookupGate{
                 if(!old.trusted(choice) || old.sourceYear!=media.identity().year){
                     status="Eerdere match vereist controle. Kies handmatig opnieuw.";return@LaunchedEffect
                 }
-                connection.refresh(old,language)
+                val refreshed=connection.refresh(old,language)
+                val retained=cached.first?.record?.takeIf{it.externalId==old.externalId && it.provider==old.provider && it.kind==old.kind && (old.year==null || it.year==old.year)}
+                refreshed.copy(posterBase64=refreshed.posterBase64 ?: retained?.posterBase64,
+                    details=refreshed.details?.let{it.copy(backdropBase64=it.backdropBase64 ?: retained?.details?.backdropBase64)} ?: retained?.details)
             }else{
                 var result=connection.search(query)
                 var ranked=rankMetadataMatches(query,result.candidates)
@@ -99,7 +103,7 @@ private object DetailLookupGate{
             ensureActive()
             withContext(Dispatchers.IO){
                 cache.save(key,record,identity=MetadataFilterIdentity.from(media),language=language,
-                    match=RememberedMetadataMatch.from(choice,record,media.identity().year))
+                    match=RememberedMetadataMatch.from(choice,record,media.identity().year),refreshOf=cached.first,expectedMatch=cached.second,requireUnchanged=true)
             }
             DetailLookupGate.clear(gateKey)
             status=null

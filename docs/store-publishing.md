@@ -2,7 +2,7 @@
 
 Prepared for private review; no store submission or public repository change is authorized.
 
-> Branch snapshot: v0.5.8 (versionCode 29; verification pending).
+> Branch snapshot: v0.5.9 (versionCode 30; verification pending).
 
 ## Product identity
 - App name: StreamCore

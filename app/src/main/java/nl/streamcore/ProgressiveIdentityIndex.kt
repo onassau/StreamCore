@@ -88,8 +88,8 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         return Snapshot(signature,rows,items,false,reviews,edges)
     }
     /** Persist only changed evidence; generation itself is not identity. Caller serializes writers. */
-    suspend fun process(task:PendingIdentity,sources:List<String>):Boolean=IdentityPublication.read{session->processLocked(task,sources,session)}
-    private suspend fun processLocked(task:PendingIdentity,sources:List<String>,session:String):Boolean{
+    suspend fun process(task:PendingIdentity,sources:List<String>,budget:IndexBudget?=null):Boolean=IdentityPublication.read{session->processLocked(task,sources,session,budget)}
+    private suspend fun processLocked(task:PendingIdentity,sources:List<String>,session:String,budget:IndexBudget?):Boolean{
         val stamp=dao.activeStamp()
         val s=snapshot(task.kind,task.identityTitle,sources)
         val previous=dao.checkpoint(task.kind,task.identityTitle)
@@ -100,11 +100,19 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             g.keys.map{k->val row=lookup.getValue(k)
                 LogicalMember(row.source,row.id,row.kind,task.identityTitle,id,g.confidence,s.evidence)}
         }
+        val growth=estimatedBucketGrowth(task,members,stamp)
         return db.withTransaction{
             // Confirm active catalog evidence has not changed since the metadata snapshot.
             val current=if(sources.isEmpty())emptyList() else dao.candidates(task.kind,task.identityTitle,sources)
             fun fingerprints(rows:List<VisibleCatalog>)=rows.map{listOf(it.source,it.id,it.kind,it.title,it.releaseDate,it.releaseYear,it.generation)}
             if(dao.activeStamp()!=stamp || fingerprints(current)!=fingerprints(s.rows))return@withTransaction false
+            if(budget!=null && s.rows.isNotEmpty() && previous==null && !budget.allows(growth))return@withTransaction false
+            val priorPublication=dao.publication(task.kind,task.identityTitle)
+            if(budget!=null && previous!=null && (members.size>previous.related || (members.isNotEmpty() && priorPublication==null)) && !budget.allows(growth)){
+                // Unsafe old links cannot stay published just because expansion is paused.
+                dao.unpublish(task.kind,task.identityTitle)
+                return@withTransaction false
+            }
             if(s.rows.isEmpty()){
                 dao.removeBucketMembers(task.kind,task.identityTitle);dao.removeCheckpoint(task.kind,task.identityTitle);dao.unpublish(task.kind,task.identityTitle)
             }else if(previous==null || previous.evidence!=s.evidence || previous.algorithm!=ALGORITHM || dao.members(task.kind,task.identityTitle).size!=members.size){
@@ -118,9 +126,11 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             }
             if(s.rows.isNotEmpty() && members.isNotEmpty()){
                 val publication=LogicalPublication(task.kind,task.identityTitle,s.evidence,session,stamp,identitySourceScope(sources))
-                if(dao.publication(task.kind,task.identityTitle)!=publication)dao.publish(publication)
+                val oldPublication=dao.publication(task.kind,task.identityTitle)
+                if(oldPublication?.copy(publishedAt=0L)!=publication)dao.publish(publication.copy(publishedAt=android.os.SystemClock.elapsedRealtimeNanos()))
             }else dao.unpublish(task.kind,task.identityTitle)
             dao.complete(task.kind,task.identityTitle)
+            if(s.rows.isNotEmpty() && (previous==null || members.size>previous.related || (members.isNotEmpty() && priorPublication==null)))budget?.charge(growth)
             true
         }
     }

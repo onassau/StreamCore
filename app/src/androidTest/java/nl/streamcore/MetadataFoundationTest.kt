@@ -100,7 +100,7 @@ class MetadataFoundationTest {
             cache.save("legacy",record,1000)
             assertNull(cache.filterEntry("legacy",1001)?.identity)
             assertEquals(record,cache.filterEntry("legacy",1001)?.record)
-            assertNull(cache.filterEntry(key,1000+MetadataProtocol.TTL))
+            assertEquals(record,cache.filterEntry(key,1000+MetadataProtocol.TTL)?.record)
         }finally{db.close()}
     }
     @Test fun rememberedIdentitySurvivesExpiryAndIsRemovedWithMetadata()=runBlocking{
@@ -111,7 +111,8 @@ class MetadataFoundationTest {
             val match=RememberedMetadataMatch("example/.Service","synthetic-pin","Example","42","Synthetic title","MOVIE",2012,null)
             cache.save("key",record,1000,match=match)
             assertEquals(match,cache.match("key"))
-            assertNull(cache.read("key",1000+MetadataProtocol.TTL))
+            assertEquals(record,cache.read("key",1000+MetadataProtocol.TTL))
+            assertTrue(cache.readState("key",1000+MetadataProtocol.TTL)!!.stale)
             db.cache().prune(1000+MetadataProtocol.TTL)
             assertEquals(match,cache.match("key"))
             assertFalse(String(db.cache().match("key")!!.sealed,Charsets.ISO_8859_1).contains("Synthetic title"))
@@ -120,7 +121,7 @@ class MetadataFoundationTest {
             cache.clear();assertNull(cache.match("key"))
         }finally{db.close()}
     }
-    @Test fun cacheIsEncryptedScopedExpiringAndRemovable()=runBlocking{
+    @Test fun cacheIsEncryptedScopedRetainedAndRemovable()=runBlocking{
         val db=Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,MetadataCacheDb::class.java).build()
         try{
             val cache=MetadataCache(db,CatalogCrypto(SecretKeySpec(ByteArray(32){(it+1).toByte()},"AES")))
@@ -128,7 +129,8 @@ class MetadataFoundationTest {
             cache.save("key",record,1000)
             assertEquals(record,cache.read("key",1001))
             assertNull(cache.read("other",1001))
-            assertNull(cache.read("key",1000+MetadataProtocol.TTL))
+            assertEquals(record,cache.read("key",1000+MetadataProtocol.TTL))
+            assertTrue(cache.readState("key",1000+MetadataProtocol.TTL)!!.stale)
             assertFalse(String(db.cache().get("key",1001)!!.sealed,Charsets.ISO_8859_1).contains("Synthetic"))
             cache.remove("key")
             assertNull(cache.read("key",1001))

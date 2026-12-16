@@ -66,6 +66,7 @@ import kotlinx.coroutines.sync.withLock
                 val text=metadataCardText(media,record,full=true)
                 Text(text.title,style=MaterialTheme.typography.headlineSmall)
                 Text(text.detail,style=MaterialTheme.typography.bodySmall)
+                if(visual?.stale==true)Text("Laatst bekende metadata · verouderd",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.tertiary)
                 record?.details?.runtime?.let{Text("$it min",style=MaterialTheme.typography.bodySmall)}
                 record?.details?.genres?.takeIf{it.isNotEmpty()}?.let{
                     Text(it.take(4).joinToString(" · "),style=MaterialTheme.typography.bodySmall)

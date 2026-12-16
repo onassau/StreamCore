@@ -35,7 +35,7 @@ import java.util.Locale
         (low.isBlank() || draft.minRuntime!=null) && (high.isBlank() || draft.maxRuntime!=null)
     AlertDialog(onDismissRequest={open=false},title={Text("Metadatafilters")},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text("Alle ingevulde filters gelden tegelijk. Alleen bekende, goedgekeurde metadata in je gekozen metadatataal telt mee.",style=MaterialTheme.typography.bodySmall)
+            Text("Alle ingevulde filters gelden tegelijk. Alleen lokaal bekende, goedgekeurde metadata in je gekozen metadatataal telt mee. Ook laatst bekende (verouderde) waarden kunnen meetellen.",style=MaterialTheme.typography.bodySmall)
             OutlinedTextField(genre,{genre=it.take(60)},Modifier.fillMaxWidth(),label={Text("Genre (exact)")},singleLine=true)
             Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
                 OutlinedTextField(rating,{rating=it.take(5)},Modifier.weight(1f),label={Text("Min. score /10")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal))

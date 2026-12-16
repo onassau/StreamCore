@@ -92,7 +92,7 @@ data class VisibleProgramme(val source:String,val generation:String,val id:Strin
 /** Filter physical rows first. Use a deterministic representative without window functions (API 29). */
 private const val BROWSE_PREDICATES="hidden=0 AND source IN (:sources) AND kind=:kind AND ((:groupName='' AND :groupRegion='') OR category=:groupName) AND (:groupRegion='' OR country=:groupRegion) AND country NOT IN (:excludedRegions) AND (:search='' OR :normalizedSearch='' OR (instr(normalizedTitle,:normalizedSearch)>0 OR instr(identityTitle,:normalizedSearch)>0)) AND (:yearFrom IS NULL OR releaseYear>=:yearFrom) AND (:yearTo IS NULL OR releaseYear<=:yearTo) AND (:addedAfter IS NULL OR (providerAdded>=:addedAfter AND providerAdded<=:addedBefore)) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites))"
 private const val GROUP_ELIGIBLE=METADATA_CTE + ", eligible AS (SELECT source,id,kind,identityTitle FROM ordered_catalog WHERE " + BROWSE_PREDICATES + METADATA_WHERE + "), " +
-    "valid_publication AS (SELECT p.kind,p.identityTitle,p.evidence FROM logical_publication p WHERE p.session=:session AND p.sourceScope=:sourceScope AND p.catalogStamp=(" + ACTIVE_IDENTITY_STAMP + ")), " +
+    "valid_publication AS (SELECT p.kind,p.identityTitle,p.evidence FROM logical_publication p WHERE p.session=:session AND p.sourceScope=:sourceScope AND p.publishedAt<=:cutoff AND p.catalogStamp=(" + ACTIVE_IDENTITY_STAMP + ")), " +
     "keyed AS (SELECT e.source,e.id,e.kind,hex(e.source)||':'||hex(e.id) AS physicalKey,CASE WHEN p.evidence IS NOT NULL THEN 'g:'||m.logicalId ELSE 's:'||hex(e.source)||':'||hex(e.id) END AS presentationKey FROM eligible e LEFT JOIN logical_member m ON m.source=e.source AND m.id=e.id AND m.kind=e.kind AND m.identityTitle=e.identityTitle LEFT JOIN valid_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence), " +
     "grouped AS (SELECT presentationKey,MIN(physicalKey) AS representative,COUNT(*) AS variantCount FROM keyed GROUP BY presentationKey) "
 private const val GROUP_PAGE=GROUP_ELIGIBLE + "SELECT " + MEDIA_COLUMNS + ",presentationKey,variantCount FROM (SELECT o.*,g.presentationKey,g.variantCount FROM grouped g JOIN keyed k ON k.presentationKey=g.presentationKey AND k.physicalKey=g.representative JOIN ordered_catalog o ON o.source=k.source AND o.id=k.id AND o.kind=k.kind) ORDER BY " + CATALOG_ORDER
@@ -101,8 +101,8 @@ data class PhysicalCatalogKey(val source:String,val id:String)
 
 @Dao
 interface CatalogDao {
-    @Query(GROUP_PAGE) fun groupedPage(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,sort:String="TITLE_ASC",excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,session:String,sourceScope:String):PagingSource<Int,GroupedCatalogRow>
-    @Query(GROUP_ELIGIBLE+"SELECT COUNT(*) FROM grouped") fun groupedCount(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,session:String,sourceScope:String):Flow<Int>
+    @Query(GROUP_PAGE) fun groupedPage(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,sort:String="TITLE_ASC",excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,session:String,sourceScope:String,cutoff:Long=Long.MAX_VALUE):PagingSource<Int,GroupedCatalogRow>
+    @Query(GROUP_ELIGIBLE+"SELECT COUNT(*) FROM grouped") fun groupedCount(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,session:String,sourceScope:String,cutoff:Long=Long.MAX_VALUE):Flow<Int>
     @Query(METADATA_CTE+"SELECT source,id FROM ordered_catalog WHERE "+BROWSE_PREDICATES+METADATA_WHERE+" AND identityTitle=:title")
     suspend fun detailEligible(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,title:String):List<PhysicalCatalogKey>
     @Query("SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND source=:source AND kind=:kind AND id=:id LIMIT 1")
@@ -193,7 +193,7 @@ interface CatalogDao {
     @Query("DELETE FROM migrated_sources WHERE source=:source") suspend fun deleteMigration(source:String)
 }
 
-@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class,LogicalMediaCheckpoint::class,LogicalMember::class,PendingIdentity::class,LogicalPublication::class,LogicalReview::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=10,exportSchema=false)
+@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class,LogicalMediaCheckpoint::class,LogicalMember::class,PendingIdentity::class,LogicalPublication::class,LogicalReview::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=11,exportSchema=false)
 abstract class CatalogDb:RoomDatabase() {
     abstract fun catalog():CatalogDao
     abstract fun identityIndex():ProgressiveIdentityDao
@@ -335,9 +335,14 @@ abstract class CatalogDb:RoomDatabase() {
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_logical_review_rightSource ON logical_review(rightSource)")
             }
         }
+        val MIGRATION_10_11=object:Migration(10,11){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("ALTER TABLE logical_publication ADD COLUMN publishedAt INTEGER NOT NULL DEFAULT 0")
+            }
+        }
         @Volatile private var instance:CatalogDb?=null
         fun open(context:Context):CatalogDb=instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9,MIGRATION_9_10).build().also{instance=it}
+            instance ?: Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9,MIGRATION_9_10,MIGRATION_10_11).build().also{instance=it}
         }
     }
 }

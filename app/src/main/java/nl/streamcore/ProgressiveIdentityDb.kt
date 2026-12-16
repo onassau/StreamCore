@@ -17,7 +17,7 @@ data class PendingIdentity(val kind:String,val identityTitle:String,val priority
 
 
 @Entity(tableName="logical_publication",primaryKeys=["kind","identityTitle"])
-data class LogicalPublication(val kind:String,val identityTitle:String,val evidence:String,val session:String,val catalogStamp:String,val sourceScope:String)
+data class LogicalPublication(val kind:String,val identityTitle:String,val evidence:String,val session:String,val catalogStamp:String,val sourceScope:String,@ColumnInfo(defaultValue="0") val publishedAt:Long=0L)
 
 @Entity(tableName="logical_review",primaryKeys=["kind","identityTitle","leftKey","rightKey"],
     indices=[Index(value=["leftSource"]),Index(value=["rightSource"])])
@@ -27,8 +27,26 @@ data class LogicalReview(val kind:String,val identityTitle:String,val leftKey:St
 /** A session publication is only valid for the exact active catalog generation set. */
 internal const val ACTIVE_IDENTITY_STAMP="SELECT COALESCE(group_concat(token,','),'') FROM (SELECT hex(source)||':'||hex(kind)||':'||hex(generation) AS token FROM active_catalog ORDER BY source,kind)"
 
+data class PublishedMember(val source:String,val id:String,val logicalId:String)
+data class PmiiConfidenceCount(val confidence:String,val count:Int)
+
 @Dao
 interface ProgressiveIdentityDao{
+    @Query("SELECT m.source,m.id,m.logicalId FROM logical_member m JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence JOIN managed_catalog v ON v.source=m.source AND v.id=m.id AND v.kind=m.kind AND v.identityTitle=m.identityTitle WHERE v.hidden=0 AND m.kind=:kind AND m.source IN (:sources) AND m.id IN (:ids) AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
+    fun publishedMembers(kind:String,sources:List<String>,ids:List<String>,session:String,scope:String):kotlinx.coroutines.flow.Flow<List<PublishedMember>>
+    @Query("SELECT COUNT(*) FROM logical_publication WHERE kind=:kind AND session=:session AND sourceScope=:scope AND catalogStamp=("+ACTIVE_IDENTITY_STAMP+") AND publishedAt>:cutoff")
+    fun newerPublications(kind:String,session:String,scope:String,cutoff:Long):kotlinx.coroutines.flow.Flow<Int>
+    @Query("SELECT confidence,COUNT(*) AS count FROM logical_member GROUP BY confidence") suspend fun confidenceCounts():List<PmiiConfidenceCount>
+    @Query("SELECT COUNT(DISTINCT logicalId) FROM logical_member") suspend fun logicalCount():Int
+    @Query("SELECT COUNT(*) FROM logical_publication") suspend fun publicationCount():Int
+    @Query("DELETE FROM logical_publication") suspend fun clearPublications()
+    @Query("DELETE FROM logical_member") suspend fun clearMembers()
+    @Query("DELETE FROM logical_media") suspend fun clearBuckets()
+    @Query("DELETE FROM pending_identity") suspend fun clearQueue()
+    // Conservative estimated allocation, including allowance for primary/secondary indexes.
+    @Query("SELECT COALESCE((SELECT SUM(192+2*length(CAST(kind AS BLOB))+2*length(CAST(identityTitle AS BLOB))+length(CAST(evidence AS BLOB))) FROM logical_media),0)+COALESCE((SELECT SUM(256+3*length(CAST(source AS BLOB))+3*length(CAST(id AS BLOB))+3*length(CAST(identityTitle AS BLOB))+2*length(CAST(logicalId AS BLOB))+length(CAST(evidence AS BLOB))) FROM logical_member),0)+COALESCE((SELECT SUM(192+2*length(CAST(identityTitle AS BLOB))+length(CAST(evidence AS BLOB))+length(CAST(session AS BLOB))+length(CAST(catalogStamp AS BLOB))+length(CAST(sourceScope AS BLOB))) FROM logical_publication),0)+COALESCE((SELECT SUM(256+2*length(CAST(identityTitle AS BLOB))+length(CAST(leftKey AS BLOB))+length(CAST(rightKey AS BLOB))+2*length(CAST(leftSource AS BLOB))+2*length(CAST(rightSource AS BLOB))+length(CAST(leftEvidence AS BLOB))+length(CAST(rightEvidence AS BLOB))) FROM logical_review),0)+COALESCE((SELECT SUM(128+2*length(CAST(identityTitle AS BLOB))) FROM pending_identity),0)")
+    suspend fun estimatedBytes():Long
+
     @Query(ACTIVE_IDENTITY_STAMP) suspend fun activeStamp():String
     @Query("SELECT * FROM logical_publication WHERE kind=:kind AND identityTitle=:title") suspend fun publication(kind:String,title:String):LogicalPublication?
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun publish(row:LogicalPublication)

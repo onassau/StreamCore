@@ -12,6 +12,8 @@ internal data class MetadataCacheRow(@PrimaryKey val key:String,val expiresAt:Lo
 @Entity(tableName="metadata_match")
 internal data class MetadataMatchRow(@PrimaryKey val key:String,val savedAt:Long,val sealed:ByteArray)
 
+internal data class MetadataPayloadSize(val key:String,val bytes:Long)
+internal data class CachedMetadata(val record:MetadataRecord,val stale:Boolean,val savedAt:Long)
 internal data class MetadataCacheStamp(val key:String,val expiresAt:Long,val savedAt:Long)
 internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:MetadataFilterIdentity?,val language:String?)
 
@@ -21,6 +23,9 @@ internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:M
     fun stamps():kotlinx.coroutines.flow.Flow<List<MetadataCacheStamp>>
     @Query("SELECT * FROM metadata_cache WHERE `key`=:key AND expiresAt>:now LIMIT 1")
     suspend fun get(key:String,now:Long):MetadataCacheRow?
+    @Query("SELECT * FROM metadata_cache WHERE `key`=:key LIMIT 1") suspend fun retained(key:String):MetadataCacheRow?
+    @Query("SELECT `key`,length(sealed) AS bytes FROM metadata_cache ORDER BY savedAt DESC,`key`") suspend fun payloadSizes():List<MetadataPayloadSize>
+    @Query("DELETE FROM metadata_cache WHERE `key` IN (:keys)") suspend fun removePayloads(keys:List<String>)
     @Query("SELECT * FROM metadata_cache WHERE `key`=:key LIMIT 1")
     fun watch(key:String):kotlinx.coroutines.flow.Flow<MetadataCacheRow?>
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun put(row:MetadataCacheRow)
@@ -35,7 +40,7 @@ internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:M
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putMatch(row:MetadataMatchRow)
     @Query("DELETE FROM metadata_match WHERE `key`=:key") suspend fun removeMatch(key:String)
     @Query("DELETE FROM metadata_match") suspend fun clearMatches()
-    @Query("DELETE FROM metadata_match WHERE `key` IN (SELECT `key` FROM metadata_match ORDER BY savedAt DESC LIMIT -1 OFFSET 100000)") suspend fun trimMatches()
+    @Query("SELECT COUNT(*) FROM metadata_match") suspend fun matchCount()
 }
 @Database(entities=[MetadataCacheRow::class,MetadataMatchRow::class],version=2,exportSchema=false)
 internal abstract class MetadataCacheDb:RoomDatabase(){
@@ -53,12 +58,14 @@ internal abstract class MetadataCacheDb:RoomDatabase(){
 
 internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:CatalogCrypto){
     suspend fun read(key:String,now:Long=System.currentTimeMillis()):MetadataRecord?{
-        val row=db.cache().get(key,now) ?: return null
-        return decode(row,now)
+        return readState(key,now)?.record
+    }
+    suspend fun readState(key:String,now:Long=System.currentTimeMillis()):CachedMetadata?{
+        val row=db.cache().retained(key) ?: return null
+        return decode(row,now)?.let{CachedMetadata(it,row.expiresAt<=now,row.savedAt)}
     }
     fun watch(key:String)=db.cache().watch(key)
     fun decode(row:MetadataCacheRow,now:Long=System.currentTimeMillis()):MetadataRecord?{
-        if(row.expiresAt<=now)return null
         return runCatching{decodeJson(JSONObject(crypto.open("metadata:"+row.key,row.sealed)))}.getOrNull()
     }
     private fun decodeJson(j:JSONObject):MetadataRecord? =
@@ -71,7 +78,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
                 MetadataExtendedCodec.parse(j.optString("extended","").takeIf{it.isNotBlank()})).takeIf{it.valid()}
     fun stamps()=db.cache().stamps()
     suspend fun filterEntry(key:String,now:Long):MetadataFilterEntry?{
-        val row=db.cache().get(key,now) ?: return null
+        val row=db.cache().retained(key) ?: return null
         return runCatching{
             val j=JSONObject(crypto.open("metadata:"+key,row.sealed))
             val record=decodeJson(j) ?: return null
@@ -84,7 +91,8 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
         }.getOrNull()
     }
     suspend fun save(key:String,record:MetadataRecord,now:Long=System.currentTimeMillis(),
-        identity:MetadataFilterIdentity?=null,language:String?=null,match:RememberedMetadataMatch?=null){
+        identity:MetadataFilterIdentity?=null,language:String?=null,match:RememberedMetadataMatch?=null,
+        refreshOf:CachedMetadata?=null,expectedMatch:RememberedMetadataMatch?=null,requireUnchanged:Boolean=false){
         require(match==null || match.valid() && match.externalId==record.externalId && match.provider==record.provider && match.kind==record.kind)
         require(identity==null || language!=null && identity.key(language)==key && identity.kind==record.kind)
         require(record.valid())
@@ -100,11 +108,22 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
             }
         IdentityPublication.mutate {
         db.withTransaction {
-            db.cache().prune(now)
+            if(requireUnchanged || refreshOf!=null){
+                val current=db.cache().retained(key)
+                if(this@MetadataCache.match(key)!=expectedMatch || (refreshOf==null && current!=null) ||
+                    (refreshOf!=null && (current==null || current.savedAt!=refreshOf.savedAt || decode(current)!=refreshOf.record)))return@withTransaction
+            }
+            if(match!=null && db.cache().match(key)==null)require(db.cache().matchCount()<100_000){"Limiet opgeslagen matches bereikt"}
             db.cache().put(MetadataCacheRow(key,now+MetadataProtocol.TTL,now,crypto.seal("metadata:"+key,j.toString())))
             db.cache().trim()
+            var bytes=0L
+            val evict=mutableListOf<String>()
+            for(payload in db.cache().payloadSizes()){
+                if(bytes+payload.bytes>100L*MIB)evict.add(payload.key) else bytes+=payload.bytes
+            }
+            for(batch in evict.chunked(256))db.cache().removePayloads(batch)
             if(match==null)db.cache().removeMatch(key)
-            else {db.cache().putMatch(MetadataMatchRow(key,now,crypto.seal("metadata-match:"+key,match.json())));db.cache().trimMatches()}
+            else {db.cache().putMatch(MetadataMatchRow(key,now,crypto.seal("metadata-match:"+key,match.json())))}
         }
         }
     }
