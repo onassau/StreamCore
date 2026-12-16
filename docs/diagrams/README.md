@@ -102,3 +102,9 @@ The logical catalog diagram now describes the proposed progressive local index a
 ![Grouped catalog](grouped-catalog.svg)
 
 [Specification](../grouped-catalog.md). CI and physical acceptance pending.
+
+## Grouping presentation experiment and immersive details (planned)
+
+![Presentation experiment](grouping-presentation-experiment.svg)
+
+[Design and comparative acceptance](../grouping-presentation-experiment.md).

@@ -21,3 +21,8 @@ Verified parent 24d5ad1, Core 0.5.6 (code 27): [Android CI](https://github.com/o
 ## Next
 
 0.5.8 TV Navigation & Browse UX; 0.5.9 Configuration & Resource Management; 0.5.10 Integration & Acceptance. No TV menu implementation in 0.5.7.
+
+
+## Owner feedback — grouping presentation and artwork (planned)
+
+0.5.8 restores the automatically visible immersive backdrop in full details (regression from v0.5.4 to playback-first layout; keep compact chooser lightweight). 0.5.9 adds temporary Live SQL / Live UI / Deferred grouping presentation selector, using one PMII engine; 0.5.10 compares and removes unused experimental modes after owner decision. No version changes. Unsafe links and hard visibility always invalidate immediately. See [experiment and artwork design](grouping-presentation-experiment.md).
