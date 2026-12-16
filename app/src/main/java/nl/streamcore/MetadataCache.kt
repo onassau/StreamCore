@@ -40,7 +40,7 @@ internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:M
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putMatch(row:MetadataMatchRow)
     @Query("DELETE FROM metadata_match WHERE `key`=:key") suspend fun removeMatch(key:String)
     @Query("DELETE FROM metadata_match") suspend fun clearMatches()
-    @Query("SELECT COUNT(*) FROM metadata_match") suspend fun matchCount()
+    @Query("SELECT COUNT(*) FROM metadata_match") suspend fun matchCount():Int
 }
 @Database(entities=[MetadataCacheRow::class,MetadataMatchRow::class],version=2,exportSchema=false)
 internal abstract class MetadataCacheDb:RoomDatabase(){
