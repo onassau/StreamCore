@@ -374,6 +374,7 @@ class CatalogIntegrationTest {
         dao.insert(listOf(a,b,c,d).map{crypto.row(it,"tv")})
         dao.insertRegions(listOf(GroupRegion("demo","TV",a.group,"NL"),GroupRegion("demo","TV",b.group,"NL"),
             GroupRegion("demo","TV",c.group,"DE"),GroupRegion("demo","TV","","NL")))
+        dao.setCountryOverride(CountryOverride("demo","TV","","NL"))
         dao.activate(ActiveCatalog("demo","TV","tv"))
         val ids=listOf("demo")
         suspend fun count(country:String?=null,category:String?=null,excluded:List<String> = emptyList(),
