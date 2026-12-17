@@ -23,8 +23,10 @@ import nl.streamcore.ipc.MetadataWire as W
     val latestProjection by rememberUpdatedState(projection)
     LaunchedEffect(active,enabled,language,media,grid,sources,lifecycle){
         if(!active || !enabled)return@LaunchedEffect
-        val choice=withContext(Dispatchers.IO){ExtensionPreference(context).read()} ?: return@LaunchedEffect
-        val cache=withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))}
+        val choice=try{withContext(Dispatchers.IO){ExtensionPreference(context).read()}}
+        catch(e:CancellationException){throw e}catch(_:Exception){return@LaunchedEffect} ?: return@LaunchedEffect
+        val cache=try{withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))}}
+        catch(e:CancellationException){throw e}catch(_:Exception){return@LaunchedEffect}
         val attempts=linkedMapOf<String,Long>()
         var pausedUntil=0L
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){
@@ -45,7 +47,8 @@ import nl.streamcore.ipc.MetadataWire as W
                     if((attempts[key] ?: 0L)>now)continue
                     val query=metadataQuery(m,language)
                     if(!query.valid() || query.year==null)continue
-                    val cached=withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}
+                    val cached=try{withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}}
+                    catch(e:CancellationException){throw e}catch(_:Exception){continue}
                     if(cached.first?.stale==false || (cached.first!=null && cached.second==null))continue
                     val remembered=cached.second
                     if(remembered!=null && (!remembered.trusted(choice) || remembered.sourceYear!=m.identity().year))continue
@@ -58,7 +61,7 @@ import nl.streamcore.ipc.MetadataWire as W
                         connection.connect();connection.status()
                         val record=if(remembered!=null){
                             val refreshed=connection.refresh(remembered,language)
-                            val retained=cached.first?.record
+                            val retained=cached.first?.record?.takeIf{it.externalId==remembered.externalId && it.provider==remembered.provider && it.kind==remembered.kind && (remembered.year==null || it.year==remembered.year)}
                             refreshed.copy(posterBase64=refreshed.posterBase64 ?: retained?.posterBase64,
                                 details=refreshed.details?.let{it.copy(backdropBase64=it.backdropBase64 ?: retained?.details?.backdropBase64)} ?: retained?.details)
                         }else{

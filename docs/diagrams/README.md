@@ -112,3 +112,9 @@ Private acceptance candidate, CI and physical verification pending.
 ![Seamless presentation flow](seamless-catalog.svg)
 
 [Specification and acceptance](../seamless-catalog.md). CI and physical measurements pending.
+
+## Catalog continuity
+
+![Scoped identity invalidation and viewport priority](catalog-continuity.svg)
+
+[Specification](../catalog-continuity.md).

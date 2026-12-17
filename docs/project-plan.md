@@ -1,6 +1,6 @@
-# StreamCore — Branch project snapshot: v0.5.11
+# StreamCore — Branch project snapshot: v0.5.12
 
-Branch: `feature/v0511-seamless-catalog` · versionCode 32 · prior verified source 2baea17 · current CI and physical UAT pending.
+Branch: `feature/v0512-catalog-continuity` · versionCode 33 · prior verified source e2d1de2 · current CI and physical UAT pending.
 
 ## Current increment — intelligent matching
 
@@ -210,3 +210,7 @@ Exact tested application source [2baea17](https://github.com/onassau/StreamCore/
 ## v0.5.11 — Seamless Catalog Experience (development)
 
 Owner device feedback: 59,053 physical movie streams; Live SQL and Deferred repeatedly replace visible cards with loading UI, Live UI stays visible but counts physical rows and partial cards. This is a release-blocking UX defect. Owner requests a fourth selectable strategy, no removal of the earlier three. Seamless uses physical paging independent of PMII, targeted validated relation projection with filter-respecting full eligible variant counts for loaded title buckets, physical representative keys and idle anchor repair, nonblocking refresh content, separate lifecycle-scoped provisional title-count snapshot, and moves raw/grouped control to resource settings when selected. The other modes, default and companion remain unchanged. No database migration or new dependencies. Full global deduplication beyond the bounded paging window and physical scroll/refresh acceptance remain open. PMII benchmark timer isolated. CI pending. [Specification](seamless-catalog.md).
+
+## v0.5.12 — Catalog Continuity & Detail UX
+
+Owner UAT v0.5.11: Seamless continuous browsing, live deduplication, scroll and lazy artwork accepted for continuation; metadata fetch revoked unrelated relations, return anchor, detail bottom spacing, large stream cards, review context and density count inconsistency need repair. CI for application e2d1de2 passed ([Android](https://github.com/onassau/StreamCore/actions/runs/49946600308), [integration](https://github.com/onassau/StreamCore/actions/runs/49946600226)). All four modes retained. New increment scopes metadata evidence invalidation to exact active title bucket, retains fail-closed global fallback for unknown locators/legacy eviction/clear, scopes local review, adds return anchor restoration, normalizes display-only preferences out of query keys, compacts stream cards, adds original provider poster/title comparison with optional approved metadata reference, adds bottom breathing space and expanded single-column large grid with synopsis. When merging loaded cards prefer greatest visible fraction, then closest to viewport center, then first physical position. Retain winner for unchanged membership; no reorder on scroll alone. Optional visible-large-card enrichment is off by default, foreground, stationary viewport, one request at a time, known year and unambiguous or trusted remembered match only. CI and physical acceptance pending. [Specification](catalog-continuity.md).
