@@ -1,5 +1,7 @@
 # Persistent preview signing — issue #1
 
+> **Security migration (2026-12-17):** historical instructions below record the old private repository setup, not the current signing contract. Do NOT add signing keys as repository-level secrets. Before making the repository public, verify the existing offline backup and remove legacy repository-level signing secrets. Future remote signing requires the protected environment `streamcore-signing` with restricted release refs and owner approval; provision environment-only `STREAMCORE_SIGNING_KEYSTORE_B64` and `STREAMCORE_SIGNING_KEYSTORE_PASSWORD` using the existing key. The public fingerprint variable is unchanged. If environment protection is unavailable, sign locally. See [pre-publication checklist](pre-publication-security.md). Do not regenerate the key. Historical workflows intentionally remain as historical snapshots and must not be used for new signing until migrated.
+
 The current debug APKs may have different signing certificates between CI runners. A new permanent key cannot sign an update compatible with an unrelated previous key. The first signed preview may require one final reinstall; keep your original provider URL safely available and do not uninstall until you are ready. No signature bypass, plaintext export or change to Android backup policy is proposed.
 
 ## One-time setup (owner only)
