@@ -110,6 +110,8 @@ interface CatalogDao {
     @Query(SEAMLESS_MEMBERS) fun seamlessMembers(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,session:String,sourceScope:String,cutoff:Long=Long.MAX_VALUE,titles:List<String>,loadedIds:List<String>):Flow<List<SeamlessMember>>
     @Query(METADATA_CTE+"SELECT source,id FROM ordered_catalog WHERE "+BROWSE_PREDICATES+METADATA_WHERE+" AND identityTitle=:title")
     suspend fun detailEligible(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,title:String):List<PhysicalCatalogKey>
+    @Query("SELECT identityTitle FROM visible_catalog WHERE source=:source AND id=:id AND kind=:kind AND title=:title AND releaseDate IS :releaseDate LIMIT 1")
+    suspend fun identityBucketForLocator(source:String,id:String,kind:String,title:String,releaseDate:Long?):String?
     @Query("SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND source=:source AND kind=:kind AND id=:id LIMIT 1")
     suspend fun playableRow(source:String,kind:String,id:String):VisibleCatalog?
     @Query("SELECT source,id FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND identityTitle=:title ORDER BY source,id")

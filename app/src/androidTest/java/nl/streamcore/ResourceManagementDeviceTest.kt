@@ -38,9 +38,10 @@ class ResourceManagementDeviceTest{
             assertEquals(2,projectLoaded(listOf(a,b,c,d),links).size)
             index.review(a,b,sources,"REJECT")
             assertEquals(4,count(cutoff))
-            assertEquals(4,count(Long.MAX_VALUE)) // conservative session invalidation
+            assertEquals(3,count(Long.MAX_VALUE)) // unrelated later publication survives scoped rejection
             val after=dao.publishedMembers("MOVIE",sources,listOf("a","b","c","d"),IdentityPublication.session.value,scope).first()
             assertTrue(after.none{it.id=="a"||it.id=="b"})
+            assertEquals(setOf("c","d"),after.map{it.id}.toSet())
             resetDerivedIndex(db)
             assertEquals(0,dao.memberCount());assertEquals(0,dao.bucketCount());assertEquals(1,dao.reviewCount())
             assertTrue(index.candidatesFor(a,sources).any{it.media.id=="b" && it.confidence==LocalVersionConfidence.REJECTED})

@@ -56,7 +56,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
     var loading by remember{mutableStateOf(true)}
     var manual by rememberSaveable(key){mutableStateOf(false)}
     suspend fun cache():MetadataCache=withContext(Dispatchers.IO){
-        MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto())
+        MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))
     }
     LaunchedEffect(key){
         try{val c=cache();saved=withContext(Dispatchers.IO){c.read(key)}}
@@ -89,7 +89,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
                 record.rating?.let{Text("Waardering: $it / 10")}
                 Text(record.overview)
                 TextButton(onClick={scope.launch{
-                    try{val c=cache();withContext(Dispatchers.IO){c.remove(key)};saved=null}
+                    try{val c=cache();withContext(Dispatchers.IO){c.remove(key,MetadataFilterIdentity.from(media),language)};saved=null}
                     catch(e:kotlinx.coroutines.CancellationException){throw e}
                     catch(_:Exception){message="Verwijderen mislukt."}
                 }}){Text("Metadata verwijderen")}
@@ -180,7 +180,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
                     TextButton(enabled=!clearing,onClick={scope.launch{
                         clearing=true
                         try{
-                            withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto()).clear()}
+                            withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context)).clear()}
                             message="Metadatacache gewist.";confirm=false
                         }catch(e:kotlinx.coroutines.CancellationException){throw e}
                         catch(_:Exception){message="Wissen mislukt."}

@@ -12,10 +12,18 @@ internal object IdentityPublication{
     private val lock=Mutex()
     private val revision=MutableStateFlow(UUID.randomUUID().toString())
     val session=revision.asStateFlow()
+    private val scopedRevision=MutableStateFlow(0L)
+    val scopedChanges=scopedRevision.asStateFlow()
     suspend fun <T> read(block:suspend (String)->T):T=lock.withLock{block(revision.value)}
-    suspend fun <T> mutate(block:suspend ()->T):T=lock.withLock{
-        revision.value=UUID.randomUUID().toString()
-        try{block()}finally{revision.value=UUID.randomUUID().toString()}
+    suspend fun <T> mutate(block:suspend ()->T):T=mutateScoped{invalidateAll->invalidateAll();block()}
+    /** Caller invalidates exact affected buckets before mutation, or requests a global fail-closed lease. */
+    suspend fun <T> mutateScoped(block:suspend (()->Unit)->T):T=lock.withLock{
+        var global=false
+        val invalidateAll:()->Unit={if(!global){global=true;revision.value=UUID.randomUUID().toString()}}
+        try{block(invalidateAll)}finally{
+            if(global)revision.value=UUID.randomUUID().toString()
+            scopedRevision.value=scopedRevision.value+1L
+        }
     }
 }
 internal fun identitySourceScope(sources:List<String>)=stableId("enabled-sources",*sources.distinct().sorted().toTypedArray())

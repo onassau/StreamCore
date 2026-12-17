@@ -20,6 +20,7 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
     private var seenEpoch=-1L
     fun enabled()=prefs.getBoolean("progressive_matching",true)
     fun setEnabled(value:Boolean){prefs.edit().putBoolean("progressive_matching",value).apply();signal.trySend(Unit)}
+    fun wake(){signal.trySend(Unit)}
     fun invalidate(catalogChanged:Boolean=false){epoch.incrementAndGet();if(catalogChanged)catalogEpoch.incrementAndGet();signal.trySend(Unit)}
     fun offer(media:List<Media>,priority:Int=1){
         if(!enabled())return

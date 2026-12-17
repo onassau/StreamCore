@@ -66,4 +66,43 @@ class SeamlessCatalogDeviceTest{
             assertTrue(links().isEmpty())
         }finally{db.close();md.close()}
     }
+
+    @Test fun metadataMutationDoesNotRevokeUnrelatedPublishedGroups()=runBlocking{
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
+        val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
+        val crypto=CatalogCrypto(SecretKeySpec(ByteArray(32){(it+1).toByte()},"AES"))
+        val a=Media("a","one","Film (2026)",MediaKind.MOVIE)
+        val b=a.copy(id="b")
+        val c=a.copy(id="c",title="Other (2026)")
+        val d=c.copy(id="d")
+        val ids=listOf("one");val scope=identitySourceScope(ids)
+        val index=ProgressiveIdentityIndex(db,md,crypto)
+        try{
+            db.catalog().insert(listOf(a,b,c,d).map{crypto.row(it,"gen")})
+            db.catalog().activate(ActiveCatalog("one","MOVIE","gen"))
+            assertTrue(index.process(PendingIdentity("MOVIE","film",2,1L),ids))
+            assertTrue(index.process(PendingIdentity("MOVIE","other",2,1L),ids))
+            val session=IdentityPublication.session.value
+            val other=db.identityIndex().publication("MOVIE","other")
+            assertNotNull(other)
+            val locator=MetadataFilterIdentity.from(a)
+            val cache=MetadataCache(md,crypto,db)
+            val language=metadataLanguages.keys.first()
+            val key=locator.key(language)
+            val record=MetadataRecord("Example","42","Film","MOVIE",2026,"Overview",7.0,12)
+            cache.save(key,record,identity=locator,language=language)
+            assertEquals(session,IdentityPublication.session.value)
+            assertEquals(other,db.identityIndex().publication("MOVIE","other"))
+            assertNull(db.identityIndex().publication("MOVIE","film"))
+            assertNotNull(db.identityIndex().pending("MOVIE","film"))
+            val links=db.identityIndex().publishedMembers("MOVIE",ids,listOf("c","d"),session,scope).first()
+            assertEquals(setOf("c","d"),links.map{it.id}.toSet())
+            cache.remove(key,locator,language)
+            assertEquals(session,IdentityPublication.session.value)
+            assertEquals(other,db.identityIndex().publication("MOVIE","other"))
+            cache.clear()
+            assertNotEquals(session,IdentityPublication.session.value)
+        }finally{db.close();md.close()}
+    }
 }

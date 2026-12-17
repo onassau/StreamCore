@@ -127,7 +127,7 @@ internal fun extensionError(e:Exception):String=when{
                         try{
                             val record=connection.details(s,c)
                             withContext(Dispatchers.IO){
-                                val cache=MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto())
+                                val cache=MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))
                                 cache.save(metadataCacheKey(media,query.language),record,
                                     identity=MetadataFilterIdentity.from(media),language=query.language,
                                     match=RememberedMetadataMatch.from(item,record,media.identity().year))

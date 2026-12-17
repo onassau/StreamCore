@@ -143,6 +143,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             try{IdentityPublication.session.collect{invalidateIdentityIndex()}}
             catch(e:CancellationException){throw e}catch(_:Exception){/* Optional index */}
         }
+        viewModelScope.launch { IdentityPublication.scopedChanges.collect{identityRunner.wake()} }
         viewModelScope.launch { dao.counts().collect{counts=it} }
         viewModelScope.launch { dao.guideCounts().collect{guideCounts=it} }
         viewModelScope.launch { dao.observeProgress().collect{progress=it} }

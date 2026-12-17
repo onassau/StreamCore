@@ -182,7 +182,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         require(decision in setOf("CONFIRM","REJECT","RESET"))
         require(reference.kind==candidate.kind && reference.identity().key==candidate.identity().key)
         val kind=reference.kind.name;val title=reference.identity().key
-        IdentityPublication.mutate{
+        IdentityPublication.mutateScoped{_ ->
             val stamp=dao.activeStamp()
             val s=snapshot(kind,title,sources)
             require(!s.oversized)

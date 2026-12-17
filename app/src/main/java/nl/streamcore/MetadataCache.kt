@@ -56,7 +56,22 @@ internal abstract class MetadataCacheDb:RoomDatabase(){
     }
 }
 
-internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:CatalogCrypto){
+internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:CatalogCrypto,private val catalog:CatalogDb?=null){
+    /** Unpublish only the exact active bucket, before changing its evidence. Unknown locator fails closed. */
+    private suspend fun invalidateLocator(identity:MetadataFilterIdentity?,invalidateAll:()->Unit){
+        val cat=catalog
+        if(cat==null || identity==null){invalidateAll();return}
+        cat.withTransaction{
+            val title=cat.catalog().identityBucketForLocator(identity.source,identity.id,identity.kind,identity.title,identity.releaseDate)
+            if(title.isNullOrBlank())invalidateAll()
+            else{
+                val dao=cat.identityIndex()
+                dao.unpublish(identity.kind,title)
+                dao.putPending(listOf(PendingIdentity(identity.kind,title,2,System.currentTimeMillis())))
+                dao.trimQueue()
+            }
+        }
+    }
     suspend fun read(key:String,now:Long=System.currentTimeMillis()):MetadataRecord?{
         return readState(key,now)?.record
     }
@@ -106,21 +121,30 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
                 record.extended?.let{put("extended",MetadataExtendedCodec.encode(it))}
                 record.details?.let{d->put("details",MetadataDetailCodec.encode(d));d.backdropBase64?.let{put("backdrop",it)}}
             }
-        IdentityPublication.mutate {
-        db.withTransaction {
+        IdentityPublication.mutateScoped { invalidateAll ->
+            // All production cache mutations share this lease; do not invalidate on failed CAS.
             if(requireUnchanged || refreshOf!=null){
                 val current=db.cache().retained(key)
                 if(this@MetadataCache.match(key)!=expectedMatch || (refreshOf==null && current!=null) ||
-                    (refreshOf!=null && (current==null || current.savedAt!=refreshOf.savedAt || decode(current)!=refreshOf.record)))return@withTransaction
+                    (refreshOf!=null && (current==null || current.savedAt!=refreshOf.savedAt || decode(current)!=refreshOf.record)))return@mutateScoped
             }
+            invalidateLocator(identity,invalidateAll)
+        db.withTransaction {
             if(match!=null && db.cache().match(key)==null)require(db.cache().matchCount()<100_000){"Limiet opgeslagen matches bereikt"}
             db.cache().put(MetadataCacheRow(key,now+MetadataProtocol.TTL,now,crypto.seal("metadata:"+key,j.toString())))
-            db.cache().trim()
+            val payloads=db.cache().payloadSizes()
             var bytes=0L
             val evict=mutableListOf<String>()
-            for(payload in db.cache().payloadSizes()){
+            for(payload in payloads.take(1000)){
                 if(bytes+payload.bytes>100L*MIB)evict.add(payload.key) else bytes+=payload.bytes
             }
+            // Evicting a legacy payload can remove identity evidence. Durable matches survive eviction.
+            val removed=(payloads.drop(1000).map{it.key}+evict).filter{it!=key}
+            for(batch in removed.chunked(128)){
+                val remembered=db.cache().matches(batch).map{it.key}.toSet()
+                if(batch.any{it !in remembered})invalidateAll()
+            }
+            db.cache().trim()
             for(batch in evict.chunked(256))db.cache().removePayloads(batch)
             if(match==null)db.cache().removeMatch(key)
             else {db.cache().putMatch(MetadataMatchRow(key,now,crypto.seal("metadata-match:"+key,match.json())))}
@@ -130,6 +154,10 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
     suspend fun match(key:String):RememberedMetadataMatch?=db.cache().match(key)?.let{row->
         runCatching{RememberedMetadataMatch.decode(crypto.open("metadata-match:"+key,row.sealed))}.getOrNull()
     }
-    suspend fun remove(key:String)=IdentityPublication.mutate{db.withTransaction{db.cache().remove(key);db.cache().removeMatch(key)}}
+    suspend fun remove(key:String,identity:MetadataFilterIdentity?=null,language:String?=null)=IdentityPublication.mutateScoped{invalidateAll->
+        require(identity==null || language!=null && identity.key(language)==key)
+        invalidateLocator(identity,invalidateAll)
+        db.withTransaction{db.cache().remove(key);db.cache().removeMatch(key)}
+    }
     suspend fun clear()=IdentityPublication.mutate{db.withTransaction{db.cache().clear();db.cache().clearMatches()}}
 }
