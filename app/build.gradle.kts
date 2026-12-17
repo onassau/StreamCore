@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "nl.streamcore"
     compileSdk = 35
-    defaultConfig { applicationId = "nl.streamcore"; minSdk = 29; targetSdk = 35; versionCode = 32; versionName = "0.5.11"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+    defaultConfig { applicationId = "nl.streamcore"; minSdk = 29; targetSdk = 35; versionCode = 33; versionName = "0.5.12"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
     buildTypes {
         release {
             isMinifyEnabled = true

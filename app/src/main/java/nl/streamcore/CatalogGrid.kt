@@ -52,13 +52,13 @@ internal fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:Mai
             }
         }.collect{(_,visible)->vm.identityRunner.offer(visible)}
     }
-    LazyVerticalGrid(state=gridState,columns=GridCells.Adaptive(density.width.dp),
+    LazyVerticalGrid(state=gridState,columns=if(density==CardDensity.LARGE && mKindSupportsExpanded(scope))GridCells.Fixed(1) else GridCells.Adaptive(density.width.dp),
         horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp),
         contentPadding=PaddingValues(bottom=16.dp)){
         items(projection?.size ?: media.itemCount,key=if(projection==null)media.itemKey{it.catalogKey()} else {i:Int->projection[i].media.catalogKey()}){i->
             presentedItem(media,projection,i)?.let{m->
                 MediaGridCard(m,vm.sources.find{it.id==m.source},m.id in vm.favorites,vm.positions[m.id] ?: 0L,
-                    play={if(m.kind in setOf(MediaKind.MOVIE,MediaKind.SERIES))vm.playVisible(m){} else vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails)
+                    play={if(m.kind in setOf(MediaKind.MOVIE,MediaKind.SERIES))vm.playVisible(m){} else vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails,expanded=density==CardDensity.LARGE && m.kind in setOf(MediaKind.MOVIE,MediaKind.SERIES))
             }
         }
         if(media.loadState.append is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
@@ -66,9 +66,11 @@ internal fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:Mai
     }
 }
 
+private fun mKindSupportsExpanded(scope:CatalogBrowseScope?)=scope?.kind in setOf(MediaKind.MOVIE,MediaKind.SERIES)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Long,play:()->Unit,favorite:()->Unit,vm:MainModel?=null,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null){
+internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Long,play:()->Unit,favorite:()->Unit,vm:MainModel?=null,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null,expanded:Boolean=false){
     var metadata by remember(m.id,m.source){mutableStateOf(false)}
     var chooserOnly by remember(m.id,m.source){mutableStateOf(false)}
     val visual=rememberMetadataVisual(m)
@@ -77,7 +79,18 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
     val action=if(m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES) Modifier.combinedClickable(onClick={if(m.variantCount>1 && vm!=null)details(true)else play()},onLongClick={details(false)},onLongClickLabel="Details") else Modifier.clickable(onClick=play)
     if(metadata){if(vm!=null)MediaDetailsDialog(m,vm,scope,chooserOnly){metadata=false} else MetadataDialog(m){metadata=false}}
     Card(Modifier.fillMaxWidth().then(action)){
-        Column(Modifier.padding(6.dp)){
+        if(expanded)Row(Modifier.fillMaxWidth().padding(8.dp),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.Top){
+            MetadataCardArtwork(m,source,visual,Modifier.width(100.dp).aspectRatio(2f/3f))
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                Text(cardText.title,style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
+                MetadataCardDetails(cardText)
+                Text(if(m.variantCount>1)"${m.variantCount} versies" else m.group.ifBlank{source?.name.orEmpty()},style=MaterialTheme.typography.labelSmall)
+                val overview=visual?.record?.overview?.takeIf{it.isNotBlank()} ?: m.description.takeIf{it.isNotBlank()}
+                if(overview!=null)Text(overview,maxLines=4,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall)
+                if(position>0L)Text("Verder · ${position/60000} min",style=MaterialTheme.typography.labelSmall)
+            }
+            IconButton(onClick=favorite){Icon(if(isFavorite)Icons.Default.Star else Icons.Default.StarBorder,if(isFavorite)"Favoriet verwijderen" else "Favoriet toevoegen")}
+        }else Column(Modifier.padding(6.dp)){
             Box{
                 MetadataCardArtwork(m,source,visual,Modifier.fillMaxWidth().aspectRatio(if(m.kind==MediaKind.TV)16f/9f else 2f/3f))
                 IconButton(onClick=favorite,modifier=Modifier.align(Alignment.TopEnd).size(48.dp)){

@@ -379,7 +379,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     if(add || editing!=null) SourceDialog(editing,{add=false;editing=null},{vm.saveSource(it);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
-    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · 0.5.9")}},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");TextButton(onClick={settings=false;metadataSettings=true}){Text("Metadata-instellingen")};TextButton(onClick={settings=false;importDiagnostics=true}){Text("Importdiagnostiek")};TextButton(onClick={settings=false;resourceSettings=true}){Text("Catalogus & resources")};Row(verticalAlignment=Alignment.CenterVertically){Checkbox(checked=vm.identityEnabled,onCheckedChange=vm::enableIdentityIndex);Text("Lokale streammatching tijdens browsen")};if(tab in 1..4 && series==null)TextButton(onClick={settings=false;confirmBrowseReset=true}){Text("Zoekfilters herstellen")}}},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
+    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · 0.5.12")}},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");TextButton(onClick={settings=false;metadataSettings=true}){Text("Metadata-instellingen")};TextButton(onClick={settings=false;importDiagnostics=true}){Text("Importdiagnostiek")};TextButton(onClick={settings=false;resourceSettings=true}){Text("Catalogus & resources")};Row(verticalAlignment=Alignment.CenterVertically){Checkbox(checked=vm.identityEnabled,onCheckedChange=vm::enableIdentityIndex);Text("Lokale streammatching tijdens browsen")};if(tab in 1..4 && series==null)TextButton(onClick={settings=false;confirmBrowseReset=true}){Text("Zoekfilters herstellen")}}},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
     if(metadataSettings)MetadataSettingsDialog{metadataSettings=false}
     if(importDiagnostics)ImportDiagnosticsDialog{importDiagnostics=false}
     if(resourceSettings)ResourceSettingsDialog(vm){resourceSettings=false}
@@ -523,9 +523,12 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val cutoff=if(deferred)remember(ids,kind,choice.group,choice.groupRegion,choice.excludedRegions,choice.favorites,choice.sort,choice.yearFrom,choice.yearTo,choice.addedPeriod,filters,search,keys,applyRevision){android.os.SystemClock.elapsedRealtimeNanos()} else Long.MAX_VALUE
     val groupSession=session.takeIf{grouped&&!liveUi&&!seamless}
     val sourceScope=remember(sources){identitySourceScope(sources.map{it.id})}
-    val browseScope=remember(ids,kind,choice,search,after,before,keys){CatalogBrowseScope(ids,kind,choice,search,after,before,keys)}
+    // Display density/layout must not recreate the physical pager or reset membership/count state.
+    val queryChoice=choice.copy(layout=CatalogLayout.LIST,density=CardDensity.NORMAL)
+    val browseScope=remember(ids,kind,queryChoice,search,after,before,keys){CatalogBrowseScope(ids,kind,queryChoice,search,after,before,keys)}
     var opened by remember(kind){mutableStateOf<Pair<Media,Boolean>?>(null)}
-    fun openDetails(item:Media,compact:Boolean){opened=item to compact}
+    var returnAnchor by remember(browseScope){mutableStateOf<CatalogReturnAnchor?>(null)}
+    var restorePending by remember(browseScope){mutableStateOf(false)}
     val count by remember(browseScope,groupSession,sourceScope,navCountry,navCategory,cutoff){
         if(groupSession!=null)vm.dao.groupedCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,session=groupSession,sourceScope=sourceScope,cutoff=cutoff)
         else vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,navCountry=navCountry,navCategory=navCategory)
@@ -534,7 +537,30 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val media=remember(browseScope,groupSession,sourceScope,navCountry,navCategory,cutoff){vm.page(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,groupSession=groupSession,sourceScope=sourceScope,navCountry=navCountry,navCategory=navCategory,cutoff=cutoff)}.collectAsLazyPagingItems()
     val projection=if(seamless)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope) else rememberLiveProjection(media,vm.engine.db.identityIndex(),kind,ids,session,sourceScope,liveUi)
     val seamlessCount=rememberSeamlessCount(vm.dao,browseScope,session,sourceScope,seamless && !filterState.loading && !filterState.failed,{listState.isScrollInProgress || gridState.isScrollInProgress})
-    if(seamless)SeamlessAnchors(projection.orEmpty(),listState,gridState,choice.layout)
+    fun openDetails(item:Media,compact:Boolean){
+        if(seamlessMode){
+            val grid=choice.layout==CatalogLayout.GRID
+            val index=if(grid)gridState.firstVisibleItemIndex else listState.firstVisibleItemIndex
+            val offset=if(grid)gridState.firstVisibleItemScrollOffset else listState.firstVisibleItemScrollOffset
+            val key=if(grid)gridState.layoutInfo.visibleItemsInfo.firstOrNull{it.index==index}?.key as? String
+                else listState.layoutInfo.visibleItemsInfo.firstOrNull{it.index==index}?.key as? String
+            returnAnchor=CatalogReturnAnchor(key,index,offset,choice.layout,projection.orEmpty())
+        }
+        restorePending=false;opened=item to compact
+    }
+    if(seamless && opened==null && !restorePending)SeamlessAnchors(projection.orEmpty(),listState,gridState,choice.layout)
+    LaunchedEffect(restorePending,opened,media.itemCount,projection,choice.layout){
+        val anchor=returnAnchor
+        if(!restorePending || opened!=null || anchor==null)return@LaunchedEffect
+        val size=projection?.size ?: media.itemCount
+        if(size==0)return@LaunchedEffect
+        if(anchor.layout==choice.layout){
+            val target=resolveReturnAnchor(anchor,projection,media.itemSnapshotList.items,size)
+            if(choice.layout==CatalogLayout.GRID)gridState.scrollToItem(target,anchor.offset)
+            else listState.scrollToItem(target,anchor.offset)
+        }
+        restorePending=false;returnAnchor=null
+    }
     val pendingGroups=if(deferred){val n by remember(kind,session,sourceScope,cutoff){vm.engine.db.identityIndex().newerPublications(kind.name,session,sourceScope,cutoff)}.collectAsState(initial=0);n}else 0
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         CatalogSearchPanel(search,{search=it},"Zoeken",sources,effectiveSource,::selectSource,
@@ -588,7 +614,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     }
     if(chooseGroup) RegionGroupPicker(groups,choice,::update,{chooseGroup=false})
-    opened?.let{(item,compact)->MediaDetailsDialog(item,vm,browseScope,compact){opened=null}}
+    opened?.let{(item,compact)->MediaDetailsDialog(item,vm,browseScope,compact){opened=null;restorePending=returnAnchor!=null}}
 }
 @OptIn(ExperimentalFoundationApi::class)
 @Composable fun MediaRow(m:Media,vm:MainModel,showArtwork:Boolean=false,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null,compact:Boolean=false) { val favorite=m.id in vm.favorites; val provider=vm.sources.find{it.id==m.source}?.name.orEmpty(); val current by remember(m.source,m.epgId,m.kind){if(m.kind==MediaKind.TV && m.epgId.isNotBlank()) vm.dao.current(m.source,m.epgId,System.currentTimeMillis()) else flowOf(null)}.collectAsState(initial=null)

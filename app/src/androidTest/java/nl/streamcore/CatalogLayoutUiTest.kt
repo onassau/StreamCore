@@ -62,11 +62,11 @@ class CatalogLayoutUiTest {
         compose.onNodeWithText("Audio: EN").assertExists()
         compose.onNodeWithText("Ondertiteling: NL").assertExists()
         compose.onNodeWithText("Mogelijke match · controleer zelf",substring=true).assertExists()
-        compose.onNodeWithText("Match beoordelen").performClick()
+        compose.onNodeWithContentDescription("Match beoordelen").performClick()
         compose.runOnIdle{check(reviewed==1 && played.isEmpty())}
-        compose.onNodeWithText("Afspelen").performClick()
+        compose.onNodeWithContentDescription("Afspelen").performClick()
         compose.runOnIdle{check(played=="a")}
-        compose.onNodeWithText("Verder kijken").performClick()
+        compose.onNodeWithContentDescription("Verder kijken").performClick()
         compose.runOnIdle{check(played=="b")}
         compose.onNodeWithText("Bron A").assertExists()
         compose.onNodeWithText("Bron B").assertExists()

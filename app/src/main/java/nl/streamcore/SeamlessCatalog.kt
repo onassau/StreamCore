@@ -94,6 +94,15 @@ internal fun seamlessAnchorIndex(previous:List<PresentedCard>,next:List<Presente
     return index.takeIf{it>=0}
 }
 
+internal data class CatalogReturnAnchor(val key:String?,val index:Int,val offset:Int,val layout:CatalogLayout,val previous:List<PresentedCard>)
+internal fun resolveReturnAnchor(anchor:CatalogReturnAnchor,projection:List<PresentedCard>?,rows:List<Media>,size:Int):Int{
+    val match=anchor.key?.let{key->
+        if(projection!=null)seamlessAnchorIndex(anchor.previous,projection,key)
+        else rows.indexOfFirst{it.catalogKey()==key}.takeIf{it>=0}
+    }
+    return (match ?: anchor.index).coerceIn(0,(size-1).coerceAtLeast(0))
+}
+
 private class PreviousCards(var value:List<PresentedCard> = emptyList())
 
 @Composable internal fun SeamlessAnchors(cards:List<PresentedCard>,list:LazyListState,grid:LazyGridState,layout:CatalogLayout){
