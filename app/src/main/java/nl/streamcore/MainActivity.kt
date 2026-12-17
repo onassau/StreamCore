@@ -548,6 +548,9 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
         restorePending=false;opened=item to compact
     }
+    VisibleCardEnrichment(active=opened==null && !vm.busy && !vm.importing && !filterState.loading && !filterState.failed &&
+        kind in setOf(MediaKind.MOVIE,MediaKind.SERIES) && choice.layout==CatalogLayout.GRID && choice.density==CardDensity.LARGE,
+        media=media,projection=projection,grid=gridState,sources=ids)
     if(seamless && opened==null && !restorePending)SeamlessAnchors(projection.orEmpty(),listState,gridState,choice.layout)
     LaunchedEffect(restorePending,opened,media.itemCount,projection,choice.layout){
         val anchor=returnAnchor

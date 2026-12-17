@@ -11,7 +11,7 @@ import kotlinx.coroutines.sync.Mutex
 import nl.streamcore.ipc.MetadataWire as W
 
 /** One detail lookup at a time; no requests from grid composition. Negative results are short lived. */
-private object DetailLookupGate{
+internal object DetailLookupGate{
     val mutex=Mutex()
     private val negative=linkedMapOf<String,Long>()
     @Synchronized fun blocked(key:String):Boolean{

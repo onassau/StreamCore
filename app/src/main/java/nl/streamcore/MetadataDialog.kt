@@ -148,6 +148,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
     val scope=rememberCoroutineScope()
     var language by remember{mutableStateOf(preferences.language())}
     var automatic by remember{mutableStateOf(preferences.automatic())}
+    var visibleAutomatic by remember{mutableStateOf(preferences.visibleAutomatic())}
     var confirm by remember{mutableStateOf(false)}
     var clearing by remember{mutableStateOf(false)}
     var message by remember{mutableStateOf<String?>(null)}
@@ -157,7 +158,11 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
                 Checkbox(checked=automatic,enabled=!clearing,onCheckedChange={automatic=it;preferences.setAutomatic(it)})
                 Text("Metadata automatisch ophalen bij openen details")
             }
-            Text("Alleen met een gekoppelde app. Titel, type, jaar en taal worden dan automatisch gedeeld. Geen catalogusbrede zoekopdrachten.",style=MaterialTheme.typography.bodySmall)
+            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+                Checkbox(checked=visibleAutomatic,enabled=!clearing,onCheckedChange={visibleAutomatic=it;preferences.setVisibleAutomatic(it)})
+                Text("Metadata automatisch ophalen bij zichtbare grote kaarten")
+            }
+            Text("Alleen met een gekoppelde app. Titel, type, jaar en taal worden dan automatisch gedeeld. Grote kaarten: uitsluitend stilstaande zichtbare items, maximaal één aanvraag tegelijk, alleen zekere matches. Geen catalogusbrede zoekopdrachten.",style=MaterialTheme.typography.bodySmall)
             HorizontalDivider()
             Text("Taal voor optionele metadata",style=MaterialTheme.typography.titleSmall)
             metadataLanguages.forEach{(code,label)->
