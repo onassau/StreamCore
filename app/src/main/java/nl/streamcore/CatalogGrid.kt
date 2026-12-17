@@ -25,13 +25,13 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
 
 @Composable
-fun CatalogDisplayControls(choice:BrowseChoice,count:Int,update:(BrowseChoice)->Unit)=CatalogDisplayControls(choice,count,false,null,update)
+fun CatalogDisplayControls(choice:BrowseChoice,count:Int,update:(BrowseChoice)->Unit)=CatalogDisplayControls(choice,count,false,null,update=update)
 
 @Composable
-fun CatalogDisplayControls(choice:BrowseChoice,count:Int,menuOpen:Boolean,onMenu:(()->Unit)?,update:(BrowseChoice)->Unit) {
-    if(onMenu!=null)Text("$count items",style=MaterialTheme.typography.labelMedium)
+fun CatalogDisplayControls(choice:BrowseChoice,count:Int,menuOpen:Boolean,onMenu:(()->Unit)?,countLabel:String?=null,update:(BrowseChoice)->Unit) {
+    if(onMenu!=null)Text(countLabel ?: "$count items",style=MaterialTheme.typography.labelMedium)
     Row(if(onMenu!=null)Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
-        if(onMenu==null)Text("$count items",Modifier.weight(1f),style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis)
+        if(onMenu==null)Text(countLabel ?: "$count items",Modifier.weight(1f),style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis)
         if(onMenu!=null)FilterChip(selected=menuOpen,onClick=onMenu,label={Text("Menu")})
         FilterChip(selected=choice.layout==CatalogLayout.LIST,onClick={update(choice.copy(layout=CatalogLayout.LIST))},label={Text("Lijst")},leadingIcon={Icon(Icons.Default.ViewList,null,Modifier.size(18.dp))})
         FilterChip(selected=choice.layout==CatalogLayout.GRID,onClick={update(choice.copy(layout=CatalogLayout.GRID))},label={Text("Grid")},leadingIcon={Icon(Icons.Default.GridView,null,Modifier.size(18.dp))})

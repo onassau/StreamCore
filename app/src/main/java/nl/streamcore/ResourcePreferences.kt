@@ -5,7 +5,7 @@ import androidx.room.withTransaction
 import kotlinx.coroutines.sync.withLock
 
 enum class GroupingPresentation(val label:String){
-    LIVE_SQL("Live SQL"), LIVE_UI("Live UI"), DEFERRED("Uitgesteld")
+    LIVE_SQL("Live SQL"), LIVE_UI("Live UI"), DEFERRED("Uitgesteld"), SEAMLESS("Seamless")
 }
 internal class ResourcePreferences(context:Context){
     private val prefs=context.applicationContext.getSharedPreferences("logical_catalog",Context.MODE_PRIVATE)

@@ -514,11 +514,13 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val keys=filterState.keys
     val session by IdentityPublication.session.collectAsState()
     val grouped=vm.groupedCatalog && kind in setOf(MediaKind.MOVIE,MediaKind.SERIES)
+    val seamlessMode=kind in setOf(MediaKind.MOVIE,MediaKind.SERIES) && vm.groupingMode==GroupingPresentation.SEAMLESS
+    val seamless=grouped && seamlessMode
     val liveUi=grouped && vm.groupingMode==GroupingPresentation.LIVE_UI
     val deferred=grouped && vm.groupingMode==GroupingPresentation.DEFERRED
     var applyRevision by remember(kind){mutableIntStateOf(0)}
     val cutoff=if(deferred)remember(ids,kind,choice.group,choice.groupRegion,choice.excludedRegions,choice.favorites,choice.sort,choice.yearFrom,choice.yearTo,choice.addedPeriod,filters,search,keys,applyRevision){android.os.SystemClock.elapsedRealtimeNanos()} else Long.MAX_VALUE
-    val groupSession=session.takeIf{grouped&&!liveUi}
+    val groupSession=session.takeIf{grouped&&!liveUi&&!seamless}
     val sourceScope=remember(sources){identitySourceScope(sources.map{it.id})}
     val browseScope=remember(ids,kind,choice,search,after,before,keys){CatalogBrowseScope(ids,kind,choice,search,after,before,keys)}
     var opened by remember(kind){mutableStateOf<Pair<Media,Boolean>?>(null)}
@@ -529,7 +531,9 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }.collectAsState(initial=0)
     val rawCount=if(groupSession!=null){val raw by remember(browseScope){vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys)}.collectAsState(initial=0);raw}else count
     val media=remember(browseScope,groupSession,sourceScope,navCountry,navCategory,cutoff){vm.page(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,groupSession=groupSession,sourceScope=sourceScope,navCountry=navCountry,navCategory=navCategory,cutoff=cutoff)}.collectAsLazyPagingItems()
-    val projection=rememberLiveProjection(media,vm.engine.db.identityIndex(),kind,ids,session,sourceScope,liveUi)
+    val projection=if(seamless)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope) else rememberLiveProjection(media,vm.engine.db.identityIndex(),kind,ids,session,sourceScope,liveUi)
+    val seamlessCount=rememberSeamlessCount(vm.dao,browseScope,session,sourceScope,seamless && !filterState.loading && !filterState.failed,{listState.isScrollInProgress || gridState.isScrollInProgress})
+    if(seamless)SeamlessAnchors(projection.orEmpty(),listState,gridState,choice.layout)
     val pendingGroups=if(deferred){val n by remember(kind,session,sourceScope,cutoff){vm.engine.db.identityIndex().newerPublications(kind.name,session,sourceScope,cutoff)}.collectAsState(initial=0);n}else 0
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         CatalogSearchPanel(search,{search=it},"Zoeken",sources,effectiveSource,::selectSource,
@@ -539,9 +543,15 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             AdvancedCatalogFilters(kind,choice,::update)
             if(kind==MediaKind.MOVIE || kind==MediaKind.SERIES) MetadataFilterControls(choice.metadata){update(choice.copy(metadata=it))}
         }
-        CatalogDisplayControls(choice,if(filterState.loading || filterState.failed)0 else count,menuOpen=menuOpen,onMenu=if(tv)({menuOpen=!menuOpen}) else null,update=::update)
+        val countLabel=if(seamlessMode){
+            if(filterState.loading || filterState.failed)"Aantal onbekend"
+            else if(seamless && seamlessCount!=null)"$seamlessCount "+if(kind==MediaKind.MOVIE)"films" else "series"
+            else "$rawCount streams"
+        }else null
+        CatalogDisplayControls(choice,if(filterState.loading || filterState.failed)0 else count,menuOpen=menuOpen,onMenu=if(tv)({menuOpen=!menuOpen}) else null,countLabel=countLabel,update=::update)
+        if(seamless && seamlessCount!=null && !filterState.loading && !filterState.failed)Text("Voorlopig aantal · $rawCount streams",style=MaterialTheme.typography.labelSmall)
         if(tv && navCountry!=null)Text(countryLabel(navCountry)+(navCategory?.let{" · "+tvGroupLabel(it)} ?: ""),style=MaterialTheme.typography.labelSmall)
-        if(kind in setOf(MediaKind.MOVIE,MediaKind.SERIES))Row(verticalAlignment=Alignment.CenterVertically){
+        if(!seamlessMode && kind in setOf(MediaKind.MOVIE,MediaKind.SERIES))Row(verticalAlignment=Alignment.CenterVertically){
             FilterChip(selected=grouped,onClick={vm.setGroupedCatalog(!grouped)},label={Text(if(grouped)"Gebundeld" else "Losse streams")})
             Spacer(Modifier.width(8.dp));if(grouped)Text(if(liveUi)"${projection?.size ?: 0} geladen kaarten · $rawCount streams" else "$rawCount fysieke streams",style=MaterialTheme.typography.labelSmall)
         }
@@ -555,11 +565,9 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         when {
             filterState.loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
             filterState.failed -> TextButton(onClick={filterRetry++}){Text("Metadatafilters laden mislukt · opnieuw proberen")}
-            media.loadState.refresh is LoadState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            media.loadState.refresh is LoadState.Error -> TextButton(onClick={media.retry()}){Text("Laden mislukt · opnieuw proberen")}
-            media.itemCount==0 -> Empty("Geen resultaten",if(filters.active())"Alleen bekende, goedgekeurde metadata in de gekozen taal telt mee. Wijzig of wis de metadatafilters." else "Synchroniseer je bronnen of wijzig de filters.")
-            choice.layout==CatalogLayout.GRID -> CatalogGrid(media,if(tv&&menuOpen)CardDensity.LARGE else choice.density,vm,browseScope,::openDetails,gridState,projection)
-            else -> {
+            else -> CatalogRefreshFrame(media.itemCount,media.loadState.refresh,seamlessMode,{media.retry()},empty={Empty("Geen resultaten",if(filters.active())"Alleen bekende, goedgekeurde metadata in de gekozen taal telt mee. Wijzig of wis de metadatafilters." else "Synchroniseer je bronnen of wijzig de filters.")}){
+                if(choice.layout==CatalogLayout.GRID)CatalogGrid(media,if(tv&&menuOpen)CardDensity.LARGE else choice.density,vm,browseScope,::openDetails,gridState,projection)
+                else {
                 LaunchedEffect(media,listState,vm.identityEnabled,projection){
                     if(vm.identityEnabled)snapshotFlow{
                         vm.identityEpoch to listState.layoutInfo.visibleItemsInfo.mapNotNull{i->
@@ -571,6 +579,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                     items(projection?.size ?: media.itemCount,key=if(projection==null)media.itemKey{it.catalogKey()} else {i:Int->projection[i].media.catalogKey()}){i->presentedItem(media,projection,i)?.let{MediaRow(it,vm,showArtwork=true,scope=browseScope,openDetails=::openDetails,compact=tv&&menuOpen)}}
                     if(media.loadState.append is LoadState.Loading) item{LinearProgressIndicator(Modifier.fillMaxWidth())}
                     if(media.loadState.append is LoadState.Error) item{TextButton(onClick={media.retry()}){Text("Opnieuw proberen")}}
+                }
                 }
             }
         }

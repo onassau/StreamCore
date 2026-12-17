@@ -9,6 +9,7 @@ Owner direction, 2026-12-15 (revised): use a simple three-component version numb
 | 0.5.8 | TV Navigation & Browse UX: compact menu, filter-respecting selection and persistent navigation state |
 | 0.5.9 | Configuration & Resource Management: settings, storage budgets, background work, statistics and proposed cache-policy review |
 | 0.5.10 | Integration & Acceptance: 100k+ items, regression, storage and performance measurements |
+| 0.5.11 | Seamless Catalog Experience: fourth selectable strategy, nonblocking browse, owner UAT |
 
 These are planned development targets, not published releases. If an intervening application fix consumes a version, advance subsequent milestones to the next available patch number; do not add another numeric level. 0.5.10 and later are valid versions, not decimal numbers. Retain the roadmap for 0.6.0 Personal Library, 0.7.0 Discovery, 0.8.0 voluntary donations and later milestones.
 
@@ -27,3 +28,5 @@ These are planned development targets, not published releases. If an intervening
 ## Feature branch naming — owner convention 2026-12-16
 
 Use `feature/v000-topic`: version first (numeric version components without dots for the current 0.5.x series), lowercase descriptive kebab-case topic second. Examples: `feature/v058-tv-navigation`, `feature/v059-resource-management`, `feature/v0510-integration-acceptance`. Create a separate branch from the verified previous application revision for every new functional version. Keep repair commits on the same unaccepted version branch. Read actual versionName/versionCode from Gradle; keep the version-specific README, changelog, badges, exact tested source and APK evidence aligned before completion. Preserve existing legacy refs and historical artifact URLs; no forced ref updates or renumbering. Do not start 0.5.9 until 0.5.8 is accepted for continuation. This is a documented Definition of Done, not yet an automated branch-name gate.
+
+Owner direction 2026-12-17: keep all four strategies until physical acceptance and owner choice. No premature strategy removal. Next 0.6.0 remains gated.

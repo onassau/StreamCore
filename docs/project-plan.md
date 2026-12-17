@@ -1,6 +1,6 @@
-# StreamCore — Branch project snapshot: v0.5.10
+# StreamCore — Branch project snapshot: v0.5.11
 
-Branch: `feature/v0510-integration-acceptance` · versionCode 31 · verified application source 2baea17 · full CI passed · physical UAT pending.
+Branch: `feature/v0511-seamless-catalog` · versionCode 32 · prior verified source 2baea17 · current CI and physical UAT pending.
 
 ## Current increment — intelligent matching
 
@@ -206,3 +206,7 @@ Owner authorized parallel development on 2026-12-16 while v0.5.9 physical UAT re
 ## Verified v0.5.10 evidence — 2026-12-16
 
 Exact tested application source [2baea17](https://github.com/onassau/StreamCore/commit/2baea17cc13d4f6aeaa24eebee64c7aa9d0cd0dc): [Android CI #132](https://github.com/onassau/StreamCore/actions/runs/49726599719) and [Catalog Android integration #85](https://github.com/onassau/StreamCore/actions/runs/49726599585) passed. All applicable gates, including the optimized unsigned non-debug variant, passed. All 52 Android instrumentation tests passed. No source repair, removed tests, or disabled gates. [Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16966728636) · [unchanged companion debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16967015191) · [integration reports and logcat](https://github.com/onassau/StreamCore/actions/runs/49726599585/artifacts/16967032059). Physical UAT and signing remain separate. This documentation commit does not alter tested application or test source.
+
+## v0.5.11 — Seamless Catalog Experience (development)
+
+Owner device feedback: 59,053 physical movie streams; Live SQL and Deferred repeatedly replace visible cards with loading UI, Live UI stays visible but counts physical rows and partial cards. This is a release-blocking UX defect. Owner requests a fourth selectable strategy, no removal of the earlier three. Seamless uses physical paging independent of PMII, targeted validated relation projection with filter-respecting full eligible variant counts for loaded title buckets, physical representative keys and idle anchor repair, nonblocking refresh content, separate lifecycle-scoped provisional title-count snapshot, and moves raw/grouped control to resource settings when selected. The other modes, default and companion remain unchanged. No database migration or new dependencies. Full global deduplication beyond the bounded paging window and physical scroll/refresh acceptance remain open. PMII benchmark timer isolated. CI pending. [Specification](seamless-catalog.md).

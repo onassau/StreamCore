@@ -1,21 +1,21 @@
-# StreamCore — v0.5.10
+# StreamCore — v0.5.11
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**Integration & Acceptance — CI-verified development preview; physical UAT pending**
+**Seamless Catalog Experience — development preview pending CI**
 
-[![Android CI: passed](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/49726599719)
-[![Integration: passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/49726599585)
+![Android CI: pending](docs/badges/build.svg)
+![Integration: pending](docs/badges/integration.svg)
 ![Branch version](docs/badges/preview.svg)
 ![Stage](docs/badges/stage.svg)
 
-Branch `feature/v0510-integration-acceptance` · application ID `nl.streamcore` · versionCode 31.
+Branch `feature/v0511-seamless-catalog` · application ID `nl.streamcore` · versionCode 32.
 
 StreamCore is a native local-first Android IPTV player for authorized user-supplied media. No subscription service, bundled media, advertisements or app telemetry. Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE).
 
 ## Download
 
-**[v0.5.10 Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16966728636)** · [Companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16967015191)
+**Previous verified preview: [v0.5.10 Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16966728636)** · [Companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16967015191)
 
 Development artifact only; sign in to GitHub and extract the APK from the ZIP. A debug APK cannot update an installation signed by the permanent release key.
 
@@ -125,7 +125,7 @@ JDK 17, Gradle 8.9, Android SDK 35. `gradle :app:testDebugUnitTest :app:lintDebu
 
 Verify v0.5.3 and v0.5.4; measure filter performance. Next functional milestone: v0.6 Personal Library, subject to outstanding metadata acceptance gates. Finish add-on-local attribution and terms review, encrypted companion credentials, explicit lookup and result selection, end-to-end testing and separate distributable APKs. Obtain actual F-Droid review; no guarantee of zero AntiFeatures.
 
-For the current product release and global roadmap, see [main](https://github.com/onassau/StreamCore/tree/main). This repository is private; the download and current badges refer to verified v0.5.10 application source 2baea17.
+For the current product release and global roadmap, see [main](https://github.com/onassau/StreamCore/tree/main). This repository is private; the download refers to verified v0.5.10 application source 2baea17; badges refer to v0.5.11.
 
 Owner decisions: [Core neutrality, v0.8 voluntary support and v1.1 advanced TV](docs/core-neutrality-and-support.md).
 
@@ -197,3 +197,7 @@ Owner authorized parallel development on 2026-12-16 while v0.5.9 physical UAT re
 ## Verified v0.5.10 evidence — 2026-12-16
 
 Exact tested application source [2baea17](https://github.com/onassau/StreamCore/commit/2baea17cc13d4f6aeaa24eebee64c7aa9d0cd0dc): [Android CI #132](https://github.com/onassau/StreamCore/actions/runs/49726599719) and [Catalog Android integration #85](https://github.com/onassau/StreamCore/actions/runs/49726599585) passed. All applicable gates, including the optimized unsigned non-debug variant, passed. All 52 Android instrumentation tests passed. No source repair, removed tests, or disabled gates. [Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16966728636) · [unchanged companion debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16967015191) · [integration reports and logcat](https://github.com/onassau/StreamCore/actions/runs/49726599585/artifacts/16967032059). Physical UAT and signing remain separate. This documentation commit does not alter tested application or test source.
+
+## v0.5.11 — Seamless Catalog Experience (development)
+
+Owner device feedback: 59,053 physical movie streams; Live SQL and Deferred repeatedly replace visible cards with loading UI, Live UI stays visible but counts physical rows and partial cards. This is a release-blocking UX defect. Owner requests a fourth selectable strategy, no removal of the earlier three. Seamless uses physical paging independent of PMII, targeted validated relation projection with filter-respecting full eligible variant counts for loaded title buckets, physical representative keys and idle anchor repair, nonblocking refresh content, separate lifecycle-scoped provisional title-count snapshot, and moves raw/grouped control to resource settings when selected. The other modes, default and companion remain unchanged. No database migration or new dependencies. Full global deduplication beyond the bounded paging window and physical scroll/refresh acceptance remain open. PMII benchmark timer isolated. CI pending. [Specification](docs/seamless-catalog.md).

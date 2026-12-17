@@ -63,6 +63,8 @@ class CatalogIntegrationTest {
             assertEquals(65,db.identityIndex().bucketCount())
             assertEquals(2,db.identityIndex().memberCount())
             assertEquals(100002,dao.resultCount(listOf("demo"),"MOVIE","","",false).first())
+            val pmiiElapsed=System.nanoTime()-start
+            val bytes=(pragma("PRAGMA page_count")-startPages).coerceAtLeast(0)*pragma("PRAGMA page_size")
             val groupedAt=System.nanoTime()
             val session=IdentityPublication.session.value;val scope=identitySourceScope(listOf("demo"))
             assertEquals(100001,dao.groupedCount(listOf("demo"),"MOVIE","","",false,session=session,sourceScope=scope).first())
@@ -115,8 +117,7 @@ class CatalogIntegrationTest {
                 val values=samples.getValue(mode).sorted()
                 println("SC_ACCEPTANCE mode=$mode rows=100002 operation=count_initial_page samples_ns=${values.joinToString(",")} median_ns=${values[values.size/2]} max_ns=${values.last()}")
             }
-            val bytes=(pragma("PRAGMA page_count")-startPages).coerceAtLeast(0)*pragma("PRAGMA page_size")
-            println("PMII 65 buckets in 100002-row catalog: "+(System.nanoTime()-start)/1_000_000+" ms; allocated page delta "+bytes+" bytes")
+            println("PMII 65 buckets in 100002-row catalog: "+pmiiElapsed/1_000_000+" ms; allocated page delta "+bytes+" bytes")
             assertTrue("Unexpected index allocation: "+bytes,bytes<4L*1024*1024)
         }finally{md.close()}
     }

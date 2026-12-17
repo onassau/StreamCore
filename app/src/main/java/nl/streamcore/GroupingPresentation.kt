@@ -4,7 +4,8 @@ import androidx.compose.runtime.*
 import androidx.paging.compose.LazyPagingItems
 
 /** Only the bounded physical paging window is projected. No title-only grouping. */
-internal data class PresentedCard(val media:Media,val physicalIndex:Int,val accessIndex:Int)
+internal data class PresentedCard(val media:Media,val physicalIndex:Int,val accessIndex:Int,
+    val memberKeys:List<String> = emptyList(),val groupKey:String?=null)
 internal fun projectLoaded(rows:List<Media>,published:List<PublishedMember>):List<PresentedCard>{
     val logical=published.associateBy{it.source to it.id}
     val groups=linkedMapOf<String,MutableList<Pair<Int,Media>>>()

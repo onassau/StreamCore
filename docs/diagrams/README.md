@@ -106,3 +106,9 @@ Private acceptance candidate, CI and physical verification pending.
 ![Acceptance workflow](integration-acceptance.svg)
 
 [Measurement protocol and decision gate](../integration-acceptance.md). Measurements and owner decision pending.
+
+## Seamless catalog
+
+![Seamless presentation flow](seamless-catalog.svg)
+
+[Specification and acceptance](../seamless-catalog.md). CI and physical measurements pending.

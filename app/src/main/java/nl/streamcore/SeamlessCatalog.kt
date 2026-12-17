@@ -1,0 +1,138 @@
+package nl.streamcore
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.isActive
+
+/** Representative keeps its physical key when a positive grouping appears or disappears. */
+internal fun seamlessPhysicalKey(m:Media)="s:"+stableId(m.source,m.id,m.kind.name)
+
+/** Full eligible group size is queried for the loaded title buckets, not inferred from loaded rows. */
+internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>):List<PresentedCard>{
+    val links=members.associateBy{it.source to it.id}
+    val groups=linkedMapOf<String,MutableList<Pair<Int,Media>>>()
+    for((i,m) in rows.withIndex()){
+        val link=links[m.source to m.id]
+        val key=link?.presentationKey ?: seamlessPhysicalKey(m)
+        groups.getOrPut(key){mutableListOf()}.add(i to m)
+    }
+    return groups.map{(key,items)->
+        val (i,m)=items.first()
+        val link=links[m.source to m.id]
+        PresentedCard(m.copy(presentationKey=seamlessPhysicalKey(m),variantCount=link?.variantCount ?: 1),
+            i,items.last().first,items.map{seamlessPhysicalKey(it.second)},key.takeIf{link!=null})
+    }
+}
+
+@Composable internal fun rememberSeamlessProjection(media:LazyPagingItems<Media>,dao:CatalogDao,
+    scope:CatalogBrowseScope,session:String,sourceScope:String):List<PresentedCard>{
+    val rows=media.itemSnapshotList.items
+    val ids=remember(rows){rows.map{it.id}.distinct()}
+    val titles=remember(rows){rows.map{it.identity().key}.distinct()}
+    val c=scope.choice
+    // Fail closed on new window/query/session. No previous membership reused after invalidation.
+    val links by key(scope,ids,titles,session,sourceScope){
+        remember(scope,ids,titles,session,sourceScope){
+            if(ids.isEmpty() || titles.isEmpty() || scope.sources.isEmpty() ||
+                ids.size+titles.size+scope.sources.size+c.excludedRegions.size>950)flowOf(emptyList())
+            else dao.seamlessMembers(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
+                c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
+                metadataKeys=scope.metadataKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
+                .distinctUntilChanged().catch{e->if(e is CancellationException)throw e;emit(emptyList())}
+        }.collectAsState(initial=emptyList())
+    }
+    return remember(rows,links){projectSeamless(rows,links)}
+}
+
+/** Independent, lifecycle-bound snapshot; at most one expensive count at a time, never gates paging. */
+@Composable internal fun rememberSeamlessCount(dao:CatalogDao,scope:CatalogBrowseScope,session:String,
+    sourceScope:String,active:Boolean,scrolling:()->Boolean):Int?{
+    var value by remember(scope,session,sourceScope,active){mutableStateOf<Int?>(null)}
+    val currentScrolling by rememberUpdatedState(scrolling)
+    val lifecycle=LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(dao,scope,session,sourceScope,active,lifecycle){
+        if(!active || scope.sources.isEmpty())return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){
+            while(isActive){
+                if(!currentScrolling()){
+                    val c=scope.choice
+                    try{
+                        value=dao.groupedCount(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
+                            c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
+                            metadataKeys=scope.metadataKeys,session=session,sourceScope=sourceScope).first()
+                    }catch(e:CancellationException){throw e}
+                    catch(_:Exception){/* keep last successful snapshot for this query only */}
+                }
+                delay(6000)
+            }
+        }
+    }
+    return value
+}
+
+/** Map a removed representative to a surviving physical member or the same validated group. */
+internal fun seamlessAnchorIndex(previous:List<PresentedCard>,next:List<PresentedCard>,anchor:String):Int?{
+    val direct=next.indexOfFirst{it.media.catalogKey()==anchor}
+    if(direct>=0)return direct
+    val old=previous.firstOrNull{it.media.catalogKey()==anchor} ?: return null
+    val index=next.indexOfFirst{anchor in it.memberKeys ||
+        old.memberKeys.any{key->key in it.memberKeys} ||
+        (old.groupKey!=null && old.groupKey==it.groupKey)}
+    return index.takeIf{it>=0}
+}
+
+private class PreviousCards(var value:List<PresentedCard> = emptyList())
+
+@Composable internal fun SeamlessAnchors(cards:List<PresentedCard>,list:LazyListState,grid:LazyGridState,layout:CatalogLayout){
+    val previous=remember(layout){PreviousCards()}
+    // Stable keys handle ordinary moves. When idle, repair the exceptional removed anchor.
+    SideEffect{
+        val old=previous.value
+        if(old!==cards && old.isNotEmpty() && cards.isNotEmpty()){
+            val isGrid=layout==CatalogLayout.GRID
+            val scrolling=if(isGrid)grid.isScrollInProgress else list.isScrollInProgress
+            val index=if(isGrid)grid.firstVisibleItemIndex else list.firstVisibleItemIndex
+            val offset=if(isGrid)grid.firstVisibleItemScrollOffset else list.firstVisibleItemScrollOffset
+            val anchor=if(isGrid)grid.layoutInfo.visibleItemsInfo.firstOrNull{it.index==index}?.key as? String
+                else list.layoutInfo.visibleItemsInfo.firstOrNull{it.index==index}?.key as? String
+            if(!scrolling && anchor!=null && cards.none{it.media.catalogKey()==anchor}){
+                seamlessAnchorIndex(old,cards,anchor)?.let{next->
+                    if(isGrid)grid.requestScrollToItem(next,offset) else list.requestScrollToItem(next,offset)
+                }
+            }
+        }
+        if(old!==cards)previous.value=cards
+    }
+}
+
+/** Existing eligible rows remain rendered during refresh in the fourth mode. */
+@Composable internal fun CatalogRefreshFrame(count:Int,refresh:LoadState,preserve:Boolean,retry:()->Unit,
+    empty:@Composable ()->Unit,content:@Composable ()->Unit){
+    Box(Modifier.fillMaxSize()){
+        when{
+            refresh is LoadState.Loading && (!preserve || count==0)->LinearProgressIndicator(Modifier.fillMaxWidth())
+            refresh is LoadState.Error && (!preserve || count==0)->TextButton(onClick=retry){Text("Laden mislukt · opnieuw proberen")}
+            count==0->empty()
+            else->{
+                content()
+                if(preserve && refresh is LoadState.Loading)LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
+                if(preserve && refresh is LoadState.Error)Surface(Modifier.align(Alignment.TopCenter)){
+                    TextButton(onClick=retry){Text("Vernieuwen mislukt · opnieuw proberen")}
+                }
+            }
+        }
+    }
+}

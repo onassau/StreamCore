@@ -1,8 +1,8 @@
 # StreamCore — Branch changelog
 
-Branch: `feature/v0510-integration-acceptance` · v0.5.10 · versionCode 31.
+Branch: `feature/v0511-seamless-catalog` · v0.5.11 · versionCode 32.
 
-Current verified build: [v0.5.10 debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16966728636). [Companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16967015191).
+Previous verified build: [v0.5.10 debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16966728636). [Companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16967015191).
 
 | Version | APK | Focus | Highlights |
 | --- | --- | --- | --- |
@@ -38,6 +38,8 @@ Current verified build: [v0.5.10 debug ZIP](https://github.com/onassau/StreamCor
 
 | v0.5.10 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16966728636) | Integration & Acceptance | Full CI and 52 instrumentation tests passed at 2baea17; comparative synthetic results recorded; owner choice and physical UAT pending |
 
+| v0.5.11 | Pending CI | Seamless Catalog Experience | Fourth selectable presentation, nonblocking refresh, provisional count, targeted full variant counts, stable keys; physical UAT pending |
+
 Earlier rows are project history, not claims about additional features in this checkout. Debug artifact links expire. Official releases are separately signed. [Complete current changelog](https://github.com/onassau/StreamCore/blob/main/CHANGELOG.md).
 
 ## Independent companion
@@ -72,3 +74,7 @@ Owner authorized parallel development on 2026-12-16 while v0.5.9 physical UAT re
 ## Verified v0.5.10 evidence — 2026-12-16
 
 Exact tested application source [2baea17](https://github.com/onassau/StreamCore/commit/2baea17cc13d4f6aeaa24eebee64c7aa9d0cd0dc): [Android CI #132](https://github.com/onassau/StreamCore/actions/runs/49726599719) and [Catalog Android integration #85](https://github.com/onassau/StreamCore/actions/runs/49726599585) passed. All applicable gates, including the optimized unsigned non-debug variant, passed. All 52 Android instrumentation tests passed. No source repair, removed tests, or disabled gates. [Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16966728636) · [unchanged companion debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16967015191) · [integration reports and logcat](https://github.com/onassau/StreamCore/actions/runs/49726599585/artifacts/16967032059). Physical UAT and signing remain separate. This documentation commit does not alter tested application or test source.
+
+## v0.5.11 — Seamless Catalog Experience (development)
+
+Owner device feedback: 59,053 physical movie streams; Live SQL and Deferred repeatedly replace visible cards with loading UI, Live UI stays visible but counts physical rows and partial cards. This is a release-blocking UX defect. Owner requests a fourth selectable strategy, no removal of the earlier three. Seamless uses physical paging independent of PMII, targeted validated relation projection with filter-respecting full eligible variant counts for loaded title buckets, physical representative keys and idle anchor repair, nonblocking refresh content, separate lifecycle-scoped provisional title-count snapshot, and moves raw/grouped control to resource settings when selected. The other modes, default and companion remain unchanged. No database migration or new dependencies. Full global deduplication beyond the bounded paging window and physical scroll/refresh acceptance remain open. PMII benchmark timer isolated. CI pending. [Specification](docs/seamless-catalog.md).

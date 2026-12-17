@@ -40,8 +40,13 @@ import kotlinx.coroutines.*
                         GroupingPresentation.LIVE_SQL->"Directe SQL-groepering over de catalogus"
                         GroupingPresentation.LIVE_UI->"Alleen geladen kaarten direct bundelen"
                         GroupingPresentation.DEFERRED->"Nieuwe relaties toepassen bij verversen"
+                        GroupingPresentation.SEAMLESS->"Blijven bladeren tijdens lokale matching; rustige kaarten en aparte telling"
                     },style=MaterialTheme.typography.bodySmall)
                 }
+            }
+            if(vm.groupingMode==GroupingPresentation.SEAMLESS)Row(verticalAlignment=Alignment.CenterVertically){
+                Checkbox(checked=!vm.groupedCatalog,onCheckedChange={vm.setGroupedCatalog(!it)})
+                Text("Alle versies los tonen")
             }
             HorizontalDivider()
             Text("PMII-opslagbudget (zachte grens)",style=MaterialTheme.typography.titleSmall)
