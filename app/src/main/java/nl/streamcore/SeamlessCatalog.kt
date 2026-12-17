@@ -21,7 +21,32 @@ import kotlinx.coroutines.isActive
 internal fun seamlessPhysicalKey(m:Media)="s:"+stableId(m.source,m.id,m.kind.name)
 
 /** Full eligible group size is queried for the loaded title buckets, not inferred from loaded rows. */
-internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>):List<PresentedCard>{
+internal data class CardVisibility(val fraction:Double,val centerDistance:Double)
+internal fun cardVisibility(offset:Int,size:Int,start:Int,end:Int):CardVisibility?{
+    if(size<=0 || end<=start)return null
+    val overlap=(minOf(offset.toLong()+size,end.toLong())-maxOf(offset.toLong(),start.toLong())).coerceAtLeast(0)
+    if(overlap==0L)return null
+    return CardVisibility(overlap.toDouble()/size,kotlin.math.abs(offset+size/2.0-(start+end)/2.0))
+}
+internal fun visibleCardScores(list:LazyListState,grid:LazyGridState,layout:CatalogLayout):Map<String,CardVisibility>{
+    return if(layout==CatalogLayout.GRID){
+        val info=grid.layoutInfo
+        info.visibleItemsInfo.mapNotNull{item->
+            val key=item.key as? String ?: return@mapNotNull null
+            cardVisibility(item.offset.y,item.size.height,info.viewportStartOffset,info.viewportEndOffset)?.let{key to it}
+        }.toMap()
+    }else{
+        val info=list.layoutInfo
+        info.visibleItemsInfo.mapNotNull{item->
+            val key=item.key as? String ?: return@mapNotNull null
+            cardVisibility(item.offset,item.size,info.viewportStartOffset,info.viewportEndOffset)?.let{key to it}
+        }.toMap()
+    }
+}
+
+/** Choose a visible representative only when membership changes; ordinary scrolling never reorders cards. */
+internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
+    visibility:Map<String,CardVisibility> = emptyMap(),previous:List<PresentedCard> = emptyList()):List<PresentedCard>{
     val links=members.associateBy{it.source to it.id}
     val groups=linkedMapOf<String,MutableList<Pair<Int,Media>>>()
     for((i,m) in rows.withIndex()){
@@ -29,16 +54,25 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>):List
         val key=link?.presentationKey ?: seamlessPhysicalKey(m)
         groups.getOrPut(key){mutableListOf()}.add(i to m)
     }
+    val previousGroups=previous.mapNotNull{card->card.groupKey?.let{it to card}}.toMap()
     return groups.map{(key,items)->
-        val (i,m)=items.first()
+        val old=previousGroups[key]
+        val keys=items.map{seamlessPhysicalKey(it.second)}
+        val unchanged=old!=null && keys.toSet()==old.memberKeys.toSet()
+        val retained=if(unchanged)items.firstOrNull{seamlessPhysicalKey(it.second)==old?.media?.catalogKey()} else null
+        val prominent=items.filter{visibility.containsKey(seamlessPhysicalKey(it.second))}.minWithOrNull(
+            compareByDescending<Pair<Int,Media>>{visibility.getValue(seamlessPhysicalKey(it.second)).fraction}
+                .thenBy{visibility.getValue(seamlessPhysicalKey(it.second)).centerDistance}.thenBy{it.first})
+        val (i,m)=retained ?: prominent ?: items.first()
         val link=links[m.source to m.id]
         PresentedCard(m.copy(presentationKey=seamlessPhysicalKey(m),variantCount=link?.variantCount ?: 1),
-            i,items.last().first,items.map{seamlessPhysicalKey(it.second)},key.takeIf{link!=null})
-    }
+            i,items.last().first,keys,key.takeIf{link!=null})
+    }.sortedBy{it.physicalIndex}
 }
 
 @Composable internal fun rememberSeamlessProjection(media:LazyPagingItems<Media>,dao:CatalogDao,
-    scope:CatalogBrowseScope,session:String,sourceScope:String):List<PresentedCard>{
+    scope:CatalogBrowseScope,session:String,sourceScope:String,
+    list:LazyListState,grid:LazyGridState,layout:CatalogLayout):List<PresentedCard>{
     val rows=media.itemSnapshotList.items
     val ids=remember(rows){rows.map{it.id}.distinct()}
     val titles=remember(rows){rows.map{it.identity().key}.distinct()}
@@ -54,7 +88,13 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>):List
                 .distinctUntilChanged().catch{e->if(e is CancellationException)throw e;emit(emptyList())}
         }.collectAsState(initial=emptyList())
     }
-    return remember(rows,links){projectSeamless(rows,links)}
+    val previous=remember(scope,session,sourceScope){PreviousCards()}
+    // Sample the currently rendered viewport at a data change, not on every scroll frame.
+    val result=remember(rows,links,scope,session,sourceScope){
+        projectSeamless(rows,links,visibleCardScores(list,grid,layout),previous.value)
+    }
+    SideEffect{previous.value=result}
+    return result
 }
 
 /** Independent, lifecycle-bound snapshot; at most one expensive count at a time, never gates paging. */

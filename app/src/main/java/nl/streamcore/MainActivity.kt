@@ -535,7 +535,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }.collectAsState(initial=0)
     val rawCount=if(groupSession!=null){val raw by remember(browseScope){vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys)}.collectAsState(initial=0);raw}else count
     val media=remember(browseScope,groupSession,sourceScope,navCountry,navCategory,cutoff){vm.page(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,groupSession=groupSession,sourceScope=sourceScope,navCountry=navCountry,navCategory=navCategory,cutoff=cutoff)}.collectAsLazyPagingItems()
-    val projection=if(seamless)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope) else rememberLiveProjection(media,vm.engine.db.identityIndex(),kind,ids,session,sourceScope,liveUi)
+    val projection=if(seamless)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout) else rememberLiveProjection(media,vm.engine.db.identityIndex(),kind,ids,session,sourceScope,liveUi)
     val seamlessCount=rememberSeamlessCount(vm.dao,browseScope,session,sourceScope,seamless && !filterState.loading && !filterState.failed,{listState.isScrollInProgress || gridState.isScrollInProgress})
     fun openDetails(item:Media,compact:Boolean){
         if(seamlessMode){

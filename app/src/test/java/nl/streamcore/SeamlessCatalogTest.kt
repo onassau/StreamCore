@@ -22,4 +22,28 @@ class SeamlessCatalogTest{
         assertTrue(split.all{it.media.variantCount==1})
         assertNull(seamlessAnchorIndex(before,projectSeamless(listOf(c),emptyList()),before.first().media.catalogKey()))
     }
+
+    @Test fun mostVisibleMemberWinsMergeAndRemainsStableWhileScrolling(){
+        val a=Media("a","one","Film (2026)",MediaKind.MOVIE)
+        val b=a.copy(id="b")
+        val unrelated=a.copy(id="x",title="Other")
+        val rows=listOf(a,unrelated,b)
+        val links=listOf(SeamlessMember("one","a","g:film",2),SeamlessMember("one","b","g:film",2))
+        val scores=mapOf(seamlessPhysicalKey(a) to CardVisibility(0.2,80.0),seamlessPhysicalKey(b) to CardVisibility(1.0,10.0))
+        val after=projectSeamless(rows,links,scores)
+        assertEquals(listOf("x","b"),after.map{it.media.id})
+        assertEquals(2,after.last().media.variantCount)
+        assertEquals(2,after.last().physicalIndex)
+        assertEquals(2,after.last().accessIndex)
+        assertEquals("a",projectSeamless(rows,links).first().media.id)
+        assertEquals("b",projectSeamless(rows,links,mapOf(seamlessPhysicalKey(a) to CardVisibility(1.0,0.0)),after).last().media.id)
+        val tied=mapOf(seamlessPhysicalKey(a) to CardVisibility(1.0,50.0),seamlessPhysicalKey(b) to CardVisibility(1.0,10.0))
+        assertEquals("b",projectSeamless(rows,links,tied).last().media.id)
+    }
+    @Test fun visibilityClipsCardToActualViewport(){
+        assertEquals(0.5,cardVisibility(-50,100,0,200)!!.fraction,0.001)
+        assertEquals(1.0,cardVisibility(50,100,0,200)!!.fraction,0.001)
+        assertNull(cardVisibility(200,100,0,200))
+        assertNull(cardVisibility(0,0,0,200))
+    }
 }
