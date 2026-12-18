@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local regression tests; CI additionally uses the authentic checksum-pinned engine."""
 import io
+import gzip
 import re
 from pathlib import Path
 import tempfile
@@ -86,6 +87,45 @@ class SecurityPolicyTest(unittest.TestCase):
         ):
             with self.subTest(candidate_type="non-exact fixture"):
                 self.assertEqual(scan.url_signals(candidate)["credential-url"], 1)
+
+    def test_nested_gzip_content_is_scanned(self):
+        path = self.work / "candidate.apk"
+        value = b"https://" + b"provider.invalid" + b"/live/synthetic/credential/1"
+        path.write_bytes(zip_bytes("resource.gz", gzip.compress(value)))
+        with patch.object(scan, "engine_scan", return_value=0):
+            counts, members = scan.scan_files(None, self.work, [path])
+        self.assertEqual(counts["provider-path"], 1)
+        self.assertEqual(members, 3)
+
+    def test_gzip_magic_without_extension_is_scanned(self):
+        path = self.work / "resource.dat"
+        value = b"https://" + b"provider.invalid" + b"/live/synthetic/credential/1"
+        path.write_bytes(gzip.compress(value))
+        with patch.object(scan, "engine_scan", return_value=0):
+            counts, members = scan.scan_files(None, self.work, [path])
+        self.assertEqual(counts["provider-path"], 1)
+        self.assertEqual(members, 2)
+
+    def test_gzip_fail_closed_for_corruption_and_wrong_type(self):
+        for name, data in (("invalid.gz", b"not gzip"),
+                           ("truncated.gz", gzip.compress(b"ordinary")[:-3]),
+                           ("crc.gz", gzip.compress(b"ordinary")[:-8] + bytes(8)),
+                           ("wrong.apk", gzip.compress(b"ordinary")),
+                           ("unsupported.tar.gz", gzip.compress(b"ordinary"))):
+            path = self.work / name
+            path.write_bytes(data)
+            with self.subTest(name=name), patch.object(scan, "engine_scan", return_value=0), self.assertRaises(scan.ScanError):
+                scan.scan_files(None, self.work, [path])
+
+    def test_gzip_bounded_expansion_and_depth(self):
+        path = self.work / "large.gz"
+        path.write_bytes(gzip.compress(bytes(512)))
+        with patch.object(scan, "MAX_FILE", 256), self.assertRaises(scan.ScanError):
+            scan.scan_files(None, self.work, [path])
+        with patch.object(scan, "MAX_EXPANDED", 256), self.assertRaises(scan.ScanError):
+            scan.scan_files(None, self.work, [path])
+        with patch.object(scan, "MAX_DEPTH", 0), self.assertRaises(scan.ScanError):
+            scan.scan_files(None, self.work, [path])
 
     def test_corrupt_apk_fails_closed(self):
         path = self.work / "bad.apk"
