@@ -1,6 +1,6 @@
 # Continuous security gates
 
-Adoption 2026-12-18; CI validation pending. This change does not change application versions or acceptance status. Keep all existing tests and the risk-based quality matrix.
+Adoption 2026-12-18; active v0.5.12 branch CI validated. Other refs and periodic log audit are not covered by this claim. This change does not change application versions or acceptance status. Keep all existing tests and the risk-based quality matrix.
 
 ## On each push and pull request
 
@@ -42,3 +42,7 @@ The scanner regression suite checks that the documented allowlist exactly matche
 Local: `python3 tools/test_security_scan.py` and YAML structure checks. The authentic engine download and GitHub Actions runner execution must still pass before declaring the revised pipeline green. Require `Android CI required gates` and (on current functional branches) `Catalog integration required gate` in rulesets when supported. Review changes to CI/scanner/allowlists as high risk; no automatic signing or publishing. The legacy main application baseline is unchanged, and historical source/branch evidence is preserved. The main integration gates will align with current development when the accepted branches converge.
 
 Initial automatic adoption runs returned startup_failure and listed no jobs (active branch Android CI 50319715749 and integration 50319718067; legacy main Android CI 50319719740). The runner-side scanner and application quality gates are not yet verified; the repository API did not expose the initial startup failure cause. After public visibility, the Android CI run 50320075158 on 6f5201c showed an explicit startup annotation: the Gradle setup action's subpath was missing from the repository allowlist. The exact action references above correct the documented configuration; runner validation is still required. Do not treat this as a green CI result.
+
+### Active branch validation
+
+Full CI passed on exact tested source [`9b4e7e3`](https://github.com/onassau/StreamCore/commit/9b4e7e3ba0010b6e4685f50b79101232cd2ad99d): [Android CI](https://github.com/onassau/StreamCore/actions/runs/50326340195) and [catalog integration](https://github.com/onassau/StreamCore/actions/runs/50326340127) (55 instrumentation tests; successful retry after transient KSP resolution failure). Debug/release-variant and companion builds, unit tests, lint, Core neutrality, source and artifact security gates passed. Physical UAT pending; no signed release or v0.6.0 authorization. Source gate covered 88 reachable commits with no findings, including the exact synthetic fixture correction and bounded gzip support. Core APK and metadata scan: 744 inspected; Core reports: 59; companion APK and checksums: 19; companion reports: 7; integration reports: 83. All zero signals. The earlier startup and artifact failures above are historical; the periodic log audit and legacy main have separate runtime status.

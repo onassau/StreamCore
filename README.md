@@ -2,10 +2,10 @@
 
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo" width="144">
 
-**Catalog Continuity & Detail UX — development preview pending CI**
+**Catalog Continuity & Detail UX — development preview — CI passed; physical acceptance pending**
 
-![Android CI: pending](docs/badges/build.svg)
-![Integration: pending](docs/badges/integration.svg)
+![Android CI: passed](docs/badges/build.svg)
+![Integration: passed](docs/badges/integration.svg)
 ![Branch version](docs/badges/preview.svg)
 ![Stage](docs/badges/stage.svg)
 
@@ -15,11 +15,11 @@ StreamCore is a native local-first Android IPTV player for authorized user-suppl
 
 ## Download
 
-**Previous verified preview: [v0.5.11 Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49946600308/artifacts/17069460275)** · [Companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/49946600308/artifacts/17066668232)
+**[v0.5.12 Core debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/50326340195/artifacts/17240987924)** · [Companion 0.1.3-alpha](https://github.com/onassau/StreamCore/actions/runs/50326340195/artifacts/17240815133)
 
 Development artifact only; sign in to GitHub and extract the APK from the ZIP. A debug APK cannot update an installation signed by the permanent release key.
 
-For v0.5.9, Android CI (debug compilation, unit tests, lint, Core neutrality and isolated companion validation) and Android integration passed on the exact repaired application source 4902ca8. Non-debug release variant validation was skipped under the risk-based policy. The download is a Core debug APK, not a signed release or an operational metadata add-on. Physical UAT and signing upgrade remain open. Android 10+. Preserve local data; do not uninstall or downgrade blindly.
+Full CI passed on exact tested source [`9b4e7e3`](https://github.com/onassau/StreamCore/commit/9b4e7e3ba0010b6e4685f50b79101232cd2ad99d): [Android CI](https://github.com/onassau/StreamCore/actions/runs/50326340195) and [catalog integration](https://github.com/onassau/StreamCore/actions/runs/50326340127) (55 instrumentation tests; successful retry after transient KSP resolution failure). Debug/release-variant and companion builds, unit tests, lint, Core neutrality, source and artifact security gates passed. Physical UAT pending; no signed release or v0.6.0 authorization. Android 10+. Preserve local data; do not uninstall or downgrade blindly.
 
 ## Current increment — Progressive Media Identity Index
 
@@ -204,7 +204,7 @@ Owner device feedback: 59,053 physical movie streams; Live SQL and Deferred repe
 
 ## v0.5.12 — Catalog Continuity & Detail UX
 
-Owner UAT v0.5.11: Seamless continuous browsing, live deduplication, scroll and lazy artwork accepted for continuation; metadata fetch revoked unrelated relations, return anchor, detail bottom spacing, large stream cards, review context and density count inconsistency need repair. CI for application e2d1de2 passed ([Android](https://github.com/onassau/StreamCore/actions/runs/49946600308), [integration](https://github.com/onassau/StreamCore/actions/runs/49946600226)). All four modes retained. New increment scopes metadata evidence invalidation to exact active title bucket, retains fail-closed global fallback for unknown locators/legacy eviction/clear, scopes local review, adds return anchor restoration, normalizes display-only preferences out of query keys, compacts stream cards, adds original provider poster/title comparison with optional approved metadata reference, adds bottom breathing space and expanded single-column large grid with synopsis. When merging loaded cards prefer greatest visible fraction, then closest to viewport center, then first physical position. Retain winner for unchanged membership; no reorder on scroll alone. Optional visible-large-card enrichment is off by default, foreground, stationary viewport, one request at a time, known year and unambiguous or trusted remembered match only. CI and physical acceptance pending. [Specification](docs/catalog-continuity.md).
+Owner UAT v0.5.11: Seamless continuous browsing, live deduplication, scroll and lazy artwork accepted for continuation; metadata fetch revoked unrelated relations, return anchor, detail bottom spacing, large stream cards, review context and density count inconsistency need repair. CI for application e2d1de2 passed ([Android](https://github.com/onassau/StreamCore/actions/runs/49946600308), [integration](https://github.com/onassau/StreamCore/actions/runs/49946600226)). All four modes retained. New increment scopes metadata evidence invalidation to exact active title bucket, retains fail-closed global fallback for unknown locators/legacy eviction/clear, scopes local review, adds return anchor restoration, normalizes display-only preferences out of query keys, compacts stream cards, adds original provider poster/title comparison with optional approved metadata reference, adds bottom breathing space and expanded single-column large grid with synopsis. When merging loaded cards prefer greatest visible fraction, then closest to viewport center, then first physical position. Retain winner for unchanged membership; no reorder on scroll alone. Optional visible-large-card enrichment is off by default, foreground, stationary viewport, one request at a time, known year and unambiguous or trusted remembered match only. Full CI passed on exact tested source [`9b4e7e3`](https://github.com/onassau/StreamCore/commit/9b4e7e3ba0010b6e4685f50b79101232cd2ad99d): [Android CI](https://github.com/onassau/StreamCore/actions/runs/50326340195) and [catalog integration](https://github.com/onassau/StreamCore/actions/runs/50326340127) (55 instrumentation tests; successful retry after transient KSP resolution failure). Debug/release-variant and companion builds, unit tests, lint, Core neutrality, source and artifact security gates passed. Physical UAT pending; no signed release or v0.6.0 authorization. [Specification](docs/catalog-continuity.md).
 
 ### Continuous security
 
