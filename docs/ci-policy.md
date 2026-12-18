@@ -33,3 +33,7 @@ A workflow change itself is high-risk and must pass all checks in the initial ad
 Risk-based CI adoption at [00b8221](https://github.com/onassau/StreamCore/commit/00b8221d3b83eed33e46b2df7e57281b8088b6e1) passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49578974174) and [integration](https://github.com/onassau/StreamCore/actions/runs/49578974209). Subsequent docs-only checks at [2548904](https://github.com/onassau/StreamCore/commit/2548904cd9e13f3c12a31e671212862c433a62e7) passed [CI](https://github.com/onassau/StreamCore/actions/runs/49581571158) and [integration orchestration](https://github.com/onassau/StreamCore/actions/runs/49581571021); not new APK evidence.
 
 The new v0.5.3 branch and version bump intentionally trigger full validation. Subsequent routine changes use the classifier.
+
+## Continuous secret and artifact security — 18 December 2026
+
+See [continuous security gates](continuous-security.md) for per-revision Gitleaks, provider-specific detection, pre-upload artifact gates, signing isolation and the bounded scheduled log audit. Source scanning runs even on docs-only changes, without introducing Android builds for those changes. The established quality gates and change-impact classification remain intact; no version bump or release authorization. GitHub runner validation is pending.

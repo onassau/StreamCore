@@ -1,14 +1,31 @@
 name: Android CI
 on:
   push:
-    paths-ignore: ['docs/**', 'README.md', 'CHANGELOG.md']
   pull_request:
-    paths-ignore: ['docs/**', 'README.md', 'CHANGELOG.md']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  impact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      core: ${{ steps.classify.outputs.core }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Test scanner regression fixtures
+        run: python3 tools/test_security_scan.py
+      - name: Source and Git history security gate
+        run: python3 tools/security_scan.py source
+      - name: Determine whether the legacy main Android build is needed
+        id: classify
+        run: python3 tools/ci-impact.py
   build:
+    needs: impact
+    if: needs.impact.outputs.core == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -33,15 +50,39 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+      - name: Scan Core APK before upload
+        run: python3 tools/security_scan.py artifacts app/build/outputs/apk/debug/app-debug.apk
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: StreamCore-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - name: Scan Core reports before upload
         if: always()
+        id: report_scan
+        run: python3 tools/security_scan.py artifacts --allow-empty app/build/reports/tests/ app/build/reports/lint-results-debug.html
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && steps.report_scan.outcome == 'success'
         with:
           name: test-and-lint-reports
           path: |
             app/build/reports/tests/
             app/build/reports/lint-results-debug.html
+  required:
+    name: Android CI required gates
+    needs: [impact, build]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      IMPACT: ${{ needs.impact.result }}
+      CORE_REQUIRED: ${{ needs.impact.outputs.core }}
+      CORE_RESULT: ${{ needs.build.result }}
+    steps:
+      - name: Enforce applicable gates
+        run: |
+          set -euo pipefail
+          test "$IMPACT" = success
+          if [[ "$CORE_REQUIRED" == true ]]; then test "$CORE_RESULT" = success
+          elif [[ "$CORE_REQUIRED" == false ]]; then test "$CORE_RESULT" = skipped
+          else exit 1; fi

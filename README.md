@@ -177,3 +177,7 @@ Core v0.5.9, VersionCode 30, [feature/v059-resource-management](https://github.c
 [Specification](docs/resource-management.md)
 
 ![Resource management](docs/diagrams/resource-management.svg)
+
+### Continuous security
+
+Maintained CI workflows include checksum-pinned secret scanning and artifact checks before upload, with incremental log surveillance on the default branch. See [security policy](SECURITY.md) and [continuous security gates](docs/continuous-security.md). Rollout validation is pending; historical artifacts and application acceptance status are unchanged.

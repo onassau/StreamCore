@@ -66,6 +66,8 @@ jobs:
           version=$(printf '%s\n' "$package_line" | sed -n "s/.* versionName='\([^']*\)'.*/\1/p")
           test "$GITHUB_REF_NAME" = "release/v$version"
           [[ "$badging" != *application-debuggable* ]]
+      - name: Scan unsigned APK before upload
+        run: python3 tools/security_scan.py artifacts app/build/outputs/apk/release/app-release-unsigned.apk
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: unsigned-release-input
@@ -126,6 +128,17 @@ jobs:
           printf '%s\n' "${digests[0],,}" > candidate/certificate-sha256.txt
           (cd candidate && sha256sum "StreamCore-$tag.apk" > SHA256SUMS)
           printf '%s\n' "$GITHUB_SHA" > candidate/source-commit.txt
+      - name: Fetch digest-pinned reviewed scanner without checking out source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          gh api "repos/$GITHUB_REPOSITORY/contents/tools/security_scan.py?ref=$GITHUB_SHA" --jq .content | base64 --decode > "$RUNNER_TEMP/streamcore-security-scan.py"
+          printf '%s  %s\n' 'cd1a571fd319ea6756137e87f294b93b314aa29baaf6ed0c338ce7c60ec1ec0c' "$RUNNER_TEMP/streamcore-security-scan.py" | sha256sum -c -
+      - name: Scan signed candidate after signing-key cleanup
+        run: python3 "$RUNNER_TEMP/streamcore-security-scan.py" artifacts candidate/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: signed-release-candidate-not-yet-validated
@@ -186,6 +199,8 @@ jobs:
           target: default
           disable-animations: true
           script: bash tools/preview-upgrade-smoke.sh candidate/StreamCore-v*.apk "$EXPECTED_CERT" previous/StreamCore.apk
+      - name: Re-scan validated signed candidate before upload
+        run: python3 tools/security_scan.py artifacts candidate/
       - name: Publish only after successful signing and installation checks
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -208,6 +223,8 @@ jobs:
         with:
           name: StreamCore-signed-release
           path: candidate
+      - name: Re-scan final release assets before publication
+        run: python3 tools/security_scan.py artifacts candidate/
       - name: Publish durable private GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
