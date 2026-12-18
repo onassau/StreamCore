@@ -37,6 +37,20 @@ def load_ids(path):
     return set(ids)
 
 
+
+def no_executed_steps(run, attempt):
+    jobs = gh("--paginate", "--slurp",
+              f"repos/{REPO}/actions/runs/{run}/attempts/{attempt}/jobs?per_page=100")
+    entries = [job for page in jobs for job in page["jobs"]]
+    if entries:
+        return all(j["status"] == "completed" and not j.get("steps") for j in entries)
+    # A missing log alone is never evidence. Require explicit GitHub metadata
+    # proving this exact attempt failed before jobs started.
+    metadata = gh(f"repos/{REPO}/actions/runs/{run}/attempts/{attempt}")
+    return (metadata.get("run_attempt") == attempt and metadata.get("status") == "completed"
+            and metadata.get("conclusion") == "startup_failure")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--previous", type=Path, required=True)
@@ -58,6 +72,7 @@ def main():
                for n in range(1, r["run_attempt"] + 1)]
     pending = [(key, run, n) for key, run, n in reversed(targets) if key not in known]
     issues = []
+    no_steps = []
     with tempfile.TemporaryDirectory(prefix="streamcore-log-audit-") as folder:
         work = Path(folder)
         # Fetch/install once per batch, not once per log archive.
@@ -69,11 +84,9 @@ def main():
                     archive = Path(temp) / "logs.zip"
                     try:
                         if not gh(f"repos/{REPO}/actions/runs/{run}/attempts/{attempt}/logs", output=archive):
-                            jobs = gh("--paginate", "--slurp",
-                                      f"repos/{REPO}/actions/runs/{run}/attempts/{attempt}/jobs?per_page=100")
-                            entries = [job for page in jobs for job in page["jobs"]]
-                            if entries and all(j["status"] == "completed" and not j.get("steps") for j in entries):
-                                known.add(key)  # GitHub confirms no executed steps.
+                            if no_executed_steps(run, attempt):
+                                known.add(key)
+                                no_steps.append(key)
                             else:
                                 issues.append({"attempt": key, "status": "download-unavailable"})
                             continue
@@ -89,7 +102,8 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "ledger.json").write_text(json.dumps({"attempts": sorted(known)}, indent=2) + "\n")
     result = {"inventoried_attempts": len(targets), "covered": sum(k in known for k, _, _ in targets),
-              "remaining": sum(k not in known for k, _, _ in targets), "issues": issues}
+              "remaining": sum(k not in known for k, _, _ in targets),
+              "no_executed_steps_this_batch": no_steps, "issues": issues}
     (args.output / "summary.json").write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, sort_keys=True))
     return 1 if issues else 0

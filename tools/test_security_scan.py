@@ -9,6 +9,7 @@ from unittest.mock import patch
 import zipfile
 
 import security_scan as scan
+import security_log_audit as logs
 
 
 def zip_bytes(name, data):
@@ -85,6 +86,16 @@ class SecurityPolicyTest(unittest.TestCase):
         git("add", "fixture.txt")
         git("commit", "-m", "delete fixture")
         self.assertEqual(scan.custom_history(repo)["provider-path"], 1)
+
+    def test_no_jobs_requires_confirmed_startup_failure(self):
+        with patch.object(logs, "gh", side_effect=[[{"jobs": []}],
+                {"run_attempt": 2, "status": "completed", "conclusion": "startup_failure"}]):
+            self.assertTrue(logs.no_executed_steps(123, 2))
+        with patch.object(logs, "gh", side_effect=[[{"jobs": []}],
+                {"run_attempt": 2, "status": "completed", "conclusion": "success"}]):
+            self.assertFalse(logs.no_executed_steps(123, 2))
+        with patch.object(logs, "gh", return_value=[{"jobs": [{"status": "completed", "steps": [{"name": "build"}]}]}]):
+            self.assertFalse(logs.no_executed_steps(123, 2))
 
     def test_malformed_engine_report_fails_closed(self):
         # A mocked process exit without a matching report is not a pass.
