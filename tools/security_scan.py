@@ -35,6 +35,9 @@ AUTH_FIELDS = {"username", "password", "api_key", "apikey", "access_token", "tok
 FIXTURE_USERS = {"a+b", "u@mail", "u", "v", "%ZZ", "user"}
 FIXTURE_PASSWORDS = {"x&y", "p&+", "p", "pass", "secret"}
 FIXTURE_HOSTS = {"example.test", "images.example.test"}
+# Historical CatalogIntegrationTest artwork encryption fixture (69bcc52).
+# Exact bytes only: never exempt arbitrary tokens, image URLs, paths or hosts.
+FIXTURE_ARTWORK_URL = b"https://images.example.test/second.jpg?" + b"token=synthetic"
 ASCII = re.compile(rb"[\x20-\x7e]{8,}")
 UTF16 = re.compile(rb"(?:[\x20-\x7e]\x00){8,}")
 
@@ -62,6 +65,7 @@ def url_signals(data):
                        and all((k == "username" and v in FIXTURE_USERS)
                                or (k == "password" and v in FIXTURE_PASSWORDS) for k, v in auth)
                        and all(a in FIXTURE_USERS and b in FIXTURE_PASSWORDS for a, b in parts))
+            fixture = fixture or match.group() == FIXTURE_ARTWORK_URL
             if not fixture:
                 if user and password or auth:
                     counts["credential-url"] += 1

@@ -70,6 +70,23 @@ class SecurityPolicyTest(unittest.TestCase):
         url = b"https://" + b"example.test" + b"/get.php?username=u&" + b"pass" + b"word=not-a-known-fixture"
         self.assertEqual(scan.url_signals(url)["credential-url"], 1)
 
+    def test_historical_artwork_encryption_fixture_is_exact(self):
+        root = b"https://" + b"images.example.test"
+        query = b"?" + b"token=synthetic"
+        self.assertFalse(scan.url_signals(root + b"/second.jpg" + query))
+        for candidate in (
+            root + b"/other.jpg" + query,
+            root + b"/second.jpg?" + b"token=not-synthetic",
+            root + b"/second.jpg" + query + b"&" + b"password=extra",
+            root + b"/second.jpg" + query + b"#fragment",
+            b"https://" + b"example.test" + b"/second.jpg" + query,
+            b"https://" + b"provider.invalid" + b"/second.jpg" + query,
+            b"http://" + b"images.example.test" + b"/second.jpg" + query,
+            b"https://" + b"user:pass@images.example.test" + b"/second.jpg" + query,
+        ):
+            with self.subTest(candidate_type="non-exact fixture"):
+                self.assertEqual(scan.url_signals(candidate)["credential-url"], 1)
+
     def test_corrupt_apk_fails_closed(self):
         path = self.work / "bad.apk"
         path.write_text("not an APK")

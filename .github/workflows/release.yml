@@ -136,7 +136,7 @@ jobs:
           set -euo pipefail
           umask 077
           gh api "repos/$GITHUB_REPOSITORY/contents/tools/security_scan.py?ref=$GITHUB_SHA" --jq .content | base64 --decode > "$RUNNER_TEMP/streamcore-security-scan.py"
-          printf '%s  %s\n' 'cd1a571fd319ea6756137e87f294b93b314aa29baaf6ed0c338ce7c60ec1ec0c' "$RUNNER_TEMP/streamcore-security-scan.py" | sha256sum -c -
+          printf '%s  %s\n' '8bfefbe7df7dad93400b30be9d7d2fc0ed5784ae17ddbc1c604e4fb459ae9099' "$RUNNER_TEMP/streamcore-security-scan.py" | sha256sum -c -
       - name: Scan signed candidate after signing-key cleanup
         run: python3 "$RUNNER_TEMP/streamcore-security-scan.py" artifacts candidate/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
