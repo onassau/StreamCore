@@ -1,0 +1,148 @@
+package nl.streamcore
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import nl.streamcore.ipc.MetadataWire as W
+
+/** One detail lookup at a time; no requests from grid composition. Negative results are short lived. */
+internal object DetailLookupGate{
+    val mutex=Mutex()
+    private val negative=linkedMapOf<String,Long>()
+    @Synchronized fun blocked(key:String):Boolean{
+        val now=android.os.SystemClock.elapsedRealtime()
+        negative.entries.removeAll{it.value<=now}
+        return (negative[key] ?: 0L)>now
+    }
+    @Synchronized fun suppress(key:String,ms:Long){
+        negative[key]=android.os.SystemClock.elapsedRealtime()+ms
+        while(negative.size>256)negative.remove(negative.keys.first())
+    }
+    @Synchronized fun clear(key:String){negative.remove(key)}
+}
+@Composable internal fun AutomaticMetadataPanel(media:Media,language:String,onConfigure:()->Unit){
+    val context=LocalContext.current.applicationContext
+    val revision by MetadataPreferences.changes.collectAsState()
+    val enabled=remember(revision){MetadataPreferences(context).automatic()}
+    val key=remember(media,language){metadataCacheKey(media,language)}
+    var retry by remember(key){mutableIntStateOf(0)}
+    var status by remember(key){mutableStateOf<String?>(null)}
+    var busy by remember(key){mutableStateOf(false)}
+    var choices by remember(key){mutableStateOf<List<HeadlessCandidate>>(emptyList())}
+    var recommended by remember(key){mutableStateOf<String?>(null)}
+    val posters=remember(key){mutableStateMapOf<String,String>()}
+    var selection by remember(key){mutableStateOf<CompletableDeferred<HeadlessCandidate>?>(null)}
+    var cancelled by remember(key){mutableStateOf(false)}
+    if(!enabled)return
+    LaunchedEffect(key,retry,enabled,cancelled){
+        status=null;busy=false;choices=emptyList();recommended=null;posters.clear();selection=null
+        if(cancelled)return@LaunchedEffect
+        val choice=try{withContext(Dispatchers.IO){ExtensionPreference(context).read()}}
+        catch(e:CancellationException){throw e}catch(_:Exception){status="Metadata-app kon niet worden gecontroleerd.";return@LaunchedEffect}
+        val query=metadataQuery(media,language)
+        if(!query.valid())return@LaunchedEffect
+        val cache=try{withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))}}
+        catch(e:CancellationException){throw e}catch(_:Exception){status="Lokale metadata niet beschikbaar.";return@LaunchedEffect}
+        val cached=try{withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}}
+        catch(e:CancellationException){throw e}catch(_:Exception){status="Lokale metadata niet beschikbaar.";return@LaunchedEffect}
+        if(cached.second?.let{it.sourceYear!=media.identity().year}==true){
+            status="Releasejaar gewijzigd. Controleer de opgeslagen match.";return@LaunchedEffect
+        }
+        if(cached.first?.stale==false)return@LaunchedEffect
+        if(cached.first!=null && cached.second==null){status="Opgeslagen metadata is verouderd. Vernieuw de match handmatig.";return@LaunchedEffect}
+        if(choice==null){status="Koppel een metadata-app om automatisch te verrijken.";return@LaunchedEffect}
+        val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
+        if(DetailLookupGate.blocked(gateKey)){status="Tijdelijke pauze voor deze titel. Handmatig zoeken blijft mogelijk.";return@LaunchedEffect}
+        if(!DetailLookupGate.mutex.tryLock()){status="Een andere metadata-opdracht is actief.";return@LaunchedEffect}
+        val connection=MetadataServiceClient(context,choice)
+        try{
+            busy=true
+            connection.connect();connection.status()
+            val old=cached.second
+            val record=if(old!=null){
+                if(!old.trusted(choice) || old.sourceYear!=media.identity().year){
+                    status="Eerdere match vereist controle. Kies handmatig opnieuw.";return@LaunchedEffect
+                }
+                val refreshed=connection.refresh(old,language)
+                val retained=cached.first?.record?.takeIf{it.externalId==old.externalId && it.provider==old.provider && it.kind==old.kind && (old.year==null || it.year==old.year)}
+                refreshed.copy(posterBase64=refreshed.posterBase64 ?: retained?.posterBase64,
+                    details=refreshed.details?.let{it.copy(backdropBase64=it.backdropBase64 ?: retained?.details?.backdropBase64)} ?: retained?.details)
+            }else{
+                var result=connection.search(query)
+                var ranked=rankMetadataMatches(query,result.candidates)
+                if(query.year!=null && ranked.automatic==null &&
+                    ranked.choices.none{it.year==query.year && listOfNotNull(it.title,it.originalTitle).any{t->SearchNormalizer.normalize(t)==SearchNormalizer.normalize(query.title)}}){
+                    result=connection.search(query.copy(year=null))
+                    ranked=rankMetadataMatches(query,result.candidates)
+                }
+                if(ranked.choices.isEmpty()){
+                    DetailLookupGate.suppress(gateKey,300_000L);status="Geen matches gevonden.";return@LaunchedEffect
+                }
+                val selected=ranked.automatic ?: run{
+                    val pick=CompletableDeferred<HeadlessCandidate>()
+                    selection=pick;choices=ranked.choices;recommended=ranked.recommended?.handle;busy=false
+                    try{
+                        connection.prefetch(result,ranked.choices){handle,bytes->
+                            safePosterBase64(bytes)?.let{posters[handle]=it}
+                        }
+                    }catch(e:TimeoutCancellationException){/* artwork optional */}
+                    catch(e:CancellationException){throw e}
+                    catch(_:Exception){/* artwork optional */}
+                    val chosen=withTimeout(240_000L){pick.await()}
+                    selection=null;choices=emptyList();busy=true
+                    chosen
+                }
+                val loaded=connection.details(result,selected)
+                loaded.copy(posterBase64=loaded.posterBase64 ?: posters[selected.handle])
+            }
+            ensureActive()
+            withContext(Dispatchers.IO){
+                cache.save(key,record,identity=MetadataFilterIdentity.from(media),language=language,
+                    match=RememberedMetadataMatch.from(choice,record,media.identity().year),refreshOf=cached.first,expectedMatch=cached.second,requireUnchanged=true)
+            }
+            DetailLookupGate.clear(gateKey)
+            status=null
+        }catch(e:TimeoutCancellationException){status="Metadata-opdracht verlopen. Probeer opnieuw."}
+        catch(e:CancellationException){throw e}
+        catch(e:Exception){
+            status=extensionError(e)
+            if(e is MetadataServiceError && e.status==W.RATE_LIMIT)
+                DetailLookupGate.suppress(gateKey,e.retrySeconds.coerceIn(1L,3600L)*1000L)
+            else DetailLookupGate.suppress(gateKey,30_000L)
+        }finally{
+            connection.close();DetailLookupGate.mutex.unlock();busy=false;choices=emptyList();selection=null;posters.clear()
+        }
+    }
+    if(busy){LinearProgressIndicator(Modifier.fillMaxWidth());Text("Metadata ophalen…",style=MaterialTheme.typography.bodySmall)}
+    if(choices.isNotEmpty()){
+        Text("Welke versie bedoel je?",style=MaterialTheme.typography.titleMedium)
+        choices.forEach{c->
+            OutlinedButton(onClick={selection?.complete(c)},modifier=Modifier.fillMaxWidth()){
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    Box(Modifier.width(90.dp).height(135.dp)){
+                        MetadataPosterPreview(posters[c.handle])
+                    }
+                    Column(Modifier.weight(1f)){
+                        Text(c.title+" · "+(c.year?.toString() ?: "jaar onbekend"))
+                        if(c.handle==recommended)Text("Aanbevolen",color=MaterialTheme.colorScheme.primary)
+                        c.rating?.let{Text(String.format(java.util.Locale.getDefault(),"★ %.1f/10",it))}
+                        if(c.overview.isNotBlank())Text(c.overview,style=MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
+    if(busy || choices.isNotEmpty())TextButton(onClick={cancelled=true}){Text("Metadata annuleren")}
+    if(cancelled || status!=null){
+        status?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
+        Row{
+            TextButton(onClick={cancelled=false;retry++}){Text("Opnieuw proberen")}
+            TextButton(onClick=onConfigure){Text("Metadata instellen")}
+        }
+    }
+}

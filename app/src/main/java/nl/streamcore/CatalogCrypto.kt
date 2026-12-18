@@ -1,0 +1,47 @@
+package nl.streamcore
+
+import org.json.JSONObject
+import org.json.JSONArray
+import javax.crypto.Cipher
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/** The data key is wrapped by the existing Android Keystore-backed Store. */
+class CatalogCrypto(private val key:SecretKey) {
+    /** Keyed, domain-separated local identity token; no external identifier is stored in plaintext. */
+    internal fun identityToken(vararg values:String):String{
+        val mac=javax.crypto.Mac.getInstance("HmacSHA256")
+        mac.init(javax.crypto.spec.SecretKeySpec(requireNotNull(key.encoded),"HmacSHA256"))
+        for(v in listOf("logical-identity-v1")+values){
+            val bytes=v.toByteArray(Charsets.UTF_8)
+            mac.update(java.nio.ByteBuffer.allocate(4).putInt(bytes.size).array());mac.update(bytes)
+        }
+        return mac.doFinal().joinToString(""){b->"%02x".format(b.toInt() and 255)}
+    }
+    fun seal(aad:String,plain:String):ByteArray {
+        val c=Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.ENCRYPT_MODE,key)
+        c.updateAAD(aad.toByteArray(Charsets.UTF_8))
+        return c.iv+c.doFinal(plain.toByteArray(Charsets.UTF_8))
+    }
+    fun open(aad:String,bytes:ByteArray):String {
+        require(bytes.size>=28)
+        val c=Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(Cipher.DECRYPT_MODE,key,GCMParameterSpec(128,bytes.copyOfRange(0,12)))
+        c.updateAAD(aad.toByteArray(Charsets.UTF_8))
+        return c.doFinal(bytes.copyOfRange(12,bytes.size)).toString(Charsets.UTF_8)
+    }
+    fun row(m:Media,gen:String):CatalogRow {
+        val payload=JSONObject().put("url",m.url).put("logo",m.logo).put("description",m.description)
+            .apply{if(m.artworkAlternatives.isNotEmpty())put("artwork",JSONArray(m.artworkAlternatives.take(2)));m.providerYear?.let{put("providerYear",it)}}.toString()
+        return CatalogRow(m.source,gen,m.id,m.kind.name,m.title,m.group,m.epgId,m.seriesId,m.season,m.episode,m.hls,seal("media:"+m.source+":"+m.id,payload),m.providerOrder,m.providerAdded,m.releaseDate,releaseYear=m.identity().year,identityTitle=m.identity().key)
+    }
+    fun media(row:VisibleCatalog):Media {
+        val j=JSONObject(open("media:"+row.source+":"+row.id,row.sealed))
+        return Media(row.id,row.source,row.title,MediaKind.valueOf(row.kind),j.optString("url"),row.category,row.epgId,j.optString("logo"),row.seriesId,j.optString("description"),row.season,row.episode,row.hls,row.providerOrder,row.providerAdded,row.releaseDate,row.firstSeen,j.optJSONArray("artwork")?.let{arr->(0 until minOf(2,arr.length())).map{arr.optString(it)}.filter{it.isNotBlank()}}.orEmpty(),j.optInt("providerYear",-1).takeIf{it in 1800..2199})
+    }
+    fun guide(source:String,gen:String,p:Programme):ProgrammeRow {
+        val id=stableId(source,p.channel,p.start.toString(),p.end.toString(),p.title)
+        return ProgrammeRow(source,gen,id,p.channel,p.title,p.start,p.end,seal("guide:"+source+":"+id,p.description))
+    }
+}

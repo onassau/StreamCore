@@ -1,6 +1,6 @@
 # Risk-based CI/CD
 
-Owner-approved 15 December 2026. Active development branch feature/metadata-v052 is the adoption point; historical branches and tags remain frozen. No signing/publication or repository visibility change.
+Owner-approved 15 December 2026. Active development branch feature/metadata-v052 is the adoption point; historical branches and tags remain frozen. Historical adoption record; current active pipeline includes mandatory continuous security gates. No signing/publication occurs on ordinary CI.
 
 ## Pipeline overview
 
@@ -28,12 +28,16 @@ Each workflow has an always-evaluated required-gates job that fails if a require
 
 A workflow change itself is high-risk and must pass all checks in the initial adoption run. Routine subsequent Core commits can omit optimized release and companion checks where irrelevant. Version changes in app/build.gradle.kts intentionally force full verification (milestone boundaries). Measure runner minutes and wall-clock over subsequent commits; no measured saving yet.
 
-## Adoption evidence
-
-Risk-based CI adoption at [00b8221](https://github.com/onassau/StreamCore/commit/00b8221d3b83eed33e46b2df7e57281b8088b6e1) passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/49578974174) and [integration](https://github.com/onassau/StreamCore/actions/runs/49578974209). Subsequent docs-only checks at [2548904](https://github.com/onassau/StreamCore/commit/2548904cd9e13f3c12a31e671212862c433a62e7) passed [CI](https://github.com/onassau/StreamCore/actions/runs/49581571158) and [integration orchestration](https://github.com/onassau/StreamCore/actions/runs/49581571021); not new APK evidence.
-
-The new v0.5.3 branch and version bump intentionally trigger full validation. Subsequent routine changes use the classifier.
-
 ## Continuous secret and artifact security — 18 December 2026
 
-See [continuous security gates](continuous-security.md) for per-revision Gitleaks, provider-specific detection, pre-upload artifact gates, signing isolation and the bounded scheduled log audit. Source scanning runs even on docs-only changes, without introducing Android builds for those changes. The established quality gates and change-impact classification remain intact; no version bump or release authorization. GitHub runner validation is pending.
+See [continuous security gates](continuous-security.md) for per-revision Gitleaks, provider-specific detection, pre-upload artifact gates, signing isolation and the bounded scheduled log audit. Source scanning runs even on docs-only changes, without introducing Android builds for those changes. The established quality gates and change-impact classification remain intact; no version bump or release authorization. Original source run [#150](https://github.com/onassau/StreamCore/actions/runs/50326340195) validated the scanner on GitHub runners.
+
+## Current accepted baseline and security gates
+
+[Continuous security](continuous-security.md) adds fail-closed source/history scans on every ordinary Android CI run (including docs-only) and exact artifact scans before any upload, plus protected signing and daily incremental log audits. [Release workflow](release-process.md) is isolated from ordinary builds. [v0.5.12 owner UAT](uat-v0512-2026-12-18.md) passed. Use stable required names `Android CI required gates` and `Catalog integration required gate`; repository rulesets are owner-managed and must be verified before signing/publication. Never bypass them.
+
+## Release evidence and public artifacts
+
+Full optimized builds use the release runtime resolution graph to generate a component inventory in CycloneDX 1.5 JSON and a TSV of license declarations found in cached Maven POM files. Both files are scanned with the unsigned candidate. A REVIEW row requires investigation. The inventory includes platform selections and transitive libraries before shrinking. It does not cover build tools, prove actual APK inclusion, assess vulnerabilities or grant distribution rights.
+
+Companion compilation, unit tests, lint, signature checks, emulator checks and pre-upload scans stay mandatory where applicable. The companion APK ZIP is restricted to private, non-PR runs. Public validation publishes test reports without a companion APK. Older retained artifacts have an independent review lifecycle. The archive-tag filter applies only to commits containing the filter. See [retiring branches](branches.md).

@@ -9,21 +9,31 @@ Owner direction, 2026-12-15 (revised): use a simple three-component version numb
 | 0.5.8 | TV Navigation & Browse UX: compact menu, filter-respecting selection and persistent navigation state |
 | 0.5.9 | Configuration & Resource Management: settings, storage budgets, background work, statistics and proposed cache-policy review |
 | 0.5.10 | Integration & Acceptance: 100k+ items, regression, storage and performance measurements |
+| 0.5.11 | Seamless Catalog Experience, fourth selectable strategy and nonblocking browse |
+| 0.5.12 | Catalog Continuity & Detail UX, code 33, physical UAT 9/9 |
 
-These are planned development targets, not published releases. If an intervening application fix consumes a version, advance subsequent milestones to the next available patch number; do not add another numeric level. 0.5.10 and later are valid versions, not decimal numbers. Retain the roadmap for 0.6.0 Personal Library, 0.7.0 Discovery, 0.8.0 voluntary donations and later milestones.
+These increments describe development history. Only GitHub Releases establishes publication. If an intervening application fix consumes a version, advance subsequent milestones to the next available patch number; do not add another numeric level. 0.5.10 and later are valid versions, not decimal numbers. Retain the roadmap for 0.6.0 Personal Library, 0.7.0 Discovery, 0.8.0 voluntary donations and later milestones.
 
-- Android versionCode increases independently for every new distributable application revision within its application ID. Next Core revision uses at least 27, following current code 26. Companions retain independent versionName/versionCode and change only when their source changes.
+- Android versionCode increases independently for every new distributable application revision within its application ID. After code 33 the next distributable application revision requires at least 34. Companions retain independent versionName/versionCode and change only when their source changes.
 - CI-only fixes with identical app source need not change application version. Commit SHA and workflow run identify the build. Do not equate development numbering with acceptance or authorization to publish.
-- Preserve historical tags, APK names, branches, version codes, changelog rows and CI evidence. Current 0.5.5.4.1-alpha is a legacy exception; no rename/rebuild solely for numbering.
-- Future CI policy gate checks three-component SemVer syntax for new versions, with narrowly documented exceptions. The existing artifact filename validator remains a safety check. Implemented in v0.5.6 as the early Gradle version policy gate; exact historical exceptions are listed in tools/apk-version.py.
+- Preserve historical tags, APK names, branches, version codes, changelog rows and CI evidence. Historical 0.5.5.4.1-alpha is a legacy exception; no rename/rebuild solely for numbering.
+- The CI policy gate checks three-component SemVer syntax for new versions, with narrowly documented exceptions. The existing artifact filename validator remains a safety check. Implemented in v0.5.6 as the early Gradle version policy gate; exact historical exceptions are listed in tools/apk-version.py.
 - Reference: https://semver.org/ (SemVer 2.0.0; initial development allows a project-specific convention).
 
 
-## Owner feedback — grouping presentation and artwork (planned)
+## Owner feedback — grouping presentation and artwork (history)
 
-0.5.8 restores the automatically visible immersive backdrop in full details (regression from v0.5.4 to playback-first layout; keep compact chooser lightweight). 0.5.9 adds temporary Live SQL / Live UI / Deferred grouping presentation selector, using one PMII engine; 0.5.10 compares and removes unused experimental modes after owner decision. No version changes. Unsafe links and hard visibility always invalidate immediately. See [experiment and artwork design](grouping-presentation-experiment.md).
+0.5.8 restores the automatically visible immersive backdrop in full details (regression from v0.5.4 to playback-first layout; keep compact chooser lightweight). 0.5.9 adds temporary Live SQL / Live UI / Deferred grouping presentation selector, using one PMII engine; 0.5.10 compared those modes. 0.5.11 added Seamless. Keep all four until a separate owner decision. No version changes. Unsafe links and hard visibility always invalidate immediately. See [experiment and artwork design](grouping-presentation-experiment.md).
 
 
 ## Feature branch naming — owner convention 2026-12-16
 
-Use `feature/v000-topic`: version first (numeric version components without dots for the current 0.5.x series), lowercase descriptive kebab-case topic second. Examples: `feature/v058-tv-navigation`, `feature/v059-resource-management`, `feature/v0510-integration-acceptance`. Create a separate branch from the verified previous application revision for every new functional version. Keep repair commits on the same unaccepted version branch. Read actual versionName/versionCode from Gradle; keep the version-specific README, changelog, badges, exact tested source and APK evidence aligned before completion. Preserve existing legacy refs and historical artifact URLs; no forced ref updates or renumbering. Do not start 0.5.9 until 0.5.8 is accepted for continuation. This is a documented Definition of Done, not yet an automated branch-name gate.
+Use `feature/v000-topic`: version first (numeric version components without dots for the current 0.5.x series), lowercase descriptive kebab-case topic second. Examples: `feature/v058-tv-navigation`, `feature/v059-resource-management`, `feature/v0510-integration-acceptance`. Create a separate branch from the verified previous application revision for every new functional version. Keep repair commits on the same unaccepted version branch. Read actual versionName/versionCode from Gradle; keep the version-specific README, changelog, badges, exact tested source and APK evidence aligned before completion. Preserve existing legacy refs and historical artifact URLs; no forced ref updates or renumbering. Start the next functional version only after authorization. This is a documented Definition of Done, not yet an automated branch-name gate.
+
+Owner direction 2026-12-17: keep all four strategies until physical acceptance and owner choice. No premature strategy removal. Next 0.6.0 remains gated.
+
+2026-12-17 owner UAT: v0.5.12 Catalog Continuity & Detail UX before v0.6.0; retain four modes during further validation. No release authorization.
+
+## Main consolidation — v0.5.12
+
+Owner UAT passed 9/9 on 18 December 2026. Preserve both parent histories and frozen historical branch heads. Integrate using a reviewed `chore/v0512-main-consolidation` PR with full CI and no app change; main becomes the last accepted baseline. `release/v0.5.12` is reserved for the fully gated official signed Core release. No v0.6.0 feature work has been started. See [release process](release-process.md).

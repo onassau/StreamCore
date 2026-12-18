@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="745" viewBox="0 0 1200 745" role="img" aria-labelledby="title desc">
+<title id="title">From an accepted change to a signed APK</title><desc id="desc">The accepted application is merged by PR. Two workflows run on the release branch before isolated, owner-approved signing and an upgrade from the previous official APK.</desc>
+<g font-family="DejaVu Sans, Arial, sans-serif">
+<rect x="1" y="1" width="1198" height="743" rx="26" fill="#111b18" stroke="#2d473c"/>
+<text x="40" y="47" font-size="18" fill="#a6e2bb" font-weight="700">STREAMCORE   /   RELEASE PROCESS     •     v0.5.12</text>
+<text x="38" y="100" font-size="39" fill="#f3f8f5" font-weight="700">From an accepted change to a signed APK</text>
+<rect x="40" y="137" width="340" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
+<text x="61" y="171" font-size="17" fill="#a9d8fa" font-weight="700">01   /   FEATURE</text>
+<text x="60" y="210" font-size="25" fill="#f3f8f5" font-weight="700">Develop &amp; verify</text>
+<text x="60" y="245" font-size="19" fill="#c5d6cd" font-weight="400">feature/v000-topic</text>
+<text x="60" y="272" font-size="19" fill="#c5d6cd" font-weight="400">Keep Core and add-ons split.</text>
+<text x="60" y="299" font-size="19" fill="#c5d6cd" font-weight="400">Record physical acceptance.</text>
+<rect x="430" y="137" width="340" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
+<text x="451" y="171" font-size="17" fill="#a6e2bb" font-weight="700">02   /   PULL REQUEST</text>
+<text x="450" y="210" font-size="25" fill="#f3f8f5" font-weight="700">Integrate on main</text>
+<text x="450" y="245" font-size="19" fill="#c5d6cd" font-weight="400">Check the combined tree.</text>
+<text x="450" y="272" font-size="19" fill="#c5d6cd" font-weight="400">Preserve both histories.</text>
+<text x="450" y="299" font-size="19" fill="#c5d6cd" font-weight="400">Update docs and diagrams.</text>
+<rect x="820" y="137" width="340" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
+<text x="841" y="171" font-size="17" fill="#ffd38d" font-weight="700">03   /   RELEASE BRANCH</text>
+<text x="840" y="210" font-size="25" fill="#f3f8f5" font-weight="700">release/v0.5.12</text>
+<text x="840" y="245" font-size="19" fill="#c5d6cd" font-weight="400">Android CI + integration</text>
+<text x="840" y="272" font-size="19" fill="#c5d6cd" font-weight="400">must pass on this exact SHA.</text>
+<text x="840" y="299" font-size="19" fill="#c5d6cd" font-weight="400">Build optimized Core.</text>
+<path d="M385 228h40m-10 -10l10 10 -10 10" fill="none" stroke="#a6e2bb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M775 228h40m-10 -10l10 10 -10 10" fill="none" stroke="#a6e2bb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M990 315v50m-10 -10l10 10 10 -10" fill="none" stroke="#a6e2bb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="820" y="372" width="340" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
+<text x="841" y="406" font-size="17" fill="#ffd38d" font-weight="700">04   /   OWNER APPROVAL</text>
+<text x="840" y="445" font-size="25" fill="#f3f8f5" font-weight="700">Protected signing</text>
+<text x="840" y="480" font-size="19" fill="#c5d6cd" font-weight="400">streamcore-signing</text>
+<text x="840" y="507" font-size="19" fill="#c5d6cd" font-weight="400">Only this release branch.</text>
+<text x="840" y="534" font-size="19" fill="#c5d6cd" font-weight="400">Verify the certificate.</text>
+<rect x="430" y="372" width="340" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
+<text x="451" y="406" font-size="17" fill="#a6e2bb" font-weight="700">05   /   EMULATOR</text>
+<text x="450" y="445" font-size="25" fill="#f3f8f5" font-weight="700">Upgrade in place</text>
+<text x="450" y="480" font-size="19" fill="#c5d6cd" font-weight="400">Install v0.4.3 and update.</text>
+<text x="450" y="507" font-size="19" fill="#c5d6cd" font-weight="400">Check signer, version, UID</text>
+<text x="450" y="534" font-size="19" fill="#c5d6cd" font-weight="400">and launch. Scan the files.</text>
+<rect x="40" y="372" width="340" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
+<text x="61" y="406" font-size="17" fill="#a6e2bb" font-weight="700">06   /   GITHUB RELEASE</text>
+<text x="60" y="445" font-size="25" fill="#f3f8f5" font-weight="700">Publish v0.5.12</text>
+<text x="60" y="480" font-size="19" fill="#c5d6cd" font-weight="400">Core APK · checksum</text>
+<text x="60" y="507" font-size="19" fill="#c5d6cd" font-weight="400">Certificate · source SHA</text>
+<text x="60" y="534" font-size="19" fill="#c5d6cd" font-weight="400">Keep the tag immutable.</text>
+<path d="M425 463h-40m10 -10l-10 10 10 10" fill="none" stroke="#a6e2bb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M815 463h-40m10 -10l-10 10 10 10" fill="none" stroke="#a6e2bb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="39" y="585" width="1122" height="121" rx="14" fill="#172621" stroke="#365245"/>
+<text x="60" y="618" font-size="19" fill="#ffd38d" font-weight="700">A PROCESS MAP, NOT A RELEASE RECEIPT</text>
+<text x="60" y="653" font-size="20" fill="#f3f8f5" font-weight="400">A failed check stops promotion. Debug builds, test reports and unsigned APKs are separate CI outputs.</text>
+<text x="60" y="683" font-size="20" fill="#c5d6cd" font-weight="400">After publication, verify the tag and assets. Check local data on a signed device upgrade.</text>
+</g>
+</svg>

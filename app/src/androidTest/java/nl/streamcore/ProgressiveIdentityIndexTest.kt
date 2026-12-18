@@ -1,0 +1,93 @@
+package nl.streamcore
+
+import androidx.room.Room
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import javax.crypto.spec.SecretKeySpec
+
+@RunWith(AndroidJUnit4::class)
+class ProgressiveIdentityIndexTest{
+    private val context=InstrumentationRegistry.getInstrumentation().targetContext
+    private val crypto=CatalogCrypto(SecretKeySpec(ByteArray(32){(it+1).toByte()},"AES"))
+    @Test fun durableQueueAndRelationsSurviveRestartAndRevalidateOnEvidenceChange()=runBlocking{
+        val name="identity-"+java.util.UUID.randomUUID()+".db"
+        var db=Room.databaseBuilder(context,CatalogDb::class.java,name).build()
+        val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
+        val a=Media("a","one","NL | Bunt (2026)",MediaKind.SERIES,group="NL | Series")
+        val b=a.copy(id="b",source="two",title="MULTI | Bunt [2026]",group="MULTI | Series")
+        val old=a.copy(id="old",title="Bunt (2012)")
+        val unknown=a.copy(id="unknown",title="Bunt")
+        val task=PendingIdentity("SERIES","bunt",2,1L)
+        val sources=listOf("one","two")
+        try{
+            db.catalog().insert(listOf(a,b,old,unknown).map{crypto.row(it,"a")}+crypto.row(a.copy(id="staged"),"pending"))
+            db.catalog().activate(ActiveCatalog("one","SERIES","a"));db.catalog().activate(ActiveCatalog("two","SERIES","a"))
+            db.identityIndex().putPending(listOf(task))
+            db.close();db=Room.databaseBuilder(context,CatalogDb::class.java,name).build()
+            assertEquals(task,db.identityIndex().next(1).single())
+            var index=ProgressiveIdentityIndex(db,md,crypto)
+            assertTrue(index.process(task,sources))
+            assertEquals(0,db.identityIndex().pendingCount())
+            val before=index.validatedMembers("SERIES","bunt",sources)
+            assertEquals(setOf("a","b"),before.map{it.id}.toSet())
+            assertEquals("PROVISIONAL",before.first().confidence)
+            assertEquals(1,before.map{it.logicalId}.distinct().size)
+            assertEquals(4,db.identityIndex().checkpoint("SERIES","bunt")!!.examined)
+            assertTrue(index.validatedMembers("SERIES","bunt",listOf("one")).isEmpty())
+            db.close();db=Room.databaseBuilder(context,CatalogDb::class.java,name).build()
+            index=ProgressiveIdentityIndex(db,md,crypto)
+            assertEquals(before,index.validatedMembers("SERIES","bunt",sources))
+            val saved=db.identityIndex().checkpoint("SERIES","bunt")!!
+            db.catalog().insert(listOf(a,old,unknown).map{crypto.row(it,"b")})
+            db.catalog().activate(ActiveCatalog("one","SERIES","b"))
+            db.catalog().prune("one","SERIES","b")
+            assertTrue(index.process(task,sources))
+            assertEquals(saved,db.identityIndex().checkpoint("SERIES","bunt"))
+            // Different approved identities in different languages must still conflict.
+            val cache=MetadataCache(md,crypto)
+            suspend fun approve(m:Media,id:String,lang:String){
+                val record=MetadataRecord("Example",id,"Bunt","SERIES",2026,"",8.0,100)
+                val match=RememberedMetadataMatch("example/.Service","pin","Example",id,"Bunt","SERIES",2026,2026)
+                cache.save(metadataCacheKey(m,lang),record,1000L,match=match)
+            }
+            approve(a,"external-one","nl-NL");approve(b,"external-two","en-US")
+            assertTrue(index.validatedMembers("SERIES","bunt",sources).isEmpty())
+            assertTrue(index.process(task,sources))
+            assertTrue(index.validatedMembers("SERIES","bunt",sources).isEmpty())
+            approve(b,"external-one","en-US")
+            assertTrue(index.process(task,sources))
+            val confirmed=index.validatedMembers("SERIES","bunt",sources)
+            assertEquals(setOf("a","b"),confirmed.map{it.id}.toSet())
+            assertEquals("CONFIRMED",confirmed.first().confidence)
+            assertFalse(confirmed.toString().contains("external-one"))
+            md.cache().prune(1000L+MetadataProtocol.TTL)
+            assertEquals(confirmed,index.validatedMembers("SERIES","bunt",sources))
+            db.catalog().deleteCatalog("two");db.catalog().deleteActive("two")
+            assertTrue(index.validatedMembers("SERIES","bunt",sources).isEmpty())
+            index.prune()
+            assertTrue(db.identityIndex().members("SERIES","bunt").none{it.source=="two"})
+            assertEquals(3,db.catalog().counts().first().sumOf{it.count})
+        }finally{db.close();md.close();context.deleteDatabase(name)}
+    }
+    @Test fun queueBoundAndOversizedBucketsFailClosed()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
+        val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
+        try{
+            val q=db.identityIndex()
+            q.putPending((0..600).map{PendingIdentity("MOVIE","title"+it,if(it==0)2 else 1,it.toLong())})
+            q.trimQueue();assertEquals(512,q.pendingCount());assertEquals("title0",q.next(1).single().identityTitle)
+            val a=Media("a","source","Same (2026)",MediaKind.MOVIE,"https://example.test/stream")
+            db.catalog().insert((0..256).map{crypto.row(a.copy(id="id-"+it),"gen")})
+            db.catalog().activate(ActiveCatalog("source","MOVIE","gen"))
+            val index=ProgressiveIdentityIndex(db,md,crypto)
+            assertTrue(index.process(PendingIdentity("MOVIE","same",2,1L),listOf("source")))
+            assertTrue(q.checkpoint("MOVIE","same")!!.oversized)
+            assertTrue(index.validatedMembers("MOVIE","same",listOf("source")).isEmpty())
+        }finally{db.close();md.close()}
+    }
+}

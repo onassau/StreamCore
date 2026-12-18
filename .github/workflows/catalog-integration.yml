@@ -1,0 +1,90 @@
+name: Catalog Android integration
+on:
+  workflow_dispatch:
+  push:
+    tags-ignore: ['archive/**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  impact:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      core: ${{ steps.classify.outputs.core }}
+      integration: ${{ steps.classify.outputs.integration }}
+      companion: ${{ steps.classify.outputs.companion }}
+      release: ${{ steps.classify.outputs.release }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Determine required quality gates
+        id: classify
+        run: python3 tools/ci-impact.py
+  device:
+    needs: impact
+    if: needs.impact.outputs.integration == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configure SDK
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          gradle-version: '8.9'
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 29
+          arch: x86_64
+          target: default
+          disable-animations: true
+          script: bash -e -c 'if [ "${{ needs.impact.outputs.companion }}" = "true" ]; then gradle --no-daemon -p addons/tmdb :app:assembleDebug && adb install -r addons/tmdb/app/build/outputs/apk/debug/app-debug.apk && gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireCompanion=true; else gradle --no-daemon :app:connectedDebugAndroidTest; fi'
+      - name: Scan device test reports before upload
+        if: always()
+        id: report_scan
+        run: python3 tools/security_scan.py artifacts --allow-empty app/build/reports/androidTests/ app/build/outputs/androidTest-results/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && steps.report_scan.outcome == 'success'
+        with:
+          name: catalog-integration-reports
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: warn
+  required:
+    name: Catalog integration required gate
+    needs: [impact, device]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      IMPACT: ${{ needs.impact.result }}
+      REQUIRED: ${{ needs.impact.outputs.integration }}
+      RESULT: ${{ needs.device.result }}
+    steps:
+      - name: Enforce applicable gate
+        run: |
+          set -euo pipefail
+          test "$IMPACT" = success
+          if [[ "$REQUIRED" == true ]]; then test "$RESULT" = success
+          elif [[ "$REQUIRED" == false ]]; then test "$RESULT" = skipped
+          else exit 1; fi

@@ -1,0 +1,1 @@
+Local progressive stream identity matching with a persistent queue, conservative relationships and a foreground-only runner. Grouped catalog display is not enabled yet.

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="744" viewBox="0 0 1200 744" role="img" aria-labelledby="title desc">
+<title id="title">How the four grouping modes work</title><desc id="desc">Choose Live SQL, Live UI, Deferred or Seamless. Each mode shows variants using the same evidence. Safety and visibility checks still apply.</desc>
+<g font-family="DejaVu Sans, Arial, sans-serif">
+<rect x="1" y="1" width="1198" height="742" rx="26" fill="#111b18" stroke="#2d473c"/>
+<text x="40" y="47" font-size="18" fill="#a6e2bb" font-weight="700">STREAMCORE   /   BROWSING     •     v0.5.12</text>
+<text x="38" y="100" font-size="39" fill="#f3f8f5" font-weight="700">How the four grouping modes work</text>
+<text x="40" y="143" font-size="23" fill="#a6e2bb" font-weight="400">Settings   ›   Catalogus &amp; resources   ›   Experimenteel</text>
+<rect x="40" y="178" width="540" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
+<text x="61" y="212" font-size="17" fill="#a6e2bb" font-weight="700">01   /   DEFAULT</text>
+<text x="60" y="251" font-size="25" fill="#f3f8f5" font-weight="700">Live SQL</text>
+<text x="60" y="286" font-size="19" fill="#c5d6cd" font-weight="400">Group matching streams before paging.</text>
+<text x="60" y="313" font-size="19" fill="#c5d6cd" font-weight="400">The count covers all validated groups in</text>
+<text x="60" y="340" font-size="19" fill="#c5d6cd" font-weight="400">the current filter. New links can refresh it.</text>
+<rect x="620" y="178" width="540" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
+<text x="641" y="212" font-size="17" fill="#a9d8fa" font-weight="700">02   /   LOADED CARDS</text>
+<text x="640" y="251" font-size="25" fill="#f3f8f5" font-weight="700">Live UI</text>
+<text x="640" y="286" font-size="19" fill="#c5d6cd" font-weight="400">Merge what is currently loaded. The total</text>
+<text x="640" y="313" font-size="19" fill="#c5d6cd" font-weight="400">counts physical streams. The visible card</text>
+<text x="640" y="340" font-size="19" fill="#c5d6cd" font-weight="400">count covers only the loaded window.</text>
+<rect x="40" y="380" width="540" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
+<text x="61" y="414" font-size="17" fill="#ffd38d" font-weight="700">03   /   APPLY WHEN READY</text>
+<text x="60" y="453" font-size="25" fill="#f3f8f5" font-weight="700">Uitgesteld  ·  Deferred</text>
+<text x="60" y="488" font-size="19" fill="#c5d6cd" font-weight="400">Keep new positive matches on hold.</text>
+<text x="60" y="515" font-size="19" fill="#c5d6cd" font-weight="400">Apply them with refresh or a new query.</text>
+<text x="60" y="542" font-size="19" fill="#c5d6cd" font-weight="400">Rejected matches can still split right away.</text>
+<rect x="620" y="380" width="540" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
+<text x="641" y="414" font-size="17" fill="#a6e2bb" font-weight="700">04   /   CONTINUOUS BROWSING</text>
+<text x="640" y="453" font-size="25" fill="#f3f8f5" font-weight="700">Seamless</text>
+<text x="640" y="488" font-size="19" fill="#c5d6cd" font-weight="400">Keep loaded cards visible while merging.</text>
+<text x="640" y="515" font-size="19" fill="#c5d6cd" font-weight="400">Prefer the most visible variant and restore</text>
+<text x="640" y="542" font-size="19" fill="#c5d6cd" font-weight="400">the return position when the anchor survives.</text>
+<rect x="39" y="585" width="1122" height="121" rx="14" fill="#172621" stroke="#365245"/>
+<text x="60" y="618" font-size="19" fill="#ffd38d" font-weight="700">SAME PLAYBACK RULE IN EVERY MODE</text>
+<text x="60" y="653" font-size="20" fill="#f3f8f5" font-weight="400">One card can represent multiple streams. Open the card and choose a specific available version.</text>
+<text x="60" y="683" font-size="20" fill="#c5d6cd" font-weight="400">Counts may change as matching progresses. Distant pages can still show the same title twice.</text>
+</g>
+</svg>

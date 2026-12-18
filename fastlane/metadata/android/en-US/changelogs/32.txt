@@ -1,0 +1,1 @@
+Fourth experimental Seamless grouping mode: independent paging, nonblocking refresh, provisional title count and full eligible variant sizes for loaded cards. Previous modes retained.

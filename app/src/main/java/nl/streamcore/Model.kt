@@ -11,7 +11,7 @@ enum class SourceKind { AUTO, XTREAM, M3U, DIRECT }
 enum class MediaKind { MOVIE, SERIES, TV, EPISODE }
 data class Source(val id: String = UUID.randomUUID().toString(), val name: String, val url: String, val kind: SourceKind = SourceKind.AUTO, val user: String = "", val password: String = "", val epg: String = "", val allowHttp: Boolean = false, val enabled: Boolean = true)
 data class Account(val status: String, val active: Int?, val maximum: Int?, val expiry: Long?, val checked: Long = System.currentTimeMillis(), val formats: List<String> = emptyList())
-data class Media(val id: String, val source: String, val title: String, val kind: MediaKind, val url: String = "", val group: String = "", val epgId: String = "", val logo: String = "", val seriesId: String = "", val description: String = "", val season: Int = 0, val episode: Int = 0, val hls: Boolean = false)
+data class Media(val id: String, val source: String, val title: String, val kind: MediaKind, val url: String = "", val group: String = "", val epgId: String = "", val logo: String = "", val seriesId: String = "", val description: String = "", val season: Int = 0, val episode: Int = 0, val hls: Boolean = false, val providerOrder:Long?=null, val providerAdded:Long?=null, val releaseDate:Long?=null, val firstSeen:Long?=null, val artworkAlternatives:List<String> = emptyList(),val providerYear:Int?=null,val presentationKey:String?=null,val variantCount:Int=1)
 data class Programme(val channel: String, val title: String, val start: Long, val end: Long, val description: String = "")
 data class Snapshot(val items: List<Media> = emptyList(), val programmes: List<Programme> = emptyList(), val account: Account? = null, val synced: Long = 0, val warning: String? = null, val guideUrl: String = "")
 data class Xtream(val base: String, val user: String, val password: String) {
@@ -51,10 +51,29 @@ fun displayExpiry(value: Long?): String = value?.let { Instant.ofEpochMilli(it).
 fun mergeCategory(old: List<Media>, kind: MediaKind, imported: List<Media>): List<Media> =
     (old.filterNot { it.kind==kind || kind==MediaKind.SERIES && it.kind==MediaKind.EPISODE } + imported).distinctBy { it.id }
 
+class GuideImportException(val safeReason:String):Exception()
+
 fun syncError(stage: String,e: Exception): String = "$stage: ${when(e) {
+    is GuideImportException -> e.safeReason
     is java.net.SocketTimeoutException -> "time-out"
     is java.net.UnknownHostException -> "server niet gevonden"
     is java.io.IOException -> "netwerk- of opslagfout"
     is IllegalArgumentException -> "ongeldige response of limiet bereikt"
     else -> e.javaClass.simpleName.take(60)
 }}"
+
+/** Parse explicit Xtream playlist/API links without interpreting arbitrary URL tokens. */
+fun parseXtreamLink(raw: String): Xtream? = try {
+    val uri = validateUrl(raw.trim(), true)
+    val path = uri.path.orEmpty().trimEnd('/')
+    if(path.substringAfterLast('/') !in setOf("get.php","player_api.php","xmltv.php")) null
+    else {
+        val pairs=uri.rawQuery.orEmpty().split('&').filter{'=' in it}.map {
+            URLDecoder.decode(it.substringBefore('='),"UTF-8") to URLDecoder.decode(it.substringAfter('='),"UTF-8")
+        }
+        val users=pairs.filter{it.first=="username"}
+        val passwords=pairs.filter{it.first=="password"}
+        if(users.size!=1 || passwords.size!=1 || users.single().second.isBlank() || passwords.single().second.isBlank()) null
+        else Xtream(uri.scheme+"://"+uri.rawAuthority+uri.rawPath.substringBeforeLast('/'),users.single().second,passwords.single().second)
+    }
+} catch(e: Exception) { null }

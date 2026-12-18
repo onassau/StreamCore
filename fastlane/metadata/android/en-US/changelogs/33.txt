@@ -1,0 +1,1 @@
+Catalog continuity: scoped identity updates, browse anchor, visible-card merge priority, compact stream cards, visual match comparison and expanded large view with opt-in enrichment. All four grouping strategies retained.

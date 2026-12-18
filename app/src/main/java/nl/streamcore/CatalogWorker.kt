@@ -1,0 +1,68 @@
+package nl.streamcore
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.content.pm.ServiceInfo
+import android.os.Build
+import androidx.work.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.withLock
+
+class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(context,params) {
+    override suspend fun doWork():Result = withContext(Dispatchers.IO) {
+        val id=inputData.getString("source") ?: return@withContext Result.failure()
+        val guide=inputData.getBoolean("guide",false)
+        val selection=runCatching{SyncSelection.fromInput(if(inputData.hasKeyWithValueOfType<Int>("selection"))inputData.getInt("selection",0) else null,guide)}.getOrElse{return@withContext Result.failure()}
+        val metrics=if(ImportDiagnostics.enabled(applicationContext))ImportMetrics() else null
+        val entered=android.os.SystemClock.elapsedRealtimeNanos()
+        val enqueued=inputData.getLong("enqueueElapsed",-1L)
+        if(enqueued>=0 && enqueued<=entered)metrics?.add("Wachtrij tot workerstart",entered-enqueued)
+        var outcome="Geannuleerd"
+        try{
+        CatalogEngine.gate.withLock {
+            metrics?.add("Wachttijd catalogus-Mutex",android.os.SystemClock.elapsedRealtimeNanos()-entered)
+            try {
+                val s=Store(applicationContext).sources().find{it.id==id && it.enabled} ?: run{outcome="Bron niet actief";return@withLock Result.success()}
+                setForeground(getForegroundInfo())
+                if(CatalogEngine(applicationContext,metrics).sync(s,selection)){outcome="Geslaagd";Result.success()} else {outcome="Onvolledig";Result.failure()}
+            } catch(e:CancellationException) { throw e }
+            catch(e:Exception) {
+                outcome="Mislukt"
+                val dao=CatalogDb.open(applicationContext).catalog()
+                dao.interrupt(id)
+                dao.progress(ImportProgress(id,if(selection.mediaKinds.isEmpty()) "EPG" else "IMPORT",0,"failed",syncError("Import",e)))
+                Result.failure()
+            }
+        }
+        }finally{metrics?.let{ImportDiagnostics.save(applicationContext,it.report(outcome))}}
+    }
+    override suspend fun getForegroundInfo():ForegroundInfo {
+        val mgr=applicationContext.getSystemService(NotificationManager::class.java)
+        val channel="catalog-sync"
+        mgr.createNotificationChannel(NotificationChannel(channel,"Catalogussynchronisatie",NotificationManager.IMPORTANCE_LOW))
+        val notification=Notification.Builder(applicationContext,channel)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle("StreamCore synchroniseert")
+            .setContentText("Catalogus of EPG importeren")
+            .setOngoing(true)
+            .addAction(Notification.Action.Builder(null,"Annuleren",WorkManager.getInstance(applicationContext).createCancelPendingIntent(id)).build())
+            .build()
+        val number=0x53000000 or (id.hashCode() and 0x00ffffff)
+        return if(Build.VERSION.SDK_INT>=29) ForegroundInfo(number,notification,ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else ForegroundInfo(number,notification)
+    }
+    companion object {
+        const val TAG="streamcore-catalog"
+        fun name(id:String)="catalog-$id"
+        fun enqueue(context:Context,source:Source,guide:Boolean)=enqueue(context,source,SyncSelection.legacy(guide))
+        fun enqueue(context:Context,source:Source,selection:SyncSelection) {
+            val request=OneTimeWorkRequestBuilder<CatalogWorker>()
+                .setInputData(workDataOf("source" to source.id,"selection" to selection.mask,"enqueueElapsed" to android.os.SystemClock.elapsedRealtimeNanos()))
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .addTag(TAG).addTag(name(source.id)).build()
+            WorkManager.getInstance(context).enqueueUniqueWork(name(source.id),ExistingWorkPolicy.KEEP,request)
+        }
+        fun cancel(context:Context,id:String) { WorkManager.getInstance(context).cancelUniqueWork(name(id)) }
+    }
+}

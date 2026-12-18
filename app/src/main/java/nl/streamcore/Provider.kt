@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
 
 class Provider {
-    private val http = OkHttpClient.Builder().connectTimeout(15,TimeUnit.SECONDS).readTimeout(40,TimeUnit.SECONDS).callTimeout(90,TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false).build()
+    private val http = OkHttpClient.Builder().connectTimeout(15,TimeUnit.SECONDS).readTimeout(40,TimeUnit.SECONDS).callTimeout(8,TimeUnit.MINUTES).followRedirects(false).followSslRedirects(false).build()
     private fun <T> readResponse(url: String, source: Source, limit: Long, consume: (InputStream) -> T): T {
         var target = validateUrl(url,source.allowHttp)
         repeat(5) {
@@ -87,24 +87,37 @@ class Provider {
         rows(x.api(action),s,setOf("category_id","category_name")) { j -> j["category_id"]?.takeIf{it.isNotBlank()}?.let { cats[it]=j["category_name"].orEmpty().take(512) } }
         return cats
     }
-    private fun catalog(x: Xtream,s: Source,kind: MediaKind,liveFormat: String="ts"): List<Media> {
+    fun streamCatalog(x: Xtream,s: Source,kind: MediaKind,liveFormat: String="ts",emit:(Media)->Unit) {
         val (action, catAction, key)=when(kind) {
             MediaKind.TV -> Triple("get_live_streams","get_live_categories","stream_id")
             MediaKind.MOVIE -> Triple("get_vod_streams","get_vod_categories","stream_id")
             else -> Triple("get_series","get_series_categories","series_id")
         }
         val cats=attempt { categories(x,s,catAction) }.getOrDefault(emptyMap())
-        val result=ArrayList<Media>()
-        rows(x.api(action),s,setOf(key,"name","category_id","container_extension","epg_channel_id","stream_icon","cover","plot")) { j ->
+        var count=0
+        rows(x.api(action),s,setOf(key,"name","category_id","container_extension","epg_channel_id","stream_icon","cover","plot","added","release_date","releaseDate","year","release_year","releaseYear") + (if(kind==MediaKind.MOVIE) movieArtworkFields else emptyList())) { j ->
             val id=j[key].orEmpty()
             if(id.isNotBlank()) {
-                require(result.size<150000)
+                require(count++<200000)
                 val ext=j["container_extension"].orEmpty().ifBlank { if(kind==MediaKind.TV) "ts" else "mp4" }
                 val url=when(kind) { MediaKind.TV -> x.stream("live",id,liveFormat); MediaKind.MOVIE -> x.stream("movie",id,ext); else -> "" }
-                result+=Media(stableId(s.id,kind.name,id),s.id,j["name"].orEmpty().ifBlank{id}.take(1024),kind,url,cats[j["category_id"]].orEmpty(),j["epg_channel_id"].orEmpty().take(512),j["stream_icon"].orEmpty().ifBlank{j["cover"].orEmpty()}.take(4096),if(kind==MediaKind.SERIES) id else "",j["plot"].orEmpty().take(2048),hls=url.endsWith(".m3u8"))
+                val artwork=if(kind==MediaKind.MOVIE) movieArtwork(j,s.allowHttp) else emptyList()
+                emit(Media(stableId(s.id,kind.name,id),s.id,j["name"].orEmpty().ifBlank{id}.take(1024),kind,url,cats[j["category_id"]].orEmpty(),j["epg_channel_id"].orEmpty().take(512),if(kind==MediaKind.MOVIE) artwork.firstOrNull().orEmpty() else j["stream_icon"].orEmpty().ifBlank{j["cover"].orEmpty()}.take(4096),if(kind==MediaKind.SERIES) id else "",j["plot"].orEmpty().take(2048),hls=url.endsWith(".m3u8"),providerAdded=providerAddedMillis(j["added"]),releaseDate=providerReleaseMillis(j["release_date"]) ?: providerReleaseMillis(j["releaseDate"]),artworkAlternatives=artwork.drop(1),providerYear=explicitProviderYear(j["year"],j["release_year"],j["releaseYear"],j["release_date"],j["releaseDate"])))
             }
         }
-        return result.distinctBy{it.id}
+    }
+    private fun catalog(x:Xtream,s:Source,kind:MediaKind,liveFormat:String):List<Media> {
+        val list=ArrayList<Media>()
+        streamCatalog(x,s,kind,liveFormat){list.add(it)}
+        return list.distinctBy{it.id}
+    }
+    fun streamPlaylist(s:Source,emit:(Media)->Unit):Playlist = readResponse(s.url,s,128L*1024*1024) { input ->
+        input.bufferedReader(Charsets.UTF_8).use { M3u.stream(it.lineSequence(),s,emit) }
+    }
+    fun streamGuide(s:Source,guide:String,ids:Set<String>,emit:(Programme)->Unit) {
+        try { readResponse(guide,s,128L*1024*1024) { xmltv(it,ids,emit) } }
+        catch(ex:org.xmlpull.v1.XmlPullParserException) { throw GuideImportException("Ongeldige XMLTV-structuur") }
+        catch(ex:java.util.zip.ZipException) { throw GuideImportException("Ongeldig gzip-bestand") }
     }
     suspend fun sync(s: Source,old: Snapshot,checkpoint: suspend (Snapshot,String)->Unit): Snapshot {
         val x=xtream(s)
@@ -183,7 +196,7 @@ class Provider {
             Media(stableId(s.id,"episode",id),s.id,j.str("title").ifBlank { "Aflevering ${j.str("episode_num")}" },MediaKind.EPISODE,url,series.group,seriesId=series.id,season=j.str("season").toIntOrNull() ?: season.toIntOrNull() ?: 0,episode=j.str("episode_num").toIntOrNull() ?: 0)
         } }.sortedWith(compareBy({it.season},{it.episode},{it.title})).toList()
     }
-    private fun xmltv(raw: InputStream, channelIds: Set<String>): List<Programme> {
+    fun xmltv(raw: InputStream, channelIds: Set<String>, emit:((Programme)->Unit)?=null): List<Programme> {
         val stream=raw.buffered()
         stream.mark(2)
         val first=stream.read(); val second=stream.read(); stream.reset()
@@ -195,22 +208,31 @@ class Provider {
         }
         fun timestamp(raw: String?): Long? = runCatching { val v = raw.orEmpty().trim(); val normalized = if(v.length == 14) "$v +0000" else v; OffsetDateTime.parse(normalized,DateTimeFormatter.ofPattern("yyyyMMddHHmmss xx")).toInstant().toEpochMilli() }.getOrNull()
         val now = System.currentTimeMillis(); val from = now-24*3600000L; val until = now+7*24*3600000L
-        val out = mutableListOf<Programme>()
+        val out = mutableListOf<Programme>(); var count=0
         bounded.use { b ->
-            val p = Xml.newPullParser(); p.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL,false); p.setInput(b,null)
+            val p = Xml.newPullParser(); p.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL,false); check(!p.getFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL)); p.setInput(b,null)
+            var rootSeen=false
             var channel = ""; var start: Long? = null; var end: Long? = null; var title = ""; var desc = ""; var inside = false
             while(p.eventType != XmlPullParser.END_DOCUMENT) {
                 when(p.eventType) {
-                    XmlPullParser.DOCDECL -> error("DOCTYPE niet toegestaan")
+                    XmlPullParser.DOCDECL -> {
+                        // XMLTV commonly declares an external DTD. Do not resolve or process it.
+                        // Reject all internal subsets/entity declarations and non-tv declarations.
+                        val declaration=p.text.orEmpty().trim()
+                        val inert=Regex("""tv(?:\s+SYSTEM\s+(?:"[^"<>\[\]]*"|'[^'<>\[\]]*'))?""")
+                        if(!inert.matches(declaration)) throw GuideImportException("Onveilige XML-documenttypedeclaratie")
+                    }
                     XmlPullParser.START_TAG -> when(p.name) {
+                        "tv" -> if(p.depth==1) rootSeen=true
                         "programme" -> { inside=true; channel=p.getAttributeValue(null,"channel").orEmpty(); start=timestamp(p.getAttributeValue(null,"start")); end=timestamp(p.getAttributeValue(null,"stop")); title=""; desc="" }
                         "title" -> if(inside) { val value=p.nextText(); if(title.isEmpty()) title=value }
                         "desc" -> if(inside) { val value=p.nextText(); if(desc.isEmpty() && channel in channelIds) desc=value.take(2048) }
                     }
-                    XmlPullParser.END_TAG -> if(p.name == "programme") { val a=start; val z=end; if(a != null && z != null && z>a && z>from && a<until && title.isNotBlank() && channel in channelIds) { require(out.size<100000) { "EPG te groot" }; out+=Programme(channel,title,a,z,desc) }; inside=false }
+                    XmlPullParser.END_TAG -> if(p.name == "programme") { val a=start; val z=end; if(a != null && z != null && z>a && z>from && a<until && title.isNotBlank() && channel in channelIds) { require(count++<200000) { "EPG te groot" }; val programme=Programme(channel,title.take(1024),a,z,desc); if(emit==null) out+=programme else emit(programme) }; inside=false }
                 }
                 p.nextToken()
             }
+            if(!rootSeen) throw GuideImportException("Response is geen XMLTV-programmagids")
         }
         return out
     }

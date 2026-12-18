@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Local regression tests; CI additionally uses the authentic checksum-pinned engine."""
 import io
+import gzip
+import re
 from pathlib import Path
 import tempfile
 import subprocess
@@ -28,6 +30,26 @@ class SecurityPolicyTest(unittest.TestCase):
     def test_policy_fixtures(self):
         scan.self_test()
 
+    def test_documented_actions_allowlist_matches_workflows(self):
+        # The repository setting is managed by the owner; test exact documented
+        # action paths so updates do not silently drift from workflow references.
+        root = Path(__file__).resolve().parents[1]
+        doc = (root / "docs/continuous-security.md").read_text()
+        block = doc.split("<!-- actions-allowlist:start -->", 1)[1].split(
+            "<!-- actions-allowlist:end -->", 1)[0]
+        entries = [line.strip().rstrip(",") for line in block.splitlines()
+                   if line.strip() and not line.startswith("```")]
+        self.assertEqual(len(entries), len(set(entries)))
+        uses = set()
+        for workflow in sorted((root / ".github/workflows").glob("*.y*ml")):
+            for ref in re.findall(r"^\s*(?:-\s*)?uses:\s*([^\s#]+)", workflow.read_text(), re.M):
+                self.assertRegex(ref, r"^[^@\s]+@[0-9a-f]{40}$",
+                                 f"Unpinned action in {workflow.name}")
+                uses.add(ref)
+        self.assertTrue(uses, "No workflow actions discovered")
+        self.assertSetEqual(set(entries), uses)
+
+
     def test_nested_apk_and_secret_name(self):
         path = self.work / "outer.zip"
         path.write_bytes(zip_bytes("nested.apk", zip_bytes("unsafe." + "p12", b"fixture")))
@@ -48,6 +70,62 @@ class SecurityPolicyTest(unittest.TestCase):
     def test_fixture_with_unapproved_credential_not_exempt(self):
         url = b"https://" + b"example.test" + b"/get.php?username=u&" + b"pass" + b"word=not-a-known-fixture"
         self.assertEqual(scan.url_signals(url)["credential-url"], 1)
+
+    def test_historical_artwork_encryption_fixture_is_exact(self):
+        root = b"https://" + b"images.example.test"
+        query = b"?" + b"token=synthetic"
+        self.assertFalse(scan.url_signals(root + b"/second.jpg" + query))
+        for candidate in (
+            root + b"/other.jpg" + query,
+            root + b"/second.jpg?" + b"token=not-synthetic",
+            root + b"/second.jpg" + query + b"&" + b"password=extra",
+            root + b"/second.jpg" + query + b"#fragment",
+            b"https://" + b"example.test" + b"/second.jpg" + query,
+            b"https://" + b"provider.invalid" + b"/second.jpg" + query,
+            b"http://" + b"images.example.test" + b"/second.jpg" + query,
+            b"https://" + b"user:pass@images.example.test" + b"/second.jpg" + query,
+        ):
+            with self.subTest(candidate_type="non-exact fixture"):
+                self.assertEqual(scan.url_signals(candidate)["credential-url"], 1)
+
+    def test_nested_gzip_content_is_scanned(self):
+        path = self.work / "candidate.apk"
+        value = b"https://" + b"provider.invalid" + b"/live/synthetic/credential/1"
+        path.write_bytes(zip_bytes("resource.gz", gzip.compress(value)))
+        with patch.object(scan, "engine_scan", return_value=0):
+            counts, members = scan.scan_files(None, self.work, [path])
+        self.assertEqual(counts["provider-path"], 1)
+        self.assertEqual(members, 3)
+
+    def test_gzip_magic_without_extension_is_scanned(self):
+        path = self.work / "resource.dat"
+        value = b"https://" + b"provider.invalid" + b"/live/synthetic/credential/1"
+        path.write_bytes(gzip.compress(value))
+        with patch.object(scan, "engine_scan", return_value=0):
+            counts, members = scan.scan_files(None, self.work, [path])
+        self.assertEqual(counts["provider-path"], 1)
+        self.assertEqual(members, 2)
+
+    def test_gzip_fail_closed_for_corruption_and_wrong_type(self):
+        for name, data in (("invalid.gz", b"not gzip"),
+                           ("truncated.gz", gzip.compress(b"ordinary")[:-3]),
+                           ("crc.gz", gzip.compress(b"ordinary")[:-8] + bytes(8)),
+                           ("wrong.apk", gzip.compress(b"ordinary")),
+                           ("unsupported.tar.gz", gzip.compress(b"ordinary"))):
+            path = self.work / name
+            path.write_bytes(data)
+            with self.subTest(name=name), patch.object(scan, "engine_scan", return_value=0), self.assertRaises(scan.ScanError):
+                scan.scan_files(None, self.work, [path])
+
+    def test_gzip_bounded_expansion_and_depth(self):
+        path = self.work / "large.gz"
+        path.write_bytes(gzip.compress(bytes(512)))
+        with patch.object(scan, "MAX_FILE", 256), self.assertRaises(scan.ScanError):
+            scan.scan_files(None, self.work, [path])
+        with patch.object(scan, "MAX_EXPANDED", 256), self.assertRaises(scan.ScanError):
+            scan.scan_files(None, self.work, [path])
+        with patch.object(scan, "MAX_DEPTH", 0), self.assertRaises(scan.ScanError):
+            scan.scan_files(None, self.work, [path])
 
     def test_corrupt_apk_fails_closed(self):
         path = self.work / "bad.apk"

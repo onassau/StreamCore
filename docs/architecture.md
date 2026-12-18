@@ -1,31 +1,39 @@
-# StreamCore — Software Architecture Description (v0.1 alpha)
+# StreamCore architecture · v0.5.12
 
-## Context and scope
-Native Android media client. User configures their own authorized sources. No central account service, cloud, ads, analytics or bundled media. Target Android 10+, SDK 35. App ID `nl.streamcore` is provisional.
+![Current system and trust boundaries](diagrams/system-map-v0512.svg)
 
-## Logical view
+## Implementation map
 
-```mermaid
-flowchart TD
-  UI[Compose / Material 3: 5 destinations] --> VM[MainModel / UI state]
-  VM --> P[Provider gateway]
-  VM --> S[Encrypted local snapshots]
-  P --> X[Xtream JSON API]
-  P --> M[M3U / HLS parser]
-  P --> E[XMLTV / GZIP parser]
-  UI --> A[Media3 player]
-  A --> R[Authorized media origin]
-  S --> K[Android Keystore / AES-GCM]
-```
+Start in [Core](../app/src/main/java/nl/streamcore/). The accepted build targets Android 10+ (API 29), compiles and targets API 35, and uses the existing package `nl.streamcore`.
 
-## Implementation mapping
-| Component | Responsibility |
-|---|---|
-| Model.kt | Source, account, media, programme types; validated URI handling, Xtream URI construction and expiry conversion |
-| M3u.kt | Pure Kotlin parser, relative paths, classification, HLS distinction, EPG discovery, deduplication |
-| Provider.kt | Account/catalog/series API, bounded HTTP, XMLTV and GZIP parser |
-| Store.kt | Atomic encrypted config, cached snapshots, favorites and positions; backup disabled |
-| MainActivity.kt | ViewModel orchestration, Compose screens, UI navigation, Media3 playback lifecycle |
+| Change area | Entry points and invariants | First regression checks |
+| --- | --- | --- |
+| Source and import | `Provider`, `M3u`, `CatalogWorker`, `CatalogEngine`, `Store`, `CatalogCrypto`. Keep sensitive fields encrypted, batch imports and switch active generations only on success. Never probe playback to test an account. | CatalogIntegrationTest, CatalogMigrationTest, XmltvIntegrationTest |
+| Persistence | `CatalogDb` schema 11 holds catalog, guide, visibility, favorites, reviews and derived identity relations. `MetadataCacheDb` schema 2 separates retained encrypted payloads from remembered matches. No new migration in 0.5.12. | CatalogMigrationTest, MetadataFoundationTest, ResourceManagementDeviceTest |
+| Identity | `ProgressiveIdentityDb`, `ProgressiveIdentityIndex`, `ProgressiveIdentityRunner` and `IdentityPublication`. Invalidate the affected title bucket before changing evidence. Unknown locators or a full clear invalidate the session. | ProgressiveIdentityIndexTest, GroupedCatalogTest, MatchReviewTest |
+| Browsing | `CatalogBrowseScope`, `GroupingPresentation`, `SeamlessCatalog`, `CatalogGrid` and `MediaDetailsDialog`. Preserve stable keys and pixel offset. Revalidate physical visibility and generation for each chosen stream. | CatalogReturnAnchorTest, SeamlessCatalogTest, SeamlessCatalogDeviceTest, CatalogLayoutUiTest |
+| Metadata | `MetadataServiceClient`, `IntelligentMatching`, `RememberedMetadataMatch` and `VisibleCardEnrichment`. Keep optional service data separate from local grouping decisions. | MetadataContractTest, IntelligentMatchingTest, MetadataHeadlessTest |
+| Playback | `MainActivity`, `AdvancedPlayback`, `PlaybackLogic` and `TvNavigation`. Manual playback of a selected source, one player, release on exit. | PlaybackLogicTest, PlaybackFirstDetailsTest, StreamDiagnosticsTest |
+
+[JVM tests](../app/src/test/java/nl/streamcore/) · [Device tests](../app/src/androidTest/java/nl/streamcore/) · [Maintainer guide](../AGENTS.md)
+
+## Optional integration boundary
+
+![Paired service and reply validation](diagrams/headless-ipc.svg)
+
+1. Core runs alone. Names, SDKs, tokens, endpoints, branding and attribution specific to an external metadata provider stay in a separately built [add-on project](../addons/). Never compile one into Core. Review any integration and distribution channel separately.
+2. Select a service and authorize the host in the companion once. The host pins the component and signer set. The service verifies caller UID, package and signing identity. Re-pair after signer changes. Revocation and clearing a Core preference are separate actions.
+3. [IPC v2](headless-ipc.md) uses an explicit bound Messenger service. Search sends title, kind, year and language. UUIDs correlate bounded responses with a request or session. Opaque handles select details, static artwork and prefetch. Trusted matches can refresh by opaque ID. No playlist, stream URL, account credential or viewing history is sent to the extension. Keep the legacy interactive path compatible.
+4. Core presents matches. Prefer a unique high-confidence identity. With no year, rank recent plausible exact matches first and keep older choices available. Three poster workers can prefetch and reuse artwork. Keep ambiguous choices manual. The 2–5 second target is a goal. Playback always requires user action.
+5. The seven-day freshness threshold keeps approved stale descriptions and images available during refresh. Deleting a match is explicit. Optional enrichment in the large view waits for 1.2 seconds of stillness, considers up to 12 visible cards and cancels on scroll. No whole-library external lookup. See [resource controls](resource-management.md) and [scoped invalidation](catalog-continuity.md).
+
+![Choose a grouping strategy](diagrams/grouping-modes.svg)
+
+Live SQL is the default. PMII uses a soft 50 MiB budget (25/50/100 MiB). Background continuation is off by default and initially requires charging when enabled. The four modes share evidence. Seamless works on a bounded window. A title can recur outside it. Rejecting a match, hiding a source or changing generation takes priority over display stability.
+
+## Historical decisions · initial alpha
+
+The original ADRs below describe the first implementation. Room replaced the early catalog snapshot approach. Distribution now uses the [controlled release process](release-process.md).
 
 ## Architecture decisions
 - ADR-001: Native Kotlin / Compose / Material 3 with pinned dependencies. Debug APK pipeline first; production signing is out of scope.
@@ -35,12 +43,3 @@ flowchart TD
 - ADR-005: HTTPS default; per-source explicit HTTP opt-in. Credentials in queries and paths are considered secrets. API redirects limited to same host/port, no HTTPS downgrade. Media client blocks non-HTTPS requests for HTTPS-only sources. No application request logging. OS/library logging and external media hosts need further security review.
 - ADR-006: Direct streams are not opened for validation, preventing accidental connection consumption. Account API requests and playlist/EPG retrieval are separated from playback.
 - ADR-007: UI uses simple lists and day-based horizontal programme cards initially. Adaptive tablet/TV layouts, artwork and truly time-aligned EPG grid remain follow-up work.
-
-## Risks
-Unofficial Xtream variants, provider rate limits, large playlists/EPG memory footprint, missing metadata, incompatible codecs and cleartext legacy providers. API requests are sequential and bounded; snapshots are retained on errors where possible. Catalog warning states may be partial. No DRM circumvention or bundled streams.
-
-## Current modular metadata architecture (v0.5.2 development)
-
-![Core and optional companion separation](diagrams/metadata-companion.svg)
-
-This visual is a later architecture increment; it does not replace the historical initial-alpha view above. See [current metadata architecture](metadata-extension.md) and [visual documentation](diagrams/README.md).

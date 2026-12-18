@@ -1,0 +1,28 @@
+package nl.streamcore
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun SelectiveSyncDialog(source:Source,close:()->Unit,sync:(SyncSelection)->Unit){
+    var mask by rememberSaveable(source.id){mutableIntStateOf(SyncSelection.CATALOG)}
+    AlertDialog(onDismissRequest=close,title={Text("Selectief synchroniseren")},text={
+        Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
+            Text(source.name,style=MaterialTheme.typography.titleMedium)
+            listOf(SyncSelection.TV to "Live TV",SyncSelection.MOVIES to "Movies",SyncSelection.SERIES to "Series",SyncSelection.EPG to "EPG").forEach{(bit,label)->
+                Row(verticalAlignment=Alignment.CenterVertically){
+                    Checkbox(checked=mask and bit!=0,onCheckedChange={enabled->mask=if(enabled)mask or bit else mask and bit.inv()})
+                    Text(label)
+                }
+            }
+            Text("Niet geselecteerde onderdelen blijven ongewijzigd. EPG wordt na de geselecteerde catalogusonderdelen bijgewerkt.",style=MaterialTheme.typography.bodySmall)
+            if(source.kind==SourceKind.M3U || runCatching{xtream(source)}.getOrNull()==null)
+                Text("Bij M3U wordt de playlist volledig gedownload, maar alleen de geselecteerde categorieën worden geïmporteerd.",style=MaterialTheme.typography.bodySmall)
+        }
+    },confirmButton={TextButton(enabled=mask!=0,onClick={sync(SyncSelection(mask))}){Text("Synchroniseren")}},dismissButton={TextButton(onClick=close){Text("Annuleren")}})
+}

@@ -1,5 +1,8 @@
 # Acceptance checklist — run on real Android after successful CI
 
+> [v0.5.12 owner acceptance, 9/9 passed](uat-v0512-2026-12-18.md) · [Release verification](release-process.md). The checklist below is retained from the initial alpha.
+
+
 ## Build
 - [ ] Gradle resolves all dependencies, Kotlin/Compose compile and Android lint passes.
 - [ ] Debug APK installs on Android 10+; test at least one current Android device and a foldable.

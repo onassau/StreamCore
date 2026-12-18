@@ -1,6 +1,6 @@
 # Store publishing readiness — StreamCore
 
-Prepared for private review; no store submission or public repository change is authorized.
+The repository is public. Core v0.5.12 (versionCode 33) passed owner acceptance. GitHub publication, add-on distribution and store submissions have separate gates.
 
 ## Product identity
 - App name: StreamCore
@@ -29,7 +29,7 @@ Fastlane listing text and changelog for en-US and nl-NL supplied. Still needed: 
 
 ## Official F-Droid
 - Distribution architecture: Core must contain no service-specific names, logos, endpoints, SDKs, credentials, packages or promotion; only provider-neutral extension protocol. Optional add-ons use separate package/build and are not required for playback. Review NonFreeNet, NonFreeAdd, NonFreeDep, NonFreeAssets, TetheredNet and other actual flags with maintainers; no guarantee of zero AntiFeatures. See [metadata architecture](metadata-extension.md). If needed, separate source repositories or F-Droid build exclusions; do not hide behavior or promote non-free extensions in Core.
-- MIT license selected and added to the project. Official F-Droid inclusion remains blocked while source is private. Owner must separately authorize public source access after dependency/artwork and secret-history review. No automatic repository visibility change.
+- MIT license selected and added to the project. Source is now public by owner decision. Official F-Droid inclusion is still a separate review: confirm build recipe, free toolchain and dependencies, license/artwork provenance, neutrality and store-specific policy. No inclusion or AntiFeatures claim. No automatic store submission or visibility change.
 - Public source, release tag, buildable source with free dependencies/toolchain, license/copyright notices, issue tracker and F-Droid build recipe; review reproducibility and AntiFeatures against actual code. No embedded proprietary SDKs or credentials.
 - Fastlane listing titles, summary, full description, changelogs, icon/screenshots and optional feature graphic. F-Droid metadata fields include Categories, License, AuthorName, AuthorEmail, AuthorWebSite, WebSite, SourceCode, IssueTracker, Changelog, RepoType, Repo, Builds, update-check metadata. Optional verified donation/translation links. v0.8 adds a generic voluntary support invitation; external destination requires owner approval and store review, with no payment SDK or tracking. See [Core neutrality and support](core-neutrality-and-support.md).
 - A private self-hosted F-Droid-compatible repository is a separate distribution option, not inclusion in official F-Droid.

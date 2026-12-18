@@ -1,0 +1,355 @@
+package nl.streamcore
+
+import android.content.Context
+import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.paging.PagingSource
+import kotlinx.coroutines.flow.Flow
+
+@Entity(tableName="catalog",primaryKeys=["source","generation","id"],indices=[Index(value=["source","kind","generation"]),Index(value=["kind","title"]),Index(value=["kind","identityTitle"]),Index(value=["source","epgId"]),Index(value=["source","seriesId"])])
+data class CatalogRow(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray,val providerOrder:Long?=null,val providerAdded:Long?=null,val releaseDate:Long?=null,@ColumnInfo(defaultValue="''") val normalizedTitle:String=SearchNormalizer.normalize(title),val releaseYear:Int?=catalogReleaseYear(kind,title,releaseDate),@ColumnInfo(defaultValue="''") val identityTitle:String=mediaIdentity(kind,title,releaseDate).key)
+
+@Entity(tableName="catalog_seen",primaryKeys=["source","id"])
+data class CatalogSeen(val source:String,val id:String,val firstSeen:Long?)
+
+@Entity(tableName="active_catalog",primaryKeys=["source","kind"])
+data class ActiveCatalog(val source:String,val kind:String,val generation:String)
+
+@Entity(tableName="programmes",primaryKeys=["source","generation","id"],indices=[Index(value=["source","generation","channel","start"]),Index(value=["source","generation","end"])])
+data class ProgrammeRow(val source:String,val generation:String,val id:String,val channel:String,val title:String,val start:Long,val end:Long,val sealed:ByteArray,@ColumnInfo(defaultValue="''") val normalizedTitle:String=SearchNormalizer.normalize(title))
+
+@Entity(tableName="active_guide",primaryKeys=["source"])
+data class ActiveGuide(val source:String,val generation:String)
+
+@Entity(tableName="import_progress",primaryKeys=["source","kind"])
+data class ImportProgress(val source:String,val kind:String,val count:Int,val phase:String,val message:String="",val updated:Long=System.currentTimeMillis())
+
+@Entity(tableName="migrated_sources",primaryKeys=["source"])
+data class MigratedSource(val source:String)
+
+@Entity(tableName="favorites",primaryKeys=["id"])
+data class FavoriteRow(val id:String)
+
+data class CatalogCount(val source:String,val kind:String,val count:Int)
+data class GuideCount(val source:String,val count:Int)
+data class GroupCount(val category:String,val count:Int)
+data class BrowseGroup(val country:String,val category:String,val count:Int)
+data class ManagedGroup(val country:String,val category:String,val count:Int,val hiddenCount:Int)
+@Entity(tableName="visibility_rules",primaryKeys=["source","kind","scope","target"])
+data class VisibilityRule(val source:String,val kind:String,val scope:String,val target:String,val hidden:Boolean)
+@Entity(tableName="country_overrides",primaryKeys=["source","kind","category"])
+data class CountryOverride(val source:String,val kind:String,val category:String,val country:String)
+
+@Entity(tableName="group_regions",primaryKeys=["source","kind","category"])
+data class GroupRegion(val source:String,val kind:String,val category:String,val country:String)
+
+private const val CLASSIFIED_SQL="SELECT v.*,COALESCE(o.country,r.country,'UNKNOWN') AS country FROM visible_catalog v LEFT JOIN group_regions r ON r.source=v.source AND r.kind=v.kind AND r.category=v.category LEFT JOIN country_overrides o ON o.source=v.source AND o.kind=v.kind AND o.category=v.category"
+private const val MANAGED_SQL="SELECT c.*,COALESCE(i.hidden,g.hidden,n.hidden,t.hidden,0) AS hidden FROM classified_catalog c LEFT JOIN visibility_rules i ON i.source=c.source AND i.kind=c.kind AND i.scope='ITEM' AND i.target=c.id LEFT JOIN visibility_rules g ON g.source=c.source AND g.kind=c.kind AND g.scope='GROUP' AND g.target=c.category LEFT JOIN visibility_rules n ON n.source=c.source AND n.kind=c.kind AND n.scope='COUNTRY' AND n.target=c.country LEFT JOIN visibility_rules t ON t.source=c.source AND t.kind=c.kind AND t.scope='TYPE' AND t.target=''"
+@Entity(tableName="manual_order",indices=[Index(value=["source","kind","scope","category","target"],unique=true)])
+data class ManualRank(@PrimaryKey(autoGenerate=true) val seq:Long=0,val source:String,val kind:String,val scope:String,val category:String,val target:String,val position:Long?=null)
+private const val ORDERED_SQL="SELECT m.*,COALESCE(n.position,n.seq) AS countryRank,COALESCE(g.position,g.seq) AS groupRank,COALESCE(i.position,i.seq) AS itemRank FROM managed_catalog m LEFT JOIN manual_order n ON n.source=m.source AND n.kind=m.kind AND n.scope='COUNTRY' AND n.category='' AND n.target=m.country LEFT JOIN manual_order g ON g.source=m.source AND g.kind=m.kind AND g.scope='GROUP' AND g.category='' AND g.target=m.category LEFT JOIN manual_order i ON i.source=m.source AND i.kind=m.kind AND i.scope='ITEM' AND i.category=m.category AND i.target=m.id"
+private const val GROUP_ORDER="CASE WHEN countryRank IS NULL THEN 1 ELSE 0 END,countryRank,country,CASE WHEN groupRank IS NULL THEN 1 ELSE 0 END,groupRank,category COLLATE NOCASE,category"
+private const val ITEM_ORDER="CASE WHEN itemRank IS NULL THEN 1 ELSE 0 END,itemRank,CASE WHEN providerOrder IS NULL THEN 1 ELSE 0 END,providerOrder,title COLLATE NOCASE,id"
+// One bound parameter, including for 1,000 approved cache records on older SQLite.
+private const val METADATA_CTE="WITH RECURSIVE approved_tokens(token,rest) AS (SELECT '',COALESCE(:metadataKeys,'') UNION ALL SELECT substr(rest,1,instr(rest,',')-1),substr(rest,instr(rest,',')+1) FROM approved_tokens WHERE rest!='' AND instr(rest,',')>0) "
+private const val METADATA_WHERE=" AND (:metadataKeys IS NULL OR (hex(source)||':'||hex(id)||':'||hex(title)||':'||COALESCE(CAST(releaseDate AS TEXT),'null')) IN (SELECT token FROM approved_tokens WHERE token!=''))"
+private const val MEDIA_COLUMNS="source,generation,id,kind,title,category,epgId,seriesId,season,episode,hls,sealed,providerOrder,providerAdded,releaseDate,firstSeen,normalizedTitle,releaseYear,identityTitle"
+
+private const val VISIBLE_CATALOG_SQL="SELECT c.*,s.firstSeen AS firstSeen FROM catalog c INNER JOIN active_catalog a ON c.source=a.source AND c.kind=a.kind AND c.generation=a.generation LEFT JOIN catalog_seen s ON c.source=s.source AND c.id=s.id"
+private const val CATALOG_ORDER = "CASE WHEN :sort IN ('PROVIDER_ORDER','MANUAL') THEN source END ASC, " +
+    "CASE WHEN :sort='MANUAL' AND countryRank IS NULL THEN 1 ELSE 0 END, CASE WHEN :sort='MANUAL' THEN countryRank END, CASE WHEN :sort='MANUAL' THEN country END, " +
+    "CASE WHEN :sort='MANUAL' AND groupRank IS NULL THEN 1 ELSE 0 END, CASE WHEN :sort='MANUAL' THEN groupRank END, " +
+    "CASE WHEN :sort='MANUAL' THEN category END COLLATE NOCASE, CASE WHEN :sort='MANUAL' THEN category END, " +
+    "CASE WHEN :sort='MANUAL' AND itemRank IS NULL THEN 1 ELSE 0 END, CASE WHEN :sort='MANUAL' THEN itemRank END, " +
+    "CASE WHEN :sort='MANUAL' AND providerOrder IS NULL THEN 1 ELSE 0 END, CASE WHEN :sort='MANUAL' THEN providerOrder END, " +
+    "CASE WHEN :sort='PROVIDER_ORDER' AND providerOrder IS NULL THEN 1 " +
+    "WHEN :sort IN ('ADDED_NEW','ADDED_OLD') AND providerAdded IS NULL THEN 1 " +
+    "WHEN :sort IN ('RELEASE_NEW','RELEASE_OLD') AND releaseDate IS NULL THEN 1 " +
+    "WHEN :sort IN ('SEEN_NEW','SEEN_OLD') AND firstSeen IS NULL THEN 1 ELSE 0 END ASC, " +
+    "CASE WHEN :sort='PROVIDER_ORDER' THEN providerOrder END ASC, " +
+    "CASE WHEN :sort='ADDED_NEW' THEN providerAdded END DESC, CASE WHEN :sort='ADDED_OLD' THEN providerAdded END ASC, " +
+    "CASE WHEN :sort='RELEASE_NEW' THEN releaseDate END DESC, CASE WHEN :sort='RELEASE_OLD' THEN releaseDate END ASC, " +
+    "CASE WHEN :sort='SEEN_NEW' THEN firstSeen END DESC, CASE WHEN :sort='SEEN_OLD' THEN firstSeen END ASC, " +
+    "CASE WHEN :sort='TITLE_DESC' THEN title END COLLATE NOCASE DESC, " +
+    "title COLLATE NOCASE ASC,source,id"
+
+@DatabaseView(viewName="visible_catalog",value=VISIBLE_CATALOG_SQL)
+data class VisibleCatalog(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray,val providerOrder:Long?=null,val providerAdded:Long?=null,val releaseDate:Long?=null,val firstSeen:Long?=null,val normalizedTitle:String=SearchNormalizer.normalize(title),val releaseYear:Int?=catalogReleaseYear(kind,title,releaseDate),@ColumnInfo(defaultValue="''") val identityTitle:String=mediaIdentity(kind,title,releaseDate).key)
+
+@DatabaseView(viewName="classified_catalog",value=CLASSIFIED_SQL)
+data class ClassifiedCatalog(@Embedded val row:VisibleCatalog,val country:String)
+@DatabaseView(viewName="managed_catalog",value=MANAGED_SQL)
+data class ManagedCatalog(@Embedded val row:VisibleCatalog,val country:String,val hidden:Boolean)
+
+@DatabaseView(viewName="ordered_catalog",value=ORDERED_SQL)
+data class OrderedCatalog(@Embedded val row:ManagedCatalog,val countryRank:Long?,val groupRank:Long?,val itemRank:Long?)
+
+@DatabaseView(viewName="visible_programmes",value="SELECT p.* FROM programmes p INNER JOIN active_guide a ON p.source=a.source AND p.generation=a.generation")
+data class VisibleProgramme(val source:String,val generation:String,val id:String,val channel:String,val title:String,val start:Long,val end:Long,val sealed:ByteArray,val normalizedTitle:String=SearchNormalizer.normalize(title))
+
+
+/** Filter physical rows first. Use a deterministic representative without window functions (API 29). */
+private const val BROWSE_PREDICATES="hidden=0 AND source IN (:sources) AND kind=:kind AND ((:groupName='' AND :groupRegion='') OR category=:groupName) AND (:groupRegion='' OR country=:groupRegion) AND country NOT IN (:excludedRegions) AND (:search='' OR :normalizedSearch='' OR (instr(normalizedTitle,:normalizedSearch)>0 OR instr(identityTitle,:normalizedSearch)>0)) AND (:yearFrom IS NULL OR releaseYear>=:yearFrom) AND (:yearTo IS NULL OR releaseYear<=:yearTo) AND (:addedAfter IS NULL OR (providerAdded>=:addedAfter AND providerAdded<=:addedBefore)) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites))"
+private const val GROUP_ELIGIBLE_PREFIX=METADATA_CTE + ", eligible AS (SELECT source,id,kind,identityTitle FROM ordered_catalog WHERE " + BROWSE_PREDICATES + METADATA_WHERE
+private const val GROUP_RELATIONS="), " +
+    "valid_publication AS (SELECT p.kind,p.identityTitle,p.evidence FROM logical_publication p WHERE p.session=:session AND p.sourceScope=:sourceScope AND p.publishedAt<=:cutoff AND p.catalogStamp=(" + ACTIVE_IDENTITY_STAMP + ")), " +
+    "keyed AS (SELECT e.source,e.id,e.kind,hex(e.source)||':'||hex(e.id) AS physicalKey,CASE WHEN p.evidence IS NOT NULL THEN 'g:'||m.logicalId ELSE 's:'||hex(e.source)||':'||hex(e.id) END AS presentationKey FROM eligible e LEFT JOIN logical_member m ON m.source=e.source AND m.id=e.id AND m.kind=e.kind AND m.identityTitle=e.identityTitle LEFT JOIN valid_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence), " +
+    "grouped AS (SELECT presentationKey,MIN(physicalKey) AS representative,COUNT(*) AS variantCount FROM keyed GROUP BY presentationKey) "
+private const val GROUP_ELIGIBLE=GROUP_ELIGIBLE_PREFIX + GROUP_RELATIONS
+private const val SEAMLESS_MEMBERS=GROUP_ELIGIBLE_PREFIX + " AND identityTitle IN (:titles)" + GROUP_RELATIONS + "SELECT k.source,k.id,k.presentationKey,g.variantCount FROM keyed k JOIN grouped g ON g.presentationKey=k.presentationKey WHERE k.id IN (:loadedIds) AND k.presentationKey LIKE 'g:%' AND g.variantCount>1"
+private const val GROUP_PAGE=GROUP_ELIGIBLE + "SELECT " + MEDIA_COLUMNS + ",presentationKey,variantCount FROM (SELECT o.*,g.presentationKey,g.variantCount FROM grouped g JOIN keyed k ON k.presentationKey=g.presentationKey AND k.physicalKey=g.representative JOIN ordered_catalog o ON o.source=k.source AND o.id=k.id AND o.kind=k.kind) ORDER BY " + CATALOG_ORDER
+data class GroupedCatalogRow(@Embedded val row:VisibleCatalog,val presentationKey:String,val variantCount:Int)
+data class PhysicalCatalogKey(val source:String,val id:String)
+data class SeamlessMember(val source:String,val id:String,val presentationKey:String,val variantCount:Int)
+
+@Dao
+interface CatalogDao {
+    @Query(GROUP_PAGE) fun groupedPage(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,sort:String="TITLE_ASC",excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,session:String,sourceScope:String,cutoff:Long=Long.MAX_VALUE):PagingSource<Int,GroupedCatalogRow>
+    @Query(GROUP_ELIGIBLE+"SELECT COUNT(*) FROM grouped") fun groupedCount(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,session:String,sourceScope:String,cutoff:Long=Long.MAX_VALUE):Flow<Int>
+    @Query(SEAMLESS_MEMBERS) fun seamlessMembers(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,session:String,sourceScope:String,cutoff:Long=Long.MAX_VALUE,titles:List<String>,loadedIds:List<String>):Flow<List<SeamlessMember>>
+    @Query(METADATA_CTE+"SELECT source,id FROM ordered_catalog WHERE "+BROWSE_PREDICATES+METADATA_WHERE+" AND identityTitle=:title")
+    suspend fun detailEligible(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,title:String):List<PhysicalCatalogKey>
+    @Query("SELECT identityTitle FROM visible_catalog WHERE source=:source AND id=:id AND kind=:kind AND title=:title AND releaseDate IS :releaseDate LIMIT 1")
+    suspend fun identityBucketForLocator(source:String,id:String,kind:String,title:String,releaseDate:Long?):String?
+    @Query("SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND source=:source AND kind=:kind AND id=:id LIMIT 1")
+    suspend fun playableRow(source:String,kind:String,id:String):VisibleCatalog?
+    @Query("SELECT source,id FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND identityTitle=:title ORDER BY source,id")
+    fun observeDetailVisibleKeys(kind:String,title:String,sources:List<String>):Flow<List<PhysicalCatalogKey>>
+
+    @Query("SELECT * FROM active_catalog ORDER BY source,kind") fun identityGenerations():Flow<List<ActiveCatalog>>
+    @Query("SELECT * FROM active_catalog WHERE source IN (:sources) AND kind=:kind ORDER BY source")
+    fun metadataGenerations(sources:List<String>,kind:String):Flow<List<ActiveCatalog>>
+    @Query("SELECT source,id,title,kind,releaseDate FROM catalog WHERE source=:source AND generation=:generation AND kind=:kind AND (:after IS NULL OR id>:after) ORDER BY id LIMIT 512")
+    suspend fun metadataIdentities(source:String,generation:String,kind:String,after:String?):List<MetadataFilterIdentity>
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun insertRows(rows:List<CatalogRow>)
+    @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun insertRegions(rows:List<GroupRegion>)
+    @Transaction suspend fun insert(rows:List<CatalogRow>) {
+        if(rows.isEmpty())return
+        insertRegions(rows.distinctBy{Triple(it.source,it.kind,it.category)}.map{
+            GroupRegion(it.source,it.kind,it.category,RegionClassifier.classify(it.category))
+        })
+        insertRows(rows)
+    }
+    @Query("DELETE FROM group_regions WHERE source=:source") suspend fun deleteRegions(source:String)
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun insertGuide(rows:List<ProgrammeRow>)
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun activate(row:ActiveCatalog)
+    @Query("INSERT OR IGNORE INTO catalog_seen(source,id,firstSeen) SELECT source,id,:at FROM catalog WHERE source=:source AND generation=:gen AND kind=:kind") suspend fun recordSeen(source:String,gen:String,kind:String,at:Long?)
+    @Query("DELETE FROM catalog_seen WHERE source=:source") suspend fun deleteSeen(source:String)
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun activateGuide(row:ActiveGuide)
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun progress(row:ImportProgress)
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun migrated(row:MigratedSource)
+    @Query("SELECT EXISTS(SELECT 1 FROM migrated_sources WHERE source=:source)") suspend fun migrated(source:String):Boolean
+    @Query("SELECT COUNT(*) FROM catalog WHERE source=:source AND generation=:gen AND kind=:kind") suspend fun stagedCount(source:String,gen:String,kind:String):Int
+    @Query("SELECT COUNT(*) FROM programmes WHERE source=:source AND generation=:gen") suspend fun stagedGuideCount(source:String,gen:String):Int
+    @Query("DELETE FROM catalog WHERE source=:source AND kind=:kind AND generation!=:gen") suspend fun prune(source:String,kind:String,gen:String)
+    @Query("DELETE FROM programmes WHERE source=:source AND generation!=:gen") suspend fun pruneGuide(source:String,gen:String)
+    @Query("DELETE FROM catalog WHERE source=:source AND generation=:gen AND NOT EXISTS(SELECT 1 FROM active_catalog a WHERE a.source=catalog.source AND a.kind=catalog.kind AND a.generation=catalog.generation)") suspend fun discard(source:String,gen:String)
+    @Query("DELETE FROM programmes WHERE source=:source AND generation=:gen AND NOT EXISTS(SELECT 1 FROM active_guide a WHERE a.source=programmes.source AND a.generation=programmes.generation)") suspend fun discardGuide(source:String,gen:String)
+    @Query("DELETE FROM catalog WHERE source=:source AND NOT EXISTS(SELECT 1 FROM active_catalog a WHERE a.source=catalog.source AND a.kind=catalog.kind AND a.generation=catalog.generation)") suspend fun purgeAbandoned(source:String)
+    @Query("DELETE FROM programmes WHERE source=:source AND NOT EXISTS(SELECT 1 FROM active_guide a WHERE a.source=programmes.source AND a.generation=programmes.generation)") suspend fun purgeAbandonedGuide(source:String)
+    @Query("SELECT source,kind,COUNT(*) AS count FROM visible_catalog GROUP BY source,kind") fun counts():Flow<List<CatalogCount>>
+    @Query("SELECT source,COUNT(*) AS count FROM visible_programmes GROUP BY source") fun guideCounts():Flow<List<GuideCount>>
+    @Query("SELECT * FROM import_progress") fun observeProgress():Flow<List<ImportProgress>>
+    @Query("UPDATE import_progress SET phase='interrupted',message='Vorige import onderbroken' WHERE source=:source AND phase='running'") suspend fun interrupt(source:String)
+    @Query(METADATA_CTE + "SELECT " + MEDIA_COLUMNS + " FROM ordered_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND ((:groupName='' AND :groupRegion='') OR category=:groupName) AND (:groupRegion='' OR country=:groupRegion) AND country NOT IN (:excludedRegions) AND (:navCountry IS NULL OR country=:navCountry) AND (:navCategory IS NULL OR category=:navCategory) AND (:search='' OR :normalizedSearch='' OR (instr(normalizedTitle,:normalizedSearch)>0 OR instr(identityTitle,:normalizedSearch)>0)) AND (:yearFrom IS NULL OR releaseYear>=:yearFrom) AND (:yearTo IS NULL OR releaseYear<=:yearTo) AND (:addedAfter IS NULL OR (providerAdded>=:addedAfter AND providerAdded<=:addedBefore)) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites))" + METADATA_WHERE + " ORDER BY " + CATALOG_ORDER) fun page(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,sort:String="TITLE_ASC",excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,navCountry:String?=null,navCategory:String?=null):PagingSource<Int,VisibleCatalog>
+    @Query(METADATA_CTE + "SELECT COUNT(*) FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND ((:groupName='' AND :groupRegion='') OR category=:groupName) AND (:groupRegion='' OR country=:groupRegion) AND country NOT IN (:excludedRegions) AND (:navCountry IS NULL OR country=:navCountry) AND (:navCategory IS NULL OR category=:navCategory) AND (:search='' OR :normalizedSearch='' OR (instr(normalizedTitle,:normalizedSearch)>0 OR instr(identityTitle,:normalizedSearch)>0)) AND (:yearFrom IS NULL OR releaseYear>=:yearFrom) AND (:yearTo IS NULL OR releaseYear<=:yearTo) AND (:addedAfter IS NULL OR (providerAdded>=:addedAfter AND providerAdded<=:addedBefore)) AND (:onlyFavorites=0 OR id IN (SELECT id FROM favorites))" + METADATA_WHERE) fun resultCount(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,navCountry:String?=null,navCategory:String?=null):Flow<Int>
+    @Query("SELECT DISTINCT category FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND category!='' ORDER BY category COLLATE NOCASE") fun groups(sources:List<String>,kind:String):Flow<List<String>>
+    @Query("SELECT category,COUNT(*) AS count FROM ordered_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND category!='' GROUP BY category ORDER BY CASE WHEN :manual=1 AND MIN(countryRank) IS NULL THEN 1 ELSE 0 END, CASE WHEN :manual=1 THEN MIN(countryRank) END, CASE WHEN :manual=1 THEN MIN(country) END, CASE WHEN :manual=1 AND MIN(groupRank) IS NULL THEN 1 ELSE 0 END, CASE WHEN :manual=1 THEN MIN(groupRank) END,category COLLATE NOCASE,category") fun groupCounts(sources:List<String>,kind:String,manual:Boolean=false):Flow<List<GroupCount>>
+    @Query("SELECT country,category,COUNT(*) AS count FROM ordered_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind GROUP BY country,category ORDER BY CASE WHEN :manual=1 AND MIN(countryRank) IS NULL THEN 1 ELSE 0 END, CASE WHEN :manual=1 THEN MIN(countryRank) END,country, CASE WHEN :manual=1 AND MIN(groupRank) IS NULL THEN 1 ELSE 0 END, CASE WHEN :manual=1 THEN MIN(groupRank) END,category COLLATE NOCASE,category") fun browseGroups(sources:List<String>,kind:String,manual:Boolean=false):Flow<List<BrowseGroup>>
+    @Query("SELECT " + MEDIA_COLUMNS + " FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND identityTitle=:normalizedTitle ORDER BY source,id LIMIT 100")
+    suspend fun detailCandidates(sources:List<String>,kind:String,normalizedTitle:String):List<VisibleCatalog>
+    @Query("SELECT " + MEDIA_COLUMNS + " FROM managed_catalog WHERE hidden=0 AND source=:source AND kind='EPISODE' AND seriesId=:id ORDER BY season,episode,title LIMIT 200")
+    suspend fun detailEpisodes(source:String,id:String):List<VisibleCatalog>
+    @Query("SELECT * FROM visible_catalog WHERE source=:source AND kind='EPISODE' AND seriesId=:id ORDER BY season,episode,title") suspend fun episodes(source:String,id:String):List<VisibleCatalog>
+    @Query("SELECT DISTINCT epgId FROM visible_catalog WHERE source=:source AND kind='TV' AND epgId!=''") suspend fun channelIds(source:String):List<String>
+    @Query("SELECT " + MEDIA_COLUMNS + " FROM managed_catalog c WHERE c.hidden=0 AND c.source IN (:sources) AND c.kind='TV' AND c.epgId!='' AND ((:groupName='' AND :groupRegion='') OR c.category=:groupName) AND (:groupRegion='' OR c.country=:groupRegion) AND c.country NOT IN (:excludedRegions) AND EXISTS(SELECT 1 FROM visible_programmes p WHERE p.source=c.source AND p.channel=c.epgId AND p.end>:start AND p.start<:end AND (:search='' OR :normalizedSearch='' OR instr(c.normalizedTitle,:normalizedSearch)>0 OR instr(p.normalizedTitle,:normalizedSearch)>0)) ORDER BY c.title COLLATE NOCASE,c.source,c.id") fun guidePage(sources:List<String>,search:String,start:Long,end:Long,excludedRegions:List<String> = emptyList(),groupName:String="",groupRegion:String="",normalizedSearch:String=SearchNormalizer.normalize(search)):PagingSource<Int,VisibleCatalog>
+    @Query("SELECT c.country,c.category,COUNT(*) AS count FROM managed_catalog c WHERE c.hidden=0 AND c.source IN (:sources) AND c.kind='TV' AND c.epgId!='' AND EXISTS(SELECT 1 FROM visible_programmes p WHERE p.source=c.source AND p.channel=c.epgId AND p.end>:start AND p.start<:end) GROUP BY c.country,c.category ORDER BY c.country,c.category COLLATE NOCASE,c.category") fun guideGroups(sources:List<String>,start:Long,end:Long):Flow<List<BrowseGroup>>
+    @Query("SELECT * FROM visible_programmes WHERE source=:source AND channel=:channel AND end>:start AND start<:end ORDER BY start") fun programmes(source:String,channel:String,start:Long,end:Long):Flow<List<VisibleProgramme>>
+    @Query("SELECT * FROM visible_programmes WHERE source=:source AND channel=:channel AND end>:now AND start<=:now ORDER BY start DESC LIMIT 1") fun current(source:String,channel:String,now:Long):Flow<VisibleProgramme?>
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun setVisibility(rule:VisibilityRule)
+    @Query("DELETE FROM visibility_rules WHERE source=:source AND kind=:kind AND scope=:scope AND target=:target") suspend fun clearVisibility(source:String,kind:String,scope:String,target:String)
+    @Query("SELECT * FROM visibility_rules WHERE source=:source AND kind=:kind") fun visibilityRules(source:String,kind:String):Flow<List<VisibilityRule>>
+    @Query("DELETE FROM visibility_rules WHERE source=:source") suspend fun deleteVisibility(source:String)
+    @Query("DELETE FROM visibility_rules WHERE source=:source AND kind=:kind") suspend fun resetVisibility(source:String,kind:String)
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun setCountryOverride(rule:CountryOverride)
+    @Query("DELETE FROM country_overrides WHERE source=:source AND kind=:kind AND category=:category") suspend fun clearCountryOverride(source:String,kind:String,category:String)
+    @Query("DELETE FROM country_overrides WHERE source=:source") suspend fun deleteCountryOverrides(source:String)
+    @Query("DELETE FROM country_overrides WHERE source=:source AND kind=:kind") suspend fun resetCountryOverrides(source:String,kind:String)
+    @Query("SELECT country,category,COUNT(*) AS count,SUM(hidden) AS hiddenCount FROM ordered_catalog WHERE source=:source AND kind=:kind GROUP BY country,category ORDER BY CASE WHEN MIN(countryRank) IS NULL THEN 1 ELSE 0 END,MIN(countryRank),country,CASE WHEN MIN(groupRank) IS NULL THEN 1 ELSE 0 END,MIN(groupRank),category COLLATE NOCASE,category") fun managedGroups(source:String,kind:String):Flow<List<ManagedGroup>>
+    @Query("SELECT " + MEDIA_COLUMNS + ",country,hidden FROM ordered_catalog WHERE source=:source AND kind=:kind AND (:country='' OR country=:country) AND (:category IS NULL OR category=:category) AND (:search='' OR instr(lower(title),lower(:search))>0) AND (:hiddenOnly=0 OR hidden=1) ORDER BY " + GROUP_ORDER + "," + ITEM_ORDER) fun managedPage(source:String,kind:String,country:String,category:String?,search:String,hiddenOnly:Boolean):PagingSource<Int,ManagedCatalog>
+    @Query("SELECT COUNT(*) FROM managed_catalog WHERE source=:source AND kind=:kind AND hidden=1") fun hiddenCount(source:String,kind:String):Flow<Int>
+    @Query("INSERT OR IGNORE INTO manual_order(source,kind,scope,category,target) SELECT :source,:kind,'COUNTRY','',country FROM classified_catalog WHERE source=:source AND kind=:kind GROUP BY country ORDER BY country") suspend fun seedCountryOrder(source:String,kind:String)
+    @Query("SELECT country FROM classified_catalog WHERE source=:source AND kind=:kind AND category=:groupName LIMIT 1") suspend fun countryForGroup(source:String,kind:String,groupName:String):String?
+    @Query("INSERT OR IGNORE INTO manual_order(source,kind,scope,category,target) SELECT :source,:kind,'GROUP','',category FROM visible_catalog WHERE source=:source AND kind=:kind GROUP BY category ORDER BY category COLLATE NOCASE,category") suspend fun seedGroupOrder(source:String,kind:String)
+    @Query("INSERT OR IGNORE INTO manual_order(source,kind,scope,category,target) SELECT :source,:kind,'ITEM',:category,id FROM visible_catalog WHERE source=:source AND kind=:kind AND category=:category ORDER BY CASE WHEN providerOrder IS NULL THEN 1 ELSE 0 END,providerOrder,title COLLATE NOCASE,id") suspend fun seedItemOrder(source:String,kind:String,category:String)
+    @Query("SELECT COALESCE(position,seq) FROM manual_order WHERE source=:source AND kind=:kind AND scope=:scope AND category=:category AND target=:target") suspend fun manualRank(source:String,kind:String,scope:String,category:String,target:String):Long?
+    @Query("SELECT MIN(COALESCE(r.position,r.seq)) FROM manual_order r WHERE r.source=:source AND r.kind=:kind AND r.scope=:scope AND r.category=:category AND EXISTS (SELECT 1 FROM classified_catalog v WHERE v.source=r.source AND v.kind=r.kind AND ((r.scope='COUNTRY' AND v.country=r.target) OR (r.scope='GROUP' AND v.category=r.target AND v.country=:country) OR (r.scope='ITEM' AND v.category=r.category AND v.id=r.target)))") suspend fun minManualRank(source:String,kind:String,scope:String,category:String,country:String):Long?
+    @Query("SELECT target FROM manual_order r WHERE r.source=:source AND r.kind=:kind AND r.scope=:scope AND r.category=:category AND ((:up=1 AND COALESCE(r.position,r.seq)<:rank) OR (:up=0 AND COALESCE(r.position,r.seq)>:rank)) AND EXISTS (SELECT 1 FROM classified_catalog v WHERE v.source=r.source AND v.kind=r.kind AND ((r.scope='COUNTRY' AND v.country=r.target) OR (r.scope='GROUP' AND v.category=r.target AND v.country=:country) OR (r.scope='ITEM' AND v.category=r.category AND v.id=r.target))) ORDER BY CASE WHEN :up=1 THEN COALESCE(r.position,r.seq) END DESC,CASE WHEN :up=0 THEN COALESCE(r.position,r.seq) END ASC LIMIT 1") suspend fun manualNeighbor(source:String,kind:String,scope:String,category:String,rank:Long,up:Boolean,country:String):String?
+    @Query("UPDATE manual_order SET position=:rank WHERE source=:source AND kind=:kind AND scope=:scope AND category=:category AND target=:target") suspend fun updateManualRank(source:String,kind:String,scope:String,category:String,target:String,rank:Long)
+    @Query("DELETE FROM manual_order WHERE source=:source AND kind=:kind") suspend fun resetManualOrder(source:String,kind:String)
+    @Query("DELETE FROM manual_order WHERE source=:source") suspend fun deleteManualOrder(source:String)
+    @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun favorite(row:FavoriteRow)
+    @Query("DELETE FROM favorites WHERE id=:id") suspend fun unfavorite(id:String)
+    @Query("SELECT id FROM favorites") fun observeFavorites():Flow<List<String>>
+    @Query("DELETE FROM catalog WHERE source=:source") suspend fun deleteCatalog(source:String)
+    @Query("DELETE FROM active_catalog WHERE source=:source") suspend fun deleteActive(source:String)
+    @Query("DELETE FROM programmes WHERE source=:source") suspend fun deleteGuide(source:String)
+    @Query("DELETE FROM active_guide WHERE source=:source") suspend fun deleteActiveGuide(source:String)
+    @Query("DELETE FROM import_progress WHERE source=:source") suspend fun deleteProgress(source:String)
+    @Query("DELETE FROM migrated_sources WHERE source=:source") suspend fun deleteMigration(source:String)
+}
+
+@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class,LogicalMediaCheckpoint::class,LogicalMember::class,PendingIdentity::class,LogicalPublication::class,LogicalReview::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=11,exportSchema=false)
+abstract class CatalogDb:RoomDatabase() {
+    abstract fun catalog():CatalogDao
+    abstract fun identityIndex():ProgressiveIdentityDao
+    companion object {
+        val MIGRATION_1_2=object:Migration(1,2){
+            override fun migrate(db:SupportSQLiteDatabase) {
+                db.execSQL("DROP VIEW IF EXISTS visible_catalog")
+                db.execSQL("ALTER TABLE catalog ADD COLUMN providerOrder INTEGER")
+                db.execSQL("ALTER TABLE catalog ADD COLUMN providerAdded INTEGER")
+                db.execSQL("ALTER TABLE catalog ADD COLUMN releaseDate INTEGER")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `catalog_seen` (`source` TEXT NOT NULL, `id` TEXT NOT NULL, `firstSeen` INTEGER, PRIMARY KEY(`source`, `id`))")
+                // Existing committed records predate the new tracking feature: their first-seen date is unknown.
+                db.execSQL("INSERT OR IGNORE INTO catalog_seen(source,id,firstSeen) SELECT c.source,c.id,NULL FROM catalog c INNER JOIN active_catalog a ON c.source=a.source AND c.kind=a.kind AND c.generation=a.generation")
+                db.execSQL("CREATE VIEW `visible_catalog` AS "+VISIBLE_CATALOG_SQL)
+            }
+        }
+        private fun createRegionTable(db:SupportSQLiteDatabase) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `group_regions` (`source` TEXT NOT NULL,`kind` TEXT NOT NULL,`category` TEXT NOT NULL,`country` TEXT NOT NULL,PRIMARY KEY(`source`,`kind`,`category`))")
+        }
+        val MIGRATION_2_3=object:Migration(2,3){
+            override fun migrate(db:SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `visibility_rules` (`source` TEXT NOT NULL,`kind` TEXT NOT NULL,`scope` TEXT NOT NULL,`target` TEXT NOT NULL,`hidden` INTEGER NOT NULL,PRIMARY KEY(`source`,`kind`,`scope`,`target`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `country_overrides` (`source` TEXT NOT NULL,`kind` TEXT NOT NULL,`category` TEXT NOT NULL,`country` TEXT NOT NULL,PRIMARY KEY(`source`,`kind`,`category`))")
+                createRegionTable(db)
+                db.execSQL("CREATE VIEW `classified_catalog` AS "+CLASSIFIED_SQL)
+                db.execSQL("CREATE VIEW `managed_catalog` AS "+MANAGED_SQL)
+            }
+        }
+        val MIGRATION_3_4=object:Migration(3,4){
+            override fun migrate(db:SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `manual_order` (`seq` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,`source` TEXT NOT NULL,`kind` TEXT NOT NULL,`scope` TEXT NOT NULL,`category` TEXT NOT NULL,`target` TEXT NOT NULL,`position` INTEGER)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_manual_order_source_kind_scope_category_target` ON `manual_order` (`source`,`kind`,`scope`,`category`,`target`)")
+                db.execSQL("CREATE VIEW `ordered_catalog` AS "+ORDERED_SQL)
+            }
+        }
+        val MIGRATION_4_5=object:Migration(4,5){
+            override fun migrate(db:SupportSQLiteDatabase) {
+                db.execSQL("DROP VIEW IF EXISTS ordered_catalog")
+                db.execSQL("DROP VIEW IF EXISTS managed_catalog")
+                db.execSQL("DROP VIEW IF EXISTS classified_catalog")
+                createRegionTable(db)
+                // Classify distinct existing groups once, without decoding media or requiring a resync.
+                db.query("SELECT DISTINCT source,kind,category FROM catalog").use { groups ->
+                    while(groups.moveToNext()){
+                        val source=groups.getString(0)
+                        val kind=groups.getString(1)
+                        val category=groups.getString(2)
+                        db.execSQL("INSERT OR REPLACE INTO group_regions(source,kind,category,country) VALUES(?,?,?,?)",arrayOf(source,kind,category,RegionClassifier.classify(category)))
+                    }
+                }
+                db.execSQL("CREATE VIEW `classified_catalog` AS "+CLASSIFIED_SQL)
+                db.execSQL("CREATE VIEW `managed_catalog` AS "+MANAGED_SQL)
+                db.execSQL("CREATE VIEW `ordered_catalog` AS "+ORDERED_SQL)
+            }
+        }
+        val MIGRATION_5_6=object:Migration(5,6){
+            override fun migrate(db:SupportSQLiteDatabase) {
+                // Both existing title columns are already local, unencrypted display metadata.
+                // Keep original titles, encrypted payloads, active generations and existing IDs intact.
+                for(table in listOf("catalog","programmes")){
+                    db.execSQL("ALTER TABLE "+table+" ADD COLUMN normalizedTitle TEXT NOT NULL DEFAULT ''")
+                    val update=db.compileStatement("UPDATE "+table+" SET normalizedTitle=? WHERE source=? AND generation=? AND id=?")
+                    try {
+                        // Keyset over rowid avoids a large materialized result and mutation of an open cursor.
+                        var last=0L
+                        while(true){
+                            val batch=mutableListOf<Pair<Long,List<String>>>()
+                            db.query("SELECT rowid,source,generation,id,title FROM "+table+" WHERE rowid>? ORDER BY rowid LIMIT 500",arrayOf(last)).use { rows->
+                                while(rows.moveToNext())batch.add(rows.getLong(0) to listOf(rows.getString(1),rows.getString(2),rows.getString(3),rows.getString(4)))
+                            }
+                            if(batch.isEmpty())break
+                            for((rowId,fields) in batch){
+                                update.bindString(1,SearchNormalizer.normalize(fields[3]))
+                                update.bindString(2,fields[0]);update.bindString(3,fields[1]);update.bindString(4,fields[2])
+                                update.executeUpdateDelete()
+                                last=rowId
+                            }
+                        }
+                    }finally{update.close()}
+                }
+            }
+        }
+        val MIGRATION_6_7=object:Migration(6,7){
+            override fun migrate(db:SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE catalog ADD COLUMN releaseYear INTEGER")
+                val update=db.compileStatement("UPDATE catalog SET releaseYear=? WHERE rowid=?")
+                try {
+                    var last=0L
+                    while(true){
+                        val batch=mutableListOf<Pair<Long,Int?>>()
+                        db.query("SELECT rowid,kind,title,releaseDate FROM catalog WHERE rowid>? ORDER BY rowid LIMIT 500",arrayOf(last)).use { rows->
+                            while(rows.moveToNext())batch.add(rows.getLong(0) to catalogReleaseYear(rows.getString(1),rows.getString(2),if(rows.isNull(3))null else rows.getLong(3)))
+                        }
+                        if(batch.isEmpty())break
+                        for((rowId,year) in batch){
+                            if(year==null)update.bindNull(1) else update.bindLong(1,year.toLong())
+                            update.bindLong(2,rowId);update.executeUpdateDelete();last=rowId
+                        }
+                    }
+                }finally{update.close()}
+            }
+        }
+        val MIGRATION_7_8=object:Migration(7,8){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("ALTER TABLE catalog ADD COLUMN identityTitle TEXT NOT NULL DEFAULT ''")
+                val update=db.compileStatement("UPDATE catalog SET identityTitle=?,releaseYear=? WHERE rowid=?")
+                try{
+                    var last=0L
+                    while(true){
+                        val batch=mutableListOf<Pair<Long,MediaIdentity>>()
+                        db.query("SELECT rowid,kind,title,releaseDate FROM catalog WHERE rowid>? ORDER BY rowid LIMIT 500",arrayOf(last)).use{rows->
+                            while(rows.moveToNext())batch.add(rows.getLong(0) to mediaIdentity(rows.getString(1),rows.getString(2),if(rows.isNull(3))null else rows.getLong(3)))
+                        }
+                        if(batch.isEmpty())break
+                        for((rowId,identity) in batch){
+                            update.bindString(1,identity.key)
+                            if(identity.year==null)update.bindNull(2) else update.bindLong(2,identity.year.toLong())
+                            update.bindLong(3,rowId);update.executeUpdateDelete();last=rowId
+                        }
+                    }
+                }finally{update.close()}
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_catalog_kind_identityTitle ON catalog(kind,identityTitle)")
+            }
+        }
+        val MIGRATION_8_9=object:Migration(8,9){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("CREATE TABLE IF NOT EXISTS logical_media (kind TEXT NOT NULL,identityTitle TEXT NOT NULL,evidence TEXT NOT NULL,algorithm INTEGER NOT NULL,examined INTEGER NOT NULL,related INTEGER NOT NULL,checkedAt INTEGER NOT NULL,oversized INTEGER NOT NULL,PRIMARY KEY(kind,identityTitle))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS logical_member (source TEXT NOT NULL,id TEXT NOT NULL,kind TEXT NOT NULL,identityTitle TEXT NOT NULL,logicalId TEXT NOT NULL,confidence TEXT NOT NULL,evidence TEXT NOT NULL,PRIMARY KEY(source,id,kind))")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_logical_member_kind_identityTitle ON logical_member(kind,identityTitle)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_logical_member_logicalId ON logical_member(logicalId)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS pending_identity (kind TEXT NOT NULL,identityTitle TEXT NOT NULL,priority INTEGER NOT NULL,queuedAt INTEGER NOT NULL,PRIMARY KEY(kind,identityTitle))")
+            }
+        }
+        val MIGRATION_9_10=object:Migration(9,10){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("CREATE TABLE IF NOT EXISTS logical_publication (kind TEXT NOT NULL,identityTitle TEXT NOT NULL,evidence TEXT NOT NULL,session TEXT NOT NULL,catalogStamp TEXT NOT NULL,sourceScope TEXT NOT NULL,PRIMARY KEY(kind,identityTitle))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS logical_review (kind TEXT NOT NULL,identityTitle TEXT NOT NULL,leftKey TEXT NOT NULL,rightKey TEXT NOT NULL,leftSource TEXT NOT NULL,rightSource TEXT NOT NULL,leftEvidence TEXT NOT NULL,rightEvidence TEXT NOT NULL,decision TEXT NOT NULL,PRIMARY KEY(kind,identityTitle,leftKey,rightKey))")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_logical_review_leftSource ON logical_review(leftSource)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_logical_review_rightSource ON logical_review(rightSource)")
+            }
+        }
+        val MIGRATION_10_11=object:Migration(10,11){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("ALTER TABLE logical_publication ADD COLUMN publishedAt INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+        @Volatile private var instance:CatalogDb?=null
+        fun open(context:Context):CatalogDb=instance ?: synchronized(this) {
+            instance ?: Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9,MIGRATION_9_10,MIGRATION_10_11).build().also{instance=it}
+        }
+    }
+}
