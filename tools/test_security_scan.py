@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Local regression tests; CI additionally uses the authentic checksum-pinned engine."""
+import io
+from pathlib import Path
+import tempfile
+import subprocess
+import unittest
+from unittest.mock import patch
+import zipfile
+
+import security_scan as scan
+
+
+def zip_bytes(name, data):
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr(name, data)
+    return buffer.getvalue()
+
+
+class SecurityPolicyTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.work = Path(self.temp.name)
+        self.addCleanup(self.temp.cleanup)
+
+    def test_policy_fixtures(self):
+        scan.self_test()
+
+    def test_nested_apk_and_secret_name(self):
+        path = self.work / "outer.zip"
+        path.write_bytes(zip_bytes("nested.apk", zip_bytes("unsafe." + "p12", b"fixture")))
+        with patch.object(scan, "engine_scan", return_value=0):
+            counts, members = scan.scan_files(None, self.work, [path])
+        self.assertEqual(counts["sensitive-file-name"], 1)
+        self.assertEqual(members, 3)
+
+    def test_raw_and_utf16_provider_credentials(self):
+        path = self.work / "binary.dat"
+        value = "https://" + "provider.invalid" + "/live/synthetic/credential/1"
+        path.write_bytes(b"\0" + value.encode() + b"\0" + value.encode("utf-16le"))
+        with patch.object(scan, "engine_scan", return_value=2):
+            counts, _ = scan.scan_files(None, self.work, [path])
+        self.assertEqual(counts["provider-path"], 2)
+        self.assertEqual(counts["gitleaks"], 2)
+
+    def test_fixture_with_unapproved_credential_not_exempt(self):
+        url = b"https://" + b"example.test" + b"/get.php?username=u&" + b"pass" + b"word=not-a-known-fixture"
+        self.assertEqual(scan.url_signals(url)["credential-url"], 1)
+
+    def test_corrupt_apk_fails_closed(self):
+        path = self.work / "bad.apk"
+        path.write_text("not an APK")
+        with self.assertRaises(scan.ScanError):
+            scan.scan_files(None, self.work, [path])
+
+    def test_size_limit_fails_closed(self):
+        path = self.work / "file.txt"
+        path.write_bytes(b"abc")
+        with patch.object(scan, "MAX_FILE", 2), self.assertRaises(scan.ScanError):
+            scan.scan_files(None, self.work, [path])
+
+    def test_symlink_refused(self):
+        target = self.work / "target.txt"
+        target.write_text("test")
+        alias = self.work / "link.txt"
+        alias.symlink_to(target)
+        with self.assertRaises(scan.ScanError):
+            scan.collect_paths([str(alias)])
+
+    def test_intermediate_git_commit_remains_detectable(self):
+        repo = self.work / "repo"
+        repo.mkdir()
+        def git(*args):
+            subprocess.run(["git", "-C", str(repo), *args], check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        git("init")
+        git("config", "user.email", "fixture@example.test")
+        git("config", "user.name", "Fixture")
+        path = repo / "fixture.txt"
+        path.write_text("https://" + "provider.invalid" + "/live/synthetic/credential/1")
+        git("add", "fixture.txt")
+        git("commit", "-m", "synthetic fixture")
+        path.write_text("removed")
+        git("add", "fixture.txt")
+        git("commit", "-m", "delete fixture")
+        self.assertEqual(scan.custom_history(repo)["provider-path"], 1)
+
+    def test_malformed_engine_report_fails_closed(self):
+        # A mocked process exit without a matching report is not a pass.
+        with patch.object(scan.subprocess, "run") as run:
+            run.return_value.returncode = 0
+            with self.assertRaises(scan.ScanError):
+                scan.engine_scan(Path("/bin/false"), self.work, "dir", self.work)
+
+
+if __name__ == "__main__":
+    unittest.main()

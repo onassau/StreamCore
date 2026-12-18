@@ -19,6 +19,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Test scanner regression fixtures
+        run: python3 tools/test_security_scan.py
+      - name: Source and Git history security gate
+        run: python3 tools/security_scan.py source
       - name: Validate artifact version policy before Android builds
         shell: bash
         run: |
@@ -91,6 +95,8 @@ jobs:
           cp "$apk" "dist/StreamCore-v$APP_VERSION-unsigned.apk"
           printf 'debug_bytes=%s\nunsigned_release_bytes=%s\n' "$debug_bytes" "$release_bytes" > dist/apk-sizes.txt
           cat dist/apk-sizes.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Scan Core APKs and release metadata before upload
+        run: python3 tools/security_scan.py artifacts dist/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: needs.impact.outputs.release == 'true'
         with:
@@ -105,8 +111,12 @@ jobs:
           name: StreamCore-debug-apk
           path: dist/*-debug.apk
           if-no-files-found: error
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - name: Scan Core tests, lint and mapping before upload
         if: always()
+        id: report_scan
+        run: python3 tools/security_scan.py artifacts --allow-empty app/build/reports/tests/ app/build/reports/lint-results-debug.html app/build/reports/lint-results-release.html app/build/outputs/mapping/release/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && steps.report_scan.outcome == 'success'
         with:
           name: test-and-lint-reports
           path: |
@@ -168,13 +178,19 @@ jobs:
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
           done
           (cd companion-dist && sha256sum *.apk > SHA256SUMS)
+      - name: Scan companion APKs and checksums before upload
+        run: python3 tools/security_scan.py artifacts companion-dist/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: StreamCore-companion-debug-apks
           path: companion-dist/
           if-no-files-found: error
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - name: Scan companion tests and lint before upload
         if: always()
+        id: report_scan
+        run: python3 tools/security_scan.py artifacts --allow-empty 'addons/*/app/build/reports/tests/' 'addons/*/app/build/reports/lint-results-debug.html'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && steps.report_scan.outcome == 'success'
         with:
           name: companion-test-and-lint-reports
           path: |

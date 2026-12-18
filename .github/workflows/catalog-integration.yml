@@ -57,8 +57,12 @@ jobs:
           target: default
           disable-animations: true
           script: bash -e -c 'if [ "${{ needs.impact.outputs.companion }}" = "true" ]; then gradle --no-daemon -p addons/tmdb :app:assembleDebug && adb install -r addons/tmdb/app/build/outputs/apk/debug/app-debug.apk && gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireCompanion=true; else gradle --no-daemon :app:connectedDebugAndroidTest; fi'
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - name: Scan device test reports before upload
         if: always()
+        id: report_scan
+        run: python3 tools/security_scan.py artifacts --allow-empty app/build/reports/androidTests/ app/build/outputs/androidTest-results/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && steps.report_scan.outcome == 'success'
         with:
           name: catalog-integration-reports
           path: |
