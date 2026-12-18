@@ -1,0 +1,1 @@
+Persistent TV country/group menu, restored immersive backdrop, compact movie and series scores and optional local import diagnostics. Exact progress counts are sampled to reduce repeated database work.

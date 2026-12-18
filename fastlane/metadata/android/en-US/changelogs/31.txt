@@ -1,0 +1,1 @@
+Integration & acceptance: extended large-catalog comparative regression tests. All three experimental grouping modes remain available pending physical testing and owner choice.

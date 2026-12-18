@@ -1,0 +1,1 @@
+Experimental catalog grouping modes, local resource budgets and statistics, optional background queue continuation and retained stale metadata with trusted detail refresh.

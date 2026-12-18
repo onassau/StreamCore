@@ -33,6 +33,10 @@ jobs:
           branch="$GITHUB_REF_NAME"
           head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$branch" --jq .object.sha)
           test "$commit" = "$head" || { echo "Selected commit must still be the reviewed release branch head."; exit 1; }
+          tag="${branch#release/}"
+          notes="docs/releases/$tag.md"
+          test -f "$notes"
+          [[ "$(head -n 1 "$notes")" == "# StreamCore $tag "* ]]
           for workflow in android.yml catalog-integration.yml; do
             count=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" -f head_sha="$commit" -f branch="$branch" -f event=push -f status=success --jq '.total_count')
             test "$count" -gt 0 || { echo "Missing successful same-commit $workflow run."; exit 1; }
@@ -136,7 +140,7 @@ jobs:
           set -euo pipefail
           umask 077
           gh api "repos/$GITHUB_REPOSITORY/contents/tools/security_scan.py?ref=$GITHUB_SHA" --jq .content | base64 --decode > "$RUNNER_TEMP/streamcore-security-scan.py"
-          printf '%s  %s\n' 'cd1a571fd319ea6756137e87f294b93b314aa29baaf6ed0c338ce7c60ec1ec0c' "$RUNNER_TEMP/streamcore-security-scan.py" | sha256sum -c -
+          printf '%s  %s\n' '71a813fae8c2f77b92ad5d6b2471602e76287fbadd0c218a166c2fff69a9b3e3' "$RUNNER_TEMP/streamcore-security-scan.py" | sha256sum -c -
       - name: Scan signed candidate after signing-key cleanup
         run: python3 "$RUNNER_TEMP/streamcore-security-scan.py" artifacts candidate/
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -168,12 +172,18 @@ jobs:
         run: |
           set -euo pipefail
           previous=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '[.[] | .tagName | select(test("^v[0-9]+[.][0-9]+[.][0-9]+$"))][0] // empty')
+          if [[ "$GITHUB_REF_NAME" == release/v0.5.12 ]]; then
+            test "$previous" = v0.4.3 || { echo "Expected the reviewed v0.4.3 upgrade baseline."; exit 1; }
+          fi
           mkdir -p previous
           if [[ -n "$previous" ]]; then
             test "$previous" != "$(printf '%s' "$GITHUB_REF_NAME" | cut -d/ -f2)"
             gh release download "$previous" --repo "$GITHUB_REPOSITORY" --pattern "StreamCore-$previous.apk" --pattern SHA256SUMS --dir previous
             test -f "previous/StreamCore-$previous.apk"
             (cd previous && sha256sum -c SHA256SUMS)
+            if [[ "$previous" == v0.4.3 ]]; then
+              echo '376b9aa15fecc2fae844eb445cf68d9cf690dd25861968280cd245e5a034237c  previous/StreamCore-v0.4.3.apk' | sha256sum -c -
+            fi
             mv "previous/StreamCore-$previous.apk" previous/StreamCore.apk
           else
             echo "First official release: fresh-install smoke test only."
@@ -225,7 +235,7 @@ jobs:
           path: candidate
       - name: Re-scan final release assets before publication
         run: python3 tools/security_scan.py artifacts candidate/
-      - name: Publish durable private GitHub Release
+      - name: Publish verified Core GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -237,6 +247,8 @@ jobs:
           tag=$(printf '%s' "$GITHUB_REF_NAME" | cut -d/ -f2)
           notes="docs/releases/$tag.md"
           test -f "$notes"
+          title=$(sed -n '1s/^# //p' "$notes")
+          [[ "$title" == "StreamCore $tag "* ]]
           head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)
           test "$head" = "$GITHUB_SHA"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -249,4 +261,4 @@ jobs:
           else
             test "$existing" = "$GITHUB_SHA" || { echo "Existing tag points elsewhere; refusing to publish."; exit 1; }
           fi
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --title "StreamCore $tag — Smart Search & Navigation" --notes-file "$notes" --latest "candidate/StreamCore-$tag.apk" candidate/SHA256SUMS candidate/certificate-sha256.txt candidate/source-commit.txt
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$title" --notes-file "$notes" --latest "candidate/StreamCore-$tag.apk" candidate/SHA256SUMS candidate/certificate-sha256.txt candidate/source-commit.txt

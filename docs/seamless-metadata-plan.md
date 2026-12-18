@@ -85,14 +85,8 @@ v0.5.5.4.1-alpha, versionCode 26: repairs Kotlin overload conflict in v0.5.5.4 (
 
 Owner acceptance 2026-12-15: Clean Media Titles v0.5.5.3-titleexp.1, commit 5e72454, with companion 0.1.3-alpha. Seven of eight device checks passed: Movies grid/list, Series/episodes, land/group filters, normalized metadata lookup, existing matches, favorites/playback. TV/EPG remains open: group-brand prefixes may survive; no broad deletion of channel names. Accepted for integration. [Tested APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49644176360/artifacts/16929137528). Both experimental CI workflows passed.
 
-[Logical catalog entries — planned v0.5.6–v0.5.9](logical-catalog-entries.md)
+[Logical catalog entries — planned v0.5.5.5](logical-catalog-entries.md)
 
+## Next versions — three-component convention
 
-## Progressive local identity index — revised design
-
-Viewport-prioritized persistent local matching, optional constrained background continuation, grouped paging after browse filters, and opt-in additional detail variants outside soft filters. Hard visibility and source restrictions remain enforced. No catalog-wide external enrichment. Design only; [specification](logical-catalog-entries.md).
-
-
-## Versioning convention (supersedes proposed nested version numbers)
-
-New functional increments use sequential three-component versions: **0.5.6** (Progressive Media Identity Index), **0.5.7** (Grouped Catalog & Stream Selection), **0.5.8** (Configuration & Resource Management), **0.5.9** (Integration & Acceptance). Continue with 0.5.10, 0.5.11, etc. as needed. Optional maturity suffixes do not encode functional roadmap steps. Intervening application hotfixes consume the next available patch number and shift future targets if necessary. Existing 0.6.0 and later milestones stay unchanged; historical versions and artifacts remain intact. See [versioning policy](versioning.md).
+0.5.6 progressive identity (implementation submitted); 0.5.7 grouped paging; 0.5.8 configuration and resource management; 0.5.9 acceptance. [Current index specification](progressive-identity-index.md).

@@ -1,0 +1,242 @@
+package nl.streamcore
+
+import android.content.Context
+import androidx.room.withTransaction
+import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.trySendBlocking
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Mutex
+import java.util.UUID
+
+/** A bounded producer/consumer pipeline. Only a small batch is resident at any time. */
+class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
+    val db=CatalogDb.open(context)
+    val dao=db.catalog()
+    private val store=Store(context)
+    val crypto by lazy { store.catalogCrypto() }
+    private val provider=Provider()
+    companion object {
+        val gate=Mutex()
+        const val BATCH=256
+        val kinds=MediaKind.entries.map{it.name}
+        const val EPG="EPG"
+    }
+
+    private fun <T> records(produce:((T)->Unit)->Unit):Flow<T> = channelFlow {
+        metrics.measure("Provider/producer (incl. backpressure)"){produce { item -> trySendBlocking(item).getOrThrow() }}
+    }.buffer(64).flowOn(Dispatchers.IO)
+
+    private suspend fun status(source:String,kind:String,count:Int,phase:String,message:String="") =
+        dao.progress(ImportProgress(source,kind,count,phase,message))
+
+    private suspend fun insertMedia(source:String,gen:String,flow:Flow<Media>,kinds:List<String>,report:Boolean=true) {
+        val batch=ArrayList<CatalogRow>(BATCH)
+        val cadence=ImportProgressCadence()
+        val order=HashMap<String,Long>()
+        val touched=HashSet<String>()
+        suspend fun flush() {
+            if(batch.isEmpty()) return
+            val show=report && cadence.due(android.os.SystemClock.elapsedRealtime())
+            metrics.measure("Media-batchtransacties"){
+                db.withTransaction {
+                    metrics.measure("Media-insert"){dao.insert(batch)}
+                    if(show){
+                        for(kind in touched){
+                            val count=metrics.measure("Voortgangstelling"){dao.stagedCount(source,gen,kind)}
+                            status(source,kind,count,"running")
+                        }
+                        touched.clear()
+                    }
+                }
+            }
+            batch.clear()
+        }
+        flow.collect { m ->
+            currentCoroutineContext().ensureActive()
+            require(m.source==source && m.kind.name in kinds)
+            val position=order.getOrDefault(m.kind.name,0L)
+            order[m.kind.name]=position+1
+            batch+=metrics.measure("Normalisatie en versleuteling"){crypto.row(if(report)m.copy(providerOrder=position) else m,gen)}
+            touched+=m.kind.name
+            if(batch.size>=BATCH) flush()
+        }
+        flush()
+    }
+    private suspend fun insertProgrammes(source:String,gen:String,flow:Flow<Programme>,report:Boolean=true) {
+        val batch=ArrayList<ProgrammeRow>(BATCH)
+        val cadence=ImportProgressCadence()
+        suspend fun flush() {
+            if(batch.isEmpty()) return
+            metrics.measure("EPG-batchtransacties"){db.withTransaction {
+                dao.insertGuide(batch)
+                if(report && cadence.due(android.os.SystemClock.elapsedRealtime())) status(source,EPG,metrics.measure("EPG-voortgangstelling"){dao.stagedGuideCount(source,gen)},"running")
+            }}
+            batch.clear()
+        }
+        flow.collect { p -> currentCoroutineContext().ensureActive(); batch+=metrics.measure("EPG-versleuteling"){crypto.guide(source,gen,p)}; if(batch.size>=BATCH) flush() }
+        flush()
+    }
+    private suspend fun activate(source:String,gen:String,kinds:List<String>,recordNew:Boolean=true) {
+        val counts=linkedMapOf<String,Int>()
+        metrics.measure("Activatie media"){db.withTransaction {
+            for(kind in kinds) {
+                val count=metrics.measure("Eindtelling"){dao.stagedCount(source,gen,kind)}
+                metrics.measure("Record seen"){dao.recordSeen(source,gen,kind,if(recordNew)System.currentTimeMillis() else null)}
+                dao.activate(ActiveCatalog(source,kind,gen))
+                status(source,kind,count,"done")
+                metrics.measure("Oude generatie opruimen"){dao.prune(source,kind,gen)}
+                counts[kind]=count
+            }
+        }}
+        if(recordNew)counts.forEach{(kind,count)->metrics?.committed(kind,count)}
+    }
+    private suspend fun activateGuide(source:String,gen:String) {
+        val count=metrics.measure("Activatie EPG"){db.withTransaction {
+            val count=dao.stagedGuideCount(source,gen)
+            dao.activateGuide(ActiveGuide(source,gen))
+            status(source,EPG,count,"done")
+            dao.pruneGuide(source,gen)
+            count
+        }}
+        metrics?.committed(EPG,count)
+    }
+    private suspend fun discard(source:String,gen:String,kinds:List<String>,phase:String,message:String,guide:Boolean=false) {
+        withContext(NonCancellable) {
+            db.withTransaction {
+                if(guide) {
+                    val count=dao.stagedGuideCount(source,gen)
+                    dao.discardGuide(source,gen)
+                    status(source,EPG,count,phase,message)
+                } else {
+                    for(kind in kinds) status(source,kind,dao.stagedCount(source,gen,kind),phase,message)
+                    dao.discard(source,gen)
+                }
+            }
+        }
+    }
+    // Call while holding gate. Legacy chunks remain until a durable migration marker exists.
+    suspend fun migrate(source:Source) {
+        if(dao.migrated(source.id)) return
+        val gen=UUID.randomUUID().toString()
+        dao.purgeAbandoned(source.id); dao.purgeAbandonedGuide(source.id)
+        try {
+            // Visit legacy data twice to keep media and EPG streaming independently.
+            insertMedia(source.id,gen,records { emit -> store.visitLegacy(source.id,emit,{}) },kinds,false)
+            insertProgrammes(source.id,gen,records { emit -> store.visitLegacy(source.id,{},emit) },false)
+            store.saveMetadata(source.id,store.metadata(source.id))
+            db.withTransaction {
+                activate(source.id,gen,kinds,recordNew=false)
+                activateGuide(source.id,gen)
+                dao.migrated(MigratedSource(source.id))
+            }
+            store.remove(source.id)
+        } catch(e:Exception) {
+            withContext(NonCancellable) { dao.discard(source.id,gen); dao.discardGuide(source.id,gen) }
+            throw e
+        }
+    }
+    suspend fun clear(source:String) {
+        db.withTransaction {
+            db.identityIndex().deleteSourceMembers(source);db.identityIndex().deleteSourceReviews(source)
+            dao.deleteCatalog(source); dao.deleteActive(source); dao.deleteSeen(source); dao.deleteVisibility(source); dao.deleteCountryOverrides(source); dao.deleteManualOrder(source); dao.deleteRegions(source)
+            dao.deleteGuide(source); dao.deleteActiveGuide(source)
+            dao.deleteProgress(source)
+            db.identityIndex().pruneMissingMembers();db.identityIndex().pruneEmptyBuckets();db.identityIndex().pruneEmptyQueue()
+            // Prevent deleted legacy catalog from being resurrected.
+            dao.migrated(MigratedSource(source))
+        }
+        store.remove(source); store.removeMetadata(source)
+    }
+    suspend fun refreshAccount(s:Source) {
+        val old=store.metadata(s.id)
+        try { store.saveMetadata(s.id,old.copy(account=provider.account(s))) }
+        catch(e:CancellationException) { throw e }
+        catch(e:Exception) { store.saveMetadata(s.id,old.copy(warning=syncError("Accountstatus",e))) }
+    }
+    suspend fun sync(s:Source,guideOnly:Boolean):Boolean=sync(s,SyncSelection.legacy(guideOnly))
+    suspend fun sync(s:Source,selection:SyncSelection):Boolean {
+        metrics.measure("Migratie en voorbereiding"){migrate(s)
+        dao.interrupt(s.id); dao.purgeAbandoned(s.id); dao.purgeAbandonedGuide(s.id)}
+        if(selection.mediaKinds.isEmpty()) return guide(s)
+        val selectedKinds=selection.catalogKinds
+        store.saveMetadata(s.id,store.metadata(s.id).copy(synced=System.currentTimeMillis()))
+        status(s.id,"ACCOUNT",0,"running")
+        metrics.measure("Accountstatus"){refreshAccount(s)}
+        status(s.id,"ACCOUNT",0,"done")
+        val old=store.metadata(s.id)
+        val x=xtream(s)
+        val warnings=ArrayList<String>()
+        var guideUrl=s.epg.ifBlank{x?.epg() ?: old.guideUrl}
+        val path=validateUrl(s.url,s.allowHttp).path.orEmpty().lowercase()
+        val direct=s.kind==SourceKind.DIRECT || (s.kind==SourceKind.AUTO && x==null && path.substringAfterLast('.') in setOf("ts","mp4","mkv","mpd","aac","mp3"))
+        suspend fun import(group:List<String>,produce:suspend (String)->Unit):Boolean {
+            val gen=UUID.randomUUID().toString()
+            for(kind in group) status(s.id,kind,0,"running")
+            return try {
+                metrics.measure("Inlezen "+group.first()){produce(gen)}
+                currentCoroutineContext().ensureActive()
+                activate(s.id,gen,group)
+                true
+            } catch(e:CancellationException) {
+                discard(s.id,gen,group,"cancelled","Geannuleerd")
+                throw e
+            } catch(e:Exception) {
+                val message=syncError(group.joinToString("/"),e)
+                warnings+=message
+                discard(s.id,gen,group,"failed",message)
+                false
+            }
+        }
+        suspend fun playlist():Boolean=import(selectedKinds) { gen ->
+            var result:Playlist?=null
+            insertMedia(s.id,gen,records { emit -> result=provider.streamPlaylist(s,emit) }.filter{it.kind.name in selectedKinds},selectedKinds)
+            val parsed=checkNotNull(result)
+            if(parsed.isHls) {
+                dao.discard(s.id,gen)
+                insertMedia(s.id,gen,parsed.media.asFlow().filter{it.kind.name in selectedKinds},selectedKinds)
+            }
+            if(s.epg.isBlank()) guideUrl=parsed.epgUrl ?: guideUrl
+        }
+        if(direct) {
+            import(selectedKinds) { gen ->
+                val m=Media(stableId(s.id,s.url),s.id,s.name,if(path.substringAfterLast('.') in setOf("mp4","mkv")) MediaKind.MOVIE else MediaKind.TV,s.url,hls=path.endsWith(".m3u8"))
+                insertMedia(s.id,gen,flowOf(m).filter{it.kind.name in selectedKinds},selectedKinds)
+            }
+        } else if(x!=null && s.kind!=SourceKind.M3U) {
+            var successes=0
+            val formats=old.account?.formats.orEmpty()
+            val format=if("ts" !in formats && "m3u8" in formats) "m3u8" else "ts"
+            for(kind in selection.mediaKinds) {
+                val group=if(kind==MediaKind.SERIES) listOf(kind.name,MediaKind.EPISODE.name) else listOf(kind.name)
+                if(import(group) { gen -> insertMedia(s.id,gen,records { emit -> provider.streamCatalog(x,s,kind,format,emit) },group) }) successes++
+            }
+            if(successes==0 && path.endsWith("get.php")) { if(playlist()) warnings.clear() }
+        } else playlist()
+        store.saveMetadata(s.id,old.copy(synced=System.currentTimeMillis(),guideUrl=guideUrl,warning=warnings.joinToString(" · ").ifBlank{null}))
+        val guideOk=if(selection.epg)guide(s) else true
+        return warnings.isEmpty() && guideOk
+    }
+    private suspend fun guide(s:Source):Boolean {
+        val old=store.metadata(s.id)
+        val guide=s.epg.ifBlank{old.guideUrl.ifBlank{xtream(s)?.epg().orEmpty()}}
+        val ids=dao.channelIds(s.id).toHashSet()
+        if(guide.isBlank() || ids.isEmpty()) {
+            status(s.id,EPG,0,"failed","Geen EPG-URL of passende zender-ID's")
+            return false
+        }
+        val gen=UUID.randomUUID().toString()
+        status(s.id,EPG,0,"running")
+        return try {
+            insertProgrammes(s.id,gen,records { emit -> provider.streamGuide(s,guide,ids,emit) })
+            currentCoroutineContext().ensureActive()
+            if(dao.stagedGuideCount(s.id,gen)==0) throw GuideImportException("Geen passende EPG-programma’s; vorige gids behouden")
+            activateGuide(s.id,gen)
+            store.saveMetadata(s.id,old.copy(guideUrl=guide))
+            true
+        } catch(e:CancellationException) {
+            discard(s.id,gen,emptyList(),"cancelled","Geannuleerd",true); throw e
+        } catch(e:Exception) {
+            discard(s.id,gen,emptyList(),"failed",syncError("EPG",e),true); false
+        }
+    }
+}

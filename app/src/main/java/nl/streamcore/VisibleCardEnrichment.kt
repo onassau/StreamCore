@@ -1,0 +1,90 @@
+package nl.streamcore
+
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.paging.compose.LazyPagingItems
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import nl.streamcore.ipc.MetadataWire as W
+
+/** A bounded opt-in, foreground-only visible-card worker. Never scans the catalog or prompts for ambiguous matches. */
+@Composable internal fun VisibleCardEnrichment(active:Boolean,media:LazyPagingItems<Media>,projection:List<PresentedCard>?,
+    grid:LazyGridState,sources:List<String>){
+    val context=LocalContext.current.applicationContext
+    val revision by MetadataPreferences.changes.collectAsState()
+    val prefs=remember(context){MetadataPreferences(context)}
+    val enabled=remember(revision){prefs.visibleAutomatic()}
+    val language=remember(revision){prefs.language()}
+    val lifecycle=LocalLifecycleOwner.current.lifecycle
+    val latestProjection by rememberUpdatedState(projection)
+    LaunchedEffect(active,enabled,language,media,grid,sources,lifecycle){
+        if(!active || !enabled)return@LaunchedEffect
+        val choice=try{withContext(Dispatchers.IO){ExtensionPreference(context).read()}}
+        catch(e:CancellationException){throw e}catch(_:Exception){return@LaunchedEffect} ?: return@LaunchedEffect
+        val cache=try{withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))}}
+        catch(e:CancellationException){throw e}catch(_:Exception){return@LaunchedEffect}
+        val attempts=linkedMapOf<String,Long>()
+        var pausedUntil=0L
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){
+            snapshotFlow{
+                if(grid.isScrollInProgress)emptyList()
+                else grid.layoutInfo.visibleItemsInfo.mapNotNull{item->
+                    val candidate=peekPresented(media,latestProjection,item.index)
+                    candidate?.takeIf{it.source in sources && it.catalogKey()==item.key}
+                }.distinctBy{metadataCacheKey(it,language)}.take(12)
+            }.collectLatest{visible->
+                if(visible.isEmpty())return@collectLatest
+                delay(1200)
+                for(m in visible){
+                    ensureActive()
+                    val now=android.os.SystemClock.elapsedRealtime()
+                    if(now<pausedUntil)break
+                    val key=metadataCacheKey(m,language)
+                    if((attempts[key] ?: 0L)>now)continue
+                    val query=metadataQuery(m,language)
+                    if(!query.valid() || query.year==null)continue
+                    val cached=try{withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}}
+                    catch(e:CancellationException){throw e}catch(_:Exception){continue}
+                    if(cached.first?.stale==false || (cached.first!=null && cached.second==null))continue
+                    val remembered=cached.second
+                    if(remembered!=null && (!remembered.trusted(choice) || remembered.sourceYear!=m.identity().year))continue
+                    val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
+                    if(DetailLookupGate.blocked(gateKey) || !DetailLookupGate.mutex.tryLock())continue
+                    val connection=MetadataServiceClient(context,choice)
+                    try{
+                        attempts[key]=now+300_000L
+                        while(attempts.size>256)attempts.remove(attempts.keys.first())
+                        connection.connect();connection.status()
+                        val record=if(remembered!=null){
+                            val refreshed=connection.refresh(remembered,language)
+                            val retained=cached.first?.record?.takeIf{it.externalId==remembered.externalId && it.provider==remembered.provider && it.kind==remembered.kind && (remembered.year==null || it.year==remembered.year)}
+                            refreshed.copy(posterBase64=refreshed.posterBase64 ?: retained?.posterBase64,
+                                details=refreshed.details?.let{it.copy(backdropBase64=it.backdropBase64 ?: retained?.details?.backdropBase64)} ?: retained?.details)
+                        }else{
+                            val result=connection.search(query)
+                            val match=rankMetadataMatches(query,result.candidates).automatic ?: continue
+                            connection.details(result,match)
+                        }
+                        ensureActive()
+                        withContext(Dispatchers.IO){
+                            cache.save(key,record,identity=MetadataFilterIdentity.from(m),language=language,
+                                match=RememberedMetadataMatch.from(choice,record,m.identity().year),
+                                refreshOf=cached.first,expectedMatch=cached.second,requireUnchanged=true)
+                        }
+                    }catch(e:TimeoutCancellationException){DetailLookupGate.suppress(gateKey,30_000L)}
+                    catch(e:CancellationException){throw e}
+                    catch(e:Exception){
+                        val wait=if(e is MetadataServiceError && e.status==W.RATE_LIMIT)e.retrySeconds.coerceIn(1L,3600L)*1000L else 30_000L
+                        DetailLookupGate.suppress(gateKey,wait)
+                        pausedUntil=android.os.SystemClock.elapsedRealtime()+wait
+                    }finally{connection.close();DetailLookupGate.mutex.unlock()}
+                    delay(1500)
+                }
+            }
+        }
+    }
+}

@@ -1,6 +1,6 @@
 # Headless metadata protocol v2
 
-Status: implementation submitted, automated and physical verification pending. Core 0.5.5.2-alpha / independent companion 0.1.2-alpha.
+Introduced in Core 0.5.5.2-alpha and companion 0.1.2-alpha. Current Core 0.5.12 and companion 0.1.3-alpha use v2 with the optional capabilities below. See [current boundaries and tests](architecture.md).
 
 ![Headless service and trust boundary](diagrams/headless-ipc.svg)
 
@@ -20,7 +20,7 @@ An explicit bound service, not a persistent service, hidden Activity, exported C
 | 4 | ARTWORK | session UUID, handle UUID | handle, optional bounded inline poster |
 | 5 | CANCEL | target request UUID | acknowledgement |
 
-Candidate JSON: maximum 20 items, 32 Ki characters. Each item includes opaque handle, title, optional originalTitle, kind, nullable year/rating/votes, overview max 240 characters. Details reuse existing bounded v1 record validation and optional descriptive extensions (no executable data or URL). Static images each max 96 KiB with dimension/type validation. Core validates candidate kind/year/title/alias before saving. Search summaries are sent before artwork; the ARTWORK operation is available for future prefetch. Currently selected detail fetch downloads poster and backdrop serially in the add-on; text is returned even if an image fails. Parallel thumbnail prefetch, reuse and progressive detail rendering are deferred to 0.5.5.3. Service handles status strings ok, unpaired, setup_required, incompatible, invalid, busy, expired, rejected, rate_limit (retrySeconds), failed and cancelled. Limits: connect/status 5 s; search 25 s; selected details 45 s; artwork 18 s, all upper timeouts rather than performance targets. Rate limiting is currently scoped to the service instance and requires stronger retention across sessions in the next increment.
+Candidate JSON: maximum 20 items, 32 Ki characters. Each item includes opaque handle, title, optional originalTitle, kind, nullable year/rating/votes, overview max 240 characters. Details reuse existing bounded v1 record validation and optional descriptive extensions (no executable data or URL). Static images each max 96 KiB with dimension/type validation. Core validates candidate kind/year/title/alias before saving. Search summaries are sent before artwork; the ARTWORK operation is available for future prefetch. The original v2 selected detail fetch downloaded poster and backdrop serially in the add-on; text is returned even if an image fails. Parallel thumbnail prefetch, reuse and progressive detail rendering were follow-up work. See the prefetch and refresh section below. Service handles status strings ok, unpaired, setup_required, incompatible, invalid, busy, expired, rejected, rate_limit (retrySeconds), failed and cancelled. Limits: connect/status 5 s; search 25 s; selected details 45 s; artwork 18 s, all upper timeouts rather than performance targets. Rate limiting is currently scoped to the service instance and requires stronger retention across sessions in the next increment.
 
 No source name/ID, playback URL, history, credentials or catalog dump crosses IPC. Service-specific adapters, account setup, branding and attribution stay in add-on. The currently authorized user's registration/terms configuration remains in effect; public distribution is not authorized by this change.
 

@@ -3,6 +3,7 @@
 import argparse
 import collections
 import glob
+import gzip
 import hashlib
 import io
 import ipaddress
@@ -19,6 +20,7 @@ import tempfile
 import urllib.parse
 import urllib.request
 import zipfile
+import zlib
 
 VERSION = "8.30.1"
 ARCHIVE_SHA256 = "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
@@ -35,6 +37,9 @@ AUTH_FIELDS = {"username", "password", "api_key", "apikey", "access_token", "tok
 FIXTURE_USERS = {"a+b", "u@mail", "u", "v", "%ZZ", "user"}
 FIXTURE_PASSWORDS = {"x&y", "p&+", "p", "pass", "secret"}
 FIXTURE_HOSTS = {"example.test", "images.example.test"}
+# Historical CatalogIntegrationTest artwork encryption fixture (69bcc52).
+# Exact bytes only: never exempt arbitrary tokens, image URLs, paths or hosts.
+FIXTURE_ARTWORK_URL = b"https://images.example.test/second.jpg?" + b"token=synthetic"
 ASCII = re.compile(rb"[\x20-\x7e]{8,}")
 UTF16 = re.compile(rb"(?:[\x20-\x7e]\x00){8,}")
 
@@ -62,6 +67,7 @@ def url_signals(data):
                        and all((k == "username" and v in FIXTURE_USERS)
                                or (k == "password" and v in FIXTURE_PASSWORDS) for k, v in auth)
                        and all(a in FIXTURE_USERS and b in FIXTURE_PASSWORDS for a, b in parts))
+            fixture = fixture or match.group() == FIXTURE_ARTWORK_URL
             if not fixture:
                 if user and password or auth:
                     counts["credential-url"] += 1
@@ -219,6 +225,27 @@ def scan_files(engine, work, files):
                 raise ScanError("artifact inspection limit reached")
             if SENSITIVE.search(name):
                 counts["sensitive-file-name"] += 1
+            lower_name = name.lower()
+            if lower_name.endswith(".gz") or data.startswith(b"\x1f\x8b"):
+                # APK dependencies may contain gzip-compressed resources (e.g.
+                # OkHttp's public suffix data). Inspect, never skip, their content.
+                if (not data.startswith(b"\x1f\x8b") or
+                        lower_name.endswith((".apk", ".zip", ".jar", ".aar")) or
+                        (OTHER_ARCHIVE.search(name) and not lower_name.endswith(".gz"))):
+                    raise ScanError("unsupported or corrupt archive")
+                if depth >= MAX_DEPTH or members >= MAX_MEMBERS:
+                    raise ScanError("artifact inspection limit reached")
+                remaining = min(MAX_FILE, MAX_EXPANDED - total)
+                try:
+                    with gzip.GzipFile(fileobj=io.BytesIO(data), mode="rb") as compressed:
+                        decoded = compressed.read(remaining + 1)
+                except (OSError, EOFError, zlib.error):
+                    raise ScanError("corrupt gzip archive") from None
+                if len(decoded) > remaining:
+                    raise ScanError("archive member inspection limit reached")
+                child_name = name[:-3] if lower_name.endswith(".gz") else name + ".decoded"
+                visit(child_name, decoded, depth + 1)
+                return
             if zipfile.is_zipfile(io.BytesIO(data)):
                 with zipfile.ZipFile(io.BytesIO(data)) as archive:
                     for member in archive.infolist():

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="745" viewBox="0 0 1200 745" role="img" aria-labelledby="title desc">
+<title id="title">From your sources to playback</title><desc id="desc">Authorized sources feed local storage and a filtered catalog. Optional metadata and local identity evidence influence displayed groups. The chosen source is checked again for playback.</desc>
+<g font-family="DejaVu Sans, Arial, sans-serif">
+<rect x="1" y="1" width="1198" height="743" rx="26" fill="#111b18" stroke="#2d473c"/>
+<text x="40" y="47" font-size="18" fill="#a6e2bb" font-weight="700">STREAMCORE   /   SYSTEM MAP     •     v0.5.12</text>
+<text x="38" y="100" font-size="39" fill="#f3f8f5" font-weight="700">From your sources to playback</text>
+<rect x="40" y="137" width="340" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
+<text x="61" y="171" font-size="17" fill="#a6e2bb" font-weight="700">01   /   INPUT</text>
+<text x="60" y="210" font-size="25" fill="#f3f8f5" font-weight="700">Your sources</text>
+<text x="60" y="245" font-size="19" fill="#c5d6cd" font-weight="400">Xtream or M3U/M3U8</text>
+<text x="60" y="272" font-size="19" fill="#c5d6cd" font-weight="400">XMLTV guide or direct URL</text>
+<text x="60" y="299" font-size="19" fill="#c5d6cd" font-weight="400">Credentials stay local</text>
+<rect x="430" y="137" width="340" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
+<text x="451" y="171" font-size="17" fill="#a6e2bb" font-weight="700">02   /   STORAGE</text>
+<text x="450" y="210" font-size="25" fill="#f3f8f5" font-weight="700">Local catalog</text>
+<text x="450" y="245" font-size="19" fill="#c5d6cd" font-weight="400">Import in batches</text>
+<text x="450" y="272" font-size="19" fill="#c5d6cd" font-weight="400">Activate a complete generation</text>
+<text x="450" y="299" font-size="19" fill="#c5d6cd" font-weight="400">Room 11 · Paging 3</text>
+<rect x="820" y="137" width="340" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
+<text x="841" y="171" font-size="17" fill="#a6e2bb" font-weight="700">03   /   BROWSE</text>
+<text x="840" y="210" font-size="25" fill="#f3f8f5" font-weight="700">Movies, series &amp; TV</text>
+<text x="840" y="245" font-size="19" fill="#c5d6cd" font-weight="400">Apply source and visibility</text>
+<text x="840" y="272" font-size="19" fill="#c5d6cd" font-weight="400">rules before browsing.</text>
+<text x="840" y="299" font-size="19" fill="#c5d6cd" font-weight="400">TV keeps its own guide.</text>
+<path d="M385 228h40m-10 -10l10 10 -10 10" fill="none" stroke="#a6e2bb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M775 228h40m-10 -10l10 10 -10 10" fill="none" stroke="#a6e2bb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M990 315v50m-10 -10l10 10 10 -10" fill="none" stroke="#a6e2bb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="820" y="372" width="340" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
+<text x="841" y="406" font-size="17" fill="#a9d8fa" font-weight="700">04   /   MOVIES &amp; SERIES</text>
+<text x="840" y="445" font-size="25" fill="#f3f8f5" font-weight="700">Group variants</text>
+<text x="840" y="480" font-size="19" fill="#c5d6cd" font-weight="400">Use verified relationships.</text>
+<text x="840" y="507" font-size="19" fill="#c5d6cd" font-weight="400">Unknown evidence keeps</text>
+<text x="840" y="534" font-size="19" fill="#c5d6cd" font-weight="400">streams separate.</text>
+<rect x="430" y="372" width="340" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
+<text x="451" y="406" font-size="17" fill="#a9d8fa" font-weight="700">05   /   DETAILS</text>
+<text x="450" y="445" font-size="25" fill="#f3f8f5" font-weight="700">Choose a stream</text>
+<text x="450" y="480" font-size="19" fill="#c5d6cd" font-weight="400">Compare versions, artwork</text>
+<text x="450" y="507" font-size="19" fill="#c5d6cd" font-weight="400">and original titles. Return</text>
+<text x="450" y="534" font-size="19" fill="#c5d6cd" font-weight="400">to the saved scroll anchor.</text>
+<rect x="40" y="372" width="340" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
+<text x="61" y="406" font-size="17" fill="#a9d8fa" font-weight="700">06   /   PLAY</text>
+<text x="60" y="445" font-size="25" fill="#f3f8f5" font-weight="700">Media3 player</text>
+<text x="60" y="480" font-size="19" fill="#c5d6cd" font-weight="400">Recheck the chosen stream.</text>
+<text x="60" y="507" font-size="19" fill="#c5d6cd" font-weight="400">Play only on user action.</text>
+<text x="60" y="534" font-size="19" fill="#c5d6cd" font-weight="400">Keep playback state local.</text>
+<path d="M425 463h-40m10 -10l-10 10 10 10" fill="none" stroke="#a6e2bb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M815 463h-40m10 -10l-10 10 10 10" fill="none" stroke="#a6e2bb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="39" y="585" width="1122" height="121" rx="14" fill="#172621" stroke="#365245"/>
+<text x="60" y="618" font-size="19" fill="#ffd38d" font-weight="700">OPTIONAL METADATA   /   SEPARATE APP</text>
+<text x="60" y="653" font-size="20" fill="#f3f8f5" font-weight="400">Pair once. Core sends a title, type, year and language for a search. The add-on contacts its service.</text>
+<text x="60" y="683" font-size="20" fill="#c5d6cd" font-weight="400">Only bounded data and images return. The add-on never receives playback URLs or the full catalog.</text>
+</g>
+</svg>

@@ -1,0 +1,106 @@
+package nl.streamcore
+
+import android.content.Context
+import androidx.room.withTransaction
+import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
+import java.util.concurrent.atomic.AtomicLong
+
+/** Foreground-only single writer. Persistent pending work survives process recreation. */
+internal class ProgressiveIdentityRunner(context:Context,private val engine:CatalogEngine){
+    private val app=context.applicationContext
+    private val prefs=app.getSharedPreferences("logical_catalog",Context.MODE_PRIVATE)
+    private data class Hint(val kind:String,val title:String,val date:Long?,val year:Int?,val priority:Int)
+    private val inbox=linkedMapOf<Hint,Hint>()
+    private val signal=Channel<Unit>(Channel.CONFLATED)
+    private val epoch=AtomicLong()
+    private val catalogEpoch=AtomicLong()
+    private val recent=linkedMapOf<Pair<String,String>,Long>()
+    private var prunedEpoch=-1L
+    private var seenEpoch=-1L
+    fun enabled()=prefs.getBoolean("progressive_matching",true)
+    fun setEnabled(value:Boolean){prefs.edit().putBoolean("progressive_matching",value).apply();signal.trySend(Unit)}
+    fun wake(){signal.trySend(Unit)}
+    fun invalidate(catalogChanged:Boolean=false){epoch.incrementAndGet();if(catalogChanged)catalogEpoch.incrementAndGet();signal.trySend(Unit)}
+    fun offer(media:List<Media>,priority:Int=1){
+        if(!enabled())return
+        synchronized(inbox){
+            for(m in media.take(128)){
+                if(m.kind!=MediaKind.MOVIE && m.kind!=MediaKind.SERIES)continue
+                if(m.title.length>2048)continue
+                val hint=Hint(m.kind.name,m.title,m.releaseDate,m.providerYear,priority.coerceIn(0,2))
+                val key=hint.copy(priority=0)
+                val old=inbox.remove(key)
+                inbox[key]=if(old!=null && old.priority>hint.priority)old else hint
+            }
+            while(inbox.size>512){
+                val key=inbox.entries.minByOrNull{it.value.priority}?.key ?: break
+                inbox.remove(key)
+            }
+        }
+        signal.trySend(Unit)
+    }
+    suspend fun run(sources:List<String>)=withContext(Dispatchers.IO){
+        if(sources.isEmpty() || sources.size>900 || !enabled())return@withContext
+        val dao=engine.db.identityIndex()
+        val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(app),engine.crypto)
+        val resource=ResourcePreferences(app)
+        var budgetSample:IndexBudget?=null
+        var sampledAt=0L
+        var sampledEpoch=-1L
+        while(isActive && enabled()){
+            if(!CatalogEngine.gate.tryLock()){delay(750);continue}
+            var didWork=false
+            var paused=false
+            try{
+                val generation=epoch.get()
+                if(seenEpoch!=generation){recent.clear();seenEpoch=generation}
+                val catalogGeneration=catalogEpoch.get()
+                if(prunedEpoch!=catalogGeneration){
+                    val start=android.os.SystemClock.elapsedRealtime()
+                    index.prune()
+                    ImportDiagnostics.prune(app,android.os.SystemClock.elapsedRealtime()-start)
+                    prunedEpoch=catalogGeneration
+                }
+                val hints=synchronized(inbox){inbox.values.toList().also{inbox.clear()}}
+                if(hints.isNotEmpty()){
+                    val now=System.currentTimeMillis()
+                    val offers=hints.mapNotNull{h->
+                        val title=mediaIdentity(h.kind,h.title,h.date,h.year).key
+                        if(title.isBlank() || title.length>512 ||
+                            (recent[h.kind to title]==generation && h.priority<2))null
+                        else PendingIdentity(h.kind,title,h.priority,now)
+                    }.groupBy{it.kind to it.identityTitle}.values.map{it.maxBy{h->h.priority}}
+                    if(offers.isNotEmpty())engine.db.withTransaction{
+                        val pending=dao.next(512).associateBy{it.kind to it.identityTitle}
+                        dao.putPending(offers.map{h->
+                            val old=pending[h.kind to h.identityTitle]
+                            if(old!=null)h.copy(priority=maxOf(old.priority,h.priority),queuedAt=old.queuedAt) else h
+                        })
+                        dao.trimQueue()
+                    }
+                }
+                // Yield between small bounded batches; never hold the catalog gate while idle.
+                val tasks=dao.next(8)
+                val now=android.os.SystemClock.elapsedRealtime()
+                if(tasks.isNotEmpty() && (budgetSample==null || sampledEpoch!=generation || now-sampledAt>=2000L || budgetSample?.limit!=resource.budgetMiB()*MIB)){
+                    budgetSample=IndexBudget(resource.budgetMiB()*MIB,dao.estimatedBytes());sampledAt=now;sampledEpoch=generation
+                }
+                val budget=budgetSample
+                for(task in tasks){
+                    ensureActive()
+                    if(!enabled())break
+                    if(!index.process(task,sources,budget)){paused=true;continue}
+                    recent[task.kind to task.identityTitle]=generation
+                    while(recent.size>2048)recent.remove(recent.keys.first())
+                    didWork=true
+                }
+            }catch(e:CancellationException){throw e}
+            catch(_:Exception){paused=true}
+            finally{CatalogEngine.gate.unlock()}
+            if(paused)withTimeoutOrNull(30_000){signal.receive()}
+            else if(didWork)delay(150)
+            else signal.receive()
+        }
+    }
+}

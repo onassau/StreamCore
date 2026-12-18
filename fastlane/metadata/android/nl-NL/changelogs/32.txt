@@ -1,0 +1,1 @@
+Vierde experimentele groeperingsmodus Seamless: onafhankelijke paginering, niet-blokkerend verversen, voorlopige telling en volledige aantallen beschikbare versies bij geladen kaarten. Eerdere modi behouden.
