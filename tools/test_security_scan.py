@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local regression tests; CI additionally uses the authentic checksum-pinned engine."""
 import io
+import re
 from pathlib import Path
 import tempfile
 import subprocess
@@ -27,6 +28,26 @@ class SecurityPolicyTest(unittest.TestCase):
 
     def test_policy_fixtures(self):
         scan.self_test()
+
+    def test_documented_actions_allowlist_matches_workflows(self):
+        # The repository setting is managed by the owner; test exact documented
+        # action paths so updates do not silently drift from workflow references.
+        root = Path(__file__).resolve().parents[1]
+        doc = (root / "docs/continuous-security.md").read_text()
+        block = doc.split("<!-- actions-allowlist:start -->", 1)[1].split(
+            "<!-- actions-allowlist:end -->", 1)[0]
+        entries = [line.strip().rstrip(",") for line in block.splitlines()
+                   if line.strip() and not line.startswith("```")]
+        self.assertEqual(len(entries), len(set(entries)))
+        uses = set()
+        for workflow in sorted((root / ".github/workflows").glob("*.y*ml")):
+            for ref in re.findall(r"^\s*(?:-\s*)?uses:\s*([^\s#]+)", workflow.read_text(), re.M):
+                self.assertRegex(ref, r"^[^@\s]+@[0-9a-f]{40}$",
+                                 f"Unpinned action in {workflow.name}")
+                uses.add(ref)
+        self.assertTrue(uses, "No workflow actions discovered")
+        self.assertSetEqual(set(entries), uses)
+
 
     def test_nested_apk_and_secret_name(self):
         path = self.work / "outer.zip"

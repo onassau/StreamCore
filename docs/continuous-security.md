@@ -20,8 +20,25 @@ The default-branch workflow `security-log-audit.yml` runs daily after public vis
 
 Full retained-log/artifact re-audits remain an explicit owner-triggered Termux operation using the existing resumable audit script, avoiding routine repeated downloads of all historical archives. The periodic scanner is deliberately not a replacement for vulnerability/dependency/license review, binary reverse engineering, release-asset provenance or publication approval.
 
+## Repository Actions allowlist
+
+Keep the repository Actions setting restricted to owner actions and the following exact third-party action references. Keep the full-length commit SHA requirement enabled. The action path is part of the match: for Gradle, use `gradle/actions/setup-gradle@<SHA>`, not just the repository name. Paste the comma-separated list into Settings > Actions > General > Allow or block specified actions and reusable workflows (without opening access to all GitHub or Marketplace actions).
+
+<!-- actions-allowlist:start -->
+```text
+actions/checkout@11d5960a326750d5838078e36cf38b85af677262,
+actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093,
+actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3,
+actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02,
+gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a,
+reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+```
+<!-- actions-allowlist:end -->
+
+The scanner regression suite checks that the documented allowlist exactly matches the current workflow references, including subpaths and full SHAs. This is a local drift check, not an inspection of the live repository setting. If a workflow fails at startup before any job executes, inspect its run-summary annotations and reconcile exact references in the repository configuration; do not broaden the allowlist. Once corrected, manually dispatch both non-signing validation workflows on the active development branch (or push a reviewed CI change, which forces full validation). A no-job startup failure is not a successful build and may not support rerunning failed jobs.
+
 ## Validation and governance
 
 Local: `python3 tools/test_security_scan.py` and YAML structure checks. The authentic engine download and GitHub Actions runner execution must still pass before declaring the revised pipeline green. Require `Android CI required gates` and (on current functional branches) `Catalog integration required gate` in rulesets when supported. Review changes to CI/scanner/allowlists as high risk; no automatic signing or publishing. The legacy main application baseline is unchanged, and historical source/branch evidence is preserved. The main integration gates will align with current development when the accepted branches converge.
 
-Initial automatic adoption runs returned startup_failure and listed no jobs (active branch Android CI 50319715749 and integration 50319718067; legacy main Android CI 50319719740). The runner-side scanner and application quality gates are not yet verified; the precise startup failure cause is not available in the repository API. Do not treat this as a green CI result.
+Initial automatic adoption runs returned startup_failure and listed no jobs (active branch Android CI 50319715749 and integration 50319718067; legacy main Android CI 50319719740). The runner-side scanner and application quality gates are not yet verified; the repository API did not expose the initial startup failure cause. After public visibility, the Android CI run 50320075158 on 6f5201c showed an explicit startup annotation: the Gradle setup action's subpath was missing from the repository allowlist. The exact action references above correct the documented configuration; runner validation is still required. Do not treat this as a green CI result.
