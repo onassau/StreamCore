@@ -135,8 +135,8 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
                 Text(if(m.variantCount>1)"${m.variantCount} versies" else m.group.ifBlank{source?.name.orEmpty()},style=MaterialTheme.typography.labelSmall)
                 val overview=visual?.record?.overview?.takeIf{it.isNotBlank()} ?: m.description.takeIf{it.isNotBlank()}
                 if(overview!=null)Text(overview,maxLines=4,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall)
-                if(position>0L)Text("Verder · ${position/60000} min",style=MaterialTheme.typography.labelSmall)
-                vm?.progressFraction(m)?.let{fraction->LinearProgressIndicator(progress={fraction},modifier=Modifier.fillMaxWidth())}
+                if(position>0L)Text("Verder · ${watchTime(position)}",style=MaterialTheme.typography.labelSmall)
+                vm?.progressFraction(m)?.let{fraction->WatchProgressBar(fraction)}
             }
             Column{
                 IconButton(onClick=favorite){Icon(if(isFavorite)Icons.Default.Star else Icons.Default.StarBorder,if(isFavorite)"Favoriet verwijderen" else "Favoriet toevoegen")}
@@ -159,8 +159,8 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
             Text(cardText.title,Modifier.padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=2,minLines=2,overflow=TextOverflow.Ellipsis)
             MetadataCardDetails(cardText)
             Text(if(m.variantCount>1)"${m.variantCount} versies" else m.group.ifBlank{source?.name.orEmpty()},style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
-            if(position>0L)Text("Verder · ${position/60000} min",style=MaterialTheme.typography.labelSmall,maxLines=1)
-            vm?.progressFraction(m)?.let{fraction->LinearProgressIndicator(progress={fraction},modifier=Modifier.fillMaxWidth())}
+            if(position>0L)Text("Verder · ${watchTime(position)}",style=MaterialTheme.typography.labelSmall,maxLines=1)
+            vm?.progressFraction(m)?.let{fraction->WatchProgressBar(fraction)}
         }
     }
 }

@@ -17,9 +17,11 @@ import java.util.zip.GZIPInputStream
 
 class Provider {
     private val http = OkHttpClient.Builder().connectTimeout(15,TimeUnit.SECONDS).readTimeout(40,TimeUnit.SECONDS).callTimeout(8,TimeUnit.MINUTES).followRedirects(false).followSslRedirects(false).build()
+    internal fun cancelRequests(){http.dispatcher.cancelAll()}
     private fun <T> readResponse(url: String, source: Source, limit: Long, consume: (InputStream) -> T): T {
         var target = validateUrl(url,source.allowHttp)
         repeat(5) {
+            if(Thread.currentThread().isInterrupted)throw CancellationException("Import geannuleerd")
             http.newCall(Request.Builder().url(target.toString()).header("User-Agent","StreamCore/0.1.1").build()).execute().use { r ->
                 if(r.code in listOf(301,302,303,307,308)) {
                     val next = validateUrl(target.resolve(r.header("Location") ?: error("Redirect zonder locatie")).toString(),source.allowHttp)
@@ -51,10 +53,12 @@ class Provider {
             JsonReader(input.bufferedReader(Charsets.UTF_8)).use { reader ->
                 reader.beginArray()
                 while(reader.hasNext()) {
+                    if(Thread.currentThread().isInterrupted)throw CancellationException("Import geannuleerd")
                     if(reader.peek()!=JsonToken.BEGIN_OBJECT) { reader.skipValue(); continue }
                     val row=HashMap<String,String>()
                     reader.beginObject()
                     while(reader.hasNext()) {
+                    if(Thread.currentThread().isInterrupted)throw CancellationException("Import geannuleerd")
                         val key=reader.nextName()
                         if(key !in wanted) { reader.skipValue(); continue }
                         when(reader.peek()) {

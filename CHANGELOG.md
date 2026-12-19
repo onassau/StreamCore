@@ -1,8 +1,8 @@
 # StreamCore changelog
 
-## v0.6.0 — Playback Continuity (development · code 40)
+## v0.6.0 — Playback Continuity (development · code 41)
 
-Local encrypted profile-scoped checkpoint, duration and last playback per physical stream; Continue Watching, restart/resume, progress bars and centralized persistent toggle. Non-destructive catalog schema 12→13; legacy positions retained and lazily promoted. No cross-version transfer or mandatory add-on. [Specification](docs/playback-continuity.md) · [Roadmap](docs/personal-library-roadmap.md). CI and physical acceptance pending; latest official APK remains v0.5.15.
+Local encrypted profile-scoped checkpoint, duration and last playback per physical stream; Continue Watching, restart/resume, progress bars and centralized persistent toggle. Non-destructive catalog schema 12→13; legacy positions retained and lazily promoted. No cross-version transfer or mandatory add-on. [Specification](docs/playback-continuity.md) · [Roadmap](docs/personal-library-roadmap.md). Initial code 40 passed [Android CI](https://github.com/onassau/StreamCore/actions/runs/50550737305) and [integration](https://github.com/onassau/StreamCore/actions/runs/50550737328). Owner feedback: code 41 removes progress stop markers, shows per-stream details, adds cumulative portion imports (500 new IDs per selected kind), short default source names and cancellation cleanup. Code 41 CI and physical acceptance pending; latest official APK remains v0.5.15.
 
 ## v0.5.15 — Automatic Poster Matching · 2026-12-19
 

@@ -15,7 +15,7 @@ Owner direction, 2026-12-15 (revised): use a simple three-component version numb
 | 0.5.14 | [Catalogus tweaks](catalogus-tweaks.md), code 35 verified, code 36 consolidation fix CI passed; physical acceptance pending |
 | 0.5.15 | [Automatic Poster Matching](automatic-poster-matching.md), codes 37/38 CI verified, code 39 signed alpha published; CI and upgrade passed; physical acceptance open |
 
-| 0.6.0 | [Playback Continuity](playback-continuity.md), code 40 development; [v0.6.x roadmap](personal-library-roadmap.md) |
+| 0.6.0 | [Playback Continuity](playback-continuity.md), code 41 development; [v0.6.x roadmap](personal-library-roadmap.md) |
 
 These increments describe development history. Only GitHub Releases establishes publication. If an intervening application fix consumes a version, advance subsequent milestones to the next available patch number; do not add another numeric level. 0.5.10 and later are valid versions, not decimal numbers. Retain the roadmap for 0.6.0 Personal Library, 0.7.0 Discovery, 0.8.0 voluntary donations and later milestones.
 

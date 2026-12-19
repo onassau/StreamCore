@@ -1,4 +1,4 @@
-# Playback Continuity · v0.6.0 · versionCode 40
+# Playback Continuity · v0.6.0 · versionCode 41
 
 Development increment on signed v0.5.15. [Personal Library roadmap](personal-library-roadmap.md). No add-on is required.
 
@@ -7,6 +7,12 @@ Development increment on signed v0.5.15. [Personal Library roadmap](personal-lib
 Settings → **Verder kijken** (default on). Off pauses checkpoint storage, resume, progress bars and library entry; previous data remains. The choice persists across restart. In Movies or Series, the history icon opens Continue Watching: most-recent unfinished physical checkpoints, position/duration, progress bar, Resume and Restart. Old positions with no date/duration remain separately labeled; legacy catalog-backed entries are discovered in a bounded lookup (up to 300). Legacy dynamically fetched episodes remain available in the existing episode navigation until played again; no invented timestamps, durations or profile migration.
 
 The normal catalog and episode rows show progress where a recorded duration exists; group representatives show only their own exact physical progress. No cross-version transfer from a PMII match. User-visible auto-completion, watch history, logical watched status and next-unplayed logic are reserved for later increments. At an observed exact end, restart rather than seeking to the end; this is not a watched classification.
+
+### Acceptance fixes (code 41)
+- A single continuous bar without a separate stop marker in all four film card layouts, episode rows and Continue Watching. Detail header displays the selected physical film position, duration and percentage when known; version cards independently display their own progress. No series/season aggregate until v0.6.3.
+- Selective sync and initial source creation offer **Portioneel importeren** (off by default for each request). WorkManager persists the request. Each selected kind adds at most 500 previously absent physical IDs, keeps existing records and leaves unselected kinds intact. M3U series parents accompany accepted episodes (up to 500 of each); Xtream series lists count series parents. EPG adds at most 500 matching programme IDs; partial guide import preserves existing guide rows. A full synchronization is still authoritative. Xtream catalog reads can stop early; M3U/EPG may require reading the complete response. Not a provider-side pagination guarantee.
+- Portion activation retains active encrypted rows transactionally before publishing the expanded generation; no removal is inferred from a partial response. This supports future Time Machine testing, not an implementation of that feature.
+- Source creation suggests the first unused iptv1, iptv2, etc.; custom/previous names stay intact. Import cancellation interrupts blocking producer work, cancels in-flight provider HTTP requests, discards uncommitted staging and releases the import gate. Account refresh skips a contested gate rather than locking UI on a background import.
 
 ## Architecture
 

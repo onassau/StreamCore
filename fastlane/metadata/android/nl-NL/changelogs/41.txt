@@ -1,0 +1,1 @@
+Doorlopende voortgangsbalk en voortgang per filmversie. Portioneel importeren voegt maximaal 500 nieuwe items per geselecteerd type toe. Korte standaardnamen en verbeterde annulering.

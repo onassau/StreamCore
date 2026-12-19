@@ -31,7 +31,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
                             Text(entry.title,style=MaterialTheme.typography.titleMedium)
                             if(entry.kind==MediaKind.EPISODE)Text("S${entry.season} · A${entry.episode}")
                             Text(playbackClock(entry.position)+(entry.duration?.let{" / "+playbackClock(it)} ?: " · duur onbekend"))
-                            entry.fraction()?.let{fraction->LinearProgressIndicator(progress={fraction},modifier=Modifier.fillMaxWidth())}
+                            entry.fraction()?.let{fraction->WatchProgressBar(fraction)}
                             val enabled=vm.sources.any{it.enabled && it.id==entry.source} && !vm.busy
                             if(!enabled)Text("Bron niet beschikbaar",style=MaterialTheme.typography.labelSmall)
                             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){

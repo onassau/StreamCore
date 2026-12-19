@@ -14,7 +14,7 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
     override suspend fun doWork():Result = withContext(Dispatchers.IO) {
         val id=inputData.getString("source") ?: return@withContext Result.failure()
         val guide=inputData.getBoolean("guide",false)
-        val selection=runCatching{SyncSelection.fromInput(if(inputData.hasKeyWithValueOfType<Int>("selection"))inputData.getInt("selection",0) else null,guide)}.getOrElse{return@withContext Result.failure()}
+        val selection=runCatching{SyncSelection.fromInput(if(inputData.hasKeyWithValueOfType<Int>("selection"))inputData.getInt("selection",0) else null,guide).copy(portion=inputData.getBoolean("portion",false))}.getOrElse{return@withContext Result.failure()}
         val metrics=if(ImportDiagnostics.enabled(applicationContext))ImportMetrics() else null
         val entered=android.os.SystemClock.elapsedRealtimeNanos()
         val enqueued=inputData.getLong("enqueueElapsed",-1L)
@@ -27,7 +27,10 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
                 val s=Store(applicationContext).sources().find{it.id==id && it.enabled} ?: run{outcome="Bron niet actief";return@withLock Result.success()}
                 setForeground(getForegroundInfo())
                 if(CatalogEngine(applicationContext,metrics).sync(s,selection)){outcome="Geslaagd";Result.success()} else {outcome="Onvolledig";Result.failure()}
-            } catch(e:CancellationException) { throw e }
+            } catch(e:CancellationException) {
+                withContext(NonCancellable){CatalogDb.open(applicationContext).catalog().cancelRunning(id)}
+                throw e
+            }
             catch(e:Exception) {
                 outcome="Mislukt"
                 val dao=CatalogDb.open(applicationContext).catalog()
@@ -58,7 +61,7 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
         fun enqueue(context:Context,source:Source,guide:Boolean)=enqueue(context,source,SyncSelection.legacy(guide))
         fun enqueue(context:Context,source:Source,selection:SyncSelection) {
             val request=OneTimeWorkRequestBuilder<CatalogWorker>()
-                .setInputData(workDataOf("source" to source.id,"selection" to selection.mask,"enqueueElapsed" to android.os.SystemClock.elapsedRealtimeNanos()))
+                .setInputData(workDataOf("source" to source.id,"selection" to selection.mask,"portion" to selection.portion,"enqueueElapsed" to android.os.SystemClock.elapsedRealtimeNanos()))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .addTag(TAG).addTag(name(source.id)).build()
             WorkManager.getInstance(context).enqueueUniqueWork(name(source.id),ExistingWorkPolicy.KEEP,request)

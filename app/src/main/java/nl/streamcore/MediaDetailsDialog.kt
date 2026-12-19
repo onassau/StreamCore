@@ -98,7 +98,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     }
 }
 @Composable internal fun StreamVersionCard(version:LocalStreamVersion,sourceName:String,
-    tracks:StreamTrackSnapshot?,position:Long=0L,play:()->Unit,review:(()->Unit)?=null,rank:StreamRank?=null){
+    tracks:StreamTrackSnapshot?,position:Long=0L,play:()->Unit,review:(()->Unit)?=null,rank:StreamRank?=null,progress:WatchProgress?=null){
     val m=version.media
     Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=
         if(rank?.recommended==true)MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant)){
@@ -128,6 +128,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     Text("Ondertiteling: "+trackSummary(tracks?.subtitles),style=MaterialTheme.typography.bodySmall)
                     Text(if(tracks==null)"Nog geen recente trackinformatie" else "Waargenomen bij eerdere weergave",style=MaterialTheme.typography.labelSmall)
                 }else Text("Audio en ondertiteling verschillen per aflevering.",style=MaterialTheme.typography.labelSmall)
+                if(m.kind==MediaKind.MOVIE)DetailWatchProgress(progress?.position ?: position,progress?.fraction(),progress?.duration)
                 if(rank==null)Text(sourceName,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
@@ -308,6 +309,13 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     verticalArrangement=Arrangement.spacedBy(10.dp)){
                     ImmersiveDetailsHeader(media,source,visual,compact)
                     if(compact)TextButton(onClick={compact=false}){Text("Volledige details")}
+                    if(media.kind==MediaKind.MOVIE){
+                        val selected=best?.media ?: versions.firstOrNull{it.confidence==LocalVersionConfidence.CURRENT}?.media ?: media
+                        val entry=vm.progressEntry(selected)
+                        if(selected.id!=media.id || selected.source!=media.source)
+                            if(entry!=null || vm.resumePosition(selected)>0L)Text("Aanbevolen versie · "+sourceName(selected)+" · "+selected.group,style=MaterialTheme.typography.labelSmall)
+                        DetailWatchProgress(entry?.position ?: vm.resumePosition(selected),entry?.fraction(),entry?.duration)
+                    }
                     if(best!=null){
                         Button(onClick={play(media,true)},modifier=Modifier.fillMaxWidth()){
                             Icon(Icons.Default.PlayArrow,null)
@@ -351,7 +359,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     ordered.forEach{v->
                         val m=v.media
                         StreamVersionCard(v,sourceName(m),local?.evidence?.tracks?.get(streamTrackKey(m)),vm.resumePosition(m),
-                            play={play(m,false)},rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(v.confidence==LocalVersionConfidence.CURRENT)null else ({reviewError=null;review=v}))
+                            play={play(m,false)},progress=vm.progressEntry(m),rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(v.confidence==LocalVersionConfidence.CURRENT)null else ({reviewError=null;review=v}))
                     }
                     if(rejected.isNotEmpty())DetailSection("Afgewezen / te beoordelen relaties · "+rejected.size){
                         rejected.forEach{v->

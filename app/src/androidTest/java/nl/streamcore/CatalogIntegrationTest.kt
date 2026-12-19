@@ -25,6 +25,28 @@ class CatalogIntegrationTest {
     }
     @After fun close(){db.close()}
     private fun media(i:Int):Media=Media("id-$i","demo","Movie "+i.toString().padStart(6,'0'),MediaKind.MOVIE,"https://example.test/movie/u/p/$i.mp4","Films")
+    @Test fun portionActivationRetainsPreviousRowsAndFirstSeen()=runBlocking {
+        dao.insert(listOf(crypto.row(media(1),"first")))
+        dao.recordSeen("demo","first","MOVIE",10L)
+        dao.activate(ActiveCatalog("demo","MOVIE","first"))
+        dao.insert(listOf(crypto.row(media(2),"next")))
+        assertEquals(listOf("id-1"),dao.activeIds("demo","MOVIE"))
+        db.withTransaction {
+            dao.retainActive("demo","next","MOVIE")
+            dao.recordSeen("demo","next","MOVIE",20L)
+            dao.activate(ActiveCatalog("demo","MOVIE","next"))
+            dao.prune("demo","MOVIE","next")
+        }
+        assertEquals(setOf("id-1","id-2"),dao.activeIds("demo","MOVIE").toSet())
+        val page=dao.page(listOf("demo"),"MOVIE","","",false)
+            .load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,VisibleCatalog>
+        assertEquals(10L,page.data.first{it.id=="id-1"}.firstSeen)
+        assertEquals(20L,page.data.first{it.id=="id-2"}.firstSeen)
+        assertEquals(media(1).url,crypto.media(page.data.first{it.id=="id-1"}).url)
+        dao.insert(listOf(crypto.row(media(3),"cancelled")))
+        dao.discard("demo","cancelled")
+        assertEquals(setOf("id-1","id-2"),dao.activeIds("demo","MOVIE").toSet())
+    }
     @Test fun hundredThousandRecordsRemainPagedAndPrivate()=runBlocking {
         val gen="large"
         for(start in 0 until 100000 step CatalogEngine.BATCH){

@@ -1,8 +1,8 @@
 # Wijzigingen StreamCore
 
-## v0.6.0 — Playback Continuity · ontwikkeling (40)
+## v0.6.0 — Playback Continuity · ontwikkeling (41)
 
-Verder kijken, hervatten/opnieuw beginnen, voortgangsbalk, speelduur en lokaal versleutelde afspeelpositie. Instelling blijft na herstart behouden. Oude posities blijven bewaard. Nog geen ondertekende release of acceptatie. [Techniek](../playback-continuity.md).
+Verder kijken, hervatten/opnieuw beginnen, voortgangsbalk, speelduur en lokaal versleutelde afspeelpositie. Instelling blijft na herstart behouden. Oude posities blijven bewaard. Code 41: doorlopende voortgangsbalk, voortgang in filmdetails per fysieke versie, portioneel importeren (500 nieuwe items per geselecteerd type), korte standaardnamen en annuleringsfix. Nog geen ondertekende release of volledige acceptatie. [Techniek](../playback-continuity.md).
 
 [Handleiding](handleiding.md) · [Volledige ontwikkelgeschiedenis (Engels)](../../CHANGELOG.md)
 
