@@ -12,7 +12,7 @@ Owner direction, 2026-12-15 (revised): use a simple three-component version numb
 | 0.5.11 | Seamless Catalog Experience, fourth selectable strategy and nonblocking browse |
 | 0.5.12 | Catalog Continuity & Detail UX, code 33, physical UAT 9/9 |
 | 0.5.13 | [Smart Playback](smart-playback.md), code 34, Seamless only, physical acceptance pending |
-| 0.5.14 | [Catalogus tweaks](catalogus-tweaks.md), code 35, development |
+| 0.5.14 | [Catalogus tweaks](catalogus-tweaks.md), code 35, applicable CI passed; physical acceptance pending |
 
 These increments describe development history. Only GitHub Releases establishes publication. If an intervening application fix consumes a version, advance subsequent milestones to the next available patch number; do not add another numeric level. 0.5.10 and later are valid versions, not decimal numbers. Retain the roadmap for 0.6.0 Personal Library, 0.7.0 Discovery, 0.8.0 voluntary donations and later milestones.
 

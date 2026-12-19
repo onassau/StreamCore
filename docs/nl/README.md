@@ -16,7 +16,7 @@ Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen Stre
 2. Voeg je eigen provideraccount (Xtream), afspeellijst (M3U of M3U8) of losse stream toe. StreamCore levert zelf geen zenders of abonnementen.
 3. Kies wat je wilt ophalen. Voor de programmatijden synchroniseer je eerst je tv-zenders en daarna de tv-gids (EPG).
 
-De officiële download is **v0.4.3**. Je ziet hieronder ook alvast de nieuwe functies van **v0.5.12** en de testversie **v0.5.13**. Bij die functies staat *Vooruitblik*. De films en programma’s in de plaatjes zijn verzonnen.
+De officiële download is **v0.4.3**. Je ziet hieronder ook alvast de nieuwe functies van **v0.5.12** en de testversie **v0.5.14**. Bij die functies staat *Vooruitblik*. De films en programma’s in de plaatjes zijn verzonnen. [Testversie](../catalogus-tweaks.md#verified-test-build--19-december-2026).
 
 ## Wat is er vanavond op tv?
 
@@ -38,7 +38,7 @@ Staat dezelfde film drie keer in je lijst? **Seamless** kan de versies bundelen.
 
 ![Drie versies worden één kaart. Poster B blijft staan omdat die het best in beeld is.](../diagrams/tour/seamless-nl.svg)
 
-In v0.5.12 kies je bij de catalogusinstellingen voor **Seamless**. Vanaf v0.5.13 gaat dat vanzelf. In de ontwikkelversie v0.5.14 kun je bundeling uitschakelen en direct een grote/kleine lijst of grid kiezen. [Catalogus tweaks](../catalogus-tweaks.md).
+In v0.5.12 kies je bij de catalogusinstellingen voor **Seamless**. Vanaf v0.5.13 gaat dat vanzelf. In de testversie v0.5.14 kun je bundeling uitschakelen en direct een grote/kleine lijst of grid kiezen. [Catalogus tweaks](../catalogus-tweaks.md).
 
 ## Liever Nederlands gesproken? · Vooruitblik
 

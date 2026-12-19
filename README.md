@@ -16,7 +16,7 @@ Android 10 or later. Free and open source. No ads or StreamCore account.
 2. Add your own provider account (Xtream), playlist (M3U or M3U8) or direct stream. StreamCore comes without channels or subscriptions.
 3. Choose what to sync. For programme times, sync your TV channels first, then the guide (EPG).
 
-The official download is **v0.4.3**. The tour also shows features in **v0.5.12** and the **v0.5.13** test build, marked *Preview*. The illustrations use fictional programmes and films.
+The official download is **v0.4.3**. The tour also shows features in **v0.5.12** and the **v0.5.14** test build, marked *Preview*. The illustrations use fictional programmes and films. [Test build](docs/catalogus-tweaks.md#verified-test-build--19-december-2026).
 
 ## What’s on tonight?
 
@@ -30,7 +30,7 @@ Use a list to scan titles quickly, or switch to posters. **Compact** fits more f
 
 ![Compact, standard and large views of the same movie library](docs/diagrams/tour/grid.svg)
 
-In the v0.5.14 development preview, choose large list, small list, large grid or small grid directly using four icons. [Catalogus tweaks](docs/catalogus-tweaks.md).
+In the v0.5.14 test build, choose large list, small list, large grid or small grid directly using four icons. [Catalogus tweaks](docs/catalogus-tweaks.md).
 
 Narrow the list by year or show recent additions first. StreamCore remembers your filters.
 

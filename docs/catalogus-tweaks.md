@@ -11,6 +11,12 @@ Owner-authorized development follow-up to the verified v0.5.13 test build. Not a
 - Lokale media-identiteitsindex (PMII): collapsed on entry. Budget, background controls and statistics remain accessible. Main-settings local matching switch is the same persisted index enablement flag; disabling preserves existing relations.
 - Navigation: retain the active catalog, pager, scroll state, episode sections and detail context in memory behind playback. Hide the detail dialog during playback/episodes and reopen it with retained scroll and section state. Direct playback returns directly to its origin, including TV and EPG. Process death is outside this in-memory guarantee.
 
+## Verified test build · 19 December 2026
+
+[StreamCore Test APK (ZIP)](https://github.com/onassau/StreamCore/actions/runs/50503196545/artifacts/17316141072) · [Android CI #167](https://github.com/onassau/StreamCore/actions/runs/50503196545) · [integration #117](https://github.com/onassau/StreamCore/actions/runs/50503196551) · [exact source 4ef3ae8](https://github.com/onassau/StreamCore/commit/4ef3ae86e466784e871cc5e97c39d7c8e1fcc309)
+
+Both applicable push gates passed, including debug lint, unit tests, compiled device tests, Core neutrality, pre-upload scans and emulator integration. Local debug unit tests: 86 passed. GitHub reports ZIP SHA-256 `4146d38ba94e2a1c7a40f179635c73357438afbd21f0126ebe956263d0aa21f6`. The first source commit 031d2f9 failed Android lint; 4ef3ae8 corrected explicit Compose state assignment. Integration passed on both commits. Under the impact policy the final ordinary Core fix skipped the optimized unsigned and independent companion jobs; the test APK is not a signed release. Physical UAT remains open.
+
 ## Acceptance
 
 1. Switch all four modes on movies, series and TV. Verify filter and sort preservation, no redundant stream count, no lost metadata artwork, and readable controls.
