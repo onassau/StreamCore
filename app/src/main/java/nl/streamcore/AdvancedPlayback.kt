@@ -87,7 +87,8 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
     val languageEnabled=remember{languagePreferencesEnabled(context)}
     val smartEnabled=remember{smartPlaybackEnabled(context)}
     val initialPreferences=remember{playbackPreferences(context)}
-    val original by produceState<String?>(null,languageMedia){if(languageEnabled)value=originalLanguage(context,languageMedia)}
+    var original by remember(languageMedia){mutableStateOf<String?>(null)}
+    LaunchedEffect(languageMedia,languageEnabled){original=if(languageEnabled)originalLanguage(context,languageMedia) else null}
     var preferredAudio by remember{mutableStateOf(initialPreferences.audio)}
     var preferredText by remember{mutableStateOf(initialPreferences.subtitles)}
     var subtitlesOff by remember{mutableStateOf(languageEnabled && prefs.getBoolean("textOff",false))}
