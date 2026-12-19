@@ -23,7 +23,9 @@ import kotlinx.coroutines.*
     var confirm by remember{mutableStateOf(false)}
     var resetting by remember{mutableStateOf(false)}
     val scope=rememberCoroutineScope()
-    LaunchedEffect(refresh){
+    var expanded by remember{mutableStateOf(false)}
+    LaunchedEffect(refresh,expanded){
+        if(!expanded)return@LaunchedEffect
         failure=false
         try{stats=withContext(Dispatchers.IO){pmiiStats(app,vm.engine.db)}}
         catch(e:CancellationException){throw e}catch(_:Exception){failure=true}
@@ -31,26 +33,26 @@ import kotlinx.coroutines.*
     fun mib(bytes:Long)=String.format(java.util.Locale.getDefault(),"%.1f MiB",bytes.toDouble()/MIB)
     AlertDialog(onDismissRequest={if(!resetting)close()},title={Text("Catalogus & resources")},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text("Seamless",style=MaterialTheme.typography.titleSmall)
-            Text("Films en series worden tijdens het bladeren gebundeld. Tik voor details met een gekoppelde add-on. Zonder add-on start een film meteen. Houd ingedrukt om direct te starten. Via ⓘ kies je altijd zelf een versie.",style=MaterialTheme.typography.bodySmall)
+            SettingsToggle("Slim films bundelen",vm.bundleEnabled,vm::setBundleEnabled)
+            Text("Films en series worden tijdens het bladeren gebundeld wanneer ingeschakeld. Tik voor details met een gekoppelde add-on. Zonder add-on start een film meteen. Houd ingedrukt om direct te starten. Via ⓘ kies je altijd zelf een versie.",style=MaterialTheme.typography.bodySmall)
             SmartPlaybackSettings()
             HorizontalDivider()
+            SettingsToggle("Lokale media-identiteitsindex (PMII)",vm.identityEnabled,vm::enableIdentityIndex)
+            TextButton(onClick={expanded=!expanded},modifier=Modifier.fillMaxWidth()){Text(if(expanded)"Instellingen en statistieken verbergen ▲" else "Instellingen en statistieken openen ▼")}
+            if(expanded){
             Text("PMII-opslagbudget (zachte grens)",style=MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                for(value in listOf(25,50,100))FilterChip(selected=budget==value,onClick={
+                for(value in listOf(25,50,100))FilterChip(selected=budget==value,enabled=vm.identityEnabled,onClick={
                     budget=value;prefs.setBudget(value);vm.resourcesChanged();refresh++
                 },label={Text("$value MiB")})
             }
             Text("Pauzeer groei bij de geschatte grens; bestaande relaties en beslissingen blijven bewaard.",style=MaterialTheme.typography.bodySmall)
             Row(verticalAlignment=Alignment.CenterVertically){
-                Checkbox(checked=vm.identityEnabled,onCheckedChange=vm::enableIdentityIndex);Text("Lokale streammatching")
-            }
-            Row(verticalAlignment=Alignment.CenterVertically){
-                Checkbox(checked=background,onCheckedChange={background=it;prefs.setBackground(it);vm.resourcesChanged()})
+                Checkbox(checked=background,enabled=vm.identityEnabled,onCheckedChange={background=it;prefs.setBackground(it);vm.resourcesChanged()})
                 Text("Wachtrij buiten de app verwerken")
             }
             Row(verticalAlignment=Alignment.CenterVertically){
-                Checkbox(checked=charging,enabled=background,onCheckedChange={charging=it;prefs.setCharging(it);vm.resourcesChanged()})
+                Checkbox(checked=charging,enabled=background && vm.identityEnabled,onCheckedChange={charging=it;prefs.setCharging(it);vm.resourcesChanged()})
                 Text("Alleen tijdens opladen")
             }
             Text("Android plant kleine lokale batches naar vermogen, niet continu. Geen externe lookup of extra streamverbindingen.",style=MaterialTheme.typography.bodySmall)
@@ -69,6 +71,7 @@ import kotlinx.coroutines.*
             } ?: Text(if(failure)"Statistieken niet beschikbaar." else "Statistieken laden…")
             TextButton(onClick={refresh++}){Text("Statistieken vernieuwen")}
             TextButton(onClick={confirm=true},enabled=!resetting){Text("Afgeleide index herstellen")}
+            }
             Text("Metadata: na 7 dagen verouderd, maar behouden totdat de begrensde cache ruimte nodig heeft. Vernieuwing bij volledige details.",style=MaterialTheme.typography.bodySmall)
         }
     },confirmButton={TextButton(onClick=close,enabled=!resetting){Text("Gereed")}})

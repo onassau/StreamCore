@@ -8,7 +8,8 @@ internal enum class PlaybackProfile(val label:String) {
 
 internal data class PlaybackPreferences(
     val profile:PlaybackProfile=PlaybackProfile.BALANCED,
-    val audio:String="", val subtitles:String="", val hdrDisplay:Boolean?=null
+    val audio:String="", val subtitles:String="", val hdrDisplay:Boolean?=null,
+    val audio2:String="", val subtitles2:String="", val original:String?=null
 )
 
 internal enum class PlaybackOutcome { SMOOTH, STALLED, FAILED, DECODER }
@@ -87,21 +88,22 @@ internal fun rankStreams(
         val history=last[key]
         val reasons=mutableListOf<String>()
         var points=50
-        fun weigh(language:String,values:List<String>?,label:String,weight:Int) {
-            if(language.isBlank() || values==null)return
-            val wanted=baseLanguage(language)
-            if(wanted=="und")return
+        fun weigh(first:String,second:String,values:List<String>?,label:String,weight:Int) {
+            if(values==null)return
+            val wanted=listOf(first,second).map{if(it=="original")preferences.original.orEmpty() else it}.map{if(it.isBlank())"" else baseLanguage(it)}
+            if(wanted.all{it.isBlank() || it=="und"})return
             val known=values.map(::baseLanguage)
-            if(wanted in known){
-                points+=weight
-                reasons+="$label "+wanted.uppercase(Locale.ROOT)
-            }else if("und" !in known){
+            val index=wanted.indexOfFirst{it.isNotBlank() && it!="und" && it in known}
+            if(index>=0){
+                points+=if(index==0)weight else weight/2
+                reasons+="$label "+wanted[index].uppercase(Locale.ROOT)
+            }else if("und" !in known && !(first=="original" && preferences.original==null)){
                 points-=weight/2
-                reasons+="$label "+wanted.uppercase(Locale.ROOT)+" niet gezien"
+                reasons+="$label "+wanted.filter{it.isNotBlank() && it!="und"}.joinToString("/").uppercase(Locale.ROOT)+" niet gezien"
             }
         }
-        weigh(preferences.audio,track?.audio,"Audio",16)
-        weigh(preferences.subtitles,track?.subtitles,"Ondertiteling",10)
+        weigh(preferences.audio,preferences.audio2,track?.audio,"Audio",16)
+        weigh(preferences.subtitles,preferences.subtitles2,track?.subtitles,"Ondertiteling",10)
         if((positions[m.id] ?: 0)>0){
             points+=15
             reasons+="Verder kijken"

@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -184,7 +185,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
 }
 
 /** Playback and local candidate discovery never require an external match. */
-@Composable internal fun MediaDetailsDialog(media:Media,vm:MainModel,scope:CatalogBrowseScope?=null,chooserOnly:Boolean=false,onClose:()->Unit){
+@Composable internal fun MediaDetailsDialog(media:Media,vm:MainModel,scope:CatalogBrowseScope?=null,chooserOnly:Boolean=false,visibleDialog:Boolean=true,onClose:()->Unit){
     val context=LocalContext.current.applicationContext
     val visual=rememberMetadataVisual(media)
     val record=visual?.record
@@ -206,8 +207,9 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     val coroutine=rememberCoroutineScope()
     val publication by IdentityPublication.session.collectAsState()
     val visibleKeys by remember(media.kind,media.identity().key,ids){vm.dao.observeDetailVisibleKeys(media.kind.name,media.identity().key,ids)}.collectAsState(initial=emptyList())
-    LaunchedEffect(media,record,vm.identityEpoch,vm.identityEnabled){if(vm.identityEnabled)vm.identityRunner.offer(listOf(media),2)}
-    LaunchedEffect(media,record,language,ids,vm.counts,scope,publication,visibleKeys,refresh){
+    LaunchedEffect(media,record,vm.identityEpoch,vm.identityEnabled,visibleDialog){if(visibleDialog && vm.identityEnabled)vm.identityRunner.offer(listOf(media),2)}
+    LaunchedEffect(media,record,language,ids,vm.counts,scope,publication,visibleKeys,refresh,visibleDialog){
+        if(!visibleDialog)return@LaunchedEffect
         failed=false
         try{
             local=withContext(Dispatchers.IO){
@@ -240,13 +242,14 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     fun play(m:Media,smart:Boolean){
         vm.entryActions.start(coroutine){
             vm.playChecked(m,if(smart)scope else null,smart,
-                {lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)},onClose)
+                {lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)})
         }
     }
     var preferences by remember(context){mutableStateOf(playbackPreferences(context))}
     var showProfiles by remember{mutableStateOf(false)}
-    val ranks=remember(versions,enabled,vm.snapshots,vm.positions,local,preferences){
-        rankStreams(versions,enabled,vm.snapshots,vm.positions,preferences,
+    val smartEnabled=vm.smartEnabled
+    val ranks=remember(versions,enabled,vm.snapshots,vm.positions,local,preferences,smartEnabled,record){
+        if(!smartEnabled) emptyList() else rankStreams(versions,enabled,vm.snapshots,vm.positions,preferences.copy(original=record?.details?.originalLanguage),
             local?.evidence ?: PlaybackEvidence(),System.currentTimeMillis())
     }
     val byMedia=remember(ranks){ranks.associateBy{it.media}}
@@ -256,6 +259,10 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     }
     val best=ranks.firstOrNull{it.recommended}
     val compare=ranks.count{it.score!=null}>1
+    val detailScroll=rememberScrollState()
+    val detailState=rememberSaveableStateHolder()
+    if(!visibleDialog)return
+    detailState.SaveableStateProvider("detail"){
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false)){
         Surface(modifier=Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){
             Column(Modifier.fillMaxSize().safeDrawingPadding().navigationBarsPadding().padding(horizontal=16.dp)){
@@ -275,7 +282,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                         }
                     }
                 }
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(detailScroll),
                     verticalArrangement=Arrangement.spacedBy(10.dp)){
                     ImmersiveDetailsHeader(media,source,visual,compact)
                     if(compact)TextButton(onClick={compact=false}){Text("Volledige details")}
@@ -369,6 +376,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                 }
             }
         }
+    }
     }
     if(edit)MetadataDialog(media){edit=false}
     review?.let{candidate->MatchReviewDialog(media,candidate,{m->enabled.find{it.id==m.source}},visual,reviewBusy,{review=null}){decision->

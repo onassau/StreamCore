@@ -1,5 +1,17 @@
 package nl.streamcore
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
@@ -26,18 +38,55 @@ import androidx.paging.compose.itemKey
 @Composable
 fun CatalogDisplayControls(choice:BrowseChoice,count:Int,update:(BrowseChoice)->Unit)=CatalogDisplayControls(choice,count,false,null,update=update)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CatalogDisplayControls(choice:BrowseChoice,count:Int,menuOpen:Boolean,onMenu:(()->Unit)?,countLabel:String?=null,update:(BrowseChoice)->Unit) {
-    if(onMenu!=null)Text(countLabel ?: "$count items",style=MaterialTheme.typography.labelMedium)
-    Row(if(onMenu!=null)Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
-        if(onMenu==null)Text(countLabel ?: "$count items",Modifier.weight(1f),style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis)
-        if(onMenu!=null)FilterChip(selected=menuOpen,onClick=onMenu,label={Text("Menu")})
-        FilterChip(selected=choice.layout==CatalogLayout.LIST,onClick={update(choice.copy(layout=CatalogLayout.LIST))},label={Text("Lijst")},leadingIcon={Icon(Icons.Default.ViewList,null,Modifier.size(18.dp))})
-        FilterChip(selected=choice.layout==CatalogLayout.GRID,onClick={update(choice.copy(layout=CatalogLayout.GRID))},label={Text("Grid")},leadingIcon={Icon(Icons.Default.GridView,null,Modifier.size(18.dp))})
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
+        Text(countLabel ?: "$count items",Modifier.weight(1f),style=MaterialTheme.typography.labelMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
+        if(onMenu!=null) FilterChip(selected=menuOpen,onClick=onMenu,label={Text("Menu")})
+        val modes=listOf(
+            Triple(CatalogLayout.LIST,CardDensity.LARGE,"Grote lijst"),
+            Triple(CatalogLayout.LIST,CardDensity.NORMAL,"Kleine lijst"),
+            Triple(CatalogLayout.GRID,CardDensity.NORMAL,"Groot grid"),
+            Triple(CatalogLayout.GRID,CardDensity.COMPACT,"Klein grid"))
+        val shape=RoundedCornerShape(12.dp)
+        Row(Modifier.clip(shape).border(1.dp,MaterialTheme.colorScheme.outline,shape),verticalAlignment=Alignment.CenterVertically){
+            modes.forEachIndexed{index,(layout,density,label)->
+                val selected=choice.layout==layout && when(layout){
+                    CatalogLayout.LIST->(choice.density==CardDensity.LARGE)==(density==CardDensity.LARGE)
+                    CatalogLayout.GRID->(choice.density==CardDensity.COMPACT)==(density==CardDensity.COMPACT)
+                }
+                if(index>0)Box(Modifier.width(1.dp).height(44.dp).background(MaterialTheme.colorScheme.outline))
+                Box(Modifier.size(44.dp).background(if(selected)MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface)
+                    .selectable(selected=selected,role=Role.RadioButton,onClick={update(choice.copy(layout=layout,density=density))})
+                    .semantics{contentDescription=label},contentAlignment=Alignment.Center){
+                    CompositionLocalProvider(LocalContentColor provides if(selected)MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.primary){
+                        DisplayModeIcon(layout,density)
+                    }
+                }
+            }
+        }
     }
-    if(choice.layout==CatalogLayout.GRID)Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-        CardDensity.entries.forEach{density->
-            FilterChip(selected=choice.density==density,onClick={update(choice.copy(density=density))},label={Text(density.label)})
+}
+
+@Composable private fun DisplayModeIcon(layout:CatalogLayout,density:CardDensity){
+    val ink=LocalContentColor.current
+    Canvas(Modifier.size(22.dp)){
+        if(layout==CatalogLayout.LIST){
+            val n=if(density==CardDensity.LARGE)2 else 4
+            val h=size.height/(n*1.5f)
+            repeat(n){i->
+                val y=(i+.25f)*size.height/n
+                drawRect(ink,Offset(0f,y),Size(size.width*.23f,h))
+                drawRect(ink,Offset(size.width*.3f,y),Size(size.width*.7f,h))
+            }
+        }else{
+            val n=if(density==CardDensity.COMPACT)3 else 2
+            val step=size.width/n
+            val gap=step*.22f
+            repeat(n){y->repeat(n){x->
+                drawRect(ink,Offset(x*step+gap/2,y*step+gap/2),Size(step-gap,step-gap),style=Stroke(1.6.dp.toPx()))
+            }}
         }
     }
 }

@@ -48,3 +48,9 @@ The diagrams below describe individual increments. Design proposals and experime
 ## Maintenance
 
 Keep readable high-contrast SVGs here with titles, descriptions, relative links and no scripts or remote assets. Use synthetic data for UI concepts and identify them as illustrations. Service-specific brands belong in add-on material. Update visuals alongside changes to architecture, data flow, navigation, security or delivery. Record tests separately from designs.
+
+## Catalogus tweaks · v0.5.14 (development)
+
+![Four display modes](catalogus-tweaks.svg)
+
+[Feature scope and device acceptance](../catalogus-tweaks.md).

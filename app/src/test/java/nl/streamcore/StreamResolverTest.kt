@@ -37,6 +37,19 @@ class StreamResolverTest {
         assertEquals(50,ranks(p=p,t=tracks(hd.copy(observedAt=now-7*86_400_000L),uhd.copy(observedAt=now+1))).first().score)
     }
 
+    @Test fun firstLanguageBeatsFallbackAndOriginalIsResolvedLocally(){
+        val en=hd.copy(audio=listOf("en"),subtitles=listOf("en"))
+        val nl=hd.copy(audio=listOf("nl"),subtitles=listOf("nl"))
+        val prefs=PlaybackPreferences(audio="en",audio2="original",subtitles="en",subtitles2="nl",original="nl")
+        val result=ranks(p=prefs,t=tracks(nl,en))
+        assertEquals(b,result.first().media)
+        assertEquals(13,result.first().score!!-result.last().score!!)
+        assertEquals(listOf("en","nl"),preferredLanguageOrder("en","original","nl"))
+        assertEquals(listOf("en"),preferredLanguageOrder("original","en",null))
+        assertEquals(listOf("en"),preferredLanguageOrder("en","original","en"))
+        assertEquals(emptyList<String>(),preferredLanguageOrder("","",null))
+    }
+
     @Test fun qualityDataSaverAndNetworkHeadroomMakeDifferentChoices(){
         val quality=PlaybackPreferences(PlaybackProfile.QUALITY,hdrDisplay=true)
         assertEquals(b,ranks(p=quality,t=tracks()).first().media)

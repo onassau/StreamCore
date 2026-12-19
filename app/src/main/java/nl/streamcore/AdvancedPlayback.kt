@@ -77,16 +77,20 @@ private val playerAccent=Color(0xFFA6D8B5)
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
-fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->Unit,nextTitle:String?=null,next:()->Unit={}) {
+fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->Unit,nextTitle:String?=null,next:()->Unit={},languageMedia:Media=m) {
     val context=LocalContext.current
     val activity=context.activity()
     val window=activity?.window
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val prefs=remember(context){context.getSharedPreferences("player-preferences",Context.MODE_PRIVATE)}
     val audio=remember(context){context.getSystemService(Context.AUDIO_SERVICE) as AudioManager}
-    var preferredAudio by remember{mutableStateOf(prefs.getString("audio","").orEmpty())}
-    var preferredText by remember{mutableStateOf(prefs.getString("text","").orEmpty())}
-    var subtitlesOff by remember{mutableStateOf(prefs.getBoolean("textOff",false))}
+    val languageEnabled=remember{languagePreferencesEnabled(context)}
+    val smartEnabled=remember{smartPlaybackEnabled(context)}
+    val initialPreferences=remember{playbackPreferences(context)}
+    val original by produceState<String?>(null,languageMedia){if(languageEnabled)value=originalLanguage(context,languageMedia)}
+    var preferredAudio by remember{mutableStateOf(initialPreferences.audio)}
+    var preferredText by remember{mutableStateOf(initialPreferences.subtitles)}
+    var subtitlesOff by remember{mutableStateOf(languageEnabled && prefs.getBoolean("textOff",false))}
     var autoNext by remember{mutableStateOf(prefs.getBoolean("autoNext",true))}
     var speed by remember{mutableFloatStateOf(1f)}
     var resize by remember{mutableIntStateOf(AspectRatioFrameLayout.RESIZE_MODE_FIT)}
@@ -116,12 +120,18 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
                 .addNetworkInterceptor { chain -> if(!allowHttp && !chain.request().url.isHttps) throw java.io.IOException("HTTP niet toegestaan"); chain.proceed(chain.request()) }.build()
         ))).build().apply {
             trackSelectionParameters=trackSelectionParameters.buildUpon()
-                .setPreferredAudioLanguage(preferredAudio.ifBlank{null})
-                .setPreferredTextLanguage(preferredText.ifBlank{null})
+                .setPreferredAudioLanguages(*preferredLanguageOrder(preferredAudio,initialPreferences.audio2,original).toTypedArray())
+                .setPreferredTextLanguages(*preferredLanguageOrder(preferredText,initialPreferences.subtitles2,original).toTypedArray())
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT,subtitlesOff).build()
             setMediaItem(MediaItem.Builder().setUri(m.url).apply{if(m.hls)setMimeType(MimeTypes.APPLICATION_M3U8)}.build())
             if(m.kind!=MediaKind.TV && resume>0)seekTo(resume)
             prepare();playWhenReady=true
+        }
+    }
+    LaunchedEffect(player,original){
+        if(languageEnabled && (preferredAudio=="original" || initialPreferences.audio2=="original")){
+            player.trackSelectionParameters=player.trackSelectionParameters.buildUpon()
+                .setPreferredAudioLanguages(*preferredLanguageOrder(preferredAudio,initialPreferences.audio2,original).toTypedArray()).build()
         }
     }
     val experience=remember(player){PlaybackSession()}
@@ -145,8 +155,8 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
     }
     fun applyPreference(type:Int,value:String,off:Boolean=false) {
         val builder=player.trackSelectionParameters.buildUpon().clearOverridesOfType(type).setTrackTypeDisabled(type,off)
-        if(type==C.TRACK_TYPE_AUDIO)builder.setPreferredAudioLanguage(value.ifBlank{null})
-        else builder.setPreferredTextLanguage(value.ifBlank{null})
+        if(type==C.TRACK_TYPE_AUDIO)builder.setPreferredAudioLanguages(*preferredLanguageOrder(value,initialPreferences.audio2,original).toTypedArray())
+        else builder.setPreferredTextLanguages(*preferredLanguageOrder(value,initialPreferences.subtitles2,original).toTypedArray())
         player.trackSelectionParameters=builder.build()
     }
     fun selectTrack(type:Int,choice:PlayerTrack) {
@@ -251,7 +261,7 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
         val bps=transferBps?.takeIf{transferAt>0 && SystemClock.elapsedRealtime()-transferAt in 0L..15000L}
             ?.toLong()?.coerceIn(0,10_000_000_000L) ?: 0L
         val sample=PlaybackSample(streamTrackKey(m),providerSampleKey(m.source),System.currentTimeMillis(),result,bps)
-        try{withContext(Dispatchers.IO){Store(context.applicationContext).recordExperience(experience.start,sample)}}
+        try{withContext(Dispatchers.IO){if(smartEnabled)Store(context.applicationContext).recordExperience(experience.start,sample)}}
         catch(e:CancellationException){throw e}
         catch(_:Exception){/* Playback always wins over a local hint. */}
     }
@@ -443,14 +453,16 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
                     listOf(.5f,.75f,1f,1.25f,1.5f,2f).forEach{v->FilterChip(speed==v,{speed=v;player.setPlaybackSpeed(v)},{Text("$v×")},Modifier.padding(end=4.dp))}
                 }
             }
+            if(languageEnabled){
             Text("Standaard audiotaal",style=MaterialTheme.typography.labelLarge)
             Row(Modifier.horizontalScroll(rememberScrollState())){
-                languageOptions().forEach{(code,label)->FilterChip(preferredAudio==code,{preferredAudio=code;prefs.edit().putString("audio",code).apply();applyPreference(C.TRACK_TYPE_AUDIO,code)},{Text(label)},Modifier.padding(end=4.dp))}
+                (languageOptions()+listOf("original" to "Origineel")).forEach{(code,label)->FilterChip(preferredAudio==code,{preferredAudio=code;prefs.edit().putString("audio",code).apply();applyPreference(C.TRACK_TYPE_AUDIO,code)},{Text(label)},Modifier.padding(end=4.dp))}
             }
             Text("Standaard ondertiteltaal",style=MaterialTheme.typography.labelLarge)
             Row(Modifier.horizontalScroll(rememberScrollState())){
                 languageOptions().forEach{(code,label)->FilterChip(!subtitlesOff&&preferredText==code,{preferredText=code;subtitlesOff=false;prefs.edit().putString("text",code).putBoolean("textOff",false).apply();applyPreference(C.TRACK_TYPE_TEXT,code)},{Text(label)},Modifier.padding(end=4.dp))}
                 FilterChip(subtitlesOff,{subtitlesOff=true;prefs.edit().putBoolean("textOff",true).apply();applyPreference(C.TRACK_TYPE_TEXT,preferredText,true)},{Text("Uit")})
+            }
             }
             Row(verticalAlignment=Alignment.CenterVertically){Text("Volgende aflevering automatisch",Modifier.weight(1f));Switch(autoNext,{autoNext=it;prefs.edit().putBoolean("autoNext",it).apply()})}
         }

@@ -21,14 +21,14 @@ class CatalogLayoutUiTest {
                 choice=next
             }}}
         }
-        compose.onNodeWithText("Lijst").assertIsSelected()
-        compose.onNodeWithText("Grid").performClick().assertIsSelected()
-        compose.onNodeWithText("Normaal").assertIsSelected()
-        compose.onNodeWithText("Compact").performClick().assertIsSelected()
-        compose.onNodeWithText("Lijst").performClick().assertIsSelected()
-        compose.onNodeWithText("Compact").assertDoesNotExist()
-        compose.onNodeWithText("Grid").performClick()
-        compose.onNodeWithText("Compact").assertIsSelected()
+        compose.onNodeWithContentDescription("Kleine lijst").assertIsSelected()
+        compose.onNodeWithContentDescription("Grote lijst").performClick().assertIsSelected()
+        compose.onNodeWithContentDescription("Groot grid").performClick().assertIsSelected()
+        compose.onNodeWithContentDescription("Klein grid").performClick().assertIsSelected()
+        compose.onNodeWithContentDescription("Kleine lijst").performClick().assertIsSelected()
+        compose.onNodeWithContentDescription("Klein grid").assertIsNotSelected()
+        compose.onNodeWithContentDescription("Grote lijst").assertIsNotSelected()
+        compose.onNodeWithContentDescription("Groot grid").assertIsNotSelected()
     }
     @Test fun gridCardKeepsPlaybackAndFavoriteActionsSeparateWithoutArtwork(){
         var plays=0
@@ -211,10 +211,10 @@ class CatalogLayoutUiTest {
             }}
         }
         compose.onNodeWithText("Menu").performClick().assertIsSelected()
-        compose.onNodeWithText("Grid").performClick().assertIsSelected()
+        compose.onNodeWithContentDescription("Groot grid").performClick().assertIsSelected()
         compose.onNodeWithText("TV menu zichtbaar").assertExists()
         compose.onNodeWithText("Menu").performClick().assertIsNotSelected()
-        compose.onNodeWithText("Grid").assertIsSelected()
+        compose.onNodeWithContentDescription("Groot grid").assertIsSelected()
     }
     @Test fun immersiveHeaderDisplaysCachedBackdropOnlyInFullMode(){
         val bitmap=android.graphics.Bitmap.createBitmap(96,54,android.graphics.Bitmap.Config.ARGB_8888)

@@ -38,7 +38,7 @@ Staat dezelfde film drie keer in je lijst? **Seamless** kan de versies bundelen.
 
 ![Drie versies worden één kaart. Poster B blijft staan omdat die het best in beeld is.](../diagrams/tour/seamless-nl.svg)
 
-In v0.5.12 kies je bij de catalogusinstellingen voor **Seamless**. Vanaf v0.5.13 gaat dat vanzelf.
+In v0.5.12 kies je bij de catalogusinstellingen voor **Seamless**. Vanaf v0.5.13 gaat dat vanzelf. In de ontwikkelversie v0.5.14 kun je bundeling uitschakelen en direct een grote/kleine lijst of grid kiezen. [Catalogus tweaks](../catalogus-tweaks.md).
 
 ## Liever Nederlands gesproken? · Vooruitblik
 

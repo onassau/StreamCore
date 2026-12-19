@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="152" viewBox="0 0 720 152" role="img" aria-labelledby="t d"><title id="t">Catalogus tweaks</title><desc id="d">Four buttons: large list, small list, large grid, small grid selected.</desc><rect width="720" height="152" rx="22" fill="#0c1917"/><text x="35" y="87" fill="#f2faf6" font-family="Arial,sans-serif" font-size="29">4 films</text><rect x="268" y="35" width="416" height="82" rx="21" fill="#0c1917" stroke="#90a59b" stroke-width="2"/><path d="M580 36H663Q683 36 683 56V96Q683 116 663 116H580Z" fill="#304e39"/>
+<path d="M372 36V116" stroke="#90a59b" stroke-width="2"/>
+<path d="M476 36V116" stroke="#90a59b" stroke-width="2"/>
+<path d="M580 36V116" stroke="#90a59b" stroke-width="2"/>
+<rect x="298" y="61.0" width="10" height="13.333333333333334" fill="#a6d8b5"/><rect x="312" y="61.0" width="29" height="13.333333333333334" fill="#a6d8b5"/>
+<rect x="298" y="81.0" width="10" height="13.333333333333334" fill="#a6d8b5"/><rect x="312" y="81.0" width="29" height="13.333333333333334" fill="#a6d8b5"/>
+<rect x="402" y="58.5" width="10" height="6.666666666666667" fill="#a6d8b5"/><rect x="416" y="58.5" width="29" height="6.666666666666667" fill="#a6d8b5"/>
+<rect x="402" y="68.5" width="10" height="6.666666666666667" fill="#a6d8b5"/><rect x="416" y="68.5" width="29" height="6.666666666666667" fill="#a6d8b5"/>
+<rect x="402" y="78.5" width="10" height="6.666666666666667" fill="#a6d8b5"/><rect x="416" y="78.5" width="29" height="6.666666666666667" fill="#a6d8b5"/>
+<rect x="402" y="88.5" width="10" height="6.666666666666667" fill="#a6d8b5"/><rect x="416" y="88.5" width="29" height="6.666666666666667" fill="#a6d8b5"/>
+<rect x="508.0" y="56.0" width="16.5" height="16.5" fill="none" stroke="#a6d8b5" stroke-width="3"/>
+<rect x="508.0" y="77.5" width="16.5" height="16.5" fill="none" stroke="#a6d8b5" stroke-width="3"/>
+<rect x="529.5" y="56.0" width="16.5" height="16.5" fill="none" stroke="#a6d8b5" stroke-width="3"/>
+<rect x="529.5" y="77.5" width="16.5" height="16.5" fill="none" stroke="#a6d8b5" stroke-width="3"/>
+<rect x="612.0" y="56.0" width="9.333333333333334" height="9.333333333333334" fill="none" stroke="#a6d8b5" stroke-width="3"/>
+<rect x="612.0" y="70.33333333333333" width="9.333333333333334" height="9.333333333333334" fill="none" stroke="#a6d8b5" stroke-width="3"/>
+<rect x="612.0" y="84.66666666666667" width="9.333333333333334" height="9.333333333333334" fill="none" stroke="#a6d8b5" stroke-width="3"/>
+<rect x="626.3333333333334" y="56.0" width="9.333333333333334" height="9.333333333333334" fill="none" stroke="#a6d8b5" stroke-width="3"/>
+<rect x="626.3333333333334" y="70.33333333333333" width="9.333333333333334" height="9.333333333333334" fill="none" stroke="#a6d8b5" stroke-width="3"/>
+<rect x="626.3333333333334" y="84.66666666666667" width="9.333333333333334" height="9.333333333333334" fill="none" stroke="#a6d8b5" stroke-width="3"/>
+<rect x="640.6666666666666" y="56.0" width="9.333333333333334" height="9.333333333333334" fill="none" stroke="#a6d8b5" stroke-width="3"/>
+<rect x="640.6666666666666" y="70.33333333333333" width="9.333333333333334" height="9.333333333333334" fill="none" stroke="#a6d8b5" stroke-width="3"/>
+<rect x="640.6666666666666" y="84.66666666666667" width="9.333333333333334" height="9.333333333333334" fill="none" stroke="#a6d8b5" stroke-width="3"/>
+</svg>

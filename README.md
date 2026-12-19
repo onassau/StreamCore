@@ -30,6 +30,8 @@ Use a list to scan titles quickly, or switch to posters. **Compact** fits more f
 
 ![Compact, standard and large views of the same movie library](docs/diagrams/tour/grid.svg)
 
+In the v0.5.14 development preview, choose large list, small list, large grid or small grid directly using four icons. [Catalogus tweaks](docs/catalogus-tweaks.md).
+
 Narrow the list by year or show recent additions first. StreamCore remembers your filters.
 
 ## One film, three versions · Preview

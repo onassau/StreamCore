@@ -41,7 +41,7 @@ class BrowsePreferences(context:Context) {
         val sort=BrowseSort.entries.firstOrNull{it.name==prefs.getString(p+"sort",null)} ?: BrowseSort.ADDED_NEW
         val layout=CatalogLayout.entries.firstOrNull{it.name==prefs.getString(p+"layout",null)} ?: CatalogLayout.LIST
         val density=CardDensity.entries.firstOrNull{it.name==prefs.getString(p+"density",null)} ?: CardDensity.NORMAL
-        return BrowseChoice(prefs.getString(p+"group","").orEmpty(),sort,prefs.getBoolean(p+"favorites",false),layout,density,prefs.getStringSet(p+"excludedRegions",emptySet()).orEmpty().toSet(),prefs.getString(p+"groupRegion","").orEmpty(),prefs.getInt(p+"yearFrom",0).takeIf{it in 1800..2199},prefs.getInt(p+"yearTo",0).takeIf{it in 1800..2199},AddedPeriod.entries.firstOrNull{it.name==prefs.getString(p+"addedPeriod",null)} ?: AddedPeriod.ALL,readMetadata(p))
+        return BrowseChoice(prefs.getString(p+"group","").orEmpty(),sort,prefs.getBoolean(p+"favorites",false),if(layout==CatalogLayout.GRID && density==CardDensity.LARGE)CatalogLayout.LIST else layout,density,prefs.getStringSet(p+"excludedRegions",emptySet()).orEmpty().toSet(),prefs.getString(p+"groupRegion","").orEmpty(),prefs.getInt(p+"yearFrom",0).takeIf{it in 1800..2199},prefs.getInt(p+"yearTo",0).takeIf{it in 1800..2199},AddedPeriod.entries.firstOrNull{it.name==prefs.getString(p+"addedPeriod",null)} ?: AddedPeriod.ALL,readMetadata(p))
     }
     private fun readMetadata(p:String)=MetadataFilterChoice(prefs.getString(p+"metaGenre","").orEmpty(),
         prefs.getString(p+"metaRating",null)?.toDoubleOrNull(),prefs.getString(p+"metaVotes",null)?.toIntOrNull(),

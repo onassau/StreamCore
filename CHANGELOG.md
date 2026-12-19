@@ -1,5 +1,7 @@
 # StreamCore changelog
 
+**Core v0.5.14 · versionCode 35 · Catalogus tweaks (development)**. Four compact catalog modes, independent feature switches, audio/subtitle fallback preferences and in-memory return navigation. [Scope and acceptance](docs/catalogus-tweaks.md). CI and physical acceptance pending; no new signed release.
+
 **Core v0.5.13 · versionCode 34 · ready for device testing**. Keep the existing app installed. Use **StreamCore Test** for side-by-side testing. [Smart Playback](docs/smart-playback.md) uses your preferred languages and past playback to recommend a version. You can still pick one yourself. All 60 Android integration tests passed. [Physical acceptance](docs/smart-playback.md#acceptance-on-a-device) is still open.
 
 [Test APK (ZIP)](https://github.com/onassau/StreamCore/actions/runs/50463479232/artifacts/17300301820) · [Android CI #164](https://github.com/onassau/StreamCore/actions/runs/50463479232) · [Integration #114](https://github.com/onassau/StreamCore/actions/runs/50463479204) · [Tested commit 4f535c3](https://github.com/onassau/StreamCore/commit/4f535c36fec0f2f984654f2b10456b17e86b6247)

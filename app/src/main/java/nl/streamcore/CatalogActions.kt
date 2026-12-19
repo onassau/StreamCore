@@ -83,7 +83,7 @@ internal class CatalogActions{
             val available=!hold && (availability?.invoke() ?: (vm!=null && detailServiceAvailable(context)))
             currentCoroutineContext().ensureActive()
             if(!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))return@start
-            if(available)open()
+            if(available || (vm!=null && !vm.smartEnabled && m.kind==MediaKind.MOVIE && m.variantCount>1))open()
             else if(vm==null)direct()
             else vm.playChecked(m,scope,smart=m.kind==MediaKind.MOVIE && m.variantCount>1,
                 stillHere={lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)})
@@ -105,7 +105,7 @@ internal suspend fun MainModel.resolveMovie(m:Media,scope:CatalogBrowseScope?,sm
     val eligible=scope?.eligible(dao,reference.identity().key)
     fun inScope(row:Media)=eligible==null || PhysicalCatalogKey(row.source,row.id) in eligible
     if(!inScope(reference))return null
-    if(!smart || m.kind!=MediaKind.MOVIE)return reference
+    if(!smart || !smartEnabled || m.kind!=MediaKind.MOVIE)return reference
     val app=getApplication<android.app.Application>()
     val enabled=sources.filter{it.enabled}
     val other=try{
@@ -116,7 +116,7 @@ internal suspend fun MainModel.resolveMovie(m:Media,scope:CatalogBrowseScope?,sm
     if(other.isEmpty())return reference
     val versions=listOf(LocalStreamVersion(reference,LocalVersionConfidence.CURRENT))+other
     val evidence=runCatching{Store(app).playbackEvidence(versions.map{it.media})}.getOrDefault(PlaybackEvidence())
-    val choice=rankStreams(versions,enabled,snapshots,positions,playbackPreferences(app),evidence,
+    val choice=rankStreams(versions,enabled,snapshots,positions,playbackPreferences(app).copy(original=originalLanguage(app,reference)),evidence,
         System.currentTimeMillis()).firstOrNull{it.recommended}?.media ?: return reference
     return checkedRow(choice)
 }

@@ -3,6 +3,7 @@ package nl.streamcore
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -13,7 +14,7 @@ import nl.streamcore.ipc.MetadataWire as W
 
 /** A bounded opt-in, foreground-only visible-card worker. Never scans the catalog or prompts for ambiguous matches. */
 @Composable internal fun VisibleCardEnrichment(active:Boolean,media:LazyPagingItems<Media>,projection:List<PresentedCard>?,
-    grid:LazyGridState,sources:List<String>){
+    grid:LazyGridState,sources:List<String>,list:LazyListState?=null){
     val context=LocalContext.current.applicationContext
     val revision by MetadataPreferences.changes.collectAsState()
     val prefs=remember(context){MetadataPreferences(context)}
@@ -21,7 +22,7 @@ import nl.streamcore.ipc.MetadataWire as W
     val language=remember(revision){prefs.language()}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val latestProjection by rememberUpdatedState(projection)
-    LaunchedEffect(active,enabled,language,media,grid,sources,lifecycle){
+    LaunchedEffect(active,enabled,language,media,grid,list,sources,lifecycle){
         if(!active || !enabled)return@LaunchedEffect
         val choice=try{withContext(Dispatchers.IO){ExtensionPreference(context).read()}}
         catch(e:CancellationException){throw e}catch(_:Exception){return@LaunchedEffect} ?: return@LaunchedEffect
@@ -31,10 +32,11 @@ import nl.streamcore.ipc.MetadataWire as W
         var pausedUntil=0L
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){
             snapshotFlow{
-                if(grid.isScrollInProgress)emptyList()
-                else grid.layoutInfo.visibleItemsInfo.mapNotNull{item->
-                    val candidate=peekPresented(media,latestProjection,item.index)
-                    candidate?.takeIf{it.source in sources && it.catalogKey()==item.key}
+                if(list?.isScrollInProgress ?: grid.isScrollInProgress)emptyList()
+                else (list?.layoutInfo?.visibleItemsInfo?.map{it.index to it.key}
+                    ?: grid.layoutInfo.visibleItemsInfo.map{it.index to it.key}).mapNotNull{(index,key)->
+                    val candidate=peekPresented(media,latestProjection,index)
+                    candidate?.takeIf{it.source in sources && it.catalogKey()==key}
                 }.distinctBy{metadataCacheKey(it,language)}.take(12)
             }.collectLatest{visible->
                 if(visible.isEmpty())return@collectLatest
