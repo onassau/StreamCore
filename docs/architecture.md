@@ -1,6 +1,8 @@
-# StreamCore architecture · v0.5.12
+# StreamCore architecture · v0.5.13
 
-![Current system and trust boundaries](diagrams/system-map-v0512.svg)
+The [Smart Playback](smart-playback.md) increment keeps the v0.5.12 service boundary shown below.
+
+![v0.5.12 system and trust boundaries](diagrams/system-map-v0512.svg)
 
 ## Implementation map
 
@@ -9,11 +11,11 @@ Start in [Core](../app/src/main/java/nl/streamcore/). The accepted build targets
 | Change area | Entry points and invariants | First regression checks |
 | --- | --- | --- |
 | Source and import | `Provider`, `M3u`, `CatalogWorker`, `CatalogEngine`, `Store`, `CatalogCrypto`. Keep sensitive fields encrypted, batch imports and switch active generations only on success. Never probe playback to test an account. | CatalogIntegrationTest, CatalogMigrationTest, XmltvIntegrationTest |
-| Persistence | `CatalogDb` schema 11 holds catalog, guide, visibility, favorites, reviews and derived identity relations. `MetadataCacheDb` schema 2 separates retained encrypted payloads from remembered matches. No new migration in 0.5.12. | CatalogMigrationTest, MetadataFoundationTest, ResourceManagementDeviceTest |
+| Persistence | `CatalogDb` schema 11 holds catalog, guide, visibility, favorites, reviews and derived identity relations. `MetadataCacheDb` schema 2 separates retained encrypted payloads from remembered matches. Playback observations use backward-compatible encrypted files. No schema change. | CatalogMigrationTest, MetadataFoundationTest, ResourceManagementDeviceTest |
 | Identity | `ProgressiveIdentityDb`, `ProgressiveIdentityIndex`, `ProgressiveIdentityRunner` and `IdentityPublication`. Invalidate the affected title bucket before changing evidence. Unknown locators or a full clear invalidate the session. | ProgressiveIdentityIndexTest, GroupedCatalogTest, MatchReviewTest |
 | Browsing | `CatalogBrowseScope`, `GroupingPresentation`, `SeamlessCatalog`, `CatalogGrid` and `MediaDetailsDialog`. Preserve stable keys and pixel offset. Revalidate physical visibility and generation for each chosen stream. | CatalogReturnAnchorTest, SeamlessCatalogTest, SeamlessCatalogDeviceTest, CatalogLayoutUiTest |
 | Metadata | `MetadataServiceClient`, `IntelligentMatching`, `RememberedMetadataMatch` and `VisibleCardEnrichment`. Keep optional service data separate from local grouping decisions. | MetadataContractTest, IntelligentMatchingTest, MetadataHeadlessTest |
-| Playback | `MainActivity`, `AdvancedPlayback`, `PlaybackLogic` and `TvNavigation`. Manual playback of a selected source, one player, release on exit. | PlaybackLogicTest, PlaybackFirstDetailsTest, StreamDiagnosticsTest |
+| Playback | `CatalogActions` and `StreamResolver` select a physical source. `AdvancedPlayback`, `PlaybackSession`, `StreamTrackSnapshot` and `Store` record bounded observations from that player. | StreamResolverTest, SmartPlaybackDeviceTest, GroupedCatalogTest, PlaybackLogicTest |
 
 [JVM tests](../app/src/test/java/nl/streamcore/) · [Device tests](../app/src/androidTest/java/nl/streamcore/) · [Maintainer guide](../AGENTS.md)
 
@@ -27,9 +29,9 @@ Start in [Core](../app/src/main/java/nl/streamcore/). The accepted build targets
 4. Core presents matches. Prefer a unique high-confidence identity. With no year, rank recent plausible exact matches first and keep older choices available. Three poster workers can prefetch and reuse artwork. Keep ambiguous choices manual. The 2–5 second target is a goal. Playback always requires user action.
 5. The seven-day freshness threshold keeps approved stale descriptions and images available during refresh. Deleting a match is explicit. Optional enrichment in the large view waits for 1.2 seconds of stillness, considers up to 12 visible cards and cancels on scroll. No whole-library external lookup. See [resource controls](resource-management.md) and [scoped invalidation](catalog-continuity.md).
 
-![Choose a grouping strategy](diagrams/grouping-modes.svg)
+## Grouping and selection
 
-Live SQL is the default. PMII uses a soft 50 MiB budget (25/50/100 MiB). Background continuation is off by default and initially requires charging when enabled. The four modes share evidence. Seamless works on a bounded window. A title can recur outside it. Rejecting a match, hiding a source or changing generation takes priority over display stability.
+Only Seamless projects movies and series. The [four-mode comparison](diagrams/grouping-modes.svg) records the v0.5.12 experiment. [Stream selection](smart-playback.md) separates identity, playback eligibility and device preferences. PMII uses a soft 50 MiB budget (25/50/100 MiB). Background continuation is off by default and initially requires charging when enabled. Seamless works on a bounded window. A title can recur outside it. Rejecting a match, hiding a source or changing generation takes priority over display stability.
 
 ## Historical decisions · initial alpha
 

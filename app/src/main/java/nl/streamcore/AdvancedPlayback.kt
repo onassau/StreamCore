@@ -72,7 +72,7 @@ private fun tracksFor(tracks:Tracks,type:Int):List<PlayerTrack> {
         (0 until g.length).map{i->PlayerTrack(g,i,++count)}
     }
 }
-private fun languageOptions():List<Pair<String,String>> = listOf("" to "Automatisch","nl" to "Nederlands","en" to "Engels","de" to "Duits","fr" to "Frans","es" to "Spaans","it" to "Italiaans","pt" to "Portugees","tr" to "Turks","ar" to "Arabisch")
+internal fun languageOptions():List<Pair<String,String>> = listOf("" to "Automatisch","nl" to "Nederlands","en" to "Engels","de" to "Duits","fr" to "Frans","es" to "Spaans","it" to "Italiaans","pt" to "Portugees","tr" to "Turks","ar" to "Arabisch")
 private val playerAccent=Color(0xFFA6D8B5)
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
@@ -124,6 +124,7 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
             prepare();playWhenReady=true
         }
     }
+    val experience=remember(player){PlaybackSession()}
     var tracks by remember(player){mutableStateOf(player.currentTracks)}
     var position by remember(player){mutableLongStateOf(player.currentPosition)}
     var duration by remember(player){mutableLongStateOf(player.duration)}
@@ -168,10 +169,19 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
         val listener=object:Player.Listener {
             override fun onPlayerError(e:PlaybackException){error=e;controls=true}
             override fun onTracksChanged(value:Tracks){tracks=value}
-            override fun onPlaybackStateChanged(value:Int){state=value}
-            override fun onIsPlayingChanged(value:Boolean){playing=value}
+            override fun onPlaybackStateChanged(value:Int){
+                if(value==Player.STATE_BUFFERING)experience.buffer(SystemClock.elapsedRealtime())
+                state=value
+            }
+            override fun onIsPlayingChanged(value:Boolean){
+                if(value)experience.started(SystemClock.elapsedRealtime())
+                playing=value
+            }
             override fun onVideoSizeChanged(value:VideoSize){videoSize=value}
-            override fun onPositionDiscontinuity(oldPosition:Player.PositionInfo,newPosition:Player.PositionInfo,reason:Int){diagnosticEpoch++;renderedFps=null}
+            override fun onPositionDiscontinuity(oldPosition:Player.PositionInfo,newPosition:Player.PositionInfo,reason:Int){
+                if(reason==Player.DISCONTINUITY_REASON_SEEK)experience.seek(SystemClock.elapsedRealtime())
+                diagnosticEpoch++;renderedFps=null
+            }
         }
         val analytics=object:AnalyticsListener {
             override fun onBandwidthEstimate(eventTime:AnalyticsListener.EventTime,totalLoadTimeMs:Int,totalBytesLoaded:Long,bitrateEstimate:Long){
@@ -223,10 +233,33 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
             delay(500)
         }
     }
+    // No probing or retries. One local sample, revised only on a stall or error.
+    LaunchedEffect(player,playing,state,error,foreground){
+        if(!foreground || m.kind!=MediaKind.MOVIE)return@LaunchedEffect
+        val failure=error
+        val result=when{
+            failure!=null->if(failure.errorCode in PlaybackException.ERROR_CODE_DECODER_INIT_FAILED..PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED)PlaybackOutcome.DECODER else PlaybackOutcome.FAILED
+            playing->{delay(8000);PlaybackOutcome.SMOOTH}
+            state==Player.STATE_BUFFERING && player.playWhenReady->{
+                delay(2500)
+                if(!experience.isStall(SystemClock.elapsedRealtime()))return@LaunchedEffect
+                PlaybackOutcome.STALLED
+            }
+            else->return@LaunchedEffect
+        }
+        if(!experience.accept(result))return@LaunchedEffect
+        val bps=transferBps?.takeIf{transferAt>0 && SystemClock.elapsedRealtime()-transferAt in 0L..15000L}
+            ?.toLong()?.coerceIn(0,10_000_000_000L) ?: 0L
+        val sample=PlaybackSample(streamTrackKey(m),providerSampleKey(m.source),System.currentTimeMillis(),result,bps)
+        try{withContext(Dispatchers.IO){Store(context.applicationContext).recordExperience(experience.start,sample)}}
+        catch(e:CancellationException){throw e}
+        catch(_:Exception){/* Playback always wins over a local hint. */}
+    }
     // Persist only tracks already exposed by normal playback; never open a second stream.
     LaunchedEffect(player,tracks,state){
         if(state!=Player.STATE_READY)return@LaunchedEffect
-        val observed=observedTrackSnapshot(tracks) ?: return@LaunchedEffect
+        val observed=observedTrackSnapshot(tracks)?.withPlaybackFormats(player.videoFormat,player.audioFormat,tracks)
+            ?: return@LaunchedEffect
         try{withContext(Dispatchers.IO){Store(context.applicationContext).saveStreamTracks(m,observed)}}
         catch(e:CancellationException){throw e}
         catch(_:Exception){/* Optional local hint must never interrupt playback. */}

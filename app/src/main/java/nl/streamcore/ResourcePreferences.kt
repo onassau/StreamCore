@@ -4,13 +4,8 @@ import android.content.Context
 import androidx.room.withTransaction
 import kotlinx.coroutines.sync.withLock
 
-enum class GroupingPresentation(val label:String){
-    LIVE_SQL("Live SQL"), LIVE_UI("Live UI"), DEFERRED("Uitgesteld"), SEAMLESS("Seamless")
-}
 internal class ResourcePreferences(context:Context){
     private val prefs=context.applicationContext.getSharedPreferences("logical_catalog",Context.MODE_PRIVATE)
-    fun mode()=runCatching{GroupingPresentation.valueOf(prefs.getString("presentation","LIVE_SQL")!!)}.getOrDefault(GroupingPresentation.LIVE_SQL)
-    fun setMode(value:GroupingPresentation){prefs.edit().putString("presentation",value.name).apply()}
     fun budgetMiB()=prefs.getInt("budget_mib",50).takeIf{it in setOf(25,50,100)} ?: 50
     fun setBudget(value:Int){require(value in setOf(25,50,100));prefs.edit().putInt("budget_mib",value).apply()}
     fun background()=prefs.getBoolean("background",false)

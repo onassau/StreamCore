@@ -31,23 +31,9 @@ import kotlinx.coroutines.*
     fun mib(bytes:Long)=String.format(java.util.Locale.getDefault(),"%.1f MiB",bytes.toDouble()/MIB)
     AlertDialog(onDismissRequest={if(!resetting)close()},title={Text("Catalogus & resources")},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text("Experimenteel · groeperingsstrategie",style=MaterialTheme.typography.titleSmall)
-            for(mode in GroupingPresentation.entries)Row(verticalAlignment=Alignment.CenterVertically){
-                RadioButton(selected=vm.groupingMode==mode,onClick={vm.setGroupingMode(mode)})
-                Column{
-                    Text(mode.label)
-                    Text(when(mode){
-                        GroupingPresentation.LIVE_SQL->"Directe SQL-groepering over de catalogus"
-                        GroupingPresentation.LIVE_UI->"Alleen geladen kaarten direct bundelen"
-                        GroupingPresentation.DEFERRED->"Nieuwe relaties toepassen bij verversen"
-                        GroupingPresentation.SEAMLESS->"Blijven bladeren tijdens lokale matching; rustige kaarten en aparte telling"
-                    },style=MaterialTheme.typography.bodySmall)
-                }
-            }
-            if(vm.groupingMode==GroupingPresentation.SEAMLESS)Row(verticalAlignment=Alignment.CenterVertically){
-                Checkbox(checked=!vm.groupedCatalog,onCheckedChange={vm.setGroupedCatalog(!it)})
-                Text("Alle versies los tonen")
-            }
+            Text("Seamless",style=MaterialTheme.typography.titleSmall)
+            Text("Films en series worden tijdens het bladeren gebundeld. Tik voor details met een gekoppelde add-on. Zonder add-on start een film meteen. Houd ingedrukt om direct te starten. Via ⓘ kies je altijd zelf een versie.",style=MaterialTheme.typography.bodySmall)
+            SmartPlaybackSettings()
             HorizontalDivider()
             Text("PMII-opslagbudget (zachte grens)",style=MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){

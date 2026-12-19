@@ -1,5 +1,7 @@
 # StreamCore changelog
 
+**Core v0.5.13 · versionCode 34 · development**. [Smart Playback](docs/smart-playback.md) adds direct gestures, local language and quality preferences, device experience and manual override. Separate physical acceptance pending.
+
 [Official signed release](https://github.com/onassau/StreamCore/releases/latest) · [v0.5.12 release notes](docs/releases/v0.5.12.md) · [Physical acceptance 9/9](docs/uat-v0512-2026-12-18.md)
 
 **Core v0.5.12 · versionCode 33.** [Android CI #150](https://github.com/onassau/StreamCore/actions/runs/50326340195) and [integration #100](https://github.com/onassau/StreamCore/actions/runs/50326340127) verified [9b4e7e3](https://github.com/onassau/StreamCore/commit/9b4e7e3ba0010b6e4685f50b79101232cd2ad99d). Ordinary CI ZIPs are temporary development artifacts. A signed APK appears only after release verification. Historical statuses refer to the specific increment.
@@ -39,6 +41,7 @@
 | v0.5.10 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16966728636) | Integration & Acceptance | Full CI and 52 instrumentation tests passed at 2baea17; comparative synthetic results recorded; owner choice and physical UAT pending |
 | v0.5.11 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49946600308/artifacts/17069460275) | Seamless Catalog Experience | Fourth selectable presentation, nonblocking refresh, provisional count, targeted full variant counts, stable keys; partial UAT, metadata and return-position fixes in v0.5.12 |
 | v0.5.12 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/50326340195/artifacts/17240987924) | Catalog Continuity & Detail UX | Scoped invalidation, return anchor, compact stream cards and comparison, expanded view, viewport priority, opt-in enrichment; both CI workflows passed at 9b4e7e3; owner UAT 9/9 PASS; signed publication pending |
+| v0.5.13 | Verification pending | [Smart Playback](docs/smart-playback.md) | Seamless only, optional details, local version ranking and manual selection. |
 
 ## Independent companion
 

@@ -1,0 +1,1 @@
+Seamless now groups versions by default. Tap a film for details with a connected add-on, or play directly without one. Hold to play and use the info button to compare versions. Smart Play uses language preferences and recent playback on this device. Choose balanced, picture quality or data saver. No background stream probes.

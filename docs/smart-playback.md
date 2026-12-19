@@ -1,0 +1,57 @@
+# Smart Playback · v0.5.13 · 34
+
+This is a Core feature. No new permission, provider request, companion release or database migration is needed. The [v0.5.12 acceptance record](uat-v0512-2026-12-18.md) remains specific to that build.
+
+![Illustrative movie choice with fictional scores and audio preferences](diagrams/tour/smart-play.svg)
+
+## Entry actions
+
+| Input | Movie | Series |
+| --- | --- | --- |
+| Tap with a paired, ready integration | Full details | Full details |
+| Tap without one | Play | Choose a season and episode |
+| Hold | Play without checking an add-on | Open episodes directly |
+| Info button | Details, versions and manual review | Details, versions and manual review |
+| Play on a version | That specific stream | That specific series source |
+
+TV, guide and episode controls keep their direct behavior. A series container has no playable episode URL. Never pick an arbitrary episode. Favorite actions are independent.
+
+`CatalogActions.kt` routes list and grid identically. A tap checks the locally selected component, signer, UID and IPC status with a 1.2 second budget. A busy authorized companion can still open local details. Missing, unpaired, unconfigured, incompatible or timed-out services fall back to playback. The status check sends no search data. Detail enrichment still requires its own settings. A newer action cancels a late result. Dismissing a card or leaving the foreground prevents delayed playback.
+
+## Catalog and identity
+
+`SeamlessCatalog` is the only movie and series projection. Old `presentation` and `grouped_catalog` preferences are ignored. Matching can still be paused. Keep the 160-row paging window, most-visible representative, stable item keys, provisional totals, scope-specific review invalidation, return anchor and separate background opt-in. The old projection lives in `src/sharedTest` for regression comparison. SQL membership logic still supports counts and regression tests.
+
+1. Re-read the active, visible physical row. Check source, year, title identity, URL and transport policy. Reapply the active browse predicates. A single physical card plays itself.
+2. For grouped films or an explicit smart choice, ask `ProgressiveIdentityIndex.candidatesFor` for the bounded title bucket. Consider only the current physical stream and compatible confirmed or explicitly user-confirmed versions. Provisional grouping alone is insufficient. A manual confirmation works without an add-on. Possible matches, rejected or stale decisions, conflicting years and other filters never qualify automatically.
+3. Rank only eligible versions. Respect reported expiry, inactive states and full connection counts. Connection and status observations expire after one minute. Zero or unknown limits are neutral. Recheck the winning row and account before handing it to the player. A changed or hidden choice fails closed. No parallel tests, mid-play switching or speculative connection retries.
+4. The version button bypasses ranking, including when a user explicitly reveals another filter group. Hard visibility, source, transport and account checks still apply. The selected stream keeps its own resume position.
+
+## Reading the score
+
+`StreamResolver.kt` starts at 50, clips to 0–100 and keeps the current version on ties. The score is a preference heuristic. It is neither a measured quality percentage nor evidence of title identity. A title hint is labeled as such. Missing observations contribute zero.
+
+| Signal | Weight or rule |
+| --- | --- |
+| Observed preferred audio / subtitles | +16 / +10. Half that weight is deducted for a known miss. Unknown language stays neutral. The player and resolver share preferences. |
+| Resume position | +15 on the same physical stream |
+| Video | Four height bands. Balanced adds 2 per band, picture quality 5. Data saver favors smaller streams and penalizes high reported bitrates. A title hint has half weight. |
+| Display and decoder | Observed HDR earns 3 on HDR displays and loses 6 on SDR. Successful codec support earns 2, or 4 for multichannel audio in quality mode. Unsupported tracks or decoder errors cost 65. |
+| Network | A recent real transfer rate below 1.3 times the reported video bitrate costs 24. Ignore samples older than two minutes. |
+| Playback | Smooth start +8, a sustained stall −14, failure −32. Source history from two to twelve other samples contributes up to 6 either way. Device decoder errors never count against a provider. |
+
+`AdvancedPlayback` observes normal playback only. `PlaybackSession` ignores initial buffering and seeks, records eight seconds of play or at least 2.5 seconds of rebuffering and retains the most severe outcome per session. A recent transfer is a hint, especially after changing networks. Track lists may change with adaptive streams. Account availability cannot be guaranteed without connecting.
+
+`Store` uses encrypted app-private files, with 256 recent track snapshots and 256 movie sessions at most. Stream keys include a digest of source, ID and URL. The new history stores opaque keys, time, outcome and rate only. Entries older than seven days are ignored and pruned on write. The clear action removes track and playback measurements without erasing favorites or positions. Previous track JSON remains readable.
+
+## Acceptance on a device
+
+Use the new build only. No repeat of the four-mode v0.5.12 comparison.
+
+- Upgrade from an earlier mode. Check automatic grouping, scroll restoration, list, compact grid and expanded view.
+- Without a configured add-on, tap and hold a film. Check direct playback. Open Info, compare versions and explicitly play the second stream.
+- With a paired add-on, tap for full details and hold for direct playback. Disable the add-on and repeat. Check favorites and series navigation independently.
+- Confirm two versions of one film. Play each with different tracks, then change the preferred language and profile. Check the recommendation, reason, manual override and resume position.
+- Hide or reject one version. A full account or a version outside current filters cannot win. Clear measurements and confirm positions and favorites remain.
+
+[Architecture](architecture.md) · [Test policy](ci-policy.md) · [Earlier grouping experiment](grouping-presentation-experiment.md)
