@@ -105,7 +105,7 @@ internal fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:Mai
         contentPadding=PaddingValues(bottom=16.dp)){
         items(projection?.size ?: media.itemCount,key=if(projection==null)media.itemKey{it.catalogKey()} else {i:Int->projection[i].media.catalogKey()}){i->
             presentedItem(media,projection,i)?.let{m->
-                MediaGridCard(m,vm.sources.find{it.id==m.source},m.id in vm.favorites,vm.positions[m.id] ?: 0L,
+                MediaGridCard(m,vm.sources.find{it.id==m.source},m.id in vm.favorites,vm.resumePosition(m),
                     play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails,expanded=density==CardDensity.LARGE && m.kind in setOf(MediaKind.MOVIE,MediaKind.SERIES))
             }
         }
@@ -136,6 +136,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
                 val overview=visual?.record?.overview?.takeIf{it.isNotBlank()} ?: m.description.takeIf{it.isNotBlank()}
                 if(overview!=null)Text(overview,maxLines=4,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall)
                 if(position>0L)Text("Verder · ${position/60000} min",style=MaterialTheme.typography.labelSmall)
+                vm?.progressFraction(m)?.let{fraction->LinearProgressIndicator(progress={fraction},modifier=Modifier.fillMaxWidth())}
             }
             Column{
                 IconButton(onClick=favorite){Icon(if(isFavorite)Icons.Default.Star else Icons.Default.StarBorder,if(isFavorite)"Favoriet verwijderen" else "Favoriet toevoegen")}
@@ -159,6 +160,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
             MetadataCardDetails(cardText)
             Text(if(m.variantCount>1)"${m.variantCount} versies" else m.group.ifBlank{source?.name.orEmpty()},style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
             if(position>0L)Text("Verder · ${position/60000} min",style=MaterialTheme.typography.labelSmall,maxLines=1)
+            vm?.progressFraction(m)?.let{fraction->LinearProgressIndicator(progress={fraction},modifier=Modifier.fillMaxWidth())}
         }
     }
 }

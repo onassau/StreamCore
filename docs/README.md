@@ -6,6 +6,8 @@
 
 StreamCore plays your own authorized sources. Start without integrations; add optional features when you need them.
 
+**Development branch:** [v0.6.0 Playback Continuity](playback-continuity.md), pending acceptance.
+
 ## Getting started
 - [Install and update](guide/installation.md) — APK, compatibility, first launch and updates.
 - [Connect your media](guide/sources.md) — playlists, accounts, synchronization and TV guide.

@@ -110,6 +110,8 @@ interface CatalogDao {
     @Query(SEAMLESS_MEMBERS) fun seamlessMembers(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,session:String,sourceScope:String,cutoff:Long=Long.MAX_VALUE,titles:List<String>,loadedIds:List<String>):Flow<List<SeamlessMember>>
     @Query(METADATA_CTE+"SELECT source,id FROM ordered_catalog WHERE "+BROWSE_PREDICATES+METADATA_WHERE+" AND identityTitle=:title")
     suspend fun detailEligible(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,title:String):List<PhysicalCatalogKey>
+    @Query("SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND kind IN ('MOVIE','EPISODE') AND id IN (:ids)")
+    suspend fun legacyWatchRows(ids:List<String>):List<VisibleCatalog>
     @Query("SELECT identityTitle FROM visible_catalog WHERE source=:source AND id=:id AND kind=:kind AND title=:title AND releaseDate IS :releaseDate LIMIT 1")
     suspend fun identityBucketForLocator(source:String,id:String,kind:String,title:String,releaseDate:Long?):String?
     @Query("SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND source=:source AND kind=:kind AND id=:id LIMIT 1")
@@ -200,10 +202,11 @@ interface CatalogDao {
     @Query("DELETE FROM migrated_sources WHERE source=:source") suspend fun deleteMigration(source:String)
 }
 
-@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class,LogicalMediaCheckpoint::class,LogicalMember::class,PendingIdentity::class,LogicalPublication::class,LogicalReview::class,PosterEvidenceRow::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=12,exportSchema=false)
+@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class,LogicalMediaCheckpoint::class,LogicalMember::class,PendingIdentity::class,LogicalPublication::class,LogicalReview::class,PosterEvidenceRow::class,WatchProgressRow::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=13,exportSchema=false)
 abstract class CatalogDb:RoomDatabase() {
     abstract fun catalog():CatalogDao
     abstract fun identityIndex():ProgressiveIdentityDao
+    abstract fun watchProgress():WatchProgressDao
     companion object {
         val MIGRATION_1_2=object:Migration(1,2){
             override fun migrate(db:SupportSQLiteDatabase) {
@@ -352,9 +355,14 @@ abstract class CatalogDb:RoomDatabase() {
                 db.execSQL("CREATE TABLE IF NOT EXISTS logical_poster (source TEXT NOT NULL,kind TEXT NOT NULL,id TEXT NOT NULL,generation TEXT NOT NULL,locator TEXT NOT NULL,algorithm INTEGER NOT NULL,sealed BLOB NOT NULL,PRIMARY KEY(source,kind,id))")
             }
         }
+        val MIGRATION_12_13=object:Migration(12,13){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("CREATE TABLE IF NOT EXISTS watch_progress (profile TEXT NOT NULL,physicalKey TEXT NOT NULL,sealed BLOB NOT NULL,PRIMARY KEY(profile,physicalKey))")
+            }
+        }
         @Volatile private var instance:CatalogDb?=null
         fun open(context:Context):CatalogDb=instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9,MIGRATION_9_10,MIGRATION_10_11,MIGRATION_11_12).build().also{instance=it}
+            instance ?: Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9,MIGRATION_9_10,MIGRATION_10_11,MIGRATION_11_12,MIGRATION_12_13).build().also{instance=it}
         }
     }
 }

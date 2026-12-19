@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.0 — Playback Continuity · ontwikkeling (40)
+
+Verder kijken, hervatten/opnieuw beginnen, voortgangsbalk, speelduur en lokaal versleutelde afspeelpositie. Instelling blijft na herstart behouden. Oude posities blijven bewaard. Nog geen ondertekende release of acceptatie. [Techniek](../playback-continuity.md).
+
 [Handleiding](handleiding.md) · [Volledige ontwikkelgeschiedenis (Engels)](../../CHANGELOG.md)
 
 ## v0.5.15 — Automatic Poster Matching (19 december 2026)

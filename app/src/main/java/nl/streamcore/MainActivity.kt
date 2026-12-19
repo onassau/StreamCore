@@ -62,6 +62,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import androidx.room.withTransaction
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -76,6 +79,10 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+private object WatchWriter {
+    val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
+    val lock=Mutex()
+}
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); enableEdgeToEdge(); setContent { StreamTheme { StreamCore() } } }
 }
@@ -117,7 +124,60 @@ class MainModel(app:Application):AndroidViewModel(app) {
     private val work=WorkManager.getInstance(app)
     var sources by mutableStateOf<List<Source>>(emptyList()); private set
     var snapshots by mutableStateOf<Map<String,Snapshot>>(emptyMap()); private set
-    var positions by mutableStateOf<Map<String,Long>>(emptyMap()); private set
+    private var legacyPositions by mutableStateOf<Map<String,Long>>(emptyMap())
+    internal var watchProgress by mutableStateOf<Map<String,WatchProgress>>(emptyMap()); private set
+    private val watchPreferences=app.getSharedPreferences("personal_library",0)
+    internal var continuityEnabled by mutableStateOf(watchPreferences.getBoolean("continuity",true)); private set
+    internal fun setContinuityEnabled(value:Boolean){
+        watchPreferences.edit().putBoolean("continuity",value).apply();continuityEnabled=value
+    }
+    private var startAtZero by mutableStateOf(false)
+    internal fun resumePosition(m:Media):Long {
+        if(!continuityEnabled)return 0L
+        val row=watchProgress[watchKey(m)]
+        return if(row!=null)row.takeIf{it.matches(m)}?.resume() ?: 0L else legacyPositions[m.id]?.coerceAtLeast(0) ?: 0L
+    }
+    internal fun progressFraction(m:Media):Float?=if(continuityEnabled)watchProgress[watchKey(m)]?.takeIf{it.matches(m)}?.fraction() else null
+    internal fun positionsFor(media:List<Media>):Map<String,Long> = media.associate{it.id to resumePosition(it)}
+    // Kept for existing observers of position changes; selection uses validated physical locators.
+    val positions:Map<String,Long> get() = if(!continuityEnabled)emptyMap() else legacyPositions+watchProgress.values.associate{it.id to it.resume()}
+    internal fun playerResume(m:Media)=if(startAtZero)0L else resumePosition(m)
+    internal suspend fun legacyContinueRows():List<Media> = withContext(Dispatchers.IO){
+        val ids=legacyPositions.filterValues{it>0}.keys.take(300)
+        if(ids.isEmpty())emptyList() else dao.legacyWatchRows(ids).map{engine.crypto.media(it)}
+            .filter{m->sources.any{it.enabled && it.id==m.source} && watchProgress[watchKey(m)]==null}
+    }
+    internal fun openWatchProgress(entry:WatchProgress,restart:Boolean,stillHere:()->Boolean) {
+        task {
+            val current=withContext(Dispatchers.IO){
+                val source=sources.find{it.id==entry.source && it.enabled} ?: return@withContext null
+                if(entry.kind==MediaKind.EPISODE){
+                    val parent=dao.playableRow(entry.source,MediaKind.SERIES.name,entry.seriesId)?.let{engine.crypto.media(it)} ?: return@withContext null
+                    val local=dao.episodes(source.id,parent.id).map{engine.crypto.media(it)}
+                    val list=local.ifEmpty{provider.episodes(source,parent,Snapshot())}
+                    val match=list.firstOrNull{entry.matches(it)} ?: return@withContext null
+                    Triple(match,parent,list)
+                }else{
+                    val m=dao.playableRow(entry.source,entry.kind.name,entry.id)?.let{engine.crypto.media(it)}?.takeIf{entry.matches(it)} ?: return@withContext null
+                    Triple(m,null,emptyList())
+                }
+            }
+            if(!stillHere())return@task
+            if(current==null){problem="Deze versie is niet meer beschikbaar. Je voortgang blijft bewaard.";return@task}
+            val (m,parent,list)=current
+            if(sources.none{it.enabled && it.id==m.source})return@task
+            if(parent!=null){selectedSeries=parent;episodes=list}
+            play(m,restart)
+        }
+    }
+    internal fun openLegacyProgress(m:Media,restart:Boolean,stillHere:()->Boolean)=task {
+        val current=withContext(Dispatchers.IO){
+            dao.playableRow(m.source,m.kind.name,m.id)?.let{engine.crypto.media(it)}?.takeIf{watchLocator(it)==watchLocator(m)}
+        }
+        if(!stillHere())return@task
+        if(current==null){problem="Deze versie is niet meer beschikbaar.";return@task}
+        play(current,restart)
+    }
     var favorites by mutableStateOf<Set<String>>(emptySet()); private set
     var busy by mutableStateOf(true); private set
     var syncStage by mutableStateOf<String?>(null); private set
@@ -174,7 +234,15 @@ class MainModel(app:Application):AndroidViewModel(app) {
                         Triple(src,store.positions(),fav)
                     }
                 }
-                sources=data.first; positions=data.second; favorites=data.third
+                sources=data.first; legacyPositions=data.second; favorites=data.third
+                try{
+                    watchProgress=WatchWriter.lock.withLock { withContext(Dispatchers.IO){
+                        engine.db.watchProgress().read(DEFAULT_WATCH_PROFILE).mapNotNull{row->
+                            runCatching{row.decode(engine.crypto)}.getOrNull()?.let{row.physicalKey to it}
+                        }.toMap()
+                    }}
+                }catch(e:CancellationException){throw e}
+                catch(_:Exception){problem="Afspeelvoortgang kon niet worden geladen."}
                 reloadMetadata(); initialized=true
             } catch(e:CancellationException) { throw e }
             catch(e:Exception) { problem=syncError("Lokale migratie",e)+"; oude gegevens zijn behouden." }
@@ -292,12 +360,12 @@ class MainModel(app:Application):AndroidViewModel(app) {
         Pager(PagingConfig(pageSize=25,prefetchDistance=5,enablePlaceholders=false,maxSize=100)) {
             dao.guidePage(ids,search,start,end,choice.excludedRegions.sorted(),choice.group,choice.groupRegion)
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
-    fun play(m:Media) {
+    fun play(m:Media,restart:Boolean=false) {
         if(m.kind==MediaKind.SERIES){openSeries(m);return}
         val s=sources.find{it.id==m.source && it.enabled} ?: return
         if(runCatching{validateUrl(m.url,s.allowHttp)}.isFailure){problem="Onveilige of ongeldige stream-URL";return}
         accountBlock(snapshots[s.id]?.account,System.currentTimeMillis())?.let{problem=it;return}
-        playing=m
+        startAtZero=restart;playing=m
     }
     fun stop(){playing=null}
     fun nextEpisode(current:Media):Media? {
@@ -309,7 +377,22 @@ class MainModel(app:Application):AndroidViewModel(app) {
         if(playing?.id!=current.id) return
         if(selectedSeries?.id==current.seriesId)play(next)
     }
-    fun position(m:Media,pos:Long){if(m.kind==MediaKind.TV || pos<0)return;positions=positions+(m.id to pos);val copy=positions;viewModelScope.launch(Dispatchers.IO){runCatching{store.savePositions(copy)}}}
+    fun position(m:Media,pos:Long,duration:Long){
+        if(!continuityEnabled)return
+        val key=watchKey(m)
+        val old=watchProgress[key]
+        val effectiveDuration=duration.takeIf{it>0} ?: old?.takeIf{it.matches(m)}?.duration ?: duration
+        val next=watchCheckpoint(m,pos,effectiveDuration,System.currentTimeMillis()) ?: return
+        if(old!=null && old.copy(lastPlayed=next.lastPlayed)==next)return
+        watchProgress=watchProgress+(key to next)
+        if(playing?.let{watchKey(it)}==key)startAtZero=false
+        WatchWriter.scope.launch {
+            try{WatchWriter.lock.withLock { withContext(Dispatchers.IO){
+                engine.db.watchProgress().put(next.toRow(engine.crypto))
+            }}}
+            catch(e:Exception){problem="Afspeelvoortgang kon niet worden opgeslagen."}
+        }
+    }
     fun favorite(m:Media) {
         favorites=if(m.id in favorites) favorites-m.id else favorites+m.id
         val copy=favorites
@@ -334,6 +417,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     var metadataSettings by remember{mutableStateOf(false)}
     var importDiagnostics by remember{mutableStateOf(false)}
     var resourceSettings by remember{mutableStateOf(false)}
+    var continueOpen by rememberSaveable{mutableStateOf(false)}
     val playing=vm.playing; val series=vm.selectedSeries
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val identitySources=vm.sources.filter{it.enabled}.map{it.id}.sorted()
@@ -355,7 +439,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     Box(Modifier.fillMaxSize()){
     BackHandler(series!=null && playing==null) { vm.closeSeries() }
-    Scaffold(modifier=if(playing!=null)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,topBar={ TopAppBar(title={ Column { Text(if(series!=null) series.displayTitle() else "StreamCore",maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Text(tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant) } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } },actions={ IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings=true}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(tab==0 && series==null && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ NavigationBar { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(title,style=MaterialTheme.typography.labelSmall,maxLines=1)}) } } }) { padding ->
+    Scaffold(modifier=if(playing!=null)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,topBar={ TopAppBar(title={ Column { Text(if(series!=null) series.displayTitle() else "StreamCore",maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Text(tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant) } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } },actions={ if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={continueOpen=true},enabled=vm.initialized){Icon(Icons.Default.History,"Verder kijken")}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings=true}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(tab==0 && series==null && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ NavigationBar { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(title,style=MaterialTheme.typography.labelSmall,maxLines=1)}) } } }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if(vm.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); vm.syncStage?.let { Text(it,Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.labelMedium) } }
             Box(Modifier.weight(1f).fillMaxWidth()){
@@ -370,7 +454,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     if(add || editing!=null) SourceDialog(editing,{add=false;editing=null},{vm.saveSource(it);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
-    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · "+vm.getApplication<Application>().packageManager.getPackageInfo(vm.getApplication<Application>().packageName,0).versionName)}},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");TextButton(onClick={settings=false;metadataSettings=true}){Text("Metadata-instellingen")};TextButton(onClick={settings=false;importDiagnostics=true}){Text("Importdiagnostiek")};TextButton(onClick={settings=false;resourceSettings=true}){Text("Catalogus & resources")};if(tab in 1..4 && series==null)TextButton(onClick={settings=false;confirmBrowseReset=true}){Text("Zoekfilters herstellen")}}},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
+    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · "+vm.getApplication<Application>().packageManager.getPackageInfo(vm.getApplication<Application>().packageName,0).versionName)}},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");SettingsToggle("Verder kijken",vm.continuityEnabled,vm::setContinuityEnabled);Text("Bewaart afspeelvoortgang lokaal. Uit: geen automatische opslag of hervatten; bestaande gegevens blijven behouden.",style=MaterialTheme.typography.bodySmall);HorizontalDivider();TextButton(onClick={settings=false;metadataSettings=true}){Text("Metadata-instellingen")};TextButton(onClick={settings=false;importDiagnostics=true}){Text("Importdiagnostiek")};TextButton(onClick={settings=false;resourceSettings=true}){Text("Catalogus & resources")};if(tab in 1..4 && series==null)TextButton(onClick={settings=false;confirmBrowseReset=true}){Text("Zoekfilters herstellen")}}},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
     if(metadataSettings)MetadataSettingsDialog{metadataSettings=false}
     if(importDiagnostics)ImportDiagnosticsDialog{importDiagnostics=false}
     if(resourceSettings)ResourceSettingsDialog(vm){resourceSettings=false}
@@ -379,9 +463,10 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         else if(tab in 1..3){val kind=listOf(MediaKind.MOVIE,MediaKind.SERIES,MediaKind.TV)[tab-1];val source=vm.browsePreferences.source(kind).takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.write(kind,source,vm.browsePreferences.read(kind,source).resetFilters())}
         browseReset++;confirmBrowseReset=false
     }){Text("Herstellen")}},dismissButton={TextButton(onClick={confirmBrowseReset=false}){Text("Annuleren")}})
+    if(continueOpen && playing==null && series==null && vm.continuityEnabled)ContinueWatchingDialog(vm){continueOpen=false}
     if(playing!=null) {
         key(playing.source,playing.id) {
-            Playback(playing,vm.sources.find { it.id==playing.source }?.allowHttp ?: false,vm.positions[playing.id] ?: 0L,{ vm.position(playing,it) },{ vm.stop() },vm.nextEpisode(playing)?.displayTitle(), { vm.playNext(playing) },series ?: playing)
+            Playback(playing,vm.sources.find { it.id==playing.source }?.allowHttp ?: false,vm.playerResume(playing),{ pos,dur -> vm.position(playing,pos,dur) },{ vm.stop() },vm.nextEpisode(playing)?.displayTitle(), { vm.playNext(playing) },series ?: playing)
         }
     }
     }
@@ -589,7 +674,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                 LazyColumn(state=listState,verticalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
                     items(projection?.size ?: media.itemCount,key=if(projection==null)media.itemKey{it.catalogKey()} else {i:Int->projection[i].media.catalogKey()}){i->presentedItem(media,projection,i)?.let{item->
                         if(choice.density==CardDensity.LARGE && item.hasDetails()){
-                            MediaGridCard(item,vm.sources.find{it.id==item.source},item.id in vm.favorites,vm.positions[item.id] ?: 0L,
+                            MediaGridCard(item,vm.sources.find{it.id==item.source},item.id in vm.favorites,vm.resumePosition(item),
                                 play={vm.play(item)},favorite={vm.favorite(item)},vm=vm,scope=browseScope,openDetails=::openDetails,expanded=true)
                         }else MediaRow(item,vm,showArtwork=true,scope=browseScope,openDetails=::openDetails,compact=tv&&menuOpen,large=choice.density==CardDensity.LARGE)
                     }}
@@ -626,7 +711,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
         return
     }
-    Card(Modifier.fillMaxWidth().then(action)) { Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) { if(showArtwork) MetadataCardArtwork(m,vm.sources.find{it.id==m.source},visual,Modifier.width(if(large)100.dp else 48.dp).height(if(m.kind==MediaKind.TV)if(large)60.dp else 36.dp else if(large)150.dp else 72.dp)) else Icon(when(m.kind){MediaKind.TV->Icons.Default.LiveTv;MediaKind.SERIES->Icons.Default.VideoLibrary;else->Icons.Default.Movie},null,Modifier.size(32.dp),tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(cardText.title,maxLines=2,overflow=TextOverflow.Ellipsis); if(m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES)MetadataCardDetails(cardText); if(large && m.description.isNotBlank())Text(m.description,maxLines=3,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall); if(m.variantCount>1)Text("${m.variantCount} versies",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary) else Text(listOf(provider,m.group,if(m.kind==MediaKind.EPISODE) "S${m.season} E${m.episode}" else "").filter{it.isNotBlank()}.joinToString(" · "),style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis); current?.let { Text(stripMediaTitleTags(it.title),style=MaterialTheme.typography.labelMedium) }; vm.positions[m.id]?.takeIf{it>0}?.let { Text("Verder kijken · ${it/60000} min",style=MaterialTheme.typography.labelSmall) } }; IconButton(onClick={vm.favorite(m)}){Icon(if(favorite) Icons.Default.Star else Icons.Default.StarBorder,"Favoriet")}; if(m.hasDetails())DetailsButton{details(false)} else Icon(Icons.Default.PlayArrow,null) } }
+    Card(Modifier.fillMaxWidth().then(action)) { Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) { if(showArtwork) MetadataCardArtwork(m,vm.sources.find{it.id==m.source},visual,Modifier.width(if(large)100.dp else 48.dp).height(if(m.kind==MediaKind.TV)if(large)60.dp else 36.dp else if(large)150.dp else 72.dp)) else Icon(when(m.kind){MediaKind.TV->Icons.Default.LiveTv;MediaKind.SERIES->Icons.Default.VideoLibrary;else->Icons.Default.Movie},null,Modifier.size(32.dp),tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(cardText.title,maxLines=2,overflow=TextOverflow.Ellipsis); if(m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES)MetadataCardDetails(cardText); if(large && m.description.isNotBlank())Text(m.description,maxLines=3,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall); if(m.variantCount>1)Text("${m.variantCount} versies",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary) else Text(listOf(provider,m.group,if(m.kind==MediaKind.EPISODE) "S${m.season} E${m.episode}" else "").filter{it.isNotBlank()}.joinToString(" · "),style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis); current?.let { Text(stripMediaTitleTags(it.title),style=MaterialTheme.typography.labelMedium) }; vm.resumePosition(m).takeIf{it>0}?.let { Text("Verder kijken · ${it/60000} min",style=MaterialTheme.typography.labelSmall) }; vm.progressFraction(m)?.let{fraction->LinearProgressIndicator(progress={fraction},modifier=Modifier.fillMaxWidth())} }; IconButton(onClick={vm.favorite(m)}){Icon(if(favorite) Icons.Default.Star else Icons.Default.StarBorder,"Favoriet")}; if(m.hasDetails())DetailsButton{details(false)} else Icon(Icons.Default.PlayArrow,null) } }
 }
 private fun dateTime(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd-MM HH:mm"))
 private fun time(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))

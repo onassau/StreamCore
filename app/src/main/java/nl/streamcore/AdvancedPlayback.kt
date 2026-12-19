@@ -77,7 +77,7 @@ private val playerAccent=Color(0xFFA6D8B5)
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
-fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->Unit,nextTitle:String?=null,next:()->Unit={},languageMedia:Media=m) {
+fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:()->Unit,nextTitle:String?=null,next:()->Unit={},languageMedia:Media=m) {
     val context=LocalContext.current
     val activity=context.activity()
     val window=activity?.window
@@ -136,6 +136,11 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
         }
     }
     val experience=remember(player){PlaybackSession()}
+    var didPlay by remember(player){mutableStateOf(player.isPlaying)}
+    fun saveCheckpoint(){
+        if(didPlay && m.kind in setOf(MediaKind.MOVIE,MediaKind.EPISODE))
+            latestSave(player.currentPosition,player.duration)
+    }
     var tracks by remember(player){mutableStateOf(player.currentTracks)}
     var position by remember(player){mutableLongStateOf(player.currentPosition)}
     var duration by remember(player){mutableLongStateOf(player.duration)}
@@ -185,7 +190,8 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
                 state=value
             }
             override fun onIsPlayingChanged(value:Boolean){
-                if(value)experience.started(SystemClock.elapsedRealtime())
+                if(value){didPlay=true;experience.started(SystemClock.elapsedRealtime())}
+                else saveCheckpoint()
                 playing=value
             }
             override fun onVideoSizeChanged(value:VideoSize){videoSize=value}
@@ -207,14 +213,14 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
         val observer=LifecycleEventObserver{_,event->
             when(event) {
                 Lifecycle.Event.ON_START -> foreground=true
-                Lifecycle.Event.ON_STOP -> {foreground=false;latestSave(player.currentPosition);player.pause();nextCancelled=true}
+                Lifecycle.Event.ON_STOP -> {foreground=false;saveCheckpoint();player.pause();nextCancelled=true}
                 else -> Unit
             }
         }
         lifecycle.addObserver(observer)
         window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
-            latestSave(player.currentPosition)
+            saveCheckpoint()
             lifecycle.removeObserver(observer);player.removeListener(listener);player.removeAnalyticsListener(analytics);player.release()
             if(!wasKeepOn)window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             if(oldBrightness!=null)window?.let{it.attributes=it.attributes.apply{screenBrightness=oldBrightness}}
@@ -240,7 +246,7 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long)->Unit,close:()->U
         while(true){
             position=player.currentPosition;duration=player.duration;seekable=player.isCurrentMediaItemSeekable
             tracks=player.currentTracks;playing=player.isPlaying;state=player.playbackState
-            if(++ticks%20==0 && playing && m.kind!=MediaKind.TV)latestSave(position)
+            if(++ticks%20==0 && playing && m.kind!=MediaKind.TV)saveCheckpoint()
             delay(500)
         }
     }

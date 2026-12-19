@@ -49,9 +49,10 @@ class CatalogMigrationTest {
                 sql.version=1
             }
             val migrated:CatalogDb=Room.databaseBuilder(context,CatalogDb::class.java,name)
-                .addMigrations(CatalogDb.MIGRATION_1_2,CatalogDb.MIGRATION_2_3,CatalogDb.MIGRATION_3_4,CatalogDb.MIGRATION_4_5,CatalogDb.MIGRATION_5_6,CatalogDb.MIGRATION_6_7,CatalogDb.MIGRATION_7_8,CatalogDb.MIGRATION_8_9,CatalogDb.MIGRATION_9_10,CatalogDb.MIGRATION_10_11,CatalogDb.MIGRATION_11_12).build()
+                .addMigrations(CatalogDb.MIGRATION_1_2,CatalogDb.MIGRATION_2_3,CatalogDb.MIGRATION_3_4,CatalogDb.MIGRATION_4_5,CatalogDb.MIGRATION_5_6,CatalogDb.MIGRATION_6_7,CatalogDb.MIGRATION_7_8,CatalogDb.MIGRATION_8_9,CatalogDb.MIGRATION_9_10,CatalogDb.MIGRATION_10_11,CatalogDb.MIGRATION_11_12,CatalogDb.MIGRATION_12_13).build()
             try {
                 val dao=migrated.catalog()
+                assertEquals(emptyList<WatchProgressRow>(),migrated.watchProgress().read(DEFAULT_WATCH_PROFILE))
                 assertEquals(0,migrated.identityIndex().bucketCount())
                 assertEquals(0,migrated.identityIndex().memberCount())
                 val result=dao.page(listOf("demo"),"MOVIE","","",false,"PROVIDER_ORDER").load(PagingSource.LoadParams.Refresh(null,40,false))

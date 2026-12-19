@@ -1,0 +1,1 @@
+Playback Continuity: local encrypted resume positions, duration and progress, Continue Watching with resume/restart, persistent settings. Earlier positions retained; no automatic transfer between stream versions.

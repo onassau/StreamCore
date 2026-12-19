@@ -1,5 +1,11 @@
 # StreamCore visual guide
 
+## v0.6.0 development
+
+![Playback Continuity](playback-continuity.svg)
+
+[Specification](../playback-continuity.md) · [Future target architecture](personal-library-target.svg)
+
 Start with the v0.5.15 system map and current flows. The [architecture](../architecture.md), [plan](../project-plan.md) and [owner test record](../uat-v0512-2026-12-18.md) distinguish behavior, future scope and verified results.
 
 ## User illustrations

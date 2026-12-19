@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="650" viewBox="0 0 1000 650" role="img" aria-labelledby="t d">
+<title id="t">Playback Continuity 0.6.0</title><desc id="d">Explicit real playback generates periodic checkpoints; profile-scoped encrypted persistence survives restart and new playback revalidates the physical locator.</desc>
+<rect width="1000" height="650" rx="20" fill="#141917"/>
+<g font-family="system-ui,sans-serif" fill="#eef5ef">
+<text x="30" y="40" font-size="18" font-weight="700" fill="#a6d8b5">STREAMCORE / IMPLEMENTATION 0.6.0</text>
+<text x="30" y="82" font-size="30" font-weight="700">Playback Continuity · local checkpoint</text>
+<g fill="#20362a" stroke="#527063"><rect x="30" y="112" width="940" height="77" rx="12"/><rect x="30" y="216" width="940" height="77" rx="12"/><rect x="30" y="320" width="450" height="100" rx="12"/><rect x="520" y="320" width="450" height="100" rx="12"/><rect x="30" y="449" width="940" height="85" rx="12"/></g>
+<g font-weight="700" font-size="22"><text x="50" y="141">Actual Media3 playback</text><text x="50" y="245">Durable encrypted checkpoint · Room schema 13</text><text x="50" y="349">Continue Watching</text><text x="540" y="349">After restart</text><text x="50" y="478">Explicit resume / restart</text></g>
+<g fill="#b9cbbf" font-size="16"><text x="50" y="167">Periodic position · duration if known · pause / stop / disposal · no checkpoint for failed initial load</text><text x="50" y="271">Local profile + exact physical locator · encrypted data · existing legacy positions retained</text><text x="50" y="376">Latest unfinished position · progress</text><text x="50" y="398">Legacy date unknown · no automatic watched state</text><text x="540" y="376">Read local profile records and settings</text><text x="540" y="398">No playback until user requests it</text><text x="50" y="504">Resolve current source / episode · locator comparison · visibility, account and URL checks</text><text x="50" y="525">No automatic transfer to another edition or stream · failover is a separate increment</text></g>
+<rect x="30" y="558" width="940" height="54" rx="10" fill="#26342b" stroke="#527063"/>
+<text x="50" y="591" fill="#a6d8b5" font-size="17">Settings → Verder kijken · off retains data, disables new checkpoints and resume</text>
+<text x="30" y="635" font-size="15" fill="#e1c66c">Development increment · CI and physical acceptance are separate checks.</text>
+</g>
+<g stroke="#a6d8b5" stroke-width="2" fill="none"><path d="M500 189V216 M500 293V306H255V320 M500 306H745V320 M255 420V435H500V449 M745 420V435H500"/></g>
+</svg>

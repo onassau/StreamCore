@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.0 — Playback Continuity (development · code 40)
+
+Local encrypted profile-scoped checkpoint, duration and last playback per physical stream; Continue Watching, restart/resume, progress bars and centralized persistent toggle. Non-destructive catalog schema 12→13; legacy positions retained and lazily promoted. No cross-version transfer or mandatory add-on. [Specification](docs/playback-continuity.md) · [Roadmap](docs/personal-library-roadmap.md). CI and physical acceptance pending; latest official APK remains v0.5.15.
+
 ## v0.5.15 — Automatic Poster Matching · 2026-12-19
 
 **Signed alpha · versionCode 39** · [Release and checksums](https://github.com/onassau/StreamCore/releases/tag/v0.5.15) · [APK](https://github.com/onassau/StreamCore/releases/download/v0.5.15/StreamCore-v0.5.15.apk) · [Detailed notes](docs/releases/v0.5.15.md)

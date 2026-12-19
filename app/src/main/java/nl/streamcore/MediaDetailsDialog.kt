@@ -271,7 +271,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     var showProfiles by remember{mutableStateOf(false)}
     val smartEnabled=vm.smartEnabled
     val ranks=remember(versions,enabled,vm.snapshots,vm.positions,local,preferences,smartEnabled,record){
-        if(!smartEnabled) emptyList() else rankStreams(versions,enabled,vm.snapshots,vm.positions,preferences.copy(original=record?.details?.originalLanguage),
+        if(!smartEnabled) emptyList() else rankStreams(versions,enabled,vm.snapshots,vm.positionsFor(versions.map{it.media}),preferences.copy(original=record?.details?.originalLanguage),
             local?.evidence ?: PlaybackEvidence(),System.currentTimeMillis())
     }
     val byMedia=remember(ranks){ranks.associateBy{it.media}}
@@ -312,7 +312,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                         Button(onClick={play(media,true)},modifier=Modifier.fillMaxWidth()){
                             Icon(Icons.Default.PlayArrow,null)
                             Spacer(Modifier.width(6.dp))
-                            val resume=(vm.positions[best.media.id] ?: 0L)>0L
+                            val resume=vm.resumePosition(best.media)>0L
                             Text(when{
                                 compare && resume->"Slim verder kijken"
                                 compare->"Slim afspelen"
@@ -350,7 +350,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     if(versions.isEmpty())Text("Geen actieve lokale stream beschikbaar.")
                     ordered.forEach{v->
                         val m=v.media
-                        StreamVersionCard(v,sourceName(m),local?.evidence?.tracks?.get(streamTrackKey(m)),vm.positions[m.id] ?: 0L,
+                        StreamVersionCard(v,sourceName(m),local?.evidence?.tracks?.get(streamTrackKey(m)),vm.resumePosition(m),
                             play={play(m,false)},rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(v.confidence==LocalVersionConfidence.CURRENT)null else ({reviewError=null;review=v}))
                     }
                     if(rejected.isNotEmpty())DetailSection("Afgewezen / te beoordelen relaties · "+rejected.size){

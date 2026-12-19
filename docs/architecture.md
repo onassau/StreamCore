@@ -1,5 +1,7 @@
 # StreamCore architecture · v0.5.15
 
+**v0.6.0 development delta:** [Playback Continuity](playback-continuity.md) adds encrypted checkpoint rows in schema 13; this page otherwise describes the signed v0.5.15 baseline. [Future target](personal-library-roadmap.md).
+
 The signed code 39 release retains the local-first service boundary, adding optional poster evidence and independent feature controls. [User documentation](README.md) · [Release evidence](releases/v0.5.15.md).
 
 ![v0.5.15 system and trust boundaries](diagrams/system-map-v0515.svg)
