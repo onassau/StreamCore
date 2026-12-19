@@ -1,48 +1,63 @@
+<img src="docs/branding/streamcore-logo.webp" alt="StreamCore" width="104">
+
 # StreamCore
 
-<img src="docs/branding/streamcore-logo.webp" alt="StreamCore logo — crowned S with IPTV play button" width="144">
+[Lees in het Nederlands](docs/nl/README.md)
 
-**IPTV, the way it should be. Powerful. No ads. No nonsense.**
+**Live TV, movies and series in one Android app.** Check what’s on tonight, find a film everyone wants to watch or pick up the episode you paused yesterday.
 
-[![Android CI: verified v0.5.12](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/50326340195)
-[![Integration: 55 tests passed](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/50326340127)
-![Accepted source version](docs/badges/preview.svg) ![Stage](docs/badges/stage.svg) ![Android](docs/badges/android.svg)
+[**Download StreamCore for Android**](https://github.com/onassau/StreamCore/releases/latest) · [What’s new](CHANGELOG.md)
 
-StreamCore is a native, local-first Android IPTV player for your own authorized Xtream account, M3U/M3U8 playlist or direct stream. Organize live TV, movies and series in one place, without advertisements, app telemetry or a required cloud account. StreamCore supplies no channels, subscriptions or media.
+Android 10 or later. Free and open source. No ads or StreamCore account.
 
-## Download
+## Start watching
 
-[**Official GitHub Releases**](https://github.com/onassau/StreamCore/releases/latest) · [Changelog](CHANGELOG.md)
+1. Download the **APK** under **Assets** on the release page and install it.
+2. Add your own provider account (Xtream), playlist (M3U or M3U8) or direct stream. StreamCore comes without channels or subscriptions.
+3. Choose what to sync. For programme times, sync your TV channels first, then the guide (EPG).
 
-**v0.5.12 — Catalog Continuity & Detail UX** (Android 10+, versionCode 33) is the owner-accepted source baseline. Automated verification: [Android CI](https://github.com/onassau/StreamCore/actions/runs/50326340195), [55 instrumented tests](https://github.com/onassau/StreamCore/actions/runs/50326340127); [physical UAT: 9/9 PASS](docs/uat-v0512-2026-12-18.md). The latest official download remains v0.4.3 until v0.5.12 is signed and published. Do not uninstall a working installation just to resolve a signer mismatch: it removes local data. [Signing and upgrade guidance](docs/signing.md).
+The official download is **v0.4.3**. The tour also shows features coming in **v0.5.12**, marked *Preview*. The illustrations use fictional programmes and films.
 
-## What you can do
+## What’s on tonight?
 
-| | |
-| --- | --- |
-| **Live TV & EPG** | Browse country/group navigation and programme schedules, search and launch channels. |
-| **Movies & series** | List/grid, artwork, synopsis, compact stream selection, favorites, season/episode navigation. |
-| **Catalog continuity** | Four experimental grouping strategies, including Seamless browsing with viewport-stable merging and return anchors. |
-| **Search & organize** | Normalized titles, year/date filters, sorting, source selection, visibility and manual ordering. |
-| **Native playback** | Media3, immersive landscape, audio/subtitle tracks, gestures, resume and next episode. |
-| **Local-first resources** | Batched sync, paging, encrypted sensitive catalog data, optional resource budgets and background indexing. |
-| **Optional metadata** | Generic approved local metadata cache and separately installable integrations; Core works independently. |
+Search for a team, show or channel. See what’s on now and what starts next, then open the channel from the guide. Star the channels you watch most and hide groups you never use.
 
-## Getting started
+![A TV guide showing the cup final on Arena, followed by highlights](docs/diagrams/tour/guide.svg)
 
-1. Install the verified APK on Android 10 or later.
-2. Add your authorized source; a full Xtream playlist URL can populate the connection fields.
-3. Synchronize media; synchronize TV and EPG separately for the programme guide.
-4. Use catalog and resource settings to select your browsing strategy. Live SQL is the default. [Compare the four modes](docs/diagrams/grouping-modes.svg). Visible-card enrichment is off by default.
+## Browse your way
 
-## Architecture & engineering
+Use a list to scan titles quickly, or switch to posters. **Compact** fits more films on screen. **Standard** gives the covers more room. In **v0.5.12**, **Large** also shows a short summary when available.
 
-![StreamCore current system map](docs/diagrams/system-map-v0512.svg)
+![Compact, standard and large views of the same movie library](docs/diagrams/tour/grid.svg)
 
-Kotlin · Jetpack Compose · Media3 · Room · Paging 3 · WorkManager. Core and optional integrations are independently built. Catalog entries stay local, and identity grouping never authorizes or replaces the actual playback source. No provider-specific SDK, service credentials or advertisements in Core. See [architecture](docs/architecture.md), [visual documentation](docs/diagrams/README.md), [delivery pipeline](docs/ci-policy.md) and [maintainer/AI guide](AGENTS.md).
+Narrow the list by year or show recent additions first. StreamCore remembers your filters.
 
-## Next
+## One film, three versions · Preview
 
-[Project roadmap](docs/project-plan.md) · [Version and branching policy](docs/versioning.md) · [Security](SECURITY.md) · [Report an issue](https://github.com/onassau/StreamCore/issues)
+When three copies of a film appear in your library, **Seamless** can bring them together. If you’re looking at the middle cover when that happens, it stays in view. All three versions are still there.
 
-Developed by **oNassau** · [Support](mailto:onassau@vannassau.online) · [MIT License](LICENSE). Free distribution; no ads or in-app purchases. Separate F-Droid submission and external metadata distribution remain subject to their own review.
+![Three copies become one card. The most visible cover, B, stays in place.](docs/diagrams/tour/seamless.svg)
+
+In v0.5.12, select **Seamless** in catalog settings to try it.
+
+## Pick the version you want · Preview
+
+Want English audio with Dutch subtitles? Open the film to compare versions. StreamCore remembers the languages it found when you played each one. If it hasn’t seen a track yet, it says so.
+
+![Two versions of Northbound with different audio and subtitle options](docs/diagrams/tour/details.svg)
+
+An optional add-on can fill in posters, ratings and story details. You can browse, choose a stream and watch with StreamCore alone.
+
+## Pick up where you left off
+
+Resume a film at the last saved position. Switch audio or subtitles while watching. Swipe up or down on the left to adjust brightness, or on the right to change the volume.
+
+![Northbound paused at 42 minutes with English audio and Dutch subtitles](docs/diagrams/tour/player.svg)
+
+Watching a series? Choose a season and episode, or let the next episode start automatically.
+
+---
+
+[Help with updates](docs/signing.md) · [Report a problem](https://github.com/onassau/StreamCore/issues) · [Developer guide](AGENTS.md) · [MIT license](LICENSE)
+
+Made by **oNassau**.

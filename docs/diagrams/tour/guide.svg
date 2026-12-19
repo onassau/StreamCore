@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="334" viewBox="0 0 720 334" role="img" aria-labelledby="title description">
+<title id="title">Find a live programme</title>
+<desc id="description">The cup final is playing on Arena. Highlights follow the match.</desc>
+<rect x="0" y="0" width="720" height="334" rx="22" fill="#0c1917" stroke="none" stroke-width="1"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<text x="28" y="45" font-size="30" fill="#f2faf6" font-weight="700" text-anchor="start">TV guide</text>
+<text x="692" y="44" font-size="24" fill="#c0d3ca" font-weight="400" text-anchor="end">Today  ·  20:15</text>
+<rect x="24" y="66" width="672" height="46" rx="10" fill="#23463b" stroke="none" stroke-width="1"/>
+<text x="42" y="97" font-size="23" fill="#a1e8c1" font-weight="700" text-anchor="start">Channel</text>
+<text x="225" y="97" font-size="23" fill="#a1e8c1" font-weight="700" text-anchor="start">On now</text>
+<text x="483" y="97" font-size="23" fill="#a1e8c1" font-weight="700" text-anchor="start">Up next</text>
+<rect x="24" y="120" width="672" height="58" rx="10" fill="#192c28" stroke="#192c28" stroke-width="2"/>
+<circle cx="51" cy="149" r="11" fill="#83bfeb"/>
+<text x="74" y="157" font-size="24" fill="#f2faf6" font-weight="700" text-anchor="start">Vista</text>
+<text x="225" y="157" font-size="24" fill="#f2faf6" font-weight="400" text-anchor="start">Coastlines</text>
+<text x="483" y="157" font-size="23" fill="#c0d3ca" font-weight="400" text-anchor="start">Island life</text>
+<rect x="24" y="185" width="672" height="58" rx="10" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<circle cx="51" cy="214" r="11" fill="#ffda8b"/>
+<text x="74" y="222" font-size="24" fill="#f2faf6" font-weight="700" text-anchor="start">Arena</text>
+<circle cx="240" cy="214" r="16" fill="#a1e8c1"/>
+<path d="M235.84 206.32l12.8 7.68 -12.8 7.68z" fill="#0c1917" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="268" y="222" font-size="24" fill="#a1e8c1" font-weight="700" text-anchor="start">Cup final</text>
+<text x="483" y="222" font-size="23" fill="#c0d3ca" font-weight="400" text-anchor="start">Highlights</text>
+<rect x="24" y="250" width="672" height="58" rx="10" fill="#192c28" stroke="#192c28" stroke-width="2"/>
+<circle cx="51" cy="279" r="11" fill="#d2acf6"/>
+<text x="74" y="287" font-size="24" fill="#f2faf6" font-weight="700" text-anchor="start">Studio 7</text>
+<text x="225" y="287" font-size="24" fill="#f2faf6" font-weight="400" text-anchor="start">Jazz live</text>
+<text x="483" y="287" font-size="23" fill="#c0d3ca" font-weight="400" text-anchor="start">Night radio</text>
+</g>
+</svg>

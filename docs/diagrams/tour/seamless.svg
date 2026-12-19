@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="298" viewBox="0 0 720 298" role="img" aria-labelledby="title description">
+<title id="title">Keep your place</title>
+<desc id="description">B is most visible when the three copies are grouped. B stays on screen and all three versions remain available.</desc>
+<rect x="0" y="0" width="720" height="298" rx="22" fill="#0c1917" stroke="none" stroke-width="1"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<text x="170" y="48" font-size="28" fill="#c0d3ca" font-weight="700" text-anchor="middle">Before</text>
+<text x="552" y="48" font-size="28" fill="#a1e8c1" font-weight="700" text-anchor="middle">Together</text>
+<rect x="18" y="68" width="302" height="210" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<rect x="395" y="68" width="307" height="210" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<clipPath id="window">
+<rect x="18" y="69" width="302" height="208" rx="14" fill="#fff" stroke="none" stroke-width="1"/>
+</clipPath>
+<g clip-path="url(#window)">
+<svg x="32" y="9" width="84" height="105" viewBox="0 0 100 140" preserveAspectRatio="none">
+<rect x="0" y="0" width="100" height="140" rx="8" fill="#295170" stroke="none" stroke-width="1"/>
+<circle cx="68" cy="38" r="19" fill="#ffde99"/>
+<path d="M0 81L37 28L69 80L88 58L100 82V126H0Z" fill="#8fd2dd" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M24 47L37 28L51 51L39 45L33 49L31 43Z" fill="#f2faf6" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 68L29 90L68 62L100 99V132Q100 140 92 140H8Q0 140 0 132Z" fill="#11384c" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M52 91L43 107L52 114L36 140H55L61 116L52 106Z" fill="#8fd2dd" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+<text x="74" y="145" font-size="24" fill="#f2faf6" font-weight="700" text-anchor="middle">A</text>
+<rect x="122" y="89" width="94" height="157" rx="10" fill="#23463b" stroke="#a1e8c1" stroke-width="3"/>
+<svg x="127" y="94" width="84" height="105" viewBox="0 0 100 140" preserveAspectRatio="none">
+<rect x="0" y="0" width="100" height="140" rx="8" fill="#295170" stroke="none" stroke-width="1"/>
+<circle cx="68" cy="38" r="19" fill="#ffde99"/>
+<path d="M0 81L37 28L69 80L88 58L100 82V126H0Z" fill="#8fd2dd" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M24 47L37 28L51 51L39 45L33 49L31 43Z" fill="#f2faf6" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 68L29 90L68 62L100 99V132Q100 140 92 140H8Q0 140 0 132Z" fill="#11384c" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M52 91L43 107L52 114L36 140H55L61 116L52 106Z" fill="#8fd2dd" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+<text x="169" y="230" font-size="24" fill="#f2faf6" font-weight="700" text-anchor="middle">B</text>
+<svg x="222" y="190" width="84" height="105" viewBox="0 0 100 140" preserveAspectRatio="none">
+<rect x="0" y="0" width="100" height="140" rx="8" fill="#295170" stroke="none" stroke-width="1"/>
+<circle cx="68" cy="38" r="19" fill="#ffde99"/>
+<path d="M0 81L37 28L69 80L88 58L100 82V126H0Z" fill="#8fd2dd" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M24 47L37 28L51 51L39 45L33 49L31 43Z" fill="#f2faf6" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 68L29 90L68 62L100 99V132Q100 140 92 140H8Q0 140 0 132Z" fill="#11384c" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M52 91L43 107L52 114L36 140H55L61 116L52 106Z" fill="#8fd2dd" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+<circle cx="264" cy="228" r="21" fill="#0c1917"/>
+<text x="264" y="236" font-size="24" fill="#f2faf6" font-weight="700" text-anchor="middle">C</text>
+</g>
+<path d="M336 171H378M361 155L378 171L361 188" fill="none" stroke="#a1e8c1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="464" y="86" width="170" height="174" rx="12" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<svg x="511" y="97" width="76" height="94" viewBox="0 0 100 140" preserveAspectRatio="none">
+<rect x="0" y="0" width="100" height="140" rx="8" fill="#295170" stroke="none" stroke-width="1"/>
+<circle cx="68" cy="38" r="19" fill="#ffde99"/>
+<path d="M0 81L37 28L69 80L88 58L100 82V126H0Z" fill="#8fd2dd" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M24 47L37 28L51 51L39 45L33 49L31 43Z" fill="#f2faf6" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 68L29 90L68 62L100 99V132Q100 140 92 140H8Q0 140 0 132Z" fill="#11384c" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M52 91L43 107L52 114L36 140H55L61 116L52 106Z" fill="#8fd2dd" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+<text x="549" y="218" font-size="24" fill="#f2faf6" font-weight="700" text-anchor="middle">B</text>
+<text x="549" y="246" font-size="23" fill="#a1e8c1" font-weight="700" text-anchor="middle">3 versions</text>
+</g>
+</svg>

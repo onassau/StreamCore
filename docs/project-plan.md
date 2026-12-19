@@ -1,6 +1,6 @@
 # StreamCore — project plan and engineering roadmap
 
-**Baseline: 18 December 2026 — v0.5.12, versionCode 33, owner-accepted.** The app source on the consolidation branch is identical to the accepted v0.5.12 application tree. [Exact original tested source 9b4e7e3](https://github.com/onassau/StreamCore/commit/9b4e7e3ba0010b6e4685f50b79101232cd2ad99d), [Android CI](https://github.com/onassau/StreamCore/actions/runs/50326340195), [55 instrumented tests](https://github.com/onassau/StreamCore/actions/runs/50326340127), [owner UAT 9/9](uat-v0512-2026-12-18.md). Merge and signing/release are independent gates, not new application features. See [README](../README.md) for current download availability.
+**Baseline: 18 December 2026 — v0.5.12, versionCode 33, owner-accepted.** The app source on main is identical to the accepted v0.5.12 application tree. [Exact original tested source 9b4e7e3](https://github.com/onassau/StreamCore/commit/9b4e7e3ba0010b6e4685f50b79101232cd2ad99d), [Android CI](https://github.com/onassau/StreamCore/actions/runs/50326340195), [55 instrumented tests](https://github.com/onassau/StreamCore/actions/runs/50326340127), [owner UAT 9/9](uat-v0512-2026-12-18.md). Main received the accepted code and documentation in [#3](https://github.com/onassau/StreamCore/pull/3) and the push trigger correction in [#4](https://github.com/onassau/StreamCore/pull/4). [Release branch 2b2555e](https://github.com/onassau/StreamCore/commit/2b2555e6ecaadbe18acdac954531b7654e7447e8) passed [Android CI #155](https://github.com/onassau/StreamCore/actions/runs/50397251075) and [integration #105](https://github.com/onassau/StreamCore/actions/runs/50397251217). Signing and publication remain pending. See [README](../README.md) for current download availability.
 
 ![Current architecture](diagrams/system-map-v0512.svg)
 
@@ -21,8 +21,9 @@
 
 | Milestone | Scope and dependency |
 | --- | --- |
-| 0.5.12 consolidation/release | Preserve both main and accepted development histories; no functional changes; review PR/full CI, signing and security gates; immutable release tag, exact APK provenance. |
-| 0.6.0 Personal Library | Continue Watching, Recently Watched, Watchlist, Watched/Unwatched, progress indicators and completion logic; preserve local identities/migrations/UX. Scope subject to explicit owner approval after baseline consolidation. |
+| 0.5.12 consolidation/release | Merged. Preserve the accepted application and all four grouping options here. Complete protected signing, upgrade verification and release review. |
+| 0.5.13 Smart Playback | Final 0.5 increment on a separate feature branch. Seamless only, direct play, optional detail integration, local version recommendations and manual override. Requires its own device acceptance. |
+| 0.6.0 Personal Library | Continue Watching, Recently Watched, Watchlist, Watched/Unwatched, progress indicators and completion logic; preserve local identities/migrations/UX. On hold until the owner accepts the illustrated README and authorizes the next increment. |
 | 0.7.0 Discovery | Local and optional integration-powered discovery with explicit consent and generic Core boundaries. |
 | 0.8.0 Voluntary support | Optional, unobtrusive support; no payment SDK, advertising, tracking or paid feature gates. [Core neutrality](core-neutrality-and-support.md). |
 | 0.9.0 Release preparation / Android TV | Adaptive navigation, accessibility, distribution readiness and reproducibility. |
@@ -30,7 +31,7 @@
 | 1.0.0 Stable | Compatibility/governance, repeatable signed releases and validated quality targets. |
 | 1.1.0 Advanced Live TV/EPG | Deferred DVR/timeshift/multiview evaluation as separately scoped optional functionality. |
 
-Do not infer completion of planned work from this roadmap. Open: global unique title paging beyond bounded windows; further device/provider coverage; signed physical upgrade/data preservation; dependency and licensing/source provenance review; F-Droid recipe/AntiFeatures review, no guarantee of acceptance; periodic audit operational monitoring. All four strategies remain until owner choice.
+Do not infer completion of planned work from this roadmap. Open: global unique title paging beyond bounded windows; further device/provider coverage; signed physical upgrade/data preservation; dependency and licensing/source provenance review; F-Droid recipe/AntiFeatures review, no guarantee of acceptance; periodic audit operational monitoring. The owner selected Seamless for v0.5.13.
 
 ## Definition of Done / governance
 

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="368" viewBox="0 0 720 368" role="img" aria-labelledby="title description">
+<title id="title">Pick up at 42 minutes</title>
+<desc id="description">Playback at 42 minutes with English audio and Dutch subtitles selected.</desc>
+<rect x="0" y="0" width="720" height="368" rx="22" fill="#0c1917" stroke="none" stroke-width="1"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<text x="29" y="48" font-size="25" fill="#c0d3ca" font-weight="400" text-anchor="start">Now playing</text>
+<text x="690" y="49" font-size="28" fill="#f2faf6" font-weight="700" text-anchor="end">Northbound</text>
+<rect x="26" y="76" width="668" height="142" rx="12" fill="#244942" stroke="none" stroke-width="1"/>
+<circle cx="534" cy="125" r="32" fill="#ffda8b"/>
+<path d="M26 179L144 94L235 163L322 113L486 183L601 127L694 181V205H26Z" fill="#508b80" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M26 192L96 153L159 191L249 134L386 202L477 147L557 192L633 174L694 203V212H26Z" fill="#13332e" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="360" cy="148" r="37" fill="#a1e8c1"/>
+<path d="M350.38 130.24l29.6 17.759999999999998 -29.6 17.759999999999998z" fill="#0c1917" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="28" y="261" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="start">42:10</text>
+<rect x="105" y="249" width="488" height="7" rx="4" fill="#36584f" stroke="none" stroke-width="1"/>
+<rect x="105" y="249" width="187" height="7" rx="4" fill="#a1e8c1" stroke="none" stroke-width="1"/>
+<circle cx="292" cy="252" r="11" fill="#a1e8c1"/>
+<text x="691" y="261" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="end">1:50:00</text>
+<rect x="24" y="286" width="290" height="58" rx="12" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<text x="169" y="323" font-size="23" fill="#f2faf6" font-weight="700" text-anchor="middle">Audio  ·  English</text>
+<rect x="328" y="286" width="368" height="58" rx="12" fill="#23463b" stroke="#36584f" stroke-width="1"/>
+<text x="512" y="323" font-size="23" fill="#a1e8c1" font-weight="700" text-anchor="middle">Subtitles  ·  Dutch</text>
+</g>
+</svg>
