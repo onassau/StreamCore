@@ -13,6 +13,14 @@ import org.junit.runner.RunWith
 class CatalogSettingsUiTest {
     @get:Rule val compose=createAndroidComposeRule<MainActivity>()
 
+    @Test fun metadataConfigurationIsAccessibleWithoutOpeningMedia(){
+        compose.onNodeWithContentDescription("Instellingen").performClick()
+        compose.onNodeWithText("Metadata-instellingen").performScrollTo().performClick()
+        compose.onNodeWithText("Metadata-app koppelen").assertExists()
+        compose.onNodeWithText("Status: ",substring=true).assertExists()
+        compose.onNodeWithText("Metadata automatisch ophalen bij zichtbare kaarten").assertExists()
+    }
+
     @Test fun matchingHasOneSwitchAndDoesNotChangePresentation() {
         compose.onNodeWithContentDescription("Instellingen").performClick()
         compose.onNodeWithContentDescription("Lokale streammatching").assertDoesNotExist()

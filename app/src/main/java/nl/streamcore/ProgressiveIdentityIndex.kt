@@ -183,11 +183,11 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                 else->LocalVersionConfidence.POSSIBLE
             }
             val candidate=runCatching{crypto.media(row)}.getOrNull() ?: return@mapNotNull null
-            val imageMatch=s.posters[key]?.let{a->s.posters[other]?.let{b->when{
+            val imageMatch=if(s.mode==0)null else s.posters[key]?.let{a->s.posters[other]?.let{b->when{
                 PosterMatching.strong(a,b)->"Sterke poster-overeenkomst"
                 PosterMatching.possible(a,b)->"Mogelijke poster-overeenkomst"
-                else->null
-            }}}
+                else->"Poster vergeleken · geen sterke overeenkomst"
+            }}} ?: if(s.mode!=0)"Posterbewijs nog niet beschikbaar" else null
             LocalStreamVersion(candidate,confidence,reviewAllowed=pairCompatible(first,evidence),posterHint=imageMatch)
         }
     }

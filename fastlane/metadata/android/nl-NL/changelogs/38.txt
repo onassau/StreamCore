@@ -1,0 +1,1 @@
+Postervergelijking in details hersteld; metadata ophalen in alle weergaven; metadata-app koppelen en status controleren vóór bronimport.

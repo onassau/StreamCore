@@ -8,7 +8,7 @@
 <rect x="266" y="183" width="368" height="77" rx="12"/>
 </g>
 <g font-size="17" font-weight="bold"><text x="167" y="94">Original provider art</text><text x="449" y="94">Local fingerprints</text><text x="731" y="94">Existing candidate art</text><text x="450" y="215">PMII evidence and compatibility</text></g>
-<g font-size="13" fill="#b7c8ce"><text x="167" y="117">Already loaded by UI</text><text x="449" y="117">pHash + dHash × 3 regions</text><text x="731" y="117">Optional, authorized metadata</text><text x="450" y="238">Title · kind · year · reviews · visual similarity</text></g>
+<g font-size="13" fill="#b7c8ce"><text x="167" y="117">UI or bounded detail load</text><text x="449" y="117">pHash + dHash × 3 regions</text><text x="731" y="117">Optional, authorized metadata</text><text x="450" y="238">Title · kind · year · reviews · visual similarity</text></g>
 <g stroke="#86a8b7" fill="none" stroke-width="2"><path d="M290 104H327M609 104H572M450 143V183M450 260V280H167V300M450 280V300M450 280H731V300"/></g>
 <g stroke-width="2"><rect x="45" y="300" width="245" height="75" rx="12" fill="#252a30" stroke="#80909b"/><rect x="327" y="300" width="245" height="75" rx="12" fill="#362f24" stroke="#caa365"/><rect x="609" y="300" width="245" height="75" rx="12" fill="#20372c" stroke="#80cba4"/></g>
 <g font-size="17" font-weight="bold"><text x="167" y="330">Off</text><text x="449" y="330">Observe</text><text x="731" y="330">Automatic</text></g>

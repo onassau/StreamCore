@@ -39,6 +39,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.withLock
 
 @Composable internal fun MetadataFacts(details:MetadataDetails?){
@@ -171,6 +172,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                         else{Text(record.title,style=MaterialTheme.typography.bodySmall);record.year?.let{Text(it.toString(),style=MaterialTheme.typography.labelSmall)}}
                     }
                 }
+                candidate.posterHint?.let{Text(it,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)}
                 if(!candidate.reviewAllowed)Text("Tegenstrijdige gegevens. Corrigeer eerst de onderliggende metadata.",color=MaterialTheme.colorScheme.error)
                 else Text("Bevestig alleen als beide originele streams dezelfde titel zijn. Metadata dient ter vergelijking en wordt niet overgedragen.",style=MaterialTheme.typography.bodySmall)
                 if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -240,6 +242,23 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     val allowed=allVersions.filter{!it.outsideFilters || vm.outsideBrowse}
     val versions=allowed.filter{it.confidence!=LocalVersionConfidence.REJECTED && it.confidence!=LocalVersionConfidence.REVIEW_REQUIRED}
     val rejected=allowed.filter{it !in versions}
+    val posterCandidates=(listOf(media)+versions.filter{!it.outsideFilters}.map{it.media}.sortedWith(compareBy<Media>{it.source}.thenBy{it.id})).distinctBy{it.source to it.id}.take(8)
+    val posterMode=ResourcePreferences(context).posterMode()
+    var posterProgress by remember(media.source,media.id){mutableStateOf(false)}
+    var posterRetry by remember(media.source,media.id){mutableIntStateOf(0)}
+    LaunchedEffect(media.source,media.id,posterCandidates,posterMode,visibleDialog,local?.currentVisible,posterRetry){
+        if(!visibleDialog || posterMode==0 || local?.currentVisible!=true)return@LaunchedEffect
+        posterProgress=true
+        try{
+            kotlinx.coroutines.withTimeoutOrNull(24_000L){for(m in posterCandidates){
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                try{PosterEvidence.ensure(context,m,enabled.find{it.id==m.source})}
+                catch(e:CancellationException){throw e}catch(_:Exception){/* optional artwork */}
+            }}
+            refresh++
+        }finally{posterProgress=false}
+    }
+
     fun sourceName(m:Media)=enabled.find{it.id==m.source}?.name.orEmpty()
     val lifecycle=androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     fun play(m:Media,smart:Boolean){
@@ -321,6 +340,8 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                         }
                     }
                     Text("Beschikbare streams · "+versions.size,style=MaterialTheme.typography.titleMedium)
+                    if(posterProgress)Text("Originele posters vergelijken…",style=MaterialTheme.typography.bodySmall)
+                    else if(posterMode!=0 && versions.any{it.posterHint=="Posterbewijs nog niet beschikbaar"})TextButton(onClick={posterRetry++}){Text("Posters opnieuw vergelijken")}
                     if(scope!=null)Row(verticalAlignment=Alignment.CenterVertically){
                         Checkbox(checked=vm.outsideBrowse,onCheckedChange=vm::setOutsideBrowse)
                         Text("Ook versies buiten actieve filters",style=MaterialTheme.typography.bodySmall)
@@ -382,7 +403,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     }
     }
     if(edit)MetadataDialog(media){edit=false}
-    review?.let{candidate->MatchReviewDialog(media,candidate,{m->enabled.find{it.id==m.source}},visual,reviewBusy,{review=null}){decision->
+    review?.let{candidate->MatchReviewDialog(media,allVersions.firstOrNull{detailVersionKey(it.media)==detailVersionKey(candidate.media)} ?: candidate,{m->enabled.find{it.id==m.source}},visual,reviewBusy,{review=null}){decision->
         reviewBusy=true
         coroutine.launch{
             try{

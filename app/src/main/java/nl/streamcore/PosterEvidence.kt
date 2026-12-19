@@ -45,36 +45,59 @@ internal object PosterEvidence{
             IdentityBackground.playing || IdentityBackground.busy || !slots.tryAcquire())return
         scope.launch{
             try{
-                val fp=runCatching{bitmapFingerprint(bitmap)}.getOrNull()
+                val fp=runCatching{bitmapFingerprint(bitmap)}.getOrNull() ?: return@launch
                 withContext(Dispatchers.IO){
-                    val prefs=ResourcePreferences(app)
-                    if(prefs.posterMode()==0 || IdentityBackground.playing || IdentityBackground.busy || !CatalogEngine.gate.tryLock())return@withContext
-                    try{
-                        val engine=CatalogEngine(app);val dao=engine.db.identityIndex();val crypto=engine.crypto
-                        IdentityPublication.mutateScoped{
-                            engine.db.withTransaction{
-                                if(prefs.posterMode()==0)return@withTransaction
-                                val row=engine.dao.playableRow(media.source,media.kind.name,media.id) ?: return@withTransaction
-                                val locator=posterLocator(crypto,media)
-                                if(locator!=posterLocator(crypto,crypto.media(row)))return@withTransaction
-                                val old=dao.poster(row.source,row.kind,row.id)
-                                val base=PosterEvidenceRow(row.source,row.kind,row.id,row.generation,locator,PosterMatching.VERSION,byteArrayOf())
-                                if(fp!=null && old!=null && old.generation==row.generation && old.locator==locator && old.algorithm==PosterMatching.VERSION &&
-                                    runCatching{crypto.open(posterAad(old),old.sealed)==fp.encode()}.getOrDefault(false))return@withTransaction
-                                if(fp==null && old==null)return@withTransaction
-                                dao.unpublish(row.kind,row.identityTitle)
-                                if(fp==null)dao.removePoster(row.source,row.kind,row.id)
-                                else if(old!=null || (permitsGrowth(dao,prefs))){
-                                    dao.putPoster(base.copy(sealed=crypto.seal(posterAad(base),fp.encode())))
-                                }else return@withTransaction
-                                dao.putPending(listOf(PendingIdentity(row.kind,row.identityTitle,2,System.currentTimeMillis())));dao.trimQueue();changes.value=changes.value+1L
-                            }
-                        }
-                    }finally{CatalogEngine.gate.unlock()}
+                    val engine=CatalogEngine(app)
+                    val row=engine.dao.playableRow(media.source,media.kind.name,media.id) ?: return@withContext
+                    persist(app,engine,media,row.generation,fp)
                 }
-            }catch(e:CancellationException){throw e}catch(_:Exception){/* optional evidence, fail closed */}
+            }catch(e:CancellationException){throw e}catch(_:Exception){/* optional evidence */}
             finally{slots.release()}
         }
+    }
+
+    /** User-opened details: no dependency on whether a card or review image happened to load.
+     * Each call is bounded; do not hold the catalog gate during HTTP or bitmap decoding. */
+    suspend fun ensure(context:Context,media:Media,source:Source?):Boolean=withContext(Dispatchers.IO){
+        val app=context.applicationContext
+        val prefs=ResourcePreferences(app)
+        if(prefs.posterMode()==0 || IdentityBackground.playing || IdentityBackground.busy)return@withContext false
+        val engine=CatalogEngine(app)
+        val row=engine.dao.playableRow(media.source,media.kind.name,media.id) ?: return@withContext false
+        if(posterLocator(engine.crypto,media)!=posterLocator(engine.crypto,engine.crypto.media(row)))return@withContext false
+        if(read(engine.db,engine.crypto,row)!=null)return@withContext true
+        val fp=loadProviderFingerprint(app,media,source,row.generation) ?: return@withContext false
+        persist(app,engine,media,row.generation,fp)
+    }
+
+    private suspend fun persist(app:Context,engine:CatalogEngine,media:Media,generation:String,fp:PosterFingerprint):Boolean{
+        val prefs=ResourcePreferences(app)
+        if(prefs.posterMode()==0 || IdentityBackground.playing || IdentityBackground.busy)return false
+        // Bounded wait rather than dropping every callback during normal PMII activity.
+        return withTimeoutOrNull(2500L){
+            CatalogEngine.gate.lock()
+            try{
+                val dao=engine.db.identityIndex();val crypto=engine.crypto
+                IdentityPublication.mutateScoped{
+                    engine.db.withTransaction{
+                        if(prefs.posterMode()==0 || IdentityBackground.playing || IdentityBackground.busy)return@withTransaction false
+                        val row=engine.dao.playableRow(media.source,media.kind.name,media.id) ?: return@withTransaction false
+                        val locator=posterLocator(crypto,media)
+                        if(row.generation!=generation || locator!=posterLocator(crypto,crypto.media(row)))return@withTransaction false
+                        val old=dao.poster(row.source,row.kind,row.id)
+                        val base=PosterEvidenceRow(row.source,row.kind,row.id,row.generation,locator,PosterMatching.VERSION,byteArrayOf())
+                        if(old!=null && old.generation==row.generation && old.locator==locator && old.algorithm==PosterMatching.VERSION &&
+                            runCatching{crypto.open(posterAad(old),old.sealed)==fp.encode()}.getOrDefault(false))return@withTransaction true
+                        if(old==null && !permitsGrowth(dao,prefs))return@withTransaction false
+                        dao.unpublish(row.kind,row.identityTitle)
+                        dao.putPoster(base.copy(sealed=crypto.seal(posterAad(base),fp.encode())))
+                        dao.putPending(listOf(PendingIdentity(row.kind,row.identityTitle,2,System.currentTimeMillis())));dao.trimQueue()
+                        changes.value=changes.value+1L
+                        true
+                    }
+                }
+            }finally{CatalogEngine.gate.unlock()}
+        } ?: false
     }
     suspend fun read(db:CatalogDb,crypto:CatalogCrypto,row:VisibleCatalog):PosterFingerprint?{
         val p=db.identityIndex().poster(row.source,row.kind,row.id) ?: return null

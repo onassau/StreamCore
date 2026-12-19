@@ -61,7 +61,7 @@ internal object DetailLookupGate{
         visualRecommended=result?.recommended?.handle
         if(prefs.posterMode()==PosterMatching.AUTO && result?.automatic!=null && !pick.isCompleted)pick.complete(result.automatic)
     }
-    LaunchedEffect(key,retry,enabled,cancelled){
+    LaunchedEffect(key,retry,enabled,cancelled,revision){
         status=null;busy=false;choices=emptyList();recommended=null;visualRecommended=null;posters.clear();selection=null
         if(cancelled)return@LaunchedEffect
         val choice=try{withContext(Dispatchers.IO){ExtensionPreference(context).read()}}
@@ -80,7 +80,7 @@ internal object DetailLookupGate{
         if(choice==null){status="Koppel een metadata-app om automatisch te verrijken.";return@LaunchedEffect}
         val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
         if(DetailLookupGate.blocked(gateKey)){status="Tijdelijke pauze voor deze titel. Handmatig zoeken blijft mogelijk.";return@LaunchedEffect}
-        if(!DetailLookupGate.mutex.tryLock()){status="Een andere metadata-opdracht is actief.";return@LaunchedEffect}
+        DetailLookupGate.mutex.lock()
         val connection=MetadataServiceClient(context,choice)
         try{
             busy=true
