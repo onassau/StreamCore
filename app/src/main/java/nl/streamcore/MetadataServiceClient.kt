@@ -34,9 +34,9 @@ internal class ExtensionPreference(private val context:Context){
         return discoverMetadataServices(context).firstOrNull{it.component==component && it.fingerprint==pin}
     }
     fun hasSelection()=prefs.contains("component")
-    fun choose(choice:ExtensionChoice):Boolean=choice.trusted(context) &&
-        prefs.edit().putString("component",choice.component.flattenToString()).putString("fingerprint",choice.fingerprint).commit()
-    fun clear(){prefs.edit().clear().apply()}
+    fun choose(choice:ExtensionChoice):Boolean=(choice.trusted(context) &&
+        prefs.edit().putString("component",choice.component.flattenToString()).putString("fingerprint",choice.fingerprint).commit()).also{if(it)MetadataPreferences.connectionChanged()}
+    fun clear(){prefs.edit().clear().apply();MetadataPreferences.connectionChanged()}
 }
 internal fun extensionSetupIntent(context:Context,choice:ExtensionChoice):Intent?{
     if(!choice.trusted(context))return null

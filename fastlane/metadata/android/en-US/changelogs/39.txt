@@ -1,0 +1,1 @@
+Automatic Poster Matching: compare resized posters with language banners and cross-check confirmed groups. Manual decisions and eligibility checks remain authoritative. Four compact catalog views, language preferences, smart playback, metadata pairing and scroll continuity.

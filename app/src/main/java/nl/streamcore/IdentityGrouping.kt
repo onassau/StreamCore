@@ -58,3 +58,44 @@ internal fun reviewedGroups(rows:List<IdentityEvidence>,edges:List<ReviewEdge>):
     val automatic=identityGroups(rows).map{it.copy(keys=it.keys.filterNot{key->key in used})}.filter{it.keys.size>1 && safe(it.keys)}
     return manual.map{keys->IdentityGroup(keys,"USER_CONFIRMED","manual:"+keys.first())}+automatic
 }
+
+/** Poster matching cross-checks whole confirmed groups as atomic units.
+ * Manual/verified internal edges need no visual proof; every new cross-group pair does.
+ * An ambiguous non-clique component is left unchanged, never resolved by traversal order. */
+internal fun posterGroups(rows:List<IdentityEvidence>,edges:List<ReviewEdge>,posters:Map<String,PosterFingerprint>,
+    existing:List<IdentityGroup>):List<IdentityGroup>{
+    val byKey=rows.associateBy{it.key}
+    val anchors=existing.filter{it.confidence!="PROVISIONAL"}
+    val occupied=anchors.flatMap{it.keys}.toSet()
+    val units=anchors.map{it.keys} + rows.filter{it.key !in occupied && it.compatible && it.key in posters}.map{listOf(it.key)}
+    val blocked=edges.filter{it.decision!="CONFIRM"}.map{setOf(it.left,it.right)}.toSet()
+    // At most MAX_BUCKET physical members; compute pair comparisons once.
+    val visualCache=mutableMapOf<Pair<String,String>,Boolean>()
+    fun visual(a:String,b:String):Boolean{
+        val key=if(a<b)a to b else b to a
+        return visualCache.getOrPut(key){
+            val x=posters[a];val y=posters[b]
+            x!=null && y!=null && PosterMatching.strong(x,y)
+        }
+    }
+    fun safe(a:String,b:String)=pairCompatible(byKey.getValue(a),byKey.getValue(b)) && setOf(a,b) !in blocked
+    fun connected(a:List<String>,b:List<String>)=a.any{x->b.any{y->visual(x,y)}}
+    fun crossSafe(a:List<String>,b:List<String>)=a.all{x->b.all{y->safe(x,y) && visual(x,y)}}
+    val pool=units.toMutableList()
+    val result=mutableListOf<IdentityGroup>()
+    while(pool.isNotEmpty()){
+        val component=mutableListOf(pool.removeAt(0))
+        var i=0
+        while(i<component.size){
+            val a=component[i++]
+            val found=pool.filter{connected(a,it)}
+            component.addAll(found);pool.removeAll(found.toSet())
+        }
+        if(component.size<2)continue
+        if(component.indices.any{j->(j+1 until component.size).any{k->!crossSafe(component[j],component[k])}})continue
+        val keys=component.flatten().sorted()
+        result+=IdentityGroup(keys,"POSTER_CONFIRMED","poster:"+keys.first())
+    }
+    val used=result.flatMap{it.keys}.toSet()
+    return existing.map{g->g.copy(keys=g.keys.filterNot{it in used})}.filter{it.keys.size>1}+result
+}

@@ -1,0 +1,1 @@
+Four catalog display modes, independent settings switches, audio and subtitle fallback preferences, and return navigation that preserves the browsing position.

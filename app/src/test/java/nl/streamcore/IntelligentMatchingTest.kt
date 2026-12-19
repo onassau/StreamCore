@@ -23,4 +23,26 @@ class IntelligentMatchingTest{
         assertNull(rankMetadataMatches(q.copy(year=2025),listOf(c("new"),c("unknown",year=null))).automatic)
         assertEquals(c("only"),rankMetadataMatches(q,listOf(c("only"))).automatic)
     }
+    @Test fun visualSelectionRequiresDistinctEvidenceAndAllCompetitors(){
+        val recent=c("recent");val older=c("old",year=2012);val unknown=c("unknown",year=null)
+        val a=PosterFingerprint(List(6){0x123456789abcdefL},67)
+        val b=PosterFingerprint(List(6){0x123456789abcdefL.inv()},67)
+        val images=mapOf("recent" to a,"old" to b)
+        assertEquals(recent,rankPosterMatches(q,listOf(recent,older),a,images).automatic)
+        assertNull(rankPosterMatches(q,listOf(recent,older),a,mapOf("recent" to a)).automatic)
+        assertNull(rankPosterMatches(q,listOf(recent,older,unknown),a,images).automatic)
+        assertNull(rankPosterMatches(q,listOf(recent,older),a,mapOf("recent" to a,"old" to a)).automatic)
+        assertNull(rankPosterMatches(q.copy(year=2012),listOf(recent,older),a,images).automatic)
+    }
+    @Test fun alternateTitleRequiresFullPosterAndUniqueCompatibleCandidate(){
+        val query=MetadataQuery("Synthetic long title","MOVIE",null,"nl-NL")
+        val alias=c("alias","Synthetic abbreviation",2025)
+        val competitor=c("other","Another movie",2025)
+        val a=PosterFingerprint(List(6){0x123456789abcdefL},67)
+        assertEquals(alias,rankPosterMatches(query,listOf(alias),a,mapOf("alias" to a)).automatic)
+        assertNull(rankPosterMatches(query,listOf(alias,competitor),a,mapOf("alias" to a)).automatic)
+        assertNull(rankPosterMatches(query.copy(year=2012),listOf(alias),a,mapOf("alias" to a)).automatic)
+        val changed=a.copy(hashes=a.hashes.mapIndexed{i,h->if(i==0)h xor 255L else h})
+        assertNull(rankPosterMatches(query,listOf(alias),a,mapOf("alias" to changed)).automatic)
+    }
 }

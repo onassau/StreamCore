@@ -154,15 +154,17 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
     var message by remember{mutableStateOf<String?>(null)}
     AlertDialog(onDismissRequest={if(!clearing)onClose()},title={Text("Metadata-instellingen")},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(4.dp)){
+            MetadataConnectionSettings()
+            HorizontalDivider()
             Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
                 Checkbox(checked=automatic,enabled=!clearing,onCheckedChange={automatic=it;preferences.setAutomatic(it)})
                 Text("Metadata automatisch ophalen bij openen details")
             }
             Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
                 Checkbox(checked=visibleAutomatic,enabled=!clearing,onCheckedChange={visibleAutomatic=it;preferences.setVisibleAutomatic(it)})
-                Text("Metadata automatisch ophalen bij zichtbare grote kaarten")
+                Text("Metadata automatisch ophalen bij zichtbare kaarten")
             }
-            Text("Alleen met een gekoppelde app. Titel, type, jaar en taal worden dan automatisch gedeeld. Grote kaarten: uitsluitend stilstaande zichtbare items, maximaal één aanvraag tegelijk, alleen zekere matches. Geen catalogusbrede zoekopdrachten.",style=MaterialTheme.typography.bodySmall)
+            Text("Alleen met een gekoppelde app. Titel, type, jaar en taal worden dan automatisch gedeeld. Alle vier weergaven: uitsluitend stilstaande zichtbare items, maximaal één aanvraag tegelijk, alleen zekere matches. Geen catalogusbrede zoekopdrachten.",style=MaterialTheme.typography.bodySmall)
             HorizontalDivider()
             Text("Taal voor optionele metadata",style=MaterialTheme.typography.titleSmall)
             metadataLanguages.forEach{(code,label)->
@@ -197,4 +199,52 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
             message?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
         }
     },confirmButton={TextButton(enabled=!clearing,onClick=onClose){Text("Sluiten")}})
+}
+
+/** Standalone pairing/status: never sends any media query or requires an imported catalog. */
+@Composable private fun MetadataConnectionSettings(){
+    val context=LocalContext.current
+    val prefs=remember(context){ExtensionPreference(context)}
+    var available by remember{mutableStateOf(discoverMetadataServices(context))}
+    var selected by remember{mutableStateOf(prefs.read())}
+    var status by remember{mutableStateOf("Niet gecontroleerd")}
+    var checking by remember{mutableStateOf(false)}
+    var check by remember{mutableIntStateOf(0)}
+    val launcher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){
+        MetadataPreferences.connectionChanged()
+        check++
+    }
+    LaunchedEffect(selected,check){
+        val choice=selected
+        if(choice==null){status="Niet gekoppeld";checking=false;return@LaunchedEffect}
+        checking=true;status="Controleren…"
+        val client=MetadataServiceClient(context,choice)
+        try{
+            client.connect();client.status();status="Gekoppeld · gereed"
+        }catch(e:kotlinx.coroutines.TimeoutCancellationException){status=extensionError(e)}
+        catch(e:kotlinx.coroutines.CancellationException){throw e}
+        catch(e:Exception){status=extensionError(e)}
+        finally{client.close();checking=false}
+    }
+    Text("Metadata-app koppelen",style=MaterialTheme.typography.titleSmall)
+    Text("Status: "+status,style=MaterialTheme.typography.bodySmall)
+    selected?.let{choice->
+        Text(choice.label,style=MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+            TextButton(enabled=!checking,onClick={
+                val intent=extensionSetupIntent(context,choice)
+                if(intent==null)status="Geen compatibel configuratiescherm."
+                else try{launcher.launch(intent)}catch(_:Exception){status="Configuratie openen mislukt."}
+            }){Text("Koppelen / instellen")}
+            TextButton(enabled=!checking,onClick={check++}){Text("Status controleren")}
+        }
+        TextButton(enabled=!checking,onClick={prefs.clear();selected=null;available=discoverMetadataServices(context)}){Text("Andere app")}
+    } ?: run{
+        if(available.isEmpty())Text("Geen compatibele metadata-app gevonden.",style=MaterialTheme.typography.bodySmall)
+        available.forEach{choice->OutlinedButton(modifier=Modifier.fillMaxWidth(),onClick={
+            if(prefs.choose(choice))selected=choice else status="App-identiteit niet geldig."
+        }){Text(choice.label)}}
+        TextButton(onClick={available=discoverMetadataServices(context)}){Text("Opnieuw detecteren")}
+    }
+    Text("Koppelen en status controleren kan vóór de eerste bronimport. Er worden hierbij geen titels of brongegevens gedeeld.",style=MaterialTheme.typography.bodySmall)
 }

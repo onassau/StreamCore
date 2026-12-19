@@ -19,6 +19,8 @@ import coil.compose.AsyncImage
 import coil.memory.MemoryCache
 import coil.request.CachePolicy
 import coil.request.ImageRequest
+import coil.request.SuccessResult
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Dispatcher
 import okhttp3.ResponseBody
@@ -105,12 +107,35 @@ fun ProviderArtwork(media:Media,source:Source?,modifier:Modifier=Modifier) {
         ImageRequest.Builder(context).data(url)
             .memoryCacheKey(url?.let{artworkCacheKey(media,it)})
             .diskCachePolicy(CachePolicy.DISABLED)
+            .allowHardware(media.kind!=MediaKind.MOVIE && media.kind!=MediaKind.SERIES)
             .build()
     }
     val loader=remember(context){ArtworkLoader.get(context)}
     AsyncImage(model=request,imageLoader=loader,contentDescription=null,
         modifier=modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant),
         placeholder=fallback,error=fallback,fallback=fallback,
+        onSuccess={state->
+            if(url==urls.getOrNull(index) && state.result.dataSource!=coil.decode.DataSource.MEMORY_CACHE)(state.result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.let{
+                PosterEvidence.observe(context,media,it)
+            }
+        },
         onError={if(url==urls.getOrNull(index) && index+1<urls.size)index++},
         contentScale=ContentScale.Fit)
 }
+
+
+/** At most the first two authorized original artwork URLs, only from explicit detail work.
+ * Generation-keyed RAM cache avoids accepting an old decoded poster after an import. */
+internal suspend fun loadProviderFingerprint(context:Context,media:Media,source:Source?,generation:String):PosterFingerprint? =
+    withTimeoutOrNull(8000L){
+        for(url in artworkUrls(media,source).take(2)){
+            val request=ImageRequest.Builder(context).data(url).size(192,288)
+                .memoryCacheKey(stableId("poster-detail",artworkCacheKey(media,url),generation))
+                .diskCachePolicy(CachePolicy.DISABLED).allowHardware(false).build()
+            val result=ArtworkLoader.get(context).execute(request) as? SuccessResult ?: continue
+            val bitmap=(result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: continue
+            val fp=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default){bitmapFingerprint(bitmap)}
+            if(fp!=null)return@withTimeoutOrNull fp
+        }
+        null
+    }

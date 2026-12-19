@@ -1,0 +1,1 @@
+Fix detail poster discovery and visible metadata enrichment across all layouts; pair and check metadata app status before importing sources.

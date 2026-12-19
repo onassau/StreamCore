@@ -116,7 +116,7 @@ class Store(context: Context) {
         val j=runCatching{JSONObject(read("observed-stream-tracks") ?: "{}")}.getOrElse{JSONObject()}
         val key=streamTrackKey(media)
         val old=j.optJSONObject(key)?.let{StreamTrackSnapshot.decode(it)}
-        if(old!=null && old.audio==snapshot.audio && old.subtitles==snapshot.subtitles &&
+        if(old!=null && old.copy(observedAt=snapshot.observedAt)==snapshot &&
             snapshot.observedAt-old.observedAt in 0L..3600000L)return@synchronized
         j.put(key,snapshot.json())
         val retained=j.keys().asSequence().mapNotNull{k->j.optJSONObject(k)?.let{StreamTrackSnapshot.decode(it)}?.takeIf{it.fresh(snapshot.observedAt)}?.let{k to it}}
@@ -124,6 +124,30 @@ class Store(context: Context) {
         val out=JSONObject()
         retained.forEach{(k,v)->out.put(k,v.json())}
         write("observed-stream-tracks",out.toString())
+    }
+    // One result per real playback session. A later stall or failure replaces that session's start.
+    private fun samples(now:Long):List<Pair<Long,PlaybackSample>> = runCatching{
+        val raw=JSONArray(read("playback-experience") ?: "[]")
+        require(raw.length()<=256)
+        raw.objects().mapNotNull{j->
+            val at=j.getLong("at")
+            if(now-at !in 0L until 7*86_400_000L)return@mapNotNull null
+            j.getLong("start") to PlaybackSample(j.getString("key"),j.getString("provider"),at,
+                PlaybackOutcome.valueOf(j.getString("result")),j.optLong("bps").coerceIn(0,10_000_000_000L))
+        }
+    }.getOrDefault(emptyList())
+
+    internal fun recordExperience(start:Long,result:PlaybackSample)=synchronized(streamTrackLock){
+        val rows=listOf(start to result)+samples(result.time).filterNot{it.first==start && it.second.key==result.key}.take(255)
+        write("playback-experience",JSONArray(rows.map{(id,r)->JSONObject().put("start",id).put("at",r.time)
+            .put("key",r.key).put("provider",r.provider).put("result",r.outcome.name).put("bps",r.bandwidth)}).toString())
+    }
+
+    internal fun playbackEvidence(media:List<Media>,now:Long=System.currentTimeMillis()):PlaybackEvidence =
+        synchronized(streamTrackLock){PlaybackEvidence(readStreamTracks(media,now),samples(now).map{it.second})}
+
+    internal fun clearPlaybackEvidence()=synchronized(streamTrackLock){
+        for(name in listOf("observed-stream-tracks","playback-experience"))AtomicFile(File(directory,name)).delete()
     }
     fun catalogCrypto():CatalogCrypto = synchronized(catalogKeyLock) {
         val raw=read("catalog-key")?.let { android.util.Base64.decode(it,android.util.Base64.NO_WRAP) } ?: ByteArray(32).also {

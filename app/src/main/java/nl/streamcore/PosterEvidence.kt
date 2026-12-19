@@ -1,0 +1,116 @@
+package nl.streamcore
+
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.room.withTransaction
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Semaphore
+
+internal fun bitmapFingerprint(bitmap:Bitmap):PosterFingerprint?{
+    if(bitmap.width<48 || bitmap.height<64)return null
+    val shape=(100L*bitmap.width/bitmap.height).toInt()
+    if(shape !in 40..100)return null
+    // Oversample then box-average to suppress single-pixel aliasing on rescaled posters.
+    val small=Bitmap.createScaledBitmap(bitmap,128,128,true)
+    return try{
+        val rgb=IntArray(128*128);small.getPixels(rgb,0,128,0,0,128,128)
+        if(rgb.any{it ushr 24 !=255})null
+        else PosterMatching.fingerprint(DoubleArray(1024){i->
+            val x=(i%32)*4;val y=(i/32)*4
+            var sum=0.0
+            for(dy in 0..3)for(dx in 0..3){
+                val p=rgb[(y+dy)*128+x+dx]
+                sum+=.299*((p shr 16) and 255)+.587*((p shr 8) and 255)+.114*(p and 255)
+            }
+            sum/16
+        },shape)
+    }finally{if(small!==bitmap)small.recycle()}
+}
+internal fun posterLocator(crypto:CatalogCrypto,m:Media)=crypto.identityToken("poster-v1",m.source,m.kind.name,m.id,m.title,m.releaseDate.toString(),m.logo,*m.artworkAlternatives.toTypedArray())
+internal fun posterAad(row:PosterEvidenceRow)="poster:"+row.source+":"+row.kind+":"+row.id+":"+row.generation+":"+row.locator+":"+row.algorithm
+internal object PosterEvidence{
+    val changes=kotlinx.coroutines.flow.MutableStateFlow(0L)
+    private var budgetSampleAt=0L
+    private var budgetEstimate=0L
+    private var budgetCount=0
+    private var sampledLimit=0L
+    private suspend fun permitsGrowth(dao:ProgressiveIdentityDao,prefs:ResourcePreferences,existing:Boolean):Boolean{
+        val now=android.os.SystemClock.elapsedRealtime();val limit=prefs.budgetMiB()*MIB
+        if(sampledLimit!=limit || now-budgetSampleAt>=2000L){
+            budgetEstimate=dao.estimatedBytes();budgetCount=dao.posterCount()
+            sampledLimit=limit;budgetSampleAt=now
+        }
+        if((!existing && budgetCount>=100_000) || budgetEstimate+2048>limit)return false
+        budgetEstimate+=2048;if(!existing)budgetCount++
+        return true
+    }
+    private val slots=Semaphore(2)
+    private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Default)
+    fun observe(context:Context,media:Media,bitmap:Bitmap){
+        val app=context.applicationContext
+        if(media.kind !in setOf(MediaKind.MOVIE,MediaKind.SERIES) || ResourcePreferences(app).posterMode()==0 ||
+            IdentityBackground.playing || IdentityBackground.busy || !slots.tryAcquire())return
+        scope.launch{
+            try{
+                val fp=runCatching{bitmapFingerprint(bitmap)}.getOrNull() ?: return@launch
+                withContext(Dispatchers.IO){
+                    val engine=CatalogEngine(app)
+                    val row=engine.dao.playableRow(media.source,media.kind.name,media.id) ?: return@withContext
+                    persist(app,engine,media,row.generation,fp)
+                }
+            }catch(e:CancellationException){throw e}catch(_:Exception){/* optional evidence */}
+            finally{slots.release()}
+        }
+    }
+
+    /** User-opened details: no dependency on whether a card or review image happened to load.
+     * Each call is bounded; do not hold the catalog gate during HTTP or bitmap decoding. */
+    suspend fun ensure(context:Context,media:Media,source:Source?):Boolean=withContext(Dispatchers.IO){
+        val app=context.applicationContext
+        val prefs=ResourcePreferences(app)
+        if(prefs.posterMode()==0 || IdentityBackground.playing || IdentityBackground.busy)return@withContext false
+        val engine=CatalogEngine(app)
+        val row=engine.dao.playableRow(media.source,media.kind.name,media.id) ?: return@withContext false
+        if(posterLocator(engine.crypto,media)!=posterLocator(engine.crypto,engine.crypto.media(row)))return@withContext false
+        if(read(engine.db,engine.crypto,row)!=null)return@withContext true
+        val fp=loadProviderFingerprint(app,media,source,row.generation) ?: return@withContext false
+        persist(app,engine,media,row.generation,fp)
+    }
+
+    private suspend fun persist(app:Context,engine:CatalogEngine,media:Media,generation:String,fp:PosterFingerprint):Boolean{
+        val prefs=ResourcePreferences(app)
+        if(prefs.posterMode()==0 || IdentityBackground.playing || IdentityBackground.busy)return false
+        // Bounded wait rather than dropping every callback during normal PMII activity.
+        return withTimeoutOrNull(2500L){
+            CatalogEngine.gate.lock()
+            try{
+                val dao=engine.db.identityIndex();val crypto=engine.crypto
+                IdentityPublication.mutateScoped{
+                    engine.db.withTransaction{
+                        if(prefs.posterMode()==0 || IdentityBackground.playing || IdentityBackground.busy)return@withTransaction false
+                        val row=engine.dao.playableRow(media.source,media.kind.name,media.id) ?: return@withTransaction false
+                        val locator=posterLocator(crypto,media)
+                        if(row.generation!=generation || locator!=posterLocator(crypto,crypto.media(row)))return@withTransaction false
+                        val old=dao.poster(row.source,row.kind,row.id)
+                        val base=PosterEvidenceRow(row.source,row.kind,row.id,row.generation,locator,PosterMatching.VERSION,byteArrayOf())
+                        if(old!=null && old.generation==row.generation && old.locator==locator && old.algorithm==PosterMatching.VERSION &&
+                            runCatching{crypto.open(posterAad(old),old.sealed)==fp.encode()}.getOrDefault(false))return@withTransaction true
+                        if((old==null || old.algorithm!=PosterMatching.VERSION) && !permitsGrowth(dao,prefs,old!=null))return@withTransaction false
+                        dao.unpublish(row.kind,row.identityTitle)
+                        dao.putPoster(base.copy(sealed=crypto.seal(posterAad(base),fp.encode())))
+                        dao.putPending(listOf(PendingIdentity(row.kind,row.identityTitle,2,System.currentTimeMillis())));dao.trimQueue()
+                        changes.value=changes.value+1L
+                        true
+                    }
+                }
+            }finally{CatalogEngine.gate.unlock()}
+        } ?: false
+    }
+    suspend fun read(db:CatalogDb,crypto:CatalogCrypto,row:VisibleCatalog):PosterFingerprint?{
+        val p=db.identityIndex().poster(row.source,row.kind,row.id) ?: return null
+        if(p.generation!=row.generation || p.algorithm!=PosterMatching.VERSION)return null
+        return runCatching{
+            if(p.locator!=posterLocator(crypto,crypto.media(row)))null else PosterFingerprint.decode(crypto.open(posterAad(p),p.sealed))
+        }.getOrNull()
+    }
+}

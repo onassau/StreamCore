@@ -1,5 +1,21 @@
 # StreamCore changelog
 
+**Core v0.5.15 · versionCode 39 · release candidate**. Bounded banner-inset alignment and whole-bucket cross-check including existing manual/verified groups. Old fingerprint evidence regenerates lazily. Explicit rejections and compatibility constraints remain authoritative; CI and physical acceptance pending.
+
+**Core v0.5.15 · versionCode 38 · acceptance fix**. Bounded detail poster discovery, visible metadata enrichment restored across all four modes, metadata pairing/status before import. [Android CI #171](https://github.com/onassau/StreamCore/actions/runs/50519369882), [integration #121](https://github.com/onassau/StreamCore/actions/runs/50519369860), [test ZIP](https://github.com/onassau/StreamCore/actions/runs/50519369882/artifacts/17322123557) passed on 2fe258b. Owner found poster expansion issue; superseded by code 39.
+
+**Core v0.5.15 · versionCode 37 · Automatic Poster Matching**. Native local poster fingerprints, opt-in shadow and automatic modes, evidence-aware PMII, metadata suggestions and safe selection, Room migration 11→12. [Scope and validation](docs/automatic-poster-matching.md). [Android CI #170](https://github.com/onassau/StreamCore/actions/runs/50510011279) and [integration #120](https://github.com/onassau/StreamCore/actions/runs/50510011310) passed; [historical test ZIP](https://github.com/onassau/StreamCore/actions/runs/50510011279/artifacts/17319185942). Owner found regressions; superseded by code 38.
+
+**Core v0.5.14 · versionCode 36 · settings consolidation fix**. One local stream matching (PMII) switch, independent bundling, smart playback and language settings. Same semantic version; new Android build code. [Android CI #169](https://github.com/onassau/StreamCore/actions/runs/50505267983) and [Integration #119](https://github.com/onassau/StreamCore/actions/runs/50505267914) passed; physical acceptance pending.
+
+**Core v0.5.14 · versionCode 35 · Catalogus tweaks · historical test build**. Four compact catalog modes, independent feature switches, audio/subtitle fallback preferences and in-memory return navigation. [Scope and acceptance](docs/catalogus-tweaks.md). Both applicable CI workflows passed; physical acceptance pending; no new signed release.
+
+[StreamCore Test APK (ZIP)](https://github.com/onassau/StreamCore/actions/runs/50503196545/artifacts/17316141072) · [Android CI #167](https://github.com/onassau/StreamCore/actions/runs/50503196545) · [Integration #117](https://github.com/onassau/StreamCore/actions/runs/50503196551) · [Tested commit 4ef3ae8](https://github.com/onassau/StreamCore/commit/4ef3ae86e466784e871cc5e97c39d7c8e1fcc309)
+
+**Core v0.5.13 · versionCode 34 · ready for device testing**. Keep the existing app installed. Use **StreamCore Test** for side-by-side testing. [Smart Playback](docs/smart-playback.md) uses your preferred languages and past playback to recommend a version. You can still pick one yourself. All 60 Android integration tests passed. [Physical acceptance](docs/smart-playback.md#acceptance-on-a-device) is still open.
+
+[Test APK (ZIP)](https://github.com/onassau/StreamCore/actions/runs/50463479232/artifacts/17300301820) · [Android CI #164](https://github.com/onassau/StreamCore/actions/runs/50463479232) · [Integration #114](https://github.com/onassau/StreamCore/actions/runs/50463479204) · [Tested commit 4f535c3](https://github.com/onassau/StreamCore/commit/4f535c36fec0f2f984654f2b10456b17e86b6247)
+
 [Official signed release](https://github.com/onassau/StreamCore/releases/latest) · [v0.5.12 release notes](docs/releases/v0.5.12.md) · [Physical acceptance 9/9](docs/uat-v0512-2026-12-18.md)
 
 **Core v0.5.12 · versionCode 33.** [Android CI #150](https://github.com/onassau/StreamCore/actions/runs/50326340195) and [integration #100](https://github.com/onassau/StreamCore/actions/runs/50326340127) verified [9b4e7e3](https://github.com/onassau/StreamCore/commit/9b4e7e3ba0010b6e4685f50b79101232cd2ad99d). Ordinary CI ZIPs are temporary development artifacts. A signed APK appears only after release verification. Historical statuses refer to the specific increment.
@@ -39,6 +55,9 @@
 | v0.5.10 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49726599719/artifacts/16966728636) | Integration & Acceptance | Full CI and 52 instrumentation tests passed at 2baea17; comparative synthetic results recorded; owner choice and physical UAT pending |
 | v0.5.11 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/49946600308/artifacts/17069460275) | Seamless Catalog Experience | Fourth selectable presentation, nonblocking refresh, provisional count, targeted full variant counts, stable keys; partial UAT, metadata and return-position fixes in v0.5.12 |
 | v0.5.12 | [Debug ZIP](https://github.com/onassau/StreamCore/actions/runs/50326340195/artifacts/17240987924) | Catalog Continuity & Detail UX | Scoped invalidation, return anchor, compact stream cards and comparison, expanded view, viewport priority, opt-in enrichment; both CI workflows passed at 9b4e7e3; owner UAT 9/9 PASS; signed publication pending |
+| v0.5.13 | [StreamCore Test ZIP](https://github.com/onassau/StreamCore/actions/runs/50463479232/artifacts/17300301820) | [Smart Playback](docs/smart-playback.md) | Seamless only, optional details, local version ranking and manual selection. |
+
+Earlier v0.5.13 [commit 26b42b7](https://github.com/onassau/StreamCore/commit/26b42b72fdd35c2a0742ab1825fd2d43088de7f4) passed [Android CI #159](https://github.com/onassau/StreamCore/actions/runs/50462531603) and [59 device tests](https://github.com/onassau/StreamCore/actions/runs/50462531612). That debug APK shares the original package name and cannot update the accepted #150 test installation. [Installation notes](docs/smart-playback.md#separate-test-install).
 
 ## Independent companion
 

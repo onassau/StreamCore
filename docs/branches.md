@@ -5,7 +5,7 @@ Use `main` for the latest accepted code. Start the next approved increment there
 | Ref | Purpose |
 | --- | --- |
 | `main` | Accepted baseline. Integrate with a PR, green required checks and owner acceptance. |
-| `feature/v000-topic` | One version per branch. Example for the next authorized increment is `feature/v060-personal-library`. |
+| `feature/v000-topic` | One version per branch. Current increment is `feature/v0513-smart-playback`. Personal Library is on hold. |
 | `fix/*`, `chore/*`, `experiment/*` | Repairs, technical work and isolated trials. Keep pre-acceptance repairs on the same feature branch. |
 | `release/vX.Y.Z` | Reviewed candidate from accepted main. Verify both full push runs on its exact tip before signing. |
 | `archive/*` tags | Historical checkpoints only. Verify each object ID before retiring a matching inactive head. |

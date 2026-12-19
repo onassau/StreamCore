@@ -35,12 +35,34 @@ internal object DetailLookupGate{
     var busy by remember(key){mutableStateOf(false)}
     var choices by remember(key){mutableStateOf<List<HeadlessCandidate>>(emptyList())}
     var recommended by remember(key){mutableStateOf<String?>(null)}
+    var visualRecommended by remember(key){mutableStateOf<String?>(null)}
+    val posterRevision by PosterEvidence.changes.collectAsState()
+
     val posters=remember(key){mutableStateMapOf<String,String>()}
     var selection by remember(key){mutableStateOf<CompletableDeferred<HeadlessCandidate>?>(null)}
     var cancelled by remember(key){mutableStateOf(false)}
     if(!enabled)return
-    LaunchedEffect(key,retry,enabled,cancelled){
-        status=null;busy=false;choices=emptyList();recommended=null;posters.clear();selection=null
+    val offered=posters.toMap()
+    LaunchedEffect(key,choices,offered,posterRevision,selection){
+        val pick=selection ?: return@LaunchedEffect
+        val prefs=ResourcePreferences(context)
+        if(prefs.posterMode()==0 || media.identity().conflict || choices.isEmpty())return@LaunchedEffect
+        val result=try{withContext(Dispatchers.IO){
+            val db=CatalogDb.open(context);val crypto=Store(context).catalogCrypto()
+            val row=db.catalog().playableRow(media.source,media.kind.name,media.id) ?: return@withContext null
+            if(posterLocator(crypto,crypto.media(row))!=posterLocator(crypto,media))return@withContext null
+            val reference=PosterEvidence.read(db,crypto,row) ?: return@withContext null
+            val images=offered.mapNotNull{(handle,encoded)->
+                val bitmap=decodeMetadataPoster(encoded) ?: return@mapNotNull null
+                try{bitmapFingerprint(bitmap)?.let{handle to it}}finally{bitmap.recycle()}
+            }.toMap()
+            rankPosterMatches(metadataQuery(media,language),choices,reference,images)
+        }}catch(e:CancellationException){throw e}catch(_:Exception){null}
+        visualRecommended=result?.recommended?.handle
+        if(prefs.posterMode()==PosterMatching.AUTO && result?.automatic!=null && !pick.isCompleted)pick.complete(result.automatic)
+    }
+    LaunchedEffect(key,retry,enabled,cancelled,revision){
+        status=null;busy=false;choices=emptyList();recommended=null;visualRecommended=null;posters.clear();selection=null
         if(cancelled)return@LaunchedEffect
         val choice=try{withContext(Dispatchers.IO){ExtensionPreference(context).read()}}
         catch(e:CancellationException){throw e}catch(_:Exception){status="Metadata-app kon niet worden gecontroleerd.";return@LaunchedEffect}
@@ -58,7 +80,7 @@ internal object DetailLookupGate{
         if(choice==null){status="Koppel een metadata-app om automatisch te verrijken.";return@LaunchedEffect}
         val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
         if(DetailLookupGate.blocked(gateKey)){status="Tijdelijke pauze voor deze titel. Handmatig zoeken blijft mogelijk.";return@LaunchedEffect}
-        if(!DetailLookupGate.mutex.tryLock()){status="Een andere metadata-opdracht is actief.";return@LaunchedEffect}
+        DetailLookupGate.mutex.lock()
         val connection=MetadataServiceClient(context,choice)
         try{
             busy=true
@@ -129,7 +151,7 @@ internal object DetailLookupGate{
                     }
                     Column(Modifier.weight(1f)){
                         Text(c.title+" · "+(c.year?.toString() ?: "jaar onbekend"))
-                        if(c.handle==recommended)Text("Aanbevolen",color=MaterialTheme.colorScheme.primary)
+                        if(c.handle==(visualRecommended ?: recommended))Text(if(c.handle==visualRecommended)"Aanbevolen · beeldmatch" else "Aanbevolen",color=MaterialTheme.colorScheme.primary)
                         c.rating?.let{Text(String.format(java.util.Locale.getDefault(),"★ %.1f/10",it))}
                         if(c.overview.isNotBlank())Text(c.overview,style=MaterialTheme.typography.bodySmall)
                     }

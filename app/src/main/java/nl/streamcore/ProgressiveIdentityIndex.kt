@@ -6,14 +6,14 @@ import kotlinx.coroutines.ensureActive
 import org.json.JSONObject
 
 internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val metadata:MetadataCacheDb,
-    private val crypto:CatalogCrypto){
+    private val crypto:CatalogCrypto,private val posterMode:()->Int={0}){
     private val dao=db.identityIndex()
-    companion object{const val ALGORITHM=2;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}
+    companion object{const val ALGORITHM=3;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}
     private fun rowKey(r:VisibleCatalog)=stableId("identity-member",r.source,r.kind,r.id)
     private fun locator(r:VisibleCatalog)=MetadataFilterIdentity(r.source,r.id,r.title,r.kind,r.releaseDate)
     private data class Approved(val token:String,val verified:String?,val year:Int?)
     private data class Snapshot(val evidence:String,val rows:List<VisibleCatalog>,
-        val items:List<IdentityEvidence>,val oversized:Boolean,val reviews:List<LogicalReview> = emptyList(),val edges:List<ReviewEdge> = emptyList())
+        val items:List<IdentityEvidence>,val oversized:Boolean,val reviews:List<LogicalReview> = emptyList(),val edges:List<ReviewEdge> = emptyList(),val posters:Map<String,PosterFingerprint> = emptyMap(),val mode:Int=0)
     private fun remember(r:MetadataMatchRow,kind:String,year:Int?):Approved{
         val value= requireNotNull(RememberedMetadataMatch.decode(crypto.open("metadata-match:"+r.key,r.sealed)))
         require(value.kind==kind && value.sourceYear==year)
@@ -81,11 +81,19 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             val same=review.leftEvidence==reviewEvidence(a,ea) && review.rightEvidence==reviewEvidence(b,eb)
             ReviewEdge(review.leftKey,review.rightKey,if(same)review.decision else "REVIEW_REQUIRED")
         }.sortedWith(compareBy<ReviewEdge>{it.left}.thenBy{it.right})
-        val signature=stableId("pmii",ALGORITHM.toString(),kind,title,*rows.zip(items).map{(r,e)->
+        val mode=posterMode()
+        val posters=if(mode==0)emptyMap() else rows.mapNotNull{r->
+            PosterEvidence.read(db,crypto,r)?.let{rowKey(r) to it}
+        }.toMap()
+        val signature=stableId("pmii",ALGORITHM.toString(),kind,title,mode.toString(),*rows.zip(items).map{(r,e)->
             stableId(e.key,r.title,r.releaseDate.toString(),e.year.toString(),e.approved.orEmpty(),
                 e.verified.orEmpty(),e.approvedYear.toString(),e.uncertain.toString())
-        }.plus(edges.map{stableId(it.left,it.right,it.decision)}).toTypedArray())
-        return Snapshot(signature,rows,items,false,reviews,edges)
+        }.plus(edges.map{stableId(it.left,it.right,it.decision)}).plus(posters.map{(k,v)->crypto.identityToken("visual",k,v.encode())}).toTypedArray())
+        return Snapshot(signature,rows,items,false,reviews,edges,posters,mode)
+    }
+    private fun groups(s:Snapshot):List<IdentityGroup>{
+        val base=reviewedGroups(s.items,s.edges)
+        return if(s.mode==PosterMatching.AUTO)posterGroups(s.items,s.edges,s.posters,base) else base
     }
     /** Persist only changed evidence; generation itself is not identity. Caller serializes writers. */
     suspend fun process(task:PendingIdentity,sources:List<String>,budget:IndexBudget?=null):Boolean=IdentityPublication.read{session->processLocked(task,sources,session,budget)}
@@ -93,7 +101,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         val stamp=dao.activeStamp()
         val s=snapshot(task.kind,task.identityTitle,sources)
         val previous=dao.checkpoint(task.kind,task.identityTitle)
-        val groups=if(s.oversized || previous?.let{it.evidence==s.evidence && it.algorithm==ALGORITHM && it.related==0}==true)emptyList() else reviewedGroups(s.items,s.edges)
+        val groups=if(s.oversized || previous?.let{it.evidence==s.evidence && it.algorithm==ALGORITHM && it.related==0}==true)emptyList() else groups(s)
         val lookup=s.rows.associateBy(::rowKey)
         val members=groups.flatMap{g->
             val id=stableId("logical-v1",task.kind,task.identityTitle,g.discriminator)
@@ -105,7 +113,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             // Confirm active catalog evidence has not changed since the metadata snapshot.
             val current=if(sources.isEmpty())emptyList() else dao.candidates(task.kind,task.identityTitle,sources)
             fun fingerprints(rows:List<VisibleCatalog>)=rows.map{listOf(it.source,it.id,it.kind,it.title,it.releaseDate,it.releaseYear,it.generation)}
-            if(dao.activeStamp()!=stamp || fingerprints(current)!=fingerprints(s.rows))return@withTransaction false
+            if(posterMode()!=s.mode || dao.activeStamp()!=stamp || fingerprints(current)!=fingerprints(s.rows))return@withTransaction false
             if(budget!=null && s.rows.isNotEmpty() && previous==null && !budget.allows(growth))return@withTransaction false
             val priorPublication=dao.publication(task.kind,task.identityTitle)
             if(budget!=null && previous!=null && (members.size>previous.related || (members.isNotEmpty() && priorPublication==null)) && !budget.allows(growth)){
@@ -157,8 +165,11 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         val key=mediaKey(reference);val first=byKey[key] ?: return@read emptyList()
         val visible=dao.visibleKeys(kind,title,sources).toSet()
         if(PhysicalCatalogKey(reference.source,reference.id) !in visible)return@read emptyList()
-        val groups=reviewedGroups(s.items,s.edges)
+        val groups=groups(s)
         val sameGroup=groups.find{key in it.keys}
+        // An extended poster component never relabels the original human/verified links.
+        val anchoredGroup=if(sameGroup?.confidence=="POSTER_CONFIRMED")
+            reviewedGroups(s.items,s.edges).find{key in it.keys && it.confidence!="PROVISIONAL"} else sameGroup
         s.rows.mapNotNull{row->
             val other=rowKey(row)
             if(other==key || PhysicalCatalogKey(row.source,row.id) !in visible)return@mapNotNull null
@@ -168,13 +179,19 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                 decision=="REJECT"->LocalVersionConfidence.REJECTED
                 decision=="REVIEW_REQUIRED"->LocalVersionConfidence.REVIEW_REQUIRED
                 !pairCompatible(first,evidence)->return@mapNotNull null
-                sameGroup?.keys?.contains(other)==true && sameGroup.confidence=="USER_CONFIRMED"->LocalVersionConfidence.USER_CONFIRMED
-                sameGroup?.keys?.contains(other)==true && sameGroup.confidence=="CONFIRMED"->LocalVersionConfidence.CONFIRMED
+                anchoredGroup?.keys?.contains(other)==true && anchoredGroup.confidence=="USER_CONFIRMED"->LocalVersionConfidence.USER_CONFIRMED
+                anchoredGroup?.keys?.contains(other)==true && anchoredGroup.confidence=="CONFIRMED"->LocalVersionConfidence.CONFIRMED
+                sameGroup?.keys?.contains(other)==true && sameGroup.confidence=="POSTER_CONFIRMED"->LocalVersionConfidence.POSTER_CONFIRMED
                 decision=="CONFIRM"->LocalVersionConfidence.REVIEW_REQUIRED
                 else->LocalVersionConfidence.POSSIBLE
             }
             val candidate=runCatching{crypto.media(row)}.getOrNull() ?: return@mapNotNull null
-            LocalStreamVersion(candidate,confidence,reviewAllowed=pairCompatible(first,evidence))
+            val imageMatch=if(s.mode==0)null else s.posters[key]?.let{a->s.posters[other]?.let{b->when{
+                PosterMatching.strong(a,b)->"Sterke poster-overeenkomst"
+                PosterMatching.possible(a,b)->"Mogelijke poster-overeenkomst"
+                else->"Poster vergeleken · geen sterke overeenkomst"
+            }}} ?: if(s.mode!=0)"Posterbewijs nog niet beschikbaar" else null
+            LocalStreamVersion(candidate,confidence,reviewAllowed=pairCompatible(first,evidence),posterHint=imageMatch)
         }
     }
     /** Explicit local decisions, not a transfer of an external metadata identity. */
@@ -208,6 +225,6 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         process(PendingIdentity(kind,title,2,System.currentTimeMillis()),sources)
     }
     suspend fun prune()=db.withTransaction{
-        dao.pruneMissingMembers();dao.pruneEmptyBuckets();dao.pruneEmptyQueue();dao.prunePublications()
+        dao.pruneMissingMembers();dao.pruneEmptyBuckets();dao.pruneEmptyQueue();dao.prunePublications();dao.prunePosters()
     }
 }

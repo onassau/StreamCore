@@ -22,7 +22,9 @@
 | Milestone | Scope and dependency |
 | --- | --- |
 | 0.5.12 consolidation/release | Merged. Preserve the accepted application and all four grouping options here. Complete protected signing, upgrade verification and release review. |
-| 0.5.13 Smart Playback | Final 0.5 increment on a separate feature branch. Seamless only, direct play, optional detail integration, local version recommendations and manual override. Requires its own device acceptance. |
+| 0.5.13 Smart Playback | [Smart Playback](smart-playback.md) on a separate feature branch, code 34. Seamless only, direct play, optional detail integration, local version recommendations and manual override. Requires its own device acceptance. |
+| 0.5.14 Catalogus tweaks | [Catalogus tweaks](catalogus-tweaks.md), code 35 verified; code 36 consolidates matching settings on the same feature branch. Both code 36 CI workflows passed; device acceptance pending. |
+| 0.5.15 Automatic Poster Matching | [Scope](automatic-poster-matching.md), codes 37/38 CI verified; code 39 aligns banner variants and cross-checks existing groups. CI and device acceptance pending. |
 | 0.6.0 Personal Library | Continue Watching, Recently Watched, Watchlist, Watched/Unwatched, progress indicators and completion logic; preserve local identities/migrations/UX. On hold until the owner accepts the illustrated README and authorizes the next increment. |
 | 0.7.0 Discovery | Local and optional integration-powered discovery with explicit consent and generic Core boundaries. |
 | 0.8.0 Voluntary support | Optional, unobtrusive support; no payment SDK, advertising, tracking or paid feature gates. [Core neutrality](core-neutrality-and-support.md). |

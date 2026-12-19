@@ -35,7 +35,7 @@ class IdentityBackgroundWorker(context:Context,params:WorkerParameters):Coroutin
             val dao=engine.db.identityIndex()
             val tasks=dao.next(8)
             if(tasks.isEmpty())return@withContext Result.success()
-            val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(applicationContext),engine.crypto)
+            val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(applicationContext),engine.crypto){ResourcePreferences(applicationContext).posterMode()}
             val budget=IndexBudget(prefs.budgetMiB()*MIB,dao.estimatedBytes())
             for(task in tasks){
                 ensureActive()

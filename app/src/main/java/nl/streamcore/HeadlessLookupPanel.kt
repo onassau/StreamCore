@@ -46,6 +46,7 @@ internal fun extensionError(e:Exception):String=when{
     var automatic by remember{mutableStateOf(MetadataPreferences(context).automatic())}
     val launcher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){
         setupRequired=false
+        MetadataPreferences.connectionChanged()
         message=if(it.resultCode==android.app.Activity.RESULT_OK)"Koppeling opgeslagen. Je kunt nu zoeken zonder appwissel." else "Koppeling niet voltooid."
     }
     fun resetSession(){

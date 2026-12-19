@@ -76,9 +76,18 @@ class GroupedCatalogTest{
             assertTrue(index.process(task,ids))
             suspend fun count()=db.catalog().groupedCount(ids,"MOVIE","","",false,session=IdentityPublication.session.value,sourceScope=identitySourceScope(ids)).first()
             assertEquals(1,count())
+            suspend fun smartPick():String{
+                val versions=listOf(LocalStreamVersion(a,LocalVersionConfidence.CURRENT))+index.candidatesFor(a,ids)
+                return rankStreams(versions,listOf(Source("one","Home","https://example.test")),emptyMap(),
+                    mapOf("b" to 20000L,"c" to 10000L),PlaybackPreferences(),PlaybackEvidence(),
+                    System.currentTimeMillis()).single{it.recommended}.media.id
+            }
+            // No add-on. A provisional title/year grouping is insufficient for automatic handoff.
+            assertEquals("a",smartPick())
             index.review(a,b,ids,"REJECT")
             assertEquals(3,count())
             index.review(a,c,ids,"CONFIRM")
+            assertEquals("c",smartPick())
             assertEquals(2,count())
             index.review(b,c,ids,"CONFIRM")
             assertEquals(2,count())
@@ -92,6 +101,7 @@ class GroupedCatalogTest{
             assertEquals(setOf(PhysicalCatalogKey("one","a")),eligible)
             db.catalog().setVisibility(VisibilityRule("one","MOVIE","ITEM","c",true))
             assertNull(db.catalog().playableRow("one","MOVIE","c"))
+            assertEquals("a",smartPick())
             assertTrue(index.candidatesFor(a,ids).none{it.media.id=="c"})
             index.review(a,b,ids,"RESET")
             assertTrue(index.candidatesFor(a,ids).none{it.media.id=="b" && it.confidence==LocalVersionConfidence.REJECTED})

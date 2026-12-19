@@ -1,18 +1,32 @@
 # StreamCore visual guide
 
-Start with the three current views. The [architecture](../architecture.md), [plan](../project-plan.md) and [owner test record](../uat-v0512-2026-12-18.md) distinguish behavior, future scope and verified results.
+Start with the current playback flow. The [architecture](../architecture.md), [plan](../project-plan.md) and [owner test record](../uat-v0512-2026-12-18.md) distinguish behavior, future scope and verified results.
 
 ## User illustrations
 
 The [English tour](../../README.md) and [Dutch tour](../nl/README.md) use [local illustrations](tour/) with fictional titles. Keep the guide, poster sizes, grouping example, version choice and player close to their descriptions. Keep internal diagrams, CI reports and release checks in the technical documentation. Distinguish upcoming features from the current signed download.
 
-## Choose a grouping mode
+## Automatic Poster Matching · v0.5.15
+
+![Local image evidence](automatic-poster-matching.svg)
+
+[Scope and acceptance](../automatic-poster-matching.md)
+
+## Smart Playback · v0.5.13
+
+![Stream choices by language and previous playback](tour/smart-play.svg)
+
+[Recommendation rules and manual override](../smart-playback.md) · [Device checks](../smart-playback.md#acceptance-on-a-device)
+
+## Historical choice of modes · through v0.5.12
+
+Only Seamless remains active in v0.5.13.
 
 ![Live SQL, Live UI, Deferred and Seamless](grouping-modes.svg)
 
 [Catalog continuity](../catalog-continuity.md) · [Settings and budgets](../resource-management.md)
 
-## Understand the application
+## Application baseline · v0.5.12
 
 ![Sources, local catalog, grouping, playback and optional integration](system-map-v0512.svg)
 
@@ -40,3 +54,9 @@ The diagrams below describe individual increments. Design proposals and experime
 ## Maintenance
 
 Keep readable high-contrast SVGs here with titles, descriptions, relative links and no scripts or remote assets. Use synthetic data for UI concepts and identify them as illustrations. Service-specific brands belong in add-on material. Update visuals alongside changes to architecture, data flow, navigation, security or delivery. Record tests separately from designs.
+
+## Catalogus tweaks · v0.5.14 (development)
+
+![Four display modes](catalogus-tweaks.svg)
+
+[Feature scope and device acceptance](../catalogus-tweaks.md).

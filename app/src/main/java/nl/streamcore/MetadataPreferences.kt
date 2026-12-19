@@ -21,5 +21,6 @@ internal class MetadataPreferences(context:Context) {
     companion object {
         private val revision=MutableStateFlow(0L)
         val changes=revision.asStateFlow()
+        fun connectionChanged(){revision.update{it+1}}
     }
 }

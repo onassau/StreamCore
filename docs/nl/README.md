@@ -1,6 +1,13 @@
-<img src="../branding/streamcore-logo.webp" alt="StreamCore" width="104">
+<img src="../branding/streamcore-logo.webp" alt="StreamCore" width="144">
 
-# StreamCore
+# StreamCore — v0.5.15
+
+**Automatic Poster Matching · Alpha / Early Access**
+
+[![Android CI](../badges/build.svg)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
+[![Catalogusintegration](../badges/integration.svg)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
+![Core-versie](../badges/preview.svg)
+![Fase](../badges/stage.svg)
 
 [Read in English](../../README.md)
 
@@ -16,7 +23,7 @@ Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen Stre
 2. Voeg je eigen provideraccount (Xtream), afspeellijst (M3U of M3U8) of losse stream toe. StreamCore levert zelf geen zenders of abonnementen.
 3. Kies wat je wilt ophalen. Voor de programmatijden synchroniseer je eerst je tv-zenders en daarna de tv-gids (EPG).
 
-De officiële download is **v0.4.3**. Je ziet hieronder ook alvast de nieuwe functies van **v0.5.12** en de testversie **v0.5.13**. Bij die functies staat *Vooruitblik*. De films en programma’s in de plaatjes zijn verzonnen.
+De downloadlink leidt naar de laatst gepubliceerde, ondertekende release. Deze handleiding gaat over v0.5.15; de ontwikkelversie is pas officieel wanneer de releaseprocedure de APK publiceert. De films en programma’s in de illustraties zijn verzonnen.
 
 ## Wat is er vanavond op tv?
 
@@ -26,21 +33,21 @@ Zoek op club, programma of zender. In de gids zie je wat er nu en straks te zien
 
 ## Snel bladeren of eerst even lezen?
 
-Blader door een lijst of kies voor posters. Met **Compact** zie je veel films tegelijk. **Normaal** geeft de posters meer ruimte. Vanaf **v0.5.12** zie je bij **Groot** ook een korte samenvatting als die beschikbaar is.
+Blader door een grote of kleine lijst of kies voor een groot of klein postergrid. In de grote lijst zie je een korte samenvatting als die beschikbaar is.
 
-![Dezelfde films in drie weergaven, van kleine posters tot posters met een korte beschrijving](../diagrams/tour/grid-nl.svg)
+![Grote lijst, kleine lijst, groot grid en klein grid](../diagrams/tour/grid-nl.svg)
 
 Zoek op jaartal of zet de nieuwste aanwinsten bovenaan. StreamCore onthoudt je filters.
 
-## Eén film, drie versies · Vooruitblik
+## Eén film, drie versies
 
 Staat dezelfde film drie keer in je lijst? **Seamless** kan de versies bundelen. Kijk je op dat moment naar de middelste poster, dan blijft die in beeld. Je kunt nog steeds alle drie de versies kiezen.
 
 ![Drie versies worden één kaart. Poster B blijft staan omdat die het best in beeld is.](../diagrams/tour/seamless-nl.svg)
 
-In v0.5.12 kies je bij de catalogusinstellingen voor **Seamless**. Vanaf v0.5.13 gaat dat vanzelf.
+Bundeling kan aan of uit. Kies direct een grote/kleine lijst of grid. Optionele **Automatic Poster Matching** vergelijkt originele posters op je toestel, ook met taalbanners; bij twijfel blijft beoordeling handmatig.
 
-## Liever Nederlands gesproken? · Vooruitblik
+## Liever Nederlands gesproken?
 
 Open de film en vergelijk de versies. Zo zie je bijvoorbeeld welke versie Nederlands gesproken is en welke Nederlandse ondertitels heeft. StreamCore onthoudt welke talen tijdens het afspelen beschikbaar waren. Weet de app het nog niet, dan staat er ‘Onbekend’.
 
@@ -48,7 +55,7 @@ Open de film en vergelijk de versies. Zo zie je bijvoorbeeld welke versie Nederl
 
 Een losse add-on kan posters, beoordelingen en extra informatie over het verhaal toevoegen. Ook zonder die add-on kun je bladeren, een versie kiezen en kijken.
 
-## Laat StreamCore kiezen · Vooruitblik op v0.5.13
+## Laat StreamCore kiezen
 
 Liever Nederlands gesproken dan het scherpste beeld? **Slim afspelen** leert tijdens het kijken welke talen beschikbaar zijn. De app vergelijkt bevestigde versies op je toestel en laat zien waarom er eentje bovenaan staat. Kies **Gebalanceerd**, **Beeldkwaliteit** of **Databesparing**. Zelf een andere versie starten kan altijd.
 
