@@ -11,17 +11,13 @@ The [current plan](project-plan.md) and [acceptance record](uat-v0512-2026-12-18
 
 ## v0.6 — Personal Library & watch state
 
-- [ ] **M** Recently watched, resume/Continue Watching, watchlist, favorites, watched/unwatched filters and poster progress indicators.
-- [ ] **M** Store position, duration, last played, completion state and stable episode identity; persist across restart and source refresh, handle unknown duration.
-- [ ] **M** Completion engine: reliable credit markers take precedence; otherwise configurable heuristic (initial proposal: 90% watched or final five minutes for sufficiently long content, adjusted for short episodes). Manual watched/unwatched, reset, replay and remove-from-history controls.
-- [ ] **M** Series progress and next unplayed episode; auto-next must respect connection and user settings.
-- [ ] **S** Per-profile history/preferences, parental PIN and age filters, watch statistics and individual history deletion.
-- [ ] **S** Encrypted configuration/history export and restore; no plaintext credential exports by default.
-- [ ] **C** Opt-in independent watch-state sync extension after privacy/license review; conflict resolution and offline-first behavior.
+See the [owner-directed detailed v0.6.x roadmap](personal-library-roadmap.md), including feature sequencing, restart/persistence and centralized settings rules, Seamless Failover, Catalog Time Machine, Offline Cinema, local profiles, generic extension contracts and guardian policies.
 
-**Exit:** credit heuristic tested for short/long/unknown duration, watch state not incorrectly marked on seek or failed playback, old positions migrate and profiles remain isolated.
+**Exit:** completion tested with short/long/unknown duration; old positions migrate without loss; no blind cross-version resume; local profiles are isolated; all authorized Core features function without extensions. Optional transport add-ons have independent lifecycles.
 
 ## v0.7 — Discovery Engine
+
+- [ ] **S** Individual or mutual swipe-based film/series selection, including age-appropriate lists and opt-in per-contact or household selection sessions through generic optional capabilities. [Design direction](personal-library-roadmap.md#v07x--discovery-and-shared-selection).
 
 - [ ] **M** Separate Discover section within Movies/Series; presets: Popular, In Theatres, Coming Soon, New Releases, Top Rated, Hidden Gems, Critically Acclaimed, New on Streaming; TV: Airing Tonight, New Series, Returning This Week, Currently Airing, completed series.
 - [ ] **M** Filters: watched/unwatched/all, local availability, genres, original language, release dates and type (theatrical/digital/TV etc.), country/region, certification, score range, minimum vote count, runtime range and keywords.
