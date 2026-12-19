@@ -601,7 +601,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val visual=if(showArtwork)rememberMetadataVisual(m) else null
     val cardText=metadataCardText(m,visual?.record)
     fun details(compact:Boolean){vm.entryActions.cancel();if(openDetails!=null)openDetails(m,compact) else {chooserOnly=compact;metadata=true}}
-    val action=catalogEntryAction(m,vm,scope,{details(false)},play={vm.play(m)})
+    val action=Modifier.catalogEntryAction(m,vm,scope,{details(false)},play={vm.play(m)})
     if(metadata) MediaDetailsDialog(m,vm,scope,chooserOnly){metadata=false}
     if(compact && m.kind==MediaKind.TV){
         Card(Modifier.fillMaxWidth().then(action)){

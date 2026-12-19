@@ -75,7 +75,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
     val visual=rememberMetadataVisual(m)
     val cardText=metadataCardText(m,visual?.record)
     fun details(compact:Boolean){vm?.entryActions?.cancel();if(openDetails!=null)openDetails(m,compact) else {chooserOnly=compact;metadata=true}}
-    val action=catalogEntryAction(m,vm,scope,{details(false)},play)
+    val action=Modifier.catalogEntryAction(m,vm,scope,{details(false)},play)
     if(metadata){if(vm!=null)MediaDetailsDialog(m,vm,scope,chooserOnly){metadata=false} else MetadataDialog(m){metadata=false}}
     Card(Modifier.fillMaxWidth().then(action)){
         if(expanded)Row(Modifier.fillMaxWidth().padding(8.dp),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.Top){

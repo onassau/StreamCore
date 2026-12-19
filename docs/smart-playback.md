@@ -44,11 +44,17 @@ TV, guide and episode controls keep their direct behavior. A series container ha
 
 `Store` uses encrypted app-private files, with 256 recent track snapshots and 256 movie sessions at most. Stream keys include a digest of source, ID and URL. The new history stores opaque keys, time, outcome and rate only. Entries older than seven days are ignored and pruned on write. The clear action removes track and playback measurements without erasing favorites or positions. Previous track JSON remains readable.
 
+## Separate test install
+
+The release application ID remains `nl.streamcore`. The Android CI debug build after #159 uses `nl.streamcore.uat` and the launcher name **StreamCore Test**. The emulator checks both. Android keeps its providers, playback positions and favorites separate. A test installation starts empty. Use authorized test sources. Never remove the original app or copy its private files to fix a signature error.
+
+The [accepted v0.5.12 build #150](https://github.com/onassau/StreamCore/actions/runs/50326340195) and [initial v0.5.13 build #159](https://github.com/onassau/StreamCore/actions/runs/50462531603) had the same package and different verified debug signers. Subsequent CI debug signers can differ again. The companion authorizes one host at a time. Pairing the test app can replace the prior pairing. To preserve the existing pairing, test without an add-on or use a separate device for that check. The signed release path retains its own certificate and upgrade tests.
+
 ## Acceptance on a device
 
 Use the new build only. No repeat of the four-mode v0.5.12 comparison.
 
-- Upgrade from an earlier mode. Check automatic grouping, scroll restoration, list, compact grid and expanded view.
+- Leave earlier installations in place. Add an authorized test source in StreamCore Test. Check automatic grouping, scroll restoration, list, compact grid and expanded view.
 - Without a configured add-on, tap and hold a film. Check direct playback. Open Info, compare versions and explicitly play the second stream.
 - With a paired add-on, tap for full details and hold for direct playback. Disable the add-on and repeat. Check favorites and series navigation independently.
 - Confirm two versions of one film. Play each with different tracks, then change the preferred language and profile. Check the recommendation, reason, manual override and resume position.

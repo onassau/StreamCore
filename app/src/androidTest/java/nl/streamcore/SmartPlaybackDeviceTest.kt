@@ -2,6 +2,7 @@ package nl.streamcore
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -19,6 +20,12 @@ class SmartPlaybackDeviceTest{
     @get:Rule val compose=createComposeRule()
     private val movie=Media("example","A","Film (2024)",MediaKind.MOVIE,"https://example.test/a",variantCount=3)
 
+    @Test fun testInstallHasItsOwnSandboxAndVisibleLabel(){
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        assertEquals("nl.streamcore.uat",context.packageName)
+        assertEquals("StreamCore Test",context.applicationInfo.loadLabel(context.packageManager).toString())
+    }
+
     @Test fun tapUsesAvailabilityAndHoldSkipsService(){
         var status=true
         var checks=0
@@ -26,7 +33,7 @@ class SmartPlaybackDeviceTest{
         var plays=0
         compose.setContent{
             MaterialTheme{
-                Text("Film",catalogEntryAction(movie,null,null,{details++},{plays++}){checks++;status})
+                Text("Film",Modifier.catalogEntryAction(movie,null,null,{details++},{plays++}){checks++;status})
             }
         }
         compose.onNodeWithText("Film").performClick()
@@ -43,7 +50,7 @@ class SmartPlaybackDeviceTest{
         var plays=0
         compose.setContent{
             MaterialTheme{
-                Text("Film",catalogEntryAction(movie,null,null,{details++},{plays++}){response.await()})
+                Text("Film",Modifier.catalogEntryAction(movie,null,null,{details++},{plays++}){response.await()})
             }
         }
         compose.onNodeWithText("Film").performClick()

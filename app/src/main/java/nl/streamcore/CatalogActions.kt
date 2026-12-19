@@ -67,11 +67,11 @@ internal class CatalogActions{
 }
 
 @OptIn(ExperimentalFoundationApi::class)
-@Composable internal fun catalogEntryAction(
+@Composable internal fun Modifier.catalogEntryAction(
     m:Media,vm:MainModel?,scope:CatalogBrowseScope?,details:()->Unit,play:()->Unit,
     availability:(suspend ()->Boolean)?=null
 ):Modifier{
-    if(!m.hasDetails())return Modifier.clickable(onClick=play)
+    if(!m.hasDetails())return clickable(onClick=play)
     val context=LocalContext.current.applicationContext
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val requests=vm?.entryActions ?: remember{CatalogActions()}
@@ -89,7 +89,7 @@ internal class CatalogActions{
                 stillHere={lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)})
         }
     }
-    return Modifier.combinedClickable(onClick={act(false)},onLongClick={act(true)},
+    return combinedClickable(onClick={act(false)},onLongClick={act(true)},
         onLongClickLabel=if(m.kind==MediaKind.SERIES)"Afleveringen openen" else "Direct afspelen")
 }
 
