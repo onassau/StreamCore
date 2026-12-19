@@ -58,7 +58,9 @@ class Provider {
                     val row=HashMap<String,String>()
                     reader.beginObject()
                     while(reader.hasNext()) {
-                    if(Thread.currentThread().isInterrupted)throw CancellationException("Import geannuleerd")
+                        if(Thread.currentThread().isInterrupted) {
+                            throw CancellationException("Import geannuleerd")
+                        }
                         val key=reader.nextName()
                         if(key !in wanted) { reader.skipValue(); continue }
                         when(reader.peek()) {
