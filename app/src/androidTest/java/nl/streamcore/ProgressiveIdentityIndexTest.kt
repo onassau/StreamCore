@@ -110,6 +110,38 @@ class ProgressiveIdentityIndexTest{
             index.prune();assertEquals(1,dao.posterCount())
         }finally{db.close();md.close()}
     }
+    @Test fun manualReviewCrossChecksWholeBucketFromEitherReference()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
+        val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
+        try{
+            val a=Media("a","one","Example (2025)",MediaKind.MOVIE,"https://example.test/a")
+            val b=a.copy(id="b",title="Example",url="https://example.test/b")
+            val c=b.copy(id="c",url="https://example.test/c")
+            val d=a.copy(id="d",title="Example (2016)",url="https://example.test/d")
+            val dao=db.identityIndex()
+            for(m in listOf(a,b,c,d)){
+                db.catalog().insert(listOf(crypto.row(m,"g1")))
+                val base=PosterEvidenceRow(m.source,"MOVIE",m.id,"g1",posterLocator(crypto,m),PosterMatching.VERSION,byteArrayOf())
+                val fp=PosterFingerprint(List(6){if(m==d)123456789L.inv() else 123456789L},67)
+                dao.putPoster(base.copy(sealed=crypto.seal(posterAad(base),fp.encode())))
+            }
+            db.catalog().activate(ActiveCatalog("one","MOVIE","g1"))
+            var mode=PosterMatching.SHADOW
+            val index=ProgressiveIdentityIndex(db,md,crypto){mode}
+            val sources=listOf("one")
+            val task=PendingIdentity("MOVIE","example",2,1L)
+            index.review(a,b,sources,"CONFIRM")
+            assertEquals(setOf("a","b"),index.validatedMembers("MOVIE","example",sources).map{it.id}.toSet())
+            mode=PosterMatching.AUTO
+            assertTrue(index.process(task,sources))
+            assertEquals(setOf("a","b","c"),index.validatedMembers("MOVIE","example",sources).map{it.id}.toSet())
+            assertEquals(LocalVersionConfidence.USER_CONFIRMED,index.candidatesFor(a,sources).first{it.media.id=="b"}.confidence)
+            assertEquals(LocalVersionConfidence.POSTER_CONFIRMED,index.candidatesFor(c,sources).first{it.media.id=="a"}.confidence)
+            index.review(b,c,sources,"REJECT")
+            assertEquals(setOf("a","b"),index.validatedMembers("MOVIE","example",sources).map{it.id}.toSet())
+            assertEquals(LocalVersionConfidence.REJECTED,index.candidatesFor(c,sources).first{it.media.id=="b"}.confidence)
+        }finally{db.close();md.close()}
+    }
     @Test fun queueBoundAndOversizedBucketsFailClosed()=runBlocking{
         val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
         val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()

@@ -1,6 +1,8 @@
 # StreamCore changelog
 
-**Core v0.5.15 · versionCode 38 · acceptance fix**. Bounded detail poster discovery, visible metadata enrichment restored across all four modes, metadata pairing/status before import. CI and physical acceptance pending.
+**Core v0.5.15 · versionCode 39 · release candidate**. Bounded banner-inset alignment and whole-bucket cross-check including existing manual/verified groups. Old fingerprint evidence regenerates lazily. Explicit rejections and compatibility constraints remain authoritative; CI and physical acceptance pending.
+
+**Core v0.5.15 · versionCode 38 · acceptance fix**. Bounded detail poster discovery, visible metadata enrichment restored across all four modes, metadata pairing/status before import. [Android CI #171](https://github.com/onassau/StreamCore/actions/runs/50519369882), [integration #121](https://github.com/onassau/StreamCore/actions/runs/50519369860), [test ZIP](https://github.com/onassau/StreamCore/actions/runs/50519369882/artifacts/17322123557) passed on 2fe258b. Owner found poster expansion issue; superseded by code 39.
 
 **Core v0.5.15 · versionCode 37 · Automatic Poster Matching**. Native local poster fingerprints, opt-in shadow and automatic modes, evidence-aware PMII, metadata suggestions and safe selection, Room migration 11→12. [Scope and validation](docs/automatic-poster-matching.md). [Android CI #170](https://github.com/onassau/StreamCore/actions/runs/50510011279) and [integration #120](https://github.com/onassau/StreamCore/actions/runs/50510011310) passed; [historical test ZIP](https://github.com/onassau/StreamCore/actions/runs/50510011279/artifacts/17319185942). Owner found regressions; superseded by code 38.
 

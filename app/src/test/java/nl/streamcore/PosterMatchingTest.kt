@@ -42,4 +42,43 @@ class PosterMatchingTest{
         assertTrue(PosterMatching.strong(a,b));assertTrue(PosterMatching.strong(b,c));assertFalse(PosterMatching.strong(a,c))
         assertTrue(posterGroups(rows,emptyList(),mapOf("a" to a,"b" to b,"c" to c),emptyList()).isEmpty())
     }
+    @Test fun insetResizedArtworkAndUnrelatedPoster(){
+        val original=image()
+        fun banner(top:Int,bottom:Int)=DoubleArray(1024){i->
+            val y=i/32;val x=i%32
+            if(y<top || y>=32-bottom)if(x%5==0)210.0 else 35.0
+            else{
+                val src=(y-top)*31.0/(31-top-bottom)
+                val low=src.toInt()
+                original[low*32+x]*(1-src+low)+original[min(31,low+1)*32+x]*(src-low)
+            }
+        }
+        val a=fp(original)
+        for(b in listOf(fp(banner(2,0)),fp(banner(0,3)),fp(banner(2,2)))){
+            assertTrue("distances: ${PosterMatching.distances(a,b)}",PosterMatching.strong(a,b))
+            assertTrue(PosterMatching.strong(b,a))
+            assertFalse(PosterMatching.strong(b,fp(image(3))))
+        }
+    }
+    @Test fun manualAndVerifiedGroupsCanExpandWithoutOverridingConflicts(){
+        val a=IdentityEvidence("a",2025);val b=IdentityEvidence("b",null);val c=IdentityEvidence("c",null)
+        val d=IdentityEvidence("d",2016);val e=IdentityEvidence("e",null)
+        val rows=listOf(a,b,c,d,e)
+        val images=mapOf("a" to fp(image()),"b" to fp(image()),"c" to fp(image()),
+            "d" to fp(image(3)),"e" to fp(image(3)))
+        val edges=listOf(ReviewEdge("a","b","CONFIRM"))
+        val base=reviewedGroups(rows,edges)
+        assertEquals(setOf(setOf("a","b","c"),setOf("d","e")),
+            posterGroups(rows,edges,images,base).map{it.keys.toSet()}.toSet())
+        for(blocker in listOf(ReviewEdge("a","c","REJECT"),ReviewEdge("b","c","REVIEW_REQUIRED"))){
+            val rejected=edges+blocker
+            val result=posterGroups(rows,rejected,images,reviewedGroups(rows,rejected))
+            assertTrue(result.any{it.keys==listOf("a","b") && it.confidence=="USER_CONFIRMED"})
+            assertFalse(result.any{"c" in it.keys})
+        }
+        val verified=listOf(a.copy(approved="id",verified="v"),b.copy(approved="id",verified="v",approvedYear=2025),c)
+        // Explicit verified anchor fixture: same constraints as manual anchor.
+        assertEquals(listOf("a","b","c"),posterGroups(verified,emptyList(),images,
+            listOf(IdentityGroup(listOf("a","b"),"CONFIRMED","anchor"))).single().keys)
+    }
 }

@@ -8,7 +8,7 @@ import org.json.JSONObject
 internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val metadata:MetadataCacheDb,
     private val crypto:CatalogCrypto,private val posterMode:()->Int={0}){
     private val dao=db.identityIndex()
-    companion object{const val ALGORITHM=2;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}
+    companion object{const val ALGORITHM=3;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}
     private fun rowKey(r:VisibleCatalog)=stableId("identity-member",r.source,r.kind,r.id)
     private fun locator(r:VisibleCatalog)=MetadataFilterIdentity(r.source,r.id,r.title,r.kind,r.releaseDate)
     private data class Approved(val token:String,val verified:String?,val year:Int?)
@@ -167,6 +167,9 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         if(PhysicalCatalogKey(reference.source,reference.id) !in visible)return@read emptyList()
         val groups=groups(s)
         val sameGroup=groups.find{key in it.keys}
+        // An extended poster component never relabels the original human/verified links.
+        val anchoredGroup=if(sameGroup?.confidence=="POSTER_CONFIRMED")
+            reviewedGroups(s.items,s.edges).find{key in it.keys && it.confidence!="PROVISIONAL"} else sameGroup
         s.rows.mapNotNull{row->
             val other=rowKey(row)
             if(other==key || PhysicalCatalogKey(row.source,row.id) !in visible)return@mapNotNull null
@@ -176,8 +179,8 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                 decision=="REJECT"->LocalVersionConfidence.REJECTED
                 decision=="REVIEW_REQUIRED"->LocalVersionConfidence.REVIEW_REQUIRED
                 !pairCompatible(first,evidence)->return@mapNotNull null
-                sameGroup?.keys?.contains(other)==true && sameGroup.confidence=="USER_CONFIRMED"->LocalVersionConfidence.USER_CONFIRMED
-                sameGroup?.keys?.contains(other)==true && sameGroup.confidence=="CONFIRMED"->LocalVersionConfidence.CONFIRMED
+                anchoredGroup?.keys?.contains(other)==true && anchoredGroup.confidence=="USER_CONFIRMED"->LocalVersionConfidence.USER_CONFIRMED
+                anchoredGroup?.keys?.contains(other)==true && anchoredGroup.confidence=="CONFIRMED"->LocalVersionConfidence.CONFIRMED
                 sameGroup?.keys?.contains(other)==true && sameGroup.confidence=="POSTER_CONFIRMED"->LocalVersionConfidence.POSTER_CONFIRMED
                 decision=="CONFIRM"->LocalVersionConfidence.REVIEW_REQUIRED
                 else->LocalVersionConfidence.POSSIBLE

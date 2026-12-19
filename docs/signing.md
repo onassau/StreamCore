@@ -16,7 +16,7 @@ Require one signer with certificate SHA-256 `6dbff9d6d88efc16f5c5a46c120c46e565b
 ## Release operator
 
 1. Use the [controlled release procedure](release-process.md). Retain the public repository variable `STREAMCORE_PREVIEW_CERT_SHA256` and compare it with the certificate above. Confirm the original key backup on an independent medium.
-2. Restrict [streamcore-signing](https://github.com/onassau/StreamCore/settings/environments) to the exact approved **branch** `release/v0.5.12`. Require owner review, disable administrator bypass. A sole owner dispatching and reviewing must be eligible to review. Where independent reviewers are available, separate these duties.
+2. Restrict [streamcore-signing](https://github.com/onassau/StreamCore/settings/environments) to the exact approved **branch** `release/v0.5.15`. Require owner review, disable administrator bypass. A sole owner dispatching and reviewing must be eligible to review. Where independent reviewers are available, separate these duties.
 3. Only this protected environment may hold `STREAMCORE_SIGNING_KEYSTORE_B64` and `STREAMCORE_SIGNING_KEYSTORE_PASSWORD`. Remove legacy signing secrets from repository scope. Never paste key material into a chat, a GitHub issue, command arguments, workflow inputs, logs or git. Do not run old preview or release workflows to test keys.
 4. The owner checks workflow changes, the exact SHA, CI evidence and release assets before dispatch and again before approving access. The protected job signs without checking out source. The upstream build and subsequent validation do not receive the key. Forks must use a separate signing identity and package for independent distribution.
 

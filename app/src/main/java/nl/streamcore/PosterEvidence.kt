@@ -10,12 +10,19 @@ internal fun bitmapFingerprint(bitmap:Bitmap):PosterFingerprint?{
     if(bitmap.width<48 || bitmap.height<64)return null
     val shape=(100L*bitmap.width/bitmap.height).toInt()
     if(shape !in 40..100)return null
-    val small=Bitmap.createScaledBitmap(bitmap,32,32,true)
+    // Oversample then box-average to suppress single-pixel aliasing on rescaled posters.
+    val small=Bitmap.createScaledBitmap(bitmap,128,128,true)
     return try{
-        val rgb=IntArray(1024);small.getPixels(rgb,0,32,0,0,32,32)
+        val rgb=IntArray(128*128);small.getPixels(rgb,0,128,0,0,128,128)
         if(rgb.any{it ushr 24 !=255})null
         else PosterMatching.fingerprint(DoubleArray(1024){i->
-            val p=rgb[i];.299*((p shr 16) and 255)+.587*((p shr 8) and 255)+.114*(p and 255)
+            val x=(i%32)*4;val y=(i/32)*4
+            var sum=0.0
+            for(dy in 0..3)for(dx in 0..3){
+                val p=rgb[(y+dy)*128+x+dx]
+                sum+=.299*((p shr 16) and 255)+.587*((p shr 8) and 255)+.114*(p and 255)
+            }
+            sum/16
         },shape)
     }finally{if(small!==bitmap)small.recycle()}
 }
@@ -27,14 +34,14 @@ internal object PosterEvidence{
     private var budgetEstimate=0L
     private var budgetCount=0
     private var sampledLimit=0L
-    private suspend fun permitsGrowth(dao:ProgressiveIdentityDao,prefs:ResourcePreferences):Boolean{
+    private suspend fun permitsGrowth(dao:ProgressiveIdentityDao,prefs:ResourcePreferences,existing:Boolean):Boolean{
         val now=android.os.SystemClock.elapsedRealtime();val limit=prefs.budgetMiB()*MIB
         if(sampledLimit!=limit || now-budgetSampleAt>=2000L){
             budgetEstimate=dao.estimatedBytes();budgetCount=dao.posterCount()
             sampledLimit=limit;budgetSampleAt=now
         }
-        if(budgetCount>=100_000 || budgetEstimate+2048>limit)return false
-        budgetEstimate+=2048;budgetCount++
+        if((!existing && budgetCount>=100_000) || budgetEstimate+2048>limit)return false
+        budgetEstimate+=2048;if(!existing)budgetCount++
         return true
     }
     private val slots=Semaphore(2)
@@ -88,7 +95,7 @@ internal object PosterEvidence{
                         val base=PosterEvidenceRow(row.source,row.kind,row.id,row.generation,locator,PosterMatching.VERSION,byteArrayOf())
                         if(old!=null && old.generation==row.generation && old.locator==locator && old.algorithm==PosterMatching.VERSION &&
                             runCatching{crypto.open(posterAad(old),old.sealed)==fp.encode()}.getOrDefault(false))return@withTransaction true
-                        if(old==null && !permitsGrowth(dao,prefs))return@withTransaction false
+                        if((old==null || old.algorithm!=PosterMatching.VERSION) && !permitsGrowth(dao,prefs,old!=null))return@withTransaction false
                         dao.unpublish(row.kind,row.identityTitle)
                         dao.putPoster(base.copy(sealed=crypto.seal(posterAad(base),fp.encode())))
                         dao.putPending(listOf(PendingIdentity(row.kind,row.identityTitle,2,System.currentTimeMillis())));dao.trimQueue()
