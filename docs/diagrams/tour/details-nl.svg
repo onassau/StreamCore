@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="464" viewBox="0 0 720 464" role="img" aria-labelledby="title description">
+<title id="title">Eén film, twee versies</title>
+<desc id="description">De eerste versie heeft Engels geluid en Nederlandse ondertitels. De tweede heeft Nederlands geluid. Beide zijn afspeelbaar.</desc>
+<rect x="0" y="0" width="720" height="464" rx="22" fill="#0c1917" stroke="none" stroke-width="1"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<svg x="28" y="23" width="115" height="157" viewBox="0 0 100 140" preserveAspectRatio="none">
+<rect x="0" y="0" width="100" height="140" rx="8" fill="#295170" stroke="none" stroke-width="1"/>
+<circle cx="68" cy="38" r="19" fill="#ffde99"/>
+<path d="M0 81L37 28L69 80L88 58L100 82V126H0Z" fill="#8fd2dd" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M24 47L37 28L51 51L39 45L33 49L31 43Z" fill="#f2faf6" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M0 68L29 90L68 62L100 99V132Q100 140 92 140H8Q0 140 0 132Z" fill="#11384c" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M52 91L43 107L52 114L36 140H55L61 116L52 106Z" fill="#8fd2dd" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+<text x="167" y="63" font-size="34" fill="#f2faf6" font-weight="700" text-anchor="start">Noordwaarts</text>
+<text x="167" y="104" font-size="25" fill="#ffda8b" font-weight="700" text-anchor="start">★ 7.8    ·    2025    ·    110 min</text>
+<text x="167" y="149" font-size="24" fill="#c0d3ca" font-weight="400" text-anchor="start">Avontuur   ·   Mysterie</text>
+<text x="28" y="227" font-size="26" fill="#f2faf6" font-weight="700" text-anchor="start">Kies een versie</text>
+<rect x="24" y="246" width="672" height="92" rx="14" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="46" y="282" font-size="26" fill="#f2faf6" font-weight="700" text-anchor="start">Bron A</text>
+<text x="46" y="316" font-size="22" fill="#c0d3ca" font-weight="400" text-anchor="start">Audio  Engels     ·     Ondertitels  Nederlands</text>
+<circle cx="647" cy="292" r="27" fill="#a1e8c1"/>
+<path d="M639.98 279.04l21.6 12.959999999999999 -21.6 12.959999999999999z" fill="#0c1917" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="24" y="349" width="672" height="92" rx="14" fill="#192c28" stroke="#36584f" stroke-width="2"/>
+<text x="46" y="385" font-size="26" fill="#f2faf6" font-weight="700" text-anchor="start">Bron B</text>
+<text x="46" y="419" font-size="22" fill="#c0d3ca" font-weight="400" text-anchor="start">Audio  Nederlands     ·     Ondertitels  Onbekend</text>
+<circle cx="647" cy="395" r="27" fill="#a1e8c1"/>
+<path d="M639.98 382.04l21.6 12.959999999999999 -21.6 12.959999999999999z" fill="#0c1917" stroke="none" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

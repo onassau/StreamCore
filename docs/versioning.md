@@ -37,3 +37,7 @@ Owner direction 2026-12-17: keep all four strategies until physical acceptance a
 ## Main consolidation — v0.5.12
 
 Owner UAT passed 9/9 on 18 December 2026. Preserve both parent histories and frozen historical branch heads. Integrate using a reviewed `chore/v0512-main-consolidation` PR with full CI and no app change; main becomes the last accepted baseline. `release/v0.5.12` is reserved for the fully gated official signed Core release. No v0.6.0 feature work has been started. See [release process](release-process.md).
+
+## Owner decision · 18–19 December 2026
+
+The four-mode experiment ends with v0.5.12. [PR #3](https://github.com/onassau/StreamCore/pull/3) preserved both histories. Keep signing and publication on the controlled release branch. Use `feature/v0513-smart-playback` for v0.5.13 (code 34), with Seamless as the sole presentation and the local playback resolver. The feature branch needs separate physical acceptance. The v0.6 line remains on hold pending owner review of the user-facing README.

@@ -2,6 +2,10 @@
 
 Start with the three current views. The [architecture](../architecture.md), [plan](../project-plan.md) and [owner test record](../uat-v0512-2026-12-18.md) distinguish behavior, future scope and verified results.
 
+## User illustrations
+
+The [English tour](../../README.md) and [Dutch tour](../nl/README.md) use [local illustrations](tour/) with fictional titles. Keep the guide, poster sizes, grouping example, version choice and player close to their descriptions. Keep internal diagrams, CI reports and release checks in the technical documentation. Distinguish upcoming features from the current signed download.
+
 ## Choose a grouping mode
 
 ![Live SQL, Live UI, Deferred and Seamless](grouping-modes.svg)
