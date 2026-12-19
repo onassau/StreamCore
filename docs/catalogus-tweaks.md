@@ -1,5 +1,7 @@
 # Catalogus tweaks · v0.5.14 · code 36 (settings consolidation fix)
 
+Current release: [v0.5.15](releases/v0.5.15.md). This page records the original increment; consult the [current settings](guide/settings.md) and [user guide](README.md) for subsequent changes.
+
 Owner-authorized development follow-up to the verified v0.5.13 test build. Not a signed release or a claim of device acceptance.
 
 ![Four direct catalog modes](diagrams/catalogus-tweaks.svg)

@@ -1,6 +1,20 @@
 # StreamCore changelog
 
-**Core v0.5.15 · versionCode 39 · release candidate**. Bounded banner-inset alignment and whole-bucket cross-check including existing manual/verified groups. Old fingerprint evidence regenerates lazily. Explicit rejections and compatibility constraints remain authoritative; CI and physical acceptance pending.
+## v0.5.15 — Automatic Poster Matching · 2026-12-19
+
+**Signed alpha · versionCode 39** · [Release and checksums](https://github.com/onassau/StreamCore/releases/tag/v0.5.15) · [APK](https://github.com/onassau/StreamCore/releases/download/v0.5.15/StreamCore-v0.5.15.apk) · [Detailed notes](docs/releases/v0.5.15.md)
+
+### Changes since the previous signed release
+- Local PMII and Seamless grouping with individual stream review, optional poster matching (Off / Observe / Automatic), tolerant inset alignment and whole-bucket cross-checks of existing confirmed groups. Explicit rejections, conflicts and missing evidence block automatic merging.
+- Four catalog layouts, independent bundling and smart playback switches, optional scoring profiles and ordered audio/subtitle preferences; manual per-stream playback remains available.
+- Persistent catalog filters and in-memory back navigation to the previous detail/episode/catalog anchor.
+- Optional generic metadata IPC, pairing/status before import and visible-card enrichment restored across all four modes. PMII settings/stats collapsed, adjustable derived-storage budget and optional background processing.
+- Catalog database migration 11→12 adds encrypted derived poster evidence; code 39 regenerates old fingerprints lazily without changing original streams or review decisions.
+
+### Verification
+[Exact source 3f6028f](https://github.com/onassau/StreamCore/commit/3f6028f3b53d7174486d2f2d27ec28e17c8ae973) · [Android CI #175](https://github.com/onassau/StreamCore/actions/runs/50533229382) · [Integration #125](https://github.com/onassau/StreamCore/actions/runs/50533229362) · [Signed release #2](https://github.com/onassau/StreamCore/actions/runs/50534562633). Build, sign, emulator upgrade from v0.4.3 and publication passed. Full physical acceptance of code 39 is not recorded. No new companion APK released.
+
+### Earlier development checkpoints
 
 **Core v0.5.15 · versionCode 38 · acceptance fix**. Bounded detail poster discovery, visible metadata enrichment restored across all four modes, metadata pairing/status before import. [Android CI #171](https://github.com/onassau/StreamCore/actions/runs/50519369882), [integration #121](https://github.com/onassau/StreamCore/actions/runs/50519369860), [test ZIP](https://github.com/onassau/StreamCore/actions/runs/50519369882/artifacts/17322123557) passed on 2fe258b. Owner found poster expansion issue; superseded by code 39.
 

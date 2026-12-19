@@ -4,11 +4,11 @@ The [official v0.4.3 APK](https://github.com/onassau/StreamCore/releases/tag/v0.
 
 ## Check a download
 
-Download the APK, `SHA256SUMS`, `certificate-sha256.txt` and `source-commit.txt` from the same official release. Use Android SDK Build Tools to inspect the APK. For v0.5.12, after publication, run in that directory
+Download the APK, `SHA256SUMS`, `certificate-sha256.txt` and `source-commit.txt` from the same official release. Use Android SDK Build Tools to inspect the APK. For v0.5.15, run in that directory
 
 ```sh
 sha256sum -c SHA256SUMS
-apksigner verify --verbose --print-certs StreamCore-v0.5.12.apk
+apksigner verify --verbose --print-certs StreamCore-v0.5.15.apk
 ```
 
 Require one signer with certificate SHA-256 `6dbff9d6d88efc16f5c5a46c120c46e565b87c0e1d84b1036d49cd4b05093c93`. Compare the source commit to the tag. A debug build can use a different key. If Android refuses an update, preserve the existing installation and data. Check certificates, package, increasing versionCode and the installation error first. No downgrade or uninstall as a workaround.

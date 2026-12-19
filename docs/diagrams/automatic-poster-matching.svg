@@ -1,19 +1,55 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="510" viewBox="0 0 900 510" role="img" aria-labelledby="title description">
-<title id="title">Automatic Poster Matching</title><desc id="description">Original provider artwork becomes encrypted local fingerprints, compared within PMII title buckets. Off, observer and automatic modes preserve user control.</desc>
-<rect width="900" height="510" rx="18" fill="#121a20"/>
-<g font-family="sans-serif" fill="#e1e9ed" text-anchor="middle">
-<text x="450" y="37" font-size="24" font-weight="bold">Automatic Poster Matching · Core</text>
-<g fill="#20333d" stroke="#7199ad" stroke-width="2">
-<rect x="45" y="65" width="245" height="78" rx="12"/><rect x="327" y="65" width="245" height="78" rx="12"/><rect x="609" y="65" width="245" height="78" rx="12"/>
-<rect x="266" y="183" width="368" height="77" rx="12"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="807" viewBox="0 0 1000 807" role="img" aria-labelledby="t d">
+<title id="t">Automatic Poster Matching</title><desc id="d">Original artwork fingerprints, mode gates and group-wide safety checks.</desc>
+<rect width="1000" height="807" rx="20" fill="#141917"/>
+<g font-family="system-ui,sans-serif" fill="#eef5ef">
+<text x="30" y="40" font-size="18" font-weight="700" fill="#a6d8b5">STREAMCORE / IMPLEMENTATION 0.5.15</text>
+<text x="30" y="82" font-size="30" font-weight="700">Automatic Poster Matching</text>
+<rect x="30" y="112" width="940" height="92" rx="12" fill="#20362a" stroke="#527063"/>
+<text x="50" y="142" font-size="22" font-weight="700">Original provider artwork</text>
+<text x="50" y="167" font-size="16" fill="#b9cbbf">Only loaded or bounded detail discovery; never a substituted metadata poster</text>
+<text x="50" y="188" font-size="16" fill="#b9cbbf">Normalize luminance; reject low-information or invalid images</text>
+<g stroke="#a6d8b5" stroke-width="2" fill="none">
+<path d="M500 204V223H500"/>
+<path d="M500 223H500V234m-5-7 5 7 5-7"/>
 </g>
-<g font-size="17" font-weight="bold"><text x="167" y="94">Original provider art</text><text x="449" y="94">Local fingerprints</text><text x="731" y="94">Existing candidate art</text><text x="450" y="215">PMII evidence and compatibility</text></g>
-<g font-size="13" fill="#b7c8ce"><text x="167" y="117">UI or bounded detail load</text><text x="449" y="117">pHash + dHash · aligned regions</text><text x="731" y="117">Optional, authorized metadata</text><text x="450" y="238">Title · kind · year · reviews · group cross-check</text></g>
-<g stroke="#86a8b7" fill="none" stroke-width="2"><path d="M290 104H327M609 104H572M450 143V183M450 260V280H167V300M450 280V300M450 280H731V300"/></g>
-<g stroke-width="2"><rect x="45" y="300" width="245" height="75" rx="12" fill="#252a30" stroke="#80909b"/><rect x="327" y="300" width="245" height="75" rx="12" fill="#362f24" stroke="#caa365"/><rect x="609" y="300" width="245" height="75" rx="12" fill="#20372c" stroke="#80cba4"/></g>
-<g font-size="17" font-weight="bold"><text x="167" y="330">Off</text><text x="449" y="330">Observe</text><text x="731" y="330">Automatic</text></g>
-<g font-size="13" fill="#b7c8ce"><text x="167" y="352">No visual decisions</text><text x="449" y="352">Suggestions only</text><text x="731" y="352">Strong complete evidence only</text></g>
-<path d="M167 375V398H731V375M450 375V420" stroke="#86a8b7" fill="none" stroke-width="2"/>
-<rect x="266" y="420" width="368" height="65" rx="12" fill="#20372c" stroke="#80cba4" stroke-width="2"/>
-<text x="450" y="446" font-size="17" font-weight="bold">Room · encrypted derived evidence</text><text x="450" y="466" font-size="13" fill="#b7c8ce">Budget · generation validation · manual override</text>
-</g></svg>
+<rect x="30" y="238" width="940" height="92" rx="12" fill="#20362a" stroke="#527063"/>
+<text x="50" y="268" font-size="22" font-weight="700">Local fingerprint v2</text>
+<text x="50" y="293" font-size="16" fill="#b9cbbf">Full + central pHash/dHash; bounded inset alignment for provider banners</text>
+<text x="50" y="314" font-size="16" fill="#b9cbbf">Encrypted generation-bound evidence; lazy regeneration of old fingerprints</text>
+<g stroke="#a6d8b5" stroke-width="2" fill="none">
+<path d="M500 330V349H500"/>
+<path d="M500 349H255V360m-5-7 5 7 5-7"/>
+<path d="M500 349H745V360m-5-7 5 7 5-7"/>
+</g>
+<rect x="30" y="364" width="450" height="92" rx="12" fill="#20362a" stroke="#527063"/>
+<text x="50" y="394" font-size="22" font-weight="700">Observe</text>
+<text x="50" y="419" font-size="16" fill="#b9cbbf">Strong/weak/unavailable evidence</text>
+<text x="50" y="440" font-size="16" fill="#b9cbbf">No automatic confirmation</text>
+<rect x="520" y="364" width="450" height="92" rx="12" fill="#20362a" stroke="#527063"/>
+<text x="540" y="394" font-size="22" font-weight="700">Automatic</text>
+<text x="540" y="419" font-size="16" fill="#b9cbbf">Normalized title/kind and compatibility</text>
+<text x="540" y="440" font-size="16" fill="#b9cbbf">All new cross-unit pairs need strong evidence</text>
+<g stroke="#a6d8b5" stroke-width="2" fill="none">
+<path d="M255 456V475H500"/>
+<path d="M745 456V475H500"/>
+<path d="M500 475H255V486m-5-7 5 7 5-7"/>
+<path d="M500 475H745V486m-5-7 5 7 5-7"/>
+</g>
+<rect x="30" y="490" width="450" height="92" rx="12" fill="#20362a" stroke="#527063"/>
+<text x="50" y="520" font-size="22" font-weight="700">Conflict / missing evidence (both)</text>
+<text x="50" y="545" font-size="16" fill="#b9cbbf">Leave separate or ask user; rejection wins</text>
+<text x="50" y="566" font-size="16" fill="#b9cbbf">No inference from A–B–C alone</text>
+<rect x="520" y="490" width="450" height="92" rx="12" fill="#20362a" stroke="#527063"/>
+<text x="540" y="520" font-size="22" font-weight="700">Complete evidence (Automatic)</text>
+<text x="540" y="545" font-size="16" fill="#b9cbbf">Expand confirmed/verified groups</text>
+<text x="540" y="566" font-size="16" fill="#b9cbbf">Observe only suggests; Automatic confirms</text>
+<g stroke="#a6d8b5" stroke-width="2" fill="none">
+<path d="M255 582V601H500"/>
+<path d="M745 582V601H500"/>
+<path d="M500 601H500V612m-5-7 5 7 5-7"/>
+</g>
+<rect x="30" y="616" width="940" height="92" rx="12" fill="#20362a" stroke="#527063"/>
+<text x="50" y="646" font-size="22" font-weight="700">Re-evaluate whole affected bucket</text>
+<text x="50" y="671" font-size="16" fill="#b9cbbf">Update publication independently of active reference stream; preserve manual decisions</text>
+<text x="50" y="692" font-size="16" fill="#b9cbbf">No metadata transfer, credentials or playback history copying</text>
+<text x="30" y="780" font-size="16" fill="#a6d8b5">Engineering similarity thresholds are not identity probabilities; physical alpha validation remains open.</text></g></svg>
