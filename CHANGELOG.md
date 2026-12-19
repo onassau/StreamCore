@@ -1,6 +1,8 @@
 # StreamCore changelog
 
-**Core v0.5.14 · versionCode 35 · Catalogus tweaks · ready for device testing**. Four compact catalog modes, independent feature switches, audio/subtitle fallback preferences and in-memory return navigation. [Scope and acceptance](docs/catalogus-tweaks.md). Both applicable CI workflows passed; physical acceptance pending; no new signed release.
+**Core v0.5.14 · versionCode 36 · settings consolidation fix**. One local stream matching (PMII) switch, independent bundling, smart playback and language settings. Same semantic version; new Android build code. CI and physical acceptance pending.
+
+**Core v0.5.14 · versionCode 35 · Catalogus tweaks · historical test build**. Four compact catalog modes, independent feature switches, audio/subtitle fallback preferences and in-memory return navigation. [Scope and acceptance](docs/catalogus-tweaks.md). Both applicable CI workflows passed; physical acceptance pending; no new signed release.
 
 [StreamCore Test APK (ZIP)](https://github.com/onassau/StreamCore/actions/runs/50503196545/artifacts/17316141072) · [Android CI #167](https://github.com/onassau/StreamCore/actions/runs/50503196545) · [Integration #117](https://github.com/onassau/StreamCore/actions/runs/50503196551) · [Tested commit 4ef3ae8](https://github.com/onassau/StreamCore/commit/4ef3ae86e466784e871cc5e97c39d7c8e1fcc309)
 

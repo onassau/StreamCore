@@ -33,11 +33,8 @@ import kotlinx.coroutines.*
     fun mib(bytes:Long)=String.format(java.util.Locale.getDefault(),"%.1f MiB",bytes.toDouble()/MIB)
     AlertDialog(onDismissRequest={if(!resetting)close()},title={Text("Catalogus & resources")},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            SettingsToggle("Slim films bundelen",vm.bundleEnabled,vm::setBundleEnabled)
-            Text("Films en series worden tijdens het bladeren gebundeld wanneer ingeschakeld. Tik voor details met een gekoppelde add-on. Zonder add-on start een film meteen. Houd ingedrukt om direct te starten. Via ⓘ kies je altijd zelf een versie.",style=MaterialTheme.typography.bodySmall)
-            SmartPlaybackSettings()
-            HorizontalDivider()
-            SettingsToggle("Lokale media-identiteitsindex (PMII)",vm.identityEnabled,vm::enableIdentityIndex)
+            SettingsToggle("Lokale streammatching (PMII)",vm.identityEnabled,vm::enableIdentityIndex)
+            Text("Herkent en onthoudt versies van dezelfde film of serie op dit apparaat, zonder extra streams te openen. Uit: automatische matching pauzeert; bestaande relaties blijven bewaard.",style=MaterialTheme.typography.bodySmall)
             TextButton(onClick={expanded=!expanded},modifier=Modifier.fillMaxWidth()){Text(if(expanded)"Instellingen en statistieken verbergen ▲" else "Instellingen en statistieken openen ▼")}
             if(expanded){
             Text("PMII-opslagbudget (zachte grens)",style=MaterialTheme.typography.titleSmall)
@@ -72,6 +69,11 @@ import kotlinx.coroutines.*
             TextButton(onClick={refresh++}){Text("Statistieken vernieuwen")}
             TextButton(onClick={confirm=true},enabled=!resetting){Text("Afgeleide index herstellen")}
             }
+            HorizontalDivider()
+            SettingsToggle("Slim films en series bundelen",vm.bundleEnabled,vm::setBundleEnabled)
+            Text("Toont bekende versies als één titel met meerdere streams. Uit: iedere stream verschijnt afzonderlijk; lokale matching en opgeslagen relaties blijven onafhankelijk.",style=MaterialTheme.typography.bodySmall)
+            SmartPlaybackSettings()
+            HorizontalDivider()
             Text("Metadata: na 7 dagen verouderd, maar behouden totdat de begrensde cache ruimte nodig heeft. Vernieuwing bij volledige details.",style=MaterialTheme.typography.bodySmall)
         }
     },confirmButton={TextButton(onClick=close,enabled=!resetting){Text("Gereed")}})
