@@ -114,11 +114,13 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     LocalVersionConfidence.CURRENT->"Huidige versie"
                     LocalVersionConfidence.CONFIRMED->"Automatisch bevestigd"
                     LocalVersionConfidence.USER_CONFIRMED->"Door jou bevestigd"
+                    LocalVersionConfidence.POSTER_CONFIRMED->"Automatisch bevestigd · beeldmatch"
                     LocalVersionConfidence.POSSIBLE->"Mogelijke match · controleer zelf"
                     LocalVersionConfidence.REVIEW_REQUIRED->"Herbeoordeling nodig"
                     LocalVersionConfidence.REJECTED->"Afgewezen"
                 }
                 Text(listOfNotNull(m.identity().year?.toString(),state).joinToString(" · "),style=MaterialTheme.typography.labelSmall)
+                if(version.confidence==LocalVersionConfidence.POSSIBLE)version.posterHint?.let{Text(it,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)}
                 if(version.outsideFilters)Text("Buiten actieve browsefilters",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.tertiary)
                 if(m.kind!=MediaKind.SERIES){
                     Text("Audio: "+trackSummary(tracks?.audio),style=MaterialTheme.typography.bodySmall)
@@ -136,7 +138,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     Icon(Icons.Default.PlayArrow,if(m.kind==MediaKind.SERIES)"Seizoenen en afleveringen openen" else if(position>0L)"Verder kijken" else "Afspelen")
                 }
                 if(review!=null)OutlinedIconButton(onClick=review,modifier=Modifier.size(48.dp),shape=MaterialTheme.shapes.small){
-                    Icon(Icons.Default.Edit,if(version.confidence in setOf(LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.CONFIRMED))"Match wijzigen" else "Match beoordelen")
+                    Icon(Icons.Default.Edit,if(version.confidence in setOf(LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED))"Match wijzigen" else "Match beoordelen")
                 }
             }
         }
@@ -206,15 +208,16 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     var refresh by remember{mutableIntStateOf(0)}
     val coroutine=rememberCoroutineScope()
     val publication by IdentityPublication.session.collectAsState()
+    val posterRevision by PosterEvidence.changes.collectAsState()
     val visibleKeys by remember(media.kind,media.identity().key,ids){vm.dao.observeDetailVisibleKeys(media.kind.name,media.identity().key,ids)}.collectAsState(initial=emptyList())
     LaunchedEffect(media,record,vm.identityEpoch,vm.identityEnabled,visibleDialog){if(visibleDialog && vm.identityEnabled)vm.identityRunner.offer(listOf(media),2)}
-    LaunchedEffect(media,record,language,ids,vm.counts,scope,publication,visibleKeys,refresh,visibleDialog){
+    LaunchedEffect(media,record,language,ids,vm.counts,scope,publication,visibleKeys,refresh,visibleDialog,posterRevision){
         if(!visibleDialog)return@LaunchedEffect
         failed=false
         try{
             local=withContext(Dispatchers.IO){
                 val crypto=vm.engine.crypto
-                val index=ProgressiveIdentityIndex(vm.engine.db,MetadataCacheDb.get(context),crypto)
+                val index=ProgressiveIdentityIndex(vm.engine.db,MetadataCacheDb.get(context),crypto){ResourcePreferences(context).posterMode()}
                 val eligible=scope?.eligible(vm.dao,media.identity().key)
                 val key=PhysicalCatalogKey(media.source,media.id)
                 val currentVisible=vm.checkedRow(media)!=null
@@ -384,7 +387,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
         coroutine.launch{
             try{
                 withContext(Dispatchers.IO){CatalogEngine.gate.withLock{
-                    ProgressiveIdentityIndex(vm.engine.db,MetadataCacheDb.get(context),vm.engine.crypto).review(media,candidate.media,ids,decision)
+                    ProgressiveIdentityIndex(vm.engine.db,MetadataCacheDb.get(context),vm.engine.crypto){ResourcePreferences(context).posterMode()}.review(media,candidate.media,ids,decision)
                 }}
                 review=null;refresh++;vm.invalidateIdentityIndex();vm.identityRunner.offer(listOf(media,candidate.media),2)
             }catch(e:CancellationException){throw e}

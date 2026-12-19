@@ -6,6 +6,12 @@ Start with the current playback flow. The [architecture](../architecture.md), [p
 
 The [English tour](../../README.md) and [Dutch tour](../nl/README.md) use [local illustrations](tour/) with fictional titles. Keep the guide, poster sizes, grouping example, version choice and player close to their descriptions. Keep internal diagrams, CI reports and release checks in the technical documentation. Distinguish upcoming features from the current signed download.
 
+## Automatic Poster Matching · v0.5.15
+
+![Local image evidence](automatic-poster-matching.svg)
+
+[Scope and acceptance](../automatic-poster-matching.md)
+
 ## Smart Playback · v0.5.13
 
 ![Stream choices by language and previous playback](tour/smart-play.svg)

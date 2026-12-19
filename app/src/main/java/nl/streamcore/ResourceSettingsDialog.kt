@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun ResourceSettingsDialog(vm:MainModel,close:()->Unit){
     val app=LocalContext.current.applicationContext
     val prefs=vm.resources
@@ -23,6 +24,8 @@ import kotlinx.coroutines.*
     var confirm by remember{mutableStateOf(false)}
     var resetting by remember{mutableStateOf(false)}
     val scope=rememberCoroutineScope()
+    var posterMode by remember{mutableIntStateOf(prefs.posterSetting())}
+    var posterUpdating by remember{mutableStateOf(false)}
     var expanded by remember{mutableStateOf(false)}
     LaunchedEffect(refresh,expanded){
         if(!expanded)return@LaunchedEffect
@@ -35,6 +38,22 @@ import kotlinx.coroutines.*
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             SettingsToggle("Lokale streammatching (PMII)",vm.identityEnabled,vm::enableIdentityIndex)
             Text("Herkent en onthoudt versies van dezelfde film of serie op dit apparaat, zonder extra streams te openen. Uit: automatische matching pauzeert; bestaande relaties blijven bewaard.",style=MaterialTheme.typography.bodySmall)
+            HorizontalDivider()
+            Text("Automatic Poster Matching",style=MaterialTheme.typography.titleSmall)
+            Text("Vergelijk reeds geladen originele posters lokaal. Observeren geeft alleen suggesties. Automatisch kan sterke overeenkomsten bevestigen; bij twijfel kies je zelf.",style=MaterialTheme.typography.bodySmall)
+            FlowRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                for((mode,label) in listOf(0 to "Uit",1 to "Observeren",2 to "Automatisch")){
+                    FilterChip(selected=posterMode==mode,enabled=vm.identityEnabled && !posterUpdating,label={Text(label)},onClick={
+                        posterUpdating=true
+                        scope.launch{
+                            try{
+                                withContext(Dispatchers.IO){IdentityPublication.mutate{prefs.setPosterMode(mode)}}
+                                posterMode=mode;vm.resourcesChanged();refresh++
+                            }finally{posterUpdating=false}
+                        }
+                    })
+                }
+            }
             TextButton(onClick={expanded=!expanded},modifier=Modifier.fillMaxWidth()){Text(if(expanded)"Instellingen en statistieken verbergen ▲" else "Instellingen en statistieken openen ▼")}
             if(expanded){
             Text("PMII-opslagbudget (zachte grens)",style=MaterialTheme.typography.titleSmall)
@@ -59,6 +78,7 @@ import kotlinx.coroutines.*
                 Text("Onderzochte items: ${s.examined} · titelgroepen: ${s.buckets}")
                 Text("Relaties: ${s.members} · logische groepen: ${s.groups}")
                 Text("Wachtrij: ${s.pending} · beslissingen: ${s.reviews}")
+                Text("Posterfingerprints: ${s.posters}")
                 Text("Publicatierecords: ${s.published} (ook oude sessies)")
                 for(c in s.confidence)Text("${c.confidence}: ${c.count}")
                 Text("Geschatte index: "+mib(s.estimate)+" / $budget MiB")

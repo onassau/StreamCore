@@ -1,6 +1,8 @@
 # StreamCore changelog
 
-**Core v0.5.14 · versionCode 36 · settings consolidation fix**. One local stream matching (PMII) switch, independent bundling, smart playback and language settings. Same semantic version; new Android build code. CI and physical acceptance pending.
+**Core v0.5.15 · versionCode 37 · Automatic Poster Matching**. Native local poster fingerprints, opt-in shadow and automatic modes, evidence-aware PMII, metadata suggestions and safe selection, Room migration 11→12. [Scope and validation](docs/automatic-poster-matching.md). CI and physical acceptance pending.
+
+**Core v0.5.14 · versionCode 36 · settings consolidation fix**. One local stream matching (PMII) switch, independent bundling, smart playback and language settings. Same semantic version; new Android build code. [Android CI #169](https://github.com/onassau/StreamCore/actions/runs/50505267983) and [Integration #119](https://github.com/onassau/StreamCore/actions/runs/50505267914) passed; physical acceptance pending.
 
 **Core v0.5.14 · versionCode 35 · Catalogus tweaks · historical test build**. Four compact catalog modes, independent feature switches, audio/subtitle fallback preferences and in-memory return navigation. [Scope and acceptance](docs/catalogus-tweaks.md). Both applicable CI workflows passed; physical acceptance pending; no new signed release.
 

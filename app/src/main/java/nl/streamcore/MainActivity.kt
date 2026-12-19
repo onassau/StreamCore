@@ -88,7 +88,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal val identityRunner by lazy{ProgressiveIdentityRunner(app,engine)}
     internal var identityEpoch by mutableLongStateOf(0L); private set
     internal var identityEnabled by mutableStateOf(app.getSharedPreferences("logical_catalog",0).getBoolean("progressive_matching",true)); private set
-    internal fun enableIdentityIndex(value:Boolean){identityRunner.setEnabled(value);identityEnabled=value;identityEpoch++;IdentityBackground.schedule(getApplication())}
+    internal fun enableIdentityIndex(value:Boolean){identityRunner.setEnabled(value);identityEnabled=value;identityEpoch++;if(resources.posterSetting()!=0)viewModelScope.launch{IdentityPublication.mutate{}};IdentityBackground.schedule(getApplication())}
     internal fun invalidateIdentityIndex(catalogChanged:Boolean=false){identityRunner.invalidate(catalogChanged);identityEpoch++}
     private val logicalPreferences=app.getSharedPreferences("logical_catalog",0)
     internal val resources=ResourcePreferences(app)

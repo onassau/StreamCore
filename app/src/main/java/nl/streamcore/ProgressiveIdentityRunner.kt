@@ -43,7 +43,7 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
     suspend fun run(sources:List<String>)=withContext(Dispatchers.IO){
         if(sources.isEmpty() || sources.size>900 || !enabled())return@withContext
         val dao=engine.db.identityIndex()
-        val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(app),engine.crypto)
+        val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(app),engine.crypto){ResourcePreferences(app).posterMode()}
         val resource=ResourcePreferences(app)
         var budgetSample:IndexBudget?=null
         var sampledAt=0L

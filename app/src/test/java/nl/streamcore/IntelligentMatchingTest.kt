@@ -23,4 +23,15 @@ class IntelligentMatchingTest{
         assertNull(rankMetadataMatches(q.copy(year=2025),listOf(c("new"),c("unknown",year=null))).automatic)
         assertEquals(c("only"),rankMetadataMatches(q,listOf(c("only"))).automatic)
     }
+    @Test fun visualSelectionRequiresDistinctEvidenceAndAllCompetitors(){
+        val recent=c("recent");val older=c("old",year=2012);val unknown=c("unknown",year=null)
+        val a=PosterFingerprint(List(6){0x123456789abcdefL},67)
+        val b=PosterFingerprint(List(6){0x123456789abcdefL.inv()},67)
+        val images=mapOf("recent" to a,"old" to b)
+        assertEquals(recent,rankPosterMatches(q,listOf(recent,older),a,images).automatic)
+        assertNull(rankPosterMatches(q,listOf(recent,older),a,mapOf("recent" to a)).automatic)
+        assertNull(rankPosterMatches(q,listOf(recent,older,unknown),a,images).automatic)
+        assertNull(rankPosterMatches(q,listOf(recent,older),a,mapOf("recent" to a,"old" to a)).automatic)
+        assertNull(rankPosterMatches(q.copy(year=2012),listOf(recent,older),a,images).automatic)
+    }
 }

@@ -1,0 +1,1 @@
+Optional local poster matching: compare original artwork, observe suggestions or enable automatic matching. Existing manual choices remain in control. No extra services or dependencies.

@@ -105,12 +105,18 @@ fun ProviderArtwork(media:Media,source:Source?,modifier:Modifier=Modifier) {
         ImageRequest.Builder(context).data(url)
             .memoryCacheKey(url?.let{artworkCacheKey(media,it)})
             .diskCachePolicy(CachePolicy.DISABLED)
+            .allowHardware(media.kind!=MediaKind.MOVIE && media.kind!=MediaKind.SERIES)
             .build()
     }
     val loader=remember(context){ArtworkLoader.get(context)}
     AsyncImage(model=request,imageLoader=loader,contentDescription=null,
         modifier=modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant),
         placeholder=fallback,error=fallback,fallback=fallback,
+        onSuccess={state->
+            if(url==urls.getOrNull(index) && state.result.dataSource!=coil.decode.DataSource.MEMORY_CACHE)(state.result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.let{
+                PosterEvidence.observe(context,media,it)
+            }
+        },
         onError={if(url==urls.getOrNull(index) && index+1<urls.size)index++},
         contentScale=ContentScale.Fit)
 }

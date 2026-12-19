@@ -58,3 +58,35 @@ internal fun reviewedGroups(rows:List<IdentityEvidence>,edges:List<ReviewEdge>):
     val automatic=identityGroups(rows).map{it.copy(keys=it.keys.filterNot{key->key in used})}.filter{it.keys.size>1 && safe(it.keys)}
     return manual.map{keys->IdentityGroup(keys,"USER_CONFIRMED","manual:"+keys.first())}+automatic
 }
+
+/** Automatic poster groups are complete connected components, never transitive guesses.
+ * Existing explicit and verified groups retain priority. Any conflicting manual edge blocks the component. */
+internal fun posterGroups(rows:List<IdentityEvidence>,edges:List<ReviewEdge>,posters:Map<String,PosterFingerprint>,
+    existing:List<IdentityGroup>):List<IdentityGroup>{
+    val occupied=existing.filter{it.confidence!="PROVISIONAL"}.flatMap{it.keys}.toSet()
+    val eligible=rows.filter{it.key !in occupied && it.compatible && it.key in posters}
+    val blocked=edges.filter{it.decision!="CONFIRM"}.map{setOf(it.left,it.right)}.toSet()
+    fun visual(a:IdentityEvidence,b:IdentityEvidence)=PosterMatching.strong(posters.getValue(a.key),posters.getValue(b.key))
+    fun compatible(a:IdentityEvidence,b:IdentityEvidence)=pairCompatible(a,b) && setOf(a.key,b.key) !in blocked
+    val pool=eligible.toMutableList()
+    val result=mutableListOf<IdentityGroup>()
+    while(pool.isNotEmpty()){
+        val component=mutableListOf(pool.removeAt(0))
+        var i=0
+        while(i<component.size){
+            val a=component[i++]
+            val found=pool.filter{visual(a,it)}
+            component.addAll(found);pool.removeAll(found.toSet())
+        }
+        if(component.size<2)continue
+        if(component.indices.any{j->(j+1 until component.size).any{k->
+            !visual(component[j],component[k]) || !compatible(component[j],component[k])
+        }})continue
+        // Do not infer identity in the presence of a conflicting visual match to an already confirmed group.
+        if(rows.any{other->other.key in occupied && other.key in posters && component.any{visual(it,other)}})continue
+        val keys=component.map{it.key}.sorted()
+        result+=IdentityGroup(keys,"POSTER_CONFIRMED","poster:"+keys.first())
+    }
+    val used=result.flatMap{it.keys}.toSet()
+    return existing.map{g->g.copy(keys=g.keys.filterNot{it in used})}.filter{it.keys.size>1}+result
+}

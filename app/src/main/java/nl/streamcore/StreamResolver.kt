@@ -75,7 +75,7 @@ internal fun rankStreams(
     val ranks=versions.mapNotNull{version->
         val m=version.media
         if(m.kind!=MediaKind.MOVIE || version.outsideFilters || !playableDetailSource(m,visible[m.source]))return@mapNotNull null
-        if(version.confidence !in setOf(LocalVersionConfidence.CURRENT,LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.CONFIRMED))
+        if(version.confidence !in setOf(LocalVersionConfidence.CURRENT,LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED))
             return@mapNotNull null
         if(version.confidence!=LocalVersionConfidence.CURRENT){
             val other=m.identity()

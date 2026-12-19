@@ -109,7 +109,7 @@ internal suspend fun MainModel.resolveMovie(m:Media,scope:CatalogBrowseScope?,sm
     val app=getApplication<android.app.Application>()
     val enabled=sources.filter{it.enabled}
     val other=try{
-        val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(app),engine.crypto)
+        val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(app),engine.crypto){ResourcePreferences(app).posterMode()}
         index.candidatesFor(reference,enabled.map{it.id}).filter{inScope(it.media)}
     }catch(e:CancellationException){throw e}
     catch(_:Exception){emptyList()}
