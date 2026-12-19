@@ -1,0 +1,19 @@
+# Connect your media
+
+[Documentation home](../README.md)
+
+## Before you begin
+You need access to your own authorized media. Use HTTPS where supported; HTTP requires an explicit per-source opt-in and does not protect credentials in transit. Never post playlist URLs or login details in issue reports.
+
+## Add a connection
+Open **Connection** and add a source. Choose an Xtream-compatible server with your account details, an M3U/M3U8 playlist or a direct stream. Use the address and credentials provided by your service. Give the connection a recognizable name. If using optional metadata, you can [pair the companion](metadata.md) before adding the first source.
+
+## Synchronize the catalog
+Choose the media types you want to import (movies, series, TV). Imports run in batches; wait for completion and check the counts. An unsuccessful or cancelled refresh preserves the previous active catalog generation. Disable sources or groups you do not want in your current browsing scope.
+
+For programme information, sync TV first and then EPG. Open the guide to browse current/upcoming programmes and open a channel. Programme availability, regional groups, poster art and reported connection limits depend on your source. Unknown account data is not guessed or tested by opening streams.
+
+## Manage multiple sources
+Use distinct names and configure visibility/order by source, country or group. Filtered versions can optionally be shown in detail; disabled and hard-hidden sources remain excluded. All playback still resolves a specific original stream.
+
+[Catalog browsing](catalog.md) · [Import troubleshooting](troubleshooting.md) · [Technical import design](../async-catalog.md).

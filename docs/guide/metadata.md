@@ -1,0 +1,24 @@
+# Optional metadata
+
+[Documentation home](../README.md)
+
+Core works without a metadata add-on. An optional compatible companion can provide posters, descriptions, ratings and other details. It is installed and authorized independently; the Core APK does not contain a service-specific SDK or token.
+
+![Pairing and bounded enrichment](../diagrams/metadata-pairing-v0515.svg)
+
+## Pair before importing
+1. Install a compatible companion from its own trusted distribution.
+2. Open Settings → the metadata configuration section, before or after adding sources.
+3. Select the discovered service and use its pairing/setup action. Authorize Core in the companion.
+4. Use the connection/status action to check the protocol and authorization. If a signer changes, pair again after verifying the new app.
+
+Configuration and status do not require a playlist or send media/account details. Cancel pairing if the selected package is unexpected.
+
+## Choose automatic enrichment
+Enable visible-card lookup if desired. In all four movie/series layouts, pause scrolling: after 450 ms of stillness, the foreground worker considers up to 12 distinct visible items, one request at a time. Scroll again to cancel the obsolete session. Ambiguous choices are not automatically accepted; open details to resolve them. Detail lookup is separately opt-in.
+
+Approved cached information stays visible when stale and can refresh after seven days. No bulk external catalog lookup is implied. With the optional feature disabled or companion unavailable, original provider artwork and local playback remain usable.
+
+Search sends title, kind, year and language to the selected companion; not stream URLs, credentials or viewing history. The companion may contact its own external service under its own policy.
+
+[Local matching](catalog.md) · [Troubleshooting](troubleshooting.md) · [IPC protocol](../headless-ipc.md).

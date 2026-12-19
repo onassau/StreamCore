@@ -4,8 +4,8 @@
 
 **Automatic Poster Matching · Alpha / Early Access**
 
-[![Android CI](../badges/build.svg)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
-[![Catalogusintegration](../badges/integration.svg)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
+[![Android CI](../badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/50533229382)
+[![Catalogusintegration](../badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/50533229362)
 ![Core-versie](../badges/preview.svg)
 ![Fase](../badges/stage.svg)
 
@@ -13,7 +13,7 @@
 
 **Live-tv, films en series in één Android-app.** Kijk wat er vanavond op tv is, zoek samen een film uit of ga verder met de aflevering die je gisteren halverwege hebt uitgezet.
 
-[**Download StreamCore voor Android**](https://github.com/onassau/StreamCore/releases/latest) · [Wat is er nieuw?](../../CHANGELOG.md)
+[**Download StreamCore voor Android**](https://github.com/onassau/StreamCore/releases/tag/v0.5.15) · [Wat is er nieuw?](../../CHANGELOG.md)
 
 Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen StreamCore-account nodig.
 
@@ -23,7 +23,9 @@ Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen Stre
 2. Voeg je eigen provideraccount (Xtream), afspeellijst (M3U of M3U8) of losse stream toe. StreamCore levert zelf geen zenders of abonnementen.
 3. Kies wat je wilt ophalen. Voor de programmatijden synchroniseer je eerst je tv-zenders en daarna de tv-gids (EPG).
 
-De downloadlink leidt naar de laatst gepubliceerde, ondertekende release. Deze handleiding gaat over v0.5.15; de ontwikkelversie is pas officieel wanneer de releaseprocedure de APK publiceert. De films en programma’s in de illustraties zijn verzonnen.
+Deze ondertekende alpha is gepubliceerd op 19 december 2026. De geautomatiseerde upgradecontrole is geslaagd; volledige fysieke acceptatie van build 39 is niet vastgelegd. De illustraties gebruiken verzonnen media.
+
+[Handleiding en instellingen](handleiding.md) · [Nederlandse changelog](CHANGELOG.md) · [Alle documentatie](../README.md)
 
 ## Wat is er vanavond op tv?
 
@@ -61,7 +63,7 @@ Liever Nederlands gesproken dan het scherpste beeld? **Slim afspelen** leert tij
 
 ![De Nederlands gesproken versie staat boven de 4K-versie. Elke versie heeft een eigen afspeelknop.](../diagrams/tour/smart-play-nl.svg)
 
-**Tik** op een film om te kijken. Met een gekoppelde add-on opent een tik de details. **Houd ingedrukt** om direct te kijken of gebruik **ⓘ** om versies te vergelijken. StreamCore opent geen andere streams om ze te testen.
+**Tik** op een film om te kijken. Met een gekoppelde, beschikbare add-on opent een tik de details. Bij een gebundelde film zonder Slim afspelen kies je zelf de stream. **Houd ingedrukt** om direct te kijken of gebruik **ⓘ** om versies te vergelijken. StreamCore opent geen andere streams om ze te testen.
 
 ## Ga verder waar je gebleven was
 

@@ -4,8 +4,8 @@
 
 **Automatic Poster Matching · Alpha / Early Access**
 
-[![Android CI](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
-[![Catalog integration](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
+[![Android CI](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/50533229382)
+[![Catalog integration](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/50533229362)
 ![Core version](docs/badges/preview.svg)
 ![Stage](docs/badges/stage.svg)
 
@@ -13,7 +13,7 @@
 
 **Live TV, movies and series in one Android app.** Check what’s on tonight, find a film everyone wants to watch or pick up the episode you paused yesterday.
 
-[**Download StreamCore for Android**](https://github.com/onassau/StreamCore/releases/latest) · [What’s new](CHANGELOG.md)
+[**Download StreamCore for Android**](https://github.com/onassau/StreamCore/releases/tag/v0.5.15) · [What’s new](CHANGELOG.md)
 
 Android 10 or later. Free and open source. No ads or StreamCore account.
 
@@ -23,7 +23,9 @@ Android 10 or later. Free and open source. No ads or StreamCore account.
 2. Add your own provider account (Xtream), playlist (M3U or M3U8) or direct stream. StreamCore comes without channels or subscriptions.
 3. Choose what to sync. For programme times, sync your TV channels first, then the guide (EPG).
 
-The download link leads to the latest published signed release. This source guide covers v0.5.15; the development candidate is not an official APK until the release workflow publishes it. Illustrations use fictional media.
+This signed alpha was published on 19 December 2026. Automated upgrade verification passed; full physical acceptance of build 39 is not recorded. Illustrations use fictional media.
+
+[Getting started and user guides](docs/README.md) · [Settings reference](docs/guide/settings.md) · [Troubleshooting](docs/guide/troubleshooting.md)
 
 ## What’s on tonight?
 
@@ -63,7 +65,7 @@ Prefer Dutch audio to a sharper picture? **Smart Play** learns which tracks are 
 
 ![A Dutch-language version ranks above a 4K version. Each has a play button.](docs/diagrams/tour/smart-play.svg)
 
-**Tap** a movie to play it. With a connected add-on, tapping opens details instead. **Hold** to play immediately or use **ⓘ** to compare versions either way. No extra streams are opened to test them.
+**Tap** a movie to play it. With a ready connected add-on, tapping opens details instead. **Hold** for direct playback or use **ⓘ** to compare versions. With bundling on and Smart Play off, choose the stream yourself. No extra streams are opened to test them.
 
 ## Pick up where you left off
 

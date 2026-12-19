@@ -1,8 +1,8 @@
 # StreamCore — project plan and engineering roadmap
 
-**Baseline: 18 December 2026 — v0.5.12, versionCode 33, owner-accepted.** The app source on main is identical to the accepted v0.5.12 application tree. [Exact original tested source 9b4e7e3](https://github.com/onassau/StreamCore/commit/9b4e7e3ba0010b6e4685f50b79101232cd2ad99d), [Android CI](https://github.com/onassau/StreamCore/actions/runs/50326340195), [55 instrumented tests](https://github.com/onassau/StreamCore/actions/runs/50326340127), [owner UAT 9/9](uat-v0512-2026-12-18.md). Main received the accepted code and documentation in [#3](https://github.com/onassau/StreamCore/pull/3) and the push trigger correction in [#4](https://github.com/onassau/StreamCore/pull/4). [Release branch 2b2555e](https://github.com/onassau/StreamCore/commit/2b2555e6ecaadbe18acdac954531b7654e7447e8) passed [Android CI #155](https://github.com/onassau/StreamCore/actions/runs/50397251075) and [integration #105](https://github.com/onassau/StreamCore/actions/runs/50397251217). Signing and publication remain pending. See [README](../README.md) for current download availability.
+**Baseline: 19 December 2026 — v0.5.15, versionCode 39, signed alpha published.** [Exact source and verification](releases/v0.5.15.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.5.15). Main and release were aligned to the signed source; later documentation-only commits do not change the APK. The earlier v0.5.12 [owner UAT 9/9](uat-v0512-2026-12-18.md) remains historical; full code 39 physical acceptance is open.
 
-![Current architecture](diagrams/system-map-v0512.svg)
+![Current architecture](diagrams/system-map-v0515.svg)
 
 ## Baseline and technical scope
 
@@ -12,7 +12,7 @@
 | TV and streaming | Persistent country/group filters, EPG, immersive details, import diagnostics. [TV navigation](tv-immersive-diagnostics.md), [import performance](import-performance-and-compact-scores.md). |
 | Metadata | Generic opt-in IPC, approved local cache, remembered matching, provider-neutral Core, independent companion. [Metadata](metadata-extension.md), [headless IPC](headless-ipc.md), [matching](intelligent-matching.md). |
 | Identity | Bounded PMII, persisted logical memberships, evidence revalidation, specific stream selection. [PMII](progressive-identity-index.md), [grouped catalog](grouped-catalog.md). |
-| Catalog experience | Live SQL, Live UI, Deferred, Seamless, scoped invalidation, viewport priority, return anchor, optional foreground enrichment. [Resource management](resource-management.md), [Seamless](seamless-catalog.md), [continuity](catalog-continuity.md). |
+| Catalog experience | Seamless (other modes historical), scoped invalidation, four display layouts, viewport priority, return anchor, optional foreground enrichment. [Resource management](resource-management.md), [Seamless](seamless-catalog.md), [continuity](catalog-continuity.md). |
 | Verification | 100k synthetic catalog regression coverage; original CI at 9b4e7e3 passed full non-debug build, neutrality, companion and security checks. Physical UAT is limited to the recorded owner tests. [Integration acceptance](integration-acceptance.md), [UAT](uat-v0512-2026-12-18.md). |
 
 ## Roadmap and priorities
@@ -21,10 +21,10 @@
 
 | Milestone | Scope and dependency |
 | --- | --- |
-| 0.5.12 consolidation/release | Merged. Preserve the accepted application and all four grouping options here. Complete protected signing, upgrade verification and release review. |
+| 0.5.12 consolidation/release | Owner-accepted historical milestone; superseded by signed v0.5.15. Four original grouping options remain historical. |
 | 0.5.13 Smart Playback | [Smart Playback](smart-playback.md) on a separate feature branch, code 34. Seamless only, direct play, optional detail integration, local version recommendations and manual override. Requires its own device acceptance. |
 | 0.5.14 Catalogus tweaks | [Catalogus tweaks](catalogus-tweaks.md), code 35 verified; code 36 consolidates matching settings on the same feature branch. Both code 36 CI workflows passed; device acceptance pending. |
-| 0.5.15 Automatic Poster Matching | [Scope](automatic-poster-matching.md), codes 37/38 CI verified; code 39 aligns banner variants and cross-checks existing groups. CI and device acceptance pending. |
+| 0.5.15 Automatic Poster Matching | [Scope](automatic-poster-matching.md), codes 37/38 CI verified; code 39 aligns banner variants and cross-checks existing groups. Signed code 39 CI, signing and emulator upgrade passed; full physical acceptance open. |
 | 0.6.0 Personal Library | Continue Watching, Recently Watched, Watchlist, Watched/Unwatched, progress indicators and completion logic; preserve local identities/migrations/UX. On hold until the owner accepts the illustrated README and authorizes the next increment. |
 | 0.7.0 Discovery | Local and optional integration-powered discovery with explicit consent and generic Core boundaries. |
 | 0.8.0 Voluntary support | Optional, unobtrusive support; no payment SDK, advertising, tracking or paid feature gates. [Core neutrality](core-neutrality-and-support.md). |
