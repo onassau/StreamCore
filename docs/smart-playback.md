@@ -50,6 +50,18 @@ The release application ID remains `nl.streamcore`. The Android CI debug build a
 
 The [accepted v0.5.12 build #150](https://github.com/onassau/StreamCore/actions/runs/50326340195) and [initial v0.5.13 build #159](https://github.com/onassau/StreamCore/actions/runs/50462531603) had the same package and different verified debug signers. Subsequent CI debug signers can differ again. The companion authorizes one host at a time. Pairing the test app can replace the prior pairing. To preserve the existing pairing, test without an add-on or use a separate device for that check. The signed release path retains its own certificate and upgrade tests.
 
+## Build verification · 19 December 2026
+
+[Test APK (ZIP)](https://github.com/onassau/StreamCore/actions/runs/50463479232/artifacts/17300301820) · [Android CI #164](https://github.com/onassau/StreamCore/actions/runs/50463479232) · [Integration #114](https://github.com/onassau/StreamCore/actions/runs/50463479204) · [Tested commit 4f535c3](https://github.com/onassau/StreamCore/commit/4f535c36fec0f2f984654f2b10456b17e86b6247)
+
+Both push workflows passed for the same source. The Android 10 emulator completed 60 tests with no failures or skips. 85 debug and 85 release unit tests passed. The separate test label, package and gestures are covered. The gesture tests use simulated integration availability. Check real pairing and playback on a device before merging.
+
+Both downloads matched their GitHub archive digests. The test APK verifies as `nl.streamcore.uat` (StreamCore Test, 0.5.13, code 34). The optimized unsigned build keeps `nl.streamcore` (StreamCore, 0.5.13, code 34). Only the debug ZIP is for installation. It expires on GitHub and may require sign-in. These hashes apply only to this test build.
+
+- ZIP SHA-256 `a54b2f8cb25e76707eeda38df037ddf3a9e14224b7198e2ddd33653a7d20dca9`
+- APK SHA-256 `6b16ab437c3b1598a46e39256924d971b03d3582ca8051bfb696aa04888c4068`
+- Debug certificate SHA-256 `ace1a237c8beee47e432f13dd2a7c250ec69fd21999886e95cbb6c108a7e7463`
+
 ## Acceptance on a device
 
 Use the new build only. No repeat of the four-mode v0.5.12 comparison.
