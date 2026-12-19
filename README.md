@@ -16,7 +16,7 @@ Android 10 or later. Free and open source. No ads or StreamCore account.
 2. Add your own provider account (Xtream), playlist (M3U or M3U8) or direct stream. StreamCore comes without channels or subscriptions.
 3. Choose what to sync. For programme times, sync your TV channels first, then the guide (EPG).
 
-The official download is **v0.4.3**. The tour also shows features coming in **v0.5.12**, marked *Preview*. The illustrations use fictional programmes and films.
+The official download is **v0.4.3**. The tour also shows features in **v0.5.12** and the **v0.5.13** test build, marked *Preview*. The illustrations use fictional programmes and films.
 
 ## What’s on tonight?
 
@@ -38,7 +38,7 @@ When three copies of a film appear in your library, **Seamless** can bring them 
 
 ![Three copies become one card. The most visible cover, B, stays in place.](docs/diagrams/tour/seamless.svg)
 
-In v0.5.12, select **Seamless** in catalog settings to try it.
+In v0.5.12, select **Seamless** in catalog settings. In v0.5.13 it’s on automatically.
 
 ## Pick the version you want · Preview
 
@@ -47,6 +47,14 @@ Want English audio with Dutch subtitles? Open the film to compare versions. Stre
 ![Two versions of Northbound with different audio and subtitle options](docs/diagrams/tour/details.svg)
 
 An optional add-on can fill in posters, ratings and story details. You can browse, choose a stream and watch with StreamCore alone.
+
+## Let StreamCore choose · v0.5.13 preview
+
+Prefer Dutch audio to a sharper picture? **Smart Play** learns which tracks are available as you watch. It compares confirmed versions on your device and explains its pick. Switch between **Balanced**, **Picture quality** and **Data saver**, or press play on any version yourself.
+
+![A Dutch-language version ranks above a 4K version. Each has a play button.](docs/diagrams/tour/smart-play.svg)
+
+**Tap** a movie to play it. With a connected add-on, tapping opens details instead. **Hold** to play immediately or use **ⓘ** to compare versions either way. No extra streams are opened to test them.
 
 ## Pick up where you left off
 

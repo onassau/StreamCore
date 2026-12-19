@@ -16,7 +16,7 @@ Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen Stre
 2. Voeg je eigen provideraccount (Xtream), afspeellijst (M3U of M3U8) of losse stream toe. StreamCore levert zelf geen zenders of abonnementen.
 3. Kies wat je wilt ophalen. Voor de programmatijden synchroniseer je eerst je tv-zenders en daarna de tv-gids (EPG).
 
-De officiële download is **v0.4.3**. Je ziet hieronder ook alvast wat er in **v0.5.12** bij komt. Bij die functies staat *Vooruitblik*. De films en programma’s in de plaatjes zijn verzonnen.
+De officiële download is **v0.4.3**. Je ziet hieronder ook alvast de nieuwe functies van **v0.5.12** en de testversie **v0.5.13**. Bij die functies staat *Vooruitblik*. De films en programma’s in de plaatjes zijn verzonnen.
 
 ## Wat is er vanavond op tv?
 
@@ -38,7 +38,7 @@ Staat dezelfde film drie keer in je lijst? **Seamless** kan de versies bundelen.
 
 ![Drie versies worden één kaart. Poster B blijft staan omdat die het best in beeld is.](../diagrams/tour/seamless-nl.svg)
 
-Kies in v0.5.12 bij de catalogusinstellingen voor **Seamless** om dit te proberen.
+In v0.5.12 kies je bij de catalogusinstellingen voor **Seamless**. Vanaf v0.5.13 gaat dat vanzelf.
 
 ## Liever Nederlands gesproken? · Vooruitblik
 
@@ -47,6 +47,14 @@ Open de film en vergelijk de versies. Zo zie je bijvoorbeeld welke versie Nederl
 ![Noordwaarts met Engels geluid en Nederlandse ondertitels of met Nederlands geluid](../diagrams/tour/details-nl.svg)
 
 Een losse add-on kan posters, beoordelingen en extra informatie over het verhaal toevoegen. Ook zonder die add-on kun je bladeren, een versie kiezen en kijken.
+
+## Laat StreamCore kiezen · Vooruitblik op v0.5.13
+
+Liever Nederlands gesproken dan het scherpste beeld? **Slim afspelen** leert tijdens het kijken welke talen beschikbaar zijn. De app vergelijkt bevestigde versies op je toestel en laat zien waarom er eentje bovenaan staat. Kies **Gebalanceerd**, **Beeldkwaliteit** of **Databesparing**. Zelf een andere versie starten kan altijd.
+
+![De Nederlands gesproken versie staat boven de 4K-versie. Elke versie heeft een eigen afspeelknop.](../diagrams/tour/smart-play-nl.svg)
+
+**Tik** op een film om te kijken. Met een gekoppelde add-on opent een tik de details. **Houd ingedrukt** om direct te kijken of gebruik **ⓘ** om versies te vergelijken. StreamCore opent geen andere streams om ze te testen.
 
 ## Ga verder waar je gebleven was
 
