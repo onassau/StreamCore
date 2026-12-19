@@ -15,4 +15,4 @@
 
 ## v0.5.15 · versionCode 39
 
-Owner confirmed protected signing environment, original certificate and secrets, exact release branch policy and administrator bypass disabled. Core alpha release preparation is authorized; the code 39 correction supersedes code 38 following device feedback. Follow the same controlled steps above using `release/v0.5.15` and [release notes](releases/v0.5.15.md). Verify the actual latest published baseline; no companion publishing. Exact merge/release CI and owner review remain required.
+Published 19 December 2026. The owner confirmed the protected environment and approved signing; [release workflow #2](https://github.com/onassau/StreamCore/actions/runs/50534562633) completed build, signing, upgrade from v0.4.3 and publication. [Exact evidence and assets](releases/v0.5.15.md). Subsequent docs-only branch changes do not modify the signed source tag or APK. Full code 39 physical acceptance remains open. No companion publication.

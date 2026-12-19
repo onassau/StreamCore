@@ -1,0 +1,1 @@
+Automatische lokale postervergelijking met taalbanners en kruiscontrole van bevestigde groepen. Handmatige afwijzingen blijven leidend. Vier catalogusweergaven, slimme afspeelkeuze, twee taal- en ondertitelvoorkeuren, metadata-koppeling vóór import en herstel van scrollpositie.

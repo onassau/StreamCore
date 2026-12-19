@@ -1,0 +1,16 @@
+# Wijzigingen StreamCore
+
+[Handleiding](handleiding.md) · [Volledige ontwikkelgeschiedenis (Engels)](../../CHANGELOG.md)
+
+## v0.5.15 — Automatic Poster Matching (19 december 2026)
+
+Officiële ondertekende alpha, Android-versiecode 39. [APK en verificatiebestanden](https://github.com/onassau/StreamCore/releases/tag/v0.5.15).
+
+- Lokale postervergelijking: uit, observeren of automatisch; tolerantie voor taalbanners en beperkte kleur-/schalingsverschillen.
+- Kruiscontrole van bevestigde groepen; expliciete afwijzingen, conflicten en ontbrekend bewijs blokkeren automatische uitbreiding.
+- Vier compacte catalogusweergaven, onafhankelijke bundel- en afspeelschakelaars, keuze uit twee taal-/ondertitelvoorkeuren.
+- Verbeterde terugnavigatie naar details/afleveringen en scrollpositie in geheugen.
+- Metadata-koppeling/status vóór import; hersteld automatisch ophalen bij stilstaande zichtbare kaarten in alle vier modi.
+- Lokale PMII-instellingen en statistieken standaard ingeklapt. Core werkt zonder add-on.
+
+Build, integratie, ondertekening en geautomatiseerde upgradecontrole geslaagd. Volledige fysieke acceptatie van build 39 is niet vastgelegd. Zie [releasebewijs](../releases/v0.5.15.md).

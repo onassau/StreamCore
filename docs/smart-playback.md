@@ -1,5 +1,7 @@
 # Smart Playback · v0.5.13 · 34
 
+Current release: [v0.5.15](releases/v0.5.15.md). This page records the original increment; consult the [current settings](guide/settings.md) and [user guide](README.md) for subsequent changes.
+
 This is a Core feature. No new permission, provider request, companion release or database migration is needed. The [v0.5.12 acceptance record](uat-v0512-2026-12-18.md) remains specific to that build.
 
 ![Illustrative movie choice with fictional scores and audio preferences](diagrams/tour/smart-play.svg)

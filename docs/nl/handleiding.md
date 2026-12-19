@@ -1,0 +1,43 @@
+# Handleiding StreamCore v0.5.15
+
+[Terug naar de rondleiding](README.md) · [Documentatie (Engels)](../README.md) · [Wijzigingen](CHANGELOG.md)
+
+## Installeren en starten
+
+1. Download [de officiële release](https://github.com/onassau/StreamCore/releases/tag/v0.5.15) en open het APK-bestand onder Assets (Android 10+).
+2. Wil je aanvullende filmposters en beschrijvingen? Installeer afzonderlijk een compatibele metadata-add-on, kies deze in de bestaande metadataconfiguratie en controleer de koppeling/status. Dit kan vóór de providerimport.
+3. Voeg bij Connectie je eigen geautoriseerde Xtream-account, M3U/M3U8-afspeellijst of directe stream toe. StreamCore levert zelf geen zenders of abonnementen.
+4. Synchroniseer gewenste mediatypen. Haal voor EPG eerst de tv-zenders op en daarna de gids.
+
+Werk een bestaande officiële installatie bij zonder te verwijderen. Dezelfde ondertekenaar en pakketnaam zijn vereist. Bij een fout: controleer [ondertekening](../signing.md) en wis geen appgegevens.
+
+## Bladeren en kijken
+
+De vier weergaveknoppen zijn grote lijst (2 regels), kleine lijst (4 regels), grote grid (4 vakjes) en kleine grid (9 vakjes). Zoek, filter en sorteer. Geef favorieten een ster. Tik op een film voor details bij een gekoppelde beschikbare add-on; anders start doorgaans de film. Bij een gebundelde film zonder Slim afspelen kies je zelf de stream. Lang indrukken biedt rechtstreeks afspelen/afleveringselectie; de infoknop opent altijd details. Tv/EPG opent de zender.
+
+Terug vanuit de speler gaat naar het vorige scherm inclusief scrollanker zolang het app-proces beschikbaar blijft. Handmatig wisselen van audio en ondertiteling blijft mogelijk; hervatten gebruikt de opgeslagen afspeelpositie voor zover beschikbaar.
+
+## Instellingen
+
+| Instelling | Functie |
+| --- | --- |
+| Slim films bundelen | Toont bevestigde film-/serieversies samen; uit toont losse streams, zonder relaties te wissen. |
+| Lokale streammatching (PMII) | Onderhoudt lokale identiteitsrelaties; uit pauzeert automatische verwerking. Geavanceerde instellingen en statistieken zijn standaard ingeklapt. |
+| Automatic Poster Matching | Uit (standaard), Observeren (uitsluitend suggesties) of Automatisch (sterke, compatibele overeenkomsten). Vereist PMII. |
+| Slim afspelen | Gebalanceerd, Beeldkwaliteit of Databesparing; uit verbergt scores, aanbevelingen en groepsafspeelknop. |
+| Voorkeur taal & ondertiteling | Eerste/tweede voorkeur per type; selecteert beschikbare tracks en telt mee in Slim afspelen indien actief. |
+| Metadata | Optionele koppeling/status; automatisch ophalen bij details en tijdens bladeren zijn afzonderlijke keuzes. |
+
+Bij PMII stel je 25/50/100 MiB als zachte grens in (50 standaard). Achtergrondverwerking is optioneel; bij inschakelen is laden oorspronkelijk vereist. Posters worden lokaal vergeleken, inclusief beperkte banners/verkleining. Geen cloud-AI of geopende teststreams. Verschillende posters bewijzen geen verschillende film; één gelijkenis bewijst ook geen identiteit. Bevestig of verwerp met het potlood. Automatisch uitbreiden controleert nieuw voorgestelde leden onderling; afwijzingen en conflicten blokkeren uitbreiding.
+
+## Problemen oplossen
+
+- **Dubbele films:** controleer bundelen, PMII, postermodus en filters. Bevestig alleen werkelijke versies van dezelfde titel.
+- **Metadata ontbreekt:** controleer add-onstatus, zet zichtbare automatische verrijking aan en wacht even zonder scrollen. Bij ambiguïteit blijft je keuze nodig.
+- **Geen geluid/ondertiteling in voorkeurstaal:** controleer de werkelijke beschikbare tracks en probeer een andere geautoriseerde versie.
+- **Update mislukt:** controleer de officiële APK; verwijder de app niet om een fout te omzeilen.
+- **Retourpositie niet hersteld:** noteer de gevolgde schermen en of Android de app ondertussen heeft beëindigd.
+
+Meld problemen via [GitHub Issues](https://github.com/onassau/StreamCore/issues), inclusief toestel, versie en reproduceerstappen. Deel geen inloggegevens, provider-URL's of privégegevens.
+
+[Uitgebreide probleemoplossing (Engels)](../guide/troubleshooting.md) · [Technische architectuur](../architecture.md).

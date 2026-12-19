@@ -1,10 +1,24 @@
 # StreamCore visual guide
 
-Start with the current playback flow. The [architecture](../architecture.md), [plan](../project-plan.md) and [owner test record](../uat-v0512-2026-12-18.md) distinguish behavior, future scope and verified results.
+Start with the v0.5.15 system map and current flows. The [architecture](../architecture.md), [plan](../project-plan.md) and [owner test record](../uat-v0512-2026-12-18.md) distinguish behavior, future scope and verified results.
 
 ## User illustrations
 
 The [English tour](../../README.md) and [Dutch tour](../nl/README.md) use [local illustrations](tour/) with fictional titles. Keep the guide, poster sizes, grouping example, version choice and player close to their descriptions. Keep internal diagrams, CI reports and release checks in the technical documentation. Distinguish upcoming features from the current signed download.
+
+## Current system · v0.5.15
+
+![Current system map](system-map-v0515.svg)
+
+[Architecture](../architecture.md) · [User documentation](../README.md)
+
+## Catalog modes and navigation
+
+![Four modes and return flow](catalogus-tweaks.svg)
+
+## Optional metadata
+
+![Metadata pairing and cache](metadata-pairing-v0515.svg)
 
 ## Automatic Poster Matching · v0.5.15
 
@@ -12,9 +26,9 @@ The [English tour](../../README.md) and [Dutch tour](../nl/README.md) use [local
 
 [Scope and acceptance](../automatic-poster-matching.md)
 
-## Smart Playback · v0.5.13
+## Smart Playback · current behavior
 
-![Stream choices by language and previous playback](tour/smart-play.svg)
+![Stream choices by language and previous playback](smart-playback-v0515.svg)
 
 [Recommendation rules and manual override](../smart-playback.md) · [Device checks](../smart-playback.md#acceptance-on-a-device)
 
@@ -26,7 +40,7 @@ Only Seamless remains active in v0.5.13.
 
 [Catalog continuity](../catalog-continuity.md) · [Settings and budgets](../resource-management.md)
 
-## Application baseline · v0.5.12
+## Historical application baseline · v0.5.12
 
 ![Sources, local catalog, grouping, playback and optional integration](system-map-v0512.svg)
 

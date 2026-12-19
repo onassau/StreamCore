@@ -1,0 +1,26 @@
+# Watch and resume
+
+[Documentation home](../README.md)
+
+## Choose a stream
+Open a movie or episode; use the play button on the version you want. The player remembers the last position where applicable. Switch audio or subtitles from the player controls. Swipe vertically on the left for brightness and on the right for volume; rotate or use fullscreen as appropriate. Series offer season and episode navigation, including next-episode playback.
+
+## Smart playback
+![Selection and playback flow](../diagrams/smart-playback-v0515.svg)
+
+Enable Smart playback in Catalog & resources. Confirmed, eligible streams within active filters can be scored based on available evidence and the selected profile.
+
+| Profile | Emphasis |
+| --- | --- |
+| Balanced | Combined observed characteristics |
+| Picture quality | Higher observed picture quality |
+| Data saver | Lower observed data use |
+
+Unknown tracks or quality are not treated as verified values. StreamCore learns from real playback; it does not open extra streams to test. Scores are a local ranking, not a quality guarantee. Select a stream's play button to override the recommendation. Turning smart playback off hides scores, recommendations and group play; source eligibility still applies.
+
+## Languages
+Enable language and subtitle preferences separately from smart playback. Set first and second audio preferences and first and second subtitle preferences. Example: English then original audio; English then Dutch subtitles. The actual player chooses the first available preferred track, then the second; absent preferences fall back to normal player selection. Original audio requires evidence that identifies it. Manual selection remains possible.
+
+If smart playback is enabled, known language observations also contribute to ranking. A source's language label is not proof of available audio or subtitles.
+
+[Settings](settings.md) · [Technical scoring rules](../smart-playback.md) · [Player troubleshooting](troubleshooting.md).

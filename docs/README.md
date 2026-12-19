@@ -1,0 +1,30 @@
+# StreamCore documentation
+
+**Current release: [v0.5.15 — Automatic Poster Matching](releases/v0.5.15.md)** · Android 10+ · Alpha/Early Access.
+
+[Download](https://github.com/onassau/StreamCore/releases/tag/v0.5.15) · [What's new](../CHANGELOG.md) · [Nederlandse handleiding](nl/handleiding.md)
+
+StreamCore plays your own authorized sources. Start without integrations; add optional features when you need them.
+
+## Getting started
+- [Install and update](guide/installation.md) — APK, compatibility, first launch and updates.
+- [Connect your media](guide/sources.md) — playlists, accounts, synchronization and TV guide.
+- [Browse your library](guide/catalog.md) — movies, series, TV, filters, layout and matching.
+- [Watch and resume](guide/playback.md) — select streams, languages and smart playback.
+- [Optional metadata](guide/metadata.md) — connect a companion before import, configure enrichment.
+
+## Configuration and help
+- [Settings reference](guide/settings.md) — what each switch does, defaults and dependencies.
+- [Troubleshooting](guide/troubleshooting.md) — diagnose import, matching, metadata, playback and updates.
+- [Privacy, trust and support](core-neutrality-and-support.md) — boundaries and distribution.
+- [Release notes and verification](releases/v0.5.15.md) — known limits and exact build evidence.
+
+## Developer documentation
+- [Architecture](architecture.md) · [Visual system map and diagrams](diagrams/README.md)
+- [Seamless browsing](seamless-catalog.md) · [PMII](progressive-identity-index.md) · [Poster matching](automatic-poster-matching.md)
+- [Smart playback](smart-playback.md) · [Catalog settings](catalogus-tweaks.md) · [IPC contract](headless-ipc.md)
+- [Resource management](resource-management.md) · [Catalog continuity](catalog-continuity.md)
+- [Contributor instructions](../AGENTS.md) · [CI policy](ci-policy.md) · [Release process](release-process.md) · [Signing](signing.md)
+- [Roadmap](project-plan.md) · [Backlog](product-backlog.md) · [Versioning](versioning.md) · [Branch history](branches.md)
+
+Technical specifications for previous versions remain available as historical design records; the current release guide takes precedence for everyday behavior.
