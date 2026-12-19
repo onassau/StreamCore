@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.1 — Seamless Failover · ontwikkeling (42)
+
+Optioneel verbindingsherstel, maximaal drie pogingen, daarna één bevestigde filmversie. Vorige speler wordt vrijgegeven vóór overschakeling; onzekere tijdlijn vraagt expliciete keuze. [Techniek](../seamless-failover.md). CI en fysieke acceptatie nog niet bevestigd.
+
 ## v0.6.0 — Playback Continuity · ontwikkeling (41)
 
 Verder kijken, hervatten/opnieuw beginnen, voortgangsbalk, speelduur en lokaal versleutelde afspeelpositie. Instelling blijft na herstart behouden. Oude posities blijven bewaard. Code 41: doorlopende voortgangsbalk, voortgang in filmdetails per fysieke versie, portioneel importeren (500 nieuwe items per geselecteerd type), korte standaardnamen en annuleringsfix. Nog geen ondertekende release of volledige acceptatie. [Techniek](../playback-continuity.md).

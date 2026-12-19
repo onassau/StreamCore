@@ -1,8 +1,8 @@
 <img src="../branding/streamcore-logo.webp" alt="StreamCore" width="144">
 
-# StreamCore — v0.6.0
+# StreamCore — v0.6.1
 
-**Playback Continuity · Ontwikkeling / Alpha**
+**Seamless Failover · Ontwikkeling / Alpha**
 
 [![Android CI](../badges/build.svg)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalogusintegration](../badges/integration.svg)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
@@ -23,7 +23,7 @@ Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen Stre
 2. Voeg je eigen provideraccount (Xtream), afspeellijst (M3U of M3U8) of losse stream toe. StreamCore levert zelf geen zenders of abonnementen.
 3. Kies wat je wilt ophalen. Voor de programmatijden synchroniseer je eerst je tv-zenders en daarna de tv-gids (EPG).
 
-De ondertekende download blijft v0.5.15 (19 december 2026). Deze branch ontwikkelt v0.6.0; nog niet ondertekend of geaccepteerd. De geautomatiseerde upgradecontrole is geslaagd; volledige fysieke acceptatie van build 39 is niet vastgelegd. De illustraties gebruiken verzonnen media.
+De ondertekende download blijft v0.5.15 (19 december 2026). Deze branch ontwikkelt v0.6.1; nog niet ondertekend of geaccepteerd. De geautomatiseerde upgradecontrole is geslaagd; volledige fysieke acceptatie van build 39 is niet vastgelegd. De illustraties gebruiken verzonnen media.
 
 [Handleiding en instellingen](handleiding.md) · [Nederlandse changelog](CHANGELOG.md) · [Alle documentatie](../README.md)
 
@@ -80,3 +80,5 @@ Kijk je een serie? Kies zelf een seizoen en aflevering of laat de volgende aflev
 Gemaakt door **oNassau**.
 
 Op deze ontwikkelbranch: **Verder kijken** in Movies/Series, lokale voortgang, hervatten of opnieuw beginnen. [Technische documentatie](../playback-continuity.md).
+
+Optioneel [Seamless Failover](../seamless-failover.md) probeert verbindingsherstel en controleert een alternatieve filmversie vóór hervatten.

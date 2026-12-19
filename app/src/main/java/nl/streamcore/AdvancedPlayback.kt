@@ -51,6 +51,9 @@ import androidx.media3.common.VideoSize
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
@@ -77,7 +80,9 @@ private val playerAccent=Color(0xFFA6D8B5)
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
-fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:()->Unit,nextTitle:String?=null,next:()->Unit={},languageMedia:Media=m) {
+internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:()->Unit,nextTitle:String?=null,next:()->Unit={},languageMedia:Media=m,
+    failoverEnabled:Boolean=false,handoff:FailoverOffer?=null,findAlternative:suspend (Long,Long)->FailoverOffer?={_,_->null},
+    switchAlternative:(FailoverOffer)->Unit={},onReleased:()->Unit={}) {
     val context=LocalContext.current
     val activity=context.activity()
     val window=activity?.window
@@ -110,23 +115,33 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:
     var nextCancelled by remember{mutableStateOf(false)}
     var error by remember{mutableStateOf<PlaybackException?>(null)}
     var retryCount by remember{mutableIntStateOf(0)}
+    var recoveryCancelled by remember{mutableStateOf(false)}
+    var offer by remember{mutableStateOf<FailoverOffer?>(null)}
+    var handoffPending by remember{mutableStateOf(handoff!=null)}
+    var handoffChoice by remember{mutableStateOf(false)}
+    val latestReleased by rememberUpdatedState(onReleased)
     var totalRetries by remember{mutableIntStateOf(0)}
     var foreground by remember{mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))}
     val latestSave by rememberUpdatedState(save)
     val latestNext by rememberUpdatedState(next)
+    val httpClient=remember(m.source,m.id,allowHttp){
+        okhttp3.OkHttpClient.Builder().followSslRedirects(false)
+            .addInterceptor { chain -> if(!allowHttp && !chain.request().url.isHttps) throw StreamPolicyException(); chain.proceed(chain.request()) }
+            .addNetworkInterceptor { chain -> if(!allowHttp && !chain.request().url.isHttps) throw StreamPolicyException(); chain.proceed(chain.request()) }.build()
+    }
     val player=remember(m.source,m.id,allowHttp) {
-        ExoPlayer.Builder(context).setBandwidthMeter(DefaultBandwidthMeter.Builder(context).build()).setMediaSourceFactory(DefaultMediaSourceFactory(OkHttpDataSource.Factory(
-            okhttp3.OkHttpClient.Builder().followSslRedirects(false)
-                .addInterceptor { chain -> if(!allowHttp && !chain.request().url.isHttps) throw java.io.IOException("HTTP niet toegestaan"); chain.proceed(chain.request()) }
-                .addNetworkInterceptor { chain -> if(!allowHttp && !chain.request().url.isHttps) throw java.io.IOException("HTTP niet toegestaan"); chain.proceed(chain.request()) }.build()
-        ))).build().apply {
+        ExoPlayer.Builder(context).setBandwidthMeter(DefaultBandwidthMeter.Builder(context).build()).setMediaSourceFactory(DefaultMediaSourceFactory(OkHttpDataSource.Factory(httpClient)).apply{
+            if(failoverEnabled && m.kind in setOf(MediaKind.MOVIE,MediaKind.EPISODE))setLoadErrorHandlingPolicy(object:DefaultLoadErrorHandlingPolicy(0){
+                override fun getRetryDelayMsFor(loadErrorInfo:LoadErrorHandlingPolicy.LoadErrorInfo):Long=C.TIME_UNSET
+            })
+        }).build().apply {
             trackSelectionParameters=trackSelectionParameters.buildUpon()
                 .setPreferredAudioLanguages(*preferredLanguageOrder(preferredAudio,initialPreferences.audio2,original).toTypedArray())
                 .setPreferredTextLanguages(*preferredLanguageOrder(preferredText,initialPreferences.subtitles2,original).toTypedArray())
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT,subtitlesOff).build()
             setMediaItem(MediaItem.Builder().setUri(m.url).apply{if(m.hls)setMimeType(MimeTypes.APPLICATION_M3U8)}.build())
-            if(m.kind!=MediaKind.TV && resume>0)seekTo(resume)
-            prepare();playWhenReady=true
+            if(handoff==null && m.kind!=MediaKind.TV && resume>0)seekTo(resume)
+            prepare();playWhenReady=handoff==null
         }
     }
     LaunchedEffect(player,original){
@@ -137,9 +152,26 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:
     }
     val experience=remember(player){PlaybackSession()}
     var didPlay by remember(player){mutableStateOf(player.isPlaying)}
+    var lastValidPosition by remember(player){mutableLongStateOf(resume.coerceAtLeast(0L))}
+    var lastValidDuration by remember(player){mutableLongStateOf(0L)}
+    var wantsPlay by remember(player){mutableStateOf(player.playWhenReady)}
+    fun observeCheckpoint(){
+        if(!didPlay || player.playbackState==Player.STATE_IDLE || player.playerError!=null)return
+        val p=player.currentPosition
+        val d=player.duration
+        if(p>=0 && (d<=0 || p<=d)){lastValidPosition=p;if(d>0)lastValidDuration=d}
+    }
     fun saveCheckpoint(){
-        if(didPlay && m.kind in setOf(MediaKind.MOVIE,MediaKind.EPISODE))
-            latestSave(player.currentPosition,player.duration)
+        if(didPlay && m.kind in setOf(MediaKind.MOVIE,MediaKind.EPISODE)){
+            observeCheckpoint()
+            latestSave(lastValidPosition,lastValidDuration)
+        }
+    }
+    fun recoverable(e:PlaybackException):Boolean {
+        val causes=generateSequence<Throwable>(e){it.cause?.takeUnless{cause->cause===it}}.take(12).toList()
+        val http=causes.filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
+        val security=causes.any{it is javax.net.ssl.SSLException || it is java.security.cert.CertificateException || it is SecurityException || it is StreamPolicyException}
+        return recoverableStreamFailure(e.errorCode,http,security)
     }
     var tracks by remember(player){mutableStateOf(player.currentTracks)}
     var position by remember(player){mutableLongStateOf(player.currentPosition)}
@@ -183,14 +215,15 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:
         }
         decor?.viewTreeObserver?.addOnWindowFocusChangeListener(focusListener)
         val listener=object:Player.Listener {
-            override fun onPlayerError(e:PlaybackException){error=e;controls=true}
+            override fun onPlayerError(e:PlaybackException){saveCheckpoint();error=e;controls=true}
+            override fun onPlayWhenReadyChanged(value:Boolean,reason:Int){wantsPlay=value}
             override fun onTracksChanged(value:Tracks){tracks=value}
             override fun onPlaybackStateChanged(value:Int){
                 if(value==Player.STATE_BUFFERING)experience.buffer(SystemClock.elapsedRealtime())
                 state=value
             }
             override fun onIsPlayingChanged(value:Boolean){
-                if(value){didPlay=true;experience.started(SystemClock.elapsedRealtime())}
+                if(value){didPlay=true;observeCheckpoint();experience.started(SystemClock.elapsedRealtime())}
                 else saveCheckpoint()
                 playing=value
             }
@@ -213,7 +246,7 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:
         val observer=LifecycleEventObserver{_,event->
             when(event) {
                 Lifecycle.Event.ON_START -> foreground=true
-                Lifecycle.Event.ON_STOP -> {foreground=false;saveCheckpoint();player.pause();nextCancelled=true}
+                Lifecycle.Event.ON_STOP -> {foreground=false;recoveryCancelled=true;saveCheckpoint();player.pause();nextCancelled=true}
                 else -> Unit
             }
         }
@@ -221,13 +254,17 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:
         window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
             saveCheckpoint()
-            lifecycle.removeObserver(observer);player.removeListener(listener);player.removeAnalyticsListener(analytics);player.release()
+            lifecycle.removeObserver(observer);player.removeListener(listener);player.removeAnalyticsListener(analytics)
+            httpClient.dispatcher.cancelAll()
+            player.release()
+            httpClient.dispatcher.cancelAll();httpClient.connectionPool.evictAll()
             if(!wasKeepOn)window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             if(oldBrightness!=null)window?.let{it.attributes=it.attributes.apply{screenBrightness=oldBrightness}}
             if(oldOrientation!=null)activity?.requestedOrientation=oldOrientation
             decor?.viewTreeObserver?.takeIf{it.isAlive}?.removeOnWindowFocusChangeListener(focusListener)
             bars?.show(WindowInsetsCompat.Type.systemBars())
             if(oldBarsBehavior!=null)bars?.systemBarsBehavior=oldBarsBehavior
+            latestReleased()
         }
     }
     LaunchedEffect(orientation,activity) {
@@ -246,6 +283,7 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:
         while(true){
             position=player.currentPosition;duration=player.duration;seekable=player.isCurrentMediaItemSeekable
             tracks=player.currentTracks;playing=player.isPlaying;state=player.playbackState
+            if(playing)observeCheckpoint()
             if(++ticks%20==0 && playing && m.kind!=MediaKind.TV)saveCheckpoint()
             delay(500)
         }
@@ -307,15 +345,55 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:
     LaunchedEffect(controls,touch,playing,dialog,locked,scrub) {
         if(controls && playing && dialog.isBlank() && !locked && scrub==null){delay(4000);controls=false}
     }
-    LaunchedEffect(message,gestureActive){if(message.isNotBlank()&&!gestureActive){delay(1000);message=""}}
-    LaunchedEffect(error,foreground) {
+    LaunchedEffect(message,gestureActive){if(message.isNotBlank()&&!gestureActive){delay(if(message.startsWith("Overgeschakeld"))3000L else 1000L);message=""}}
+    // Bounded same-stream recovery; a switch consumes the session's one alternative.
+    LaunchedEffect(error,foreground,recoveryCancelled) {
         val failure=error ?: return@LaunchedEffect
-        if(!foreground || !retryablePlaybackError(failure.errorCode))return@LaunchedEffect
-        val wait=retryDelayMillis(retryCount) ?: return@LaunchedEffect
-        delay(wait)
-        retryCount++;totalRetries++
-        error=null
-        player.prepare();player.play()
+        if(!foreground || recoveryCancelled || handoff!=null || !recoverable(failure))return@LaunchedEffect
+        if(!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))return@LaunchedEffect
+        val wait=retryDelayMillis(retryCount)
+        if(wait!=null){
+            delay(wait)
+            if(!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))return@LaunchedEffect
+            retryCount++;totalRetries++
+            error=null
+            player.prepare()
+            if(didPlay && lastValidPosition>0 && lastValidDuration>lastValidPosition)player.seekTo(lastValidPosition)
+            player.play()
+        }else if(failoverEnabled && didPlay && m.kind==MediaKind.MOVIE){
+            saveCheckpoint()
+            val found=findAlternative(lastValidPosition,lastValidDuration) ?: return@LaunchedEffect
+            offer=found
+            if(found.automatic){
+                delay(2500L)
+                if(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))switchAlternative(found)
+            }
+        }
+    }
+    // A long mid-playback stall is eligible for the same finite recovery budget.
+    LaunchedEffect(player,state,wantsPlay,foreground,error,recoveryCancelled){
+        if(!failoverEnabled || handoff!=null || m.kind !in setOf(MediaKind.MOVIE,MediaKind.EPISODE) ||
+            !foreground || !wantsPlay || !didPlay || recoveryCancelled || error!=null || state!=Player.STATE_BUFFERING)return@LaunchedEffect
+        delay(25000L)
+        if(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && player.playWhenReady && player.playbackState==Player.STATE_BUFFERING){
+            saveCheckpoint()
+            player.stop()
+            error=PlaybackException("Verbinding blijft bufferen",null,PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)
+            controls=true
+        }
+    }
+    // Do not play or seek a new physical stream until its actual timeline has been observed.
+    LaunchedEffect(player,state,foreground,handoffPending,error){
+        val transfer=handoff ?: return@LaunchedEffect
+        if(!handoffPending || !foreground || error!=null || state!=Player.STATE_READY)return@LaunchedEffect
+        if(!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))return@LaunchedEffect
+        val actual=player.duration
+        if(transfer.automatic && !recoveryCancelled && compatibleTimeline(transfer.position,transfer.duration,actual,player.isCurrentMediaItemSeekable)){
+            player.seekTo(transfer.position)
+            handoffPending=false
+            player.play()
+            message="Overgeschakeld naar "+transfer.sourceName
+        }else handoffChoice=true
     }
     LaunchedEffect(state,autoNext,nextTitle,nextCancelled,foreground) {
         if(state==Player.STATE_ENDED && nextTitle!=null && autoNext && !nextCancelled && foreground) {
@@ -332,16 +410,16 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:
         AndroidView(factory={PlayerView(it).apply{this.player=player;useController=false;setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)}},
             modifier=Modifier.fillMaxSize(),update={it.player=player;it.resizeMode=resize})
         Box(Modifier.fillMaxSize()
-            .pointerInput(player,locked) {
+            .pointerInput(player,locked,handoffPending) {
                 detectTapGestures(onTap={if(locked){showControls()}else{controls=!controls;touch++}},onDoubleTap={p->
-                    if(!locked && player.isCurrentMediaItemSeekable && player.duration>0){
+                    if(!locked && !handoffPending && player.isCurrentMediaItemSeekable && player.duration>0){
                         val delta=if(p.x<size.width/2f)-10000L else 10000L;seek(delta)
                         message=if(delta<0)"−10 s" else "+10 s";showControls()
                     }
                 })
             }
-            .pointerInput(player,locked) {
-                if(locked)return@pointerInput
+            .pointerInput(player,locked,handoffPending) {
+                if(locked || handoffPending)return@pointerInput
                 var zone=GestureZone.SEEK;var startPosition=0L;var initial=0f;var dx=0f;var dy=0f;var target:Long?=null
                 detectDragGestures(onDragStart={p->
                     zone=gestureZone(p.x,size.width.toFloat());dx=0f;dy=0f;target=null;startPosition=player.currentPosition
@@ -373,11 +451,12 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:
                     }
                 }
             })
+        if(handoffPending && !handoffChoice && error==null)Text("Alternatieve stream voorbereiden…",color=Color.White,modifier=Modifier.align(Alignment.TopCenter).padding(20.dp))
         if(state==Player.STATE_BUFFERING && error==null)CircularProgressIndicator(Modifier.align(Alignment.Center),color=playerAccent)
         if(message.isNotBlank())Surface(color=Color.Black.copy(alpha=.75f),shape=MaterialTheme.shapes.medium,modifier=Modifier.align(Alignment.Center)){
             Text(message,color=Color.White,modifier=Modifier.padding(16.dp))
         }
-        if(controls || locked) {
+        if((controls || locked) && !handoffPending) {
             Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().displayCutoutPadding().statusBarsPadding().background(Color.Black.copy(alpha=.65f)),verticalAlignment=Alignment.CenterVertically){
                 if(!locked) {
                     IconButton(onClick=close){Icon(Icons.Default.ArrowBack,"Terug",tint=Color.White)}
@@ -387,7 +466,7 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:
                 IconButton(onClick={locked=!locked;showControls()}){Icon(if(locked)Icons.Default.Lock else Icons.Default.LockOpen,if(locked)"Ontgrendelen" else "Vergrendelen",tint=Color.White)}
             }
         }
-        if(controls&&!locked)Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().displayCutoutPadding().navigationBarsPadding().background(Color.Black.copy(alpha=.75f)).padding(8.dp)){
+        if(controls&&!locked&&!handoffPending)Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().displayCutoutPadding().navigationBarsPadding().background(Color.Black.copy(alpha=.75f)).padding(8.dp)){
             if(seekable && duration>0){
                 Slider(value=scrub ?: (position.toFloat()/duration).coerceIn(0f,1f),onValueChange={scrub=it;showControls()},onValueChangeFinished={scrub?.let{player.seekTo((duration*it).toLong())};scrub=null},colors=SliderDefaults.colors(thumbColor=playerAccent,activeTrackColor=playerAccent))
                 Text("${playbackClock(scrub?.let{(duration*it).toLong()} ?: position)} / ${playbackClock(duration)}",color=Color.White)
@@ -413,8 +492,15 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:
             Column(Modifier.padding(16.dp)){
                 Text("Afspelen onderbroken",style=MaterialTheme.typography.titleMedium)
                 Text("Foutcode ${error?.errorCode ?: 0}.",style=MaterialTheme.typography.bodySmall)
-                if(retryablePlaybackError(error?.errorCode ?: 0)&&retryDelayMillis(retryCount)!=null&&foreground)Text("Automatisch herstel ${retryCount+1}/3")
-                Row{TextButton(onClick={retryCount=0;error=null;player.prepare();player.play()}){Text("Opnieuw proberen")};TextButton(onClick=close){Text("Sluiten")}}
+                if(error?.let(::recoverable)==true && retryDelayMillis(retryCount)!=null && foreground && !recoveryCancelled && handoff==null)Text("Automatisch herstel ${retryCount+1}/3")
+                offer?.let{candidate->
+                    Text("Bevestigde versie · "+candidate.sourceName)
+                    Text(if(candidate.automatic && !recoveryCancelled)"Schakelt over rond ${playbackClock(candidate.position)}…" else "Controleer de tijdlijn vóór hervatten.",style=MaterialTheme.typography.bodySmall)
+                    TextButton(onClick={if(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))switchAlternative(candidate)}){Text("Alternatieve stream proberen")}
+                }
+                if(!recoveryCancelled && error?.let(::recoverable)==true && handoff==null)
+                    TextButton(onClick={recoveryCancelled=true}){Text("Automatisch herstel annuleren")}
+                Row{TextButton(onClick={recoveryCancelled=true;offer=null;error=null;player.prepare();if(!handoffPending)player.play()}){Text("Opnieuw proberen")};TextButton(onClick=close){Text("Sluiten")}}
             }
         }
         if(countdown>0)Card(Modifier.align(Alignment.Center).padding(16.dp)){
@@ -425,6 +511,17 @@ fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:
             }
         }
     }
+    if(handoffChoice && handoffPending && handoff!=null)AlertDialog(
+        onDismissRequest=close,title={Text("Andere versie · speelduur controleren")},
+        text={Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
+            Text("Vorige positie: "+playbackClock(handoff.position))
+            Text("Vorige speelduur: "+(if(handoff.duration>0)playbackClock(handoff.duration) else "Onbekend"))
+            Text("Nieuwe speelduur: "+(if(duration>0)playbackClock(duration) else "Onbekend"))
+            Text("Een andere montage kan een andere tijdlijn hebben. Kies zelf hoe je verder kijkt.")
+        }},confirmButton={TextButton(enabled=seekable && duration>handoff.position && handoff.position>=0,onClick={
+            player.seekTo(handoff.position);handoffChoice=false;handoffPending=false;player.play();message="Overgeschakeld naar "+handoff.sourceName
+        }){Text("Hervatten op dit tijdstip")}},
+        dismissButton={Row{TextButton(onClick={player.seekTo(0);handoffChoice=false;handoffPending=false;player.play();message="Overgeschakeld naar "+handoff.sourceName}){Text("Vanaf begin")};TextButton(onClick=close){Text("Sluiten")}}})
     if(dialog=="audio"||dialog=="text"){
         val type=if(dialog=="audio")C.TRACK_TYPE_AUDIO else C.TRACK_TYPE_TEXT
         val options=tracksFor(tracks,type)

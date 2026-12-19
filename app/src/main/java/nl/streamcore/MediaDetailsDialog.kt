@@ -265,7 +265,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     fun play(m:Media,smart:Boolean){
         vm.entryActions.start(coroutine){
             vm.playChecked(m,if(smart)scope else null,smart,
-                {lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)})
+                {lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)},failoverScope=scope)
         }
     }
     var preferences by remember(context){mutableStateOf(playbackPreferences(context))}

@@ -1,8 +1,8 @@
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore" width="144">
 
-# StreamCore — v0.6.0
+# StreamCore — v0.6.1
 
-**Playback Continuity · Development / Alpha**
+**Seamless Failover · Development / Alpha**
 
 [![Android CI](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalog integration](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
@@ -23,7 +23,7 @@ Android 10 or later. Free and open source. No ads or StreamCore account.
 2. Add your own provider account (Xtream), playlist (M3U or M3U8) or direct stream. StreamCore comes without channels or subscriptions.
 3. Choose what to sync. For programme times, sync your TV channels first, then the guide (EPG).
 
-The signed download remains v0.5.15 (19 December 2026). This branch develops v0.6.0, not yet signed or accepted. Automated upgrade verification passed; full physical acceptance of build 39 is not recorded. Illustrations use fictional media.
+The signed download remains v0.5.15 (19 December 2026). This branch develops v0.6.1, not yet signed or accepted. Automated upgrade verification passed; full physical acceptance of build 39 is not recorded. Illustrations use fictional media.
 
 [Getting started and user guides](docs/README.md) · [Settings reference](docs/guide/settings.md) · [Troubleshooting](docs/guide/troubleshooting.md)
 
@@ -69,7 +69,7 @@ Prefer Dutch audio to a sharper picture? **Smart Play** learns which tracks are 
 
 ## Pick up where you left off
 
-On the v0.6.0 development branch, open Continue Watching in Movies or Series to resume a physical stream or restart, with local persisted progress. [Playback Continuity](docs/playback-continuity.md).
+In the development build, open Continue Watching in Movies or Series to resume a physical stream or restart, with local persisted progress. [Playback Continuity](docs/playback-continuity.md).
 
 Resume a film at the last saved position. Switch audio or subtitles while watching. Swipe up or down on the left to adjust brightness, or on the right to change the volume.
 
@@ -82,3 +82,5 @@ Watching a series? Choose a season and episode, or let the next episode start au
 [Help with updates](docs/signing.md) · [Report a problem](https://github.com/onassau/StreamCore/issues) · [Developer guide](AGENTS.md) · [MIT license](LICENSE)
 
 Made by **oNassau**.
+
+Optional [Seamless Failover](docs/seamless-failover.md) attempts recovery from a connection interruption and checks an alternative film version before resuming.

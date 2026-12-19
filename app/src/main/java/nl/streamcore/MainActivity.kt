@@ -107,7 +107,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun setOutsideBrowse(value:Boolean){logicalPreferences.edit().putBoolean("outside_browse",value).apply();outsideBrowse=value}
     internal val entryActions=CatalogActions()
     internal suspend fun playChecked(m:Media,scope:CatalogBrowseScope?=null,smart:Boolean=false,
-        stillHere:()->Boolean={true},onAccepted:()->Unit={}){
+        stillHere:()->Boolean={true},onAccepted:()->Unit={},failoverScope:CatalogBrowseScope?=scope){
         try{
             val current=withContext(Dispatchers.IO){resolveMovie(m,scope,smart)}
             if(!stillHere())return
@@ -117,7 +117,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             if(current.kind==MediaKind.SERIES && busy){problem="Wacht tot de actieve bewerking is afgerond.";return}
             accountBlock(snapshots[current.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
             onAccepted()
-            play(current)
+            play(current,scope=failoverScope)
         }catch(e:CancellationException){throw e}
         catch(_:Exception){problem="Deze stream kon niet worden gecontroleerd."}
     }
@@ -130,6 +130,80 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal var continuityEnabled by mutableStateOf(watchPreferences.getBoolean("continuity",true)); private set
     internal fun setContinuityEnabled(value:Boolean){
         watchPreferences.edit().putBoolean("continuity",value).apply();continuityEnabled=value
+    }
+    internal var failoverEnabled by mutableStateOf(watchPreferences.getBoolean("failover",false)); private set
+    internal fun setFailoverEnabled(value:Boolean){
+        watchPreferences.edit().putBoolean("failover",value).apply();failoverEnabled=value
+    }
+    private var playingScope:CatalogBrowseScope?=null
+    private var failoverUsed=false
+    internal var pendingFailover by mutableStateOf<PendingFailover?>(null); private set
+    internal var activeHandoff by mutableStateOf<FailoverOffer?>(null); private set
+
+    internal suspend fun findFailover(current:Media,position:Long,duration:Long):FailoverOffer?{
+        val scope=playingScope ?: return null
+        if(!failoverEnabled || failoverUsed || current.kind!=MediaKind.MOVIE || playing!=current)return null
+        return try{
+            withContext(Dispatchers.IO){
+                val reference=checkedRow(current) ?: return@withContext null
+                val eligible=scope.eligible(dao,reference.identity().key)
+                if(PhysicalCatalogKey(reference.source,reference.id) !in eligible)return@withContext null
+                val enabled=sources.filter{it.enabled}
+                val app=getApplication<Application>()
+                val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(app),engine.crypto){ResourcePreferences(app).posterMode()}
+                index.candidatesFor(reference,enabled.map{it.id}).asSequence()
+                    .filter{failoverEligible(reference,it) && PhysicalCatalogKey(it.media.source,it.media.id) in eligible}
+                    .mapNotNull{version->
+                        val m=version.media
+                        val source=enabled.find{it.id==m.source} ?: return@mapNotNull null
+                        if(!playableDetailSource(m,source) || accountBlock(snapshots[source.id]?.account?.copy(active=null),System.currentTimeMillis())!=null)return@mapNotNull null
+                        FailoverOffer(m,position,duration,candidateAutomatic(reference,version,position,duration,progressEntry(m)),source.name)
+                    }.sortedWith(compareByDescending<FailoverOffer>{it.automatic}.thenBy{it.media.source}.thenBy{it.media.id})
+                    .firstOrNull()
+            }
+        }catch(e:CancellationException){throw e}catch(_:Exception){null}
+    }
+    internal fun beginFailover(current:Media,offer:FailoverOffer){
+        if(!failoverEnabled || failoverUsed || playing!=current)return
+        failoverUsed=true
+        pendingFailover=PendingFailover(current,offer)
+        playing=null
+    }
+    internal fun playbackReleased(current:Media){
+        val pending=pendingFailover ?: return
+        if(pending.original==current)pendingFailover=pending.copy(released=true)
+    }
+    internal fun cancelFailover(){pendingFailover=null;activeHandoff=null}
+    internal suspend fun completeFailover(pending:PendingFailover,stillHere:()->Boolean){
+        if(pendingFailover!=pending || !pending.released)return
+        val scope=playingScope ?: run{cancelFailover();return}
+        val target=pending.offer.media
+        val validated=try{withContext(Dispatchers.IO){
+            val current=checkedRow(pending.original) ?: return@withContext null
+            val row=checkedRow(target) ?: return@withContext null
+            val source=sources.find{it.id==row.source && it.enabled} ?: return@withContext null
+            val keys=scope.eligible(dao,current.identity().key)
+            if(PhysicalCatalogKey(current.source,current.id) !in keys || PhysicalCatalogKey(row.source,row.id) !in keys)return@withContext null
+            val app=getApplication<Application>()
+            val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(app),engine.crypto){ResourcePreferences(app).posterMode()}
+            val version=index.candidatesFor(current,sources.filter{it.enabled}.map{it.id})
+                .firstOrNull{watchLocator(it.media)==watchLocator(row) && failoverEligible(current,it)} ?: return@withContext null
+            // Account query is not a playback probe, and runs only after the old player is released.
+            val account=if(xtream(source)!=null && source.kind!=SourceKind.M3U)checkedFailoverAccount(source) ?: return@withContext null else snapshots[source.id]?.account
+            if(sources.none{it==source} || checkedRow(row)?.let{watchLocator(it)}!=watchLocator(row) ||
+                PhysicalCatalogKey(row.source,row.id) !in scope.eligible(dao,current.identity().key))return@withContext null
+            if(accountBlock(account,System.currentTimeMillis())!=null)return@withContext null
+            pending.offer.copy(media=row,automatic=pending.offer.automatic &&
+                candidateAutomatic(current,version,pending.offer.position,pending.offer.duration,progressEntry(row)))
+        }}catch(e:CancellationException){throw e}catch(_:Exception){null}
+        if(pendingFailover!=pending || !stillHere() || !failoverEnabled){if(pendingFailover==pending)cancelFailover();return}
+        if(validated==null){cancelFailover();problem="Geen veilig alternatief beschikbaar. Je vorige kijkpositie blijft bewaard.";return}
+        val latestSource=sources.find{it.id==validated.media.source && it.enabled}
+        if(!playableDetailSource(validated.media,latestSource)){cancelFailover();return}
+        activeHandoff=validated
+        startAtZero=true
+        pendingFailover=null
+        playing=validated.media
     }
     private var startAtZero by mutableStateOf(false)
     internal fun resumePosition(m:Media):Long {
@@ -363,14 +437,15 @@ class MainModel(app:Application):AndroidViewModel(app) {
         Pager(PagingConfig(pageSize=25,prefetchDistance=5,enablePlaceholders=false,maxSize=100)) {
             dao.guidePage(ids,search,start,end,choice.excludedRegions.sorted(),choice.group,choice.groupRegion)
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
-    fun play(m:Media,restart:Boolean=false) {
+    fun play(m:Media,restart:Boolean=false,scope:CatalogBrowseScope?=null) {
         if(m.kind==MediaKind.SERIES){openSeries(m);return}
         val s=sources.find{it.id==m.source && it.enabled} ?: return
         if(runCatching{validateUrl(m.url,s.allowHttp)}.isFailure){problem="Onveilige of ongeldige stream-URL";return}
         accountBlock(snapshots[s.id]?.account,System.currentTimeMillis())?.let{problem=it;return}
+        cancelFailover();failoverUsed=false;playingScope=scope
         startAtZero=restart;playing=m
     }
-    fun stop(){playing=null}
+    fun stop(){playing=null;cancelFailover()}
     fun nextEpisode(current:Media):Media? {
         if(current.kind!=MediaKind.EPISODE) return null
         return followingEpisode(current,episodes)
@@ -422,18 +497,30 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     var resourceSettings by remember{mutableStateOf(false)}
     var continueOpen by rememberSaveable{mutableStateOf(false)}
     val playing=vm.playing; val series=vm.selectedSeries
+    val pending=vm.pendingFailover
+    val playbackActive=playing!=null || pending!=null
     val lifecycle=LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(pending,lifecycle){
+        if(pending?.released==true){
+            kotlinx.coroutines.delay(750L)
+            if(!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)){vm.cancelFailover();return@LaunchedEffect}
+            vm.completeFailover(pending){lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)}
+        }
+    }
     val identitySources=vm.sources.filter{it.enabled}.map{it.id}.sorted()
     DisposableEffect(lifecycle){
-        val observer=LifecycleEventObserver{_,_->IdentityBackground.foreground=lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)}
+        val observer=LifecycleEventObserver{_,event->
+            IdentityBackground.foreground=lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            if(event==Lifecycle.Event.ON_STOP && vm.pendingFailover!=null)vm.cancelFailover()
+        }
         lifecycle.addObserver(observer);IdentityBackground.foreground=lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         onDispose{lifecycle.removeObserver(observer);IdentityBackground.foreground=false}
     }
-    SideEffect{IdentityBackground.playing=playing!=null;IdentityBackground.busy=vm.busy||vm.importing}
+    SideEffect{IdentityBackground.playing=playbackActive;IdentityBackground.busy=vm.busy||vm.importing}
     LaunchedEffect(Unit){IdentityBackground.schedule(vm.getApplication<Application>())}
     LaunchedEffect(identitySources){vm.invalidateIdentityIndex(true)}
-    LaunchedEffect(lifecycle,vm.identityEnabled,vm.initialized,vm.busy,vm.importing,playing!=null,identitySources){
-        if(vm.identityEnabled && vm.initialized && !vm.busy && !vm.importing && playing==null){
+    LaunchedEffect(lifecycle,vm.identityEnabled,vm.initialized,vm.busy,vm.importing,playbackActive,identitySources){
+        if(vm.identityEnabled && vm.initialized && !vm.busy && !vm.importing && !playbackActive){
             lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){
                 try{vm.identityRunner.run(identitySources)}
                 catch(e:CancellationException){throw e}catch(_:Exception){/* Optional index must not block playback. */}
@@ -441,13 +528,13 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
     }
     Box(Modifier.fillMaxSize()){
-    BackHandler(series!=null && playing==null) { vm.closeSeries() }
-    Scaffold(modifier=if(playing!=null)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,topBar={ TopAppBar(title={ Column { Text(if(series!=null) series.displayTitle() else "StreamCore",maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Text(tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant) } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } },actions={ if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={continueOpen=true},enabled=vm.initialized){Icon(Icons.Default.History,"Verder kijken")}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings=true}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(tab==0 && series==null && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ NavigationBar { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(title,style=MaterialTheme.typography.labelSmall,maxLines=1)}) } } }) { padding ->
+    BackHandler(series!=null && !playbackActive) { vm.closeSeries() }
+    Scaffold(modifier=if(playbackActive)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,topBar={ TopAppBar(title={ Column { Text(if(series!=null) series.displayTitle() else "StreamCore",maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Text(tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant) } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } },actions={ if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={continueOpen=true},enabled=vm.initialized){Icon(Icons.Default.History,"Verder kijken")}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings=true}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(tab==0 && series==null && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ NavigationBar { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(title,style=MaterialTheme.typography.labelSmall,maxLines=1)}) } } }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if(vm.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); vm.syncStage?.let { Text(it,Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.labelMedium) } }
             Box(Modifier.weight(1f).fillMaxWidth()){
                 Box(if(series!=null)Modifier.fillMaxSize().alpha(0f).clearAndSetSemantics{} else Modifier.fillMaxSize()){
-                key(browseReset,tab) { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,playing==null && series==null); 2 -> Catalog(vm,MediaKind.SERIES,playing==null && series==null); 3 -> Catalog(vm,MediaKind.TV,playing==null && series==null); 4 -> Guide(vm) } }
+                key(browseReset,tab) { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null); 4 -> Guide(vm) } }
                 }
                 if(series!=null) Surface(Modifier.fillMaxSize()){
                     SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy){ MediaRow(it,vm) }
@@ -457,7 +544,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     if(add || editing!=null) SourceDialog(editing,nextProviderName(vm.sources.map{it.name}),{add=false;editing=null},{source,portion->vm.saveSource(source,portion);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
-    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · "+vm.getApplication<Application>().packageManager.getPackageInfo(vm.getApplication<Application>().packageName,0).versionName)}},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");SettingsToggle("Verder kijken",vm.continuityEnabled,vm::setContinuityEnabled);Text("Bewaart afspeelvoortgang lokaal. Uit: geen automatische opslag of hervatten; bestaande gegevens blijven behouden.",style=MaterialTheme.typography.bodySmall);HorizontalDivider();TextButton(onClick={settings=false;metadataSettings=true}){Text("Metadata-instellingen")};TextButton(onClick={settings=false;importDiagnostics=true}){Text("Importdiagnostiek")};TextButton(onClick={settings=false;resourceSettings=true}){Text("Catalogus & resources")};if(tab in 1..4 && series==null)TextButton(onClick={settings=false;confirmBrowseReset=true}){Text("Zoekfilters herstellen")}}},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
+    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · "+vm.getApplication<Application>().packageManager.getPackageInfo(vm.getApplication<Application>().packageName,0).versionName)}},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");DetailSection("Afspelen & continuïteit"){SettingsToggle("Verder kijken",vm.continuityEnabled,vm::setContinuityEnabled);Text("Bewaart afspeelvoortgang lokaal. Uit: geen automatische opslag of hervatten; bestaande gegevens blijven behouden.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Seamless Failover",vm.failoverEnabled,vm::setFailoverEnabled);Text("Bij verbindingsverlies: begrensd herstel en maximaal één bevestigde filmversie. Bij een onzekere tijdlijn kies je zelf.",style=MaterialTheme.typography.bodySmall)};HorizontalDivider();TextButton(onClick={settings=false;metadataSettings=true}){Text("Metadata-instellingen")};TextButton(onClick={settings=false;importDiagnostics=true}){Text("Importdiagnostiek")};TextButton(onClick={settings=false;resourceSettings=true}){Text("Catalogus & resources")};if(tab in 1..4 && series==null)TextButton(onClick={settings=false;confirmBrowseReset=true}){Text("Zoekfilters herstellen")}}},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
     if(metadataSettings)MetadataSettingsDialog{metadataSettings=false}
     if(importDiagnostics)ImportDiagnosticsDialog{importDiagnostics=false}
     if(resourceSettings)ResourceSettingsDialog(vm){resourceSettings=false}
@@ -466,10 +553,19 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         else if(tab in 1..3){val kind=listOf(MediaKind.MOVIE,MediaKind.SERIES,MediaKind.TV)[tab-1];val source=vm.browsePreferences.source(kind).takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.write(kind,source,vm.browsePreferences.read(kind,source).resetFilters())}
         browseReset++;confirmBrowseReset=false
     }){Text("Herstellen")}},dismissButton={TextButton(onClick={confirmBrowseReset=false}){Text("Annuleren")}})
-    if(continueOpen && playing==null && series==null && vm.continuityEnabled)ContinueWatchingDialog(vm){continueOpen=false}
+    if(continueOpen && !playbackActive && series==null && vm.continuityEnabled)ContinueWatchingDialog(vm){continueOpen=false}
+    if(pending!=null){
+        BackHandler{vm.cancelFailover()}
+        Surface(Modifier.fillMaxSize()){Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
+            CircularProgressIndicator();Text("Alternatieve stream controleren…");TextButton(onClick=vm::cancelFailover){Text("Annuleren")}
+        }}
+    }
     if(playing!=null) {
         key(playing.source,playing.id) {
-            Playback(playing,vm.sources.find { it.id==playing.source }?.allowHttp ?: false,vm.playerResume(playing),{ pos,dur -> vm.position(playing,pos,dur) },{ vm.stop() },vm.nextEpisode(playing)?.displayTitle(), { vm.playNext(playing) },series ?: playing)
+            Playback(playing,vm.sources.find { it.id==playing.source }?.allowHttp ?: false,vm.playerResume(playing),{ pos,dur -> vm.position(playing,pos,dur) },{ vm.stop() },vm.nextEpisode(playing)?.displayTitle(), { vm.playNext(playing) },series ?: playing,
+                failoverEnabled=vm.failoverEnabled,handoff=vm.activeHandoff,
+                findAlternative={pos,dur->vm.findFailover(playing,pos,dur)},
+                switchAlternative={offer->vm.beginFailover(playing,offer)},onReleased={vm.playbackReleased(playing)})
         }
     }
     }

@@ -1,5 +1,11 @@
 # StreamCore visual guide
 
+## v0.6.1 development
+
+![Seamless Failover](seamless-failover.svg)
+
+[Specification](../seamless-failover.md)
+
 ## v0.6.0 development
 
 ![Playback Continuity](playback-continuity.svg)

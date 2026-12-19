@@ -1,0 +1,1 @@
+Optioneel Seamless Failover: begrensd herstel en één bevestigde alternatieve filmversie. Vorige speler eerst vrijgeven; bij twijfel over de tijdlijn kies je zelf.
