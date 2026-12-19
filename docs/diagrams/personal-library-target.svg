@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="760" viewBox="0 0 1000 760" role="img" aria-labelledby="t d">
+<title id="t">Personal Library target architecture</title><desc id="d">Core owns local data, policy, identity and playback. Optional add-ons use a generic authorized IPC boundary, not the database. Proposed future components.</desc>
+<rect width="1000" height="760" rx="20" fill="#141917"/>
+<g font-family="system-ui,sans-serif" fill="#eef5ef">
+<text x="30" y="40" font-size="18" font-weight="700" fill="#a6d8b5">STREAMCORE / TARGET ARCHITECTURE 0.6.x → 0.7.x</text>
+<text x="30" y="82" font-size="30" font-weight="700">Personal Library · optional ecosystem</text>
+<g fill="#20362a" stroke="#527063"><rect x="30" y="112" width="940" height="80" rx="12"/><rect x="30" y="218" width="940" height="232" rx="12"/><rect x="30" y="473" width="940" height="65" rx="12"/></g>
+<text x="50" y="140" font-size="22" font-weight="700">Core user experience</text><text x="50" y="168" font-size="17">Catalog · Continue Watching · My Library · Time Machine · Profiles · Settings</text>
+<text x="50" y="246" font-size="22" font-weight="700">Core engines · local authority</text>
+<g fill="#304b3b" stroke="#527063">
+<rect x="50" y="264" width="435" height="58" rx="8"/><rect x="515" y="264" width="435" height="58" rx="8"/>
+<rect x="50" y="333" width="435" height="58" rx="8"/><rect x="515" y="333" width="435" height="58" rx="8"/>
+</g>
+<g font-size="18" font-weight="600"><text x="66" y="287">Watch state · profiles · policies</text><text x="531" y="287">Catalog · PMII · generation diffs</text><text x="66" y="356">Playback · eligibility · failover</text><text x="531" y="356">Offline assets · backup · library</text></g>
+<g font-size="14" fill="#b9cbbf"><text x="66" y="307">Local encrypted data; separate peer views</text><text x="531" y="307">Revalidate evidence in local scope</text><text x="66" y="376">One active stream; durable checkpoint</text><text x="531" y="376">User-controlled authorized media only</text></g>
+<text x="50" y="422" font-size="17" fill="#a6d8b5">Room / encrypted app-private storage · no direct add-on database access</text>
+<text x="50" y="500" font-size="20" font-weight="700">Generic capability IPC · optional · explicit authorization</text>
+<text x="50" y="523" font-size="15">Bounded versioned DTOs · provenance · consent · validation · revocation · no raw stream credentials</text>
+<g fill="#26342b" stroke="#527063" stroke-dasharray="6 4">
+<rect x="30" y="572" width="178" height="94" rx="10"/><rect x="220" y="572" width="178" height="94" rx="10"/><rect x="410" y="572" width="178" height="94" rx="10"/><rect x="600" y="572" width="178" height="94" rx="10"/><rect x="790" y="572" width="180" height="94" rx="10"/>
+</g>
+<g font-size="16" font-weight="700" text-anchor="middle"><text x="119" y="600">Metadata</text><text x="309" y="600">MultiDevices</text><text x="499" y="600">Community</text><text x="689" y="600">Self-hosted server</text><text x="880" y="600">Offline Usage?</text></g>
+<g font-size="13" fill="#b9cbbf" text-anchor="middle"><text x="119" y="625">Optional enrichment</text><text x="309" y="625">Household knowledge</text><text x="499" y="625">Per-title consent</text><text x="689" y="625">External players</text><text x="880" y="625">Feasibility review</text><text x="119" y="645">Already separate</text><text x="309" y="645">Local revalidation</text><text x="499" y="645">Separate peer status</text><text x="689" y="645">NAS / Docker</text><text x="880" y="645">No DRM bypass</text></g>
+<text x="30" y="706" font-size="17" fill="#a6d8b5" font-weight="700">Core works with zero, some or all extensions; no mandatory backend.</text>
+<text x="30" y="732" font-size="15" fill="#e1c66c">Proposed future contracts, not implemented IPC capabilities. Transport and distribution reviewed separately.</text>
+</g>
+<g stroke="#a6d8b5" stroke-width="2" fill="none"><path d="M500 192V218 M500 450V473 M500 538V552 H119 V572 M500 552H309V572 M500 552V572 M500 552H689V572 M689 552H880V572"/></g>
+</svg>
