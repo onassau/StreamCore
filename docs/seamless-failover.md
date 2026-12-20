@@ -24,3 +24,8 @@ The original and alternative keep independent physical watch entries. Core never
 - Try same title different year, rejected/possible relation, filtered/hidden provider, expired/full account and HTTP/security failures: no unauthorized automatic alternative.
 - Test one-connection provider and verify previous connection is freed before the next media request. Test background/close during account check and failed alternative. This is physical acceptance, not inferred from unit tests.
 - JVM tests cover classification, candidate eligibility and timeline risk. Android integration/CI and physical network fault-injection independent; no physical acceptance claimed yet.
+
+
+## Automated verification · 20 December 2026
+
+Exact application source [d0a9094](https://github.com/onassau/StreamCore/commit/d0a90947b4e902bb4d75c33b27452ad730fd15fc), versionCode 42: [Android CI](https://github.com/onassau/StreamCore/actions/runs/50556483228) and [Catalog Android integration](https://github.com/onassau/StreamCore/actions/runs/50556483311) completed successfully, including required gates, independent companion and optimized unsigned release checks. [StreamCore Test APK (ZIP)](https://github.com/onassau/StreamCore/actions/runs/50556483228/artifacts/17337761762) is the side-by-side debug variant, not the signed Core release. Physical network interruption, handoff and provider connection-quota acceptance remain open. No v0.6.2 implementation or signed publication yet.

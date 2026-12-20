@@ -2,7 +2,7 @@
 
 ## v0.6.1 — Seamless Failover (development · code 42)
 
-Persistent opt-in, bounded same-stream retry, confirmed in-scope movie alternative after release, fresh account and actual paused timeline verification; uncertain timelines require explicit choice. No recursive failover or cross-episode transfer. [Specification](docs/seamless-failover.md). CI and physical acceptance pending.
+Persistent opt-in, bounded same-stream retry, confirmed in-scope movie alternative after release, fresh account and actual paused timeline verification; uncertain timelines require explicit choice. No recursive failover or cross-episode transfer. [Specification](docs/seamless-failover.md). [Android CI](https://github.com/onassau/StreamCore/actions/runs/50556483228) and [Catalog Android integration](https://github.com/onassau/StreamCore/actions/runs/50556483311) passed on [exact application source d0a9094](https://github.com/onassau/StreamCore/commit/d0a90947b4e902bb4d75c33b27452ad730fd15fc); [StreamCore Test APK ZIP](https://github.com/onassau/StreamCore/actions/runs/50556483228/artifacts/17337761762). Full physical acceptance is pending. No new signed release.
 
 ## v0.6.0 — Playback Continuity (development · code 41)
 

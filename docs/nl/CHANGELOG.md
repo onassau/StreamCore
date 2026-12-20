@@ -2,7 +2,7 @@
 
 ## v0.6.1 — Seamless Failover · ontwikkeling (42)
 
-Optioneel verbindingsherstel, maximaal drie pogingen, daarna één bevestigde filmversie. Vorige speler wordt vrijgegeven vóór overschakeling; onzekere tijdlijn vraagt expliciete keuze. [Techniek](../seamless-failover.md). CI en fysieke acceptatie nog niet bevestigd.
+Optioneel verbindingsherstel, maximaal drie pogingen, daarna één bevestigde filmversie. Vorige speler wordt vrijgegeven vóór overschakeling; onzekere tijdlijn vraagt expliciete keuze. [Techniek](../seamless-failover.md). [Android CI](https://github.com/onassau/StreamCore/actions/runs/50556483228) en [integratie](https://github.com/onassau/StreamCore/actions/runs/50556483311) groen op d0a9094. [Test-APK (ZIP)](https://github.com/onassau/StreamCore/actions/runs/50556483228/artifacts/17337761762). Fysieke acceptatie staat open; geen nieuwe ondertekende release.
 
 ## v0.6.0 — Playback Continuity · ontwikkeling (41)
 
