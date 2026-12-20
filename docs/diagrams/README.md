@@ -136,3 +136,9 @@ Keep readable high-contrast SVGs here with titles, descriptions, relative links 
 [Diagnosis and acceptance gate](../stream-import-integrity.md).
 
 ![Owner-only movie catalog audit](movie-catalog-audit.svg)
+
+## Compact Core presentation
+
+![Compact shared presentation](feedback-ui.svg)
+
+[Feedback register](../feedback-2026-12-20.md).

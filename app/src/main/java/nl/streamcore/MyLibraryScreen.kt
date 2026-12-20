@@ -102,7 +102,7 @@ import kotlinx.coroutines.flow.collect
     opened?.let{(media,compact)->MediaDetailsDialog(media,vm,chooserOnly=compact,visibleDialog=active){opened=null}}
 }
 
-private data class LibraryHistoryResult(val entries:List<WatchProgress>,val legacy:List<Media>)
+private data class LibraryHistoryResult(val entries:List<WatchProgress>,val legacy:List<Media>,val artwork:Map<String,Media>)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun LibraryHistory(vm:MainModel,section:LibrarySection,kind:String,search:String,choice:BrowseChoice,stillHere:()->Boolean){
     if((section==LibrarySection.CONTINUE && !vm.continuityEnabled) || (section!=LibrarySection.CONTINUE && !vm.historyEnabled)){
@@ -124,9 +124,9 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
                     (kind.isEmpty() || it.kind.name==kind || (kind=="SERIES" && it.kind==MediaKind.EPISODE)) &&
                         (needle.isEmpty() || SearchNormalizer.normalize(it.displayTitle()).contains(needle))
                 }else emptyList()
-                LibraryHistoryResult(entries,legacy)
+                LibraryHistoryResult(entries,legacy,vm.historyArtwork(entries))
             }catch(e:CancellationException){throw e}
-            catch(_:Exception){LibraryHistoryResult(emptyList(),emptyList())}
+            catch(_:Exception){LibraryHistoryResult(emptyList(),emptyList(),emptyMap())}
     }
     val current=result
     LazyVerticalGrid(columns=libraryGridCells(choice),modifier=Modifier.fillMaxSize(),state=rememberLazyGridState(),verticalArrangement=Arrangement.spacedBy(8.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
@@ -134,43 +134,68 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
         if(current!=null){
             if(current.entries.isEmpty() && current.legacy.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Empty("Geen beschikbare items","Kijkstatus blijft lokaal bewaard; verborgen of niet-beschikbare streams worden niet getoond.")}
             items(current.entries,key={watchKey(it.source,it.id)}){entry->
-                Card(Modifier.fillMaxWidth()){
-                    Column(Modifier.padding(if(choice.density==CardDensity.LARGE)12.dp else 6.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-                        Text(entry.title,style=if(choice.density==CardDensity.LARGE)MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall)
-                        Text(listOfNotNull(vm.sources.find{it.id==entry.source}?.name,
-                            if(entry.kind==MediaKind.EPISODE)"S"+entry.season+" · A"+entry.episode else null).joinToString(" · "),style=MaterialTheme.typography.labelMedium)
-                        if(entry.seen)Text("Bekeken",color=MaterialTheme.colorScheme.primary)
-                        if(entry.position>0 && vm.continuityEnabled){
-                            Text(playbackClock(entry.position)+(entry.duration?.let{" / "+playbackClock(it)} ?: " · duur onbekend"))
-                            entry.fraction()?.let{WatchProgressBar(it)}
-                        }
-                        FlowRow(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.Center){
-                            IconButton(onClick={vm.openWatchProgress(entry,false,stillHere)},enabled=!vm.busy){Icon(Icons.Default.PlayArrow,if(entry.resume()>0 && vm.continuityEnabled)"Hervatten" else "Afspelen")}
-                            if(entry.resume()>0 && vm.continuityEnabled)IconButton(onClick={vm.openWatchProgress(entry,true,stillHere)},enabled=!vm.busy){Icon(Icons.Default.Refresh,"Opnieuw")}
+                val artwork=current.artwork[watchKey(entry.source,entry.id)]
+                val visual=artwork?.let{rememberMetadataVisual(it)}
+                val title=if(entry.kind==MediaKind.EPISODE || artwork==null)entry.title else metadataCardText(artwork,visual?.record).title
+                @Composable fun cover(modifier:Modifier){
+                    PosterWithProgress(modifier,entry.fraction().takeIf{vm.continuityEnabled}){art->
+                        if(artwork!=null)MetadataCardArtwork(artwork,vm.sources.find{it.id==artwork.source},visual,art)
+                        else Box(art,contentAlignment=Alignment.Center){Icon(Icons.Default.Movie,null)}
+                    }
+                }
+                @Composable fun summary(){
+                    Text(title,style=MaterialTheme.typography.titleSmall,maxLines=3,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    if(entry.kind==MediaKind.EPISODE)Text("S"+entry.season+" · A"+entry.episode,style=MaterialTheme.typography.labelSmall)
+                    if(entry.seen)Text("Bekeken",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelSmall)
+                }
+                @Composable fun actions(){
+                    IconButton(onClick={vm.openWatchProgress(entry,false,stillHere)},enabled=!vm.busy){Icon(Icons.Default.PlayArrow,if(entry.resume()>0 && vm.continuityEnabled)"Hervatten" else "Afspelen")}
+                    var menu by remember{mutableStateOf(false)}
+                    Box{
+                        IconButton(onClick={menu=true}){Icon(Icons.Default.MoreVert,"Kijkstatus")}
+                        DropdownMenu(menu,{menu=false}){
+                            if(entry.resume()>0 && vm.continuityEnabled)DropdownMenuItem(text={Text("Opnieuw afspelen")},onClick={menu=false;vm.openWatchProgress(entry,true,stillHere)})
                             if(vm.historyEnabled){
-                                var menu by remember{mutableStateOf(false)}
-                                Box{
-                                    IconButton(onClick={menu=true}){Icon(Icons.Default.MoreVert,"Kijkstatus")}
-                                    DropdownMenu(menu,{menu=false}){
-                                        DropdownMenuItem(text={Text(if(entry.seen)"Markeer onbekeken" else "Markeer bekeken")},onClick={menu=false;vm.editHistory(entry,if(entry.seen)WatchEdit.UNSEEN else WatchEdit.SEEN)})
-                                        DropdownMenuItem(text={Text("Wis voortgang en geschiedenis")},onClick={menu=false;vm.editHistory(entry,WatchEdit.REMOVE)})
-                                    }
-                                }
+                                DropdownMenuItem(text={Text("Markeer bekeken")},onClick={menu=false;vm.editHistory(entry,WatchEdit.SEEN)})
+                                DropdownMenuItem(text={Text("Markeer niet bekeken")},onClick={menu=false;vm.editHistory(entry,WatchEdit.UNSEEN)})
+                                DropdownMenuItem(text={Text("Verwijder uit kijkgeschiedenis")},onClick={menu=false;vm.editHistory(entry,WatchEdit.REMOVE)})
                             }
                         }
+                    }
+                }
+                Card(Modifier.fillMaxWidth()){
+                    if(choice.layout==CatalogLayout.LIST)Row(Modifier.padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        cover(Modifier.width(if(choice.density==CardDensity.LARGE)90.dp else 60.dp).aspectRatio(2f/3f))
+                        Column(Modifier.weight(1f)){summary()}
+                        Column(Modifier.width(48.dp)){actions()}
+                    }else Column(Modifier.padding(6.dp)){
+                        cover(Modifier.fillMaxWidth().aspectRatio(2f/3f))
+                        summary()
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){actions()}
                     }
                 }
             }
             if(current.legacy.isNotEmpty())item(span={GridItemSpan(maxLineSpan)}){Text("Eerdere afspeelposities · datum onbekend",style=MaterialTheme.typography.labelMedium)}
             items(current.legacy,key={"legacy:"+watchKey(it)}){media->
+                val visual=rememberMetadataVisual(media)
+                @Composable fun cover(modifier:Modifier){
+                    PosterWithProgress(modifier,vm.progressFraction(media)){art->
+                        MetadataCardArtwork(media,vm.sources.find{it.id==media.source},visual,art)
+                    }
+                }
+                @Composable fun actions(){
+                    IconButton(onClick={vm.openLegacyProgress(media,false,stillHere)},enabled=!vm.busy){Icon(Icons.Default.PlayArrow,"Hervatten")}
+                    IconButton(onClick={vm.openLegacyProgress(media,true,stillHere)},enabled=!vm.busy){Icon(Icons.Default.Refresh,"Opnieuw")}
+                }
                 Card(Modifier.fillMaxWidth()){
-                    Column(Modifier.padding(6.dp)){
-                        Text(media.displayTitle(),style=MaterialTheme.typography.titleMedium)
-                        Text(playbackClock(vm.resumePosition(media)))
-                        Row{
-                            IconButton(onClick={vm.openLegacyProgress(media,false,stillHere)},enabled=!vm.busy){Icon(Icons.Default.PlayArrow,"Hervatten")}
-                            IconButton(onClick={vm.openLegacyProgress(media,true,stillHere)},enabled=!vm.busy){Icon(Icons.Default.Refresh,"Opnieuw")}
-                        }
+                    if(choice.layout==CatalogLayout.LIST)Row(Modifier.padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        cover(Modifier.width(if(choice.density==CardDensity.LARGE)90.dp else 60.dp).aspectRatio(2f/3f))
+                        Text(metadataCardText(media,visual?.record).title,modifier=Modifier.weight(1f),style=MaterialTheme.typography.titleSmall,maxLines=3,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Column(Modifier.width(48.dp)){actions()}
+                    }else Column(Modifier.padding(6.dp)){
+                        cover(Modifier.fillMaxWidth().aspectRatio(2f/3f))
+                        Text(metadataCardText(media,visual?.record).title,style=MaterialTheme.typography.titleSmall,maxLines=3,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center){actions()}
                     }
                 }
             }

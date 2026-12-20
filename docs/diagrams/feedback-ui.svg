@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="420" viewBox="0 0 920 420" role="img" aria-labelledby="title desc">
+<title id="title">StreamCore · Compact shared presentation</title>
+<desc id="desc">Poster and integrated progress on left, readable title in center, narrow vertical action rail at right. Playback bar below. Core owns shared presentation and evidence.</desc>
+<rect width="920" height="420" rx="20" fill="#141917"/>
+<g font-family="system-ui,sans-serif" fill="#e1eee5">
+<text x="460" y="38" font-weight="700" font-size="24" text-anchor="middle">StreamCore · Compact shared presentation</text>
+<rect x="30" y="66" width="500" height="244" rx="16" fill="#34363d" stroke="#659b79"/>
+<rect x="47" y="83" width="127" height="190" rx="10" fill="#20362a"/>
+<path d="M92 150h37v44H92zm0 12h37m-37 20h37" fill="none" stroke="#a6d8b5" stroke-width="3"/>
+<rect x="47" y="267" width="127" height="6" rx="3" fill="#304e39"/><rect x="47" y="267" width="53" height="6" rx="3" fill="#a6d8b5"/>
+<text x="192" y="123" font-size="21" font-weight="600">A story worth</text><text x="192" y="150" font-size="21" font-weight="600">watching again</text>
+<text x="192" y="183" font-size="16">2025 · ★ 7.8</text>
+<path d="M470 101h24v30l-12-8-12 8z M482 155l5 11 12 1-9 8 3 12-11-6-10 6 2-12-9-8 12-1z" fill="none" stroke="#a6d8b5" stroke-width="2.5"/>
+<circle cx="482" cy="222" r="13" fill="none" stroke="#a6d8b5" stroke-width="2.5"/><text x="482" y="227" font-size="17" text-anchor="middle" fill="#a6d8b5">i</text>
+<text x="47" y="295" font-size="13" fill="#a6d8b5">Progress integrated into poster</text>
+<rect x="550" y="66" width="340" height="109" rx="12" fill="#20362a" stroke="#659b79"/>
+<text x="570" y="94" font-size="16" font-weight="600">One playback action row</text>
+<rect x="564" y="109" width="142" height="43" rx="21" fill="#a6d8b5"/><text x="635" y="136" font-size="15" font-weight="600" text-anchor="middle" fill="#14281c">▶ Play</text>
+<text x="767" y="136" text-anchor="middle" font-size="14">Balanced ▾</text><text x="862" y="136" text-anchor="middle" font-size="25">⋮</text>
+<rect x="550" y="190" width="340" height="120" rx="12" fill="#20362a" stroke="#659b79"/>
+<text x="570" y="218" font-size="16" font-weight="600">Core policy and evidence</text>
+<text x="570" y="246" font-size="14">• Local watch state and source identity</text>
+<text x="570" y="269" font-size="14">• Owner-controlled screen capture</text>
+<text x="570" y="292" font-size="14">• No add-on dependency</text>
+<rect x="30" y="330" width="860" height="60" rx="12" fill="#304e39"/>
+<text x="460" y="355" text-anchor="middle" font-size="16" font-weight="600">Catalog · My Library · Episode details · Stream chooser</text>
+<text x="460" y="376" text-anchor="middle" font-size="13">Design illustration · actual layout and accessibility tested independently</text>
+</g></svg>

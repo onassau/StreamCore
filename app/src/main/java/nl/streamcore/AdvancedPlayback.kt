@@ -573,7 +573,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
             Row(verticalAlignment=Alignment.CenterVertically){Text("Volgende aflevering automatisch",Modifier.weight(1f));Switch(autoNext,{autoNext=it;prefs.edit().putBoolean("autoNext",it).apply()})}
         }
     },confirmButton={TextButton(onClick={dialog="";showControls()}){Text("Sluiten")}})
-    if(dialog=="stream")AlertDialog(onDismissRequest={dialog="";showControls()},title={Text("Streaminformatie")},properties=androidx.compose.ui.window.DialogProperties(securePolicy=androidx.compose.ui.window.SecureFlagPolicy.SecureOn),text={
+    if(dialog=="stream")AlertDialog(onDismissRequest={dialog="";showControls()},title={Text("Streaminformatie")},properties=androidx.compose.ui.window.DialogProperties(securePolicy=protectedCapturePolicy()),text={
         Column(Modifier.heightIn(max=480.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             val video=player.videoFormat
             val af=player.audioFormat

@@ -36,3 +36,11 @@ internal fun watchTime(position:Long):String {
     },style=MaterialTheme.typography.labelSmall)
     fraction?.let{WatchProgressBar(it)}
 }
+
+/** Overlay, not a second row: artwork keeps its original dimensions. */
+@Composable internal fun PosterWithProgress(modifier:Modifier,fraction:Float?,artwork:@Composable (Modifier)->Unit){
+    Box(modifier.clip(MaterialTheme.shapes.small)){
+        artwork(Modifier.matchParentSize())
+        fraction?.let{WatchProgressBar(it,Modifier.align(androidx.compose.ui.Alignment.BottomCenter))}
+    }
+}

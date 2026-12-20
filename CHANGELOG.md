@@ -1,8 +1,12 @@
 # StreamCore changelog
 
+## v0.6.6 — Compact Core presentation (development fix · code 53)
+
+Poster progress overlay, vertical list controls, history artwork, compact playback actions and match dialog, fullscreen artwork and owner-controlled screen capture. [Feedback register and remaining scope](docs/feedback-2026-12-20.md). CI and physical acceptance pending.
+
 ## v0.6.6 — Local movie catalog audit (development fix · code 52)
 
-Owner-only, read-only per-source active catalog check with exact endpoint alias counts, same-title/different-endpoint candidates, title filter and bounded examples. No provider traffic, URL export or state changes. [Scope and remaining acceptance](docs/stream-import-integrity.md). CI and real-source verification pending.
+Owner-only, read-only per-source active catalog check with exact endpoint alias counts, same-title/different-endpoint candidates, title filter and bounded examples. No provider traffic, URL export or state changes. [Scope and remaining acceptance](docs/stream-import-integrity.md). [Android CI](https://github.com/onassau/StreamCore/actions/runs/50664827003) and [integration](https://github.com/onassau/StreamCore/actions/runs/50664826972) green on c098cba; merged via [PR #17](https://github.com/onassau/StreamCore/pull/17). Real-source verification remains open.
 
 ## v0.6.6 — Stream import integrity (development fix · code 51)
 
