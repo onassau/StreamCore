@@ -67,3 +67,5 @@ Earlier plans, baseline measurements and detailed historical proposals remain re
 ## Stream import integrity gate — 20 December 2026
 
 Owner requires real-source validation and reviewed legacy duplicate reconciliation before Synced Device Knowledge or Community Companion implementation. See [stream import integrity](stream-import-integrity.md) for the initial movie gate, diagnosis and acceptance criteria. No synthetic green build alone closes the gate.
+
+Code 51 exact movie admission push CI green at 85acabd; code 52 prepares an owner-only local movie audit. The real-source and safe reconciliation gate remains open.

@@ -94,6 +94,27 @@ class CatalogIntegrationTest {
         assertEquals(1,reopened.differentEndpoints)
         assertEquals(0,reopened.existingAliases)
     }
+    @Test fun movieAuditReadsCommittedRowsWithoutModifyingCatalog()=runBlocking{
+        val original=media(1)
+        val alias=original.copy(id="legacy-alias",title="New label")
+        val variant=original.copy(id="variant",url=original.url+"?edition=2")
+        dao.insert(listOf(original,alias,variant).map{crypto.row(it,"committed")})
+        dao.activate(ActiveCatalog("demo","MOVIE","committed"))
+        dao.insert(listOf(crypto.row(original.copy(id="not-active"),"staged")))
+        val index=MovieAuditIndex()
+        val rows=dao.movieIntegrityPage("demo",null)
+        rows.forEach{index.observe(movieImportKey(crypto.media(it)){crypto.identityToken(*it)},true)}
+        assertEquals("committed",dao.auditMovieGeneration("demo"))
+        assertEquals(3,index.scanned)
+        assertEquals(1,index.exact)
+        assertEquals(1,index.candidates)
+        assertNull(dao.auditMovieRow("demo","not-active"))
+        index.pairs.forEach{pair->
+            assertNotNull(dao.auditMovieRow("demo",pair.firstId))
+            assertNotNull(dao.auditMovieRow("demo",pair.secondId))
+        }
+        assertEquals(setOf(original.id,alias.id,variant.id),dao.activeIds("demo","MOVIE").toSet())
+    }
     @Test fun hundredThousandRecordsRemainPagedAndPrivate()=runBlocking {
         val gen="large"
         for(start in 0 until 100000 step CatalogEngine.BATCH){
