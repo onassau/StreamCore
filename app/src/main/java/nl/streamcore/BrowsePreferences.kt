@@ -34,6 +34,8 @@ class BrowsePreferences(context:Context,profile:ProfileContext=ProfileContext.LO
     }
     fun guideSource():String=prefs.getString("EPG:source","").orEmpty()
     fun setGuideSource(source:String){prefs.edit().putString("EPG:source",source).apply()}
+    fun readDisplay(scope:String):BrowseChoice=readPrefix("display:"+scope+":")
+    fun writeDisplay(scope:String,choice:BrowseChoice)=writePrefix("display:"+scope+":",choice)
     fun readGuide(source:String):BrowseChoice=readPrefix("EPG:"+source+":")
     fun writeGuide(source:String,choice:BrowseChoice)=writePrefix("EPG:"+source+":",choice)
     fun read(kind:MediaKind,source:String):BrowseChoice=readPrefix(prefix(kind,source))

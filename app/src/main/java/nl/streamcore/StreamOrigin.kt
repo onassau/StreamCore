@@ -22,3 +22,14 @@ internal fun streamOrigin(media:Media,source:Source?):StreamOrigin {
     val local=if(media.id.matches(Regex("[0-9a-fA-F]{16,64}")))media.id.take(16) else stableId("local-reference",media.source,media.kind.name,media.id).take(16)
     return StreamOrigin(source?.let{it.name+" · "+it.kind.name} ?: "Onbekend",providerId,local,safeStreamOrigin(media.url))
 }
+
+
+/** Exact local endpoint comparison: no normalization of credentials, path or query. */
+internal fun streamUrlComparison(first:String,second:String):Boolean? =
+    if(safeStreamOrigin(first)=="Onbekend" || safeStreamOrigin(second)=="Onbekend")null else first==second
+
+internal fun streamUrlComparisonLabel(first:String,second:String):String=when(streamUrlComparison(first,second)){
+    true->"Exact dezelfde stream-URL"
+    false->"Verschillende stream-URL's"
+    null->"Stream-URL niet vergelijkbaar"
+}

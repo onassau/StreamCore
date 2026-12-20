@@ -1,8 +1,8 @@
 # StreamCore changelog
 
-## v0.6.4 — My Library (development · code 45)
+## v0.6.4 — My Library (development · code 46)
 
-Profile-scoped local library: Continue Watching, Watchlist, Favorites, Recently Watched, Watched; explicit recovery of old favorite references, current catalog eligibility and paging. Player stream information shows original provider title, group, verified numeric provider ID where available, local reference and redacted URL origin. [Specification](docs/my-library.md). Foundation CI green at 2558f26; owner authorized proceeding without physical UAT. v0.6.4 CI pending.
+Profile-scoped local library: Continue Watching, Watchlist, Favorites, Recently Watched, Watched; explicit recovery of old favorite references, current catalog eligibility and paging. Player stream information shows original provider title, group, verified numeric provider ID where available, local reference and redacted URL origin. [Specification](docs/my-library.md). Foundation CI green at 2558f26; owner authorized proceeding without physical UAT. [Code 45 Android CI](https://github.com/onassau/StreamCore/actions/runs/50563870657) and [integration](https://github.com/onassau/StreamCore/actions/runs/50563870621) green at cd3a56b. Owner feedback correction code 46: protected scrollable original URL and exact local comparison; four display modes for Library and episode lists; compact actions, episode detail and preserved navigation; independently labeled provider and metadata posters. Correction CI pending.
 
 ## v0.6.3 — Series Intelligence (development · code 44)
 

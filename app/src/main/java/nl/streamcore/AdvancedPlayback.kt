@@ -573,7 +573,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
             Row(verticalAlignment=Alignment.CenterVertically){Text("Volgende aflevering automatisch",Modifier.weight(1f));Switch(autoNext,{autoNext=it;prefs.edit().putBoolean("autoNext",it).apply()})}
         }
     },confirmButton={TextButton(onClick={dialog="";showControls()}){Text("Sluiten")}})
-    if(dialog=="stream")AlertDialog(onDismissRequest={dialog="";showControls()},title={Text("Streaminformatie")},text={
+    if(dialog=="stream")AlertDialog(onDismissRequest={dialog="";showControls()},title={Text("Streaminformatie")},properties=androidx.compose.ui.window.DialogProperties(securePolicy=androidx.compose.ui.window.SecureFlagPolicy.SecureOn),text={
         Column(Modifier.heightIn(max=480.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             val video=player.videoFormat
             val af=player.audioFormat
@@ -586,8 +586,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
             Text("Type: "+m.kind.name)
             origin.providerId?.let{Text("Provider-ID: "+it)}
             Text("Lokale referentie: "+origin.localRef)
-            Text("Stream-URL: "+origin.url)
-            Text("Pad, inloggegevens en parameters worden niet getoond.",style=MaterialTheme.typography.bodySmall)
+            PrivateStreamUrl(m)
             HorizontalDivider()
             Text("Beeld",style=MaterialTheme.typography.labelLarge)
             Text("Resolutie: $resolution")
