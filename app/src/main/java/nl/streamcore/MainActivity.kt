@@ -101,6 +101,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun invalidateIdentityIndex(catalogChanged:Boolean=false){identityRunner.invalidate(catalogChanged);identityEpoch++}
     private val logicalPreferences=app.getSharedPreferences("logical_catalog",0)
     internal val resources=ResourcePreferences(app)
+    internal val timelinePrefs=TimelinePreferences(app)
     internal var bundleEnabled by mutableStateOf(logicalPreferences.getBoolean("bundle_enabled",true)); private set
     internal fun setBundleEnabled(value:Boolean){logicalPreferences.edit().putBoolean("bundle_enabled",value).apply();bundleEnabled=value}
     internal val smartEnabled:Boolean get()=smartPlaybackEnabled(getApplication<Application>())
@@ -430,6 +431,20 @@ class MainModel(app:Application):AndroidViewModel(app) {
             catch(e:Exception) { problem=syncError("Lokale migratie",e)+"; oude gegevens zijn behouden." }
             finally { busy=false }
             if(initialized && !importing && sources.any{it.enabled}) refreshAccounts()
+            if(initialized)try{
+                val now=System.currentTimeMillis()
+                val due=withContext(Dispatchers.IO){
+                    CatalogEngine.gate.withLock{
+                        pruneTimeline(engine.db.timeline(),now,timelinePrefs.days())
+                        sources.filter{it.enabled}.mapNotNull{source->
+                            val mask=dueTimelineMask(timelinePrefs.startupMask(source.id),engine.db.timeline().cursors(source.id),now,timelinePrefs.interval())
+                            if(mask==0)null else source to SyncSelection(mask)
+                        }
+                    }
+                }
+                for((source,selection) in due)CatalogWorker.enqueue(getApplication(),source,selection,startup=true)
+            }catch(e:CancellationException){throw e}
+            catch(_:Exception){/* Optional startup scheduling must not block local playback. */}
         }
     }
     private suspend fun reloadMetadata() {
@@ -468,6 +483,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     fun delete(s:Source)=task {
         if(syncing(s.id)) { problem="Annuleer eerst de actieve synchronisatie."; return@task }
         withContext(Dispatchers.IO) { CatalogEngine.gate.withLock { store.saveSources(sources.filterNot{it.id==s.id}); engine.clear(s.id) } }
+        timelinePrefs.setStartupMask(s.id,0)
         sources=sources.filterNot{it.id==s.id}; snapshots=snapshots-s.id
     }
     fun toggle(s:Source)=task {
@@ -622,6 +638,8 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     var metadataSettings by remember{mutableStateOf(false)}
     var importDiagnostics by remember{mutableStateOf(false)}
     var resourceSettings by remember{mutableStateOf(false)}
+    var timeline by rememberSaveable{mutableStateOf(false)}
+    var timelineSettings by remember{mutableStateOf(false)}
     var librarySection by rememberSaveable{mutableStateOf(LibrarySection.CONTINUE.name)}
     val playing=vm.playing; val series=vm.selectedSeries
     val pending=vm.pendingFailover
@@ -656,12 +674,18 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     Box(Modifier.fillMaxSize()){
     BackHandler(series!=null && !playbackActive) { vm.closeSeries() }
-    Scaffold(modifier=if(playbackActive)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,topBar={ TopAppBar(title={ Column { Text(if(series!=null) series.displayTitle() else "StreamCore",maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Text(tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant) } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } },actions={ if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={librarySection=LibrarySection.RECENT.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,"Kijkgeschiedenis")}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={librarySection=LibrarySection.CONTINUE.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.History,"Verder kijken")}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings=true}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(tab==0 && series==null && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ NavigationBar { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(if(index==5)"Library" else title,style=MaterialTheme.typography.labelSmall,maxLines=1)}) } } }) { padding ->
+    Scaffold(modifier=if(playbackActive)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,topBar={ TopAppBar(title={ Column { Text(if(series!=null) series.displayTitle() else "StreamCore",maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Text(if(timeline)"Catalog Time Machine" else tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant) } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } else if(timeline) IconButton(onClick={timeline=false}){Icon(Icons.Default.ArrowBack,"Terug")} },actions={ if(series==null && tab in listOf(0,5) && !timeline)IconButton(onClick={timeline=true},enabled=vm.initialized){Icon(Icons.Default.History,"Catalog Time Machine")}; if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={librarySection=LibrarySection.RECENT.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,"Kijkgeschiedenis")}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={librarySection=LibrarySection.CONTINUE.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.History,"Verder kijken")}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings=true}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(tab==0 && series==null && !timeline && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ NavigationBar { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={timeline=false;tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(if(index==5)"Library" else title,style=MaterialTheme.typography.labelSmall,maxLines=1)}) } } }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if(vm.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); vm.syncStage?.let { Text(it,Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.labelMedium) } }
             Box(Modifier.weight(1f).fillMaxWidth()){
                 Box(if(series!=null)Modifier.fillMaxSize().alpha(0f).clearAndSetSemantics{} else Modifier.fillMaxSize()){
                 key(browseReset,tab) { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null); 4 -> Guide(vm); 5 -> MyLibraryScreen(vm,librarySection,{librarySection=it},!playbackActive && series==null) } }
+                }
+                if(timeline){
+                    BackHandler(!playbackActive && series==null){timeline=false}
+                    Surface(Modifier.fillMaxSize()){
+                        CatalogTimelineScreen(vm,!playbackActive && series==null,{timelineSettings=true})
+                    }
                 }
                 if(series!=null) key(series.source,series.id){Surface(Modifier.fillMaxSize()){
                     var choice by remember{mutableStateOf(vm.browsePreferences.readDisplay("episodes"))}
@@ -679,10 +703,12 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     if(add || editing!=null) SourceDialog(editing,nextProviderName(vm.sources.map{it.name}),{add=false;editing=null},{source,portion->vm.saveSource(source,portion);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
-    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · "+vm.getApplication<Application>().packageManager.getPackageInfo(vm.getApplication<Application>().packageName,0).versionName)}},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");DetailSection("Afspelen & continuïteit"){SettingsToggle("Verder kijken",vm.continuityEnabled,vm::setContinuityEnabled);Text("Bewaart afspeelvoortgang lokaal. Uit: geen automatische opslag of hervatten; bestaande gegevens blijven behouden.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Kijkgeschiedenis",vm.historyEnabled,vm::setHistoryEnabled);Text("Bewaart bekekenstatus en recente afspeelmomenten lokaal. Uitschakelen verbergt geschiedenis en stopt nieuwe registratie.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Series Intelligence",vm.seriesIntelligenceEnabled,vm::setSeriesIntelligenceEnabled);Text("Volgende onbekeken aflevering, serievoortgang en nieuw waargenomen afleveringen. Uit: bestaande gegevens blijven behouden.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Seamless Failover",vm.failoverEnabled,vm::setFailoverEnabled);Text("Bij verbindingsverlies: begrensd herstel en maximaal één bevestigde filmversie. Bij een onzekere tijdlijn kies je zelf.",style=MaterialTheme.typography.bodySmall)};HorizontalDivider();TextButton(onClick={settings=false;metadataSettings=true}){Text("Metadata-instellingen")};TextButton(onClick={settings=false;importDiagnostics=true}){Text("Importdiagnostiek")};TextButton(onClick={settings=false;resourceSettings=true}){Text("Catalogus & resources")};if(tab in 1..4 && series==null)TextButton(onClick={settings=false;confirmBrowseReset=true}){Text("Zoekfilters herstellen")}}},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
+    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · "+vm.getApplication<Application>().packageManager.getPackageInfo(vm.getApplication<Application>().packageName,0).versionName)}},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");DetailSection("Afspelen & continuïteit"){SettingsToggle("Verder kijken",vm.continuityEnabled,vm::setContinuityEnabled);Text("Bewaart afspeelvoortgang lokaal. Uit: geen automatische opslag of hervatten; bestaande gegevens blijven behouden.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Kijkgeschiedenis",vm.historyEnabled,vm::setHistoryEnabled);Text("Bewaart bekekenstatus en recente afspeelmomenten lokaal. Uitschakelen verbergt geschiedenis en stopt nieuwe registratie.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Series Intelligence",vm.seriesIntelligenceEnabled,vm::setSeriesIntelligenceEnabled);Text("Volgende onbekeken aflevering, serievoortgang en nieuw waargenomen afleveringen. Uit: bestaande gegevens blijven behouden.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Seamless Failover",vm.failoverEnabled,vm::setFailoverEnabled);Text("Bij verbindingsverlies: begrensd herstel en maximaal één bevestigde filmversie. Bij een onzekere tijdlijn kies je zelf.",style=MaterialTheme.typography.bodySmall)};HorizontalDivider();TextButton(onClick={settings=false;metadataSettings=true}){Text("Metadata-instellingen")};TextButton(onClick={settings=false;importDiagnostics=true}){Text("Importdiagnostiek")};TextButton(onClick={settings=false;resourceSettings=true}){Text("Catalogus & resources")};TextButton(onClick={settings=false;timelineSettings=true}){Text("Catalog Time Machine")};if(tab in 1..4 && series==null)TextButton(onClick={settings=false;confirmBrowseReset=true}){Text("Zoekfilters herstellen")}}},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
     if(metadataSettings)MetadataSettingsDialog{metadataSettings=false}
     if(importDiagnostics)ImportDiagnosticsDialog{importDiagnostics=false}
     if(resourceSettings)ResourceSettingsDialog(vm){resourceSettings=false}
+    if(timelineSettings)TimelineSettingsDialog(vm){timelineSettings=false}
+
     if(confirmBrowseReset)AlertDialog(onDismissRequest={confirmBrowseReset=false},title={Text("Zoekfilters herstellen?")},text={Text("Herstel de zoekfilters en sortering van de huidige bron en tab. Providerzichtbaarheid en weergave blijven behouden.")},confirmButton={TextButton(onClick={
         if(tab==4){val source=vm.browsePreferences.guideSource().takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.writeGuide(source,vm.browsePreferences.readGuide(source).resetFilters())}
         else if(tab in 1..3){val kind=listOf(MediaKind.MOVIE,MediaKind.SERIES,MediaKind.TV)[tab-1];val source=vm.browsePreferences.source(kind).takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.write(kind,source,vm.browsePreferences.read(kind,source).resetFilters())}

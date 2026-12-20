@@ -55,3 +55,7 @@ Earlier plans, baseline measurements and detailed historical proposals remain re
 ## Branch governance transition — 20 December 2026
 
 [Current branching strategy](branches.md) and [verified archive inventory](governance/archive-plan.json). Main remains the published v0.5.15 baseline. Develop is initialized at verified v0.6.4 code 48 (`9cd7a60`); exact push CI green, physical UAT not performed. Branch retirement and proposed rulesets require separately confirmed execution, not assumed complete. No new feature or signed publication is authorized by this governance change.
+
+## Development increment v0.6.5
+
+[Catalog Time Machine](catalog-time-machine.md), code 49: scope-scoped atomic delta publication, retention, local history and optional startup sync. Owner GO without physical UAT of v0.6.4; CI not yet recorded. Main remains signed v0.5.15.
