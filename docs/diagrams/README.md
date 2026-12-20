@@ -1,5 +1,11 @@
 # StreamCore visual guide
 
+## v0.6.6 development
+
+![Personal profiles](local-profiles.svg)
+
+[Specification](../local-profiles.md)
+
 ## v0.6.4 development
 
 ![My Library](my-library.svg)

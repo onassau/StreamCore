@@ -56,7 +56,7 @@ import kotlinx.coroutines.flow.collect
         }
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             Text(section.label,style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
-            if(section==LibrarySection.FAVORITES)TextButton(onClick={select(LibrarySection.RECOVER.name)}){Text("Oude favorieten")}
+            if(section==LibrarySection.FAVORITES && vm.profile==ProfileContext.LOCAL)TextButton(onClick={select(LibrarySection.RECOVER.name)}){Text("Oude favorieten")}
             if(section==LibrarySection.RECOVER)TextButton(onClick={select(LibrarySection.FAVORITES.name)}){Text("Terug")}
         }
         OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),singleLine=true,

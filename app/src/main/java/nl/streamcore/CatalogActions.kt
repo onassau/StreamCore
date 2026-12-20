@@ -116,7 +116,7 @@ internal suspend fun MainModel.resolveMovie(m:Media,scope:CatalogBrowseScope?,sm
     if(other.isEmpty())return reference
     val versions=listOf(LocalStreamVersion(reference,LocalVersionConfidence.CURRENT))+other
     val evidence=runCatching{Store(app).playbackEvidence(versions.map{it.media})}.getOrDefault(PlaybackEvidence())
-    val choice=rankStreams(versions,enabled,snapshots,positionsFor(versions.map{it.media}),playbackPreferences(app).copy(original=originalLanguage(app,reference)),evidence,
+    val choice=rankStreams(versions,enabled,snapshots,positionsFor(versions.map{it.media}),playbackPreferences(app,profile).copy(original=originalLanguage(app,reference)),evidence,
         System.currentTimeMillis()).firstOrNull{it.recommended}?.media ?: return reference
     return checkedRow(choice)
 }

@@ -82,16 +82,16 @@ private val playerAccent=Color(0xFFA6D8B5)
 @Composable
 internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:()->Unit,nextTitle:String?=null,next:()->Unit={},languageMedia:Media=m,
     failoverEnabled:Boolean=false,handoff:FailoverOffer?=null,findAlternative:suspend (Long,Long)->FailoverOffer?={_,_->null},
-    switchAlternative:(FailoverOffer)->Unit={},onReleased:()->Unit={},onCompleted:()->Unit={},originSource:Source?=null) {
+    switchAlternative:(FailoverOffer)->Unit={},onReleased:()->Unit={},onCompleted:()->Unit={},originSource:Source?=null,profile:ProfileContext=ProfileContext.LOCAL) {
     val context=LocalContext.current
     val activity=context.activity()
     val window=activity?.window
     val lifecycle=LocalLifecycleOwner.current.lifecycle
-    val prefs=remember(context){context.getSharedPreferences("player-preferences",Context.MODE_PRIVATE)}
+    val prefs=remember(context,profile){profilePrefs(context,"player-preferences",profile)}
     val audio=remember(context){context.getSystemService(Context.AUDIO_SERVICE) as AudioManager}
-    val languageEnabled=remember{languagePreferencesEnabled(context)}
-    val smartEnabled=remember{smartPlaybackEnabled(context)}
-    val initialPreferences=remember{playbackPreferences(context)}
+    val languageEnabled=remember{languagePreferencesEnabled(context,profile)}
+    val smartEnabled=remember{smartPlaybackEnabled(context,profile)}
+    val initialPreferences=remember{playbackPreferences(context,profile)}
     var original by remember(languageMedia){mutableStateOf<String?>(null)}
     LaunchedEffect(languageMedia,languageEnabled){original=if(languageEnabled)originalLanguage(context,languageMedia) else null}
     var preferredAudio by remember{mutableStateOf(initialPreferences.audio)}

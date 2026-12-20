@@ -281,7 +281,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                 {lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)},failoverScope=scope)
         }
     }
-    var preferences by remember(context){mutableStateOf(playbackPreferences(context))}
+    var preferences by remember(context){mutableStateOf(playbackPreferences(context,vm.profile))}
     var showProfiles by remember{mutableStateOf(false)}
     val smartEnabled=vm.smartEnabled
     val ranks=remember(versions,enabled,vm.snapshots,vm.positions,local,preferences,smartEnabled,record){
@@ -355,7 +355,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                                     DropdownMenu(expanded=showProfiles,onDismissRequest={showProfiles=false}){
                                         for(profile in PlaybackProfile.entries)DropdownMenuItem(text={Text(profile.label)},onClick={
                                             preferences=preferences.copy(profile=profile)
-                                            context.getSharedPreferences("player-preferences",0).edit().putString("smart-profile",profile.name).apply()
+                                            profilePrefs(context,"player-preferences",vm.profile).edit().putString("smart-profile",profile.name).apply()
                                             showProfiles=false
                                         })
                                     }

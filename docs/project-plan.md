@@ -58,4 +58,8 @@ Earlier plans, baseline measurements and detailed historical proposals remain re
 
 ## Development increment v0.6.5
 
-[Catalog Time Machine](catalog-time-machine.md), code 49: scope-scoped atomic delta publication, retention, local history and optional startup sync. Owner GO without physical UAT of v0.6.4; CI not yet recorded. Main remains signed v0.5.15.
+[Catalog Time Machine](catalog-time-machine.md), code 49: source/type-scoped atomic delta publication, retention, local history and optional startup sync. Owner GO without physical UAT of v0.6.4; Push CI green on d8cbcac. PR #14 merged into develop at 5dbdf46, both exact merge push workflows green. Owner GO without physical UAT. Main remains signed v0.5.15.
+
+## Development increment v0.6.6
+
+[Personal / User Profiles](local-profiles.md), code 50: local profile directory and isolation, source administration permissions and fresh profile sessions. CI pending. No new add-ons or release.

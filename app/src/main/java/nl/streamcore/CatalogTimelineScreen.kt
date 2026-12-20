@@ -80,7 +80,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
     Column(Modifier.fillMaxSize().padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
         Row(verticalAlignment=Alignment.CenterVertically){
             Text("Wijzigingen",style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
-            TextButton(onClick=settings){Text("Instellingen")}
+            if(vm.ownsDevice)TextButton(onClick=settings){Text("Instellingen")}
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
             FilterChip(source.isEmpty(),{source="";selectedDay="";session=""},label={Text("Alle bronnen")})

@@ -37,6 +37,7 @@ class MyLibraryDeviceTest{
             assertEquals(listOf("two"),rows(collection="WATCHLIST"))
             assertEquals(emptyList<String>(),rows(sources=listOf("two")))
             assertEquals(listOf("two"),rows(recover=true))
+            assertEquals(emptyList<String>(),rows(profile="other",recover=true))
             assertEquals(emptyList<String>(),rows(search="missing"))
             dao.setVisibility(VisibilityRule("two","MOVIE","ITEM","same",true))
             assertEquals(emptyList<String>(),rows(collection="WATCHLIST"))

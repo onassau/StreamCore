@@ -1,8 +1,12 @@
 # StreamCore changelog
 
+## v0.6.6 — Personal / User Profiles (development · code 50)
+
+Local profiles with persistent selection, isolated library, progress, history, series state and preferences; shared catalog and independently granted source management. No account or add-on. [Specification](docs/local-profiles.md). CI pending; no PIN, destructive profile removal, physical UAT or signed release.
+
 ## v0.6.5 — Catalog Time Machine (development · code 49)
 
-Atomic local catalog deltas by successful source/type activation, cumulative portions, day/session navigation, existing four display modes and library actions, unavailable tombstones, adjustable retention and opt-in per-source/type startup sync. Room 14→15. [Specification](docs/catalog-time-machine.md). CI pending; no physical UAT or release.
+Atomic local catalog deltas by successful source/type activation, cumulative portions, day/session navigation, existing four display modes and library actions, unavailable tombstones, adjustable retention and opt-in per-source/type startup sync. Room 14→15. [Specification](docs/catalog-time-machine.md). [Android CI](https://github.com/onassau/StreamCore/actions/runs/50621823060) and [integration](https://github.com/onassau/StreamCore/actions/runs/50621823035) green on d8cbcac; owner authorized proceeding without physical UAT. [PR #14](https://github.com/onassau/StreamCore/pull/14) merged into develop at 5dbdf46, [Android CI](https://github.com/onassau/StreamCore/actions/runs/50627035497) and [integration](https://github.com/onassau/StreamCore/actions/runs/50627035513) green. No release.
 
 ## v0.6.4 — My Library (development · code 48)
 

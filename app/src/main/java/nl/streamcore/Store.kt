@@ -101,8 +101,8 @@ class Store(context: Context) {
     }
     fun positions(): Map<String,Long> = read("positions")?.let { raw -> val j=JSONObject(raw); j.keys().asSequence().associateWith { j.getLong(it) } }.orEmpty()
     fun savePositions(p: Map<String,Long>) = write("positions",JSONObject(p).toString())
-    internal fun seriesObservations():Map<String,SeriesObservation> = read("series-observations-v1")?.let(::decodeSeriesObservations).orEmpty()
-    internal fun saveSeriesObservations(entries:Map<String,SeriesObservation>) = write("series-observations-v1",encodeSeriesObservations(entries))
+    internal fun seriesObservations(profile:ProfileContext=ProfileContext.LOCAL):Map<String,SeriesObservation> = read(profileStorageName("series-observations-v1",profile))?.let(::decodeSeriesObservations).orEmpty()
+    internal fun saveSeriesObservations(entries:Map<String,SeriesObservation>,profile:ProfileContext=ProfileContext.LOCAL) = write(profileStorageName("series-observations-v1",profile),encodeSeriesObservations(entries))
     fun favorites(): Set<String> = read("favorites")?.let { val a=JSONArray(it); (0 until a.length()).map { i -> a.getString(i) }.toSet() }.orEmpty()
     fun saveFavorites(f: Set<String>) = write("favorites",JSONArray(f.toList()).toString())
 
