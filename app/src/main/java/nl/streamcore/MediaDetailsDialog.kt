@@ -11,9 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.MoreVert
@@ -99,7 +97,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     }
 }
 @Composable internal fun StreamVersionCard(version:LocalStreamVersion,sourceName:String,
-    tracks:StreamTrackSnapshot?,position:Long=0L,play:()->Unit,review:(()->Unit)?=null,rank:StreamRank?=null,progress:WatchProgress?=null){
+    tracks:StreamTrackSnapshot?,position:Long=0L,play:()->Unit,review:(()->Unit)?=null,rank:StreamRank?=null,progress:WatchProgress?=null,reference:Media?=null){
     val m=version.media
     Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=
         if(rank?.recommended==true)MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant)){
@@ -115,6 +113,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                 Text(m.title,style=MaterialTheme.typography.labelSmall,maxLines=2,overflow=TextOverflow.Ellipsis)
                 val origin=remember(m){streamOrigin(m,null)}
                 Text(origin.providerId?.let{"Provider-ID: "+it} ?: "Ref: "+origin.localRef,style=MaterialTheme.typography.labelSmall)
+                if(reference!=null && version.confidence!=LocalVersionConfidence.CURRENT && m.kind==MediaKind.MOVIE)Text(streamUrlComparisonLabel(reference.url,m.url),style=MaterialTheme.typography.labelSmall)
                 val state=when(version.confidence){
                     LocalVersionConfidence.CURRENT->"Huidige versie"
                     LocalVersionConfidence.CONFIRMED->"Automatisch bevestigd"
@@ -153,30 +152,40 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
 
 @Composable private fun MatchReviewDialog(reference:Media,candidate:LocalStreamVersion,sourceFor:(Media)->Source?,visual:MetadataVisual?,busy:Boolean,
     dismiss:()->Unit,decide:(String)->Unit){
-    Dialog(onDismissRequest={if(!busy)dismiss()},properties=DialogProperties(usePlatformDefaultWidth=false)){
+    val candidateVisual=rememberMetadataVisual(candidate.media)
+    Dialog(onDismissRequest={if(!busy)dismiss()},properties=DialogProperties(usePlatformDefaultWidth=false,securePolicy=androidx.compose.ui.window.SecureFlagPolicy.SecureOn)){
         Surface(Modifier.fillMaxWidth().padding(12.dp),shape=MaterialTheme.shapes.large){
             Column(Modifier.padding(14.dp).heightIn(max=640.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
                 Text("Dezelfde film of serie?",style=MaterialTheme.typography.titleLarge)
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.Top){
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.Top){
                     for((i,m) in listOf(candidate.media,reference).withIndex()){
-                        if(i==1)Icon(Icons.Default.CompareArrows,"Vergelijk",Modifier.padding(top=72.dp).size(20.dp))
-                        Column(Modifier.width(100.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                        val ownVisual=if(i==0)candidateVisual else visual
+                        Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
                             Text(if(i==0)"Te beoordelen" else "Huidige stream",style=MaterialTheme.typography.labelMedium)
+                            Text("Providerposter",style=MaterialTheme.typography.labelSmall)
                             ProviderArtwork(m,sourceFor(m),Modifier.fillMaxWidth().aspectRatio(2f/3f))
                             Text(m.title,style=MaterialTheme.typography.bodySmall)
                             Text(m.identity().year?.toString() ?: "Jaar onbekend",style=MaterialTheme.typography.labelSmall)
                             Text(sourceFor(m)?.name.orEmpty()+" · "+m.group,style=MaterialTheme.typography.labelSmall)
+                            Text("Eigen opgeslagen metadata",style=MaterialTheme.typography.labelMedium)
+                            ownVisual?.poster?.let{Image(it,"Metadata-poster",Modifier.fillMaxWidth().aspectRatio(2f/3f),contentScale=ContentScale.Fit)}
+                            val record=ownVisual?.record
+                            if(record==null)Text("Niet beschikbaar",style=MaterialTheme.typography.bodySmall)
+                            else{
+                                Text(record.title,style=MaterialTheme.typography.bodySmall)
+                                record.year?.let{Text(it.toString(),style=MaterialTheme.typography.labelSmall)}
+                                if(ownVisual?.poster==null)Text("Geen metadata-poster",style=MaterialTheme.typography.labelSmall)
+                            }
                         }
                     }
-                    Column(Modifier.width(100.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-                        Text("Metadata",style=MaterialTheme.typography.labelMedium)
-                        val poster=visual?.poster
-                        if(poster!=null)Image(poster,"Metadata-poster",Modifier.fillMaxWidth().aspectRatio(2f/3f),contentScale=ContentScale.Fit)
-                        val record=visual?.record
-                        if(record==null)Text("Niet beschikbaar",style=MaterialTheme.typography.bodySmall)
-                        else{Text(record.title,style=MaterialTheme.typography.bodySmall);record.year?.let{Text(it.toString(),style=MaterialTheme.typography.labelSmall)}}
-                    }
                 }
+                if(reference.kind==MediaKind.MOVIE){
+                    Text(streamUrlComparisonLabel(reference.url,candidate.media.url),style=MaterialTheme.typography.titleSmall)
+                    Text("Te beoordelen");PrivateStreamUrl(candidate.media)
+                    Text("Huidige stream");PrivateStreamUrl(reference)
+                    Text("URL-overeenkomst is lokaal bewijs, geen automatische bevestiging van identiteit.",style=MaterialTheme.typography.bodySmall)
+                }
+                Text("Afwijkende posters kunnen alternatieve illustraties of verschillende producties betekenen. Achtergrondillustraties tellen niet mee als poster.",style=MaterialTheme.typography.bodySmall)
                 candidate.posterHint?.let{Text(it,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)}
                 if(!candidate.reviewAllowed)Text("Tegenstrijdige gegevens. Corrigeer eerst de onderliggende metadata.",color=MaterialTheme.colorScheme.error)
                 else Text("Bevestig alleen als beide originele streams dezelfde titel zijn. Metadata dient ter vergelijking en wordt niet overgedragen.",style=MaterialTheme.typography.bodySmall)
@@ -369,7 +378,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     ordered.forEach{v->
                         val m=v.media
                         StreamVersionCard(v,sourceName(m),local?.evidence?.tracks?.get(streamTrackKey(m)),vm.resumePosition(m),
-                            play={play(m,false)},progress=vm.progressEntry(m),rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(v.confidence==LocalVersionConfidence.CURRENT)null else ({reviewError=null;review=v}))
+                            play={play(m,false)},progress=vm.progressEntry(m),reference=media,rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(v.confidence==LocalVersionConfidence.CURRENT)null else ({reviewError=null;review=v}))
                     }
                     if(rejected.isNotEmpty())DetailSection("Afgewezen / te beoordelen relaties · "+rejected.size){
                         rejected.forEach{v->
