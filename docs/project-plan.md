@@ -51,3 +51,7 @@ Do not infer completion of planned work from this roadmap. Open: global unique t
 [Visual index](diagrams/README.md) · [AI/fork maintainer guide](../AGENTS.md) · [Versioning](versioning.md) · [CI quality matrix](ci-policy.md) · [Continuous security](continuous-security.md) · [Pre-publication checklist](pre-publication-security.md) · [Store publishing](store-publishing.md) · [Signing](signing.md) · [Acceptance history](acceptance.md).
 
 Earlier plans, baseline measurements and detailed historical proposals remain readable at [pre-consolidation main e02edfa](https://github.com/onassau/StreamCore/blob/e02edfaee4fb4014e72fd1538cb28139fb43fe56/docs/project-plan.md) and the [v0.5.12 development snapshot](https://github.com/onassau/StreamCore/blob/4459e5f86562c4db8c800fd5bef5d45aa410206e/docs/project-plan.md); see CHANGELOG for verified version history. Neither historical document overrides the current accepted baseline or explicit owner decisions.
+
+## Branch governance transition — 20 December 2026
+
+[Current branching strategy](branches.md) and [verified archive inventory](governance/archive-plan.json). Main remains the published v0.5.15 baseline. Develop is initialized at verified v0.6.4 code 48 (`9cd7a60`); exact push CI green, physical UAT not performed. Branch retirement and proposed rulesets require separately confirmed execution, not assumed complete. No new feature or signed publication is authorized by this governance change.

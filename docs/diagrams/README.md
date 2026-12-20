@@ -74,3 +74,9 @@ Keep readable high-contrast SVGs here with titles, descriptions, relative links 
 ![Four display modes](catalogus-tweaks.svg)
 
 [Feature scope and device acceptance](../catalogus-tweaks.md).
+
+## Branching governance
+
+![Development integration, release and immutable archives](branching-strategy.svg)
+
+[Branch inventory and policy](../branches.md) · [Rulesets](../governance/rulesets/README.md)

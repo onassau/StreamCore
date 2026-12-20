@@ -1,0 +1,241 @@
+{
+  "repository": "onassau/StreamCore",
+  "snapshot": "2026-12-20-v064",
+  "developmentSha": "9cd7a60d53afb72c864b74c0e72aba6b6ebf4e5f",
+  "keep": [
+    "main",
+    "develop",
+    "release/v0.5.15",
+    "fix/v064-my-library-feedback"
+  ],
+  "entries": [
+    {
+      "branch": "chore/devsecops-foundation",
+      "sha": "a3f68c9fed8d1fd1b79e597c5e54b7d2a7aa0c75",
+      "archiveTag": "archive/chore/devsecops-foundation",
+      "reachableFromDevelopment": false
+    },
+    {
+      "branch": "chore/personal-library-roadmap",
+      "sha": "10f680e18908cfedf2867d6f89bd658265eeeba7",
+      "archiveTag": "archive/chore/personal-library-roadmap",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "chore/readme-feature-tour",
+      "sha": "054a46c81a2ae999fd3cfa76af8b7756a09eed03",
+      "archiveTag": "archive/chore/readme-feature-tour",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "chore/v064-core-foundation",
+      "sha": "1fe31a12700fc97e7ffd47dac05e0efbefa105ef",
+      "archiveTag": "archive/chore/v064-core-foundation",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "chore/v0512-main-consolidation",
+      "sha": "352d3cbef4f551b8606f82d34e211f04ba806710",
+      "archiveTag": "archive/chore/v0512-main-consolidation",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "chore/v0515-release-documentation",
+      "sha": "29a05dc72e9cf7f686768ad445306965a992199d",
+      "archiveTag": "archive/chore/v0515-release-documentation",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "experiment/clean-media-titles",
+      "sha": "5e72454520605b10348b060ea8ac66816b783cdd",
+      "archiveTag": "archive/experiment/clean-media-titles",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/advanced-player-v03",
+      "sha": "689fbc9a49c702162d1e638acd33b30fabc5b67d",
+      "archiveTag": "archive/feature/advanced-player-v03",
+      "reachableFromDevelopment": false
+    },
+    {
+      "branch": "feature/async-catalog-v02",
+      "sha": "1b8246968deb5fcdd8896feb880d918792b779d7",
+      "archiveTag": "archive/feature/async-catalog-v02",
+      "reachableFromDevelopment": false
+    },
+    {
+      "branch": "feature/catalog-management-v04-final",
+      "sha": "a894769946c062b5e2263c4758277c680ce85fde",
+      "archiveTag": "archive/feature/catalog-management-v04-final",
+      "reachableFromDevelopment": false
+    },
+    {
+      "branch": "feature/catalog-management-v04",
+      "sha": "df932eb6549a54508c7b5460c3d002e8f8cede43",
+      "archiveTag": "archive/feature/catalog-management-v04",
+      "reachableFromDevelopment": false
+    },
+    {
+      "branch": "feature/companion-acceptance",
+      "sha": "d37ce25b0472f61fcd3e23bfa0449bbd72fc28bf",
+      "archiveTag": "archive/feature/companion-acceptance",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/metadata-v05",
+      "sha": "efd126fd58b68b793bcd19167c97f84d02c93280",
+      "archiveTag": "archive/feature/metadata-v05",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/metadata-v051",
+      "sha": "567407d660001a7a8ea9b3ae8d0b2d3d0faf5626",
+      "archiveTag": "archive/feature/metadata-v051",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/metadata-v052",
+      "sha": "2548904cd9e13f3c12a31e671212862c433a62e7",
+      "archiveTag": "archive/feature/metadata-v052",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/metadata-v053",
+      "sha": "2c3988ad6767cacf012a03d840905439ce2100a5",
+      "archiveTag": "archive/feature/metadata-v053",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/metadata-v054",
+      "sha": "78f2aa05f3a588d23662e1401d731b669b9d4619",
+      "archiveTag": "archive/feature/metadata-v054",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/metadata-v055",
+      "sha": "f047f071fa3f3dc2998543d74709d424179283a1",
+      "archiveTag": "archive/feature/metadata-v055",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/v055-metadata",
+      "sha": "25ca7b3d64954f048efc5829d463b9910f56c986",
+      "archiveTag": "archive/feature/v055-metadata",
+      "reachableFromDevelopment": false
+    },
+    {
+      "branch": "feature/v056-progressive-identity",
+      "sha": "04cbab0d690e6f2033773244029dd0e108536aab",
+      "archiveTag": "archive/feature/v056-progressive-identity",
+      "reachableFromDevelopment": false
+    },
+    {
+      "branch": "feature/v057-grouped-catalog",
+      "sha": "b770390a7cb49f73d99ae21a912e8ebfbf7b5543",
+      "archiveTag": "archive/feature/v057-grouped-catalog",
+      "reachableFromDevelopment": false
+    },
+    {
+      "branch": "feature/v058-tv-navigation",
+      "sha": "a5da1088f4133eed5d261ebdaa0b0c648f5464b4",
+      "archiveTag": "archive/feature/v058-tv-navigation",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/v059-resource-management",
+      "sha": "d11bdf1dd7da2f9131bb5c1046aaef3768da7e20",
+      "archiveTag": "archive/feature/v059-resource-management",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/v060-playback-continuity",
+      "sha": "8f0b7c70427be01209dcd12f0d204ff1d252af46",
+      "archiveTag": "archive/feature/v060-playback-continuity",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/v061-seamless-failover",
+      "sha": "f48274353800f6a17b0ae06e1a20b25f56ad33e9",
+      "archiveTag": "archive/feature/v061-seamless-failover",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/v062-watch-state-history",
+      "sha": "6b196dac6db98f8542ba83729230928a6d05dff9",
+      "archiveTag": "archive/feature/v062-watch-state-history",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/v063-series-intelligence",
+      "sha": "1dd6a4a6de23b6b759a7ed05bd2de0f97af845c2",
+      "archiveTag": "archive/feature/v063-series-intelligence",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/v064-my-library",
+      "sha": "11ce1ccbb9e26c2c993eab0bf363d6eef8904f6e",
+      "archiveTag": "archive/feature/v064-my-library",
+      "reachableFromDevelopment": false
+    },
+    {
+      "branch": "feature/v0510-integration-acceptance",
+      "sha": "644d7c8c6e63501e1b79c992c80050e1f2e26417",
+      "archiveTag": "archive/feature/v0510-integration-acceptance",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/v0511-seamless-catalog",
+      "sha": "e2d1de210f79d7b231c362a0d2190513f8648f28",
+      "archiveTag": "archive/feature/v0511-seamless-catalog",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/v0512-catalog-continuity",
+      "sha": "4459e5f86562c4db8c800fd5bef5d45aa410206e",
+      "archiveTag": "archive/feature/v0512-catalog-continuity",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/v0513-smart-playback",
+      "sha": "657bdad213e65160fb9e6deccdc8449236e98da4",
+      "archiveTag": "archive/feature/v0513-smart-playback",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/v0514-catalogus-tweaks",
+      "sha": "b6f390d122c3b87ea0b39eb812b8fcf0b5a7f921",
+      "archiveTag": "archive/feature/v0514-catalogus-tweaks",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/v0515-automatic-poster-matching",
+      "sha": "a36fbf21c8f1e4968adca01bae68167327cf727f",
+      "archiveTag": "archive/feature/v0515-automatic-poster-matching",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "fix/ci-branch-push",
+      "sha": "afb3f90cc750329bde8c8b63918a371f300491ea",
+      "archiveTag": "archive/fix/ci-branch-push",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "release/v0.4.3",
+      "sha": "3e57443f208ea8c951d7bfad04c82606adc006e6",
+      "archiveTag": "archive/release/v0.4.3",
+      "reachableFromDevelopment": false
+    },
+    {
+      "branch": "release/v0.4.4",
+      "sha": "075735d661fabcc9e50842481833f6901ae857b4",
+      "archiveTag": "archive/release/v0.4.4",
+      "reachableFromDevelopment": false
+    },
+    {
+      "branch": "release/v0.5.12",
+      "sha": "2b2555e6ecaadbe18acdac954531b7654e7447e8",
+      "archiveTag": "archive/release/v0.5.12",
+      "reachableFromDevelopment": false
+    }
+  ]
+}
