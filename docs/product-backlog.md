@@ -4,6 +4,8 @@ The [current plan](project-plan.md) and [acceptance record](uat-v0512-2026-12-18
 
 ## Earlier items to keep visible
 
+- Code 55: [title and language recognition](title-language-recognition.md) implemented in development; verify real-source patterns, all four layouts, owner rollback and no regression of matching/progress before physical acceptance.
+
 - [#1 Signed upgrades](https://github.com/onassau/StreamCore/issues/1) requires a same-key device update with provider data, favorites and resume state intact. Do not discard app data to turn a failed update into a pass.
 - [#2 Guide interactions](https://github.com/onassau/StreamCore/issues/2) covers opt-out automatic guide refresh after TV sync, no overlapping imports and distinct current, future and past programme actions. Preserve manual refresh and the previous guide on failure.
 - Confirm clean titles separately for TV and EPG. Keep raw source titles for comparison. Measure cold import and repeated sync on equivalent data, matching latency, cache reuse, actual index size, battery use and long-list stability. Compare all four strategies before choosing one. Keep the [100k measurement protocol](integration-acceptance.md).

@@ -63,9 +63,9 @@ internal fun compactVotes(votes:Int,locale:Locale=Locale.getDefault()):String{
     return format.format(number)+if(millions)"m" else "k"
 }
 internal data class MetadataCardText(val title:String,val detail:String,val accessibleDetail:String=detail)
-internal fun metadataCardText(media:Media,record:MetadataRecord?,full:Boolean=false):MetadataCardText {
+internal fun metadataCardText(media:Media,record:MetadataRecord?,full:Boolean=false,learned:Set<String> = emptySet()):MetadataCardText {
     val accepted=record?.takeIf{it.kind==media.kind.name && it.valid()}
-    val identity=media.identity()
+    val identity=media.presentationIdentity(learned)
     val year=accepted?.year ?: identity.year
     fun label(expanded:Boolean)=buildList{
         year?.let{add(it.toString())}
@@ -129,4 +129,9 @@ private object VisibleMetadataCache {
 @Composable internal fun MetadataCardDetails(text:MetadataCardText){
     if(text.detail.isNotBlank())Text(text.detail,modifier=Modifier.semantics{contentDescription=text.accessibleDetail},style=MaterialTheme.typography.labelSmall,
         maxLines=1,overflow=TextOverflow.Ellipsis)
+}
+
+@Composable internal fun rememberMetadataCardText(media:Media,record:MetadataRecord?,full:Boolean=false):MetadataCardText{
+    val learned=rememberTitleRules()
+    return remember(media,record,full,learned){metadataCardText(media,record,full,learned)}
 }

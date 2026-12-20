@@ -51,12 +51,14 @@ import nl.streamcore.ipc.MetadataWire as W
                     if(now<pausedUntil)break
                     val key=metadataCacheKey(m,language)
                     if((attempts[key] ?: 0L)>now)continue
-                    val query=metadataQuery(m,language)
+                    val learned=TitleRulePreferences(context).read()
+                    val query=presentationMetadataQuery(m,language,learned)
                     if(!query.valid() || m.identity().conflict)continue
                     val cached=try{withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}}
                     catch(e:CancellationException){throw e}catch(_:Exception){continue}
                     if(cached.first?.stale==false || (cached.first!=null && cached.second==null))continue
                     val remembered=cached.second
+                    if(remembered==null && requiresTitleReview(m,learned))continue
                     if(remembered!=null && (!remembered.trusted(choice) || remembered.sourceYear!=m.identity().year))continue
                     val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
                     if(DetailLookupGate.blocked(gateKey))continue

@@ -39,4 +39,13 @@ internal fun metadataQuery(m:Media,language:String="nl-NL"):MetadataQuery {
     val identity=m.identity()
     return MetadataQuery(identity.title.take(MetadataProtocol.MAX_TITLE),m.kind.name,identity.year,language)
 }
+internal fun presentationMetadataQuery(m:Media,language:String="nl-NL",learned:Set<String> = emptySet()):MetadataQuery {
+    val identity=m.presentationIdentity(learned)
+    return MetadataQuery(identity.title.take(MetadataProtocol.MAX_TITLE),m.kind.name,identity.year,language)
+}
 internal fun metadataCacheKey(m:Media,language:String)=stableId("metadata-v1",m.source,m.kind.name,m.id,m.title,m.releaseDate.toString(),language)
+
+internal fun requiresTitleReview(m:Media,learned:Set<String> = emptySet()):Boolean{
+    val original=m.identity();val cleaned=m.presentationIdentity(learned)
+    return original.key!=cleaned.key || original.year!=cleaned.year || original.conflict!=cleaned.conflict
+}

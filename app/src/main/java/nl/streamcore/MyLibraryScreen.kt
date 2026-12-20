@@ -136,7 +136,7 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
             items(current.entries,key={watchKey(it.source,it.id)}){entry->
                 val artwork=current.artwork[watchKey(entry.source,entry.id)]
                 val visual=artwork?.let{rememberMetadataVisual(it)}
-                val title=if(entry.kind==MediaKind.EPISODE || artwork==null)entry.title else metadataCardText(artwork,visual?.record).title
+                val title=if(entry.kind==MediaKind.EPISODE || artwork==null)entry.title else rememberMetadataCardText(artwork,visual?.record).title
                 @Composable fun cover(modifier:Modifier){
                     PosterWithProgress(modifier,entry.fraction().takeIf{vm.continuityEnabled}){art->
                         if(artwork!=null)MetadataCardArtwork(artwork,vm.sources.find{it.id==artwork.source},visual,art)
@@ -190,11 +190,11 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
                 Card(Modifier.fillMaxWidth()){
                     if(choice.layout==CatalogLayout.LIST)Row(Modifier.padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         cover(Modifier.width(if(choice.density==CardDensity.LARGE)90.dp else 60.dp).aspectRatio(2f/3f))
-                        Text(metadataCardText(media,visual?.record).title,modifier=Modifier.weight(1f),style=MaterialTheme.typography.titleSmall,maxLines=3,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(rememberMetadataCardText(media,visual?.record).title,modifier=Modifier.weight(1f),style=MaterialTheme.typography.titleSmall,maxLines=3,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Column(Modifier.width(48.dp)){actions()}
                     }else Column(Modifier.padding(6.dp)){
                         cover(Modifier.fillMaxWidth().aspectRatio(2f/3f))
-                        Text(metadataCardText(media,visual?.record).title,style=MaterialTheme.typography.titleSmall,maxLines=3,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(rememberMetadataCardText(media,visual?.record).title,style=MaterialTheme.typography.titleSmall,maxLines=3,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center){actions()}
                     }
                 }

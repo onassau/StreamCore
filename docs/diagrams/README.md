@@ -2,6 +2,13 @@
 
 ## v0.6.6 development
 
+![Title and language recognition](title-language-recognition.svg)
+
+![Reversible title rules](title-rule-lifecycle.svg)
+
+[Specification and storage boundaries](../title-language-recognition.md)
+
+
 ![Personal profiles](local-profiles.svg)
 
 [Specification](../local-profiles.md)

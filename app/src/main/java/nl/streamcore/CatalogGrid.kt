@@ -122,7 +122,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
     var metadata by remember(m.id,m.source){mutableStateOf(false)}
     var chooserOnly by remember(m.id,m.source){mutableStateOf(false)}
     val visual=rememberMetadataVisual(m)
-    val cardText=metadataCardText(m,visual?.record)
+    val cardText=rememberMetadataCardText(m,visual?.record)
     fun details(compact:Boolean){vm?.entryActions?.cancel();if(openDetails!=null)openDetails(m,compact) else {chooserOnly=compact;metadata=true}}
     val action=Modifier.catalogEntryAction(m,vm,scope,{details(false)},play)
     if(metadata){if(vm!=null)MediaDetailsDialog(m,vm,scope,chooserOnly){metadata=false} else MetadataDialog(m){metadata=false}}
@@ -132,7 +132,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
                 Text(cardText.title,style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
                 MetadataCardDetails(cardText)
-                if(m.variantCount>1)Text("${m.variantCount} versies",style=MaterialTheme.typography.labelSmall)
+                if(m.variantCount>1)Text(variantSummary(m,true),style=MaterialTheme.typography.labelSmall)
                 val overview=visual?.record?.overview?.takeIf{it.isNotBlank()} ?: m.description.takeIf{it.isNotBlank()}
                 if(overview!=null)Text(overview,maxLines=4,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall)
                 if(vm?.seen(m)==true)Text("Bekeken",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)

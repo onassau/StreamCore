@@ -55,12 +55,17 @@ class SeamlessCatalogDeviceTest{
             assertTrue(index.process(PendingIdentity("MOVIE","film",2,1L),ids))
             suspend fun links(excluded:List<String> = emptyList(),session:String=IdentityPublication.session.value)=
                 db.catalog().seamlessMembers(ids,"MOVIE","","",false,excluded,session=session,sourceScope=scope,titles=listOf("film"),loadedIds=listOf("a")).first()
+            suspend fun languageRows(excluded:List<String> = emptyList())=
+                db.catalog().seamlessLanguageRows(ids,"MOVIE","","",false,excluded,session=IdentityPublication.session.value,sourceScope=scope,titles=listOf("film"),loadedIds=listOf("a")).first()
+            assertEquals(listOf("DE","NL"),variantLanguageSummaries(languageRows()).values.single().second)
+            assertTrue(languageRows(listOf("DE")).isEmpty())
             assertEquals(2,links().single().variantCount)
             assertEquals(2,projectSeamless(listOf(a),links()).single().media.variantCount)
             assertTrue(links(listOf("DE")).isEmpty())
             assertTrue(links(session="invalid").isEmpty())
             db.catalog().setVisibility(VisibilityRule("two","MOVIE","ITEM","b",true))
             assertTrue(links().isEmpty())
+            assertTrue(languageRows().isEmpty())
             db.catalog().setVisibility(VisibilityRule("two","MOVIE","ITEM","b",false))
             index.review(a,b,ids,"REJECT")
             assertTrue(links().isEmpty())

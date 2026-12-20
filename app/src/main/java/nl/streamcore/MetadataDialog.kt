@@ -43,7 +43,8 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     val language=remember(context){MetadataPreferences(context).language()}
-    val query=remember(media,language){metadataQuery(media,language)}
+    val learned=rememberTitleRules()
+    val query=remember(media,language,learned){presentationMetadataQuery(media,language,learned)}
     val key=remember(media,language){metadataCacheKey(media,language)}
     var title by rememberSaveable(key){mutableStateOf(query.title)}
     var year by rememberSaveable(key){mutableStateOf(query.year?.toString().orEmpty())}

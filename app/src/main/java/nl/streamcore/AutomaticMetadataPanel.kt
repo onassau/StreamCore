@@ -28,6 +28,7 @@ internal object DetailLookupGate{
 @Composable internal fun AutomaticMetadataPanel(media:Media,language:String,onConfigure:()->Unit){
     val context=LocalContext.current.applicationContext
     val revision by MetadataPreferences.changes.collectAsState()
+    val learned=rememberTitleRules()
     val enabled=remember(revision){MetadataPreferences(context).automatic()}
     val key=remember(media,language){metadataCacheKey(media,language)}
     var retry by remember(key){mutableIntStateOf(0)}
@@ -43,10 +44,10 @@ internal object DetailLookupGate{
     var cancelled by remember(key){mutableStateOf(false)}
     if(!enabled)return
     val offered=posters.toMap()
-    LaunchedEffect(key,choices,offered,posterRevision,selection){
+    LaunchedEffect(key,choices,offered,posterRevision,selection,learned){
         val pick=selection ?: return@LaunchedEffect
         val prefs=ResourcePreferences(context)
-        if(prefs.posterMode()==0 || media.identity().conflict || choices.isEmpty())return@LaunchedEffect
+        if(prefs.posterMode()==0 || requiresTitleReview(media,learned) || media.identity().conflict || choices.isEmpty())return@LaunchedEffect
         val result=try{withContext(Dispatchers.IO){
             val db=CatalogDb.open(context);val crypto=Store(context).catalogCrypto()
             val row=db.catalog().playableRow(media.source,media.kind.name,media.id) ?: return@withContext null
@@ -56,17 +57,17 @@ internal object DetailLookupGate{
                 val bitmap=decodeMetadataPoster(encoded) ?: return@mapNotNull null
                 try{bitmapFingerprint(bitmap)?.let{handle to it}}finally{bitmap.recycle()}
             }.toMap()
-            rankPosterMatches(metadataQuery(media,language),choices,reference,images)
+            rankPosterMatches(presentationMetadataQuery(media,language,learned),choices,reference,images)
         }}catch(e:CancellationException){throw e}catch(_:Exception){null}
         visualRecommended=result?.recommended?.handle
         if(prefs.posterMode()==PosterMatching.AUTO && result?.automatic!=null && !pick.isCompleted)pick.complete(result.automatic)
     }
-    LaunchedEffect(key,retry,enabled,cancelled,revision){
+    LaunchedEffect(key,retry,enabled,cancelled,revision,learned){
         status=null;busy=false;choices=emptyList();recommended=null;visualRecommended=null;posters.clear();selection=null
         if(cancelled)return@LaunchedEffect
         val choice=try{withContext(Dispatchers.IO){ExtensionPreference(context).read()}}
         catch(e:CancellationException){throw e}catch(_:Exception){status="Metadata-app kon niet worden gecontroleerd.";return@LaunchedEffect}
-        val query=metadataQuery(media,language)
+        val query=presentationMetadataQuery(media,language,learned)
         if(!query.valid())return@LaunchedEffect
         val cache=try{withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))}}
         catch(e:CancellationException){throw e}catch(_:Exception){status="Lokale metadata niet beschikbaar.";return@LaunchedEffect}
@@ -105,7 +106,7 @@ internal object DetailLookupGate{
                 if(ranked.choices.isEmpty()){
                     DetailLookupGate.suppress(gateKey,300_000L);status="Geen matches gevonden.";return@LaunchedEffect
                 }
-                val selected=ranked.automatic ?: run{
+                val selected=ranked.automatic?.takeUnless{requiresTitleReview(media,learned)} ?: run{
                     val pick=CompletableDeferred<HeadlessCandidate>()
                     selection=pick;choices=ranked.choices;recommended=ranked.recommended?.handle;busy=false
                     try{

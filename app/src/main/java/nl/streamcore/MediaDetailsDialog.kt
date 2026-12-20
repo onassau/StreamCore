@@ -73,7 +73,7 @@ import kotlinx.coroutines.sync.withLock
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically){
             MetadataCardArtwork(media,source,visual,Modifier.width(90.dp).height(135.dp).clickable{viewer=0})
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
-                val text=metadataCardText(media,record,full=true)
+                val text=rememberMetadataCardText(media,record,full=true)
                 Text(text.title,style=MaterialTheme.typography.headlineSmall)
                 Text(text.detail,style=MaterialTheme.typography.bodySmall)
                 if(visual?.stale==true)Text("Laatst bekende metadata · verouderd",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.tertiary)
@@ -133,6 +133,9 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                 Text(listOfNotNull(m.identity().year?.toString(),state).joinToString(" · "),style=MaterialTheme.typography.labelSmall)
                 if(version.confidence==LocalVersionConfidence.POSSIBLE)version.posterHint?.let{Text(it,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)}
                 if(version.outsideFilters)Text("Buiten actieve browsefilters",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.tertiary)
+                val provider=remember(m.title,m.group){providerTitle(m.title,m.group)}
+                if(provider.claims.isNotEmpty())Text("Bronlabels: "+provider.claims.joinToString(" · "){it.label()},style=MaterialTheme.typography.labelSmall)
+                if(provider.technical.isNotEmpty())Text("Techniek (provider): "+provider.technical.joinToString(" · "),style=MaterialTheme.typography.labelSmall)
                 if(m.kind!=MediaKind.SERIES){
                     Text("Audio: "+trackSummary(tracks?.audio),style=MaterialTheme.typography.bodySmall)
                     Text("Ondertiteling: "+trackSummary(tracks?.subtitles),style=MaterialTheme.typography.bodySmall)
