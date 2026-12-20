@@ -47,9 +47,12 @@ internal class TitleRulePreferences(context:Context,storage:String="title_rules_
     val sources=vm.sources.filter{it.enabled}.map{it.id}.take(128)
     var error by remember{mutableStateOf(false)}
     val suggestions by produceState<List<TitleRuleSuggestion>>(emptyList(),sources,rules){
-        try{value=if(sources.isEmpty())emptyList() else suggestTitleRules(vm.dao.titleRuleSamples(sources),rules)}
-        catch(e:CancellationException){throw e}
-        catch(_:Exception){error=true}
+        // Discard stale suggestions when the source/rule scope changes.
+        value=emptyList()
+        value=try{
+            if(sources.isEmpty())emptyList() else suggestTitleRules(vm.dao.titleRuleSamples(sources),rules)
+        }catch(e:CancellationException){throw e}
+        catch(_:Exception){error=true;emptyList()}
     }
     AlertDialog(onDismissRequest=onClose,title={Text("Titelregels")},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
