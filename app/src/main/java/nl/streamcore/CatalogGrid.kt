@@ -138,6 +138,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
                 if(position>0L)Text("Verder · ${watchTime(position)}",style=MaterialTheme.typography.labelSmall)
                 vm?.progressFraction(m)?.let{fraction->WatchProgressBar(fraction)}
                 if(vm?.seen(m)==true)Text("Bekeken",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
+                vm?.seriesSummary(m)?.let{SeriesProgressLabel(it,lastObserved=true)}
             }
             Column{
                 IconButton(onClick=favorite){Icon(if(isFavorite)Icons.Default.Star else Icons.Default.StarBorder,if(isFavorite)"Favoriet verwijderen" else "Favoriet toevoegen")}
@@ -163,6 +164,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
             if(position>0L)Text("Verder · ${watchTime(position)}",style=MaterialTheme.typography.labelSmall,maxLines=1)
             vm?.progressFraction(m)?.let{fraction->WatchProgressBar(fraction)}
             if(vm?.seen(m)==true)Text("Bekeken",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
+            vm?.seriesSummary(m)?.let{SeriesProgressLabel(it,lastObserved=true)}
         }
     }
 }

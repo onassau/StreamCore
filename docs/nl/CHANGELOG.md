@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.3 — Series Intelligence · ontwikkeling (44)
+
+Voortgang per aflevering, seizoen en serie, volgende onbekeken aflevering, nieuw waargenomen afleveringen en versleutelde lokale opslag. [Techniek](../series-intelligence.md). CI loopt; vervolg zonder fysieke UAT geautoriseerd.
+
 ## v0.6.2 — Watch State & History · ontwikkeling (43)
 
 Recente kijkgeschiedenis, bekeken/onbekeken per fysieke stream, daadwerkelijk afspeeleinde, wissen met lokale verwijdermarkering en filmfilter. [Techniek](../watch-state-history.md). Eigenaar autoriseerde vervolg zonder fysieke UAT van v0.6.1; [Android CI](https://github.com/onassau/StreamCore/actions/runs/50558363261) en [integratie](https://github.com/onassau/StreamCore/actions/runs/50558363265) groen op 0e7a58a; [test-APK ZIP](https://github.com/onassau/StreamCore/actions/runs/50558363261/artifacts/17338546613). Vervolg zonder fysieke UAT geautoriseerd.

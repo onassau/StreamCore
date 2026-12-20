@@ -180,6 +180,47 @@ class MainModel(app:Application):AndroidViewModel(app) {
         val old=watchProgress[watchKey(m)]?.takeIf{it.matches(m) && !it.deleted} ?: return
         if(!old.seen)persistWatch(old.copy(seen=true,revision=maxOf(System.currentTimeMillis(),old.revision+1)))
     }
+    internal var seriesIntelligenceEnabled by mutableStateOf(watchPreferences.getBoolean("series_intelligence",true)); private set
+    internal fun setSeriesIntelligenceEnabled(value:Boolean){
+        watchPreferences.edit().putBoolean("series_intelligence",value).apply();seriesIntelligenceEnabled=value
+    }
+    private var seriesObservations by mutableStateOf<Map<String,SeriesObservation>>(emptyMap())
+    private var seriesObservationWritable=true
+    internal fun seriesObservation(m:Media):SeriesObservation?=if(seriesIntelligenceEnabled && m.kind==MediaKind.SERIES)
+        seriesObservations[watchKey(m)]?.takeIf{it.locator==watchLocator(m)} else null
+    internal fun seriesSummary(m:Media):SeriesSummary?=if(historyEnabled)seriesObservation(m)?.let{
+        summarizeSeries(it.current,watchProgress,it.fresh,continuityEnabled)
+    }else null
+    internal fun liveSeriesSummary(items:List<Media>):SeriesSummary?=if(seriesIntelligenceEnabled && historyEnabled){
+        val fresh=selectedSeries?.let(::seriesObservation)?.fresh.orEmpty()
+        summarizeSeries(items.map(::episodeObservation),watchProgress,fresh,continuityEnabled)
+    }else null
+    internal fun isFreshEpisode(m:Media):Boolean=m.kind==MediaKind.EPISODE && seriesIntelligenceEnabled && selectedSeries?.let(::seriesObservation)?.fresh?.contains(watchLocator(m))==true && !seen(m)
+    internal fun recommendedEpisode():Media?=selectedSeries?.takeIf{seriesIntelligenceEnabled && historyEnabled}?.let{nextUnseenEpisode(it,episodes,watchProgress)}
+    private suspend fun saveObservedSeries(parent:Media,list:List<Media>){
+        if(!seriesIntelligenceEnabled || !seriesObservationWritable)return
+        val next=observeSeries(parent,list,seriesObservations[watchKey(parent)],System.currentTimeMillis()) ?: return
+        val revised=retainSeriesObservations(seriesObservations,next)
+        try{withContext(Dispatchers.IO){store.saveSeriesObservations(revised)};seriesObservations=revised}
+        catch(e:CancellationException){throw e}
+        catch(_:Exception){problem="Afleveringslijst kon niet lokaal worden onthouden."}
+    }
+    internal fun acknowledgeNewEpisodes(){
+        val parent=selectedSeries ?: return
+        val current=seriesObservation(parent) ?: return
+        if(!seriesObservationWritable || current.fresh.isEmpty())return
+        task{
+            val revised=seriesObservations+(current.parent to current.copy(fresh=emptySet()))
+            withContext(Dispatchers.IO){store.saveSeriesObservations(revised)}
+            seriesObservations=revised
+        }
+    }
+    private suspend fun loadPlayableEpisodes(source:Source,parent:Media):List<Media>{
+        val raw=dao.episodes(source.id,parent.id)
+        val entries=if(raw.isNotEmpty())dao.playableEpisodes(source.id,parent.id).map{engine.crypto.media(it)}
+            else provider.episodes(source,parent,Snapshot())
+        return physicalEpisodes(parent,entries)
+    }
     private var playingScope:CatalogBrowseScope?=null
     private var failoverUsed=false
     internal var pendingFailover by mutableStateOf<PendingFailover?>(null); private set
@@ -273,8 +314,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
                 val source=sources.find{it.id==entry.source && it.enabled} ?: return@withContext null
                 if(entry.kind==MediaKind.EPISODE){
                     val parent=dao.playableRow(entry.source,MediaKind.SERIES.name,entry.seriesId)?.let{engine.crypto.media(it)} ?: return@withContext null
-                    val local=dao.episodes(source.id,parent.id).map{engine.crypto.media(it)}
-                    val list=local.ifEmpty{provider.episodes(source,parent,Snapshot())}
+                    val list=loadPlayableEpisodes(source,parent)
                     val match=list.firstOrNull{entry.matches(it)} ?: return@withContext null
                     Triple(match,parent,list)
                 }else{
@@ -286,17 +326,25 @@ class MainModel(app:Application):AndroidViewModel(app) {
             if(current==null){problem="Deze versie is niet meer beschikbaar. Je voortgang blijft bewaard.";return@task}
             val (m,parent,list)=current
             if(sources.none{it.enabled && it.id==m.source})return@task
-            if(parent!=null){selectedSeries=parent;episodes=list}
+            if(parent!=null){selectedSeries=parent;episodes=list;saveObservedSeries(parent,list)}
+            if(!stillHere())return@task
             play(m,restart)
         }
     }
-    internal fun openLegacyProgress(m:Media,restart:Boolean,stillHere:()->Boolean)=task {
-        val current=withContext(Dispatchers.IO){
-            dao.playableRow(m.source,m.kind.name,m.id)?.let{engine.crypto.media(it)}?.takeIf{watchLocator(it)==watchLocator(m)}
+    internal fun openLegacyProgress(m:Media,restart:Boolean,stillHere:()->Boolean){
+        if(m.kind==MediaKind.EPISODE){
+            val entry=watchCheckpoint(m,resumePosition(m),0L,System.currentTimeMillis()) ?: return
+            openWatchProgress(entry,restart,stillHere)
+            return
         }
-        if(!stillHere())return@task
-        if(current==null){problem="Deze versie is niet meer beschikbaar.";return@task}
-        play(current,restart)
+        task {
+            val current=withContext(Dispatchers.IO){
+                dao.playableRow(m.source,m.kind.name,m.id)?.let{engine.crypto.media(it)}?.takeIf{watchLocator(it)==watchLocator(m)}
+            }
+            if(!stillHere())return@task
+            if(current==null){problem="Deze versie is niet meer beschikbaar.";return@task}
+            play(current,restart)
+        }
     }
     var favorites by mutableStateOf<Set<String>>(emptySet()); private set
     var busy by mutableStateOf(true); private set
@@ -363,6 +411,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
                     }}
                 }catch(e:CancellationException){throw e}
                 catch(_:Exception){problem="Afspeelvoortgang kon niet worden geladen."}
+                try{seriesObservations=withContext(Dispatchers.IO){store.seriesObservations()}}
+                catch(e:CancellationException){throw e}
+                catch(_:Exception){seriesObservationWritable=false;problem="Opgeslagen seriegegevens konden niet worden gelezen."}
                 reloadMetadata(); initialized=true
             } catch(e:CancellationException) { throw e }
             catch(e:Exception) { problem=syncError("Lokale migratie",e)+"; oude gegevens zijn behouden." }
@@ -439,12 +490,16 @@ class MainModel(app:Application):AndroidViewModel(app) {
         if(busy) return
         selectedSeries=m; episodes=emptyList()
         task {
-            val s=sources.first{it.id==m.source}
+            val s=sources.firstOrNull{it.id==m.source && it.enabled} ?: return@task
             val data=withContext(Dispatchers.IO) {
-                val local=dao.episodes(s.id,m.id).map{engine.crypto.media(it)}
-                if(local.isNotEmpty()) local else provider.episodes(s,m,Snapshot())
+                val parent=checkedRow(m) ?: return@withContext null
+                loadPlayableEpisodes(s,parent)
             }
-            if(selectedSeries?.id==m.id && selectedSeries?.source==m.source) episodes=data
+            if(data==null){problem="Deze serie is gewijzigd of niet beschikbaar.";closeSeries();return@task}
+            if(selectedSeries?.let{watchLocator(it)==watchLocator(m)}==true){
+                episodes=data
+                saveObservedSeries(m,data)
+            }
         }
     }
     fun closeSeries(){selectedSeries=null;episodes=emptyList()}
@@ -484,6 +539,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
     fun play(m:Media,restart:Boolean=false,scope:CatalogBrowseScope?=null) {
         if(m.kind==MediaKind.SERIES){openSeries(m);return}
+        if(m.kind==MediaKind.EPISODE && (selectedSeries?.let{it.source==m.source && it.id==m.seriesId}!=true || episodes.none{watchLocator(it)==watchLocator(m)}))return
         val s=sources.find{it.id==m.source && it.enabled} ?: return
         if(runCatching{validateUrl(m.url,s.allowHttp)}.isFailure){problem="Onveilige of ongeldige stream-URL";return}
         accountBlock(snapshots[s.id]?.account,System.currentTimeMillis())?.let{problem=it;return}
@@ -493,12 +549,13 @@ class MainModel(app:Application):AndroidViewModel(app) {
     fun stop(){playing=null;cancelFailover()}
     fun nextEpisode(current:Media):Media? {
         if(current.kind!=MediaKind.EPISODE) return null
-        return followingEpisode(current,episodes)
+        val parent=selectedSeries ?: return null
+        return if(seriesIntelligenceEnabled && historyEnabled)nextUnseenEpisode(parent,episodes,watchProgress,current) else followingEpisode(current,episodes)
     }
     fun playNext(current:Media) {
         val next=nextEpisode(current) ?: return
         if(playing?.id!=current.id) return
-        if(selectedSeries?.id==current.seriesId)play(next)
+        if(selectedSeries?.let{it.source==current.source && it.id==current.seriesId}==true)play(next)
     }
     fun position(m:Media,pos:Long,duration:Long){
         if(!continuityEnabled && !historyEnabled)return
@@ -578,14 +635,16 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                 key(browseReset,tab) { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null); 4 -> Guide(vm) } }
                 }
                 if(series!=null) Surface(Modifier.fillMaxSize()){
-                    SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy){ MediaRow(it,vm) }
+                    SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy,summary=vm.liveSeriesSummary(vm.episodes),
+                        seasonSummary=vm::liveSeriesSummary,next=vm.recommendedEpisode(),onNext={vm.play(it)},
+                        onAcknowledge=vm::acknowledgeNewEpisodes){ MediaRow(it,vm) }
                 }
             }
         }
     }
     if(add || editing!=null) SourceDialog(editing,nextProviderName(vm.sources.map{it.name}),{add=false;editing=null},{source,portion->vm.saveSource(source,portion);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
-    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · "+vm.getApplication<Application>().packageManager.getPackageInfo(vm.getApplication<Application>().packageName,0).versionName)}},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");DetailSection("Afspelen & continuïteit"){SettingsToggle("Verder kijken",vm.continuityEnabled,vm::setContinuityEnabled);Text("Bewaart afspeelvoortgang lokaal. Uit: geen automatische opslag of hervatten; bestaande gegevens blijven behouden.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Kijkgeschiedenis",vm.historyEnabled,vm::setHistoryEnabled);Text("Bewaart bekekenstatus en recente afspeelmomenten lokaal. Uitschakelen verbergt geschiedenis en stopt nieuwe registratie.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Seamless Failover",vm.failoverEnabled,vm::setFailoverEnabled);Text("Bij verbindingsverlies: begrensd herstel en maximaal één bevestigde filmversie. Bij een onzekere tijdlijn kies je zelf.",style=MaterialTheme.typography.bodySmall)};HorizontalDivider();TextButton(onClick={settings=false;metadataSettings=true}){Text("Metadata-instellingen")};TextButton(onClick={settings=false;importDiagnostics=true}){Text("Importdiagnostiek")};TextButton(onClick={settings=false;resourceSettings=true}){Text("Catalogus & resources")};if(tab in 1..4 && series==null)TextButton(onClick={settings=false;confirmBrowseReset=true}){Text("Zoekfilters herstellen")}}},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
+    if(settings) AlertDialog(onDismissRequest={settings=false},title={Row(verticalAlignment=Alignment.CenterVertically){Image(painterResource(R.drawable.streamcore_brand),contentDescription=null,modifier=Modifier.size(48.dp));Spacer(Modifier.width(10.dp));Text("StreamCore · "+vm.getApplication<Application>().packageManager.getPackageInfo(vm.getApplication<Application>().packageName,0).versionName)}},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");DetailSection("Afspelen & continuïteit"){SettingsToggle("Verder kijken",vm.continuityEnabled,vm::setContinuityEnabled);Text("Bewaart afspeelvoortgang lokaal. Uit: geen automatische opslag of hervatten; bestaande gegevens blijven behouden.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Kijkgeschiedenis",vm.historyEnabled,vm::setHistoryEnabled);Text("Bewaart bekekenstatus en recente afspeelmomenten lokaal. Uitschakelen verbergt geschiedenis en stopt nieuwe registratie.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Series Intelligence",vm.seriesIntelligenceEnabled,vm::setSeriesIntelligenceEnabled);Text("Volgende onbekeken aflevering, serievoortgang en nieuw waargenomen afleveringen. Uit: bestaande gegevens blijven behouden.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Seamless Failover",vm.failoverEnabled,vm::setFailoverEnabled);Text("Bij verbindingsverlies: begrensd herstel en maximaal één bevestigde filmversie. Bij een onzekere tijdlijn kies je zelf.",style=MaterialTheme.typography.bodySmall)};HorizontalDivider();TextButton(onClick={settings=false;metadataSettings=true}){Text("Metadata-instellingen")};TextButton(onClick={settings=false;importDiagnostics=true}){Text("Importdiagnostiek")};TextButton(onClick={settings=false;resourceSettings=true}){Text("Catalogus & resources")};if(tab in 1..4 && series==null)TextButton(onClick={settings=false;confirmBrowseReset=true}){Text("Zoekfilters herstellen")}}},confirmButton={TextButton(onClick={settings=false}){Text("Sluiten")}})
     if(metadataSettings)MetadataSettingsDialog{metadataSettings=false}
     if(importDiagnostics)ImportDiagnosticsDialog{importDiagnostics=false}
     if(resourceSettings)ResourceSettingsDialog(vm){resourceSettings=false}
@@ -863,7 +922,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
         return
     }
-    Card(Modifier.fillMaxWidth().then(action)) { Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) { if(showArtwork) MetadataCardArtwork(m,vm.sources.find{it.id==m.source},visual,Modifier.width(if(large)100.dp else 48.dp).height(if(m.kind==MediaKind.TV)if(large)60.dp else 36.dp else if(large)150.dp else 72.dp)) else Icon(when(m.kind){MediaKind.TV->Icons.Default.LiveTv;MediaKind.SERIES->Icons.Default.VideoLibrary;else->Icons.Default.Movie},null,Modifier.size(32.dp),tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(cardText.title,maxLines=2,overflow=TextOverflow.Ellipsis); if(m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES)MetadataCardDetails(cardText); if(large && m.description.isNotBlank())Text(m.description,maxLines=3,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall); if(m.variantCount>1)Text("${m.variantCount} versies",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary) else Text(listOf(provider,m.group,if(m.kind==MediaKind.EPISODE) "S${m.season} E${m.episode}" else "").filter{it.isNotBlank()}.joinToString(" · "),style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis); current?.let { Text(stripMediaTitleTags(it.title),style=MaterialTheme.typography.labelMedium) }; vm.resumePosition(m).takeIf{it>0}?.let { Text("Verder kijken · ${watchTime(it)}",style=MaterialTheme.typography.labelSmall) }; vm.progressFraction(m)?.let{fraction->WatchProgressBar(fraction)}; if(vm.seen(m))Text("Bekeken",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary) }; IconButton(onClick={vm.favorite(m)}){Icon(if(favorite) Icons.Default.Star else Icons.Default.StarBorder,"Favoriet")}; if(m.hasDetails())DetailsButton{details(false)} else Icon(Icons.Default.PlayArrow,null) } }
+    Card(Modifier.fillMaxWidth().then(action)) { Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) { if(showArtwork) MetadataCardArtwork(m,vm.sources.find{it.id==m.source},visual,Modifier.width(if(large)100.dp else 48.dp).height(if(m.kind==MediaKind.TV)if(large)60.dp else 36.dp else if(large)150.dp else 72.dp)) else Icon(when(m.kind){MediaKind.TV->Icons.Default.LiveTv;MediaKind.SERIES->Icons.Default.VideoLibrary;else->Icons.Default.Movie},null,Modifier.size(32.dp),tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(cardText.title,maxLines=2,overflow=TextOverflow.Ellipsis); if(m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES)MetadataCardDetails(cardText); if(large && m.description.isNotBlank())Text(m.description,maxLines=3,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall); if(m.variantCount>1)Text("${m.variantCount} versies",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary) else Text(listOf(provider,m.group,if(m.kind==MediaKind.EPISODE) "S${m.season} E${m.episode}" else "").filter{it.isNotBlank()}.joinToString(" · "),style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis); current?.let { Text(stripMediaTitleTags(it.title),style=MaterialTheme.typography.labelMedium) }; vm.resumePosition(m).takeIf{it>0}?.let { Text("Verder kijken · ${watchTime(it)}",style=MaterialTheme.typography.labelSmall) }; vm.progressFraction(m)?.let{fraction->WatchProgressBar(fraction)}; if(vm.seen(m))Text("Bekeken",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary); if(vm.isFreshEpisode(m))Text("Nieuw beschikbaar",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary); vm.seriesSummary(m)?.let{SeriesProgressLabel(it,lastObserved=true)} }; if(m.kind==MediaKind.EPISODE && vm.historyEnabled && vm.seriesIntelligenceEnabled)IconButton(onClick={vm.editWatch(m,if(vm.seen(m))WatchEdit.UNSEEN else WatchEdit.SEEN)}){Icon(if(vm.seen(m))Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,if(vm.seen(m))"Markeer onbekeken" else "Markeer bekeken")}; IconButton(onClick={vm.favorite(m)}){Icon(if(favorite) Icons.Default.Star else Icons.Default.StarBorder,"Favoriet")}; if(m.hasDetails())DetailsButton{details(false)} else Icon(Icons.Default.PlayArrow,null) } }
 }
 private fun dateTime(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd-MM HH:mm"))
 private fun time(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))

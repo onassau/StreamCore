@@ -309,6 +309,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     verticalArrangement=Arrangement.spacedBy(10.dp)){
                     ImmersiveDetailsHeader(media,source,visual,compact)
                     if(compact)TextButton(onClick={compact=false}){Text("Volledige details")}
+                    if(media.kind==MediaKind.SERIES)vm.seriesSummary(media)?.let{SeriesProgressLabel(it,lastObserved=true)}
                     if(media.kind==MediaKind.MOVIE){
                         val selected=best?.media ?: versions.firstOrNull{it.confidence==LocalVersionConfidence.CURRENT}?.media ?: media
                         val entry=vm.progressEntry(selected)

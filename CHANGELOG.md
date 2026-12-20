@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.3 — Series Intelligence (development · code 44)
+
+Physical series and episode identity, season/series progress, next unambiguous unwatched episode, bounded encrypted observation history and newly observed available episodes. [Specification](docs/series-intelligence.md). CI pending; owner authorized proceeding from v0.6.2 without physical UAT.
+
 ## v0.6.2 — Watch State & History (development · code 43)
 
 Local versioned encrypted watch state, actual playback completion, recent playback, manual watched/unwatched, per-stream reset/delete tombstones, persistent history setting and movie catalog watch filter. No series aggregation or external transport. [Specification](docs/watch-state-history.md). Owner explicitly authorized proceeding without physical UAT of v0.6.1; that UAT remains unperformed, not passed. [Android CI](https://github.com/onassau/StreamCore/actions/runs/50558363261) and [integration](https://github.com/onassau/StreamCore/actions/runs/50558363265) green at 0e7a58a; [test APK ZIP](https://github.com/onassau/StreamCore/actions/runs/50558363261/artifacts/17338546613). Owner authorized proceeding without physical UAT.

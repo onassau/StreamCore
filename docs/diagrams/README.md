@@ -1,5 +1,11 @@
 # StreamCore visual guide
 
+## v0.6.3 development
+
+![Series Intelligence](series-intelligence.svg)
+
+[Specification](../series-intelligence.md)
+
 ## v0.6.2 development
 
 ![Watch State & History](watch-state-history.svg)
