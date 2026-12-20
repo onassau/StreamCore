@@ -82,7 +82,7 @@ private val playerAccent=Color(0xFFA6D8B5)
 @Composable
 internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:()->Unit,nextTitle:String?=null,next:()->Unit={},languageMedia:Media=m,
     failoverEnabled:Boolean=false,handoff:FailoverOffer?=null,findAlternative:suspend (Long,Long)->FailoverOffer?={_,_->null},
-    switchAlternative:(FailoverOffer)->Unit={},onReleased:()->Unit={},onCompleted:()->Unit={}) {
+    switchAlternative:(FailoverOffer)->Unit={},onReleased:()->Unit={},onCompleted:()->Unit={},originSource:Source?=null) {
     val context=LocalContext.current
     val activity=context.activity()
     val window=activity?.window
@@ -578,6 +578,17 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
             val video=player.videoFormat
             val af=player.audioFormat
             val resolution=if(videoSize.width>0 && videoSize.height>0) "${videoSize.width} × ${videoSize.height}" else "Onbekend"
+            val origin=remember(m,originSource){streamOrigin(m,originSource)}
+            Text("Herkomst",style=MaterialTheme.typography.labelLarge)
+            Text("Bron: "+origin.source)
+            Text("Streamnaam: "+m.title)
+            Text("Groep: "+m.group.ifBlank{"Onbekend"})
+            Text("Type: "+m.kind.name)
+            origin.providerId?.let{Text("Provider-ID: "+it)}
+            Text("Lokale referentie: "+origin.localRef)
+            Text("Stream-URL: "+origin.url)
+            Text("Pad, inloggegevens en parameters worden niet getoond.",style=MaterialTheme.typography.bodySmall)
+            HorizontalDivider()
             Text("Beeld",style=MaterialTheme.typography.labelLarge)
             Text("Resolutie: $resolution")
             Text("Codec: ${video?.sampleMimeType ?: "Onbekend"}")

@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -111,6 +112,9 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     if(rank.reasons.isNotEmpty())Text(rank.reasons.joinToString(" · "),style=MaterialTheme.typography.bodySmall)
                 }
                 Text(m.group.ifBlank{"Zonder groep"},style=MaterialTheme.typography.titleSmall)
+                Text(m.title,style=MaterialTheme.typography.labelSmall,maxLines=2,overflow=TextOverflow.Ellipsis)
+                val origin=remember(m){streamOrigin(m,null)}
+                Text(origin.providerId?.let{"Provider-ID: "+it} ?: "Ref: "+origin.localRef,style=MaterialTheme.typography.labelSmall)
                 val state=when(version.confidence){
                     LocalVersionConfidence.CURRENT->"Huidige versie"
                     LocalVersionConfidence.CONFIRMED->"Automatisch bevestigd"
@@ -292,6 +296,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                 Row(verticalAlignment=Alignment.CenterVertically){
                     IconButton(onClick=onClose){Icon(Icons.Default.ArrowBack,"Terug")}
                     Text(if(compact)"Stream kiezen" else "Details",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
+                    LibraryBookmark(media,vm)
                     IconButton(onClick={vm.favorite(media)}){
                         Icon(if(vm.isFavorite(media))Icons.Default.Star else Icons.Default.StarBorder,
                             if(vm.isFavorite(media))"Favoriet verwijderen" else "Favoriet toevoegen")

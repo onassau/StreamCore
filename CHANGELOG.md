@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.4 — My Library (development · code 45)
+
+Profile-scoped local library: Continue Watching, Watchlist, Favorites, Recently Watched, Watched; explicit recovery of old favorite references, current catalog eligibility and paging. Player stream information shows original provider title, group, verified numeric provider ID where available, local reference and redacted URL origin. [Specification](docs/my-library.md). Foundation CI green at 2558f26; owner authorized proceeding without physical UAT. v0.6.4 CI pending.
+
 ## v0.6.3 — Series Intelligence (development · code 44)
 
 Physical series and episode identity, season/series progress, next unambiguous unwatched episode, bounded encrypted observation history and newly observed available episodes. [Specification](docs/series-intelligence.md). [Android CI](https://github.com/onassau/StreamCore/actions/runs/50559954398) and [integration](https://github.com/onassau/StreamCore/actions/runs/50559954414) green at `9d2baff` (code 44); [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/50559954398/artifacts/17338782651). Physical UAT not performed; owner authorized the Core foundation.

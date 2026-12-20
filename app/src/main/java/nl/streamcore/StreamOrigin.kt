@@ -1,0 +1,24 @@
+package nl.streamcore
+
+import java.net.URI
+import java.util.Locale
+
+internal data class StreamOrigin(val source:String,val providerId:String?,val localRef:String,val url:String)
+
+/** Display only the origin, not userinfo, path, query, fragment or redirect location. */
+internal fun safeStreamOrigin(raw:String):String {
+    val uri=runCatching{URI(raw)}.getOrNull() ?: return "Onbekend"
+    val scheme=uri.scheme?.lowercase(Locale.ROOT) ?: return "Onbekend"
+    val host=uri.host ?: return "Onbekend"
+    if(scheme !in setOf("http","https"))return "Onbekend"
+    return scheme+"://"+host+(if(uri.port>=0)":"+uri.port else "")+"/…"
+}
+
+/** A numeric Xtream ID is shown only when it exactly reproduces the imported physical key. */
+internal fun streamOrigin(media:Media,source:Source?):StreamOrigin {
+    val last=runCatching{URI(media.url).path.substringAfterLast('/').substringBeforeLast('.')}.getOrNull()
+    val providerId=last?.takeIf{it.matches(Regex("[0-9]{1,20}")) && media.id==
+        stableId(media.source,if(media.kind==MediaKind.EPISODE)"episode" else media.kind.name,it)}
+    val local=if(media.id.matches(Regex("[0-9a-fA-F]{16,64}")))media.id.take(16) else stableId("local-reference",media.source,media.kind.name,media.id).take(16)
+    return StreamOrigin(source?.let{it.name+" · "+it.kind.name} ?: "Onbekend",providerId,local,safeStreamOrigin(media.url))
+}

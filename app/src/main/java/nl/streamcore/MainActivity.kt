@@ -148,10 +148,11 @@ class MainModel(app:Application):AndroidViewModel(app) {
         watchPreferences.edit().putInt("movie_watch_filter",value.coerceIn(0,2)).apply();movieWatchFilter=value.coerceIn(0,2)
     }
     internal fun seen(m:Media):Boolean=historyEnabled && watchProgress[watchKey(m)]?.let{it.matches(m) && !it.deleted && it.seen}==true
-    internal suspend fun visibleHistory(entries:List<WatchProgress>):List<WatchProgress> = withContext(Dispatchers.IO){
+    internal suspend fun visibleHistory(entries:List<WatchProgress>,includePartial:Boolean=false):List<WatchProgress> = withContext(Dispatchers.IO){
         entries.filter{entry->
-            !entry.deleted && (entry.recorded || entry.seen) && sources.any{it.enabled && it.id==entry.source} &&
-                (if(entry.kind==MediaKind.EPISODE)dao.playableRow(entry.source,MediaKind.SERIES.name,entry.seriesId)!=null
+            !entry.deleted && (entry.recorded || entry.seen || (includePartial && entry.resume()>0)) && sources.any{it.enabled && it.id==entry.source} &&
+                (if(entry.kind==MediaKind.EPISODE)dao.playableRow(entry.source,MediaKind.SERIES.name,entry.seriesId)!=null &&
+                    (dao.episodes(entry.source,entry.seriesId).isEmpty() || dao.playableRow(entry.source,entry.kind.name,entry.id)?.let{entry.matches(engine.crypto.media(it))}==true)
                 else dao.playableRow(entry.source,entry.kind.name,entry.id)?.let{entry.matches(engine.crypto.media(it))}==true)
         }
     }
@@ -353,6 +354,12 @@ class MainModel(app:Application):AndroidViewModel(app) {
     }
     private var favorites by mutableStateOf<Set<LibraryMediaRef>>(emptySet())
     fun isFavorite(media:Media)=LibraryMediaRef.from(media) in favorites
+    private var watchlist by mutableStateOf<Set<LibraryMediaRef>>(emptySet())
+    fun isWatchlisted(media:Media)=LibraryMediaRef.from(media) in watchlist
+    fun libraryPage(collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean):Flow<PagingData<Media>> =
+        Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)){
+            dao.libraryPage(profile.id,collection.name,ids,kind,SearchNormalizer.normalize(search),recover)
+        }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
     var busy by mutableStateOf(true); private set
     var syncStage by mutableStateOf<String?>(null); private set
     var problem by mutableStateOf<String?>(null); private set
@@ -379,6 +386,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
         viewModelScope.launch { IdentityPublication.scopedChanges.collect{identityRunner.wake()} }
         viewModelScope.launch { library.observe(LibraryCollection.FAVORITE).collect{rows->favorites=rows.map{it.ref()}.toSet()} }
+        viewModelScope.launch { library.observe(LibraryCollection.WATCHLIST).collect{rows->watchlist=rows.map{it.ref()}.toSet()} }
         viewModelScope.launch { dao.counts().collect{counts=it} }
         viewModelScope.launch { dao.guideCounts().collect{guideCounts=it} }
         viewModelScope.launch { dao.observeProgress().collect{progress=it} }
@@ -588,12 +596,14 @@ class MainModel(app:Application):AndroidViewModel(app) {
         if(playing?.let{watchKey(it)}==key)startAtZero=false
         persistWatch(next)
     }
-    fun favorite(m:Media) {
+    fun favorite(m:Media)=toggleCollection(m,LibraryCollection.FAVORITE)
+    fun watchlist(m:Media)=toggleCollection(m,LibraryCollection.WATCHLIST)
+    private fun toggleCollection(m:Media,collection:LibraryCollection) {
         if(!initialized)return
         viewModelScope.launch {
-            try { withContext(Dispatchers.IO) { library.toggle(LibraryCollection.FAVORITE,LibraryMediaRef.from(m)) } }
+            try { withContext(Dispatchers.IO) { library.toggle(collection,LibraryMediaRef.from(m)) } }
             catch(e:CancellationException){throw e}
-            catch(e:Exception) { problem=syncError("Favoriet",e) }
+            catch(e:Exception) { problem=syncError("Bibliotheek",e) }
         }
     }
 }
@@ -602,8 +612,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
     val colors=if(dark) darkColorScheme(primary=Color(0xFFA6D8B5),onPrimary=Color(0xFF173B25),secondaryContainer=Color(0xFF304E39),background=Color(0xFF101714),surface=Color(0xFF101714),surfaceVariant=Color(0xFF26362C),surfaceContainer=Color(0xFF1D2621)) else lightColorScheme(primary=Color(0xFF306743),secondaryContainer=Color(0xFFD4EADB),background=Color(0xFFF6FAF6),surface=Color(0xFFF6FAF6))
     MaterialTheme(colorScheme=colors,content=content)
 }
-private val tabs=listOf("Connecties","Movies","Series","TV","EPG")
-private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default.VideoLibrary,Icons.Default.LiveTv,Icons.Default.CalendarToday)
+private val tabs=listOf("Connecties","Movies","Series","TV","EPG","My Library")
+private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default.VideoLibrary,Icons.Default.LiveTv,Icons.Default.CalendarToday,Icons.Default.VideoLibrary)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun StreamCore(vm: MainModel=viewModel()) {
     var tab by rememberSaveable { mutableIntStateOf(0) }; var editing by remember { mutableStateOf<Source?>(null) }; var add by remember { mutableStateOf(false) }; var settings by remember { mutableStateOf(false) }
@@ -612,8 +622,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     var metadataSettings by remember{mutableStateOf(false)}
     var importDiagnostics by remember{mutableStateOf(false)}
     var resourceSettings by remember{mutableStateOf(false)}
-    var continueOpen by rememberSaveable{mutableStateOf(false)}
-    var historyOpen by rememberSaveable{mutableStateOf(false)}
+    var librarySection by rememberSaveable{mutableStateOf(LibrarySection.CONTINUE.name)}
     val playing=vm.playing; val series=vm.selectedSeries
     val pending=vm.pendingFailover
     val playbackActive=playing!=null || pending!=null
@@ -647,12 +656,12 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     Box(Modifier.fillMaxSize()){
     BackHandler(series!=null && !playbackActive) { vm.closeSeries() }
-    Scaffold(modifier=if(playbackActive)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,topBar={ TopAppBar(title={ Column { Text(if(series!=null) series.displayTitle() else "StreamCore",maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Text(tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant) } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } },actions={ if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={historyOpen=true},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,"Kijkgeschiedenis")}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={continueOpen=true},enabled=vm.initialized){Icon(Icons.Default.History,"Verder kijken")}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings=true}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(tab==0 && series==null && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ NavigationBar { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(title,style=MaterialTheme.typography.labelSmall,maxLines=1)}) } } }) { padding ->
+    Scaffold(modifier=if(playbackActive)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,topBar={ TopAppBar(title={ Column { Text(if(series!=null) series.displayTitle() else "StreamCore",maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Text(tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant) } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } },actions={ if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={librarySection=LibrarySection.RECENT.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,"Kijkgeschiedenis")}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={librarySection=LibrarySection.CONTINUE.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.History,"Verder kijken")}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings=true}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(tab==0 && series==null && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ NavigationBar { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(if(index==5)"Library" else title,style=MaterialTheme.typography.labelSmall,maxLines=1)}) } } }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if(vm.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); vm.syncStage?.let { Text(it,Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.labelMedium) } }
             Box(Modifier.weight(1f).fillMaxWidth()){
                 Box(if(series!=null)Modifier.fillMaxSize().alpha(0f).clearAndSetSemantics{} else Modifier.fillMaxSize()){
-                key(browseReset,tab) { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null); 4 -> Guide(vm) } }
+                key(browseReset,tab) { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null); 4 -> Guide(vm); 5 -> MyLibraryScreen(vm,librarySection,{librarySection=it},!playbackActive && series==null) } }
                 }
                 if(series!=null) Surface(Modifier.fillMaxSize()){
                     SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy,summary=vm.liveSeriesSummary(vm.episodes),
@@ -673,8 +682,6 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         else if(tab in 1..3){val kind=listOf(MediaKind.MOVIE,MediaKind.SERIES,MediaKind.TV)[tab-1];val source=vm.browsePreferences.source(kind).takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.write(kind,source,vm.browsePreferences.read(kind,source).resetFilters())}
         browseReset++;confirmBrowseReset=false
     }){Text("Herstellen")}},dismissButton={TextButton(onClick={confirmBrowseReset=false}){Text("Annuleren")}})
-    if(historyOpen && !playbackActive && series==null && vm.historyEnabled)WatchHistoryDialog(vm){historyOpen=false}
-    if(continueOpen && !playbackActive && series==null && vm.continuityEnabled)ContinueWatchingDialog(vm){continueOpen=false}
     if(pending!=null){
         BackHandler{vm.cancelFailover()}
         Surface(Modifier.fillMaxSize()){Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
@@ -686,7 +693,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             Playback(playing,vm.sources.find { it.id==playing.source }?.allowHttp ?: false,vm.playerResume(playing),{ pos,dur -> vm.position(playing,pos,dur) },{ vm.stop() },vm.nextEpisode(playing)?.displayTitle(), { vm.playNext(playing) },series ?: playing,
                 failoverEnabled=vm.failoverEnabled,handoff=vm.activeHandoff,
                 findAlternative={pos,dur->vm.findFailover(playing,pos,dur)},
-                switchAlternative={offer->vm.beginFailover(playing,offer)},onReleased={vm.playbackReleased(playing)},onCompleted={vm.completed(playing)})
+                switchAlternative={offer->vm.beginFailover(playing,offer)},onReleased={vm.playbackReleased(playing)},onCompleted={vm.completed(playing)},originSource=vm.sources.find{it.id==playing.source})
         }
     }
     }
@@ -922,13 +929,13 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     opened?.let{(item,compact)->MediaDetailsDialog(item,vm,browseScope,compact,visibleDialog=active){opened=null;restorePending=returnAnchor!=null}}
 }
 @OptIn(ExperimentalFoundationApi::class)
-@Composable fun MediaRow(m:Media,vm:MainModel,showArtwork:Boolean=false,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null,compact:Boolean=false,large:Boolean=false) { val favorite=vm.isFavorite(m); val provider=vm.sources.find{it.id==m.source}?.name.orEmpty(); val current by remember(m.source,m.epgId,m.kind){if(m.kind==MediaKind.TV && m.epgId.isNotBlank()) vm.dao.current(m.source,m.epgId,System.currentTimeMillis()) else flowOf(null)}.collectAsState(initial=null)
+@Composable fun MediaRow(m:Media,vm:MainModel,showArtwork:Boolean=false,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null,compact:Boolean=false,large:Boolean=false,playOverride:(()->Unit)?=null) { val favorite=vm.isFavorite(m); val provider=vm.sources.find{it.id==m.source}?.name.orEmpty(); val current by remember(m.source,m.epgId,m.kind){if(m.kind==MediaKind.TV && m.epgId.isNotBlank()) vm.dao.current(m.source,m.epgId,System.currentTimeMillis()) else flowOf(null)}.collectAsState(initial=null)
     var metadata by remember(m.id,m.source){mutableStateOf(false)}
     var chooserOnly by remember(m.id,m.source){mutableStateOf(false)}
     val visual=if(showArtwork)rememberMetadataVisual(m) else null
     val cardText=metadataCardText(m,visual?.record)
     fun details(compact:Boolean){vm.entryActions.cancel();if(openDetails!=null)openDetails(m,compact) else {chooserOnly=compact;metadata=true}}
-    val action=Modifier.catalogEntryAction(m,vm,scope,{details(false)},play={vm.play(m)})
+    val action=Modifier.catalogEntryAction(m,vm,scope,{details(false)},play={if(playOverride!=null)playOverride() else vm.play(m)})
     if(metadata) MediaDetailsDialog(m,vm,scope,chooserOnly){metadata=false}
     if(compact && m.kind==MediaKind.TV){
         Card(Modifier.fillMaxWidth().then(action)){
@@ -937,12 +944,13 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                     Text(cardText.title,maxLines=3,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodyMedium)
                     Text(m.group,style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
                 }
+                LibraryBookmark(m,vm)
                 IconButton(onClick={vm.favorite(m)}){Icon(if(favorite)Icons.Default.Star else Icons.Default.StarBorder,"Favoriet")}
             }
         }
         return
     }
-    Card(Modifier.fillMaxWidth().then(action)) { Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) { if(showArtwork) MetadataCardArtwork(m,vm.sources.find{it.id==m.source},visual,Modifier.width(if(large)100.dp else 48.dp).height(if(m.kind==MediaKind.TV)if(large)60.dp else 36.dp else if(large)150.dp else 72.dp)) else Icon(when(m.kind){MediaKind.TV->Icons.Default.LiveTv;MediaKind.SERIES->Icons.Default.VideoLibrary;else->Icons.Default.Movie},null,Modifier.size(32.dp),tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(cardText.title,maxLines=2,overflow=TextOverflow.Ellipsis); if(m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES)MetadataCardDetails(cardText); if(large && m.description.isNotBlank())Text(m.description,maxLines=3,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall); if(m.variantCount>1)Text("${m.variantCount} versies",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary) else Text(listOf(provider,m.group,if(m.kind==MediaKind.EPISODE) "S${m.season} E${m.episode}" else "").filter{it.isNotBlank()}.joinToString(" · "),style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis); current?.let { Text(stripMediaTitleTags(it.title),style=MaterialTheme.typography.labelMedium) }; vm.resumePosition(m).takeIf{it>0}?.let { Text("Verder kijken · ${watchTime(it)}",style=MaterialTheme.typography.labelSmall) }; vm.progressFraction(m)?.let{fraction->WatchProgressBar(fraction)}; if(vm.seen(m))Text("Bekeken",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary); if(vm.isFreshEpisode(m))Text("Nieuw beschikbaar",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary); vm.seriesSummary(m)?.let{SeriesProgressLabel(it,lastObserved=true)} }; if(m.kind==MediaKind.EPISODE && vm.historyEnabled && vm.seriesIntelligenceEnabled)IconButton(onClick={vm.editWatch(m,if(vm.seen(m))WatchEdit.UNSEEN else WatchEdit.SEEN)}){Icon(if(vm.seen(m))Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,if(vm.seen(m))"Markeer onbekeken" else "Markeer bekeken")}; IconButton(onClick={vm.favorite(m)}){Icon(if(favorite) Icons.Default.Star else Icons.Default.StarBorder,"Favoriet")}; if(m.hasDetails())DetailsButton{details(false)} else Icon(Icons.Default.PlayArrow,null) } }
+    Card(Modifier.fillMaxWidth().then(action)) { Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically) { if(showArtwork) MetadataCardArtwork(m,vm.sources.find{it.id==m.source},visual,Modifier.width(if(large)100.dp else 48.dp).height(if(m.kind==MediaKind.TV)if(large)60.dp else 36.dp else if(large)150.dp else 72.dp)) else Icon(when(m.kind){MediaKind.TV->Icons.Default.LiveTv;MediaKind.SERIES->Icons.Default.VideoLibrary;else->Icons.Default.Movie},null,Modifier.size(32.dp),tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(cardText.title,maxLines=2,overflow=TextOverflow.Ellipsis); if(m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES)MetadataCardDetails(cardText); if(large && m.description.isNotBlank())Text(m.description,maxLines=3,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall); if(m.variantCount>1)Text("${m.variantCount} versies",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary) else Text(listOf(provider,m.group,if(m.kind==MediaKind.EPISODE) "S${m.season} E${m.episode}" else "").filter{it.isNotBlank()}.joinToString(" · "),style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis); current?.let { Text(stripMediaTitleTags(it.title),style=MaterialTheme.typography.labelMedium) }; vm.resumePosition(m).takeIf{it>0}?.let { Text("Verder kijken · ${watchTime(it)}",style=MaterialTheme.typography.labelSmall) }; vm.progressFraction(m)?.let{fraction->WatchProgressBar(fraction)}; if(vm.seen(m))Text("Bekeken",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary); if(vm.isFreshEpisode(m))Text("Nieuw beschikbaar",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary); vm.seriesSummary(m)?.let{SeriesProgressLabel(it,lastObserved=true)} }; if(m.kind==MediaKind.EPISODE && vm.historyEnabled && vm.seriesIntelligenceEnabled)IconButton(onClick={vm.editWatch(m,if(vm.seen(m))WatchEdit.UNSEEN else WatchEdit.SEEN)}){Icon(if(vm.seen(m))Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,if(vm.seen(m))"Markeer onbekeken" else "Markeer bekeken")}; LibraryBookmark(m,vm); IconButton(onClick={vm.favorite(m)}){Icon(if(favorite) Icons.Default.Star else Icons.Default.StarBorder,"Favoriet")}; if(m.hasDetails())DetailsButton{details(false)} else Icon(Icons.Default.PlayArrow,null) } }
 }
 private fun dateTime(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd-MM HH:mm"))
 private fun time(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))

@@ -20,6 +20,7 @@ Owner direction, 2026-12-15 (revised): use a simple three-component version numb
 | 0.6.1 | [Seamless Failover](seamless-failover.md), code 42 CI green on d0a9094; owner authorized proceeding without UAT |
 | 0.6.2 | [Watch State & History](watch-state-history.md), code 43 CI green on 0e7a58a; owner authorized proceeding without UAT |
 | 0.6.3 | [Series Intelligence](series-intelligence.md), code 44, CI green at 9d2baff; physical UAT not performed |
+| 0.6.4 | [My Library](my-library.md), code 45 development; foundation green at 2558f26 |
 
 These increments describe development history. Only GitHub Releases establishes publication. If an intervening application fix consumes a version, advance subsequent milestones to the next available patch number; do not add another numeric level. 0.5.10 and later are valid versions, not decimal numbers. Retain the roadmap for 0.6.0 Personal Library, 0.7.0 Discovery, 0.8.0 voluntary donations and later milestones.
 

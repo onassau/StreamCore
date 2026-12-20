@@ -1,6 +1,6 @@
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore" width="144">
 
-# StreamCore — v0.6.3
+# StreamCore — v0.6.4
 
 **Series Intelligence · Development / Alpha**
 
@@ -23,7 +23,7 @@ Android 10 or later. Free and open source. No ads or StreamCore account.
 2. Add your own provider account (Xtream), playlist (M3U or M3U8) or direct stream. StreamCore comes without channels or subscriptions.
 3. Choose what to sync. For programme times, sync your TV channels first, then the guide (EPG).
 
-The signed download remains v0.5.15 (19 December 2026). This branch develops v0.6.3, not yet signed or accepted. Automated upgrade verification passed; full physical acceptance of build 39 is not recorded. Illustrations use fictional media.
+The signed download remains v0.5.15 (19 December 2026). This branch develops v0.6.4, not yet signed or accepted. Automated upgrade verification passed; full physical acceptance of build 39 is not recorded. Illustrations use fictional media.
 
 [Getting started and user guides](docs/README.md) · [Settings reference](docs/guide/settings.md) · [Troubleshooting](docs/guide/troubleshooting.md)
 
@@ -69,7 +69,7 @@ Prefer Dutch audio to a sharper picture? **Smart Play** learns which tracks are 
 
 ## Pick up where you left off
 
-In the development build, open Continue Watching in Movies or Series to resume a physical stream or restart, with local persisted progress. [Playback Continuity](docs/playback-continuity.md).
+Open **My Library** for Continue Watching, Watchlist, Favorites, Recently Watched and Watched. Bookmark a film or series while browsing, then return to it later. Your lists and playback progress stay on your device. [My Library](docs/my-library.md).
 
 Resume a film at the last saved position. Switch audio or subtitles while watching. Swipe up or down on the left to adjust brightness, or on the right to change the volume.
 

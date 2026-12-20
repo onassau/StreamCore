@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.4 — My Library · ontwikkeling (45)
+
+Eigen bibliotheektab met Verder kijken, Watchlist, Favorieten, Recent bekeken en Bekeken. Expliciet herstel van oude favorieten en privacyveilige streamherkomst in de player. [Techniek](../my-library.md). Fundering groen; vervolg zonder fysieke UAT geautoriseerd. CI loopt.
+
 ## v0.6.3 — Series Intelligence · ontwikkeling (44)
 
 Voortgang per aflevering, seizoen en serie, volgende onbekeken aflevering, nieuw waargenomen afleveringen en versleutelde lokale opslag. [Techniek](../series-intelligence.md). [Android CI](https://github.com/onassau/StreamCore/actions/runs/50559954398) en [integratie](https://github.com/onassau/StreamCore/actions/runs/50559954414) groen op `9d2baff` (44); [debug-APK ZIP](https://github.com/onassau/StreamCore/actions/runs/50559954398/artifacts/17338782651). Geen fysieke UAT; eigenaar autoriseerde de Core-fundering.

@@ -23,7 +23,7 @@ Owner-approved `chore/v064-core-foundation`: central identity and profile contex
 | 0.6.1 | Seamless Failover | Bounded same-source reconnect, safe alternative resolution via PMII, release previous stream first; retain checkpoint. |
 | 0.6.2 | Watch State & History | Recently watched, observed completion, seen/unseen, reset/remove history, filter; neutral versioned state model with tombstones. |
 | 0.6.3 | Series Intelligence | Stable series/episode identity, next unplayed episode, season progress, newly available episodes. |
-| 0.6.4 | My Library | Continue Watching, Watchlist, Favorites, Recently Watched, Watched; reuse catalog UI; generic shared/compare state, local-only works. |
+| 0.6.4 | [My Library](my-library.md) | Continue Watching, Watchlist, Favorites, Recently Watched, Watched; reuse catalog UI; generic shared/compare state, local-only works. |
 | 0.6.5 | Catalog Time Machine | Durable per-sync/per-day change timeline, selectable sync-on-start, collapsible browsable change sections with watchlist/favorite/seen actions. |
 | 0.6.6 | Personal / User Profiles | Local profiles, independent permissions, history, preferences and filters; shared underlying catalog. |
 | 0.6.7 | Family Controls & Statistics | Local parental policies and profile-isolated statistics; optional authenticated policy distribution capability. |

@@ -1,5 +1,11 @@
 # StreamCore visual guide
 
+## v0.6.4 development
+
+![My Library](my-library.svg)
+
+[Specification](../my-library.md)
+
 ## Before v0.6.4 — Core foundation
 
 ![Core authority and optional capabilities](core-foundation.svg)

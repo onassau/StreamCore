@@ -141,6 +141,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
                 vm?.seriesSummary(m)?.let{SeriesProgressLabel(it,lastObserved=true)}
             }
             Column{
+                if(vm!=null)LibraryBookmark(m,vm)
                 IconButton(onClick=favorite){Icon(if(isFavorite)Icons.Default.Star else Icons.Default.StarBorder,if(isFavorite)"Favoriet verwijderen" else "Favoriet toevoegen")}
                 if(m.hasDetails())DetailsButton{details(false)}
             }
@@ -148,6 +149,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
             Box{
                 MetadataCardArtwork(m,source,visual,Modifier.fillMaxWidth().aspectRatio(if(m.kind==MediaKind.TV)16f/9f else 2f/3f))
                 if(m.hasDetails())DetailsButton(Modifier.align(Alignment.BottomStart)){details(false)}
+                if(vm!=null)LibraryBookmark(m,vm,Modifier.align(Alignment.BottomEnd))
                 IconButton(onClick=favorite,modifier=Modifier.align(Alignment.TopEnd).size(48.dp)){
                     Surface(shape=androidx.compose.foundation.shape.CircleShape,color=MaterialTheme.colorScheme.surface.copy(alpha=0.82f),modifier=Modifier.size(30.dp)){
                         Box(contentAlignment=Alignment.Center){
