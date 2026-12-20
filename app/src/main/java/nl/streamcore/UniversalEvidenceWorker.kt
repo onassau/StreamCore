@@ -11,8 +11,9 @@ internal suspend fun seedCatalogBuckets(context:Context,dao:ProgressiveIdentityD
     if(mode!=PosterMatching.AUTO || dao.pendingCount()>0)return
     val prefs=context.getSharedPreferences("logical_catalog",Context.MODE_PRIVATE)
     val metadata=MetadataPreferences(context)
+    val extension=if(metadata.automatic())ExtensionPreference(context).read() else null
     val scope=stableId("canonical-sweep",dao.activeStamp(),identitySourceScope(sources),
-        ProgressiveIdentityIndex.ALGORITHM.toString(),mode.toString(),metadata.automatic().toString(),metadata.language())
+        ProgressiveIdentityIndex.ALGORITHM.toString(),mode.toString(),metadata.automatic().toString(),metadata.language(),extension?.component?.flattenToString().orEmpty(),extension?.fingerprint.orEmpty())
     val same=prefs.getString("sweep_scope","")==scope
     if(same && prefs.getBoolean("sweep_done",false))return
     val kind=if(same)prefs.getString("sweep_kind","").orEmpty() else ""
@@ -26,26 +27,31 @@ internal suspend fun seedCatalogBuckets(context:Context,dao:ProgressiveIdentityD
 
 /** Auto mode can acquire original artwork without opening any card. No network under the catalog gate.
  * One bounded title bucket and at most eight original artwork requests per foreground cycle. */
-internal suspend fun collectBucketEvidence(context:Context,engine:CatalogEngine,task:PendingIdentity,sources:List<String>){
-    if(IdentityBackground.busy || IdentityBackground.playing || ResourcePreferences(context).posterMode()!=PosterMatching.AUTO)return
+internal suspend fun collectBucketEvidence(context:Context,engine:CatalogEngine,task:PendingIdentity,sources:List<String>):Boolean{
+    if(IdentityBackground.busy || IdentityBackground.playing || ResourcePreferences(context).posterMode()!=PosterMatching.AUTO)return false
     val dao=engine.db.identityIndex()
     val allowed=dao.visibleKeys(task.kind,task.identityTitle,sources).toSet()
     val rows=dao.candidates(task.kind,task.identityTitle,sources).filter{PhysicalCatalogKey(it.source,it.id) in allowed}
-    if(rows.size !in 2..ProgressiveIdentityIndex.MAX_BUCKET)return
+    if(rows.size !in 2..ProgressiveIdentityIndex.MAX_BUCKET)return false
     val sourceMap=Store(context).sources().associateBy{it.id}
-    withTimeoutOrNull(24_000L){
+    var succeeded=0
+    var more=false
+    val completed=withTimeoutOrNull(24_000L){
         var attempts=0
         for(row in rows){
             ensureActive()
-            if(IdentityBackground.busy || IdentityBackground.playing || ResourcePreferences(context).posterMode()!=PosterMatching.AUTO || attempts>=8)break
+            if(IdentityBackground.busy || IdentityBackground.playing || ResourcePreferences(context).posterMode()!=PosterMatching.AUTO)break
             if(PosterEvidence.read(engine.db,engine.crypto,row)!=null)continue
             val media=runCatching{engine.crypto.media(row)}.getOrNull() ?: continue
             if(artworkUrls(media,sourceMap[row.source]).isEmpty())continue
+            if(attempts>=8){more=true;break}
             attempts++
-            PosterEvidence.ensure(context,media,sourceMap[row.source])
+            if(PosterEvidence.ensure(context,media,sourceMap[row.source]))succeeded++
         }
+        true
     }
     acquireBucketMetadata(context,engine,task,sources,rows)
+    return succeeded>0 && (more || completed==null)
 }
 
 /** Search one independent reference per bucket, only when automatic metadata is explicitly enabled.

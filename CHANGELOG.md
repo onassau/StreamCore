@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Canonical matching across metadata languages (development · code 59)
+
+Extends code 58 with independent evidence across all metadata languages; conflicting automatic IDs are corrected without copying a description into the wrong locale. Preserve manual/legacy decisions, shared local queue, foreground-only authorized evidence requests and retraction on manual rejection. Background work must not consume unexamined catalog sweep tasks. Code 59 exact CI and physical acceptance pending.
+
 ## v0.6.6 — Universal local matching (development · code 58)
 
 Moves reconciliation out of details into the existing foreground/index worker and optional local background queue. Incremental cross-provider normalized-title buckets, original poster evidence, stable logical identities on expansion, independently ranked provenance, guarded correction of automatic matches, and retraction of derived copies when their supporting group breaks. Hand-confirmed and unclassified legacy matches remain protected; ambiguous identities and explicit rejection remain blocked. No Room schema change. New synthetic unit/device regressions. [Architecture and limits](docs/automatic-poster-matching.md#v066-code-58--universal-local-reconciliation). Code 57 exact push [Android #245](https://github.com/onassau/StreamCore/actions/runs/50690307464) and [integration #195](https://github.com/onassau/StreamCore/actions/runs/50690307408) passed; code 58 verification and physical acceptance pending.

@@ -123,63 +123,76 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                 dao.putReview(review.copy(leftEvidence=physicalReviewEvidence(a),rightEvidence=physicalReviewEvidence(b)))
             }
         }
-        // A single trusted metadata identity wins only on an independent confirmed group.
+        // A single trusted identity is selected across ALL metadata languages. Localized
+        // payloads are copied only within the same language; durable ID is language independent.
+        val matches=mutableMapOf<Pair<String,String>,RememberedMetadataMatch>()
+        for((member,row) in rows)for(language in metadataLanguages.keys){
+            currentCoroutineContext().ensureActive()
+            val match=cache.match(locator(row).key(language)) ?: continue
+            if(match.trusted(choice) && match.sourceYear==row.releaseYear)matches[member to language]=match
+        }
+        fun token(match:RememberedMetadataMatch)=crypto.identityToken("canonical",match.provider,match.externalId,match.year.toString())
+        val desired=mutableMapOf<String,Pair<IdentityGroup,RememberedMetadataMatch>>()
+        for(group in (hardGroups+confirmed).distinctBy{it.keys}){
+            val votes=matches.mapNotNull{(key,match)->
+                val member=key.first
+                if(member !in group.keys || match.year==null ||
+                    group.keys.any{other->rows.getValue(other).releaseYear?.let{it!=match.year}==true})null
+                else CanonicalVote(member,rows.getValue(member).source,token(match),match.origin)
+            }
+            val winner=canonicalWinner(votes) ?: continue
+            val anchor=matches.entries.firstOrNull{(key,match)->key.first in group.keys && !match.derived && token(match)==winner}?.value ?: continue
+            for(member in group.keys)desired.putIfAbsent(member,group to anchor)
+        }
         for(language in metadataLanguages.keys){
-            val matches=mutableMapOf<String,RememberedMetadataMatch>()
-            for((member,row) in rows){
-                currentCoroutineContext().ensureActive()
-                val match=cache.match(locator(row).key(language)) ?: continue
-                if(match.trusted(choice) && match.sourceYear==row.releaseYear)matches[member]=match
-            }
-            val desired=mutableMapOf<String,Pair<String,RememberedMetadataMatch>>()
-            for(group in (hardGroups+confirmed).distinctBy{it.keys}){
-                val votes=group.keys.mapNotNull{key->
-                    val match=matches[key] ?: return@mapNotNull null
-                    if(match.year==null || group.keys.any{other->rows.getValue(other).releaseYear?.let{it!=match.year}==true})return@mapNotNull null
-                    CanonicalVote(key,rows.getValue(key).source,crypto.identityToken("canonical",match.provider,match.externalId,match.year.toString()),match.origin)
-                }
-                val winner=canonicalWinner(votes) ?: continue
-                val anchors=votes.filter{it.id==winner && it.rank>0}.sortedWith(compareByDescending<CanonicalVote>{it.rank}.thenBy{it.member})
-                val anchor=anchors.firstOrNull{v->
-                    val match=matches.getValue(v.member)
-                    val state=cache.readState(locator(rows.getValue(v.member)).key(language))
-                    state!=null && !state.stale && state.record.externalId==match.externalId && state.record.provider==match.provider && state.record.year==match.year
-                } ?: continue
-                val match=matches.getValue(anchor.member)
-                for(member in group.keys){
-                    val old=matches[member]
-                    // Never replace a protected or incompatible provider-year identity.
-                    if(old?.isProtected==true || old?.let{it.externalId==match.externalId && it.provider==match.provider && it.year==match.year && !it.derived}==true)continue
-                    desired.putIfAbsent(member,anchor.member to match)
-                }
-            }
             for((key,row) in rows){
+                currentCoroutineContext().ensureActive()
                 val physical=locator(row);val target=physical.key(language)
                 val old=cache.match(target)
                 val want=desired[key]
                 if(want==null){
-                    // An inherited match may not survive a split/rejection or become independent evidence.
-                    // Keep the stale copy if a currently confirmed group still has a direct matching anchor.
-                    if(old?.derived!=true || !old.trusted(choice) || (hardGroups+confirmed).any{g->key in g.keys && g.keys.any{other->
-                        matches[other]?.let{!it.derived && it.provider==old.provider && it.externalId==old.externalId && it.year==old.year}==true
-                    }})continue
-                    if(writes>=8){more=true;continue}
+                    if(old?.derived!=true || !old.trusted(choice))continue
+                    // A derived match cannot survive an unsupported split/rejection.
                     dao.unpublish(task.kind,task.identityTitle)
+                    if(writes>=8){more=true;continue}
                     metadata.withTransaction{metadata.cache().remove(target);metadata.cache().removeMatch(target)}
                     writes++
                     continue
                 }
                 if(old?.isProtected==true || (old!=null && !old.trusted(choice)))continue
+                val (group,match)=want
+                if(old!=null && token(old)==token(match) && !old.derived)continue
                 val retained=cache.readState(target)
                 if(old==null && retained!=null)continue // legacy payload without provenance
-                val (anchor,match)=want
-                val source=cache.readState(locator(rows.getValue(anchor)).key(language)) ?: continue
-                if(source.stale || source.record.externalId!=match.externalId || source.record.provider!=match.provider || source.record.year!=match.year)continue
                 val replacement=match.copy(sourceYear=row.releaseYear,origin="DERIVED")
-                if(old==replacement && (retained==null || retained.record==source.record))continue
+                var fresh:CachedMetadata?=null
+                for(member in group.keys){
+                    val direct=matches[member to language]
+                    if(direct==null || direct.derived || token(direct)!=token(match))continue
+                    val state=cache.readState(locator(rows.getValue(member)).key(language))
+                    if(state!=null && !state.stale && state.record.externalId==match.externalId &&
+                        state.record.provider==match.provider && state.record.year==match.year){fresh=state;break}
+                }
+                val anchor=fresh
+                // Do not create a match for an unused locale; correct existing linked locales
+                // even if the replacement localized description has not been fetched yet.
+                if(old==null && anchor==null)continue
+                if(old==replacement && (anchor==null || retained?.record==anchor.record ||
+                    (retained==null && metadata.cache().match(target)?.savedAt==anchor.savedAt)))continue
                 if(writes>=8){more=true;continue}
-                cache.save(target,source.record,now=source.savedAt,identity=physical,language=language,
-                    match=replacement,refreshOf=retained,expectedMatch=old,requireUnchanged=true,lease=lease)
+                if(anchor!=null){
+                    cache.save(target,anchor.record,now=anchor.savedAt,identity=physical,language=language,
+                        match=replacement,refreshOf=retained,expectedMatch=old,requireUnchanged=true,lease=lease)
+                }else if(old!=null && token(old)!=token(match)){
+                    // Identity changes immediately. Wrong localized artwork/description may not
+                    // remain visible until a later refresh through the selected metadata app.
+                    dao.unpublish(task.kind,task.identityTitle)
+                    metadata.withTransaction{
+                        metadata.cache().remove(target)
+                        metadata.cache().putMatch(MetadataMatchRow(target,System.currentTimeMillis(),
+                            crypto.seal("metadata-match:"+target,replacement.json())))
+                    }
+                }else continue
                 writes++
             }
         }

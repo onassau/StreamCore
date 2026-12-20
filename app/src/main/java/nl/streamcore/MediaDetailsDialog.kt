@@ -469,7 +469,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
         coroutine.launch{
             try{
                 withContext(Dispatchers.IO){CatalogEngine.gate.withLock{
-                    ProgressiveIdentityIndex(vm.engine.db,MetadataCacheDb.get(context),vm.engine.crypto){ResourcePreferences(context).posterMode()}.review(media,candidate.media,ids,decision)
+                    ProgressiveIdentityIndex(vm.engine.db,MetadataCacheDb.get(context),vm.engine.crypto,{if(MetadataPreferences(context).automatic())ExtensionPreference(context).read() else null}){ResourcePreferences(context).posterMode()}.review(media,candidate.media,ids,decision)
                 }}
                 review=null;refresh++;vm.invalidateIdentityIndex();vm.identityRunner.offer(listOf(media,candidate.media),2)
             }catch(e:CancellationException){throw e}

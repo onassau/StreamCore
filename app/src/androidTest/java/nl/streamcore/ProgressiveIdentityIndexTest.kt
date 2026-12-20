@@ -193,12 +193,12 @@ class ProgressiveIdentityIndexTest{
             }
             val choice=ExtensionChoice(android.content.ComponentName("example","example.Service"),"pin","Example")
             val cache=MetadataCache(md,crypto,db)
-            suspend fun save(m:Media,id:String,origin:String){
+            suspend fun save(m:Media,id:String,origin:String,language:String="nl-NL"){
                 val record=MetadataRecord("Example",id,"Example","MOVIE",2025,"",8.0,100)
-                cache.save(metadataCacheKey(m,"nl-NL"),record,identity=MetadataFilterIdentity.from(m),
-                    language="nl-NL",match=RememberedMetadataMatch.from(choice,record,null,origin))
+                cache.save(metadataCacheKey(m,language),record,identity=MetadataFilterIdentity.from(m),
+                    language=language,match=RememberedMetadataMatch.from(choice,record,null,origin))
             }
-            save(a,"right","AUTO_VISUAL");save(b,"wrong","AUTO_TITLE")
+            save(a,"right","AUTO_VISUAL");save(b,"wrong","AUTO_TITLE");save(b,"wrong","AUTO_TITLE","en-US")
             var mode=PosterMatching.SHADOW
             val index=ProgressiveIdentityIndex(db,md,crypto,{choice}){mode}
             val task=dao.catalogBuckets(sources,"","",8).single()
@@ -212,6 +212,8 @@ class ProgressiveIdentityIndexTest{
                 assertEquals("right",cache.match(metadataCacheKey(m,"nl-NL"))?.externalId)
                 assertEquals("DERIVED",cache.match(metadataCacheKey(m,"nl-NL"))?.origin)
             }
+            assertEquals("right",cache.match(metadataCacheKey(b,"en-US"))?.externalId)
+            assertNull(cache.readState(metadataCacheKey(b,"en-US"))) // never copy NL descriptions into EN
             index.review(a,c,sources,"REJECT")
             assertNull(cache.match(metadataCacheKey(c,"nl-NL")))
             assertEquals("right",cache.match(metadataCacheKey(a,"nl-NL"))?.externalId)

@@ -101,7 +101,7 @@ import kotlinx.coroutines.*
     },confirmButton={TextButton(onClick=close,enabled=!resetting){Text("Gereed")}})
     if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text("Index herstellen?")},text={Text("Wis uitsluitend afgeleide relaties en de wachtrij. Bronnen, metadata, favorieten en bevestigde/afgewezen gebruikersbeslissingen blijven intact. SQLite kan vrijgekomen ruimte hergebruiken.")},confirmButton={
         TextButton(onClick={confirm=false;resetting=true;scope.launch{
-            try{withContext(Dispatchers.IO){resetDerivedIndex(vm.engine.db)};vm.resourcesChanged();refresh++}
+            try{withContext(Dispatchers.IO){resetDerivedIndex(vm.engine.db);app.getSharedPreferences("logical_catalog",0).edit().remove("sweep_scope").apply()};vm.resourcesChanged();refresh++}
             catch(e:CancellationException){throw e}catch(_:Exception){failure=true}
             finally{resetting=false}
         }}){Text("Herstellen")}

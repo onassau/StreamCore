@@ -50,7 +50,7 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
         var sampledEpoch=-1L
         while(isActive && enabled()){
             val prepared=if(resource.posterMode()==PosterMatching.AUTO)dao.next(1).firstOrNull() else null
-            if(prepared!=null)collectBucketEvidence(app,engine,prepared,sources)
+            val moreEvidence=if(prepared!=null)collectBucketEvidence(app,engine,prepared,sources) else false
             if(!CatalogEngine.gate.tryLock()){delay(750);continue}
             var didWork=false
             var paused=false
@@ -97,6 +97,7 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                     ensureActive()
                     if(!enabled())break
                     if(!index.process(task,sources,budget)){paused=true;continue}
+                    if(moreEvidence && task==prepared)dao.putPending(listOf(task))
                     recent[task.kind to task.identityTitle]=generation
                     while(recent.size>2048)recent.remove(recent.keys.first())
                     didWork=true
