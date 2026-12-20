@@ -2,6 +2,10 @@
 
 ![Release process from accepted feature to signed APK](diagrams/release-governance.svg)
 
+## Current branch flow — 20 December 2026
+
+The [new branch policy](branches.md) keeps `main` on the published lineage. Integrate accepted feature increments via PR on `develop`, including current main governance/history, then cut `release/vX.Y.Z` from reviewed develop. Run the existing full exact push CI, owner signoff, protected signing, upgrade and publication checks. After publication integrate the signed source into main by PR and validate that the official tag remains the signed source. Forward-integrate main governance changes into develop. The signing environment and publication workflow are unchanged. Historical procedures below retain their original ordering for those releases.
+
 ## v0.5.12 · versionCode 33
 
 [Owner acceptance](uat-v0512-2026-12-18.md) covers the original debug build. The tested application and companion trees are preserved. Documentation and CI changes require automation on the combined commit. They do not invalidate the nine functional checks. Any application change requires reassessing the affected tests.

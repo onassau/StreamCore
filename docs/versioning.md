@@ -51,3 +51,7 @@ Owner UAT passed 9/9 on 18 December 2026. Preserve both parent histories and fro
 ## Owner decision · 18–19 December 2026
 
 The four-mode experiment ends with v0.5.12. [PR #3](https://github.com/onassau/StreamCore/pull/3) preserved both histories. Keep signing and publication on the controlled release branch. Use `feature/v0513-smart-playback` for v0.5.13 (code 34), with Seamless as the sole presentation and the local playback resolver. The feature branch needs separate physical acceptance. The v0.6 line remains on hold pending owner review of the user-facing README.
+
+## Branching governance revision — 20 December 2026
+
+The owner-requested [branch strategy](branches.md) uses `develop` as the next-increment integration baseline and `main` as the published application lineage. Archive old branches only after their exact historical heads are preserved as immutable archive tags, with separate review before retirement. This supersedes older references to main as the next-development starting point; SemVer, versionCode, official tag, exact CI and signing policies are unchanged.
