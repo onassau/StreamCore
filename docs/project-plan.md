@@ -41,7 +41,7 @@ Do not infer completion of planned work from this roadmap. Open: global unique t
 
 1. A versioned feature branch with reviewed design/specification, tests, no credential data and generic Core.
 2. Applicable CI gates success on the exact tested source: lint/unit/neutrality, emulator integration, independent companions and release variant where required; mandatory source/history and pre-upload artifact security scans.
-3. Record owner physical UAT (test-by-test, scope and limitations) before promotion. Main is the latest accepted source, not a rolling unaccepted development branch.
+3. Record owner physical UAT (test-by-test, scope and limitations) or explicit owner GO without physical UAT for development integration. Main remains the published lineage, not a rolling development branch.
 4. Integrate histories through PR; no force push, no tag mutation, no silent test removal. Keep historical branch heads in the [branch index](branches.md).
 5. Release branch only; same-commit full push CI, owner-controlled protected environment, certificate and previous release upgrade, final artifact scanning. Do not confuse a non-debug unsigned candidate with a distributable APK. [Release checklist](release-process.md).
 6. Update concise README, changelog, project plan, specs and local SVG diagrams; link exact tests and artifacts. Historical documentation retained on frozen refs; do not imply old downloads are current.
@@ -51,3 +51,7 @@ Do not infer completion of planned work from this roadmap. Open: global unique t
 [Visual index](diagrams/README.md) · [AI/fork maintainer guide](../AGENTS.md) · [Versioning](versioning.md) · [CI quality matrix](ci-policy.md) · [Continuous security](continuous-security.md) · [Pre-publication checklist](pre-publication-security.md) · [Store publishing](store-publishing.md) · [Signing](signing.md) · [Acceptance history](acceptance.md).
 
 Earlier plans, baseline measurements and detailed historical proposals remain readable at [pre-consolidation main e02edfa](https://github.com/onassau/StreamCore/blob/e02edfaee4fb4014e72fd1538cb28139fb43fe56/docs/project-plan.md) and the [v0.5.12 development snapshot](https://github.com/onassau/StreamCore/blob/4459e5f86562c4db8c800fd5bef5d45aa410206e/docs/project-plan.md); see CHANGELOG for verified version history. Neither historical document overrides the current accepted baseline or explicit owner decisions.
+
+## Branch governance transition — 20 December 2026
+
+[Current branching strategy](branches.md) and [verified archive inventory](governance/archive-plan.json). Main remains the published v0.5.15 baseline. Develop is initialized at verified v0.6.4 code 48 (`9cd7a60`); exact push CI green, physical UAT not performed. Branch retirement and proposed rulesets require separately confirmed execution, not assumed complete. No new feature or signed publication is authorized by this governance change.

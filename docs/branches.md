@@ -1,17 +1,90 @@
-# StreamCore branches and checkpoints
+# StreamCore branching strategy and checkpoints
 
-Use `main` for the latest accepted code. Start the next approved increment there. On 18 December 2026 the integration parents were [main e02edfa](https://github.com/onassau/StreamCore/commit/e02edfaee4fb4014e72fd1538cb28139fb43fe56) and [development 4459e5f](https://github.com/onassau/StreamCore/commit/4459e5f86562c4db8c800fd5bef5d45aa410206e). The latter documents [tested 9b4e7e3](https://github.com/onassau/StreamCore/commit/9b4e7e3ba0010b6e4685f50b79101232cd2ad99d). A branch tip may include later documentation. See [verified builds](../CHANGELOG.md) and [earlier CI evidence](https://github.com/onassau/StreamCore/blob/e02edfaee4fb4014e72fd1538cb28139fb43fe56/docs/branches.md).
+Owner-requested governance revision, 20 December 2026. **Main is the published baseline; develop is the integrated, technically verified development line.** The owner decides GO/NO-GO and whether physical UAT is required. Green CI never means physical UAT or approval to publish.
 
-| Ref | Purpose |
+![Branching and acceptance strategy](diagrams/branching-strategy.svg)
+
+## Live refs
+
+| Ref | Purpose and rule |
 | --- | --- |
-| `main` | Accepted baseline. Integrate with a PR, green required checks and owner acceptance. |
-| `feature/v000-topic` | One version per branch. Latest signed increment is v0.5.15; see [release evidence](releases/v0.5.15.md). Personal Library is on hold. |
-| `fix/*`, `chore/*`, `experiment/*` | Repairs, technical work and isolated trials. Keep pre-acceptance repairs on the same feature branch. |
-| `release/vX.Y.Z` | Reviewed candidate from accepted main. Verify both full push runs on its exact tip before signing. |
-| `archive/*` tags | Historical checkpoints only. Verify each object ID before retiring a matching inactive head. |
-| `vX.Y.Z` tags | Official immutable distribution. [v0.4.3](https://github.com/onassau/StreamCore/releases/tag/v0.4.3) points to [6a2ae24](https://github.com/onassau/StreamCore/commit/6a2ae24d95683ef5d258b6c39404cae3f85fc6a0), not the later documentation tip. |
+| `main` | Default, last officially published source plus reviewed documentation/governance. No unreleased app changes. PR only; both required checks. |
+| `develop` | Rolling development integration. Created from v0.6.4 code 48 at `9cd7a60`, both exact push CI green; physical UAT not performed. No direct feature commits. |
+| `feature/v000-topic` | One functional increment from verified develop; e.g. `feature/v065-catalog-time-machine`. Fixes before acceptance normally stay on this branch. |
+| `fix/v000-topic` | Bounded correction; if a historical scanner rejects an intermediate commit, start from last clean source, preserve failed branch as its own archival checkpoint. Never rewrite history or weaken scanners. |
+| `chore/*` | Documentation, architecture, infrastructure or CI. Use PR to appropriate line. Governance-only main changes are allowed; forward-integrate main into develop via PR and recheck. |
+| `experiment/*` | Isolated hypotheses; no merge without separate decision. |
+| `release/vX.Y.Z` | Reviewed candidate from develop after integration of main history. Full exact push CI, owner approval, protected signing, upgrade and publication; then PR signed source into main. |
+| `archive/<original-branch-name>` | Immutable lightweight tag at exact retired head, never a release. Preserve CI links and version evidence. |
+| `vX.Y.Z` | Immutable official release tag only after protected signing and publication. |
 
-The immutable `v0.5.15` tag points to [3f6028f](https://github.com/onassau/StreamCore/commit/3f6028f3b53d7174486d2f2d27ec28e17c8ae973); main and release received that source before documentation updates.
+## Development cadence
+
+1. Owner GO for next increment. Start a feature branch at the last verified develop commit. A feature must not start ahead of a predecessor that is red or not accepted.
+2. Implement, document, increment code as required, run existing CI. Repair on the same feature ref; when a contaminated history cannot pass security, create a clean fix ref from a verified parent and preserve the failed ref.
+3. Require both exact push workflows green: `Android CI required gates` and `Catalog integration required gate`. Version-specific artifacts attach to the tested SHA, not to an arbitrary branch tip. Record UAT separately: pass, fail, not performed, or explicitly waived.
+4. After owner GO, PR to develop. Use a merge commit (never squash/rebase accepted milestone history). Require combined-tree checks on the PR, then both push checks on develop. A docs-only check is not a new APK verification. No UAT is inferred.
+5. Freeze the completed head, archive it, and create the next feature only from verified develop after GO. Avoid long-lived parallel feature work where Core contracts are changing. For independent add-ons use separate bounded feature branches based on the agreed Core capability contract; Core retains matching, state and authorization.
+6. Release only on explicit owner request, from integrated develop with main history included. Use [release process](release-process.md). A published release is distinct from a development GO. Forward-integrate main documentation/security changes into develop, never direct-push main or move published tags.
+
+## Current baseline and transition
+
+- Main `7515a14`: v0.5.15 signed alpha lineage, unchanged application baseline. Official tag `v0.5.15` at `3f6028f`. Preserve the existing signing environment and official tags.
+- Develop `9cd7a60`: v0.6.4 code 48, [Android CI](https://github.com/onassau/StreamCore/actions/runs/50592927165) and [integration](https://github.com/onassau/StreamCore/actions/runs/50592927174) green; [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/50592927165/artifacts/17352717673). No physical UAT. This is a technical checkpoint, not a release or authorization of v0.6.5.
+- Retain the current fix branch until this transition is reviewed, plus the latest signed release branch, main and develop. No new feature started.
+
+## Branch and tag protection
+
+[Proposed rulesets](governance/rulesets/README.md) are ready for owner/admin application. Existing repository rules and protected signing are not modified by this document. The owner-only project uses required PRs, no mandatory second reviewer (0), resolved review threads, exact required status checks and no bypass actors on integration/release lines. Owner GO is recorded separately, not simulated as a review. If a second maintainer is added, consider one independent approval. No force pushes, ref rewrites or deletion of protected integration heads. Keep archive and release tags immutable. Do not alter signing secrets, environment reviewer requirements or visibility.
+
+## Archive plan · 20 December 2026
+
+[Exact machine-readable inventory](governance/archive-plan.json): 38 inactive heads proposed, 12 tips not reachable from the verified develop checkpoint. The original source SHA is retained for each, even if its implementation or documentation was merged elsewhere. Current fix, main, develop and latest release are explicitly excluded.
+
+The [manual archive workflow](../.github/workflows/archive-branches.yml) has three modes: plan (read-only), tag (create and verify immutable checkpoint tags), retire (separate reviewed cleanup). It uses the repository-scoped GitHub Actions token rather than a personal token; historical push workflows are not recursively launched by token-created refs. No signing, release publication, forced branch rewrites or tag overwrite. It refuses moving heads, mismatching tags or open PRs, and only retires a branch after all archive tags have been verified and a deletion-only lease guards its exact remote SHA. Existing rulesets may block deletion; do not bypass them. Run on main only after governance PR and required checks are green. Review plan and tag results before retire.
+
+**Pending execution:** the archive manifest is a proposal, not proof of tags/deletions. Use run evidence and remote refs to update status. Branch URLs may cease to work once retired; SHA links, official release links and archive tag URLs remain. CI artifacts may expire separately.
+
+| Historical head | Exact checkpoint | Reachability from develop |
+| --- | --- | --- |
+| `chore/devsecops-foundation` | [a3f68c9fe](https://github.com/onassau/StreamCore/commit/a3f68c9fed8d1fd1b79e597c5e54b7d2a7aa0c75) | Separate tip — preserve |
+| `chore/personal-library-roadmap` | [10f680e18](https://github.com/onassau/StreamCore/commit/10f680e18908cfedf2867d6f89bd658265eeeba7) | Ancestor |
+| `chore/readme-feature-tour` | [054a46c81](https://github.com/onassau/StreamCore/commit/054a46c81a2ae999fd3cfa76af8b7756a09eed03) | Ancestor |
+| `chore/v064-core-foundation` | [1fe31a127](https://github.com/onassau/StreamCore/commit/1fe31a12700fc97e7ffd47dac05e0efbefa105ef) | Ancestor |
+| `chore/v0512-main-consolidation` | [352d3cbef](https://github.com/onassau/StreamCore/commit/352d3cbef4f551b8606f82d34e211f04ba806710) | Ancestor |
+| `chore/v0515-release-documentation` | [29a05dc72](https://github.com/onassau/StreamCore/commit/29a05dc72e9cf7f686768ad445306965a992199d) | Ancestor |
+| `experiment/clean-media-titles` | [5e7245452](https://github.com/onassau/StreamCore/commit/5e72454520605b10348b060ea8ac66816b783cdd) | Ancestor |
+| `feature/advanced-player-v03` | [689fbc9a4](https://github.com/onassau/StreamCore/commit/689fbc9a49c702162d1e638acd33b30fabc5b67d) | Separate tip — preserve |
+| `feature/async-catalog-v02` | [1b8246968](https://github.com/onassau/StreamCore/commit/1b8246968deb5fcdd8896feb880d918792b779d7) | Separate tip — preserve |
+| `feature/catalog-management-v04-final` | [a89476994](https://github.com/onassau/StreamCore/commit/a894769946c062b5e2263c4758277c680ce85fde) | Separate tip — preserve |
+| `feature/catalog-management-v04` | [df932eb65](https://github.com/onassau/StreamCore/commit/df932eb6549a54508c7b5460c3d002e8f8cede43) | Separate tip — preserve |
+| `feature/companion-acceptance` | [d37ce25b0](https://github.com/onassau/StreamCore/commit/d37ce25b0472f61fcd3e23bfa0449bbd72fc28bf) | Ancestor |
+| `feature/metadata-v05` | [efd126fd5](https://github.com/onassau/StreamCore/commit/efd126fd58b68b793bcd19167c97f84d02c93280) | Ancestor |
+| `feature/metadata-v051` | [567407d66](https://github.com/onassau/StreamCore/commit/567407d660001a7a8ea9b3ae8d0b2d3d0faf5626) | Ancestor |
+| `feature/metadata-v052` | [2548904cd](https://github.com/onassau/StreamCore/commit/2548904cd9e13f3c12a31e671212862c433a62e7) | Ancestor |
+| `feature/metadata-v053` | [2c3988ad6](https://github.com/onassau/StreamCore/commit/2c3988ad6767cacf012a03d840905439ce2100a5) | Ancestor |
+| `feature/metadata-v054` | [78f2aa05f](https://github.com/onassau/StreamCore/commit/78f2aa05f3a588d23662e1401d731b669b9d4619) | Ancestor |
+| `feature/metadata-v055` | [f047f071f](https://github.com/onassau/StreamCore/commit/f047f071fa3f3dc2998543d74709d424179283a1) | Ancestor |
+| `feature/v055-metadata` | [25ca7b3d6](https://github.com/onassau/StreamCore/commit/25ca7b3d64954f048efc5829d463b9910f56c986) | Separate tip — preserve |
+| `feature/v056-progressive-identity` | [04cbab0d6](https://github.com/onassau/StreamCore/commit/04cbab0d690e6f2033773244029dd0e108536aab) | Separate tip — preserve |
+| `feature/v057-grouped-catalog` | [b770390a7](https://github.com/onassau/StreamCore/commit/b770390a7cb49f73d99ae21a912e8ebfbf7b5543) | Separate tip — preserve |
+| `feature/v058-tv-navigation` | [a5da1088f](https://github.com/onassau/StreamCore/commit/a5da1088f4133eed5d261ebdaa0b0c648f5464b4) | Ancestor |
+| `feature/v059-resource-management` | [d11bdf1dd](https://github.com/onassau/StreamCore/commit/d11bdf1dd7da2f9131bb5c1046aaef3768da7e20) | Ancestor |
+| `feature/v060-playback-continuity` | [8f0b7c704](https://github.com/onassau/StreamCore/commit/8f0b7c70427be01209dcd12f0d204ff1d252af46) | Ancestor |
+| `feature/v061-seamless-failover` | [f48274353](https://github.com/onassau/StreamCore/commit/f48274353800f6a17b0ae06e1a20b25f56ad33e9) | Ancestor |
+| `feature/v062-watch-state-history` | [6b196dac6](https://github.com/onassau/StreamCore/commit/6b196dac6db98f8542ba83729230928a6d05dff9) | Ancestor |
+| `feature/v063-series-intelligence` | [1dd6a4a6d](https://github.com/onassau/StreamCore/commit/1dd6a4a6de23b6b759a7ed05bd2de0f97af845c2) | Ancestor |
+| `feature/v064-my-library` | [11ce1ccbb](https://github.com/onassau/StreamCore/commit/11ce1ccbb9e26c2c993eab0bf363d6eef8904f6e) | Separate tip — preserve |
+| `feature/v0510-integration-acceptance` | [644d7c8c6](https://github.com/onassau/StreamCore/commit/644d7c8c6e63501e1b79c992c80050e1f2e26417) | Ancestor |
+| `feature/v0511-seamless-catalog` | [e2d1de210](https://github.com/onassau/StreamCore/commit/e2d1de210f79d7b231c362a0d2190513f8648f28) | Ancestor |
+| `feature/v0512-catalog-continuity` | [4459e5f86](https://github.com/onassau/StreamCore/commit/4459e5f86562c4db8c800fd5bef5d45aa410206e) | Ancestor |
+| `feature/v0513-smart-playback` | [657bdad21](https://github.com/onassau/StreamCore/commit/657bdad213e65160fb9e6deccdc8449236e98da4) | Ancestor |
+| `feature/v0514-catalogus-tweaks` | [b6f390d12](https://github.com/onassau/StreamCore/commit/b6f390d122c3b87ea0b39eb812b8fcf0b5a7f921) | Ancestor |
+| `feature/v0515-automatic-poster-matching` | [a36fbf21c](https://github.com/onassau/StreamCore/commit/a36fbf21c8f1e4968adca01bae68167327cf727f) | Ancestor |
+| `fix/ci-branch-push` | [afb3f90cc](https://github.com/onassau/StreamCore/commit/afb3f90cc750329bde8c8b63918a371f300491ea) | Ancestor |
+| `release/v0.4.3` | [3e57443f2](https://github.com/onassau/StreamCore/commit/3e57443f208ea8c951d7bfad04c82606adc006e6) | Separate tip — preserve |
+| `release/v0.4.4` | [075735d66](https://github.com/onassau/StreamCore/commit/075735d661fabcc9e50842481833f6901ae857b4) | Separate tip — preserve |
+| `release/v0.5.12` | [2b2555e6e](https://github.com/onassau/StreamCore/commit/2b2555e6ecaadbe18acdac954531b7654e7447e8) | Separate tip — preserve |
 
 ## Pre-integration inventory · 24 refs
 
@@ -44,8 +117,6 @@ These are pinned source snapshots. A row is neither a new tag nor evidence that 
 | [release/v0.4.3](https://github.com/onassau/StreamCore/tree/3e57443f208ea8c951d7bfad04c82606adc006e6) | 0.4.3 | 13 | [3e57443f20](https://github.com/onassau/StreamCore/commit/3e57443f208ea8c951d7bfad04c82606adc006e6) | Separate |
 | [release/v0.4.4](https://github.com/onassau/StreamCore/tree/075735d661fabcc9e50842481833f6901ae857b4) | 0.4.4 | 14 | [075735d661](https://github.com/onassau/StreamCore/commit/075735d661fabcc9e50842481833f6901ae857b4) | Separate |
 
-## Retiring branches safely
 
-Aim for two to four active branches. Keep main, the current development branch, a release branch when needed and an exceptional repair branch. Review open PRs and compare the current SHA with this table. For each frozen head, plan `archive/<original-branch-name>` at the exact recorded commit, confirm the remote tag object and preserve historical CI and artifact links. Never overwrite an existing checkpoint. Expiring CI artifacts are separate from source retention.
 
-The maintained build workflows ignore `archive/**` tags. Old tags run the workflow files at the historical revision, which may have unrestricted push triggers or outdated signing steps. Check those revisions and Actions restrictions before creating tags. Avoid historical reruns and leave unverified or moved refs intact. Branch deletion requires a separate reviewed cleanup. See [versioning](versioning.md) and [release policy](release-process.md).
+See [versioning](versioning.md), [CI policy](ci-policy.md), and [release policy](release-process.md).

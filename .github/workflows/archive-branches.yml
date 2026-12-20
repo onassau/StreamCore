@@ -1,0 +1,38 @@
+name: Archive branch checkpoints
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Plan, create tags, or retire already tagged heads
+        type: choice
+        default: plan
+        options: [plan, tag, retire]
+      confirmation:
+        description: For tag or retire, enter phase:snapshot from the reviewed plan
+        type: string
+        required: false
+permissions: {}
+concurrency:
+  group: streamcore-branch-archive
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.repository == 'onassau/StreamCore' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Validate archive policy fixtures
+        run: python3 tools/archive-branches.py --self-test
+      - name: Execute reviewed archive phase
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE_MODE: ${{ inputs.mode }}
+          ARCHIVE_CONFIRM: ${{ inputs.confirmation }}
+        run: python3 tools/archive-branches.py --mode "$ARCHIVE_MODE" --confirm "$ARCHIVE_CONFIRM"
