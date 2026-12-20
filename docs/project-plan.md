@@ -75,3 +75,7 @@ Code 51 exact movie admission push CI green at 85acabd; code 52 owner-only local
 [20 December feedback — Core presentation and outstanding acceptance](feedback-2026-12-20.md)
 
 Code 53 compact Core UX passed both exact push CI gates and integrated via PR #18. Code 54 focuses on [intelligent catalog search](intelligent-search.md); provider language claims, reversible normalization rules, variant summaries and Time Machine redesign follow separately. Real-source reconciliation remains a mandatory gate before add-on implementation.
+
+### v0.6.6 code 58 — canonical local matching
+
+Owner requested universal matching on the existing feature branch, before accepting v0.6.6. See [policy and physical acceptance](automatic-poster-matching.md#v066-code-58--universal-local-reconciliation). Build 57 Android #245 and integration #195 passed. Code 58: independent provenance, bounded catalog-wide bucket discovery, local reconciliation and diagnostics. Do not merge to develop or start v0.6.7 until exact CI and owner physical acceptance.

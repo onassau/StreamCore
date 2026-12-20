@@ -1,0 +1,114 @@
+package nl.streamcore
+
+import android.content.Context
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.withLock
+import nl.streamcore.ipc.MetadataWire as W
+
+/** Catalog-wide cursor over duplicate-title buckets; queue remains bounded and resumable.
+ * Only catalog generations, enabled scope, algorithm, mode and metadata preference reset the cursor. */
+internal suspend fun seedCatalogBuckets(context:Context,dao:ProgressiveIdentityDao,sources:List<String>,mode:Int){
+    if(mode!=PosterMatching.AUTO || dao.pendingCount()>0)return
+    val prefs=context.getSharedPreferences("logical_catalog",Context.MODE_PRIVATE)
+    val metadata=MetadataPreferences(context)
+    val scope=stableId("canonical-sweep",dao.activeStamp(),identitySourceScope(sources),
+        ProgressiveIdentityIndex.ALGORITHM.toString(),mode.toString(),metadata.automatic().toString(),metadata.language())
+    val same=prefs.getString("sweep_scope","")==scope
+    if(same && prefs.getBoolean("sweep_done",false))return
+    val kind=if(same)prefs.getString("sweep_kind","").orEmpty() else ""
+    val title=if(same)prefs.getString("sweep_title","").orEmpty() else ""
+    val batch=dao.catalogBuckets(sources,kind,title,8)
+    if(batch.isNotEmpty())dao.putPending(batch.map{it.copy(queuedAt=System.currentTimeMillis())})
+    // Advance only after enqueue; restart can harmlessly repeat a batch, never skip it.
+    prefs.edit().putString("sweep_scope",scope).putString("sweep_kind",batch.lastOrNull()?.kind ?: kind)
+        .putString("sweep_title",batch.lastOrNull()?.identityTitle ?: title).putBoolean("sweep_done",batch.isEmpty()).apply()
+}
+
+/** Auto mode can acquire original artwork without opening any card. No network under the catalog gate.
+ * One bounded title bucket and at most eight original artwork requests per foreground cycle. */
+internal suspend fun collectBucketEvidence(context:Context,engine:CatalogEngine,task:PendingIdentity,sources:List<String>){
+    if(IdentityBackground.busy || IdentityBackground.playing || ResourcePreferences(context).posterMode()!=PosterMatching.AUTO)return
+    val dao=engine.db.identityIndex()
+    val allowed=dao.visibleKeys(task.kind,task.identityTitle,sources).toSet()
+    val rows=dao.candidates(task.kind,task.identityTitle,sources).filter{PhysicalCatalogKey(it.source,it.id) in allowed}
+    if(rows.size !in 2..ProgressiveIdentityIndex.MAX_BUCKET)return
+    val sourceMap=Store(context).sources().associateBy{it.id}
+    withTimeoutOrNull(24_000L){
+        var attempts=0
+        for(row in rows){
+            ensureActive()
+            if(IdentityBackground.busy || IdentityBackground.playing || ResourcePreferences(context).posterMode()!=PosterMatching.AUTO || attempts>=8)break
+            if(PosterEvidence.read(engine.db,engine.crypto,row)!=null)continue
+            val media=runCatching{engine.crypto.media(row)}.getOrNull() ?: continue
+            if(artworkUrls(media,sourceMap[row.source]).isEmpty())continue
+            attempts++
+            PosterEvidence.ensure(context,media,sourceMap[row.source])
+        }
+    }
+    acquireBucketMetadata(context,engine,task,sources,rows)
+}
+
+/** Search one independent reference per bucket, only when automatic metadata is explicitly enabled.
+ * Same bounded generic companion protocol and ranking as the UI; ambiguity never prompts here. */
+private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,task:PendingIdentity,
+    sources:List<String>,rows:List<VisibleCatalog>){
+    val prefs=MetadataPreferences(context)
+    if(!prefs.automatic() || IdentityBackground.busy || IdentityBackground.playing)return
+    val choice=ExtensionPreference(context).read() ?: return
+    val language=prefs.language()
+    val db=MetadataCacheDb.get(context)
+    val cache=MetadataCache(db,engine.crypto,engine.db)
+    val learned=TitleRulePreferences(context).read()
+    val candidates=rows.mapNotNull{row->runCatching{engine.crypto.media(row)}.getOrNull()?.let{row to it}}
+    // Prefer a reference with original visual evidence. Do not query one stream per variant.
+    val ranked=mutableListOf<Triple<VisibleCatalog,Media,PosterFingerprint?>>()
+    for((row,media) in candidates){
+        if(cache.match(metadataCacheKey(media,language))!=null || cache.readState(metadataCacheKey(media,language))!=null)return
+        if(!media.identity().conflict && !requiresTitleReview(media,learned))ranked+=Triple(row,media,PosterEvidence.read(engine.db,engine.crypto,row))
+    }
+    val (row,media,reference)=ranked.firstOrNull{it.third!=null} ?: ranked.firstOrNull() ?: return
+    val key=metadataCacheKey(media,language)
+    val gateKey="canonical:"+task.kind+":"+task.identityTitle
+    val rateKey="canonical-rate:"+choice.component.flattenToString()+":"+choice.fingerprint
+    if(DetailLookupGate.blocked(gateKey) || DetailLookupGate.blocked(rateKey) || !DetailLookupGate.mutex.tryLock())return
+    val connection=MetadataServiceClient(context,choice)
+    try{
+        withTimeoutOrNull(60_000L){
+            val query=presentationMetadataQuery(media,language,learned)
+            if(!query.valid())return@withTimeoutOrNull
+            connection.connect();connection.status()
+            val found=connection.search(query)
+            val text=rankMetadataMatches(query,found.candidates)
+            var origin="AUTO_TITLE"
+            val selected=text.automatic ?: run{
+                if(reference==null || text.choices.size>W.MAX_PREFETCH)return@withTimeoutOrNull
+                val images=mutableMapOf<String,PosterFingerprint>()
+                for(candidate in text.choices){
+                    val bytes=connection.artwork(found,candidate)
+                    val bitmap=decodeMetadataPoster(safePosterBase64(bytes)) ?: continue
+                    try{bitmapFingerprint(bitmap)?.let{images[candidate.handle]=it}}finally{bitmap.recycle()}
+                }
+                origin="AUTO_VISUAL"
+                rankPosterMatches(query,text.choices,reference,images,true).automatic ?: return@withTimeoutOrNull
+            }
+            val record=connection.details(found,selected)
+            CatalogEngine.gate.withLock{
+                cache.save(key,record,identity=MetadataFilterIdentity.from(media),language=language,
+                    match=RememberedMetadataMatch.from(choice,record,media.identity().year,origin),requireUnchanged=true,guard={
+                        val current=engine.dao.playableRow(media.source,media.kind.name,media.id)
+                        prefs.automatic() && ResourcePreferences(context).posterMode()==PosterMatching.AUTO &&
+                            !IdentityBackground.busy && !IdentityBackground.playing && choice==ExtensionPreference(context).read() &&
+                            media.source in sources && current!=null && current.generation==row.generation &&
+                            posterLocator(engine.crypto,engine.crypto.media(current))==posterLocator(engine.crypto,media)
+                    })
+            }
+        }
+        DetailLookupGate.suppress(gateKey,300_000L)
+        DetailLookupGate.suppress(rateKey,1500L)
+    }catch(e:CancellationException){throw e}
+    catch(e:Exception){
+        val wait=if(e is MetadataServiceError && e.status==W.RATE_LIMIT)e.retrySeconds.coerceIn(1L,3600L)*1000L else 30_000L
+        DetailLookupGate.suppress(rateKey,wait)
+        DetailLookupGate.suppress(gateKey,wait)
+    }finally{withContext(NonCancellable+Dispatchers.Main.immediate){connection.close()};DetailLookupGate.mutex.unlock()}
+}

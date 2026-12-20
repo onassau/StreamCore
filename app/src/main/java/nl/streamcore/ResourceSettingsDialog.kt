@@ -41,7 +41,7 @@ import kotlinx.coroutines.*
                 Text("Herkent en onthoudt versies van dezelfde film of serie op dit apparaat, zonder extra streams te openen. Uit: automatische matching pauzeert; bestaande relaties blijven bewaard.",style=MaterialTheme.typography.bodySmall)
                 HorizontalDivider()
                 Text("Automatic Poster Matching",style=MaterialTheme.typography.titleSmall)
-                Text("Vergelijk reeds geladen originele posters lokaal. Observeren geeft alleen suggesties. Automatisch kan sterke overeenkomsten bevestigen; bij twijfel kies je zelf.",style=MaterialTheme.typography.bodySmall)
+                Text("Vergelijk originele posters lokaal. Observeren geeft alleen suggesties. Automatisch verwerkt ook titelgroepen buiten beeld, haalt begrensd ontbrekend posterbewijs op en herbeoordeelt automatische metadatakoppelingen. Handmatige keuzes blijven beschermd.",style=MaterialTheme.typography.bodySmall)
                 FlowRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){
                     for((mode,label) in listOf(0 to "Uit",1 to "Observeren",2 to "Automatisch")){
                         FilterChip(selected=posterMode==mode,enabled=vm.identityEnabled && !posterUpdating,label={Text(label)},onClick={

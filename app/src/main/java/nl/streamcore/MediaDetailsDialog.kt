@@ -306,38 +306,6 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
             ProgressiveIdentityIndex(vm.engine.db,MetadataCacheDb.get(context),vm.engine.crypto){ResourcePreferences(context).posterMode()}.explainMatching(media,ids)
         }}catch(e:CancellationException){throw e}catch(_:Exception){listOf("Matchingdiagnostiek niet beschikbaar")}
     }
-    // Reuse a selected, trusted metadata identity only for currently confirmed poster peers.
-    // The target CAS and group are rechecked under the same publication lease, without network calls.
-    LaunchedEffect(media,record,versions,language,posterMode,visibleDialog,edit,manualOpened){
-        val selected=record ?: return@LaunchedEffect
-        if(!visibleDialog || edit || manualOpened || posterMode!=PosterMatching.AUTO || !MetadataPreferences(context).automatic())return@LaunchedEffect
-        val peers=versions.filter{!it.outsideFilters && it.confidence==LocalVersionConfidence.POSTER_CONFIRMED}.map{it.media}.take(7)
-        if(peers.isEmpty())return@LaunchedEffect
-        try{withContext(Dispatchers.IO){
-            val db=MetadataCacheDb.get(context)
-            val cache=MetadataCache(db,vm.engine.crypto,vm.engine.db)
-            val key=metadataCacheKey(media,language)
-            val remembered=cache.match(key) ?: return@withContext
-            val choice=ExtensionPreference(context).read() ?: return@withContext
-            if(!remembered.trusted(choice) || remembered.sourceYear!=media.identity().year || remembered.year==null)return@withContext
-            val index=ProgressiveIdentityIndex(vm.engine.db,db,vm.engine.crypto){ResourcePreferences(context).posterMode()}
-            for(target in peers){
-                kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                val targetKey=metadataCacheKey(target,language)
-                if(cache.match(targetKey)!=null || cache.readState(targetKey)!=null)continue
-                CatalogEngine.gate.withLock{
-                    cache.save(targetKey,selected,identity=MetadataFilterIdentity.from(target),language=language,
-                        match=remembered.copy(sourceYear=target.identity().year),requireUnchanged=true,guard={
-                            val fresh=cache.readState(key)
-                            MetadataPreferences(context).automatic() &&
-                                cache.match(key)==remembered && fresh!=null && !fresh.stale && fresh.record==selected &&
-                                index.canInheritMetadataLocked(media,target,ids)
-                        })
-                }
-            }
-        }}catch(e:CancellationException){throw e}catch(_:Exception){/* optional local enrichment */}
-    }
-
     fun sourceName(m:Media)=enabled.find{it.id==m.source}?.name.orEmpty()
     val lifecycle=androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     fun play(m:Media,smart:Boolean){

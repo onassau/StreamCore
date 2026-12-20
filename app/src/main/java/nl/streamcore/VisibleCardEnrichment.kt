@@ -79,7 +79,7 @@ import nl.streamcore.ipc.MetadataWire as W
                         ensureActive()
                         if(record!=null)withContext(Dispatchers.IO){
                             cache.save(key,record,identity=MetadataFilterIdentity.from(m),language=language,
-                                match=RememberedMetadataMatch.from(choice,record,m.identity().year),
+                                match=RememberedMetadataMatch.from(choice,record,m.identity().year,remembered?.origin ?: "AUTO_TITLE"),
                                 refreshOf=cached.first,expectedMatch=cached.second,requireUnchanged=true)
                         }
                         rememberAttempt(key,now)

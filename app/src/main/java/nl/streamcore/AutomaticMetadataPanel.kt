@@ -42,6 +42,7 @@ internal object DetailLookupGate{
     val posters=remember(key){mutableStateMapOf<String,String>()}
     var selection by remember(key){mutableStateOf<CompletableDeferred<HeadlessCandidate>?>(null)}
     var cancelled by remember(key){mutableStateOf(false)}
+    var selectedOrigin by remember(key){mutableStateOf("AUTO_TITLE")}
     var prefetchComplete by remember(key){mutableStateOf(false)}
     var visualReason by remember(key){mutableStateOf("")}
     LaunchedEffect(enabled,status,busy,visualReason){onDiagnostic(if(!enabled)"Automatische metadata uit" else visualReason.ifBlank{status ?: if(busy)"Metadata ophalen" else "Geen actieve metadatakeuze"})}
@@ -66,7 +67,7 @@ internal object DetailLookupGate{
         }}catch(e:CancellationException){throw e}catch(_:Exception){null}
         visualReason=if(prefs.posterMode()!=PosterMatching.AUTO)"Observeren: automatische metadatakeuze uit" else result?.reason?.ifBlank{"Beeldmatch automatisch geaccepteerd"} ?: "Referentieposter nog niet beschikbaar"
         visualRecommended=result?.recommended?.handle
-        if(prefs.posterMode()==PosterMatching.AUTO && result?.automatic!=null && !pick.isCompleted)pick.complete(result.automatic)
+        if(prefs.posterMode()==PosterMatching.AUTO && result?.automatic!=null && !pick.isCompleted){selectedOrigin="AUTO_VISUAL";pick.complete(result.automatic)}
     }
     LaunchedEffect(key,retry,enabled,cancelled,revision,learned){
         status=null;busy=false;choices=emptyList();recommended=null;visualRecommended=null;visualReason="";prefetchComplete=false;posters.clear();selection=null
@@ -93,6 +94,7 @@ internal object DetailLookupGate{
             busy=true
             connection.connect();connection.status()
             val old=cached.second
+            selectedOrigin=old?.origin ?: "AUTO_TITLE"
             val record=if(old!=null){
                 if(!old.trusted(choice) || old.sourceYear!=media.identity().year){
                     status="Eerdere match vereist controle. Kies handmatig opnieuw.";return@LaunchedEffect
@@ -133,7 +135,7 @@ internal object DetailLookupGate{
             ensureActive()
             withContext(Dispatchers.IO){
                 cache.save(key,record,identity=MetadataFilterIdentity.from(media),language=language,
-                    match=RememberedMetadataMatch.from(choice,record,media.identity().year),refreshOf=cached.first,expectedMatch=cached.second,requireUnchanged=true)
+                    match=RememberedMetadataMatch.from(choice,record,media.identity().year,selectedOrigin),refreshOf=cached.first,expectedMatch=cached.second,requireUnchanged=true)
             }
             DetailLookupGate.clear(gateKey)
             status=null
@@ -152,7 +154,7 @@ internal object DetailLookupGate{
     if(choices.isNotEmpty()){
         Text("Welke versie bedoel je?",style=MaterialTheme.typography.titleMedium)
         choices.forEach{c->
-            OutlinedButton(onClick={selection?.complete(c)},modifier=Modifier.fillMaxWidth()){
+            OutlinedButton(onClick={if(selection?.isCompleted==false){selectedOrigin="MANUAL";selection?.complete(c)}},modifier=Modifier.fillMaxWidth()){
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     Box(Modifier.width(90.dp).height(135.dp)){
                         MetadataPosterPreview(posters[c.handle])

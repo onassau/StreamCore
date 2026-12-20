@@ -100,7 +100,17 @@ internal fun posterGroups(rows:List<IdentityEvidence>,edges:List<ReviewEdge>,pos
             val outside=component.filter{it!=unit}.flatten()
             outside.all{visual(hub,it)>0} && outside.any{visual(hub,it)==2}
         }}
-        if(!clique && !star)continue
+        // An independently confirmed multi-member identity can also serve as a distributed
+        // reference: every outside stream must have direct evidence to that same identity,
+        // even if its poster differs from another member's poster. Do not recurse through
+        // possible-only links or treat a newly inferred poster group as a verified anchor.
+        val anchoredBridge=component.any{unit->
+            val outside=component.filter{it!=unit}.flatten()
+            anchors.any{it.keys==unit && it.confidence in setOf("USER_CONFIRMED","CONFIRMED")} &&
+                outside.all{other->unit.any{visual(it,other)>0}} &&
+                outside.any{other->unit.any{visual(it,other)==2}}
+        }
+        if(!clique && !star && !anchoredBridge)continue
         result+=IdentityGroup(keys,"POSTER_CONFIRMED","poster:"+keys.first())
     }
     val used=result.flatMap{it.keys}.toSet()

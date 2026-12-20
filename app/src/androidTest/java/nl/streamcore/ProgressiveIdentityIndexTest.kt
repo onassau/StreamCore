@@ -175,6 +175,51 @@ class ProgressiveIdentityIndexTest{
             assertEquals(LocalVersionConfidence.REJECTED,index.candidatesFor(c,sources).first{it.media.id=="b"}.confidence)
         }finally{db.close();md.close()}
     }
+    @Test fun canonicalWorkerReconcilesAcrossProvidersWithoutOpeningDetails()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
+        val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
+        try{
+            val a=Media("a","one","Example",MediaKind.MOVIE,"https://example.test/a")
+            val b=a.copy(id="b",source="two",url="https://example.test/b")
+            val c=a.copy(id="c",source="three",url="https://example.test/c")
+            val sources=listOf("one","two","three")
+            val dao=db.identityIndex()
+            for((i,m) in listOf(a,b,c).withIndex()){
+                db.catalog().insert(listOf(crypto.row(m,"g1")))
+                db.catalog().activate(ActiveCatalog(m.source,"MOVIE","g1"))
+                val base=PosterEvidenceRow(m.source,"MOVIE",m.id,"g1",posterLocator(crypto,m),PosterMatching.VERSION,byteArrayOf())
+                val fp=PosterFingerprint(List(6){listOf(0L,15L,255L)[i]},67)
+                dao.putPoster(base.copy(sealed=crypto.seal(posterAad(base),fp.encode())))
+            }
+            val choice=ExtensionChoice(android.content.ComponentName("example","example.Service"),"pin","Example")
+            val cache=MetadataCache(md,crypto,db)
+            suspend fun save(m:Media,id:String,origin:String){
+                val record=MetadataRecord("Example",id,"Example","MOVIE",2025,"",8.0,100)
+                cache.save(metadataCacheKey(m,"nl-NL"),record,identity=MetadataFilterIdentity.from(m),
+                    language="nl-NL",match=RememberedMetadataMatch.from(choice,record,null,origin))
+            }
+            save(a,"right","AUTO_VISUAL");save(b,"wrong","AUTO_TITLE")
+            var mode=PosterMatching.SHADOW
+            val index=ProgressiveIdentityIndex(db,md,crypto,{choice}){mode}
+            val task=dao.catalogBuckets(sources,"","",8).single()
+            index.process(task,sources)
+            assertEquals("wrong",cache.match(metadataCacheKey(b,"nl-NL"))?.externalId)
+            assertNull(cache.match(metadataCacheKey(c,"nl-NL")))
+            mode=PosterMatching.AUTO
+            assertTrue(index.process(task,sources))
+            assertEquals(setOf("a","b","c"),index.validatedMembers("MOVIE","example",sources).map{it.id}.toSet())
+            for(m in listOf(b,c)){
+                assertEquals("right",cache.match(metadataCacheKey(m,"nl-NL"))?.externalId)
+                assertEquals("DERIVED",cache.match(metadataCacheKey(m,"nl-NL"))?.origin)
+            }
+            index.review(a,c,sources,"REJECT")
+            assertNull(cache.match(metadataCacheKey(c,"nl-NL")))
+            assertEquals("right",cache.match(metadataCacheKey(a,"nl-NL"))?.externalId)
+            save(c,"other","MANUAL")
+            index.process(task,sources)
+            assertEquals("other",cache.match(metadataCacheKey(c,"nl-NL"))?.externalId)
+        }finally{db.close();md.close()}
+    }
     @Test fun queueBoundAndOversizedBucketsFailClosed()=runBlocking{
         val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
         val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()

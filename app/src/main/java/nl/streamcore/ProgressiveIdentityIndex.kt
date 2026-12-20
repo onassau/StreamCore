@@ -6,19 +6,19 @@ import kotlinx.coroutines.ensureActive
 import org.json.JSONObject
 
 internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val metadata:MetadataCacheDb,
-    private val crypto:CatalogCrypto,private val posterMode:()->Int={0}){
+    private val crypto:CatalogCrypto,private val reconciliationChoice:()->ExtensionChoice?={null},private val posterMode:()->Int={0}){
     private val dao=db.identityIndex()
-    companion object{const val ALGORITHM=4;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}
+    companion object{const val ALGORITHM=5;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}
     private fun rowKey(r:VisibleCatalog)=stableId("identity-member",r.source,r.kind,r.id)
     private fun locator(r:VisibleCatalog)=MetadataFilterIdentity(r.source,r.id,r.title,r.kind,r.releaseDate)
-    private data class Approved(val token:String,val verified:String?,val year:Int?)
+    private data class Approved(val token:String,val verified:String?,val year:Int?,val soft:Boolean=false)
     private data class Snapshot(val evidence:String,val rows:List<VisibleCatalog>,
-        val items:List<IdentityEvidence>,val oversized:Boolean,val reviews:List<LogicalReview> = emptyList(),val edges:List<ReviewEdge> = emptyList(),val posters:Map<String,PosterFingerprint> = emptyMap(),val mode:Int=0)
+        val items:List<IdentityEvidence>,val oversized:Boolean,val reviews:List<LogicalReview> = emptyList(),val edges:List<ReviewEdge> = emptyList(),val posters:Map<String,PosterFingerprint> = emptyMap(),val mode:Int=0,val hardItems:List<IdentityEvidence> = items)
     private fun remember(r:MetadataMatchRow,kind:String,year:Int?):Approved{
         val value= requireNotNull(RememberedMetadataMatch.decode(crypto.open("metadata-match:"+r.key,r.sealed)))
         require(value.kind==kind && value.sourceYear==year)
         return Approved(crypto.identityToken("approved",value.provider,value.externalId),
-            crypto.identityToken("verified",value.component,value.fingerprint,value.provider,value.externalId),value.year)
+            crypto.identityToken("verified",value.component,value.fingerprint,value.provider,value.externalId),value.year,!value.isProtected)
     }
     private fun legacy(r:MetadataCacheRow,kind:String):Approved{
         val j=JSONObject(crypto.open("metadata:"+r.key,r.sealed))
@@ -42,7 +42,10 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                 currentCoroutineContext().ensureActive()
                 val remembered=metadata.cache().matches(batch)
                 for(row in remembered){
-                    try{found[row.key]=remember(row,kind,sourceYears[row.key])}
+                    try{
+                        val match= requireNotNull(RememberedMetadataMatch.decode(crypto.open("metadata-match:"+row.key,row.sealed)))
+                        if(!match.derived)found[row.key]=remember(row,kind,sourceYears[row.key])
+                    }
                     catch(_:Exception){invalid.add(row.key)}
                 }
                 val matched=remembered.map{it.key}.toSet()
@@ -56,15 +59,14 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             }
             found to invalid
         }
-        val items=rows.map{r->
-            currentCoroutineContext().ensureActive()
+        fun evidence(hardOnly:Boolean)=rows.map{r->
             val key=rowKey(r)
             var uncertain=false
             // A null indexed year can mean a genuine unknown OR conflicting release evidence.
             if(r.releaseYear==null)uncertain=runCatching{crypto.media(r).identity().conflict}.getOrDefault(true)
             val memberKeys=keys.getValue(key)
             if(memberKeys.any{it in invalidKeys})uncertain=true
-            val approvals=memberKeys.mapNotNull{approvalsByKey[it]}
+            val approvals=memberKeys.mapNotNull{approvalsByKey[it]}.filter{!hardOnly || !it.soft}
             val tokens=approvals.map{it.token}.distinct()
             val namespaces=approvals.mapNotNull{it.verified}.distinct()
             val years=approvals.mapNotNull{it.year}.distinct()
@@ -72,13 +74,16 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             IdentityEvidence(key,r.releaseYear,tokens.singleOrNull(),namespaces.singleOrNull(),
                 years.singleOrNull(),uncertain)
         }
+        val items=evidence(false)
+        val hardItems=evidence(true)
         val reviews=dao.reviews(kind,title)
         val rowByKey=rows.associateBy(::rowKey);val itemByKey=items.associateBy{it.key}
         val edges=reviews.mapNotNull{review->
             val a=rowByKey[review.leftKey] ?: return@mapNotNull null
             val b=rowByKey[review.rightKey] ?: return@mapNotNull null
             val ea=itemByKey.getValue(review.leftKey);val eb=itemByKey.getValue(review.rightKey)
-            val same=review.leftEvidence==reviewEvidence(a,ea) && review.rightEvidence==reviewEvidence(b,eb)
+            val same=review.leftEvidence==reviewEvidence(a,ea) && review.rightEvidence==reviewEvidence(b,eb) ||
+                review.leftEvidence==physicalReviewEvidence(a) && review.rightEvidence==physicalReviewEvidence(b)
             ReviewEdge(review.leftKey,review.rightKey,if(same)review.decision else "REVIEW_REQUIRED")
         }.sortedWith(compareBy<ReviewEdge>{it.left}.thenBy{it.right})
         val mode=posterMode()
@@ -89,22 +94,122 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             stableId(e.key,r.title,r.releaseDate.toString(),e.year.toString(),e.approved.orEmpty(),
                 e.verified.orEmpty(),e.approvedYear.toString(),e.uncertain.toString())
         }.plus(edges.map{stableId(it.left,it.right,it.decision)}).plus(posters.map{(k,v)->crypto.identityToken("visual",k,v.encode())}).toTypedArray())
-        return Snapshot(signature,rows,items,false,reviews,edges,posters,mode)
+        return Snapshot(signature,rows,items,false,reviews,edges,posters,mode,hardItems)
     }
     private fun groups(s:Snapshot):List<IdentityGroup>{
         val base=reviewedGroups(s.items,s.edges)
         return if(s.mode==PosterMatching.AUTO)posterGroups(s.items,s.edges,s.posters,base) else base
     }
+    private fun physicalReviewEvidence(row:VisibleCatalog)="v2:"+crypto.identityToken("review-physical",rowKey(row),
+        row.title,row.releaseDate.toString(),row.releaseYear.toString(),posterLocator(crypto,crypto.media(row)))
+
+    /** Reconcile from independent direct evidence, not from already inherited cache copies.
+     * The caller owns the catalog gate; the publication lease covers snapshot, mutation and CAS. */
+    private suspend fun reconcile(task:PendingIdentity,sources:List<String>,choice:ExtensionChoice,lease:()->Unit):Boolean{
+        val s=snapshot(task.kind,task.identityTitle,sources)
+        if(s.oversized || s.mode!=PosterMatching.AUTO)return false
+        val cache=MetadataCache(metadata,crypto,db)
+        val rows=s.rows.associateBy(::rowKey)
+        val hardGroups=posterGroups(s.hardItems,s.edges,s.posters,reviewedGroups(s.hardItems,s.edges))
+            .filter{it.confidence!="PROVISIONAL"}
+        val confirmed=groups(s).filter{it.confidence!="PROVISIONAL"}
+        var writes=0
+        var more=false
+        // Retain already valid legacy reviews when upgrading their evidence format.
+        for(review in s.reviews){
+            val edge=s.edges.firstOrNull{it.left==review.leftKey && it.right==review.rightKey}
+            if(edge?.decision==review.decision && !review.leftEvidence.startsWith("v2:")){
+                val a=rows.getValue(review.leftKey);val b=rows.getValue(review.rightKey)
+                dao.putReview(review.copy(leftEvidence=physicalReviewEvidence(a),rightEvidence=physicalReviewEvidence(b)))
+            }
+        }
+        // A single trusted metadata identity wins only on an independent confirmed group.
+        for(language in metadataLanguages.keys){
+            val matches=mutableMapOf<String,RememberedMetadataMatch>()
+            for((member,row) in rows){
+                currentCoroutineContext().ensureActive()
+                val match=cache.match(locator(row).key(language)) ?: continue
+                if(match.trusted(choice) && match.sourceYear==row.releaseYear)matches[member]=match
+            }
+            val desired=mutableMapOf<String,Pair<String,RememberedMetadataMatch>>()
+            for(group in (hardGroups+confirmed).distinctBy{it.keys}){
+                val votes=group.keys.mapNotNull{key->
+                    val match=matches[key] ?: return@mapNotNull null
+                    if(match.year==null || group.keys.any{other->rows.getValue(other).releaseYear?.let{it!=match.year}==true})return@mapNotNull null
+                    CanonicalVote(key,rows.getValue(key).source,crypto.identityToken("canonical",match.provider,match.externalId,match.year.toString()),match.origin)
+                }
+                val winner=canonicalWinner(votes) ?: continue
+                val anchors=votes.filter{it.id==winner && it.rank>0}.sortedWith(compareByDescending<CanonicalVote>{it.rank}.thenBy{it.member})
+                val anchor=anchors.firstOrNull{v->
+                    val match=matches.getValue(v.member)
+                    val state=cache.readState(locator(rows.getValue(v.member)).key(language))
+                    state!=null && !state.stale && state.record.externalId==match.externalId && state.record.provider==match.provider && state.record.year==match.year
+                } ?: continue
+                val match=matches.getValue(anchor.member)
+                for(member in group.keys){
+                    val old=matches[member]
+                    // Never replace a protected or incompatible provider-year identity.
+                    if(old?.isProtected==true || old?.let{it.externalId==match.externalId && it.provider==match.provider && it.year==match.year && !it.derived}==true)continue
+                    desired.putIfAbsent(member,anchor.member to match)
+                }
+            }
+            for((key,row) in rows){
+                val physical=locator(row);val target=physical.key(language)
+                val old=cache.match(target)
+                val want=desired[key]
+                if(want==null){
+                    // An inherited match may not survive a split/rejection or become independent evidence.
+                    // Keep the stale copy if a currently confirmed group still has a direct matching anchor.
+                    if(old?.derived!=true || !old.trusted(choice) || (hardGroups+confirmed).any{g->key in g.keys && g.keys.any{other->
+                        matches[other]?.let{!it.derived && it.provider==old.provider && it.externalId==old.externalId && it.year==old.year}==true
+                    }})continue
+                    if(writes>=8){more=true;continue}
+                    dao.unpublish(task.kind,task.identityTitle)
+                    metadata.withTransaction{metadata.cache().remove(target);metadata.cache().removeMatch(target)}
+                    writes++
+                    continue
+                }
+                if(old?.isProtected==true || (old!=null && !old.trusted(choice)))continue
+                val retained=cache.readState(target)
+                if(old==null && retained!=null)continue // legacy payload without provenance
+                val (anchor,match)=want
+                val source=cache.readState(locator(rows.getValue(anchor)).key(language)) ?: continue
+                if(source.stale || source.record.externalId!=match.externalId || source.record.provider!=match.provider || source.record.year!=match.year)continue
+                val replacement=match.copy(sourceYear=row.releaseYear,origin="DERIVED")
+                if(old==replacement && (retained==null || retained.record==source.record))continue
+                if(writes>=8){more=true;continue}
+                cache.save(target,source.record,now=source.savedAt,identity=physical,language=language,
+                    match=replacement,refreshOf=retained,expectedMatch=old,requireUnchanged=true,lease=lease)
+                writes++
+            }
+        }
+        return more
+    }
     /** Persist only changed evidence; generation itself is not identity. Caller serializes writers. */
-    suspend fun process(task:PendingIdentity,sources:List<String>,budget:IndexBudget?=null):Boolean=IdentityPublication.read{session->processLocked(task,sources,session,budget)}
+    suspend fun process(task:PendingIdentity,sources:List<String>,budget:IndexBudget?=null):Boolean{
+        val choice=reconciliationChoice()
+        val more=if(choice!=null && posterMode()==PosterMatching.AUTO)IdentityPublication.mutateScoped{lease->
+            reconcile(task,sources,choice,lease)
+        }else false
+        return IdentityPublication.read{session->
+            val result=processLocked(task,sources,session,budget)
+            if(more && result)dao.putPending(listOf(task))
+            result
+        }
+    }
     private suspend fun processLocked(task:PendingIdentity,sources:List<String>,session:String,budget:IndexBudget?):Boolean{
         val stamp=dao.activeStamp()
         val s=snapshot(task.kind,task.identityTitle,sources)
         val previous=dao.checkpoint(task.kind,task.identityTitle)
         val groups=if(s.oversized || previous?.let{it.evidence==s.evidence && it.algorithm==ALGORITHM && it.related==0}==true)emptyList() else groups(s)
         val lookup=s.rows.associateBy(::rowKey)
-        val members=groups.flatMap{g->
-            val id=stableId("logical-v1",task.kind,task.identityTitle,g.discriminator)
+        val oldIds=dao.members(task.kind,task.identityTitle).associate{stableId("identity-member",it.source,it.kind,it.id) to it.logicalId}
+        val overlaps=groups.map{g->g.keys.mapNotNull{oldIds[it]}.distinct()}
+        val members=groups.flatMapIndexed{i,g->
+            // Keep canonical IDs when one existing identity grows or is revalidated. A split
+            // or merge gets a fresh deterministic identity rather than silently aliasing two works.
+            val reusable=overlaps[i].singleOrNull()?.takeIf{id->overlaps.count{id in it}==1}
+            val id=reusable ?: stableId("logical-v1",task.kind,task.identityTitle,g.discriminator)
             g.keys.map{k->val row=lookup.getValue(k)
                 LogicalMember(row.source,row.id,row.kind,task.identityTitle,id,g.confidence,s.evidence)}
         }
@@ -212,14 +317,23 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                 val reason=when{
                     edge?.decision=="REJECT"->"Eerder afgewezen"
                     edge?.decision=="REVIEW_REQUIRED"->"Eerdere beslissing vereist herbeoordeling"
-                    !pairCompatible(first,item)->"Tegenstrijdig releasejaar, metadata-ID of onzekere identiteit"
+                    !pairCompatible(first,item)->"Tegenstrijdig releasejaar, metadata-ID of onzekere identiteit; automatische koppelingen worden door de index herbeoordeeld"
                     same?.keys?.contains(other)==true && same.confidence!="PROVISIONAL"->"Bevestigd"
                     s.mode!=PosterMatching.AUTO->"Geen automatische bevestiging in deze modus"
                     a==null || b==null->"Posterbewijs ontbreekt"
                     !PosterMatching.possible(a,b)->"Geen voldoende poster-overeenkomst"
                     else->"Overige groepsleden: conflict of geen directe gemeenschappelijke referentie"
                 }
-                row.title.take(100)+": "+reason
+                val cache=MetadataCache(metadata,crypto)
+                val origins=metadataLanguages.keys.mapNotNull{lang->cache.match(locator(row).key(lang))?.origin}.distinct()
+                val metadataReason=origins.joinToString(", "){when(it){
+                    "LEGACY"->"oude koppeling: herkomst onbekend, beschermd"
+                    "MANUAL"->"handmatig bevestigd, beschermd"
+                    "AUTO_VISUAL"->"automatische beeldmatch, herbeoordeelbaar"
+                    "AUTO_TITLE"->"automatische titelmatch, herbeoordeelbaar"
+                    else->"afgeleide metadata"
+                }}
+                row.title.take(100)+": "+reason+if(metadataReason.isBlank())"" else " · "+metadataReason
             }+if(rows.size>24)listOf("Meer kandidaten: "+(rows.size-24)) else emptyList()
     }
 
@@ -259,7 +373,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                 if(decision=="RESET")dao.removeReview(kind,title,keys[0],keys[1])
                 else{
                     require(s.reviews.any{it.leftKey==keys[0]&&it.rightKey==keys[1]} || dao.reviewCount()<MAX_ROWS)
-                    dao.putReview(LogicalReview(kind,title,keys[0],keys[1],a.source,b.source,reviewEvidence(a,ea),reviewEvidence(b,eb),decision))
+                    dao.putReview(LogicalReview(kind,title,keys[0],keys[1],a.source,b.source,physicalReviewEvidence(a),physicalReviewEvidence(b),decision))
                 }
                 dao.unpublish(kind,title)
                 dao.putPending(listOf(PendingIdentity(kind,title,2,System.currentTimeMillis())));dao.trimQueue()

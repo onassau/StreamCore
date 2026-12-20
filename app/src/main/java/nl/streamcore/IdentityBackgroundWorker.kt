@@ -33,9 +33,10 @@ class IdentityBackgroundWorker(context:Context,params:WorkerParameters):Coroutin
             val sources=Store(applicationContext).sources().filter{it.enabled}.map{it.id}
             if(sources.isEmpty()||sources.size>900)return@withContext Result.success()
             val dao=engine.db.identityIndex()
+            seedCatalogBuckets(applicationContext,dao,sources,prefs.posterMode())
             val tasks=dao.next(8)
             if(tasks.isEmpty())return@withContext Result.success()
-            val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(applicationContext),engine.crypto){ResourcePreferences(applicationContext).posterMode()}
+            val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(applicationContext),engine.crypto,{if(MetadataPreferences(applicationContext).automatic())ExtensionPreference(applicationContext).read() else null}){ResourcePreferences(applicationContext).posterMode()}
             val budget=IndexBudget(prefs.budgetMiB()*MIB,dao.estimatedBytes())
             for(task in tasks){
                 ensureActive()

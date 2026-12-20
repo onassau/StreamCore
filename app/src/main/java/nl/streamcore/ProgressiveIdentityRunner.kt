@@ -43,12 +43,14 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
     suspend fun run(sources:List<String>)=withContext(Dispatchers.IO){
         if(sources.isEmpty() || sources.size>900 || !enabled())return@withContext
         val dao=engine.db.identityIndex()
-        val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(app),engine.crypto){ResourcePreferences(app).posterMode()}
+        val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(app),engine.crypto,{if(MetadataPreferences(app).automatic())ExtensionPreference(app).read() else null}){ResourcePreferences(app).posterMode()}
         val resource=ResourcePreferences(app)
         var budgetSample:IndexBudget?=null
         var sampledAt=0L
         var sampledEpoch=-1L
         while(isActive && enabled()){
+            val prepared=if(resource.posterMode()==PosterMatching.AUTO)dao.next(1).firstOrNull() else null
+            if(prepared!=null)collectBucketEvidence(app,engine,prepared,sources)
             if(!CatalogEngine.gate.tryLock()){delay(750);continue}
             var didWork=false
             var paused=false
@@ -81,7 +83,11 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                     }
                 }
                 // Yield between small bounded batches; never hold the catalog gate while idle.
-                val tasks=dao.next(8)
+                seedCatalogBuckets(app,dao,sources,resource.posterMode())
+                val tasks=if(resource.posterMode()==PosterMatching.AUTO){
+                    if(prepared==null){didWork=dao.next(1).isNotEmpty();emptyList()}
+                    else listOf(prepared)
+                }else dao.next(8)
                 val now=android.os.SystemClock.elapsedRealtime()
                 if(tasks.isNotEmpty() && (budgetSample==null || sampledEpoch!=generation || now-sampledAt>=2000L || budgetSample?.limit!=resource.budgetMiB()*MIB)){
                     budgetSample=IndexBudget(resource.budgetMiB()*MIB,dao.estimatedBytes());sampledAt=now;sampledEpoch=generation
@@ -100,7 +106,7 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
             finally{CatalogEngine.gate.unlock()}
             if(paused)withTimeoutOrNull(30_000){signal.receive()}
             else if(didWork)delay(150)
-            else signal.receive()
+            else withTimeoutOrNull(15_000){signal.receive()}
         }
     }
 }

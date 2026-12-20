@@ -73,6 +73,8 @@ interface ProgressiveIdentityDao{
 
     @Query("SELECT * FROM visible_catalog WHERE kind=:kind AND identityTitle=:title AND source IN (:sources) ORDER BY source,id LIMIT 257")
     suspend fun candidates(kind:String,title:String,sources:List<String>):List<VisibleCatalog>
+    @Query("SELECT kind,identityTitle,0 AS priority,0 AS queuedAt FROM visible_catalog WHERE source IN (:sources) AND kind IN ('MOVIE','SERIES') AND identityTitle!='' AND (kind>:afterKind OR (kind=:afterKind AND identityTitle>:afterTitle)) GROUP BY kind,identityTitle HAVING COUNT(*)>1 OR EXISTS (SELECT 1 FROM logical_media l WHERE l.kind=visible_catalog.kind AND l.identityTitle=visible_catalog.identityTitle) ORDER BY kind,identityTitle LIMIT :limit")
+    suspend fun catalogBuckets(sources:List<String>,afterKind:String,afterTitle:String,limit:Int):List<PendingIdentity>
     @Query("SELECT * FROM logical_media WHERE kind=:kind AND identityTitle=:title")
     suspend fun checkpoint(kind:String,title:String):LogicalMediaCheckpoint?
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveCheckpoint(row:LogicalMediaCheckpoint)

@@ -107,7 +107,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
     }
     suspend fun save(key:String,record:MetadataRecord,now:Long=System.currentTimeMillis(),
         identity:MetadataFilterIdentity?=null,language:String?=null,match:RememberedMetadataMatch?=null,
-        refreshOf:CachedMetadata?=null,expectedMatch:RememberedMetadataMatch?=null,requireUnchanged:Boolean=false,guard:(suspend ()->Boolean)?=null){
+        refreshOf:CachedMetadata?=null,expectedMatch:RememberedMetadataMatch?=null,requireUnchanged:Boolean=false,guard:(suspend ()->Boolean)?=null,lease:(()->Unit)?=null){
         require(match==null || match.valid() && match.externalId==record.externalId && match.provider==record.provider && match.kind==record.kind)
         require(identity==null || language!=null && identity.key(language)==key && identity.kind==record.kind)
         require(record.valid())
@@ -121,13 +121,13 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
                 record.extended?.let{put("extended",MetadataExtendedCodec.encode(it))}
                 record.details?.let{d->put("details",MetadataDetailCodec.encode(d));d.backdropBase64?.let{put("backdrop",it)}}
             }
-        IdentityPublication.mutateScoped { invalidateAll ->
-            if(guard!=null && !guard())return@mutateScoped
+        val write:suspend (()->Unit)->Unit = write@{ invalidateAll ->
+            if(guard!=null && !guard())return@write
             // All production cache mutations share this lease; do not invalidate on failed CAS.
             if(requireUnchanged || refreshOf!=null){
                 val current=db.cache().retained(key)
                 if(this@MetadataCache.match(key)!=expectedMatch || (refreshOf==null && current!=null) ||
-                    (refreshOf!=null && (current==null || current.savedAt!=refreshOf.savedAt || decode(current)!=refreshOf.record)))return@mutateScoped
+                    (refreshOf!=null && (current==null || current.savedAt!=refreshOf.savedAt || decode(current)!=refreshOf.record)))return@write
             }
             invalidateLocator(identity,invalidateAll)
         db.withTransaction {
@@ -151,6 +151,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
             else {db.cache().putMatch(MetadataMatchRow(key,now,crypto.seal("metadata-match:"+key,match.json())))}
         }
         }
+        if(lease==null)IdentityPublication.mutateScoped(write) else write(lease)
     }
     suspend fun match(key:String):RememberedMetadataMatch?=db.cache().match(key)?.let{row->
         runCatching{RememberedMetadataMatch.decode(crypto.open("metadata-match:"+key,row.sealed))}.getOrNull()
