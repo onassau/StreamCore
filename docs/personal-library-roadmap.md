@@ -25,7 +25,7 @@ Owner-approved `chore/v064-core-foundation`: central identity and profile contex
 | 0.6.3 | Series Intelligence | Stable series/episode identity, next unplayed episode, season progress, newly available episodes. |
 | 0.6.4 | [My Library](my-library.md) | Continue Watching, Watchlist, Favorites, Recently Watched, Watched; reuse catalog UI; generic shared/compare state, local-only works. |
 | 0.6.5 | [Catalog Time Machine](catalog-time-machine.md) | Durable per-sync/per-day change timeline, selectable sync-on-start, collapsible browsable change sections with watchlist/favorite/seen actions. |
-| 0.6.6 | Personal / User Profiles | Local profiles, independent permissions, history, preferences and filters; shared underlying catalog. |
+| 0.6.6 | [Personal / User Profiles](local-profiles.md) | Local profiles, independent permissions, history, preferences and filters; shared underlying catalog. |
 | 0.6.7 | Family Controls & Statistics | Local parental policies and profile-isolated statistics; optional authenticated policy distribution capability. |
 | 0.6.8 | Offline Cinema | My Library offline media, download manager, availability/storage settings; authorized sources only, scope and add-on feasibility review. |
 | 0.6.9 | Backup & Restore | Versioned encrypted optional export of profiles, history, preferences, matches and configuration; credentials excluded by default. |

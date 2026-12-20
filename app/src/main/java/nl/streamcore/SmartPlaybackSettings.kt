@@ -13,13 +13,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.*
 
-internal fun smartPlaybackEnabled(context:Context)=context.getSharedPreferences("player-preferences",0).getBoolean("smart-enabled",true)
-internal fun languagePreferencesEnabled(context:Context)=context.getSharedPreferences("player-preferences",0).getBoolean("language-enabled",true)
-internal fun playbackPreferences(context:Context):PlaybackPreferences {
-    val prefs=context.getSharedPreferences("player-preferences",Context.MODE_PRIVATE)
+internal fun smartPlaybackEnabled(context:Context,profile:ProfileContext=ProfileContext.LOCAL)=profilePrefs(context,"player-preferences",profile).getBoolean("smart-enabled",true)
+internal fun languagePreferencesEnabled(context:Context,profile:ProfileContext=ProfileContext.LOCAL)=profilePrefs(context,"player-preferences",profile).getBoolean("language-enabled",true)
+internal fun playbackPreferences(context:Context,owner:ProfileContext=ProfileContext.LOCAL):PlaybackPreferences {
+    val prefs=profilePrefs(context,"player-preferences",owner)
     val profile=PlaybackProfile.entries.find{it.name==prefs.getString("smart-profile",null)} ?: PlaybackProfile.BALANCED
     val hdr=runCatching{context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)?.isHdr}.getOrNull()
-    val language=languagePreferencesEnabled(context)
+    val language=languagePreferencesEnabled(context,owner)
     val textOff=prefs.getBoolean("textOff",false)
     return PlaybackPreferences(profile,if(language)prefs.getString("audio","").orEmpty() else "",
         if(language && !textOff)prefs.getString("text","").orEmpty() else "",hdr,
@@ -47,11 +47,11 @@ internal suspend fun originalLanguage(context:Context,media:Media):String? {
     }
 }
 
-@Composable internal fun SmartPlaybackSettings(){
+@Composable internal fun SmartPlaybackSettings(owner:ProfileContext=ProfileContext.LOCAL,canClearEvidence:Boolean=true){
     val app=LocalContext.current.applicationContext
-    val prefs=remember(app){app.getSharedPreferences("player-preferences",Context.MODE_PRIVATE)}
-    var enabled by remember{mutableStateOf(smartPlaybackEnabled(app))}
-    var profile by remember{mutableStateOf(playbackPreferences(app).profile)}
+    val prefs=remember(app,owner){profilePrefs(app,"player-preferences",owner)}
+    var enabled by remember{mutableStateOf(smartPlaybackEnabled(app,owner))}
+    var profile by remember{mutableStateOf(playbackPreferences(app,owner).profile)}
     var message by remember{mutableStateOf("")}
     val scope=rememberCoroutineScope()
     HorizontalDivider()
@@ -62,7 +62,7 @@ internal suspend fun originalLanguage(context:Context,media:Media):String? {
         Text(p.label,color=if(enabled)LocalContentColor.current else MaterialTheme.colorScheme.onSurface.copy(alpha=.38f))
     }
     Text("Alleen lokaal. De laatste 7 dagen tellen mee. Er worden geen andere streams geopend.",style=MaterialTheme.typography.bodySmall)
-    TextButton(onClick={
+    if(canClearEvidence)TextButton(onClick={
         scope.launch{
             try{withContext(Dispatchers.IO){Store(app).clearPlaybackEvidence()};message="Afspeelmetingen gewist. Kijkposities zijn bewaard."}
             catch(e:CancellationException){throw e}
@@ -71,7 +71,7 @@ internal suspend fun originalLanguage(context:Context,media:Media):String? {
     }){Text("Lokale afspeelmetingen wissen")}
     if(message.isNotEmpty())Text(message,style=MaterialTheme.typography.bodySmall)
     HorizontalDivider()
-    var languages by remember{mutableStateOf(languagePreferencesEnabled(app))}
+    var languages by remember{mutableStateOf(languagePreferencesEnabled(app,owner))}
     var audio by remember{mutableStateOf(prefs.getString("audio","").orEmpty())}
     var audio2 by remember{mutableStateOf(prefs.getString("audio2","").orEmpty())}
     var subtitles by remember{mutableStateOf(if(prefs.getBoolean("textOff",false))"off" else prefs.getString("text","").orEmpty())}

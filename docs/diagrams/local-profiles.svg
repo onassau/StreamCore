@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620" role="img" aria-labelledby="t d">
+<title id="t">Personal profiles — Core owns local identity and state</title><desc id="d">One Core registry selects an immutable local profile, with separate personal state and a shared catalog.</desc>
+<rect width="1000" height="620" rx="20" fill="#141917"/>
+<g font-family="system-ui,sans-serif" fill="#eef5ef">
+<text x="30" y="40" font-size="18" font-weight="700" fill="#a6d8b5">STREAMCORE / PERSONAL PROFILES · 0.6.6</text>
+<text x="30" y="82" font-size="30" font-weight="700">One Core · separate personal experiences</text>
+<g fill="#20362a" stroke="#527063"><rect x="30" y="112" width="940" height="92" rx="12"/><rect x="30" y="246" width="440" height="180" rx="12"/><rect x="530" y="246" width="440" height="180" rx="12"/><rect x="30" y="468" width="940" height="104" rx="12"/></g>
+<text x="52" y="147" font-size="22" font-weight="700">Core local directory</text><text x="52" y="175" font-size="16">Active profile ID · persistent selection · local source-management permission</text>
+<text x="52" y="278" font-size="22" font-weight="700">Owner · local-default</text><text x="552" y="278" font-size="22" font-weight="700">Personal profile · stable UUID</text>
+<g font-size="16" fill="#b9cbbf"><text x="52" y="312">Existing library, watch history and positions</text><text x="52" y="340">Own series observations and preferences</text><text x="52" y="368">Own view modes, filters and ranking</text><text x="52" y="396">Device configuration and source admin</text><text x="552" y="312">Separate library, history and positions</text><text x="552" y="340">Separate series observations and preferences</text><text x="552" y="368">Separate view modes, filters and ranking</text><text x="552" y="396">Optional shared source administration</text></g>
+<text x="52" y="500" font-size="22" font-weight="700">Shared Core engine &amp; local catalog</text><text x="52" y="529" font-size="16">Provider facts · credentials · metadata · PMII · timeline · technical stream evidence</text><text x="52" y="553" font-size="15" fill="#a6d8b5">Core validates playback; optional add-ons cannot grant access or select a profile.</text>
+<text x="30" y="599" font-size="15" fill="#a6d8b5">Local profile selection is not authentication. PIN and parental policy follow in 0.6.7.</text>
+</g><g stroke="#a6d8b5" stroke-width="2" fill="none"><path d="M500 204V225H250V246 M500 225H750V246 M250 426V447H500V468 M750 426V447H500"/></g>
+</svg>

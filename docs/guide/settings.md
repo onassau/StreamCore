@@ -26,3 +26,7 @@ Reset match decisions only when necessary. Clearing metadata removes cached enri
 ## Catalog Time Machine
 
 Open Settings → Catalog Time Machine or the clock in Connections/My Library. Configure startup types per provider, minimum interval, unmetered network, charging and retention. Clear history independently of your catalog and watch state. [Details](../catalog-time-machine.md).
+
+## Local profiles
+
+Select or manage profiles from Settings, Connections or Library. Profile settings survive restart. The owner can grant shared source administration; device-level resource, metadata and timeline policies remain global and owner-managed. Current profile selection is not PIN-protected. [Profile scope](../local-profiles.md).
