@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.6 — Titel- en taalherkenning · ontwikkeling (55)
+
+Bronlabels en technische markeringen gescheiden van werkelijke afspeeltracks; omkeerbare titelregels na akkoord eigenaar; taalsamenvatting op grote gegroepeerde kaarten. Room 15 ongewijzigd. [Techniek en schema’s](../title-language-recognition.md). CI en fysieke acceptatie open.
+
 ## v0.6.4 — My Library · ontwikkeling (45)
 
 Eigen bibliotheektab met Verder kijken, Watchlist, Favorieten, Recent bekeken en Bekeken. Expliciet herstel van oude favorieten en privacyveilige streamherkomst in de player. [Techniek](../my-library.md). Fundering groen; vervolg zonder fysieke UAT geautoriseerd. CI loopt.

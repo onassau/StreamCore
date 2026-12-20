@@ -22,6 +22,7 @@ StreamCore plays your own authorized sources. Start without integrations; add op
 - [Release notes and verification](releases/v0.5.15.md) — known limits and exact build evidence.
 
 ## Developer documentation
+- [Title and language recognition](title-language-recognition.md) — interpretation, grouped labels, reversible rules and schema boundaries.
 - [Architecture](architecture.md) · [Visual system map and diagrams](diagrams/README.md)
 - [Seamless browsing](seamless-catalog.md) · [PMII](progressive-identity-index.md) · [Poster matching](automatic-poster-matching.md)
 - [Smart playback](smart-playback.md) · [Catalog settings](catalogus-tweaks.md) · [IPC contract](headless-ipc.md)

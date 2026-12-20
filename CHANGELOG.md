@@ -1,8 +1,12 @@
 # StreamCore changelog
 
+## v0.6.6 — Title and language recognition (development increment · code 55)
+
+Conservative local title interpretation, explicit provider language claims, reversible owner-approved title rules and complete eligible-group language summaries for large cards. Room 15 unchanged. [Specification and diagrams](docs/title-language-recognition.md). [Initial Android CI #238](https://github.com/onassau/StreamCore/actions/runs/50674522794) failed on Compose lint (state assignment); [integration #188](https://github.com/onassau/StreamCore/actions/runs/50674522687) passed. [Android CI #239](https://github.com/onassau/StreamCore/actions/runs/50675868125) still rejected the producer state assignment. Replace produceState with scope-keyed remembered state and LaunchedEffect, clearing stale suggestions and propagating cancellation without lint suppression. Repeat CI and physical acceptance pending.
+
 ## v0.6.6 — Intelligent catalog search (development increment · code 54)
 
-Order-independent, accent-insensitive token matching; exact active-row search aliases from retained and reconciled local metadata evidence. Shared catalog count, paging, grouping and detail eligibility. [Search behavior and limits](docs/intelligent-search.md). CI and physical acceptance pending.
+Order-independent, accent-insensitive token matching; exact active-row search aliases from retained and reconciled local metadata evidence. Shared catalog count, paging, grouping and detail eligibility. [Search behavior and limits](docs/intelligent-search.md). [Android CI #235](https://github.com/onassau/StreamCore/actions/runs/50671425853) and [integration #185](https://github.com/onassau/StreamCore/actions/runs/50671425884) green on 8d2027b; [PR #19](https://github.com/onassau/StreamCore/pull/19). Physical acceptance pending.
 
 ## v0.6.6 — Compact Core presentation (development fix · code 53)
 

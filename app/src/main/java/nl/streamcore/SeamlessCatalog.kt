@@ -72,7 +72,7 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
 
 @Composable internal fun rememberSeamlessProjection(media:LazyPagingItems<Media>,dao:CatalogDao,
     scope:CatalogBrowseScope,session:String,sourceScope:String,
-    list:LazyListState,grid:LazyGridState,layout:CatalogLayout):List<PresentedCard>{
+    list:LazyListState,grid:LazyGridState,layout:CatalogLayout,large:Boolean=false):List<PresentedCard>{
     val rows=media.itemSnapshotList.items
     val ids=remember(rows){rows.map{it.id}.distinct()}
     val titles=remember(rows){rows.map{it.identity().key}.distinct()}
@@ -88,13 +88,29 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
                 .distinctUntilChanged().catch{e->if(e is CancellationException)throw e;emit(emptyList())}
         }.collectAsState(initial=emptyList())
     }
+    val languageRows by key(scope,ids,titles,session,sourceScope,large){
+        remember(scope,ids,titles,session,sourceScope,large){
+            if(!large || ids.isEmpty() || titles.isEmpty() || scope.sources.isEmpty() ||
+                ids.size+titles.size+scope.sources.size+c.excludedRegions.size>950)flowOf(emptyList())
+            else dao.seamlessLanguageRows(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
+                c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
+                metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
+                .distinctUntilChanged().catch{e->if(e is CancellationException)throw e;emit(emptyList())}
+        }.collectAsState(initial=emptyList())
+    }
     val previous=remember(scope,session,sourceScope){PreviousCards()}
     // Sample the currently rendered viewport at a data change, not on every scroll frame.
     val result=remember(rows,links,scope,session,sourceScope){
         projectSeamless(rows,links,visibleCardScores(list,grid,layout),previous.value)
     }
     SideEffect{previous.value=result}
-    return result
+    return remember(result,languageRows){
+        val summaries=variantLanguageSummaries(languageRows)
+        result.map{card->
+            val summary=card.groupKey?.let{summaries[it]}?.takeIf{it.first==card.media.variantCount}
+            if(summary==null)card else card.copy(media=card.media.copy(variantLanguages=summary.second))
+        }
+    }
 }
 
 /** Independent, lifecycle-bound snapshot; at most one expensive count at a time, never gates paging. */
@@ -185,3 +201,14 @@ private class PreviousCards(var value:List<PresentedCard> = emptyList())
         }
     }
 }
+
+/** No partial language breakdown when a result limit truncates a group. */
+internal fun variantLanguageSummaries(rows:List<SeamlessLanguageRow>):Map<String,Pair<Int,List<String>>> =
+    rows.take(2000).groupBy{it.presentationKey}.mapNotNull{(key,group)->
+        val count=group.first().variantCount
+        if(count!=group.size || group.any{it.variantCount!=count})null
+        else key to (count to group.flatMap{providerVariantLabels(it.title,it.category)}.distinct()
+            .sortedWith(compareBy<String>{if(it=="Multi")0 else if(it=="Onbekend")2 else 1}.thenBy{it}))
+    }.toMap()
+internal fun variantSummary(media:Media,large:Boolean):String=
+    "${media.variantCount} versies"+if(large && media.variantLanguages.isNotEmpty())": "+media.variantLanguages.joinToString(", ") else ""

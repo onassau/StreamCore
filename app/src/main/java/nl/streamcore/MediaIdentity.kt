@@ -61,5 +61,5 @@ internal fun stripMediaTitleTags(raw:String,normalize:Boolean=false):String{
 }
 /** Display only for TV and episodes: do not infer years, strip quality or change their identity keys. */
 internal fun displayMediaTitle(kind:String,raw:String,releaseDate:Long?=null,providerYear:Int?=null):String =
-    if(kind=="MOVIE" || kind=="SERIES")mediaIdentity(kind,raw,releaseDate,providerYear).title else stripMediaTitleTags(raw)
+    if(kind=="MOVIE" || kind=="SERIES")mediaIdentity(kind,providerTitle(raw).cleaned,releaseDate,providerYear).title else stripMediaTitleTags(raw)
 internal fun Media.displayTitle()=displayMediaTitle(kind.name,title,releaseDate,providerYear)
