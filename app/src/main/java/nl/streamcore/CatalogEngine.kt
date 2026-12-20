@@ -39,6 +39,28 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
 
     private suspend fun insertMedia(source:String,gen:String,flow:Flow<Media>,kinds:List<String>,report:Boolean=true,portion:Boolean=false,stopEarly:Boolean=false) {
         val limiter=if(portion)PortionMediaLimiter(kinds.associateWith{dao.activeIds(source,it).toMutableSet()}) else null
+        val integrity=if(MediaKind.MOVIE.name in kinds && report)MovieImportIntegrity() else null
+        fun movieKey(m:Media)=movieImportKey(m){values->crypto.identityToken(*values)}
+        if(portion && integrity!=null){
+            metrics.measure("Bestaande film-URL's controleren"){
+                var after:String?=null
+                while(true){
+                    currentCoroutineContext().ensureActive()
+                    val rows=dao.movieIntegrityPage(source,after)
+                    if(rows.isEmpty())break
+                    for(row in rows)integrity.seed(movieKey(crypto.media(row)))
+                    after=rows.last().id
+                }
+            }
+        }
+        fun admit(m:Media):Boolean {
+            require(m.source==source && m.kind.name in kinds)
+            val key=if(integrity!=null && m.kind==MediaKind.MOVIE)movieKey(m) else null
+            if(key!=null && !integrity!!.isNew(key))return false
+            if(limiter!=null && !limiter.accept(m))return false
+            if(key!=null)integrity!!.admitted(key)
+            return true
+        }
         val batch=ArrayList<CatalogRow>(BATCH)
         val cadence=ImportProgressCadence()
         val order=HashMap<String,Long>()
@@ -61,18 +83,19 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
             }
             batch.clear()
         }
-        val incoming=if(portion && stopEarly)flow.filter{require(it.source==source && it.kind.name in kinds);limiter!!.accept(it)}.take(SyncSelection.PORTION_SIZE) else flow
+        val incoming=if(portion && stopEarly)flow.filter{admit(it)}.take(SyncSelection.PORTION_SIZE) else flow
         incoming.collect { m ->
             currentCoroutineContext().ensureActive()
             require(m.source==source && m.kind.name in kinds)
             val position=order.getOrDefault(m.kind.name,0L)
             order[m.kind.name]=position+1
-            if(limiter!=null && !stopEarly && !limiter.accept(m))return@collect
+            if(!stopEarly && !admit(m))return@collect
             batch+=metrics.measure("Normalisatie en versleuteling"){crypto.row(if(report)m.copy(providerOrder=position) else m,gen)}
             touched+=m.kind.name
             if(batch.size>=BATCH) flush()
         }
         flush()
+        integrity?.let{metrics?.movieIntegrity(it)}
     }
     private suspend fun insertProgrammes(source:String,gen:String,flow:Flow<Programme>,report:Boolean=true,portion:Boolean=false) {
         val seen=if(portion)dao.activeGuideIds(source).toHashSet() else null

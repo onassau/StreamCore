@@ -64,6 +64,36 @@ class CatalogIntegrationTest {
         dao.discard("demo","cancelled")
         assertEquals(setOf("id-1","id-2"),dao.activeIds("demo","MOVIE").toSet())
     }
+    @Test fun movieEndpointEvidenceAcrossCommittedPortions()=runBlocking{
+        val original=media(1)
+        dao.insert(listOf(crypto.row(original,"first")))
+        dao.recordSeen("demo","first","MOVIE",10L)
+        dao.activate(ActiveCatalog("demo","MOVIE","first"))
+        fun key(m:Media)=movieImportKey(m){crypto.identityToken(*it)}
+        fun seeded(rows:List<VisibleCatalog>)=MovieImportIntegrity().apply{
+            rows.forEach{seed(key(crypto.media(it)))}
+        }
+        val guard=seeded(dao.movieIntegrityPage("demo",null))
+        val alias=original.copy(id="new-provider-id",title="Changed label")
+        assertFalse(guard.isNew(key(alias)))
+        val variant=original.copy(id="different-endpoint",url=original.url+"?edition=2")
+        assertTrue(guard.isNew(key(variant)))
+        guard.admitted(key(variant))
+        db.withTransaction {
+            dao.insert(listOf(crypto.row(variant,"second")))
+            dao.retainActive("demo","second","MOVIE")
+            dao.recordSeen("demo","second","MOVIE",20L)
+            dao.activate(ActiveCatalog("demo","MOVIE","second"))
+            dao.prune("demo","MOVIE","second")
+        }
+        val current=dao.movieIntegrityPage("demo",null)
+        assertEquals(setOf(original.id,variant.id),current.map{it.id}.toSet())
+        assertEquals(10L,current.first{it.id==original.id}.firstSeen)
+        val reopened=seeded(current)
+        assertFalse(reopened.isNew(key(alias.copy(id="yet-another-id"))))
+        assertEquals(1,reopened.differentEndpoints)
+        assertEquals(0,reopened.existingAliases)
+    }
     @Test fun hundredThousandRecordsRemainPagedAndPrivate()=runBlocking {
         val gen="large"
         for(start in 0 until 100000 step CatalogEngine.BATCH){

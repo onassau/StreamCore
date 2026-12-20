@@ -128,3 +128,9 @@ Keep readable high-contrast SVGs here with titles, descriptions, relative links 
 ![Atomic catalog generation delta](catalog-time-machine.svg)
 
 [Specification](../catalog-time-machine.md).
+
+## Stream import integrity
+
+![Scoped movie endpoint admission](stream-import-integrity.svg)
+
+[Diagnosis and acceptance gate](../stream-import-integrity.md).

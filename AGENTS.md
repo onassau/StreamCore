@@ -21,3 +21,7 @@ Start with [README](README.md), [current project plan](docs/project-plan.md), [v
 - Release: `release/vX.Y.Z` from reviewed develop with main history integrated; after publication integrate its signed source into main by PR; full same-head Android/integration CI (push), owner signoff and publication checklist, protected signing, pinned certificate, install the prior signed baseline and upgrade in place, final artifact scans; only then `vX.Y.Z` tag/official GitHub Release. Never regenerate the current signing key, move a tag, publish a debug/unsigned APK as official, or release companion binaries implicitly. [Release procedure](docs/release-process.md).
 
 - Owner GO on 20 December 2026 for v0.6.5 and v0.6.6 without physical UAT of the preceding increment. Preserve the immutable default profile and explicit local profile scope; no authenticated policy or new transport before a separate approved increment. See [local profiles](docs/local-profiles.md).
+
+## Stream import integrity gate — 20 December 2026
+
+Owner requires real-source validation and reviewed legacy duplicate reconciliation before Synced Device Knowledge or Community Companion implementation. See [stream import integrity](docs/stream-import-integrity.md) for the initial movie gate, diagnosis and acceptance criteria. No synthetic green build alone closes the gate.

@@ -55,3 +55,7 @@ Core gateway checks explicit binding and pinned signer/OS caller identity, proto
 | Later add-on branches | Implement only the required scoped contract and transport with independent signing/distribution/abuse review; no premature backend |
 
 Regression gates: same-head Android and API-29 integration CI, legacy migration and retry, profile/collection isolation, hidden/removed stream denial, unchanged catalog/grouping/metadata behavior and no-addon operation. Physical UAT is separate and not performed for this checkpoint. No release, signing or merge to main implied. Both [Android CI](https://github.com/onassau/StreamCore/actions/runs/50562211579) and [API-29 integration](https://github.com/onassau/StreamCore/actions/runs/50562211536) passed for `2558f2627368e3340ac6553d7e3023980e637f7a`. Owner authorized v0.6.4 without physical UAT.
+
+## Stream import integrity gate — 20 December 2026
+
+Owner requires real-source validation and reviewed legacy duplicate reconciliation before Synced Device Knowledge or Community Companion implementation. See [stream import integrity](stream-import-integrity.md) for the initial movie gate, diagnosis and acceptance criteria. No synthetic green build alone closes the gate.
