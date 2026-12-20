@@ -134,3 +134,5 @@ Keep readable high-contrast SVGs here with titles, descriptions, relative links 
 ![Scoped movie endpoint admission](stream-import-integrity.svg)
 
 [Diagnosis and acceptance gate](../stream-import-integrity.md).
+
+![Owner-only movie catalog audit](movie-catalog-audit.svg)

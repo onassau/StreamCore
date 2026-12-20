@@ -100,3 +100,5 @@ See what was added, changed, removed or returned on each successful catalog acti
 ## Catalog import integrity
 
 Portion imports check exact movie endpoints within a source and group. Different URLs remain selectable; import diagnostics reveal potential aliases for review. [Scope and validation](docs/stream-import-integrity.md).
+
+Settings → Import diagnostics also offers a local read-only movie catalog audit with examples; no provider calls or changes.

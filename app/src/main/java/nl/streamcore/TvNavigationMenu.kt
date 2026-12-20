@@ -66,7 +66,9 @@ import androidx.compose.ui.unit.dp
     }
 }
 
-@Composable internal fun ImportDiagnosticsDialog(close:()->Unit){
+@Composable internal fun ImportDiagnosticsDialog(sources:List<Source>,close:()->Unit){
+    var audit by remember{mutableStateOf(false)}
+    if(audit){MovieCatalogAuditDialog(sources){audit=false};return}
     val context=androidx.compose.ui.platform.LocalContext.current
     var enabled by remember{mutableStateOf(ImportDiagnostics.enabled(context))}
     var report by remember{mutableStateOf(ImportDiagnostics.last(context))}
@@ -77,6 +79,7 @@ import androidx.compose.ui.unit.dp
                 Text("Meet volgende synchronisatie lokaal")
             }
             Text("Geen telemetrie of brongegevens. Voer een synchronisatie uit en open dit scherm opnieuw.",style=MaterialTheme.typography.bodySmall)
+            TextButton(onClick={audit=true}){Text("Filmcatalogus controleren")}
             Text(report,style=MaterialTheme.typography.bodySmall)
             TextButton(onClick={report=ImportDiagnostics.last(context)}){Text("Rapport vernieuwen")}
             TextButton(onClick={ImportDiagnostics.clear(context);report=ImportDiagnostics.last(context)}){Text("Rapport wissen")}

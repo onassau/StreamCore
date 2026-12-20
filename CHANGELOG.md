@@ -1,8 +1,12 @@
 # StreamCore changelog
 
+## v0.6.6 — Local movie catalog audit (development fix · code 52)
+
+Owner-only, read-only per-source active catalog check with exact endpoint alias counts, same-title/different-endpoint candidates, title filter and bounded examples. No provider traffic, URL export or state changes. [Scope and remaining acceptance](docs/stream-import-integrity.md). CI and real-source verification pending.
+
 ## v0.6.6 — Stream import integrity (development fix · code 51)
 
-Exact scoped movie endpoint admission before portion quota, legacy alias diagnostics and distinct endpoint candidate counts. [Root cause, limitations and mandatory pre-add-on gate](docs/stream-import-integrity.md). CI pending; real source investigation and legacy reconciliation open. No signed release or family increment included.
+Exact scoped movie endpoint admission before portion quota, legacy alias diagnostics and distinct endpoint candidate counts. [Root cause, limitations and mandatory pre-add-on gate](docs/stream-import-integrity.md). [Android CI](https://github.com/onassau/StreamCore/actions/runs/50635477986) and [integration](https://github.com/onassau/StreamCore/actions/runs/50635477944) green on 85acabd; real source investigation and legacy reconciliation open. No signed release or family increment included.
 
 ## v0.6.6 — Personal / User Profiles (development · code 50)
 
