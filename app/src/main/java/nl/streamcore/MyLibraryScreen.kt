@@ -115,9 +115,9 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
         vm.engine.db.invalidationTracker.createFlow("catalog","active_catalog","visibility_rules","country_overrides","group_regions").collect{epoch++}
     }
     val candidates=remember(vm.watchProgress,section,kind,search){libraryWatchSelection(vm.watchProgress.values,section,kind,search)}
-    val result by key(section,kind,search,vm.sources,epoch){
-        produceState<LibraryHistoryResult?>(null,candidates,limit){
-            value=try{
+    var result by remember(section,kind,search,vm.sources,epoch){mutableStateOf<LibraryHistoryResult?>(null)}
+    LaunchedEffect(section,kind,search,vm.sources,epoch,candidates,limit){
+            result=try{
                 val entries=vm.visibleHistory(candidates.take(limit),includePartial=section==LibrarySection.CONTINUE)
                 val needle=SearchNormalizer.normalize(search)
                 val legacy=if(section==LibrarySection.CONTINUE)vm.legacyContinueRows().filter{
@@ -127,7 +127,6 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
                 LibraryHistoryResult(entries,legacy)
             }catch(e:CancellationException){throw e}
             catch(_:Exception){LibraryHistoryResult(emptyList(),emptyList())}
-        }
     }
     val current=result
     LazyVerticalGrid(columns=libraryGridCells(choice),modifier=Modifier.fillMaxSize(),state=rememberLazyGridState(),verticalArrangement=Arrangement.spacedBy(8.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){

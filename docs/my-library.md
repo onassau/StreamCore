@@ -1,4 +1,4 @@
-# My Library · v0.6.4 · code 47
+# My Library · v0.6.4 · code 48
 
 [Roadmap](personal-library-roadmap.md) · [Core foundation](core-foundation.md)
 
@@ -17,9 +17,11 @@ Player Stream Information shows original provider title, group, source name/type
 Ranking remains suitability, not same-content confidence: an observed smooth start adds eight points before clamping to 100. Same title, poster, duration, tracks and source do not prove identical physical streams. No stream probes added.
 
 ## Acceptance
-Automated: local history section semantics, URL redaction, native ID proof, profile and collection isolation, current source and hidden-row exclusion, explicit legacy recovery, existing migrations/metadata/grouped catalog/player regressions. Physical checks: each section, search and type filters, save/remove from cards and details, reboot, old references, disabled history/continuity, source visibility changes, stream information and no-addon playback. Owner authorized continuing from green foundation without physical UAT. Code 45 Android and integration CI green on cd3a56b; code 47 correction CI pending; no release/signing.
+Automated: local history section semantics, URL redaction, native ID proof, profile and collection isolation, current source and hidden-row exclusion, explicit legacy recovery, existing migrations/metadata/grouped catalog/player regressions. Physical checks: each section, search and type filters, save/remove from cards and details, reboot, old references, disabled history/continuity, source visibility changes, stream information and no-addon playback. Owner authorized continuing from green foundation without physical UAT. Code 45 Android and integration CI green on cd3a56b; code 48 correction CI pending; no release/signing.
 
-## Owner feedback correction (code 47)
+## Owner feedback correction (code 48)
 Four existing list/grid display modes are available for episode lists and every library section, with profile-scoped layout preferences. Season headings still span the entire grid. Episode cards expose compact action rows and a dedicated detail surface. Only a unique matching season/episode within the selected series version’s stored metadata is eligible; missing or ambiguous data falls back to local provider details. The metadata action opens the existing parent-series metadata flow; no new episode lookup protocol. Episode detail and underlying lists remain composed during playback; the series catalog and series detail remain the original navigation parents. Movie comparisons show exact URL relation separately from ranking. Provider posters and independently stored metadata posters are displayed in separate columns, never treating a backdrop as a poster or propagating cached metadata across streams. Different artwork is inconclusive; human review and existing identity constraints remain in force.
 
-Code 46 (`11ce1cc`) failed the history security gate on a synthetic test URL. Code 47 is based directly on verified code 45 with a harmless fixture; the original ref is retained, no scanner exceptions or history rewrites.
+Code 46 (`11ce1cc`) failed the history security gate on a synthetic test URL. Code 48 is based directly on verified code 45 with a harmless fixture; the original ref is retained, no scanner exceptions or history rewrites.
+
+Code 47 (`7a6a946`) passed security and companion gates; Core lint rejected the history producer shape. Code 48 uses explicit remembered state and a cancellable effect; no lint suppression.
