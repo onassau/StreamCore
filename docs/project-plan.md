@@ -79,3 +79,5 @@ Code 53 compact Core UX passed both exact push CI gates and integrated via PR #1
 ### v0.6.6 code 58 — canonical local matching
 
 Owner requested universal matching on the existing feature branch, before accepting v0.6.6. See [policy and physical acceptance](automatic-poster-matching.md#v066-code-58--universal-local-reconciliation). Build 57 Android #245 and integration #195 passed. Code 58: independent provenance, bounded catalog-wide bucket discovery, local reconciliation and diagnostics. Do not merge to develop or start v0.6.7 until exact CI and owner physical acceptance.
+
+Code 59 exact source [f252f28](https://github.com/onassau/StreamCore/commit/f252f28aefc72d8564c4f2b4a06fa110331a11e3) passed Android #247 and integration #197 (83 device tests). [UAT debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/50693515037/artifacts/17394180755). Physical owner acceptance remains open; signed release not authorized. This evidence-only documentation revision does not alter application/test source.
