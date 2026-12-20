@@ -2,7 +2,7 @@
 
 ## v0.6.3 — Series Intelligence · ontwikkeling (44)
 
-Voortgang per aflevering, seizoen en serie, volgende onbekeken aflevering, nieuw waargenomen afleveringen en versleutelde lokale opslag. [Techniek](../series-intelligence.md). CI loopt; vervolg zonder fysieke UAT geautoriseerd.
+Voortgang per aflevering, seizoen en serie, volgende onbekeken aflevering, nieuw waargenomen afleveringen en versleutelde lokale opslag. [Techniek](../series-intelligence.md). [Android CI](https://github.com/onassau/StreamCore/actions/runs/50559954398) en [integratie](https://github.com/onassau/StreamCore/actions/runs/50559954414) groen op `9d2baff` (44); [debug-APK ZIP](https://github.com/onassau/StreamCore/actions/runs/50559954398/artifacts/17338782651). Geen fysieke UAT; eigenaar autoriseerde de Core-fundering.
 
 ## v0.6.2 — Watch State & History · ontwikkeling (43)
 

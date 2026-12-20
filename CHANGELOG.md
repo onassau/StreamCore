@@ -2,7 +2,7 @@
 
 ## v0.6.3 — Series Intelligence (development · code 44)
 
-Physical series and episode identity, season/series progress, next unambiguous unwatched episode, bounded encrypted observation history and newly observed available episodes. [Specification](docs/series-intelligence.md). CI pending; owner authorized proceeding from v0.6.2 without physical UAT.
+Physical series and episode identity, season/series progress, next unambiguous unwatched episode, bounded encrypted observation history and newly observed available episodes. [Specification](docs/series-intelligence.md). [Android CI](https://github.com/onassau/StreamCore/actions/runs/50559954398) and [integration](https://github.com/onassau/StreamCore/actions/runs/50559954414) green at `9d2baff` (code 44); [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/50559954398/artifacts/17338782651). Physical UAT not performed; owner authorized the Core foundation.
 
 ## v0.6.2 — Watch State & History (development · code 43)
 

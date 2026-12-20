@@ -16,3 +16,7 @@
 ## Validation
 
 Unit tests exercise physical scoping, first baseline, additions/reappearances, conservative partial progress, seen state isolation and duplicate ambiguity. Device tests exercise encrypted Store round trip. Full CI and physical acceptance remain separate; owner authorized development without physical UAT of v0.6.2.
+
+## CI evidence
+
+[Android CI](https://github.com/onassau/StreamCore/actions/runs/50559954398) and [integration](https://github.com/onassau/StreamCore/actions/runs/50559954414) green at `9d2baff` (code 44); [debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/50559954398/artifacts/17338782651). Physical UAT not performed; owner authorized the Core foundation.
