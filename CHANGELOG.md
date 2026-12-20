@@ -1,8 +1,12 @@
 # StreamCore changelog
 
+## v0.6.6 — Intelligent catalog search (development increment · code 54)
+
+Order-independent, accent-insensitive token matching; exact active-row search aliases from retained and reconciled local metadata evidence. Shared catalog count, paging, grouping and detail eligibility. [Search behavior and limits](docs/intelligent-search.md). CI and physical acceptance pending.
+
 ## v0.6.6 — Compact Core presentation (development fix · code 53)
 
-Poster progress overlay, vertical list controls, history artwork, compact playback actions and match dialog, fullscreen artwork and owner-controlled screen capture. [Feedback register and remaining scope](docs/feedback-2026-12-20.md). CI and physical acceptance pending.
+Poster progress overlay, vertical list controls, history artwork, compact playback actions and match dialog, fullscreen artwork and owner-controlled screen capture. [Feedback register and remaining scope](docs/feedback-2026-12-20.md). [Android CI #232](https://github.com/onassau/StreamCore/actions/runs/50667480237) and [integration #182](https://github.com/onassau/StreamCore/actions/runs/50667480259) green at 5c83f7e; [PR #18](https://github.com/onassau/StreamCore/pull/18). Physical acceptance remains open.
 
 ## v0.6.6 — Local movie catalog audit (development fix · code 52)
 

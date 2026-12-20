@@ -10,6 +10,29 @@ class SearchAndSeasonTest {
         assertEquals(SearchNormalizer.normalize("Fast & Furious"),SearchNormalizer.normalize("Fast and Furious"))
         assertEquals("amelie",SearchNormalizer.normalize("Amélie"))
     }
+    @Test fun tokenSearchPreservesCompactIdentityAndRequiresEveryTerm(){
+        assertEquals("spiderman",SearchNormalizer.normalize("Spider-Man"))
+        assertTrue(SearchNormalizer.matches("potter harry", "Harry Potter en de Vuurbeker"))
+        assertTrue(SearchNormalizer.matches("GOBLET potter vuurbeker", "Harry Potter en de Vuurbeker", "Harry Potter and the Goblet of Fire"))
+        assertTrue(SearchNormalizer.matches("cafe amelie","Amélie au café"))
+        assertTrue(SearchNormalizer.matches("Spider Man","Spiderman"))
+        assertFalse(SearchNormalizer.matches("potter vuurbeker","Harry Potter en de Steen der Wijzen"))
+        assertFalse(SearchNormalizer.matches("potter goblet","Harry Potter and the Chamber of Secrets"))
+        assertEquals("potter,harry,",SearchNormalizer.encodedTerms("Potter, Harry Potter"))
+        assertFalse(SearchNormalizer.matches("a".repeat(257),"a".repeat(300)))
+        assertTrue(SearchNormalizer.matches("","anything"))
+    }
+    @Test fun aliasSearchFailsClosedOnConflictingEvidence(){
+        val base=SearchAliasEvidence("row","component","fingerprint","generic","work-1",2005,
+            listOf("Harry Potter and the Goblet of Fire"))
+        val other=base.copy(titles=listOf("Harry Potter en de Vuurbeker"))
+        val documents=searchAliasDocuments(listOf(base,other))
+        assertEquals("row,",searchAliasKeys("goblet vuurbeker",documents))
+        assertEquals("",searchAliasKeys("goblet phoenix",documents))
+        assertTrue(searchAliasDocuments(listOf(base,other.copy(externalId="work-2"))).isEmpty())
+        assertTrue(searchAliasDocuments(listOf(base,other.copy(year=2002))).isEmpty())
+        assertTrue(searchAliasDocuments(listOf(base,other.copy(fingerprint="different"))).isEmpty())
+    }
     @Test fun seasonMetadataAndCommonTitlePatterns(){
         fun episode(title:String,season:Int=0,number:Int=0)=Media(title,"source",title,MediaKind.EPISODE,seriesId="s",season=season,episode=number)
         val one=episode("Lost S01E02")

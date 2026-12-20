@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="370" viewBox="0 0 1000 370" role="img" aria-labelledby="title desc">
+<title id="title">Intelligent search: tokens and approved aliases</title>
+<desc id="desc">Provider titles and locally approved metadata aliases feed a shared eligible catalog search; results remain scoped by existing filters.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a6d8b5"/></marker></defs>
+<rect width="1000" height="370" rx="18" fill="#141917"/>
+<g font-family="system-ui, sans-serif" fill="#e1eee5">
+<text x="34" y="42" font-size="24" font-weight="700">Intelligent search · local and evidence-bound</text>
+<g stroke="#659b79" stroke-width="1.5" fill="#20362a">
+<rect x="34" y="77" width="280" height="100" rx="12"/><rect x="34" y="199" width="280" height="120" rx="12"/>
+<rect x="369" y="77" width="267" height="242" rx="12"/><rect x="691" y="77" width="275" height="242" rx="12"/>
+</g>
+<g font-size="18" font-weight="700"><text x="53" y="109">Search query</text><text x="53" y="232">Local alias evidence</text><text x="387" y="109">Shared eligibility</text><text x="710" y="109">Consistent results</text></g>
+<g font-size="15"><text x="53" y="138">goblet vuurbeker</text><text x="53" y="158" fill="#a6d8b5">All terms, any order</text>
+<text x="53" y="258">Raw + remembered titles</text><text x="53" y="280">Exact active locator / year</text><text x="53" y="302" fill="#a6d8b5">Conflicts excluded</text>
+<text x="387" y="139">Native tokens OR safe alias</text><text x="387" y="171" font-weight="700">AND active filters</text><text x="387" y="196">Source · visibility · region</text><text x="387" y="220">Year · favorites · watch state</text><text x="387" y="244">Metadata · group</text>
+<text x="387" y="286" fill="#a6d8b5">No identity or playback change</text>
+<text x="710" y="145">Paged catalog</text><text x="710" y="177">Physical / grouped counts</text><text x="710" y="209">Seamless membership</text><text x="710" y="241">Detail eligibility</text><text x="710" y="285" fill="#a6d8b5">Same search predicate</text></g>
+<g stroke="#a6d8b5" stroke-width="2" marker-end="url(#arrow)"><path d="M314 127H360"/><path d="M314 256H360"/><path d="M636 198H682"/></g>
+<text x="34" y="346" font-size="14" fill="#a6d8b5">Search changes visibility of results only; the original catalog and match decisions remain intact.</text>
+</g></svg>

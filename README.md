@@ -104,3 +104,5 @@ Portion imports check exact movie endpoints within a source and group. Different
 Settings → Import diagnostics also offers a local read-only movie catalog audit with examples; no provider calls or changes.
 
 [20 December feedback — Core presentation and outstanding acceptance](docs/feedback-2026-12-20.md)
+
+Search films and series using title words in any order, including locally retained approved title translations. [Intelligent search](docs/intelligent-search.md).

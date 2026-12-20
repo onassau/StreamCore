@@ -142,3 +142,5 @@ Keep readable high-contrast SVGs here with titles, descriptions, relative links 
 ![Compact shared presentation](feedback-ui.svg)
 
 [Feedback register](../feedback-2026-12-20.md).
+
+- [Intelligent search — local token and alias eligibility](intelligent-search.svg)

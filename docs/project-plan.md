@@ -71,3 +71,5 @@ Owner requires real-source validation and reviewed legacy duplicate reconciliati
 Code 51 exact movie admission push CI green at 85acabd; code 52 owner-only local movie audit push CI green at c098cba, integrated via PR #17. The real-source and safe reconciliation gate remains open.
 
 [20 December feedback — Core presentation and outstanding acceptance](feedback-2026-12-20.md)
+
+Code 53 compact Core UX passed both exact push CI gates and integrated via PR #18. Code 54 focuses on [intelligent catalog search](intelligent-search.md); provider language claims, reversible normalization rules, variant summaries and Time Machine redesign follow separately. Real-source reconciliation remains a mandatory gate before add-on implementation.
