@@ -102,3 +102,5 @@ Portioneel importeren controleert exacte film-URL’s binnen een bron en groep. 
 Instellingen → Importdiagnostiek biedt ook een lokale alleen-lezen filmcataloguscontrole met voorbeelden, zonder providerverkeer of wijzigingen.
 
 [20 December feedback — Core presentation and outstanding acceptance](../feedback-2026-12-20.md)
+
+Zoek films en series met titelwoorden in willekeurige volgorde, ook via lokaal bewaarde goedgekeurde titelvertalingen. [Intelligent zoeken](../intelligent-search.md).

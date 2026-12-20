@@ -409,9 +409,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
     fun isFavorite(media:Media)=LibraryMediaRef.from(media) in favorites
     private var watchlist by mutableStateOf<Set<LibraryMediaRef>>(emptySet())
     fun isWatchlisted(media:Media)=LibraryMediaRef.from(media) in watchlist
-    fun libraryPage(collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean):Flow<PagingData<Media>> =
+    fun libraryPage(collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean,searchAliasKeys:String=""):Flow<PagingData<Media>> =
         Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)){
-            dao.libraryPage(profile.id,collection.name,ids,kind,SearchNormalizer.normalize(search),recover && profile==ProfileContext.LOCAL)
+            dao.libraryPage(profile.id,collection.name,ids,kind,search,recover && profile==ProfileContext.LOCAL,searchAliasKeys=searchAliasKeys)
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
     var busy by mutableStateOf(true); private set
     var syncStage by mutableStateOf<String?>(null); private set
@@ -585,9 +585,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
     }
     fun closeSeries(){selectedSeries=null;episodes=emptyList()}
-    fun page(ids:List<String>,kind:MediaKind,group:String,search:String,onlyFavorites:Boolean,sort:BrowseSort=BrowseSort.ADDED_NEW,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,metadataKeys:String?=null,navCountry:String?=null,navCategory:String?=null,watchMode:Int=0,watchTokens:String=""):Flow<PagingData<Media>> =
+    fun page(ids:List<String>,kind:MediaKind,group:String,search:String,onlyFavorites:Boolean,sort:BrowseSort=BrowseSort.ADDED_NEW,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,metadataKeys:String?=null,navCountry:String?=null,navCategory:String?=null,watchMode:Int=0,watchTokens:String="",searchAliasKeys:String=""):Flow<PagingData<Media>> =
         Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)) {
-            dao.page(ids,kind.name,group,search,onlyFavorites,sort.name,excludedRegions,groupRegion,yearFrom,yearTo,addedAfter,addedBefore,metadataKeys=metadataKeys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=watchTokens,profile=profile.id)
+            dao.page(ids,kind.name,group,search,onlyFavorites,sort.name,excludedRegions,groupRegion,yearFrom,yearTo,addedAfter,addedBefore,metadataKeys=metadataKeys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=watchTokens,profile=profile.id,searchAliasKeys=searchAliasKeys)
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
     fun managedPage(source:String,kind:MediaKind,country:String,category:String?,search:String,hiddenOnly:Boolean):Flow<PagingData<ManagedCatalog>> =
         Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)) {
@@ -916,6 +916,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     var filterRetry by remember{mutableIntStateOf(0)}
     val filterState=rememberMetadataFilterState(vm,ids,kind,filters,filterRetry)
     val keys=filterState.keys
+    val aliases=rememberSearchAliasKeys(vm,ids,kind.name,search)
     val watchMode=if(kind==MediaKind.MOVIE && vm.historyEnabled)vm.movieWatchFilter else 0
     val generations by remember(vm.dao){vm.dao.identityGenerations()}.collectAsState(initial=emptyList())
     val watchTokens by key(watchMode,vm.watchProgress,vm.sources,generations){produceState<String?>(if(watchMode==0)"" else null){
@@ -929,14 +930,14 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val sourceScope=remember(sources){identitySourceScope(sources.map{it.id})}
     // Display density/layout must not recreate the physical pager or reset membership/count state.
     val queryChoice=choice.copy(layout=CatalogLayout.LIST,density=CardDensity.NORMAL)
-    val browseScope=remember(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens){CatalogBrowseScope(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens,vm.profile)}
+    val browseScope=remember(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens,vm.profile,aliases){CatalogBrowseScope(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens,vm.profile,aliases)}
     var opened by remember(kind){mutableStateOf<Pair<Media,Boolean>?>(null)}
     var returnAnchor by remember(browseScope){mutableStateOf<CatalogReturnAnchor?>(null)}
     var restorePending by remember(browseScope){mutableStateOf(false)}
     val count by remember(browseScope,navCountry,navCategory){
-        vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=resolvedTokens,profile=vm.profile.id)
+        vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=resolvedTokens,profile=vm.profile.id,searchAliasKeys=aliases)
     }.collectAsState(initial=0)
-    val media=remember(browseScope,navCountry,navCategory){vm.page(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=resolvedTokens)}.collectAsLazyPagingItems()
+    val media=remember(browseScope,navCountry,navCategory){vm.page(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=resolvedTokens,searchAliasKeys=aliases)}.collectAsLazyPagingItems()
     val projection=if(seamless)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout) else null
     val seamlessCount=rememberSeamlessCount(vm.dao,browseScope,session,sourceScope,seamless && !watchLoading && !filterState.loading && !filterState.failed,{listState.isScrollInProgress || gridState.isScrollInProgress})
     fun openDetails(item:Media,compact:Boolean){
@@ -1113,10 +1114,10 @@ private fun time(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).
 }
 @Composable fun GuideRow(vm:MainModel,m:Media,start:Long,end:Long,search:String=""){
     val programmes by remember(m.source,m.epgId,start,end){vm.dao.programmes(m.source,m.epgId,start,end)}.collectAsState(initial=emptyList())
-    val normalized=remember(search){SearchNormalizer.normalize(search)}
-    val displayed=remember(programmes,normalized,m.title){
-        if(normalized.isEmpty()||SearchNormalizer.normalize(m.title).contains(normalized))programmes
-        else programmes.filter{it.normalizedTitle.contains(normalized)}
+    val terms=remember(search){SearchNormalizer.terms(search)}
+    val displayed=remember(programmes,terms,m.title){
+        if(SearchNormalizer.matches(search,m.title))programmes
+        else programmes.filter{p->terms.all{p.normalizedTitle.contains(it)}}
     }
     Card{
         Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){

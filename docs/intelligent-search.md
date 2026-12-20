@@ -1,0 +1,11 @@
+# Intelligent catalog search · v0.6.6 code 54
+
+![Local query and filter pipeline](diagrams/intelligent-search.svg)
+
+- Search in any order, case- and accent-insensitive: `potter harry`, `Harry Potter vuurbeker`, `goblet vuurbeker` (when both titles are present in approved local evidence). All terms are required; substrings remain useful for incomplete typing. Compact exact matching and the existing identity normalizer are unchanged.
+- The ordinary catalog, count, seamless grouping and detail eligibility share the same search predicate; existing source, country, group, visibility, year, added-date, favorites, watch and metadata filters remain conjunctive. Watchlist/favorites use the same search; EPG and stored history use native title terms. History translations and cross-work alias propagation are not implemented here.
+- At most 24 distinct terms from 256 query characters are evaluated for token matching. SQL evaluates terms in scoped, indexed catalog partitions with Room paging; no all-catalog Kotlin load. Substring search is not an FTS inverted index and may scan the scoped rows. The existing 100k integration test exercises reversed terms.
+- Aliases are read only from up to 1000 retained encrypted metadata cache stamps and compatible remembered matches. An alias matches the exact source/kind/id/raw title/release date and committed generation, with compatible year evidence. Aliases from conflicting saved external IDs, years or extension identities are excluded. The cache projection is rebuilt on generation/evidence changes, not each keystroke. No credentials, remote search, translated-title inference, or new add-on dependency. An evicted or unapproved alias is not guaranteed findable.
+- No changes to identity keys, provider URLs, watch locators, grouping publication, catalog schema or migrations. A search result is never itself evidence of same-work identity or authorization to switch streams.
+
+CI and physical acceptance are separate. Verify mixed-language terms on actual locally approved metadata, filter combinations, empty query, different installments, and navigation after alias arrival. Native full-catalog performance and retained-cache behavior require physical observation. Provider language recognition and reversible title-cleaning rules are next, not part of this increment.

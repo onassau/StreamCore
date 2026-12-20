@@ -74,8 +74,9 @@ import kotlinx.coroutines.flow.collect
                 LibrarySection.WATCHLIST,LibrarySection.FAVORITES,LibrarySection.RECOVER->{
                     if(section==LibrarySection.RECOVER)Text("Oude referenties kunnen meerdere versies bevatten. Kies zelf de juiste ster om ze opnieuw toe te voegen.",style=MaterialTheme.typography.bodySmall)
                     val collection=if(section==LibrarySection.WATCHLIST)LibraryCollection.WATCHLIST else LibraryCollection.FAVORITE
-                    val rows=remember(vm,collection,enabledIds,kind,search,section){
-                        vm.libraryPage(collection,enabledIds,kind,search,section==LibrarySection.RECOVER)
+                    val aliases=rememberSearchAliasKeys(vm,enabledIds,kind,search)
+                    val rows=remember(vm,collection,enabledIds,kind,search,section,aliases){
+                        vm.libraryPage(collection,enabledIds,kind,search,section==LibrarySection.RECOVER,aliases)
                     }.collectAsLazyPagingItems()
                     LazyVerticalGrid(columns=libraryGridCells(choice),modifier=Modifier.fillMaxSize(),state=rememberLazyGridState(),verticalArrangement=Arrangement.spacedBy(6.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
                         if(rows.loadState.refresh is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
@@ -119,10 +120,9 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
     LaunchedEffect(section,kind,search,vm.sources,epoch,candidates,limit){
             result=try{
                 val entries=vm.visibleHistory(candidates.take(limit),includePartial=section==LibrarySection.CONTINUE)
-                val needle=SearchNormalizer.normalize(search)
                 val legacy=if(section==LibrarySection.CONTINUE)vm.legacyContinueRows().filter{
                     (kind.isEmpty() || it.kind.name==kind || (kind=="SERIES" && it.kind==MediaKind.EPISODE)) &&
-                        (needle.isEmpty() || SearchNormalizer.normalize(it.displayTitle()).contains(needle))
+                        SearchNormalizer.matches(search,it.displayTitle())
                 }else emptyList()
                 LibraryHistoryResult(entries,legacy,vm.historyArtwork(entries))
             }catch(e:CancellationException){throw e}
