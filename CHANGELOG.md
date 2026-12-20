@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Catalog Time Machine day view (development increment · code 56)
+
+Content-first day selector, distinct retained visible physical records per action (not inferred logical works), independently scoped activation filter, owner diagnostics for generic source changes and known date-only churn; new/returned provider language hints with local profile preference annotations. Room 15 unchanged; no destructive history reclassification. [Scope and remaining title-level work](docs/catalog-time-machine.md). Feature implementation and CI pending physical acceptance. Code 55 integrated push [Android #242](https://github.com/onassau/StreamCore/actions/runs/50678799131) and [integration #192](https://github.com/onassau/StreamCore/actions/runs/50678799113) passed on `ddcac2d`.
+
 ## v0.6.6 — Title and language recognition (development increment · code 55)
 
 Conservative local title interpretation, explicit provider language claims, reversible owner-approved title rules and complete eligible-group language summaries for large cards. Room 15 unchanged. [Specification and diagrams](docs/title-language-recognition.md). [Initial Android CI #238](https://github.com/onassau/StreamCore/actions/runs/50674522794) failed on Compose lint (state assignment); [integration #188](https://github.com/onassau/StreamCore/actions/runs/50674522687) passed. [Android CI #239](https://github.com/onassau/StreamCore/actions/runs/50675868125) still rejected the producer state assignment. Replace produceState with scope-keyed remembered state and LaunchedEffect, clearing stale suggestions and propagating cancellation without lint suppression. Repeat CI and physical acceptance pending.

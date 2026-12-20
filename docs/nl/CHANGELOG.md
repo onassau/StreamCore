@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.6 — Catalog Time Machine dagweergave · ontwikkeling (56)
+
+Compacte dagweergave met unieke zichtbare bronrecords per wijzigingsgroep, optionele eigenaar-diagnostiek en taalclaims bij nieuwe/teruggekeerde versies. Uitsluitend gewijzigde providerdatums voortaan afzonderlijk; Room 15 blijft ongewijzigd. Geen onzekere samenvoeging van titels of herclassificatie van oude geschiedenis. Fysieke acceptatie en titelniveau blijven open.
+
 ## v0.6.6 — Titel- en taalherkenning · ontwikkeling (55)
 
 Bronlabels en technische markeringen gescheiden van werkelijke afspeeltracks; omkeerbare titelregels na akkoord eigenaar; taalsamenvatting op grote gegroepeerde kaarten. Room 15 ongewijzigd. [Techniek en schema’s](../title-language-recognition.md). CI en fysieke acceptatie open.

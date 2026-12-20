@@ -151,3 +151,9 @@ Keep readable high-contrast SVGs here with titles, descriptions, relative links 
 [Feedback register](../feedback-2026-12-20.md).
 
 - [Intelligent search — local token and alias eligibility](intelligent-search.svg)
+
+## Catalog Time Machine · v0.6.6 code 56
+
+![Compact day view and technical diagnostics](catalog-time-machine-day-view.svg)
+
+[Specification and open title-level scope](../catalog-time-machine.md).

@@ -59,6 +59,10 @@ A security/abuse threat model, schema/version and protocol tests precede any liv
 
 Add voluntary swiping film/series selection: individual offline/local mode with discoverable media supplied by Core or optional metadata capabilities; two separately consenting profiles/peers can independently accept/skip a bounded candidate list and reveal mutually liked titles. Synced Device Knowledge or Community handles transport for remote players; no public ranking, mandatory account or blind external watch history export. Filter available and age-appropriate titles for each profile; distinguish discovery from playable local media. Reusable generic selection-session/candidate identity DTOs, idempotent votes, explicit start/leave and expiry. Implementation after 0.6.x foundations; no forced add-on.
 
+## Proposed add-on readiness review after v0.6.10
+
+Before a new transport branch, review the [Core capability readiness criteria](core-foundation.md#add-on-readiness-review-proposed-checkpoint-after-v0610). The mandatory real-source import integrity gate below remains a separate explicit prerequisite. Do not start new add-on code merely because the roadmap advances.
+
 ## Stream import integrity gate — 20 December 2026
 
 Owner requires real-source validation and reviewed legacy duplicate reconciliation before Synced Device Knowledge or Community Companion implementation. See [stream import integrity](stream-import-integrity.md) for the initial movie gate, diagnosis and acceptance criteria. No synthetic green build alone closes the gate.

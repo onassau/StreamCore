@@ -59,3 +59,7 @@ Regression gates: same-head Android and API-29 integration CI, legacy migration 
 ## Stream import integrity gate — 20 December 2026
 
 Owner requires real-source validation and reviewed legacy duplicate reconciliation before Synced Device Knowledge or Community Companion implementation. See [stream import integrity](stream-import-integrity.md) for the initial movie gate, diagnosis and acceptance criteria. No synthetic green build alone closes the gate.
+
+## Add-on readiness review (proposed checkpoint after v0.6.10)
+
+Before a new transport/add-on implementation, review: identity and real-source import integrity (including legacy reconciliation), profile isolation, enforced local family policy on every path, portable versioned state and restore, capability authorization/consent/provenance/conflict semantics, and zero-add-on operation. The existing Metadata IPC v2 stays independent. The general gateway remains design-only. Synced Device Knowledge is the proposed first new add-on after explicit owner GO; this does not authorize implementation.

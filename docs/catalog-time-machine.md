@@ -26,3 +26,12 @@ Each activation is scoped to a source and kind, not an assertion that all endpoi
 - CI, physical UAT, provider coverage, 100k actual incremental delta performance and signed upgrade remain separate evidence. No physical UAT or release is claimed.
 
 [Roadmap](personal-library-roadmap.md) · [Branch governance](branches.md).
+
+## v0.6.6 code 56 — day view and diagnostic separation
+
+![Compact day view and diagnostic separation](diagrams/catalog-time-machine-day-view.svg)
+
+- Default to the entire selected local day. Keep one retained event per source/kind/physical ID/action; the most recent inserted visible record represents that category. Counts and paging share the same visibility predicate, grouping, day and generation filter. This is not a net start/end availability proof, and a stream may occur in multiple action categories. Do not equate physical IDs with distinct films. Individual activation filters and raw commit totals remain available.
+- Show New, Returned, Removed by default. Move technical changes and known date-only changes to owner-only diagnostics. For a known identical payload and unchanged other comparable columns, a changed providerAdded timestamp is classified DATE_ONLY. Unknown legacy payload tokens cannot prove date-only churn. Existing CHANGED rows are not retroactively relabeled; raw changed activation totals retain both categories. No DB migration, deleted history or altered playback authority. This establishes a plausible source of inflated historical counts, not a diagnosis of the owner’s specific 15,127 rows without new local evidence.
+- Compact day navigation remains visible; source/type/activation filters expand on request. Available cards preserve Core playback/details/watch actions; removed rows remain tombstones. Show explicit provider language labels for added/returned movies/series. Mark an explicit audio/subtitle claim that matches the active profile’s configured language preferences, not a generic country label or Multi claim. No observed track or newly available logical language is inferred.
+- Remaining F07–09 scope: title-level net availability and truly newly available preferred languages require safe, verifiable historical logical membership/edition evidence and real-source reconciliation. Do not silently group by normalized title. Check day/session counts, date churn, same title different stream, removed/returned, hidden rows, all layouts, performance and real-source cases on device. No physical UAT or release is claimed.
