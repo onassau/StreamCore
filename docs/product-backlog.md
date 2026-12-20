@@ -11,6 +11,8 @@ The [current plan](project-plan.md) and [acceptance record](uat-v0512-2026-12-18
 
 ## v0.6 — Personal Library & watch state
 
+Pre-v0.6.4: [Core foundation and capability matrix](core-foundation.md) is the common design and implementation checkpoint. Add-ons, including Synced Device Knowledge, remain independently scoped.
+
 See the [owner-directed detailed v0.6.x roadmap](personal-library-roadmap.md), including feature sequencing, restart/persistence and centralized settings rules, Seamless Failover, Catalog Time Machine, Offline Cinema, local profiles, generic extension contracts and guardian policies.
 
 **Exit:** completion tested with short/long/unknown duration; old positions migrate without loss; no blind cross-version resume; local profiles are isolated; all authorized Core features function without extensions. Optional transport add-ons have independent lifecycles.

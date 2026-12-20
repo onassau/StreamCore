@@ -96,7 +96,7 @@ internal class CatalogActions{
 internal suspend fun MainModel.checkedRow(m:Media):Media?{
     val row=dao.playableRow(m.source,m.kind.name,m.id)?.let{engine.crypto.media(it)} ?: return null
     if(row.identity().key!=m.identity().key || row.identity().year!=m.identity().year || row.url!=m.url)return null
-    return row.takeIf{playableDetailSource(it,sources.find{s->s.id==it.source})}
+    return row.takeIf{corePlaybackBlock(it,sources.find{s->s.id==it.source},null,System.currentTimeMillis())==null}
 }
 
 /** Re-evaluate the exact physical filter predicates and PMII evidence at the moment of play. */

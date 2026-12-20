@@ -89,9 +89,11 @@ class MainActivity : ComponentActivity() {
 class MainModel(app:Application):AndroidViewModel(app) {
     private val store=Store(app)
     private val provider=Provider()
-    val browsePreferences=BrowsePreferences(app)
+    val profile=ProfileContext.LOCAL
+    val browsePreferences=BrowsePreferences(app,profile)
     val engine=CatalogEngine(app)
     val dao=engine.dao
+    private val library=PersonalLibraryRepository(engine.db,profile)
     internal val identityRunner by lazy{ProgressiveIdentityRunner(app,engine)}
     internal var identityEpoch by mutableLongStateOf(0L); private set
     internal var identityEnabled by mutableStateOf(app.getSharedPreferences("logical_catalog",0).getBoolean("progressive_matching",true)); private set
@@ -106,18 +108,20 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal var outsideBrowse by mutableStateOf(logicalPreferences.getBoolean("outside_browse",false)); private set
     internal fun setOutsideBrowse(value:Boolean){logicalPreferences.edit().putBoolean("outside_browse",value).apply();outsideBrowse=value}
     internal val entryActions=CatalogActions()
+    private var playbackRequest=0L
     internal suspend fun playChecked(m:Media,scope:CatalogBrowseScope?=null,smart:Boolean=false,
         stillHere:()->Boolean={true},onAccepted:()->Unit={},failoverScope:CatalogBrowseScope?=scope){
+        val request=++playbackRequest
         try{
             val current=withContext(Dispatchers.IO){resolveMovie(m,scope,smart)}
-            if(!stillHere())return
-            if(current==null || !playableDetailSource(current,sources.find{it.id==current.source})){
+            if(request!=playbackRequest || !stillHere())return
+            if(current==null){
                 problem="Deze stream is gewijzigd of niet meer beschikbaar.";return
             }
             if(current.kind==MediaKind.SERIES && busy){problem="Wacht tot de actieve bewerking is afgerond.";return}
-            accountBlock(snapshots[current.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
+            corePlaybackBlock(current,sources.find{it.id==current.source},snapshots[current.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
             onAccepted()
-            play(current,scope=failoverScope)
+            startPlayback(current,false,failoverScope)
         }catch(e:CancellationException){throw e}
         catch(_:Exception){problem="Deze stream kon niet worden gecontroleerd."}
     }
@@ -161,7 +165,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         val key=watchKey(next.source,next.id)
         watchProgress=watchProgress+(key to next)
         WatchWriter.scope.launch{
-            try{WatchWriter.lock.withLock{withContext(Dispatchers.IO){engine.db.watchProgress().put(next.toRow(engine.crypto))}}}
+            try{WatchWriter.lock.withLock{withContext(Dispatchers.IO){engine.db.watchProgress().put(next.toRow(engine.crypto,profile.id))}}}
             catch(e:Exception){problem="Kijkstatus kon niet worden opgeslagen."}
         }
     }
@@ -278,7 +282,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             val account=if(xtream(source)!=null && source.kind!=SourceKind.M3U)checkedFailoverAccount(source) ?: return@withContext null else snapshots[source.id]?.account
             if(sources.none{it==source} || checkedRow(row)?.let{watchLocator(it)}!=watchLocator(row) ||
                 PhysicalCatalogKey(row.source,row.id) !in scope.eligible(dao,current.identity().key))return@withContext null
-            if(accountBlock(account,System.currentTimeMillis())!=null)return@withContext null
+            if(corePlaybackBlock(row,source,account,System.currentTimeMillis())!=null)return@withContext null
             pending.offer.copy(media=row,automatic=pending.offer.automatic &&
                 candidateAutomatic(current,version,pending.offer.position,pending.offer.duration,progressEntry(row)))
         }}catch(e:CancellationException){throw e}catch(_:Exception){null}
@@ -328,7 +332,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
             if(sources.none{it.enabled && it.id==m.source})return@task
             if(parent!=null){selectedSeries=parent;episodes=list;saveObservedSeries(parent,list)}
             if(!stillHere())return@task
-            play(m,restart)
+            playbackRequest++
+            startPlayback(m,restart,null)
         }
     }
     internal fun openLegacyProgress(m:Media,restart:Boolean,stillHere:()->Boolean){
@@ -346,7 +351,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
             play(current,restart)
         }
     }
-    var favorites by mutableStateOf<Set<String>>(emptySet()); private set
+    private var favorites by mutableStateOf<Set<LibraryMediaRef>>(emptySet())
+    fun isFavorite(media:Media)=LibraryMediaRef.from(media) in favorites
     var busy by mutableStateOf(true); private set
     var syncStage by mutableStateOf<String?>(null); private set
     var problem by mutableStateOf<String?>(null); private set
@@ -372,6 +378,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             catch(e:CancellationException){throw e}catch(_:Exception){/* Optional index */}
         }
         viewModelScope.launch { IdentityPublication.scopedChanges.collect{identityRunner.wake()} }
+        viewModelScope.launch { library.observe(LibraryCollection.FAVORITE).collect{rows->favorites=rows.map{it.ref()}.toSet()} }
         viewModelScope.launch { dao.counts().collect{counts=it} }
         viewModelScope.launch { dao.guideCounts().collect{guideCounts=it} }
         viewModelScope.launch { dao.observeProgress().collect{progress=it} }
@@ -394,18 +401,14 @@ class MainModel(app:Application):AndroidViewModel(app) {
                     CatalogEngine.gate.withLock {
                         val src=store.sources()
                         for(s in src) engine.migrate(s)
-                        val fav=store.favorites()
-                        engine.db.withTransaction {
-                            for(id in dao.observeFavorites().first().filter{it !in fav}) dao.unfavorite(id)
-                            for(id in fav) dao.favorite(FavoriteRow(id))
-                        }
-                        Triple(src,store.positions(),fav)
+                        library.migrateLegacy { store.favorites() }
+                        src to store.positions()
                     }
                 }
-                sources=data.first; legacyPositions=data.second; favorites=data.third
+                sources=data.first; legacyPositions=data.second
                 try{
                     watchProgress=WatchWriter.lock.withLock { withContext(Dispatchers.IO){
-                        engine.db.watchProgress().read(DEFAULT_WATCH_PROFILE).mapNotNull{row->
+                        engine.db.watchProgress().read(profile.id).mapNotNull{row->
                             runCatching{row.decode(engine.crypto)}.getOrNull()?.let{row.physicalKey to it}
                         }.toMap()
                     }}
@@ -505,7 +508,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     fun closeSeries(){selectedSeries=null;episodes=emptyList()}
     fun page(ids:List<String>,kind:MediaKind,group:String,search:String,onlyFavorites:Boolean,sort:BrowseSort=BrowseSort.ADDED_NEW,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,metadataKeys:String?=null,navCountry:String?=null,navCategory:String?=null,watchMode:Int=0,watchTokens:String=""):Flow<PagingData<Media>> =
         Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)) {
-            dao.page(ids,kind.name,group,search,onlyFavorites,sort.name,excludedRegions,groupRegion,yearFrom,yearTo,addedAfter,addedBefore,metadataKeys=metadataKeys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=watchTokens)
+            dao.page(ids,kind.name,group,search,onlyFavorites,sort.name,excludedRegions,groupRegion,yearFrom,yearTo,addedAfter,addedBefore,metadataKeys=metadataKeys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=watchTokens,profile=profile.id)
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
     fun managedPage(source:String,kind:MediaKind,country:String,category:String?,search:String,hiddenOnly:Boolean):Flow<PagingData<ManagedCatalog>> =
         Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)) {
@@ -538,15 +541,32 @@ class MainModel(app:Application):AndroidViewModel(app) {
             dao.guidePage(ids,search,start,end,choice.excludedRegions.sorted(),choice.group,choice.groupRegion)
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
     fun play(m:Media,restart:Boolean=false,scope:CatalogBrowseScope?=null) {
+        val request=++playbackRequest
         if(m.kind==MediaKind.SERIES){openSeries(m);return}
-        if(m.kind==MediaKind.EPISODE && (selectedSeries?.let{it.source==m.source && it.id==m.seriesId}!=true || episodes.none{watchLocator(it)==watchLocator(m)}))return
-        val s=sources.find{it.id==m.source && it.enabled} ?: return
-        if(runCatching{validateUrl(m.url,s.allowHttp)}.isFailure){problem="Onveilige of ongeldige stream-URL";return}
-        accountBlock(snapshots[s.id]?.account,System.currentTimeMillis())?.let{problem=it;return}
+        val parent=selectedSeries
+        if(m.kind==MediaKind.EPISODE && (parent?.let{it.source==m.source && it.id==m.seriesId}!=true || episodes.none{watchLocator(it)==watchLocator(m)}))return
+        viewModelScope.launch {
+            val current=try{withContext(Dispatchers.IO){
+                if(m.kind!=MediaKind.EPISODE)resolveMovie(m,scope,false)
+                else if(parent==null || checkedRow(parent)==null)null
+                else if(dao.episodes(m.source,m.seriesId).isNotEmpty())
+                    dao.playableEpisodes(m.source,m.seriesId).map{engine.crypto.media(it)}.firstOrNull{watchLocator(it)==watchLocator(m)}
+                else m // Provider-only episodes were obtained through the checked parent.
+            }}catch(e:CancellationException){throw e}
+            catch(_:Exception){null}
+            if(request!=playbackRequest)return@launch
+            if(current==null){problem="Deze stream is gewijzigd of niet meer beschikbaar.";return@launch}
+            if(current.kind==MediaKind.EPISODE && (selectedSeries!=parent || episodes.none{watchLocator(it)==watchLocator(current)}))return@launch
+            startPlayback(current,restart,scope)
+        }
+    }
+    private fun startPlayback(m:Media,restart:Boolean,scope:CatalogBrowseScope?){
+        if(m.kind==MediaKind.SERIES){openSeries(m);return}
+        corePlaybackBlock(m,sources.find{it.id==m.source},snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
         cancelFailover();failoverUsed=false;playingScope=scope
         startAtZero=restart;playing=m
     }
-    fun stop(){playing=null;cancelFailover()}
+    fun stop(){playbackRequest++;playing=null;cancelFailover()}
     fun nextEpisode(current:Media):Media? {
         if(current.kind!=MediaKind.EPISODE) return null
         val parent=selectedSeries ?: return null
@@ -569,10 +589,10 @@ class MainModel(app:Application):AndroidViewModel(app) {
         persistWatch(next)
     }
     fun favorite(m:Media) {
-        favorites=if(m.id in favorites) favorites-m.id else favorites+m.id
-        val copy=favorites
+        if(!initialized)return
         viewModelScope.launch {
-            try { withContext(Dispatchers.IO) { store.saveFavorites(copy); if(m.id in copy) dao.favorite(FavoriteRow(m.id)) else dao.unfavorite(m.id) } }
+            try { withContext(Dispatchers.IO) { library.toggle(LibraryCollection.FAVORITE,LibraryMediaRef.from(m)) } }
+            catch(e:CancellationException){throw e}
             catch(e:Exception) { problem=syncError("Favoriet",e) }
         }
     }
@@ -810,12 +830,12 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val sourceScope=remember(sources){identitySourceScope(sources.map{it.id})}
     // Display density/layout must not recreate the physical pager or reset membership/count state.
     val queryChoice=choice.copy(layout=CatalogLayout.LIST,density=CardDensity.NORMAL)
-    val browseScope=remember(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens){CatalogBrowseScope(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens)}
+    val browseScope=remember(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens){CatalogBrowseScope(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens,vm.profile)}
     var opened by remember(kind){mutableStateOf<Pair<Media,Boolean>?>(null)}
     var returnAnchor by remember(browseScope){mutableStateOf<CatalogReturnAnchor?>(null)}
     var restorePending by remember(browseScope){mutableStateOf(false)}
     val count by remember(browseScope,navCountry,navCategory){
-        vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=resolvedTokens)
+        vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=resolvedTokens,profile=vm.profile.id)
     }.collectAsState(initial=0)
     val media=remember(browseScope,navCountry,navCategory){vm.page(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=resolvedTokens)}.collectAsLazyPagingItems()
     val projection=if(seamless)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout) else null
@@ -885,7 +905,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                 LazyColumn(state=listState,verticalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
                     items(projection?.size ?: media.itemCount,key=if(projection==null)media.itemKey{it.catalogKey()} else {i:Int->projection[i].media.catalogKey()}){i->presentedItem(media,projection,i)?.let{item->
                         if(choice.density==CardDensity.LARGE && item.hasDetails()){
-                            MediaGridCard(item,vm.sources.find{it.id==item.source},item.id in vm.favorites,vm.resumePosition(item),
+                            MediaGridCard(item,vm.sources.find{it.id==item.source},vm.isFavorite(item),vm.resumePosition(item),
                                 play={vm.play(item)},favorite={vm.favorite(item)},vm=vm,scope=browseScope,openDetails=::openDetails,expanded=true)
                         }else MediaRow(item,vm,showArtwork=true,scope=browseScope,openDetails=::openDetails,compact=tv&&menuOpen,large=choice.density==CardDensity.LARGE)
                     }}
@@ -902,7 +922,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     opened?.let{(item,compact)->MediaDetailsDialog(item,vm,browseScope,compact,visibleDialog=active){opened=null;restorePending=returnAnchor!=null}}
 }
 @OptIn(ExperimentalFoundationApi::class)
-@Composable fun MediaRow(m:Media,vm:MainModel,showArtwork:Boolean=false,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null,compact:Boolean=false,large:Boolean=false) { val favorite=m.id in vm.favorites; val provider=vm.sources.find{it.id==m.source}?.name.orEmpty(); val current by remember(m.source,m.epgId,m.kind){if(m.kind==MediaKind.TV && m.epgId.isNotBlank()) vm.dao.current(m.source,m.epgId,System.currentTimeMillis()) else flowOf(null)}.collectAsState(initial=null)
+@Composable fun MediaRow(m:Media,vm:MainModel,showArtwork:Boolean=false,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null,compact:Boolean=false,large:Boolean=false) { val favorite=vm.isFavorite(m); val provider=vm.sources.find{it.id==m.source}?.name.orEmpty(); val current by remember(m.source,m.epgId,m.kind){if(m.kind==MediaKind.TV && m.epgId.isNotBlank()) vm.dao.current(m.source,m.epgId,System.currentTimeMillis()) else flowOf(null)}.collectAsState(initial=null)
     var metadata by remember(m.id,m.source){mutableStateOf(false)}
     var chooserOnly by remember(m.id,m.source){mutableStateOf(false)}
     val visual=if(showArtwork)rememberMetadataVisual(m) else null

@@ -105,7 +105,7 @@ internal fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:Mai
         contentPadding=PaddingValues(bottom=16.dp)){
         items(projection?.size ?: media.itemCount,key=if(projection==null)media.itemKey{it.catalogKey()} else {i:Int->projection[i].media.catalogKey()}){i->
             presentedItem(media,projection,i)?.let{m->
-                MediaGridCard(m,vm.sources.find{it.id==m.source},m.id in vm.favorites,vm.resumePosition(m),
+                MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),
                     play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails,expanded=density==CardDensity.LARGE && m.kind in setOf(MediaKind.MOVIE,MediaKind.SERIES))
             }
         }

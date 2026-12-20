@@ -14,12 +14,12 @@
 <g font-size="18" font-weight="600"><text x="66" y="287">Watch state · profiles · policies</text><text x="531" y="287">Catalog · PMII · generation diffs</text><text x="66" y="356">Playback · eligibility · failover</text><text x="531" y="356">Offline assets · backup · library</text></g>
 <g font-size="14" fill="#b9cbbf"><text x="66" y="307">Local encrypted data; separate peer views</text><text x="531" y="307">Revalidate evidence in local scope</text><text x="66" y="376">One active stream; durable checkpoint</text><text x="531" y="376">User-controlled authorized media only</text></g>
 <text x="50" y="422" font-size="17" fill="#a6d8b5">Room / encrypted app-private storage · no direct add-on database access</text>
-<text x="50" y="500" font-size="20" font-weight="700">Generic capability IPC · optional · explicit authorization</text>
-<text x="50" y="523" font-size="15">Bounded versioned DTOs · provenance · consent · validation · revocation · no raw stream credentials</text>
+<text x="50" y="500" font-size="20" font-weight="700">Capability boundary · optional · explicit authorization</text>
+<text x="50" y="523" font-size="15">Existing metadata IPC v2 stays separate · future bounded DTOs · consent · revocation · no credentials</text>
 <g fill="#26342b" stroke="#527063" stroke-dasharray="6 4">
 <rect x="30" y="572" width="178" height="94" rx="10"/><rect x="220" y="572" width="178" height="94" rx="10"/><rect x="410" y="572" width="178" height="94" rx="10"/><rect x="600" y="572" width="178" height="94" rx="10"/><rect x="790" y="572" width="180" height="94" rx="10"/>
 </g>
-<g font-size="16" font-weight="700" text-anchor="middle"><text x="119" y="600">Metadata</text><text x="309" y="600">MultiDevices</text><text x="499" y="600">Community</text><text x="689" y="600">Self-hosted server</text><text x="880" y="600">Offline Usage?</text></g>
+<g font-size="16" font-weight="700" text-anchor="middle"><text x="119" y="600">Metadata</text><text x="309" y="591" font-size="15">Synced Device</text><text x="309" y="608" font-size="15">Knowledge</text><text x="499" y="600">Community</text><text x="689" y="600">Self-hosted server</text><text x="880" y="600">Offline Usage?</text></g>
 <g font-size="13" fill="#b9cbbf" text-anchor="middle"><text x="119" y="625">Optional enrichment</text><text x="309" y="625">Household knowledge</text><text x="499" y="625">Per-title consent</text><text x="689" y="625">External players</text><text x="880" y="625">Feasibility review</text><text x="119" y="645">Already separate</text><text x="309" y="645">Local revalidation</text><text x="499" y="645">Separate peer status</text><text x="689" y="645">NAS / Docker</text><text x="880" y="645">No DRM bypass</text></g>
 <text x="30" y="706" font-size="17" fill="#a6d8b5" font-weight="700">Core works with zero, some or all extensions; no mandatory backend.</text>
 <text x="30" y="732" font-size="15" fill="#e1c66c">Proposed future contracts, not implemented IPC capabilities. Transport and distribution reviewed separately.</text>

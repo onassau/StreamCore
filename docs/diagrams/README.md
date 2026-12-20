@@ -1,5 +1,11 @@
 # StreamCore visual guide
 
+## Before v0.6.4 — Core foundation
+
+![Core authority and optional capabilities](core-foundation.svg)
+
+[Decision record](../core-foundation.md) · [Ecosystem target](personal-library-target.svg)
+
 ## v0.6.3 development
 
 ![Series Intelligence](series-intelligence.svg)

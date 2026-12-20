@@ -293,8 +293,8 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     IconButton(onClick=onClose){Icon(Icons.Default.ArrowBack,"Terug")}
                     Text(if(compact)"Stream kiezen" else "Details",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
                     IconButton(onClick={vm.favorite(media)}){
-                        Icon(if(media.id in vm.favorites)Icons.Default.Star else Icons.Default.StarBorder,
-                            if(media.id in vm.favorites)"Favoriet verwijderen" else "Favoriet toevoegen")
+                        Icon(if(vm.isFavorite(media))Icons.Default.Star else Icons.Default.StarBorder,
+                            if(vm.isFavorite(media))"Favoriet verwijderen" else "Favoriet toevoegen")
                     }
                     Box{
                         IconButton(onClick={menu=true}){Icon(Icons.Default.MoreVert,"Metadata-opties")}
