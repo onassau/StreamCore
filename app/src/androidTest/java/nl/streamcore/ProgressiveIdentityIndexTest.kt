@@ -110,6 +110,39 @@ class ProgressiveIdentityIndexTest{
             index.prune();assertEquals(1,dao.posterCount())
         }finally{db.close();md.close()}
     }
+    @Test fun guardedMetadataReuseCannotOverwriteOrIgnoreRejectedPeer()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
+        val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
+        try{
+            val a=Media("a","one","Example",MediaKind.MOVIE,"https://example.test/a")
+            val b=a.copy(id="b",url="https://example.test/b")
+            val sources=listOf("one")
+            db.catalog().insert(listOf(a,b).map{crypto.row(it,"g1")})
+            db.catalog().activate(ActiveCatalog("one","MOVIE","g1"))
+            for(m in listOf(a,b)){
+                val base=PosterEvidenceRow(m.source,"MOVIE",m.id,"g1",posterLocator(crypto,m),PosterMatching.VERSION,byteArrayOf())
+                val fp=PosterFingerprint(List(6){if(m.id=="a")0L else 255L},67)
+                db.identityIndex().putPoster(base.copy(sealed=crypto.seal(posterAad(base),fp.encode())))
+            }
+            val index=ProgressiveIdentityIndex(db,md,crypto){PosterMatching.AUTO}
+            val cache=MetadataCache(md,crypto,db)
+            val record=MetadataRecord("Example","synthetic-a","Example","MOVIE",2025,"",8.0,100)
+            val match=RememberedMetadataMatch("example/.Service","pin","Example","synthetic-a","Example","MOVIE",2025,null)
+            val ka=metadataCacheKey(a,"nl-NL");val kb=metadataCacheKey(b,"nl-NL")
+            cache.save(ka,record,identity=MetadataFilterIdentity.from(a),language="nl-NL",match=match)
+            suspend fun inherit(){cache.save(kb,record,identity=MetadataFilterIdentity.from(b),language="nl-NL",match=match,requireUnchanged=true,guard={
+                index.canInheritMetadataLocked(a,b,sources)
+            })}
+            assertEquals(LocalVersionConfidence.POSTER_CONFIRMED,index.candidatesFor(a,sources).single().confidence)
+            inherit();assertEquals(match,cache.match(kb))
+            val replacement=record.copy(externalId="synthetic-b")
+            cache.save(kb,replacement,identity=MetadataFilterIdentity.from(b),language="nl-NL",match=match.copy(externalId="synthetic-b"))
+            inherit();assertEquals("synthetic-b",cache.match(kb)?.externalId)
+            cache.remove(kb,MetadataFilterIdentity.from(b),"nl-NL")
+            index.review(a,b,sources,"REJECT")
+            inherit();assertNull(cache.match(kb))
+        }finally{db.close();md.close()}
+    }
     @Test fun manualReviewCrossChecksWholeBucketFromEitherReference()=runBlocking{
         val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
         val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()

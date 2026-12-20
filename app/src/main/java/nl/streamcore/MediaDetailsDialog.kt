@@ -239,6 +239,9 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     var edit by rememberSaveable(media.source,media.id){mutableStateOf(false)}
     var manualOpened by remember(media.source,media.id){mutableStateOf(false)}
     var menu by remember{mutableStateOf(false)}
+    var matchingInfo by remember(media.source,media.id){mutableStateOf(false)}
+    var matchingReasons by remember(media.source,media.id){mutableStateOf<List<String>>(emptyList())}
+    var metadataReason by remember(media.source,media.id){mutableStateOf("")}
     var local by remember(media.source,media.id){mutableStateOf<LocalDetailResult?>(null)}
     var failed by remember(media.source,media.id){mutableStateOf(false)}
     var compact by rememberSaveable(media.source,media.id,chooserOnly){mutableStateOf(chooserOnly)}
@@ -297,6 +300,44 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
         }finally{posterProgress=false}
     }
 
+    LaunchedEffect(matchingInfo,media,ids,posterRevision,refresh,record){
+        if(!matchingInfo)return@LaunchedEffect
+        matchingReasons=try{withContext(Dispatchers.IO){
+            ProgressiveIdentityIndex(vm.engine.db,MetadataCacheDb.get(context),vm.engine.crypto){ResourcePreferences(context).posterMode()}.explainMatching(media,ids)
+        }}catch(e:CancellationException){throw e}catch(_:Exception){listOf("Matchingdiagnostiek niet beschikbaar")}
+    }
+    // Reuse a selected, trusted metadata identity only for currently confirmed poster peers.
+    // The target CAS and group are rechecked under the same publication lease, without network calls.
+    LaunchedEffect(media,record,versions,language,posterMode,visibleDialog,edit,manualOpened){
+        val selected=record ?: return@LaunchedEffect
+        if(!visibleDialog || edit || manualOpened || posterMode!=PosterMatching.AUTO || !MetadataPreferences(context).automatic())return@LaunchedEffect
+        val peers=versions.filter{!it.outsideFilters && it.confidence==LocalVersionConfidence.POSTER_CONFIRMED}.map{it.media}.take(7)
+        if(peers.isEmpty())return@LaunchedEffect
+        try{withContext(Dispatchers.IO){
+            val db=MetadataCacheDb.get(context)
+            val cache=MetadataCache(db,vm.engine.crypto,vm.engine.db)
+            val key=metadataCacheKey(media,language)
+            val remembered=cache.match(key) ?: return@withContext
+            val choice=ExtensionPreference(context).read() ?: return@withContext
+            if(!remembered.trusted(choice) || remembered.sourceYear!=media.identity().year || remembered.year==null)return@withContext
+            val index=ProgressiveIdentityIndex(vm.engine.db,db,vm.engine.crypto){ResourcePreferences(context).posterMode()}
+            for(target in peers){
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                val targetKey=metadataCacheKey(target,language)
+                if(cache.match(targetKey)!=null || cache.readState(targetKey)!=null)continue
+                CatalogEngine.gate.withLock{
+                    cache.save(targetKey,selected,identity=MetadataFilterIdentity.from(target),language=language,
+                        match=remembered.copy(sourceYear=target.identity().year),requireUnchanged=true,guard={
+                            val fresh=cache.readState(key)
+                            MetadataPreferences(context).automatic() &&
+                                cache.match(key)==remembered && fresh!=null && !fresh.stale && fresh.record==selected &&
+                                index.canInheritMetadataLocked(media,target,ids)
+                        })
+                }
+            }
+        }}catch(e:CancellationException){throw e}catch(_:Exception){/* optional local enrichment */}
+    }
+
     fun sourceName(m:Media)=enabled.find{it.id==m.source}?.name.orEmpty()
     val lifecycle=androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     fun play(m:Media,smart:Boolean){
@@ -337,6 +378,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     Box{
                         IconButton(onClick={menu=true}){Icon(Icons.Default.MoreVert,"Metadata-opties")}
                         DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
+                            DropdownMenuItem(text={Text("Matchingblokkade uitleggen")},onClick={menu=false;matchingInfo=true})
                             DropdownMenuItem(text={Text("Metadata zoeken, wijzigen of verwijderen")},onClick={
                                 menu=false;manualOpened=true;edit=true
                             })
@@ -406,7 +448,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     if(failed)Text("Extra lokale versies konden niet worden geladen.",style=MaterialTheme.typography.bodySmall)
                     if(local?.truncated==true)Text("Lokale resultaten zijn begrensd; de lijst kan onvolledig zijn.",style=MaterialTheme.typography.bodySmall)
                     if(!compact){
-                    if(!edit && !manualOpened && source!=null)AutomaticMetadataPanel(media,language){manualOpened=true;edit=true}
+                    if(!edit && !manualOpened && source!=null)AutomaticMetadataPanel(media,language,onDiagnostic={metadataReason=it}){manualOpened=true;edit=true}
                     val overview=record?.overview?.takeIf{it.isNotBlank()} ?: media.description.takeIf{it.isNotBlank()}
                     DetailSection("Samenvatting",initiallyOpen=true){
                         Text(overview ?: "Geen samenvatting beschikbaar.")
@@ -443,6 +485,16 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
         }
     }
     }
+    if(matchingInfo)AlertDialog(onDismissRequest={matchingInfo=false},title={Text("Matchingblokkade uitleggen")},text={
+        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Text("Streamgroepering",style=MaterialTheme.typography.titleSmall)
+            if(matchingReasons.isEmpty())Text("Beslissingen ophalen…")
+            matchingReasons.forEach{Text(it,style=MaterialTheme.typography.bodySmall)}
+            HorizontalDivider()
+            Text("Metadatamatch",style=MaterialTheme.typography.titleSmall)
+            Text(if(record!=null)"Metadata gekoppeld" else metadataReason.ifBlank{"Nog geen metadatabeslissing"},style=MaterialTheme.typography.bodySmall)
+        }
+    },confirmButton={TextButton(onClick={matchingInfo=false}){Text("Sluiten")}})
     if(edit)MetadataDialog(media){edit=false}
     review?.let{candidate->MatchReviewDialog(media,allVersions.firstOrNull{detailVersionKey(it.media)==detailVersionKey(candidate.media)} ?: candidate,{m->enabled.find{it.id==m.source}},visual,reviewBusy,{review=null}){decision->
         reviewBusy=true

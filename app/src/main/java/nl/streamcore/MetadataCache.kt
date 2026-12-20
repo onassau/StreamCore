@@ -107,7 +107,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
     }
     suspend fun save(key:String,record:MetadataRecord,now:Long=System.currentTimeMillis(),
         identity:MetadataFilterIdentity?=null,language:String?=null,match:RememberedMetadataMatch?=null,
-        refreshOf:CachedMetadata?=null,expectedMatch:RememberedMetadataMatch?=null,requireUnchanged:Boolean=false){
+        refreshOf:CachedMetadata?=null,expectedMatch:RememberedMetadataMatch?=null,requireUnchanged:Boolean=false,guard:(suspend ()->Boolean)?=null){
         require(match==null || match.valid() && match.externalId==record.externalId && match.provider==record.provider && match.kind==record.kind)
         require(identity==null || language!=null && identity.key(language)==key && identity.kind==record.kind)
         require(record.valid())
@@ -122,6 +122,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
                 record.details?.let{d->put("details",MetadataDetailCodec.encode(d));d.backdropBase64?.let{put("backdrop",it)}}
             }
         IdentityPublication.mutateScoped { invalidateAll ->
+            if(guard!=null && !guard())return@mutateScoped
             // All production cache mutations share this lease; do not invalidate on failed CAS.
             if(requireUnchanged || refreshOf!=null){
                 val current=db.cache().retained(key)

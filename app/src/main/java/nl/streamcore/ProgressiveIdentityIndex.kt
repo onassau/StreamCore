@@ -8,7 +8,7 @@ import org.json.JSONObject
 internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val metadata:MetadataCacheDb,
     private val crypto:CatalogCrypto,private val posterMode:()->Int={0}){
     private val dao=db.identityIndex()
-    companion object{const val ALGORITHM=3;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}
+    companion object{const val ALGORITHM=4;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}
     private fun rowKey(r:VisibleCatalog)=stableId("identity-member",r.source,r.kind,r.id)
     private fun locator(r:VisibleCatalog)=MetadataFilterIdentity(r.source,r.id,r.title,r.kind,r.releaseDate)
     private data class Approved(val token:String,val verified:String?,val year:Int?)
@@ -194,6 +194,50 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             LocalStreamVersion(candidate,confidence,reviewAllowed=pairCompatible(first,evidence),posterHint=imageMatch)
         }
     }
+    /** Read actual decisions, including candidates filtered out by conflicting evidence. */
+    suspend fun explainMatching(reference:Media,sources:List<String>):List<String> = IdentityPublication.read{
+        val s=snapshot(reference.kind.name,reference.identity().key,sources)
+        if(s.oversized)return@read listOf("Titelgroep te groot voor automatische beoordeling")
+        val key=mediaKey(reference)
+        val first=s.items.find{it.key==key} ?: return@read listOf("Referentie niet meer beschikbaar")
+        val groups=groups(s)
+        val same=groups.find{key in it.keys}
+        val visible=dao.visibleKeys(reference.kind.name,reference.identity().key,sources).toSet()
+        val rows=s.rows.filter{rowKey(it)!=key && PhysicalCatalogKey(it.source,it.id) in visible}
+        listOf(when(s.mode){0->"Automatische posterherkenning staat uit";1->"Observeren: geen automatische groepswijzigingen";else->"Automatische posterherkenning staat aan"})+
+            rows.take(24).map{row->
+                val other=rowKey(row);val item=s.items.first{it.key==other}
+                val edge=s.edges.find{setOf(it.left,it.right)==setOf(key,other)}
+                val a=s.posters[key];val b=s.posters[other]
+                val reason=when{
+                    edge?.decision=="REJECT"->"Eerder afgewezen"
+                    edge?.decision=="REVIEW_REQUIRED"->"Eerdere beslissing vereist herbeoordeling"
+                    !pairCompatible(first,item)->"Tegenstrijdig releasejaar, metadata-ID of onzekere identiteit"
+                    same?.keys?.contains(other)==true && same.confidence!="PROVISIONAL"->"Bevestigd"
+                    s.mode!=PosterMatching.AUTO->"Geen automatische bevestiging in deze modus"
+                    a==null || b==null->"Posterbewijs ontbreekt"
+                    !PosterMatching.possible(a,b)->"Geen voldoende poster-overeenkomst"
+                    else->"Overige groepsleden: conflict of geen directe gemeenschappelijke referentie"
+                }
+                row.title.take(100)+": "+reason
+            }+if(rows.size>24)listOf("Meer kandidaten: "+(rows.size-24)) else emptyList()
+    }
+
+    /** Caller holds the publication lease; revalidate the exact current physical rows and group. */
+    suspend fun canInheritMetadataLocked(reference:Media,target:Media,sources:List<String>):Boolean{
+        if(reference.kind!=target.kind || reference.identity().key!=target.identity().key || posterMode()!=PosterMatching.AUTO)return false
+        val s=snapshot(reference.kind.name,reference.identity().key,sources)
+        if(s.oversized)return false
+        val a=mediaKey(reference);val b=mediaKey(target)
+        val rowA=s.rows.find{rowKey(it)==a} ?: return false
+        val rowB=s.rows.find{rowKey(it)==b} ?: return false
+        if(crypto.media(rowA).let{posterLocator(crypto,it)}!=posterLocator(crypto,reference) ||
+            crypto.media(rowB).let{posterLocator(crypto,it)}!=posterLocator(crypto,target))return false
+        val visible=dao.visibleKeys(reference.kind.name,reference.identity().key,sources).toSet()
+        if(PhysicalCatalogKey(reference.source,reference.id) !in visible || PhysicalCatalogKey(target.source,target.id) !in visible)return false
+        return groups(s).any{a in it.keys && b in it.keys && it.confidence=="POSTER_CONFIRMED"}
+    }
+
     /** Explicit local decisions, not a transfer of an external metadata identity. */
     suspend fun review(reference:Media,candidate:Media,sources:List<String>,decision:String){
         require(decision in setOf("CONFIRM","REJECT","RESET"))

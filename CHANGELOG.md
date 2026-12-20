@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Automatic poster decisions & compact Time Machine (development · code 57)
+
+Owner feedback: possible poster evidence can confirm compatible groups; direct shared strong-reference star allowed, arbitrary chains/conflicts still blocked. Distinct best exact-title visual metadata candidate may be selected automatically; strong wins over possible, and missing different-year competitors only after prefetch. Reuse trusted fresh metadata for confirmed poster peers within active filters, with current group/identity revalidation and absent-target CAS; no watch-state transfer. Matching explanation in the details overflow. Compact Time Machine cards, two/three grid columns, distinct list heights, action overflow, theme badges. PMII algorithm 4; Room 15 unchanged. Build 56 exact feature push [Android #244](https://github.com/onassau/StreamCore/actions/runs/50681024079) and [integration #194](https://github.com/onassau/StreamCore/actions/runs/50681024044) passed. Code 57 CI and physical acceptance pending.
+
 ## v0.6.6 — Catalog Time Machine day view (development increment · code 56)
 
 Content-first day selector, distinct retained visible physical records per action (not inferred logical works), independently scoped activation filter, owner diagnostics for generic source changes and known date-only churn; new/returned provider language hints with local profile preference annotations. Room 15 unchanged; no destructive history reclassification. [Scope and remaining title-level work](docs/catalog-time-machine.md). Feature implementation and CI pending physical acceptance. Code 55 integrated push [Android #242](https://github.com/onassau/StreamCore/actions/runs/50678799131) and [integration #192](https://github.com/onassau/StreamCore/actions/runs/50678799113) passed on `ddcac2d`.

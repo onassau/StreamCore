@@ -17,7 +17,7 @@
 
 ## Roadmap and priorities
 
-Development code 56: [Catalog Time Machine day view](catalog-time-machine.md), distinct visible physical records per action, compact filters, date-only diagnostics, preferred-language provider hints. Room 15 unchanged; title-level availability reconciliation remains open. Code 55 integrated push verification green at `ddcac2d`; code 56 CI and physical acceptance pending.
+Development code 57: [automatic poster matching](automatic-poster-matching.md) and [compact Time Machine cards](catalog-time-machine.md). More permissive bounded visual identity decisions, metadata reuse, diagnostic menu; Room 15 unchanged, PMII algorithm 4. Code 56 exact feature CI green; code 57 pending verification. Title-level Time Machine availability and real-source reconciliation remain open.
 
 [Detailed backlog, acceptance criteria and engineering work](product-backlog.md) · [Change history](../CHANGELOG.md). Advanced Live TV moved to v1.1 or optional extensions. Voluntary support now occupies v0.8. Earlier 0.5.5 experimental numbering is historical.
 

@@ -1,7 +1,10 @@
 package nl.streamcore
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.rememberScrollState
@@ -132,7 +135,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
         }
         CatalogDisplayControls(choice,0,false,null,countLabel="Weergave"){choice=it;vm.browsePreferences.writeDisplay("timeline",it)}
         key(day,selectedSession,source,kind,visibleAction){
-            LazyVerticalGrid(columns=libraryGridCells(choice),modifier=Modifier.weight(1f).fillMaxWidth(),state=rememberLazyGridState(),
+            LazyVerticalGrid(columns=if(choice.layout==CatalogLayout.LIST)GridCells.Fixed(1) else GridCells.Fixed(if(choice.density==CardDensity.COMPACT)3 else 2),modifier=Modifier.weight(1f).fillMaxWidth(),state=rememberLazyGridState(),
                 verticalArrangement=Arrangement.spacedBy(6.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=12.dp)){
                 if(rows.loadState.refresh is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
                 if(rows.loadState.refresh is LoadState.Error)item(span={GridItemSpan(maxLineSpan)}){TextButton(onClick=rows::retry){Text("Opnieuw proberen")}}
@@ -170,22 +173,89 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
             }
         }else{
             val play:()->Unit={if(current.kind==MediaKind.EPISODE)vm.openLegacyProgress(current,false,stillHere) else vm.play(current)}
-            if(choice.layout==CatalogLayout.GRID)MediaGridCard(current,vm.sources.find{it.id==current.source},vm.isFavorite(current),
-                vm.resumePosition(current),play,{vm.favorite(current)},vm=vm,openDetails=details)
-            else MediaRow(current,vm,showArtwork=true,openDetails=details,large=choice.density==CardDensity.LARGE,compactActions=true,playOverride=play)
-            if(vm.historyEnabled && current.kind in setOf(MediaKind.MOVIE,MediaKind.EPISODE)){
-                TextButton(onClick={vm.editWatch(current,if(vm.seen(current))WatchEdit.UNSEEN else WatchEdit.SEEN)}){Text(if(vm.seen(current))"Onbekeken" else "Bekeken markeren")}
-            }
-        }
-        if(event.action in listOf("ADDED","REAPPEARED") && event.kind in listOf("MOVIE","SERIES")){
-            val claims=providerVariantLabels(event.title,event.category).filter{it!="Onbekend"}
-            val preferred=timelinePreferredClaims(event.title,event.category,audio,subtitles)
-            if(preferred.isNotEmpty())Text("Voorkeur · bronclaim: "+preferred.joinToString(", "),style=MaterialTheme.typography.labelSmall)
-            else if(claims.isNotEmpty())Text("Bronlabel: "+claims.joinToString(", "),style=MaterialTheme.typography.labelSmall)
+            val claims=if(event.action in listOf("ADDED","REAPPEARED") && event.kind in listOf("MOVIE","SERIES"))
+                providerVariantLabels(event.title,event.category).filter{it!="Onbekend"} else emptyList()
+            val preferred=timelinePreferredClaims(event.title,event.category,audio,subtitles).isNotEmpty()
+            TimelineMediaCard(current,vm,choice,claims,preferred,play){details(current,false)}
         }
         if(technical){
             if(event.titleHint)Text("Nieuwe titelhint · geen bevestigde werkidentiteit",style=MaterialTheme.typography.labelSmall)
             event.providerAdded?.let{Text("Providerdatum: "+timelineTime(it),style=MaterialTheme.typography.labelSmall)}
+        }
+    }
+}
+
+/** Time Machine uses genuinely distinct densities; no row below a card for routine actions. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable private fun TimelineMediaCard(m:Media,vm:MainModel,choice:BrowseChoice,claims:List<String>,preferred:Boolean,
+    play:()->Unit,details:()->Unit){
+    val visual=rememberMetadataVisual(m)
+    val cardText=rememberMetadataCardText(m,visual?.record)
+    val large=choice.density==CardDensity.LARGE
+    val smallGrid=choice.density==CardDensity.COMPACT
+    val seen=vm.seen(m)
+    var menu by remember(m.source,m.id){mutableStateOf(false)}
+    val badge: @Composable (Modifier)->Unit={modifier->
+        if(claims.isNotEmpty()){
+            val label=claims.joinToString(" · ")
+            Surface(modifier=modifier.semantics{contentDescription="Providerclaim: "+label+(if(preferred)", voorkeur" else "")},
+                shape=MaterialTheme.shapes.extraSmall,
+                color=if(preferred)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                contentColor=if(preferred)MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer){
+                Text(label,Modifier.padding(horizontal=5.dp,vertical=2.dp),style=MaterialTheme.typography.labelSmall,
+                    maxLines=1,overflow=TextOverflow.Ellipsis)
+            }
+        }
+    }
+    val options: @Composable (Modifier)->Unit={modifier->
+        Box(modifier){
+            IconButton(onClick={menu=true},modifier=Modifier.size(48.dp)){
+                Surface(shape=androidx.compose.foundation.shape.CircleShape,color=MaterialTheme.colorScheme.surface.copy(alpha=.88f)){
+                    Icon(Icons.Default.MoreVert,"Media-opties",Modifier.padding(5.dp).size(20.dp))
+                }
+            }
+            DropdownMenu(menu,{menu=false}){
+                DropdownMenuItem(text={Text("Details")},onClick={menu=false;vm.entryActions.cancel();details()})
+                DropdownMenuItem(text={Text("Afspelen")},onClick={menu=false;play()})
+                DropdownMenuItem(text={Text(if(vm.isWatchlisted(m))"Van watchlist verwijderen" else "Op watchlist zetten")},onClick={menu=false;vm.watchlist(m)})
+                DropdownMenuItem(text={Text(if(vm.isFavorite(m))"Favoriet verwijderen" else "Favoriet toevoegen")},onClick={menu=false;vm.favorite(m)})
+                if(vm.historyEnabled && m.kind in setOf(MediaKind.MOVIE,MediaKind.EPISODE))
+                    DropdownMenuItem(text={Text(if(seen)"Markeer niet bekeken" else "Markeer bekeken")},onClick={menu=false;vm.editWatch(m,if(seen)WatchEdit.UNSEEN else WatchEdit.SEEN)})
+            }
+        }
+    }
+    Card(Modifier.fillMaxWidth().then(Modifier.catalogEntryAction(m,vm,null,{details()},play))){
+        if(choice.layout==CatalogLayout.LIST){
+            Row(Modifier.fillMaxWidth().padding(6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                PosterWithProgress(Modifier.width(if(large)100.dp else 52.dp).height(if(large)150.dp else 78.dp),vm.progressFraction(m)){
+                    MetadataCardArtwork(m,vm.sources.find{it.id==m.source},visual,it)
+                }
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)){
+                    Text(cardText.title,style=if(large)MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+                        maxLines=2,overflow=TextOverflow.Ellipsis)
+                    MetadataCardDetails(cardText)
+                    badge(Modifier)
+                    if(large)(visual?.record?.overview ?: m.description).takeIf{it.isNotBlank()}?.let{
+                        Text(it,style=MaterialTheme.typography.bodySmall,maxLines=3,overflow=TextOverflow.Ellipsis)
+                    }
+                }
+                Column(horizontalAlignment=Alignment.CenterHorizontally){
+                    options(Modifier)
+                    if(seen)Icon(Icons.Default.CheckCircle,"Bekeken",Modifier.size(18.dp),tint=MaterialTheme.colorScheme.primary)
+                }
+            }
+        }else Column(Modifier.padding(if(smallGrid)4.dp else 6.dp)){
+            Box{
+                PosterWithProgress(Modifier.fillMaxWidth().aspectRatio(if(m.kind==MediaKind.TV)16f/9f else 2f/3f),vm.progressFraction(m)){
+                    MetadataCardArtwork(m,vm.sources.find{it.id==m.source},visual,it)
+                }
+                badge(Modifier.align(Alignment.TopStart).fillMaxWidth(.56f).padding(3.dp))
+                options(Modifier.align(Alignment.TopEnd))
+                if(seen)Icon(Icons.Default.CheckCircle,"Bekeken",Modifier.align(Alignment.BottomEnd).padding(4.dp).size(20.dp),tint=MaterialTheme.colorScheme.primary)
+            }
+            Text(cardText.title,Modifier.padding(top=4.dp),style=if(smallGrid)MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
+                maxLines=2,minLines=2,overflow=TextOverflow.Ellipsis)
+            MetadataCardDetails(cardText)
         }
     }
 }

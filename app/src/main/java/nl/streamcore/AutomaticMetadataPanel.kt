@@ -25,7 +25,7 @@ internal object DetailLookupGate{
     }
     @Synchronized fun clear(key:String){negative.remove(key)}
 }
-@Composable internal fun AutomaticMetadataPanel(media:Media,language:String,onConfigure:()->Unit){
+@Composable internal fun AutomaticMetadataPanel(media:Media,language:String,onDiagnostic:(String)->Unit={},onConfigure:()->Unit){
     val context=LocalContext.current.applicationContext
     val revision by MetadataPreferences.changes.collectAsState()
     val learned=rememberTitleRules()
@@ -42,12 +42,17 @@ internal object DetailLookupGate{
     val posters=remember(key){mutableStateMapOf<String,String>()}
     var selection by remember(key){mutableStateOf<CompletableDeferred<HeadlessCandidate>?>(null)}
     var cancelled by remember(key){mutableStateOf(false)}
+    var prefetchComplete by remember(key){mutableStateOf(false)}
+    var visualReason by remember(key){mutableStateOf("")}
+    LaunchedEffect(enabled,status,busy,visualReason){onDiagnostic(if(!enabled)"Automatische metadata uit" else visualReason.ifBlank{status ?: if(busy)"Metadata ophalen" else "Geen actieve metadatakeuze"})}
     if(!enabled)return
     val offered=posters.toMap()
-    LaunchedEffect(key,choices,offered,posterRevision,selection,learned){
+    LaunchedEffect(key,choices,offered,posterRevision,selection,learned,prefetchComplete){
         val pick=selection ?: return@LaunchedEffect
         val prefs=ResourcePreferences(context)
-        if(prefs.posterMode()==0 || requiresTitleReview(media,learned) || media.identity().conflict || choices.isEmpty())return@LaunchedEffect
+        if(prefs.posterMode()==0 || requiresTitleReview(media,learned) || media.identity().conflict || choices.isEmpty()){
+            visualReason="Posterherkenning uit of titel-/jaarcontrole vereist";return@LaunchedEffect
+        }
         val result=try{withContext(Dispatchers.IO){
             val db=CatalogDb.open(context);val crypto=Store(context).catalogCrypto()
             val row=db.catalog().playableRow(media.source,media.kind.name,media.id) ?: return@withContext null
@@ -57,13 +62,14 @@ internal object DetailLookupGate{
                 val bitmap=decodeMetadataPoster(encoded) ?: return@mapNotNull null
                 try{bitmapFingerprint(bitmap)?.let{handle to it}}finally{bitmap.recycle()}
             }.toMap()
-            rankPosterMatches(presentationMetadataQuery(media,language,learned),choices,reference,images)
+            rankPosterMatches(presentationMetadataQuery(media,language,learned),choices,reference,images,prefetchComplete)
         }}catch(e:CancellationException){throw e}catch(_:Exception){null}
+        visualReason=if(prefs.posterMode()!=PosterMatching.AUTO)"Observeren: automatische metadatakeuze uit" else result?.reason?.ifBlank{"Beeldmatch automatisch geaccepteerd"} ?: "Referentieposter nog niet beschikbaar"
         visualRecommended=result?.recommended?.handle
         if(prefs.posterMode()==PosterMatching.AUTO && result?.automatic!=null && !pick.isCompleted)pick.complete(result.automatic)
     }
     LaunchedEffect(key,retry,enabled,cancelled,revision,learned){
-        status=null;busy=false;choices=emptyList();recommended=null;visualRecommended=null;posters.clear();selection=null
+        status=null;busy=false;choices=emptyList();recommended=null;visualRecommended=null;visualReason="";prefetchComplete=false;posters.clear();selection=null
         if(cancelled)return@LaunchedEffect
         val choice=try{withContext(Dispatchers.IO){ExtensionPreference(context).read()}}
         catch(e:CancellationException){throw e}catch(_:Exception){status="Metadata-app kon niet worden gecontroleerd.";return@LaunchedEffect}
@@ -116,6 +122,7 @@ internal object DetailLookupGate{
                     }catch(e:TimeoutCancellationException){/* artwork optional */}
                     catch(e:CancellationException){throw e}
                     catch(_:Exception){/* artwork optional */}
+                    prefetchComplete=true
                     val chosen=withTimeout(240_000L){pick.await()}
                     selection=null;choices=emptyList();busy=true
                     chosen

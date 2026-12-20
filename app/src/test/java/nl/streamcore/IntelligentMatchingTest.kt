@@ -30,9 +30,21 @@ class IntelligentMatchingTest{
         val images=mapOf("recent" to a,"old" to b)
         assertEquals(recent,rankPosterMatches(q,listOf(recent,older),a,images).automatic)
         assertNull(rankPosterMatches(q,listOf(recent,older),a,mapOf("recent" to a)).automatic)
+        assertEquals(recent,rankPosterMatches(q,listOf(recent,older),a,mapOf("recent" to a),prefetchComplete=true).automatic)
+        assertNull(rankPosterMatches(q,listOf(recent,older,unknown),a,mapOf("recent" to a),prefetchComplete=true).automatic)
         assertNull(rankPosterMatches(q,listOf(recent,older,unknown),a,images).automatic)
         assertNull(rankPosterMatches(q,listOf(recent,older),a,mapOf("recent" to a,"old" to a)).automatic)
         assertNull(rankPosterMatches(q.copy(year=2012),listOf(recent,older),a,images).automatic)
+    }
+    @Test fun possibleExactTitleCanBeAutomaticButAmbiguityRemainsBlocked(){
+        val a=PosterFingerprint(List(6){0L},67)
+        val possible=PosterFingerprint(List(6){255L},67)
+        val unrelated=PosterFingerprint(List(6){-1L},67)
+        val best=c("best");val other=c("other",year=2012)
+        assertTrue(PosterMatching.possible(a,possible));assertFalse(PosterMatching.strong(a,possible))
+        assertEquals(best,rankPosterMatches(q,listOf(best,other),a,mapOf("best" to possible,"other" to unrelated)).automatic)
+        assertNull(rankPosterMatches(q,listOf(best,other),a,mapOf("best" to possible,"other" to possible)).automatic)
+        assertEquals(best,rankPosterMatches(q,listOf(best,other),a,mapOf("best" to a,"other" to possible)).automatic)
     }
     @Test fun alternateTitleRequiresFullPosterAndUniqueCompatibleCandidate(){
         val query=MetadataQuery("Synthetic long title","MOVIE",null,"nl-NL")
