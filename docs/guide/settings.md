@@ -22,3 +22,7 @@ Open settings and statistics only when needed. The soft storage budget can be 25
 Reset match decisions only when necessary. Clearing metadata removes cached enrichment according to the selected action; it is not the same as removing a source or resetting local identity decisions. Revoking companion authorization is separate from clearing its Core preference. Avoid clearing all app data for routine troubleshooting.
 
 [Catalog](catalog.md) · [Metadata](metadata.md) · [Resource limits](../resource-management.md).
+
+## Catalog Time Machine
+
+Open Settings → Catalog Time Machine or the clock in Connections/My Library. Configure startup types per provider, minimum interval, unmetered network, charging and retention. Clear history independently of your catalog and watch state. [Details](../catalog-time-machine.md).

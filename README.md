@@ -1,8 +1,8 @@
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore" width="144">
 
-# StreamCore — v0.6.4
+# StreamCore — v0.6.5
 
-**Series Intelligence · Development / Alpha**
+**Catalog Time Machine · Development / Alpha**
 
 [![Android CI](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalog integration](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
@@ -23,7 +23,7 @@ Android 10 or later. Free and open source. No ads or StreamCore account.
 2. Add your own provider account (Xtream), playlist (M3U or M3U8) or direct stream. StreamCore comes without channels or subscriptions.
 3. Choose what to sync. For programme times, sync your TV channels first, then the guide (EPG).
 
-The signed download remains v0.5.15 (19 December 2026). This branch develops v0.6.4, not yet signed or accepted. Automated upgrade verification passed; full physical acceptance of build 39 is not recorded. Illustrations use fictional media.
+The signed download remains v0.5.15 (19 December 2026). This branch develops v0.6.5, not yet signed or accepted. Automated upgrade verification passed; full physical acceptance of build 39 is not recorded. Illustrations use fictional media.
 
 [Getting started and user guides](docs/README.md) · [Settings reference](docs/guide/settings.md) · [Troubleshooting](docs/guide/troubleshooting.md)
 
@@ -88,3 +88,7 @@ Optional [Seamless Failover](docs/seamless-failover.md) attempts recovery from a
 Open Watch History to see recent physical versions, mark a film watched or unwatched, and remove local watch state. The Movies catalog can be filtered by watched status. [Watch State & History](docs/watch-state-history.md).
 
 Series Intelligence shows episode, season and series progress, recommends the next unambiguous unwatched episode, and highlights newly observed available episodes. [Series Intelligence](docs/series-intelligence.md).
+
+## Catalog Time Machine
+
+See what was added, changed, removed or returned on each successful catalog activation. Browse by day, source and media type, with the existing display modes. Optional startup synchronization is configured per source. [Catalog Time Machine](docs/catalog-time-machine.md).

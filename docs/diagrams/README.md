@@ -116,3 +116,9 @@ Keep readable high-contrast SVGs here with titles, descriptions, relative links 
 ![Development integration, release and immutable archives](branching-strategy.svg)
 
 [Branch inventory and policy](../branches.md) · [Rulesets](../governance/rulesets/README.md)
+
+## Catalog Time Machine · v0.6.5
+
+![Atomic catalog generation delta](catalog-time-machine.svg)
+
+[Specification](../catalog-time-machine.md).

@@ -8,7 +8,7 @@ import androidx.paging.PagingSource
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName="catalog",primaryKeys=["source","generation","id"],indices=[Index(value=["source","kind","generation"]),Index(value=["kind","title"]),Index(value=["kind","identityTitle"]),Index(value=["source","epgId"]),Index(value=["source","seriesId"])])
-data class CatalogRow(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray,val providerOrder:Long?=null,val providerAdded:Long?=null,val releaseDate:Long?=null,@ColumnInfo(defaultValue="''") val normalizedTitle:String=SearchNormalizer.normalize(title),val releaseYear:Int?=catalogReleaseYear(kind,title,releaseDate),@ColumnInfo(defaultValue="''") val identityTitle:String=mediaIdentity(kind,title,releaseDate).key)
+data class CatalogRow(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray,val providerOrder:Long?=null,val providerAdded:Long?=null,val releaseDate:Long?=null,@ColumnInfo(defaultValue="''") val normalizedTitle:String=SearchNormalizer.normalize(title),val releaseYear:Int?=catalogReleaseYear(kind,title,releaseDate),@ColumnInfo(defaultValue="''") val identityTitle:String=mediaIdentity(kind,title,releaseDate).key,val changeToken:String?=null)
 
 @Entity(tableName="catalog_seen",primaryKeys=["source","id"])
 data class CatalogSeen(val source:String,val id:String,val firstSeen:Long?)
@@ -55,7 +55,7 @@ private const val ITEM_ORDER="CASE WHEN itemRank IS NULL THEN 1 ELSE 0 END,itemR
 private const val METADATA_CTE="WITH RECURSIVE approved_tokens(token,rest) AS (SELECT '',COALESCE(:metadataKeys,'') UNION ALL SELECT substr(rest,1,instr(rest,',')-1),substr(rest,instr(rest,',')+1) FROM approved_tokens WHERE rest!='' AND instr(rest,',')>0), watch_tokens(token,rest) AS (SELECT '',:watchTokens UNION ALL SELECT substr(rest,1,instr(rest,',')-1),substr(rest,instr(rest,',')+1) FROM watch_tokens WHERE rest!='' AND instr(rest,',')>0) "
 private const val METADATA_WHERE=" AND (:metadataKeys IS NULL OR (hex(source)||':'||hex(id)||':'||hex(title)||':'||COALESCE(CAST(releaseDate AS TEXT),'null')) IN (SELECT token FROM approved_tokens WHERE token!=''))"
 private const val WATCH_WHERE=" AND (:watchMode=0 OR (:watchMode=1 AND (hex(source)||':'||hex(id)||':'||hex(generation)) IN (SELECT token FROM watch_tokens WHERE token!='')) OR (:watchMode=2 AND (hex(source)||':'||hex(id)||':'||hex(generation)) NOT IN (SELECT token FROM watch_tokens WHERE token!='')))"
-private const val MEDIA_COLUMNS="source,generation,id,kind,title,category,epgId,seriesId,season,episode,hls,sealed,providerOrder,providerAdded,releaseDate,firstSeen,normalizedTitle,releaseYear,identityTitle"
+private const val MEDIA_COLUMNS="source,generation,id,kind,title,category,epgId,seriesId,season,episode,hls,sealed,providerOrder,providerAdded,releaseDate,firstSeen,normalizedTitle,releaseYear,identityTitle,changeToken"
 
 private const val VISIBLE_CATALOG_SQL="SELECT c.*,s.firstSeen AS firstSeen FROM catalog c INNER JOIN active_catalog a ON c.source=a.source AND c.kind=a.kind AND c.generation=a.generation LEFT JOIN catalog_seen s ON c.source=s.source AND c.id=s.id"
 private const val CATALOG_ORDER = "CASE WHEN :sort IN ('PROVIDER_ORDER','MANUAL') THEN source END ASC, " +
@@ -76,7 +76,7 @@ private const val CATALOG_ORDER = "CASE WHEN :sort IN ('PROVIDER_ORDER','MANUAL'
     "title COLLATE NOCASE ASC,source,id"
 
 @DatabaseView(viewName="visible_catalog",value=VISIBLE_CATALOG_SQL)
-data class VisibleCatalog(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray,val providerOrder:Long?=null,val providerAdded:Long?=null,val releaseDate:Long?=null,val firstSeen:Long?=null,val normalizedTitle:String=SearchNormalizer.normalize(title),val releaseYear:Int?=catalogReleaseYear(kind,title,releaseDate),@ColumnInfo(defaultValue="''") val identityTitle:String=mediaIdentity(kind,title,releaseDate).key)
+data class VisibleCatalog(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray,val providerOrder:Long?=null,val providerAdded:Long?=null,val releaseDate:Long?=null,val firstSeen:Long?=null,val normalizedTitle:String=SearchNormalizer.normalize(title),val releaseYear:Int?=catalogReleaseYear(kind,title,releaseDate),@ColumnInfo(defaultValue="''") val identityTitle:String=mediaIdentity(kind,title,releaseDate).key,val changeToken:String?=null)
 
 @DatabaseView(viewName="classified_catalog",value=CLASSIFIED_SQL)
 data class ClassifiedCatalog(@Embedded val row:VisibleCatalog,val country:String)
@@ -141,7 +141,7 @@ interface CatalogDao {
     @Query("SELECT COALESCE(MAX(providerOrder)+1,0) FROM visible_catalog WHERE source=:source AND kind=:kind") suspend fun nextProviderOrder(source:String,kind:String):Long
     @Query("SELECT id FROM visible_catalog WHERE source=:source AND kind=:kind") suspend fun activeIds(source:String,kind:String):List<String>
     @Query("SELECT id FROM visible_programmes WHERE source=:source") suspend fun activeGuideIds(source:String):List<String>
-    @Query("INSERT OR IGNORE INTO catalog(source,generation,id,kind,title,category,epgId,seriesId,season,episode,hls,sealed,providerOrder,providerAdded,releaseDate,normalizedTitle,releaseYear,identityTitle) SELECT c.source,:gen,c.id,c.kind,c.title,c.category,c.epgId,c.seriesId,c.season,c.episode,c.hls,c.sealed,c.providerOrder,c.providerAdded,c.releaseDate,c.normalizedTitle,c.releaseYear,c.identityTitle FROM catalog c INNER JOIN active_catalog a ON c.source=a.source AND c.kind=a.kind AND c.generation=a.generation WHERE c.source=:source AND c.kind=:kind")
+    @Query("INSERT OR IGNORE INTO catalog(source,generation,id,kind,title,category,epgId,seriesId,season,episode,hls,sealed,providerOrder,providerAdded,releaseDate,normalizedTitle,releaseYear,identityTitle,changeToken) SELECT c.source,:gen,c.id,c.kind,c.title,c.category,c.epgId,c.seriesId,c.season,c.episode,c.hls,c.sealed,c.providerOrder,c.providerAdded,c.releaseDate,c.normalizedTitle,c.releaseYear,c.identityTitle,c.changeToken FROM catalog c INNER JOIN active_catalog a ON c.source=a.source AND c.kind=a.kind AND c.generation=a.generation WHERE c.source=:source AND c.kind=:kind")
     suspend fun retainActive(source:String,gen:String,kind:String)
     @Query("INSERT OR IGNORE INTO programmes(source,generation,id,channel,title,start,end,sealed,normalizedTitle) SELECT p.source,:gen,p.id,p.channel,p.title,p.start,p.end,p.sealed,p.normalizedTitle FROM programmes p INNER JOIN active_guide a ON p.source=a.source AND p.generation=a.generation WHERE p.source=:source")
     suspend fun retainActiveGuide(source:String,gen:String)
@@ -215,12 +215,13 @@ interface CatalogDao {
     @Query("DELETE FROM migrated_sources WHERE source=:source") suspend fun deleteMigration(source:String)
 }
 
-@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class,LogicalMediaCheckpoint::class,LogicalMember::class,PendingIdentity::class,LogicalPublication::class,LogicalReview::class,PosterEvidenceRow::class,WatchProgressRow::class,LibraryEntryRow::class,LibraryMigrationRow::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=14,exportSchema=false)
+@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class,LogicalMediaCheckpoint::class,LogicalMember::class,PendingIdentity::class,LogicalPublication::class,LogicalReview::class,PosterEvidenceRow::class,WatchProgressRow::class,LibraryEntryRow::class,LibraryMigrationRow::class,TimelineCommit::class,TimelineEvent::class,TimelineCursor::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=15,exportSchema=false)
 abstract class CatalogDb:RoomDatabase() {
     abstract fun catalog():CatalogDao
     abstract fun identityIndex():ProgressiveIdentityDao
     abstract fun watchProgress():WatchProgressDao
     abstract fun personalLibrary():PersonalLibraryDao
+    abstract fun timeline():CatalogTimelineDao
     companion object {
         val MIGRATION_1_2=object:Migration(1,2){
             override fun migrate(db:SupportSQLiteDatabase) {
@@ -380,9 +381,20 @@ abstract class CatalogDb:RoomDatabase() {
                 db.execSQL("CREATE TABLE IF NOT EXISTS personal_library_migrations (name TEXT NOT NULL,PRIMARY KEY(name))")
             }
         }
+        val MIGRATION_14_15=object:Migration(14,15){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("ALTER TABLE catalog ADD COLUMN changeToken TEXT")
+                db.execSQL("CREATE TABLE IF NOT EXISTS catalog_timeline_commits (source TEXT NOT NULL,kind TEXT NOT NULL,generation TEXT NOT NULL,observedAt INTEGER NOT NULL,portion INTEGER NOT NULL,baseline INTEGER NOT NULL,available INTEGER NOT NULL,added INTEGER NOT NULL,reappeared INTEGER NOT NULL,changed INTEGER NOT NULL,removed INTEGER NOT NULL,PRIMARY KEY(source,kind,generation))")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_catalog_timeline_commits_observedAt ON catalog_timeline_commits(observedAt)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS catalog_timeline_events (source TEXT NOT NULL,kind TEXT NOT NULL,generation TEXT NOT NULL,id TEXT NOT NULL,observedAt INTEGER NOT NULL,action TEXT NOT NULL,title TEXT NOT NULL,category TEXT NOT NULL,identityTitle TEXT NOT NULL,providerAdded INTEGER,titleHint INTEGER NOT NULL,PRIMARY KEY(source,kind,generation,id))")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_catalog_timeline_events_observedAt ON catalog_timeline_events(observedAt)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_catalog_timeline_events_source_kind_action_observedAt ON catalog_timeline_events(source,kind,action,observedAt)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS catalog_timeline_cursor (source TEXT NOT NULL,kind TEXT NOT NULL,fullAt INTEGER NOT NULL,PRIMARY KEY(source,kind))")
+            }
+        }
         @Volatile private var instance:CatalogDb?=null
         fun open(context:Context):CatalogDb=instance ?: synchronized(this) {
-            instance ?: Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9,MIGRATION_9_10,MIGRATION_10_11,MIGRATION_11_12,MIGRATION_12_13,MIGRATION_13_14).build().also{instance=it}
+            instance ?: Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9,MIGRATION_9_10,MIGRATION_10_11,MIGRATION_11_12,MIGRATION_12_13,MIGRATION_13_14,MIGRATION_14_15).build().also{instance=it}
         }
     }
 }

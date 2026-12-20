@@ -1,8 +1,8 @@
 <img src="../branding/streamcore-logo.webp" alt="StreamCore" width="144">
 
-# StreamCore — v0.6.4
+# StreamCore — v0.6.5
 
-**Series Intelligence · Ontwikkeling / Alpha**
+**Catalog Time Machine · Ontwikkeling / Alpha**
 
 [![Android CI](../badges/build.svg)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalogusintegration](../badges/integration.svg)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
@@ -23,7 +23,7 @@ Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen Stre
 2. Voeg je eigen provideraccount (Xtream), afspeellijst (M3U of M3U8) of losse stream toe. StreamCore levert zelf geen zenders of abonnementen.
 3. Kies wat je wilt ophalen. Voor de programmatijden synchroniseer je eerst je tv-zenders en daarna de tv-gids (EPG).
 
-De ondertekende download blijft v0.5.15 (19 december 2026). Deze branch ontwikkelt v0.6.4; nog niet ondertekend of geaccepteerd. De geautomatiseerde upgradecontrole is geslaagd; volledige fysieke acceptatie van build 39 is niet vastgelegd. De illustraties gebruiken verzonnen media.
+De ondertekende download blijft v0.5.15 (19 december 2026). Deze branch ontwikkelt v0.6.5; nog niet ondertekend of geaccepteerd. De geautomatiseerde upgradecontrole is geslaagd; volledige fysieke acceptatie van build 39 is niet vastgelegd. De illustraties gebruiken verzonnen media.
 
 [Handleiding en instellingen](handleiding.md) · [Nederlandse changelog](CHANGELOG.md) · [Alle documentatie](../README.md)
 
@@ -86,3 +86,7 @@ Optioneel [Seamless Failover](../seamless-failover.md) probeert verbindingsherst
 Open Kijkgeschiedenis voor recent afgespeelde versies, markeer films als bekeken/onbekeken en wis lokale kijkgegevens. Filter Movies op kijkstatus. [Techniek](../watch-state-history.md).
 
 Series Intelligence toont voortgang per aflevering, seizoen en serie, adviseert de volgende onbekeken aflevering en markeert nieuw waargenomen afleveringen. [Techniek](../series-intelligence.md).
+
+## Catalog Time Machine
+
+Bekijk welke streams zijn toegevoegd, gewijzigd, verdwenen of teruggekeerd per geslaagde catalogusactivatie. Blader per dag, bron en mediatype in de vertrouwde weergavemodi. Synchroniseren bij opstarten is per bron instelbaar. [Catalog Time Machine](../catalog-time-machine.md).

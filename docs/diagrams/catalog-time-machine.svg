@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620" role="img" aria-labelledby="t d">
+<title id="t">Catalog Time Machine — atomic activation and local history</title><desc id="d">Provider rows are staged, compared to the prior generation and activated within one transaction. Committed changes are browsed locally, with no stale playback access.</desc>
+<rect width="1000" height="620" rx="20" fill="#141917"/>
+<g font-family="system-ui,sans-serif" fill="#eef5ef">
+<text x="30" y="40" font-size="18" font-weight="700" fill="#a6d8b5">STREAMCORE / CATALOG TIME MACHINE · 0.6.5</text>
+<text x="30" y="82" font-size="30" font-weight="700">Two generations · one durable change history</text>
+<g fill="#20362a" stroke="#527063"><rect x="30" y="112" width="440" height="77" rx="12"/><rect x="530" y="112" width="440" height="77" rx="12"/><rect x="30" y="232" width="940" height="145" rx="12"/><rect x="30" y="418" width="940" height="135" rx="12"/></g>
+<text x="52" y="143" font-size="22" font-weight="700">Prior active catalog</text><text x="52" y="168" font-size="15">Physical identity + provider facts</text>
+<text x="552" y="143" font-size="22" font-weight="700">Successful staged generation</text><text x="552" y="168" font-size="15">Full listing or cumulative portion</text>
+<text x="50" y="263" font-size="22" font-weight="700">Room transaction · delta, activate, prune</text>
+<g fill="#304b3b" stroke="#527063"><rect x="50" y="282" width="210" height="64" rx="8"/><rect x="280" y="282" width="210" height="64" rx="8"/><rect x="510" y="282" width="210" height="64" rx="8"/><rect x="740" y="282" width="210" height="64" rx="8"/></g>
+<g text-anchor="middle" font-weight="700" font-size="17"><text x="155" y="307">Added</text><text x="385" y="307">Reappeared</text><text x="615" y="307">Changed</text><text x="845" y="307">Removed</text></g>
+<g font-size="13" fill="#b9cbbf" text-anchor="middle"><text x="155" y="328">Physical ID</text><text x="385" y="328">Previously observed</text><text x="615" y="328">Full sync only</text><text x="845" y="328">Full sync only</text></g>
+<text x="50" y="365" font-size="14" fill="#a6d8b5">Baseline is not a new title · failure and cancellation do not publish</text>
+<text x="50" y="450" font-size="22" font-weight="700">Core local timeline</text><text x="50" y="477" font-size="16">Day / activation / source / media kind · four display modes</text>
+<text x="50" y="501" font-size="16">Live eligible rows → details, playback, watchlist, favorites and seen</text>
+<text x="50" y="526" font-size="16">Unavailable rows → historical tombstone only · no URL</text>
+<text x="30" y="592" font-size="15" fill="#a6d8b5">Bounded retention · full-sync cursor independent of portions · no add-on required.</text>
+</g><g stroke="#a6d8b5" stroke-width="2" fill="none"><path d="M250 189V210H500V232 M750 189V210H500 M500 377V418"/></g>
+</svg>

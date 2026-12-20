@@ -49,7 +49,7 @@ class CatalogMigrationTest {
                 sql.version=1
             }
             val migrated:CatalogDb=Room.databaseBuilder(context,CatalogDb::class.java,name)
-                .addMigrations(CatalogDb.MIGRATION_1_2,CatalogDb.MIGRATION_2_3,CatalogDb.MIGRATION_3_4,CatalogDb.MIGRATION_4_5,CatalogDb.MIGRATION_5_6,CatalogDb.MIGRATION_6_7,CatalogDb.MIGRATION_7_8,CatalogDb.MIGRATION_8_9,CatalogDb.MIGRATION_9_10,CatalogDb.MIGRATION_10_11,CatalogDb.MIGRATION_11_12,CatalogDb.MIGRATION_12_13,CatalogDb.MIGRATION_13_14).build()
+                .addMigrations(CatalogDb.MIGRATION_1_2,CatalogDb.MIGRATION_2_3,CatalogDb.MIGRATION_3_4,CatalogDb.MIGRATION_4_5,CatalogDb.MIGRATION_5_6,CatalogDb.MIGRATION_6_7,CatalogDb.MIGRATION_7_8,CatalogDb.MIGRATION_8_9,CatalogDb.MIGRATION_9_10,CatalogDb.MIGRATION_10_11,CatalogDb.MIGRATION_11_12,CatalogDb.MIGRATION_12_13,CatalogDb.MIGRATION_13_14,CatalogDb.MIGRATION_14_15).build()
             try {
                 val dao=migrated.catalog()
                 assertEquals(emptyList<WatchProgressRow>(),migrated.watchProgress().read(DEFAULT_WATCH_PROFILE))

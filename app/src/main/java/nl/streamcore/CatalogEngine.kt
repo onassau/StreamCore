@@ -13,6 +13,7 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
     val db=CatalogDb.open(context)
     val dao=db.catalog()
     private val store=Store(context)
+    private val timelinePrefs=TimelinePreferences(context)
     val crypto by lazy { store.catalogCrypto() }
     private val provider=Provider()
     companion object {
@@ -100,23 +101,30 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
     private suspend fun activate(source:String,gen:String,kinds:List<String>,recordNew:Boolean=true,portion:Boolean=false) {
         val counts=linkedMapOf<String,Int>()
         metrics.measure("Activatie media"){db.withTransaction {
+            val at=System.currentTimeMillis()
             for(kind in kinds) {
                 if(portion)dao.retainActive(source,gen,kind)
                 val count=metrics.measure("Eindtelling"){dao.stagedCount(source,gen,kind)}
-                metrics.measure("Record seen"){dao.recordSeen(source,gen,kind,if(recordNew)System.currentTimeMillis() else null)}
+                if(recordNew){
+                    if(timelinePrefs.recording())metrics.measure("Time Machine delta"){publishTimeline(db.timeline(),source,kind,gen,at,portion,count)}
+                    else if(!portion)db.timeline().cursor(TimelineCursor(source,kind,at))
+                }
+                metrics.measure("Record seen"){dao.recordSeen(source,gen,kind,if(recordNew)at else null)}
                 dao.activate(ActiveCatalog(source,kind,gen))
                 status(source,kind,count,"done")
                 metrics.measure("Oude generatie opruimen"){dao.prune(source,kind,gen)}
                 counts[kind]=count
             }
+            if(recordNew)pruneTimeline(db.timeline(),at,timelinePrefs.days())
         }}
         if(recordNew)counts.forEach{(kind,count)->metrics?.committed(kind,count)}
     }
-    private suspend fun activateGuide(source:String,gen:String,portion:Boolean=false) {
+    private suspend fun activateGuide(source:String,gen:String,portion:Boolean=false,recordNew:Boolean=true) {
         val count=metrics.measure("Activatie EPG"){db.withTransaction {
             if(portion)dao.retainActiveGuide(source,gen)
             val count=dao.stagedGuideCount(source,gen)
             dao.activateGuide(ActiveGuide(source,gen))
+            if(recordNew && !portion)db.timeline().cursor(TimelineCursor(source,EPG,System.currentTimeMillis()))
             status(source,EPG,count,"done")
             dao.pruneGuide(source,gen)
             count
@@ -149,7 +157,7 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
             store.saveMetadata(source.id,store.metadata(source.id))
             db.withTransaction {
                 activate(source.id,gen,kinds,recordNew=false)
-                activateGuide(source.id,gen)
+                activateGuide(source.id,gen,recordNew=false)
                 dao.migrated(MigratedSource(source.id))
             }
             store.remove(source.id)
@@ -164,6 +172,7 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
             dao.deleteCatalog(source); dao.deleteActive(source); dao.deleteSeen(source); dao.deleteVisibility(source); dao.deleteCountryOverrides(source); dao.deleteManualOrder(source); dao.deleteRegions(source)
             dao.deleteGuide(source); dao.deleteActiveGuide(source)
             dao.deleteProgress(source)
+            db.timeline().deleteSourceEvents(source);db.timeline().deleteSourceCommits(source);db.timeline().deleteSourceCursor(source)
             db.identityIndex().pruneMissingMembers();db.identityIndex().pruneEmptyBuckets();db.identityIndex().pruneEmptyQueue()
             // Prevent deleted legacy catalog from being resurrected.
             dao.migrated(MigratedSource(source))

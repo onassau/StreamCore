@@ -16,7 +16,9 @@ class CatalogCrypto(private val key:SecretKey) {
             val bytes=v.toByteArray(Charsets.UTF_8)
             mac.update(java.nio.ByteBuffer.allocate(4).putInt(bytes.size).array());mac.update(bytes)
         }
-        return mac.doFinal().joinToString(""){b->"%02x".format(b.toInt() and 255)}
+        val bytes=mac.doFinal()
+        val hex="0123456789abcdef"
+        return buildString(bytes.size*2){for(b in bytes){val n=b.toInt() and 255;append(hex[n ushr 4]);append(hex[n and 15])}}
     }
     fun seal(aad:String,plain:String):ByteArray {
         val c=Cipher.getInstance("AES/GCM/NoPadding")
@@ -34,7 +36,7 @@ class CatalogCrypto(private val key:SecretKey) {
     fun row(m:Media,gen:String):CatalogRow {
         val payload=JSONObject().put("url",m.url).put("logo",m.logo).put("description",m.description)
             .apply{if(m.artworkAlternatives.isNotEmpty())put("artwork",JSONArray(m.artworkAlternatives.take(2)));m.providerYear?.let{put("providerYear",it)}}.toString()
-        return CatalogRow(m.source,gen,m.id,m.kind.name,m.title,m.group,m.epgId,m.seriesId,m.season,m.episode,m.hls,seal("media:"+m.source+":"+m.id,payload),m.providerOrder,m.providerAdded,m.releaseDate,releaseYear=m.identity().year,identityTitle=m.identity().key)
+        return CatalogRow(m.source,gen,m.id,m.kind.name,m.title,m.group,m.epgId,m.seriesId,m.season,m.episode,m.hls,seal("media:"+m.source+":"+m.id,payload),m.providerOrder,m.providerAdded,m.releaseDate,releaseYear=m.identity().year,identityTitle=m.identity().key,changeToken=identityToken("timeline-payload-v1",m.source,m.kind.name,m.id,payload))
     }
     fun media(row:VisibleCatalog):Media {
         val j=JSONObject(open("media:"+row.source+":"+row.id,row.sealed))
