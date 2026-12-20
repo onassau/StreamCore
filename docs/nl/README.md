@@ -94,3 +94,7 @@ Deel één catalogus met het huishouden, met eigen watchlist, favorieten, kijkvo
 ## Catalog Time Machine
 
 Bekijk welke streams zijn toegevoegd, gewijzigd, verdwenen of teruggekeerd per geslaagde catalogusactivatie. Blader per dag, bron en mediatype in de vertrouwde weergavemodi. Synchroniseren bij opstarten is per bron instelbaar. [Catalog Time Machine](../catalog-time-machine.md).
+
+## Betrouwbaar importeren
+
+Portioneel importeren controleert exacte film-URL’s binnen een bron en groep. Verschillende URL’s blijven beschikbaar; importdiagnostiek signaleert mogelijke duplicaten. [Scope en validatie](../stream-import-integrity.md).

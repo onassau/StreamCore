@@ -139,6 +139,8 @@ interface CatalogDao {
     @Query("DELETE FROM group_regions WHERE source=:source") suspend fun deleteRegions(source:String)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun insertGuide(rows:List<ProgrammeRow>)
     @Query("SELECT COALESCE(MAX(providerOrder)+1,0) FROM visible_catalog WHERE source=:source AND kind=:kind") suspend fun nextProviderOrder(source:String,kind:String):Long
+    @Query("SELECT "+MEDIA_COLUMNS+" FROM visible_catalog WHERE source=:source AND kind='MOVIE' AND (:after IS NULL OR id>:after) ORDER BY id LIMIT 256")
+    suspend fun movieIntegrityPage(source:String,after:String?):List<VisibleCatalog>
     @Query("SELECT id FROM visible_catalog WHERE source=:source AND kind=:kind") suspend fun activeIds(source:String,kind:String):List<String>
     @Query("SELECT id FROM visible_programmes WHERE source=:source") suspend fun activeGuideIds(source:String):List<String>
     @Query("INSERT OR IGNORE INTO catalog(source,generation,id,kind,title,category,epgId,seriesId,season,episode,hls,sealed,providerOrder,providerAdded,releaseDate,normalizedTitle,releaseYear,identityTitle,changeToken) SELECT c.source,:gen,c.id,c.kind,c.title,c.category,c.epgId,c.seriesId,c.season,c.episode,c.hls,c.sealed,c.providerOrder,c.providerAdded,c.releaseDate,c.normalizedTitle,c.releaseYear,c.identityTitle,c.changeToken FROM catalog c INNER JOIN active_catalog a ON c.source=a.source AND c.kind=a.kind AND c.generation=a.generation WHERE c.source=:source AND c.kind=:kind")

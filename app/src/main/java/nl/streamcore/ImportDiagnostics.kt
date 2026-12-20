@@ -34,8 +34,17 @@ class ImportMetrics {
     private val start=SystemClock.elapsedRealtimeNanos()
     private val stages=linkedMapOf<String,Long>()
     private val rows=linkedMapOf<String,Int>()
+    private val movieIntegrity=linkedMapOf<String,Int>()
     @Synchronized fun add(stage:String,nanos:Long){stages[stage]=(stages[stage] ?: 0L)+nanos.coerceAtLeast(0L)}
     @Synchronized fun committed(kind:String,count:Int){rows[kind]=count}
+    @Synchronized internal fun movieIntegrity(result:MovieImportIntegrity){
+        fun add(label:String,n:Int){movieIntegrity[label]=(movieIntegrity[label] ?: 0)+n}
+        add("Bestaande URL-aliases (zelfde groep)",result.existingAliases)
+        add("Geweigerde nieuwe URL-aliases (zelfde groep)",result.incomingAliases)
+        add("Overgeslagen bekende film-ID's",result.repeatedIds)
+        add("Films met dezelfde naam/groep, andere URL (kandidaat)",result.differentEndpoints)
+        add("Film-URL niet vergelijkbaar",result.unknownEndpoints)
+    }
     inline fun <T> time(stage:String,block:()->T):T{
         val t=SystemClock.elapsedRealtimeNanos()
         try{return block()}finally{add(stage,SystemClock.elapsedRealtimeNanos()-t)}
@@ -47,6 +56,7 @@ class ImportMetrics {
         append("Geactiveerde media: ").append(media).append("\n")
         if(elapsed>0)append("Media/s (hele worker): ").append(String.format(Locale.ROOT,"%.1f",media*1000.0/elapsed)).append("\n")
         rows.forEach{(kind,count)->append(kind).append(": ").append(count).append("\n")}
+        movieIntegrity.forEach{(label,count)->append(label).append(": ").append(count).append("\n")}
         stages.forEach{(stage,nanos)->append(stage).append(": ").append(nanos/1_000_000L).append(" ms\n")}
         append("Fasetijden kunnen overlappen; providerfase omvat wachttijd door backpressure.")
     }

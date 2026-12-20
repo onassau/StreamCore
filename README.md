@@ -96,3 +96,7 @@ Share one catalog with the household while keeping individual watchlists, favori
 ## Catalog Time Machine
 
 See what was added, changed, removed or returned on each successful catalog activation. Browse by day, source and media type, with the existing display modes. Optional startup synchronization is configured per source. [Catalog Time Machine](docs/catalog-time-machine.md).
+
+## Catalog import integrity
+
+Portion imports check exact movie endpoints within a source and group. Different URLs remain selectable; import diagnostics reveal potential aliases for review. [Scope and validation](docs/stream-import-integrity.md).

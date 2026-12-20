@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Stream import integrity (development fix · code 51)
+
+Exact scoped movie endpoint admission before portion quota, legacy alias diagnostics and distinct endpoint candidate counts. [Root cause, limitations and mandatory pre-add-on gate](docs/stream-import-integrity.md). CI pending; real source investigation and legacy reconciliation open. No signed release or family increment included.
+
 ## v0.6.6 — Personal / User Profiles (development · code 50)
 
 Local profiles with persistent selection, isolated library, progress, history, series state and preferences; shared catalog and independently granted source management. No account or add-on. [Specification](docs/local-profiles.md). CI pending; no PIN, destructive profile removal, physical UAT or signed release.

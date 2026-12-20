@@ -62,4 +62,8 @@ Earlier plans, baseline measurements and detailed historical proposals remain re
 
 ## Development increment v0.6.6
 
-[Personal / User Profiles](local-profiles.md), code 50: local profile directory and isolation, source administration permissions and fresh profile sessions. CI pending. No new add-ons or release.
+[Personal / User Profiles](local-profiles.md), code 50: local profile directory and isolation, source administration permissions and fresh profile sessions. PR #15 integrated at 291ddf46; exact merge [Android CI](https://github.com/onassau/StreamCore/actions/runs/50631792479) and [integration](https://github.com/onassau/StreamCore/actions/runs/50631792451) green. No new add-ons or release.
+
+## Stream import integrity gate — 20 December 2026
+
+Owner requires real-source validation and reviewed legacy duplicate reconciliation before Synced Device Knowledge or Community Companion implementation. See [stream import integrity](stream-import-integrity.md) for the initial movie gate, diagnosis and acceptance criteria. No synthetic green build alone closes the gate.
