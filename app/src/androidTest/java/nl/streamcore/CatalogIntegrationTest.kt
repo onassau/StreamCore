@@ -25,6 +25,23 @@ class CatalogIntegrationTest {
     }
     @After fun close(){db.close()}
     private fun media(i:Int):Media=Media("id-$i","demo","Movie "+i.toString().padStart(6,'0'),MediaKind.MOVIE,"https://example.test/movie/u/p/$i.mp4","Films")
+    @Test fun watchedFilterIsPhysicalAndCombinesWithPagingAndGrouping()=runBlocking{
+        val gen="watch-gen"
+        dao.insert(listOf(crypto.row(media(1),gen),crypto.row(media(2),gen)))
+        dao.activate(ActiveCatalog("demo","MOVIE",gen))
+        val row=dao.playableRow("demo","MOVIE","id-1")!!
+        val token=watchFilterToken(row)+","
+        val ids=listOf("demo")
+        assertEquals(1,dao.resultCount(ids,"MOVIE","","",false,watchMode=1,watchTokens=token).first())
+        assertEquals(1,dao.resultCount(ids,"MOVIE","","",false,watchMode=2,watchTokens=token).first())
+        val page=dao.page(ids,"MOVIE","","",false,watchMode=2,watchTokens=token)
+            .load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,VisibleCatalog>
+        assertEquals("id-2",page.data.single().id)
+        assertEquals(1,dao.groupedCount(ids,"MOVIE","","",false,session=IdentityPublication.session.value,
+            sourceScope=identitySourceScope(ids),watchMode=1,watchTokens=token).first())
+        assertTrue(dao.detailEligible(ids,"MOVIE","","",false,title=media(1).identity().key,
+            watchMode=2,watchTokens=token).isEmpty())
+    }
     @Test fun portionActivationRetainsPreviousRowsAndFirstSeen()=runBlocking {
         dao.insert(listOf(crypto.row(media(1),"first")))
         dao.recordSeen("demo","first","MOVIE",10L)

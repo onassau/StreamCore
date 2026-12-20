@@ -137,6 +137,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
                 if(overview!=null)Text(overview,maxLines=4,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall)
                 if(position>0L)Text("Verder · ${watchTime(position)}",style=MaterialTheme.typography.labelSmall)
                 vm?.progressFraction(m)?.let{fraction->WatchProgressBar(fraction)}
+                if(vm?.seen(m)==true)Text("Bekeken",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
             }
             Column{
                 IconButton(onClick=favorite){Icon(if(isFavorite)Icons.Default.Star else Icons.Default.StarBorder,if(isFavorite)"Favoriet verwijderen" else "Favoriet toevoegen")}
@@ -161,6 +162,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
             Text(if(m.variantCount>1)"${m.variantCount} versies" else m.group.ifBlank{source?.name.orEmpty()},style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
             if(position>0L)Text("Verder · ${watchTime(position)}",style=MaterialTheme.typography.labelSmall,maxLines=1)
             vm?.progressFraction(m)?.let{fraction->WatchProgressBar(fraction)}
+            if(vm?.seen(m)==true)Text("Bekeken",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
         }
     }
 }

@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.2 — Watch State & History · ontwikkeling (43)
+
+Recente kijkgeschiedenis, bekeken/onbekeken per fysieke stream, daadwerkelijk afspeeleinde, wissen met lokale verwijdermarkering en filmfilter. [Techniek](../watch-state-history.md). Eigenaar autoriseerde vervolg zonder fysieke UAT van v0.6.1; CI loopt.
+
 ## v0.6.1 — Seamless Failover · ontwikkeling (42)
 
 Optioneel verbindingsherstel, maximaal drie pogingen, daarna één bevestigde filmversie. Vorige speler wordt vrijgegeven vóór overschakeling; onzekere tijdlijn vraagt expliciete keuze. [Techniek](../seamless-failover.md). [Android CI](https://github.com/onassau/StreamCore/actions/runs/50556483228) en [integratie](https://github.com/onassau/StreamCore/actions/runs/50556483311) groen op d0a9094. [Test-APK (ZIP)](https://github.com/onassau/StreamCore/actions/runs/50556483228/artifacts/17337761762). Fysieke acceptatie staat open; geen nieuwe ondertekende release.

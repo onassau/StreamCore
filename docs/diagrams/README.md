@@ -1,5 +1,11 @@
 # StreamCore visual guide
 
+## v0.6.2 development
+
+![Watch State & History](watch-state-history.svg)
+
+[Specification](../watch-state-history.md)
+
 ## v0.6.1 development
 
 ![Seamless Failover](seamless-failover.svg)

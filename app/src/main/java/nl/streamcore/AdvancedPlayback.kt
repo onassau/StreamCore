@@ -82,7 +82,7 @@ private val playerAccent=Color(0xFFA6D8B5)
 @Composable
 internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:()->Unit,nextTitle:String?=null,next:()->Unit={},languageMedia:Media=m,
     failoverEnabled:Boolean=false,handoff:FailoverOffer?=null,findAlternative:suspend (Long,Long)->FailoverOffer?={_,_->null},
-    switchAlternative:(FailoverOffer)->Unit={},onReleased:()->Unit={}) {
+    switchAlternative:(FailoverOffer)->Unit={},onReleased:()->Unit={},onCompleted:()->Unit={}) {
     val context=LocalContext.current
     val activity=context.activity()
     val window=activity?.window
@@ -123,6 +123,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
     var totalRetries by remember{mutableIntStateOf(0)}
     var foreground by remember{mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))}
     val latestSave by rememberUpdatedState(save)
+    val latestCompleted by rememberUpdatedState(onCompleted)
     val latestNext by rememberUpdatedState(next)
     val httpClient=remember(m.source,m.id,allowHttp){
         okhttp3.OkHttpClient.Builder().followSslRedirects(false)
@@ -220,6 +221,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
             override fun onTracksChanged(value:Tracks){tracks=value}
             override fun onPlaybackStateChanged(value:Int){
                 if(value==Player.STATE_BUFFERING)experience.buffer(SystemClock.elapsedRealtime())
+                if(value==Player.STATE_ENDED && didPlay && m.kind in setOf(MediaKind.MOVIE,MediaKind.EPISODE)){saveCheckpoint();latestCompleted()}
                 state=value
             }
             override fun onIsPlayingChanged(value:Boolean){

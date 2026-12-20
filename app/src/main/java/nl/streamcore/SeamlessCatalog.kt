@@ -84,7 +84,7 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
                 ids.size+titles.size+scope.sources.size+c.excludedRegions.size>950)flowOf(emptyList())
             else dao.seamlessMembers(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
                 c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
-                metadataKeys=scope.metadataKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
+                metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
                 .distinctUntilChanged().catch{e->if(e is CancellationException)throw e;emit(emptyList())}
         }.collectAsState(initial=emptyList())
     }
@@ -112,7 +112,7 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
                     try{
                         value=dao.groupedCount(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
                             c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
-                            metadataKeys=scope.metadataKeys,session=session,sourceScope=sourceScope).first()
+                            metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,session=session,sourceScope=sourceScope).first()
                     }catch(e:CancellationException){throw e}
                     catch(_:Exception){/* keep last successful snapshot for this query only */}
                 }

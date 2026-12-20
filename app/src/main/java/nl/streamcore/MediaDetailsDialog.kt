@@ -315,6 +315,10 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                         if(selected.id!=media.id || selected.source!=media.source)
                             if(entry!=null || vm.resumePosition(selected)>0L)Text("Aanbevolen versie · "+sourceName(selected)+" · "+selected.group,style=MaterialTheme.typography.labelSmall)
                         DetailWatchProgress(entry?.position ?: vm.resumePosition(selected),entry?.fraction(),entry?.duration)
+                        if(vm.historyEnabled)Column{
+                            TextButton(onClick={vm.editWatch(selected,if(vm.seen(selected))WatchEdit.UNSEEN else WatchEdit.SEEN)}){Text(if(vm.seen(selected))"Markeer onbekeken" else "Markeer bekeken")}
+                            if(entry!=null && !entry.deleted)TextButton(onClick={vm.editWatch(selected,WatchEdit.REMOVE)}){Text("Wis voortgang")}
+                        }
                     }
                     if(best!=null){
                         Button(onClick={play(media,true)},modifier=Modifier.fillMaxWidth()){

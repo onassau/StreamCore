@@ -31,4 +31,30 @@ class WatchProgressTest {
         assertFalse(p.matches(ep.copy(episode=3)))
         assertFalse(p.matches(ep.copy(seriesId="another")))
     }
+
+    @Test fun manualStatusAndTombstoneAreIndependentOfPlayback(){
+        val original=watchCheckpoint(movie,400,1000,123)!!
+        val seen=watchEdit(original,WatchEdit.SEEN,124)
+        assertTrue(seen.seen)
+        assertEquals(0L,seen.resume())
+        val removed=watchEdit(seen,WatchEdit.REMOVE,125)
+        assertTrue(removed.deleted)
+        assertFalse(removed.recorded)
+        assertNull(removed.fraction())
+        val replay=observedWatch(removed,original.copy(lastPlayed=126),true)
+        assertFalse(replay.deleted)
+        assertFalse(replay.seen)
+        assertTrue(replay.recorded)
+        assertTrue(replay.revision>removed.revision)
+    }
+    @Test fun noHistoryRecordingAndNoCrossLocatorSeenState(){
+        val first=watchCheckpoint(movie,400,1000,123)!!
+        val seen=watchEdit(first,WatchEdit.SEEN,124)
+        val later=observedWatch(seen,first.copy(lastPlayed=130),false)
+        assertTrue(later.seen)
+        assertEquals(first.lastPlayed,later.lastPlayed)
+        val other=watchCheckpoint(movie.copy(url="https://example.test/other"),100,1000,140)!!
+        assertFalse(observedWatch(seen,other,true).seen)
+        assertFalse(observedWatch(null,other,false).recorded)
+    }
 }

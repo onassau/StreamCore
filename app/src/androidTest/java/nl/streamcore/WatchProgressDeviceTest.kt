@@ -30,6 +30,9 @@ class WatchProgressDeviceTest {
             assertTrue(runCatching{row.copy(profile="other").decode(crypto)}.isFailure)
             db.watchProgress().put(first.copy(position=200,lastPlayed=222).toRow(crypto))
             assertEquals(200L,db.watchProgress().read(DEFAULT_WATCH_PROFILE).single().decode(crypto).position)
+            val removed=watchEdit(first,WatchEdit.REMOVE,333)
+            db.watchProgress().put(removed.toRow(crypto))
+            assertEquals(removed,db.watchProgress().read(DEFAULT_WATCH_PROFILE).single().decode(crypto))
         }finally{db.close();context.deleteDatabase(name)}
     }
 }
