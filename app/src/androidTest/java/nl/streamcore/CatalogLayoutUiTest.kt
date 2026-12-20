@@ -1,6 +1,11 @@
 package nl.streamcore
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
@@ -42,7 +47,7 @@ class CatalogLayoutUiTest {
         compose.runOnIdle{check(toggles==1 && plays==0)}
         compose.onNodeWithText("NL │ Testfilm (2025)").assertDoesNotExist()
         compose.onNodeWithText("2025").assertExists()
-        compose.onNodeWithText("NL | Films").assertExists()
+        compose.onNodeWithText("NL | Films").assertDoesNotExist()
         compose.onNodeWithText("Testfilm").performClick()
         compose.runOnIdle{check(plays==1 && toggles==1)}
     }
@@ -62,7 +67,8 @@ class CatalogLayoutUiTest {
         compose.onNodeWithText("Audio: EN").assertExists()
         compose.onNodeWithText("Ondertiteling: NL").assertExists()
         compose.onNodeWithText("Mogelijke match · controleer zelf",substring=true).assertExists()
-        compose.onNodeWithContentDescription("Match beoordelen").performClick()
+        compose.onNodeWithContentDescription("Streamopties").performClick()
+        compose.onNodeWithText("Match beoordelen / wijzigen").performClick()
         compose.runOnIdle{check(reviewed==1 && played.isEmpty())}
         compose.onNodeWithContentDescription("Afspelen").performClick()
         compose.runOnIdle{check(played=="a")}
@@ -73,6 +79,14 @@ class CatalogLayoutUiTest {
         compose.onNodeWithText("Actor").assertDoesNotExist()
         compose.onNodeWithText("Cast").performClick()
         compose.onNodeWithText("Actor").assertExists()
+    }
+    @Test fun posterProgressDoesNotIncreaseCardDimensions(){
+        compose.setContent {
+            MaterialTheme{
+                PosterWithProgress(Modifier.size(60.dp,90.dp).testTag("poster"),0.4f){Box(it)}
+            }
+        }
+        compose.onNodeWithTag("poster").assertWidthIsEqualTo(60.dp).assertHeightIsEqualTo(90.dp)
     }
     @Test fun regionPickerBulkToggleAndExpansion(){
         compose.setContent {

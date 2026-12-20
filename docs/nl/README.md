@@ -100,3 +100,5 @@ Bekijk welke streams zijn toegevoegd, gewijzigd, verdwenen of teruggekeerd per g
 Portioneel importeren controleert exacte film-URL’s binnen een bron en groep. Verschillende URL’s blijven beschikbaar; importdiagnostiek signaleert mogelijke duplicaten. [Scope en validatie](../stream-import-integrity.md).
 
 Instellingen → Importdiagnostiek biedt ook een lokale alleen-lezen filmcataloguscontrole met voorbeelden, zonder providerverkeer of wijzigingen.
+
+[20 December feedback — Core presentation and outstanding acceptance](../feedback-2026-12-20.md)

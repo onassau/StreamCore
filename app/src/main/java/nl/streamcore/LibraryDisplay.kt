@@ -39,23 +39,24 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
     if(media.kind!=MediaKind.EPISODE || media.season<0 || media.episode<=0)null
     else episodes.singleOrNull{it.season==media.season && it.number==media.episode}
 
-@Composable internal fun EpisodeActions(media:Media,vm:MainModel,details:()->Unit){
-    Column{
-        Row{
-            if(vm.historyEnabled)IconButton(onClick={vm.editWatch(media,if(vm.seen(media))WatchEdit.UNSEEN else WatchEdit.SEEN)}){
-                Icon(if(vm.seen(media))Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                    if(vm.seen(media))"Markeer onbekeken" else "Markeer bekeken")
+@Composable internal fun EpisodeActions(media:Media,vm:MainModel,details:()->Unit,grid:Boolean=false){
+    var open by remember{mutableStateOf(false)}
+    // Narrow right-hand action rail; less frequent actions remain available.
+    val controls:@Composable ()->Unit={
+        IconButton(onClick={vm.play(media)}){Icon(Icons.Default.PlayArrow,"Afspelen")}
+        if(!grid)LibraryBookmark(media,vm)
+        Box{
+            IconButton(onClick={open=true}){Icon(Icons.Default.MoreVert,"Afleveringsopties")}
+            DropdownMenu(open,{open=false}){
+                DropdownMenuItem(text={Text("Afleveringsdetails")},onClick={open=false;details()})
+                if(grid)DropdownMenuItem(text={Text(if(vm.isWatchlisted(media))"Van watchlist verwijderen" else "Op watchlist zetten")},enabled=vm.initialized,onClick={open=false;vm.watchlist(media)})
+                DropdownMenuItem(text={Text(if(vm.isFavorite(media))"Verwijder favoriet" else "Favoriet")},onClick={open=false;vm.favorite(media)})
+                WatchMenuItems(vm,media){open=false}
             }
-            LibraryBookmark(media,vm)
-        }
-        Row{
-            IconButton(onClick={vm.favorite(media)}){Icon(if(vm.isFavorite(media))Icons.Default.Star else Icons.Default.StarBorder,"Favoriet")}
-            IconButton(onClick=details){Icon(Icons.Default.Info,"Afleveringsdetails")}
-        }
-        Row{
-            IconButton(onClick={vm.play(media)}){Icon(Icons.Default.PlayArrow,"Afspelen")}
         }
     }
+    if(grid)Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center){controls()}
+    else Column(Modifier.width(48.dp),horizontalAlignment=Alignment.CenterHorizontally){controls()}
 }
 
 @Composable internal fun EpisodeCard(media:Media,vm:MainModel,choice:BrowseChoice,metadata:MetadataEpisode?,details:()->Unit){
@@ -66,9 +67,9 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
                 EpisodeText(media,vm,metadata,large)
             }
             EpisodeActions(media,vm,details)
-        }else Column(Modifier.padding(6.dp),verticalArrangement=Arrangement.spacedBy(3.dp)){
+        }else Column(Modifier.padding(6.dp)){
             EpisodeText(media,vm,metadata,large)
-            EpisodeActions(media,vm,details)
+            EpisodeActions(media,vm,details,grid=true)
         }
     }
 }
@@ -76,7 +77,6 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
 @Composable private fun EpisodeText(media:Media,vm:MainModel,metadata:MetadataEpisode?,large:Boolean){
     Text("S"+media.season+" · A"+media.episode,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
     Text(metadata?.title?.takeIf{it.isNotBlank()} ?: media.displayTitle(),style=MaterialTheme.typography.titleSmall,maxLines=if(large)4 else 3,overflow=TextOverflow.Ellipsis)
-    Text(vm.sources.find{it.id==media.source}?.name.orEmpty()+" · "+media.group,style=MaterialTheme.typography.labelSmall,maxLines=2,overflow=TextOverflow.Ellipsis)
     if(large) (metadata?.overview?.takeIf{it.isNotBlank()} ?: media.description.takeIf{it.isNotBlank()})?.let{
         Text(it,maxLines=3,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall)
     }
@@ -104,8 +104,8 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
                     Text("Seizoen "+media.season+" · Aflevering "+media.episode,style=MaterialTheme.typography.labelLarge)
                     Text(metadata?.title?.takeIf{it.isNotBlank()} ?: media.displayTitle(),style=MaterialTheme.typography.headlineSmall)
                     metadata?.runtime?.let{Text("$it min")}
-                    Button(onClick={vm.play(media)},modifier=Modifier.fillMaxWidth()){
-                        Icon(Icons.Default.PlayArrow,null);Text(if(vm.resumePosition(media)>0)"Verder kijken" else "Afspelen")
+                    PlaybackActionBar(if(vm.resumePosition(media)>0)"Verder kijken" else "Afspelen",play={vm.play(media)}){close->
+                        WatchMenuItems(vm,media,close)
                     }
                     val progress=vm.progressEntry(media)
                     val position=progress?.position ?: vm.resumePosition(media)
@@ -113,7 +113,6 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
                     Row{
                         LibraryBookmark(media,vm)
                         IconButton(onClick={vm.favorite(media)}){Icon(if(vm.isFavorite(media))Icons.Default.Star else Icons.Default.StarBorder,"Favoriet")}
-                        if(vm.historyEnabled)TextButton(onClick={vm.editWatch(media,if(vm.seen(media))WatchEdit.UNSEEN else WatchEdit.SEEN)}){Text(if(vm.seen(media))"Markeer onbekeken" else "Markeer bekeken")}
                     }
                     Text("Samenvatting",style=MaterialTheme.typography.titleMedium)
                     Text(metadata?.overview?.takeIf{it.isNotBlank()} ?: media.description.ifBlank{"Geen samenvatting beschikbaar."})

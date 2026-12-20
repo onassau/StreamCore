@@ -128,15 +128,13 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
     if(metadata){if(vm!=null)MediaDetailsDialog(m,vm,scope,chooserOnly){metadata=false} else MetadataDialog(m){metadata=false}}
     Card(Modifier.fillMaxWidth().then(action)){
         if(expanded)Row(Modifier.fillMaxWidth().padding(8.dp),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.Top){
-            MetadataCardArtwork(m,source,visual,Modifier.width(100.dp).aspectRatio(2f/3f))
+            PosterWithProgress(Modifier.width(100.dp).aspectRatio(2f/3f),vm?.progressFraction(m)){MetadataCardArtwork(m,source,visual,it)}
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
                 Text(cardText.title,style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
                 MetadataCardDetails(cardText)
-                Text(if(m.variantCount>1)"${m.variantCount} versies" else m.group.ifBlank{source?.name.orEmpty()},style=MaterialTheme.typography.labelSmall)
+                if(m.variantCount>1)Text("${m.variantCount} versies",style=MaterialTheme.typography.labelSmall)
                 val overview=visual?.record?.overview?.takeIf{it.isNotBlank()} ?: m.description.takeIf{it.isNotBlank()}
                 if(overview!=null)Text(overview,maxLines=4,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall)
-                if(position>0L)Text("Verder · ${watchTime(position)}",style=MaterialTheme.typography.labelSmall)
-                vm?.progressFraction(m)?.let{fraction->WatchProgressBar(fraction)}
                 if(vm?.seen(m)==true)Text("Bekeken",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
                 vm?.seriesSummary(m)?.let{SeriesProgressLabel(it,lastObserved=true)}
             }
@@ -147,9 +145,9 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
             }
         }else Column(Modifier.padding(6.dp)){
             Box{
-                MetadataCardArtwork(m,source,visual,Modifier.fillMaxWidth().aspectRatio(if(m.kind==MediaKind.TV)16f/9f else 2f/3f))
-                if(m.hasDetails())DetailsButton(Modifier.align(Alignment.BottomStart)){details(false)}
-                if(vm!=null)LibraryBookmark(m,vm,Modifier.align(Alignment.BottomEnd))
+                PosterWithProgress(Modifier.fillMaxWidth().aspectRatio(if(m.kind==MediaKind.TV)16f/9f else 2f/3f),vm?.progressFraction(m)){MetadataCardArtwork(m,source,visual,it)}
+                if(m.hasDetails())DetailsButton(Modifier.align(Alignment.BottomStart).padding(bottom=4.dp)){details(false)}
+                if(vm!=null)LibraryBookmark(m,vm,Modifier.align(Alignment.BottomEnd).padding(bottom=4.dp))
                 IconButton(onClick=favorite,modifier=Modifier.align(Alignment.TopEnd).size(48.dp)){
                     Surface(shape=androidx.compose.foundation.shape.CircleShape,color=MaterialTheme.colorScheme.surface.copy(alpha=0.82f),modifier=Modifier.size(30.dp)){
                         Box(contentAlignment=Alignment.Center){
@@ -162,9 +160,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
             }
             Text(cardText.title,Modifier.padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=2,minLines=2,overflow=TextOverflow.Ellipsis)
             MetadataCardDetails(cardText)
-            Text(if(m.variantCount>1)"${m.variantCount} versies" else m.group.ifBlank{source?.name.orEmpty()},style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
-            if(position>0L)Text("Verder · ${watchTime(position)}",style=MaterialTheme.typography.labelSmall,maxLines=1)
-            vm?.progressFraction(m)?.let{fraction->WatchProgressBar(fraction)}
+            if(m.variantCount>1)Text("${m.variantCount} versies",style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
             if(vm?.seen(m)==true)Text("Bekeken",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
             vm?.seriesSummary(m)?.let{SeriesProgressLabel(it,lastObserved=true)}
         }

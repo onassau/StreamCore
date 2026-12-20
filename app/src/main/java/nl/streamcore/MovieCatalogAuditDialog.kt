@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.SecureFlagPolicy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -27,7 +26,7 @@ import kotlinx.coroutines.launch
     val source=sources.firstOrNull{it.id==sourceId}
     val scroll=rememberScrollState()
     fun stop(){task?.cancel();task=null}
-    AlertDialog(onDismissRequest={stop();close()},title={Text("Filmcatalogus controleren")},properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn),text={
+    AlertDialog(onDismissRequest={stop();close()},title={Text("Filmcatalogus controleren")},properties=DialogProperties(securePolicy=protectedCapturePolicy()),text={
         Column(Modifier.verticalScroll(scroll),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text("Controleert de actieve filmcatalogus lokaal, inclusief verborgen films. Geen providerverkeer en geen wijzigingen.",style=MaterialTheme.typography.bodySmall)
             Box{
