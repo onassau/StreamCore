@@ -11,10 +11,11 @@ class MyLibraryTest {
         val manual=watchEdit(partial.copy(recorded=false),WatchEdit.SEEN,2L)
         val removed=watchEdit(partial,WatchEdit.REMOVE,3L)
         val episode=watchCheckpoint(movie.copy(id="e",kind=MediaKind.EPISODE,title="Example Episode"),500,1000,4L)!!
-        val entries=listOf(partial,manual.copy(id="manual"),removed.copy(id="removed"),episode)
-        assertEquals(listOf("e","m"),libraryWatchSelection(entries,LibrarySection.CONTINUE,"","").map{it.id})
+        val rewatch=partial.copy(id="rewatch",seen=true,lastPlayed=5L,revision=5L)
+        val entries=listOf(partial,manual.copy(id="manual"),removed.copy(id="removed"),episode,rewatch)
+        assertEquals(listOf("rewatch","e","m"),libraryWatchSelection(entries,LibrarySection.CONTINUE,"","").map{it.id})
         assertEquals(listOf("e"),libraryWatchSelection(entries,LibrarySection.RECENT,"SERIES","").map{it.id})
-        assertEquals(listOf("manual"),libraryWatchSelection(entries,LibrarySection.WATCHED,"","Movie").map{it.id})
+        assertEquals(listOf("rewatch","manual"),libraryWatchSelection(entries,LibrarySection.WATCHED,"","Movie").map{it.id})
         assertFalse(libraryWatchSelection(entries,LibrarySection.RECENT,"","").any{it.id=="removed" || it.id=="manual"})
     }
     @Test fun originRedactsCredentialsAndOnlyIdentifiesVerifiedProviderId(){

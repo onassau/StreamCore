@@ -10,7 +10,7 @@ internal fun libraryWatchSelection(entries:Collection<WatchProgress>,section:Lib
         !entry.deleted && (kind.isEmpty() || entry.kind.name==kind || (kind=="SERIES" && entry.kind==MediaKind.EPISODE)) &&
             (needle.isEmpty() || SearchNormalizer.normalize(entry.title).contains(needle)) &&
             when(section){
-                LibrarySection.CONTINUE->!entry.seen && entry.resume()>0
+                LibrarySection.CONTINUE->entry.resume()>0
                 LibrarySection.RECENT->entry.recorded
                 LibrarySection.WATCHED->entry.seen
                 else->false
