@@ -2,7 +2,7 @@
 
 ## v0.6.6 — Title and language recognition (development increment · code 55)
 
-Conservative local title interpretation, explicit provider language claims, reversible owner-approved title rules and complete eligible-group language summaries for large cards. Room 15 unchanged. [Specification and diagrams](docs/title-language-recognition.md). [Initial Android CI #238](https://github.com/onassau/StreamCore/actions/runs/50674522794) failed on Compose lint (state assignment); [integration #188](https://github.com/onassau/StreamCore/actions/runs/50674522687) passed. Fix explicitly assigns the producer state and clears stale suggestions on scope changes or analysis failure; cancellation remains propagated. Repeat CI and physical acceptance pending.
+Conservative local title interpretation, explicit provider language claims, reversible owner-approved title rules and complete eligible-group language summaries for large cards. Room 15 unchanged. [Specification and diagrams](docs/title-language-recognition.md). [Initial Android CI #238](https://github.com/onassau/StreamCore/actions/runs/50674522794) failed on Compose lint (state assignment); [integration #188](https://github.com/onassau/StreamCore/actions/runs/50674522687) passed. [Android CI #239](https://github.com/onassau/StreamCore/actions/runs/50675868125) still rejected the producer state assignment. Replace produceState with scope-keyed remembered state and LaunchedEffect, clearing stale suggestions and propagating cancellation without lint suppression. Repeat CI and physical acceptance pending.
 
 ## v0.6.6 — Intelligent catalog search (development increment · code 54)
 
