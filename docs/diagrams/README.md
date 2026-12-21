@@ -151,3 +151,9 @@ Keep readable high-contrast SVGs here with titles, descriptions, relative links 
 [Feedback register](../feedback-2026-12-20.md).
 
 - [Intelligent search — local token and alias eligibility](intelligent-search.svg)
+
+## v1.2.x — Distributed Stream Intelligence (proposal)
+
+![Distributed inspection and enrichment coordination](distributed-stream-intelligence.svg)
+
+[Roadmap and acceptance](../distributed-stream-intelligence-roadmap.md).
