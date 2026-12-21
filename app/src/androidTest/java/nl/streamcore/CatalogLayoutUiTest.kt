@@ -57,9 +57,9 @@ class CatalogLayoutUiTest {
         var played="";var reviewed=0
         compose.setContent {
             MaterialTheme { Column {
-                StreamVersionCard(LocalStreamVersion(a,LocalVersionConfidence.CURRENT),"Bron A",null,play={played="a"})
+                StreamVersionCard(LocalStreamVersion(a,LocalVersionConfidence.CURRENT),"Bron A",null,play={played="a"},expandedDetails=true)
                 StreamVersionCard(LocalStreamVersion(b,LocalVersionConfidence.POSSIBLE),"Bron B",
-                    StreamTrackSnapshot(1000L,listOf("en"),listOf("nl")),position=1000L,play={played="b"},review={reviewed++})
+                    StreamTrackSnapshot(System.currentTimeMillis(),listOf("en"),listOf("nl")),position=1000L,play={played="b"},review={reviewed++},expandedDetails=true)
                 DetailSection("Cast"){ androidx.compose.material3.Text("Actor") }
             }}
         }
@@ -79,6 +79,26 @@ class CatalogLayoutUiTest {
         compose.onNodeWithText("Actor").assertDoesNotExist()
         compose.onNodeWithText("Cast").performClick()
         compose.onNodeWithText("Actor").assertExists()
+    }
+    @Test fun compactStreamKeepsActionsAndHidesTechnicalDisclosures(){
+        val m=Media("a","source-a","Film (2025)",MediaKind.MOVIE,"https://example.test/a")
+        val expanded=androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent {
+            MaterialTheme { Column {
+                androidx.compose.material3.TextButton(onClick={expanded.value=!expanded.value}){androidx.compose.material3.Text("Details")}
+                StreamVersionCard(LocalStreamVersion(m,LocalVersionConfidence.CURRENT),"Bron A",
+                    StreamTrackSnapshot(System.currentTimeMillis(),listOf("en"),listOf("nl"),videoCodec="HEVC"),
+                    play={},expandedDetails=expanded.value)
+            }}
+        }
+        compose.onNodeWithText("Bron A").assertDoesNotExist()
+        compose.onNodeWithText("HEVC").assertExists()
+        compose.onNodeWithText("Audio: EN").assertExists()
+        compose.onNodeWithContentDescription("Afspelen").assertExists()
+        compose.onNodeWithText("Details").performClick()
+        compose.onNodeWithText("Bron A").assertExists()
+        compose.onNodeWithText("Details").performClick()
+        compose.onNodeWithText("Bron A").assertDoesNotExist()
     }
     @Test fun posterProgressDoesNotIncreaseCardDimensions(){
         compose.setContent {

@@ -49,6 +49,7 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
         var sampledAt=0L
         var sampledEpoch=-1L
         while(isActive && enabled()){
+            if(IdentityBackground.browseLoading){delay(250);continue}
             val prepared=if(resource.posterMode()==PosterMatching.AUTO)dao.next(1).firstOrNull() else null
             val moreEvidence=if(prepared!=null)collectBucketEvidence(app,engine,prepared,sources) else false
             if(!CatalogEngine.gate.tryLock()){delay(750);continue}
@@ -95,7 +96,7 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                 val budget=budgetSample
                 for(task in tasks){
                     ensureActive()
-                    if(!enabled())break
+                    if(!enabled() || IdentityBackground.browseLoading)break
                     if(!index.process(task,sources,budget)){paused=true;continue}
                     if(moreEvidence && task==prepared)dao.putPending(listOf(task))
                     recent[task.kind to task.identityTitle]=generation
@@ -106,7 +107,7 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
             catch(_:Exception){paused=true}
             finally{CatalogEngine.gate.unlock()}
             if(paused)withTimeoutOrNull(30_000){signal.receive()}
-            else if(didWork)delay(150)
+            else if(didWork)delay(350)
             else withTimeoutOrNull(15_000){signal.receive()}
         }
     }

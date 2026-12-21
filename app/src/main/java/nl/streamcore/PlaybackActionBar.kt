@@ -13,9 +13,9 @@ import androidx.compose.ui.Modifier
     var open by remember{mutableStateOf(false)}
     Surface(shape=MaterialTheme.shapes.extraLarge,color=MaterialTheme.colorScheme.secondaryContainer){
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-            Button(onClick=play,enabled=enabled,modifier=Modifier.weight(1f)){
+            Button(onClick=play,enabled=enabled,modifier=Modifier.weight(1f),contentPadding=PaddingValues(horizontal=8.dp,vertical=8.dp)){
                 Icon(Icons.Default.PlayArrow,null)
-                Text(label,maxLines=2)
+                Text(label,maxLines=1,softWrap=false,style=MaterialTheme.typography.labelMedium,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             profile?.invoke()
             Box{

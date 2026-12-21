@@ -24,7 +24,7 @@ internal data class PlaybackEvidence(
 
 internal data class StreamRank(
     val media:Media, val score:Int?, val reasons:List<String>, val blocked:String?=null,
-    val recommended:Boolean=false
+    val recommended:Boolean=false,val preferenceTier:Int=0,val decoderProblem:Boolean=false
 )
 internal fun accountBlock(account:Account?,now:Long):String? {
     if(account==null)return null
@@ -88,22 +88,34 @@ internal fun rankStreams(
         val history=last[key]
         val reasons=mutableListOf<String>()
         var points=50
-        fun weigh(first:String,second:String,values:List<String>?,label:String,weight:Int) {
-            if(values==null)return
+        var required=0
+        var matched=0
+        val claims=providerTitle(m.title,m.group).claims
+        val audioClaims=claims.filter{it.kind==ProviderLanguageKind.AUDIO}.map{it.language}
+        val subClaims=claims.filter{it.kind in setOf(ProviderLanguageKind.SUBTITLE,ProviderLanguageKind.BURNED_IN)}.map{it.language}
+        fun weigh(first:String,second:String,values:List<String>?,claimed:List<String>,label:String,weight:Int) {
             val wanted=listOf(first,second).map{if(it=="original")preferences.original.orEmpty() else it}.map{if(it.isBlank())"" else baseLanguage(it)}
             if(wanted.all{it.isBlank() || it=="und"})return
-            val known=values.map(::baseLanguage)
+            required++
+            val known=(values ?: claimed).map(::baseLanguage)
+            if(known.isEmpty() && values==null)return
             val index=wanted.indexOfFirst{it.isNotBlank() && it!="und" && it in known}
             if(index>=0){
-                points+=if(index==0)weight else weight/2
-                reasons+="$label "+wanted[index].uppercase(Locale.ROOT)
+                matched++
+                points+=if(values==null)weight/2 else if(index==0)weight else weight/2
+                reasons+="$label "+wanted[index].uppercase(Locale.ROOT)+if(values==null)" (provider)" else ""
             }else if("und" !in known && !(first=="original" && preferences.original==null)){
                 points-=weight/2
-                reasons+="$label "+wanted.filter{it.isNotBlank() && it!="und"}.joinToString("/").uppercase(Locale.ROOT)+" niet gezien"
+                reasons+="$label "+wanted.filter{it.isNotBlank() && it!="und"}.joinToString("/").uppercase(Locale.ROOT)+if(values==null)" niet vermeld (provider)" else " niet gezien"
             }
         }
-        weigh(preferences.audio,preferences.audio2,track?.audio,"Audio",16)
-        weigh(preferences.subtitles,preferences.subtitles2,track?.subtitles,"Ondertiteling",10)
+        weigh(preferences.audio,preferences.audio2,track?.audio,audioClaims,"Audio",16)
+        weigh(preferences.subtitles,preferences.subtitles2,track?.subtitles,subClaims,"Ondertiteling",10)
+        if(track!=null){
+            val extra=(track.audio.map(::baseLanguage).filter{it!="und"}.distinct().size-1).coerceAtLeast(0)+
+                (track.subtitles.map(::baseLanguage).filter{it!="und"}.distinct().size-1).coerceAtLeast(0)
+            if(extra>0){points+=extra.coerceAtMost(6);reasons+="Extra taalkeuze"}
+        }
         if((positions[m.id] ?: 0)>0){
             points+=15
             reasons+="Verder kijken"
@@ -158,9 +170,14 @@ internal fun rankStreams(
             reasons+="Decoderprobleem op dit toestel"
         }
         if(reasons.isEmpty())reasons+="Nog geen gegevens · neutrale start"
-        StreamRank(m,points.coerceIn(0,100),reasons)
-    }.sortedWith(compareByDescending<StreamRank>{it.score ?: -1}
+        StreamRank(m,points.coerceIn(0,100),reasons,preferenceTier=if(required>0 && matched==required)1 else 0,decoderProblem=track?.supported==false || history?.outcome==PlaybackOutcome.DECODER)
+    }.sortedWith(compareByDescending<StreamRank>{it.score!=null}.thenBy{it.decoderProblem}.thenByDescending{it.preferenceTier}.thenByDescending{it.score ?: -1}
         .thenByDescending{it.media.source==current.source && it.media.id==current.id}
         .thenBy{it.media.source}.thenBy{it.media.id})
-    return ranks.mapIndexed{i,r->if(i==0 && r.score!=null)r.copy(recommended=true) else r}
+    val top=ranks.firstOrNull()?.score
+    return ranks.mapIndexed{i,r->
+        if(i==0 && r.score!=null)r.copy(recommended=true)
+        else if(top!=null && r.score!=null && r.score>=top && (r.preferenceTier<ranks.first().preferenceTier || r.decoderProblem && !ranks.first().decoderProblem))
+            r.copy(score=(top-1).coerceAtLeast(0)) else r
+    }
 }

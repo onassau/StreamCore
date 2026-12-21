@@ -11,6 +11,7 @@ internal object IdentityBackground{
     @Volatile var foreground=false
     @Volatile var playing=false
     @Volatile var busy=false
+    @Volatile var browseLoading=false
     fun schedule(context:Context){
         val prefs=ResourcePreferences(context);val wm=WorkManager.getInstance(context)
         if(!prefs.enabled()||!prefs.background()){wm.cancelUniqueWork(NAME);return}

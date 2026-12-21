@@ -16,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.currentCoroutineContext
 
 /** Representative keeps its physical key when a positive grouping appears or disappears. */
 internal fun seamlessPhysicalKey(m:Media)="s:"+stableId(m.source,m.id,m.kind.name)
@@ -85,7 +86,7 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
             else dao.seamlessMembers(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
                 c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
                 metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
-                .distinctUntilChanged().catch{e->if(e is CancellationException)throw e;emit(emptyList())}
+                .sampledCatalogSnapshot().catch{e->if(e is CancellationException)throw e;emit(emptyList())}
         }.collectAsState(initial=emptyList())
     }
     val languageRows by key(scope,ids,titles,session,sourceScope,large){
@@ -95,7 +96,7 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
             else dao.seamlessLanguageRows(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
                 c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
                 metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
-                .distinctUntilChanged().catch{e->if(e is CancellationException)throw e;emit(emptyList())}
+                .sampledCatalogSnapshot().catch{e->if(e is CancellationException)throw e;emit(emptyList())}
         }.collectAsState(initial=emptyList())
     }
     val previous=remember(scope,session,sourceScope){PreviousCards()}
@@ -112,6 +113,15 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
         }
     }
 }
+
+/** Observe only one query per interval rather than rerunning SQL for every individual index write. */
+internal fun <T> Flow<T>.sampledCatalogSnapshot(interval:Long=2500L):Flow<T> = flow{
+    delay(350)
+    while(currentCoroutineContext().isActive){
+        emit(this@sampledCatalogSnapshot.first())
+        delay(interval)
+    }
+}.distinctUntilChanged()
 
 /** Independent, lifecycle-bound snapshot; at most one expensive count at a time, never gates paging. */
 @Composable internal fun rememberSeamlessCount(dao:CatalogDao,scope:CatalogBrowseScope,session:String,
@@ -134,7 +144,7 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
                     }catch(e:CancellationException){throw e}
                     catch(_:Exception){/* keep last successful snapshot for this query only */}
                 }
-                delay(6000)
+                delay(15000)
             }
         }
     }

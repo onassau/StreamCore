@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun ResourceSettingsDialog(vm:MainModel,close:()->Unit){
+@Composable internal fun ResourceSettingsDialog(vm:MainModel,back:(()->Unit)?=null,close:()->Unit){
     val app=LocalContext.current.applicationContext
     val prefs=vm.resources
     var budget by remember{mutableIntStateOf(prefs.budgetMiB())}
@@ -34,7 +34,7 @@ import kotlinx.coroutines.*
         catch(e:CancellationException){throw e}catch(_:Exception){failure=true}
     }
     fun mib(bytes:Long)=String.format(java.util.Locale.getDefault(),"%.1f MiB",bytes.toDouble()/MIB)
-    AlertDialog(onDismissRequest={if(!resetting)close()},title={Text("Catalogus & resources")},text={
+    AlertDialog(onDismissRequest={if(!resetting)(back ?: close)()},title={SettingsHeader("Catalogus & resources",back ?: close,close,enabled=!resetting)} ,text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             if(vm.ownsDevice){
                 SettingsToggle("Lokale streammatching (PMII)",vm.identityEnabled,vm::enableIdentityIndex)
@@ -98,7 +98,7 @@ import kotlinx.coroutines.*
             HorizontalDivider()
             Text("Metadata: na 7 dagen verouderd, maar behouden totdat de begrensde cache ruimte nodig heeft. Vernieuwing bij volledige details.",style=MaterialTheme.typography.bodySmall)
         }
-    },confirmButton={TextButton(onClick=close,enabled=!resetting){Text("Gereed")}})
+    },confirmButton={})
     if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text("Index herstellen?")},text={Text("Wis uitsluitend afgeleide relaties en de wachtrij. Bronnen, metadata, favorieten en bevestigde/afgewezen gebruikersbeslissingen blijven intact. SQLite kan vrijgekomen ruimte hergebruiken.")},confirmButton={
         TextButton(onClick={confirm=false;resetting=true;scope.launch{
             try{withContext(Dispatchers.IO){resetDerivedIndex(vm.engine.db);app.getSharedPreferences("logical_catalog",0).edit().remove("sweep_scope").apply()};vm.resourcesChanged();refresh++}

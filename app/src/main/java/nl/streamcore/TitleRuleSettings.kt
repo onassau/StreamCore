@@ -39,7 +39,7 @@ internal class TitleRulePreferences(context:Context,storage:String="title_rules_
     val revision by TitleRulePreferences.changes.collectAsState()
     return remember(context,revision){TitleRulePreferences(context).read()}
 }
-@Composable internal fun TitleRuleDialog(vm:MainModel,onClose:()->Unit){
+@Composable internal fun TitleRuleDialog(vm:MainModel,back:(()->Unit)?=null,onClose:()->Unit){
     if(!vm.ownsDevice)return
     val context=LocalContext.current.applicationContext
     val rules=rememberTitleRules()
@@ -55,7 +55,7 @@ internal class TitleRulePreferences(context:Context,storage:String="title_rules_
         catch(_:Exception){error=true;emptyList()}
         suggestions=next
     }
-    AlertDialog(onDismissRequest=onClose,title={Text("Titelregels")},text={
+    AlertDialog(onDismissRequest=back ?: onClose,title={SettingsHeader("Titelregels",back ?: onClose,onClose,enabled=true)} ,text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text("Herhaalde bronmarkeringen tussen haakjes. Alleen na jouw akkoord; origineel, matches en kijkpositie blijven behouden.")
             if(error)Text("Wijziging of lokale analyse mislukt.",color=MaterialTheme.colorScheme.error)
@@ -71,5 +71,5 @@ internal class TitleRulePreferences(context:Context,storage:String="title_rules_
                 TextButton(enabled=rules.size<32,onClick={error=!prefs.set(item.marker,true)}){Text("Goedkeuren")}
             }}
         }
-    },confirmButton={TextButton(onClick=onClose){Text("Sluiten")}})
+    },confirmButton={})
 }

@@ -66,3 +66,10 @@ Before a new transport branch, review the [Core capability readiness criteria](c
 ## Stream import integrity gate — 20 December 2026
 
 Owner requires real-source validation and reviewed legacy duplicate reconciliation before Synced Device Knowledge or Community Companion implementation. See [stream import integrity](stream-import-integrity.md) for the initial movie gate, diagnosis and acceptance criteria. No synthetic green build alone closes the gate.
+
+## Planned in-app help and contextual onboarding (increment to be scheduled)
+
+- Central help page: explain every button, icon, gesture and setting, with feature name and the practical answer to “Wat kan ik hiermee?”.
+- User-started, repeatable walkthrough per page: spotlight the actual control and provide a short feature/function description, next/back and skip/close. Never require onboarding or obstruct ordinary navigation.
+- Use one shared help definition per feature, with localized text, accessibility/descriptions, and visibility tied to the active Core capabilities, profile, and optional add-ons. Keep help versioned with the UI; no telemetry or network dependency.
+- Implementation and acceptance require a separate owner-approved increment.

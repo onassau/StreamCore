@@ -76,6 +76,9 @@ internal fun providerTitle(raw:String,group:String="",learned:Set<String> = empt
     if(group.length<=1024)delimiter.split(group).take(16).forEach{
         val token=it.trim().removeSurrounding("[" , "]").removeSurrounding("(",")")
         claim(token)?.let(claims::add)
+        // Explicit suffixes in category names are claims, not measured tracks.
+        val explicit=Regex("(?i)(?:^|\\s|\\()([A-Z]{2,3}[\\s_-]+(?:SUBS?|ONDERTITELS|GESPROKEN|AUDIO|DUBBED|DUB|INGEBRAND|HARDSUBS?))\\)?$").find(token)
+        explicit?.groupValues?.get(1)?.let(::claim)?.let(claims::add)
         tech.addAll(technical(token))
     }
     var title=raw.trim()

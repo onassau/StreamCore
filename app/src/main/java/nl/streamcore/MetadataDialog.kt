@@ -143,7 +143,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
 }
 
 /** Global cache controls are independent of catalog, history and source configuration. */
-@Composable internal fun MetadataSettingsDialog(onClose:()->Unit){
+@Composable internal fun MetadataSettingsDialog(back:(()->Unit)?=null,onClose:()->Unit){
     val context=LocalContext.current
     val preferences=remember(context){MetadataPreferences(context)}
     val scope=rememberCoroutineScope()
@@ -153,7 +153,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
     var confirm by remember{mutableStateOf(false)}
     var clearing by remember{mutableStateOf(false)}
     var message by remember{mutableStateOf<String?>(null)}
-    AlertDialog(onDismissRequest={if(!clearing)onClose()},title={Text("Metadata-instellingen")},text={
+    AlertDialog(onDismissRequest={if(!clearing)(back ?: onClose)()},title={SettingsHeader("Metadata-instellingen",back ?: onClose,onClose,enabled=!clearing)} ,text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(4.dp)){
             MetadataConnectionSettings()
             HorizontalDivider()
@@ -199,7 +199,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
             if(clearing)LinearProgressIndicator(Modifier.fillMaxWidth())
             message?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
         }
-    },confirmButton={TextButton(enabled=!clearing,onClick=onClose){Text("Sluiten")}})
+    },confirmButton={})
 }
 
 /** Standalone pairing/status: never sends any media query or requires an imported catalog. */

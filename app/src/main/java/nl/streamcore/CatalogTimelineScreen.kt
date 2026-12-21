@@ -210,7 +210,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun TimelineSettingsDialog(vm:MainModel,close:()->Unit){
+@Composable internal fun TimelineSettingsDialog(vm:MainModel,back:(()->Unit)?=null,close:()->Unit){
     val prefs=vm.timelinePrefs
     val scope=rememberCoroutineScope()
     var recording by remember{mutableStateOf(prefs.recording())}
@@ -230,7 +230,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
             finally{working=false}
         }
     }
-    AlertDialog(onDismissRequest={if(!working)close()},title={Text("Catalog Time Machine")},text={
+    AlertDialog(onDismissRequest={if(!working)(back ?: close)()},title={SettingsHeader("Catalog Time Machine",back ?: close,close,enabled=!working)} ,text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             SettingsToggle("Wijzigingen bijhouden",recording){recording=it;prefs.setRecording(it)}
             Text("Uit: geen nieuwe wijzigingen. Bestaande geschiedenis blijft tot de bewaartermijn of handmatig wissen; volledige-sync-cursors blijven actief.",style=MaterialTheme.typography.bodySmall)
@@ -262,7 +262,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
             if(working)LinearProgressIndicator(Modifier.fillMaxWidth())
             if(status.isNotBlank())Text(status)
         }
-    },confirmButton={TextButton(onClick=close,enabled=!working){Text("Gereed")}})
+    },confirmButton={})
     if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text("Geschiedenis wissen?")},text={Text("Alleen Time Machine-wijzigingen en activatieoverzichten worden gewist. Je bronnen, volledige sync-cursors, kijkstatus en bibliotheek blijven behouden.")},confirmButton={
         TextButton(onClick={confirm=false;working=true;scope.launch{
             try{withContext(Dispatchers.IO){CatalogEngine.gate.withLock{vm.engine.db.withTransaction{vm.engine.db.timeline().clearEvents();vm.engine.db.timeline().clearCommits()}}};status="Wijzigingsgeschiedenis gewist."}
