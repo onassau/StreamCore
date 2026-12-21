@@ -86,6 +86,10 @@ Optional items do not automatically block 1.0 unless promoted to Must by explici
 
 DVR, scheduled recording, timeshift and multiview may be separately installable extensions; basic TV and EPG stay in Core. No new v1.0 blocking scope.
 
+## v1.2.x — Distributed Stream Intelligence & Knowledge Orchestration
+
+See the [dedicated roadmap and acceptance matrix](distributed-stream-intelligence-roadmap.md). Planned increments: local DSI, Synced Device Knowledge technical result sharing, distributed job coordination, provider/account slot governance, generic companion lookup deduplication, Technical Intelligence and multi-device UAT. Core remains local-first; external credentials and quota rights are never pooled or distributed. Not a v1.0 blocker; no new add-on or feature implementation authorized yet.
+
 ## Engineering backlog alongside product milestones
 
 Preserve the [original engineering checklist](https://github.com/onassau/StreamCore/blob/e02edfaee4fb4014e72fd1538cb28139fb43fe56/docs/project-plan.md#devsecops-and-engineering-maturity-roadmap). The initial private-repository assumptions have changed. See [active gates](ci-policy.md) for what runs today.
