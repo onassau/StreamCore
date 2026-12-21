@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.6 — Taalbadges integratietest (ontwikkeling · code 79)
+
+Compacte taalrubrieken met badges op dezelfde regel. Apparaattests controleren de afzonderlijke taalbadges, onbekende taal, originele audiotaal en providerclaims. Exacte CI nog niet bevestigd.
+
 ## v0.6.6 — Live procesdiagnostiek (ontwikkeling · code 77)
 
 Compacte terminal met transparantie, twee onafhankelijke pauzeknoppen, generieke Companion-fouten, taalbadges, postervergelijking en ronde Time Machine-filterknop. Geen aanbeveling uitsluitend op basis van recenter jaar. CI en fysieke acceptatie nog niet bevestigd.

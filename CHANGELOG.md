@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Language badge integration correction (development · code 79)
+
+Code 78 Android CI passed; device integration failed two existing stream-card UI checks because the intentional badge presentation replaced the old concatenated text. Keep language labels inline with wrapping badges; identify actual audio/subtitle groups and assert their displayed values while retaining playback, review and disclosure checks. Add observed-original versus provider-claim regression coverage. Exact code 79 CI and physical acceptance pending.
+
 ## v0.6.6 — Poster comparison state lint correction (development · code 78)
 
 Code 77 Android CI failed Compose state-producer lint. Use lifecycle-scoped LaunchedEffect with explicit mutable state for source lookup, handling optional-source failure. Keep the two-poster comparison and all process diagnostics. Code 78 exact CI and physical acceptance pending.

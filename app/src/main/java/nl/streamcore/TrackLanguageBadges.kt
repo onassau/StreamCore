@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 
@@ -25,9 +26,11 @@ internal fun orderTrackLanguages(values:List<String>,preferences:List<String>):L
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable internal fun TrackLanguageBadges(label:String,values:List<String>,preferences:List<String>,original:String?,provider:Boolean){
-    Text(label+if(provider && values.isNotEmpty())" (provider)" else "",style=MaterialTheme.typography.labelSmall)
-    if(values.isEmpty())Text(if(provider)"Onbekend" else "Geen waargenomen",style=MaterialTheme.typography.bodySmall)
-    else FlowRow(horizontalArrangement=Arrangement.spacedBy(4.dp),verticalArrangement=Arrangement.spacedBy(3.dp)){
+    val modifier=Modifier.testTag("track-languages-"+label)
+    if(values.isEmpty()){
+        Text(label+": "+if(provider)"Onbekend" else "Geen waargenomen",modifier=modifier,style=MaterialTheme.typography.bodySmall)
+    }else FlowRow(modifier=modifier,horizontalArrangement=Arrangement.spacedBy(4.dp),verticalArrangement=Arrangement.spacedBy(3.dp)){
+        Text(label+if(provider)" (provider):" else ":",style=MaterialTheme.typography.labelSmall)
         orderTrackLanguages(values,preferences).forEach{value->
             val preferred=preferences.any{sameTrackLanguage(value,it)}
             Surface(color=if(preferred)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,

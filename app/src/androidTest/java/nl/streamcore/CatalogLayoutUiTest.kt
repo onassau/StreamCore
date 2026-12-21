@@ -63,9 +63,9 @@ class CatalogLayoutUiTest {
                 DetailSection("Cast"){ androidx.compose.material3.Text("Actor") }
             }}
         }
-        compose.onNodeWithText("Audio: Onbekend").assertExists()
-        compose.onNodeWithText("Audio: EN").assertExists()
-        compose.onNodeWithText("Ondertiteling: NL").assertExists()
+        compose.onNode(hasText("Audio: Onbekend") and hasTestTag("track-languages-Audio"),useUnmergedTree=true).assertExists()
+        compose.onNode(hasText("EN") and hasAnyAncestor(hasTestTag("track-languages-Audio")),useUnmergedTree=true).assertExists()
+        compose.onNode(hasText("NL") and hasAnyAncestor(hasTestTag("track-languages-Ondertiteling")),useUnmergedTree=true).assertExists()
         compose.onNodeWithText("Mogelijke match · controleer zelf",substring=true).assertExists()
         compose.onNodeWithContentDescription("Streamopties").performClick()
         compose.onNodeWithText("Match beoordelen / wijzigen").performClick()
@@ -94,7 +94,7 @@ class CatalogLayoutUiTest {
         compose.onNodeWithText("Bron A").assertDoesNotExist()
         compose.onNodeWithText("HEVC").assertExists()
         compose.onNodeWithText("Mogelijke match · controleer zelf",substring=true).assertExists()
-        compose.onNodeWithText("Audio: EN").assertExists()
+        compose.onNode(hasText("EN") and hasAnyAncestor(hasTestTag("track-languages-Audio")),useUnmergedTree=true).assertExists()
         compose.onNodeWithContentDescription("Afspelen").assertExists()
         compose.onNodeWithText("Details").performClick()
         compose.onNodeWithText("Bron A").assertExists()
@@ -102,6 +102,21 @@ class CatalogLayoutUiTest {
         compose.onNodeWithText("Details").performClick()
         compose.onNodeWithText("Bron A").assertDoesNotExist()
         compose.onNodeWithText("Mogelijke match · controleer zelf",substring=true).assertExists()
+    }
+    @Test fun audioBadgesOnlyMarkObservedOriginalLanguage(){
+        compose.setContent {
+            MaterialTheme { Column {
+                TrackLanguageBadges("Audio",listOf("es","en","nl"),listOf("nl","en"),"es",false)
+                TrackLanguageBadges("Provider",listOf("es"),listOf("es"),"es",true)
+                TrackLanguageBadges("Ondertiteling",emptyList(),emptyList(),null,false)
+            }}
+        }
+        compose.onNode(hasText("ES (Origineel)") and hasAnyAncestor(hasTestTag("track-languages-Audio")),useUnmergedTree=true).assertExists()
+        compose.onNode(hasText("NL") and hasAnyAncestor(hasTestTag("track-languages-Audio")),useUnmergedTree=true).assertExists()
+        compose.onNode(hasText("EN") and hasAnyAncestor(hasTestTag("track-languages-Audio")),useUnmergedTree=true).assertExists()
+        compose.onNode(hasText("ES") and hasAnyAncestor(hasTestTag("track-languages-Provider")),useUnmergedTree=true).assertExists()
+        compose.onNode(hasText("ES (Origineel)") and hasAnyAncestor(hasTestTag("track-languages-Provider")),useUnmergedTree=true).assertDoesNotExist()
+        compose.onNode(hasText("Ondertiteling: Geen waargenomen") and hasTestTag("track-languages-Ondertiteling"),useUnmergedTree=true).assertExists()
     }
     @Test fun posterProgressDoesNotIncreaseCardDimensions(){
         compose.setContent {

@@ -23,3 +23,5 @@ Owner GO: 22 December 2026. Preserve the feature branch and existing UAT gate; n
 5. Exact-commit Android CI, Catalog Android integration, and physical acceptance remain required. No claim of live API verification or successful physical UAT.
 
 Code 77: Android CI #269 (50924661640) compiled but failed Compose ProduceStateDoesNotAssignValue lint. Independent Companion and security/version gates passed. Code 78 corrects state assignment with lifecycle-scoped LaunchedEffect; full same-commit validation remains mandatory.
+
+Code 78: Android CI 50925574131 green; integration 50925574253 failed two CatalogLayoutUiTest checks expecting the former concatenated audio/subtitle labels. Code 79 retains badges, puts the label inline, tags each language group and asserts displayed badge values/unknown state and observed-original vs provider claim. All previous playback/review/disclosure assertions remain. Exact new CI and owner UAT pending.
