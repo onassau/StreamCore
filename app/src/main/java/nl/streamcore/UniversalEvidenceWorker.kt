@@ -32,7 +32,7 @@ internal suspend fun collectBucketEvidence(context:Context,engine:CatalogEngine,
     val dao=engine.db.identityIndex()
     val allowed=dao.visibleKeys(task.kind,task.identityTitle,sources).toSet()
     val rows=dao.candidates(task.kind,task.identityTitle,sources).filter{PhysicalCatalogKey(it.source,it.id) in allowed}
-    if(rows.size !in 2..ProgressiveIdentityIndex.MAX_BUCKET)return false
+    if(rows.size !in 1..ProgressiveIdentityIndex.MAX_BUCKET)return false
     val sourceMap=Store(context).sources().associateBy{it.id}
     var succeeded=0
     var more=false
@@ -80,7 +80,7 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
     // Prefer a reference with original visual evidence. Do not query one stream per variant.
     val ranked=mutableListOf<Triple<VisibleCatalog,Media,PosterFingerprint?>>()
     for((row,media) in candidates){
-        if(cache.match(metadataCacheKey(media,language))!=null || cache.readState(metadataCacheKey(media,language))!=null)return
+        if(cache.match(metadataCacheKey(media,language))!=null || cache.readState(metadataCacheKey(media,language))!=null)continue
         if(!media.identity().conflict && !requiresTitleReview(media,learned))ranked+=Triple(row,media,PosterEvidence.read(engine.db,engine.crypto,row))
     }
     val (row,media,_)=ranked.firstOrNull{it.third!=null} ?: ranked.firstOrNull() ?: return

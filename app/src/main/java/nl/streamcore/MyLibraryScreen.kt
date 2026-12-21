@@ -149,11 +149,12 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
                     if(entry.seen)Text("Bekeken",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelSmall)
                 }
                 @Composable fun actions(){
-                    IconButton(onClick={vm.openWatchProgress(entry,false,stillHere)},enabled=!vm.busy){Icon(Icons.Default.PlayArrow,if(entry.resume()>0 && vm.continuityEnabled)"Hervatten" else "Afspelen")}
+                    if(choice.density==CardDensity.LARGE)IconButton(onClick={vm.openWatchProgress(entry,false,stillHere)},enabled=!vm.busy){Icon(Icons.Default.PlayArrow,if(entry.resume()>0 && vm.continuityEnabled)"Hervatten" else "Afspelen")}
                     var menu by remember{mutableStateOf(false)}
                     Box{
                         IconButton(onClick={menu=true}){Icon(Icons.Default.MoreVert,"Kijkstatus")}
                         DropdownMenu(menu,{menu=false}){
+                            if(choice.density!=CardDensity.LARGE)DropdownMenuItem(text={Text(if(entry.resume()>0 && vm.continuityEnabled)"Hervatten" else "Afspelen")},enabled=!vm.busy,onClick={menu=false;vm.openWatchProgress(entry,false,stillHere)})
                             if(entry.resume()>0 && vm.continuityEnabled)DropdownMenuItem(text={Text("Opnieuw afspelen")},onClick={menu=false;vm.openWatchProgress(entry,true,stillHere)})
                             if(vm.historyEnabled){
                                 DropdownMenuItem(text={Text("Markeer bekeken")},onClick={menu=false;vm.editHistory(entry,WatchEdit.SEEN)})
@@ -165,7 +166,7 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
                 }
                 Card(Modifier.fillMaxWidth()){
                     if(choice.layout==CatalogLayout.LIST)Row(Modifier.padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                        cover(Modifier.width(if(choice.density==CardDensity.LARGE)90.dp else 60.dp).aspectRatio(2f/3f))
+                        cover(Modifier.width(if(choice.density==CardDensity.LARGE)100.dp else 52.dp).aspectRatio(2f/3f))
                         Column(Modifier.weight(1f)){summary()}
                         Column(Modifier.width(48.dp)){actions()}
                     }else Column(Modifier.padding(6.dp)){
@@ -189,7 +190,7 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
                 }
                 Card(Modifier.fillMaxWidth()){
                     if(choice.layout==CatalogLayout.LIST)Row(Modifier.padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                        cover(Modifier.width(if(choice.density==CardDensity.LARGE)90.dp else 60.dp).aspectRatio(2f/3f))
+                        cover(Modifier.width(if(choice.density==CardDensity.LARGE)100.dp else 52.dp).aspectRatio(2f/3f))
                         Text(rememberMetadataCardText(media,visual?.record).title,modifier=Modifier.weight(1f),style=MaterialTheme.typography.titleSmall,maxLines=3,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Column(Modifier.width(48.dp)){actions()}
                     }else Column(Modifier.padding(6.dp)){

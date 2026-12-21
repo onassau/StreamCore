@@ -79,7 +79,7 @@ internal fun rankStreams(
             return@mapNotNull null
         if(version.confidence!=LocalVersionConfidence.CURRENT){
             val other=m.identity()
-            if(identity.key.isBlank() || identity.key!=other.key || identity.conflict || other.conflict ||
+            if(identity.key.isBlank() || (identity.key!=other.key && !version.canonicalPeer) || identity.conflict || other.conflict ||
                 (identity.year!=null && other.year!=null && identity.year!=other.year))return@mapNotNull null
         }
         accountBlock(accounts[m.source]?.account,now)?.let{return@mapNotNull StreamRank(m,null,emptyList(),it)}

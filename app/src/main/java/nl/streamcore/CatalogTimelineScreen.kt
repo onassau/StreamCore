@@ -189,12 +189,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
 @OptIn(ExperimentalFoundationApi::class)
 @Composable private fun TimelineMediaCard(m:Media,vm:MainModel,choice:BrowseChoice,claims:List<String>,preferred:Boolean,
     play:()->Unit,details:()->Unit){
-    val visual=rememberMetadataVisual(m)
-    val cardText=rememberMetadataCardText(m,visual?.record)
     val large=choice.density==CardDensity.LARGE
-    val smallGrid=choice.density==CardDensity.COMPACT
-    val seen=vm.seen(m)
-    var menu by remember(m.source,m.id){mutableStateOf(false)}
     val badge: @Composable (Modifier)->Unit={modifier->
         if(claims.isNotEmpty()){
             val label=claims.joinToString(" · ")
@@ -207,57 +202,11 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
             }
         }
     }
-    val options: @Composable (Modifier)->Unit={modifier->
-        Box(modifier){
-            IconButton(onClick={menu=true},modifier=Modifier.size(48.dp)){
-                Surface(shape=androidx.compose.foundation.shape.CircleShape,color=MaterialTheme.colorScheme.surface.copy(alpha=.88f)){
-                    Icon(Icons.Default.MoreVert,"Media-opties",Modifier.padding(5.dp).size(20.dp))
-                }
-            }
-            DropdownMenu(menu,{menu=false}){
-                DropdownMenuItem(text={Text("Details")},onClick={menu=false;vm.entryActions.cancel();details()})
-                DropdownMenuItem(text={Text("Afspelen")},onClick={menu=false;play()})
-                DropdownMenuItem(text={Text(if(vm.isWatchlisted(m))"Van watchlist verwijderen" else "Op watchlist zetten")},onClick={menu=false;vm.watchlist(m)})
-                DropdownMenuItem(text={Text(if(vm.isFavorite(m))"Favoriet verwijderen" else "Favoriet toevoegen")},onClick={menu=false;vm.favorite(m)})
-                if(vm.historyEnabled && m.kind in setOf(MediaKind.MOVIE,MediaKind.EPISODE))
-                    DropdownMenuItem(text={Text(if(seen)"Markeer niet bekeken" else "Markeer bekeken")},onClick={menu=false;vm.editWatch(m,if(seen)WatchEdit.UNSEEN else WatchEdit.SEEN)})
-            }
-        }
-    }
-    Card(Modifier.fillMaxWidth().then(Modifier.catalogEntryAction(m,vm,null,{details()},play))){
-        if(choice.layout==CatalogLayout.LIST){
-            Row(Modifier.fillMaxWidth().padding(6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                PosterWithProgress(Modifier.width(if(large)100.dp else 52.dp).height(if(large)150.dp else 78.dp),vm.progressFraction(m)){
-                    MetadataCardArtwork(m,vm.sources.find{it.id==m.source},visual,it)
-                }
-                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)){
-                    Text(cardText.title,style=if(large)MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
-                        maxLines=2,overflow=TextOverflow.Ellipsis)
-                    MetadataCardDetails(cardText)
-                    badge(Modifier)
-                    if(large)(visual?.record?.overview ?: m.description).takeIf{it.isNotBlank()}?.let{
-                        Text(it,style=MaterialTheme.typography.bodySmall,maxLines=3,overflow=TextOverflow.Ellipsis)
-                    }
-                }
-                Column(horizontalAlignment=Alignment.CenterHorizontally){
-                    options(Modifier)
-                    if(seen)Icon(Icons.Default.CheckCircle,"Bekeken",Modifier.size(18.dp),tint=MaterialTheme.colorScheme.primary)
-                }
-            }
-        }else Column(Modifier.padding(if(smallGrid)4.dp else 6.dp)){
-            Box{
-                PosterWithProgress(Modifier.fillMaxWidth().aspectRatio(if(m.kind==MediaKind.TV)16f/9f else 2f/3f),vm.progressFraction(m)){
-                    MetadataCardArtwork(m,vm.sources.find{it.id==m.source},visual,it)
-                }
-                badge(Modifier.align(Alignment.TopStart).fillMaxWidth(.56f).padding(3.dp))
-                options(Modifier.align(Alignment.TopEnd))
-                if(seen)Icon(Icons.Default.CheckCircle,"Bekeken",Modifier.align(Alignment.BottomEnd).padding(4.dp).size(20.dp),tint=MaterialTheme.colorScheme.primary)
-            }
-            Text(cardText.title,Modifier.padding(top=4.dp),style=if(smallGrid)MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge,
-                maxLines=2,minLines=2,overflow=TextOverflow.Ellipsis)
-            MetadataCardDetails(cardText)
-        }
-    }
+    if(choice.layout==CatalogLayout.LIST && !large)MediaRow(m,vm,showArtwork=true,openDetails={_,_->details()},
+        playOverride=play,compactActions=true,badge={badge(Modifier)})
+    else MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),
+        play,{vm.favorite(m)},vm,openDetails={_,_->details()},expanded=choice.layout==CatalogLayout.LIST,badge=badge)
+
 }
 
 @OptIn(ExperimentalLayoutApi::class)

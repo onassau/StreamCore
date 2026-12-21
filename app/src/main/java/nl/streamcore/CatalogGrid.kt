@@ -118,7 +118,7 @@ private fun mKindSupportsExpanded(scope:CatalogBrowseScope?)=scope?.kind in setO
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Long,play:()->Unit,favorite:()->Unit,vm:MainModel?=null,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null,expanded:Boolean=false){
+internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Long,play:()->Unit,favorite:()->Unit,vm:MainModel?=null,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null,expanded:Boolean=false,badge:@Composable (Modifier)->Unit={}){
     var metadata by remember(m.id,m.source){mutableStateOf(false)}
     var chooserOnly by remember(m.id,m.source){mutableStateOf(false)}
     val visual=rememberMetadataVisual(m)
@@ -126,17 +126,20 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
     fun details(compact:Boolean){vm?.entryActions?.cancel();if(openDetails!=null)openDetails(m,compact) else {chooserOnly=compact;metadata=true}}
     val action=Modifier.catalogEntryAction(m,vm,scope,{details(false)},play)
     if(metadata){if(vm!=null)MediaDetailsDialog(m,vm,scope,chooserOnly){metadata=false} else MetadataDialog(m){metadata=false}}
-    Card(Modifier.fillMaxWidth().then(action)){
+    Card(Modifier.fillMaxWidth()){
         if(expanded)Row(Modifier.fillMaxWidth().padding(8.dp),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.Top){
+            Row(Modifier.weight(1f).then(action),horizontalArrangement=Arrangement.spacedBy(8.dp)){
             PosterWithProgress(Modifier.width(100.dp).aspectRatio(2f/3f),vm?.progressFraction(m)){MetadataCardArtwork(m,source,visual,it)}
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
                 Text(cardText.title,style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
                 MetadataCardDetails(cardText)
+                badge(Modifier)
                 if(m.variantCount>1)Text(variantSummary(m,true),style=MaterialTheme.typography.labelSmall)
                 val overview=visual?.record?.overview?.takeIf{it.isNotBlank()} ?: m.description.takeIf{it.isNotBlank()}
                 if(overview!=null)Text(overview,maxLines=4,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall)
                 if(vm?.seen(m)==true)Text("Bekeken",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
                 vm?.seriesSummary(m)?.let{SeriesProgressLabel(it,lastObserved=true)}
+            }
             }
             Column{
                 if(vm!=null)LibraryBookmark(m,vm)
@@ -145,20 +148,15 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
             }
         }else Column(Modifier.padding(6.dp)){
             Box{
-                PosterWithProgress(Modifier.fillMaxWidth().aspectRatio(if(m.kind==MediaKind.TV)16f/9f else 2f/3f),vm?.progressFraction(m)){MetadataCardArtwork(m,source,visual,it)}
-                if(m.hasDetails())DetailsButton(Modifier.align(Alignment.BottomStart).padding(bottom=4.dp)){details(false)}
-                if(vm!=null)LibraryBookmark(m,vm,Modifier.align(Alignment.BottomEnd).padding(bottom=4.dp))
-                IconButton(onClick=favorite,modifier=Modifier.align(Alignment.TopEnd).size(48.dp)){
-                    Surface(shape=androidx.compose.foundation.shape.CircleShape,color=MaterialTheme.colorScheme.surface.copy(alpha=0.82f),modifier=Modifier.size(30.dp)){
-                        Box(contentAlignment=Alignment.Center){
-                            Icon(if(isFavorite)Icons.Default.Star else Icons.Default.StarBorder,
-                                if(isFavorite)"Favoriet verwijderen" else "Favoriet toevoegen",
-                                Modifier.size(18.dp),tint=if(isFavorite)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-                        }
-                    }
+                PosterWithProgress(Modifier.fillMaxWidth().aspectRatio(if(m.kind==MediaKind.TV)16f/9f else 2f/3f).then(action),vm?.progressFraction(m)){MetadataCardArtwork(m,source,visual,it)}
+                badge(Modifier.align(Alignment.TopStart).fillMaxWidth(.56f).padding(3.dp))
+                if(vm!=null)MediaOverflow(m,vm,Modifier.align(Alignment.TopEnd),play,{details(false)})
+                else{
+                    if(m.hasDetails())DetailsButton(Modifier.align(Alignment.BottomStart)){details(false)}
+                    IconButton(onClick=favorite,modifier=Modifier.align(Alignment.TopEnd)){Icon(if(isFavorite)Icons.Default.Star else Icons.Default.StarBorder,"Favoriet")}
                 }
             }
-            Text(cardText.title,Modifier.padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=2,minLines=2,overflow=TextOverflow.Ellipsis)
+            Text(cardText.title,Modifier.fillMaxWidth().then(action).padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=2,minLines=2,overflow=TextOverflow.Ellipsis)
             MetadataCardDetails(cardText)
             if(m.variantCount>1)Text("${m.variantCount} versies",style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
             if(vm?.seen(m)==true)Text("Bekeken",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)

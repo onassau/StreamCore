@@ -222,6 +222,46 @@ class ProgressiveIdentityIndexTest{
             assertEquals("other",cache.match(metadataCacheKey(c,"nl-NL"))?.externalId)
         }finally{db.close();md.close()}
     }
+    @Test fun translatedTitlesShareCanonicalCardAndConfirmedOptionsWithoutRewritingLocators()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
+        val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
+        val a=Media("a","one","EN | Cup of Fire (2005)",MediaKind.MOVIE,"https://example.test/a")
+        val b=a.copy(id="b",source="two",title="NL-AUDIO | Vuurbeker (2005)",url="https://example.test/b")
+        val c=a.copy(id="c",title="Other Film (2005)",url="https://example.test/c")
+        val ids=listOf("one","two")
+        val cache=MetadataCache(md,crypto,db)
+        val index=ProgressiveIdentityIndex(db,md,crypto)
+        try{
+            db.catalog().insert(listOf(a,b,c).map{crypto.row(it,"g")})
+            ids.forEach{db.catalog().activate(ActiveCatalog(it,"MOVIE","g"))}
+            suspend fun approve(m:Media,id:String){
+                val record=MetadataRecord("Example",id,"Vuurbeker","MOVIE",2005,"",8.0,100)
+                val match=RememberedMetadataMatch("example/.Service","pin","Example",id,"Vuurbeker","MOVIE",2005,2005,"MANUAL")
+                cache.save(metadataCacheKey(m,"nl-NL"),record,identity=MetadataFilterIdentity.from(m),language="nl-NL",match=match)
+                assertTrue(index.process(PendingIdentity("MOVIE",m.identity().key,2,1L),ids))
+            }
+            approve(a,"same");approve(b,"same");approve(c,"different")
+            val scope=identitySourceScope(ids);val session=IdentityPublication.session.value
+            val dao=db.catalog()
+            assertEquals(2,dao.groupedCount(ids,"MOVIE","","",false,session=session,sourceScope=scope).first())
+            for(query in listOf("cup of fire","vuurbeker")){
+                assertEquals(1,dao.groupedCount(ids,"MOVIE","",query,false,session=session,sourceScope=scope).first())
+                val loaded=if(query=="vuurbeker")b else a
+                val members=dao.seamlessMembers(ids,"MOVIE","",query,false,session=session,sourceScope=scope,
+                    titles=listOf(loaded.identity().key),loadedIds=listOf(loaded.id)).first()
+                assertEquals(2,members.single().variantCount)
+            }
+            val candidate=index.candidatesFor(a,ids).single()
+            assertEquals(b.id,candidate.media.id);assertTrue(candidate.canonicalPeer)
+            assertEquals(LocalVersionConfidence.CONFIRMED,candidate.confidence)
+            dao.setVisibility(VisibilityRule("two","MOVIE","ITEM","b",true))
+            assertTrue(index.candidatesFor(a,ids).isEmpty())
+            dao.setVisibility(VisibilityRule("two","MOVIE","ITEM","b",false))
+            approve(b,"changed")
+            assertTrue(index.candidatesFor(a,ids).isEmpty())
+            assertEquals(3,dao.groupedCount(ids,"MOVIE","","",false,session=IdentityPublication.session.value,sourceScope=scope).first())
+        }finally{db.close();md.close()}
+    }
     @Test fun queueBoundAndOversizedBucketsFailClosed()=runBlocking{
         val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
         val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()

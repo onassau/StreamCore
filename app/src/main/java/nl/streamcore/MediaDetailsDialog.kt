@@ -252,7 +252,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     val coroutine=rememberCoroutineScope()
     val publication by IdentityPublication.session.collectAsState()
     val posterRevision by PosterEvidence.changes.collectAsState()
-    val visibleKeys by remember(media.kind,media.identity().key,ids){vm.dao.observeDetailVisibleKeys(media.kind.name,media.identity().key,ids)}.collectAsState(initial=emptyList())
+    val visibleKeys by remember(media.kind,media.identity().key,ids,publication){vm.dao.observeCanonicalDetailKeys(media.kind.name,media.identity().key,ids,media.source,media.id,publication,identitySourceScope(ids))}.collectAsState(initial=emptyList())
     LaunchedEffect(media,record,vm.identityEpoch,vm.identityEnabled,visibleDialog){if(visibleDialog && vm.identityEnabled)vm.identityRunner.offer(listOf(media),2)}
     LaunchedEffect(media,record,language,ids,vm.counts,scope,publication,visibleKeys,refresh,visibleDialog,posterRevision){
         if(!visibleDialog)return@LaunchedEffect
@@ -266,7 +266,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                 val currentVisible=vm.checkedRow(media)!=null
                 val versions=index.candidatesFor(media,ids).filter{v->
                     playableDetailSource(v.media,enabled.find{it.id==v.media.source})
-                }.map{v->v.copy(outsideFilters=eligible!=null && PhysicalCatalogKey(v.media.source,v.media.id) !in eligible)}
+                }.map{v->v.copy(outsideFilters=eligible!=null && PhysicalCatalogKey(v.media.source,v.media.id) !in eligible && !(v.canonicalPeer && scope?.canonicalEligible(vm.dao,v.media)==true))}
                     .sortedWith(compareBy<LocalStreamVersion>{it.outsideFilters}.thenBy{it.confidence.ordinal}.thenBy{it.media.source}.thenBy{it.media.id})
                 val rows=if(media.kind==MediaKind.SERIES && source!=null)vm.dao.detailEpisodes(media.source,media.id) else emptyList()
                 val episodes=rows.mapNotNull{runCatching{crypto.media(it)}.getOrNull()}.filter{it.url.isNotBlank()}
@@ -402,7 +402,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     ordered.forEach{v->
                         val m=v.media
                         StreamVersionCard(v,sourceName(m),local?.evidence?.tracks?.get(streamTrackKey(m)),vm.resumePosition(m),
-                            play={play(m,false)},progress=vm.progressEntry(m),reference=media,rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(v.confidence==LocalVersionConfidence.CURRENT)null else ({reviewError=null;review=v}),watchActions={close->WatchMenuItems(vm,m,close)})
+                            play={play(m,false)},progress=vm.progressEntry(m),reference=media,rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(v.confidence==LocalVersionConfidence.CURRENT || v.media.identity().key!=media.identity().key)null else ({reviewError=null;review=v}),watchActions={close->WatchMenuItems(vm,m,close)})
                     }
                     if(rejected.isNotEmpty())DetailSection("Afgewezen / te beoordelen relaties · "+rejected.size){
                         rejected.forEach{v->

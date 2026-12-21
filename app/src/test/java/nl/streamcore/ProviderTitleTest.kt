@@ -35,6 +35,14 @@ class ProviderTitleTest{
         assertEquals(listOf("NL"),providerVariantLabels("Example","NL | Films"))
         assertEquals(listOf("Onbekend"),providerVariantLabels("Example","Films"))
     }
+    @Test fun explicitLanguagePrefixDoesNotRequireManualMetadataReview(){
+        for(tag in listOf("NL-AUDIO","NL SUBS","NL GESPROKEN")){
+            val m=Media("id","source",tag+" | Example (2005)",MediaKind.MOVIE)
+            assertFalse(requiresTitleReview(m))
+            assertEquals("Example",presentationMetadataQuery(m).title)
+            assertEquals(tag+" | Example (2005)",m.title)
+        }
+    }
     @Test fun retainsRealNamesAndRecognizesTechnicalVariants(){
         assertEquals("Blade Runner 2049",providerTitle("Blade Runner 2049").cleaned)
         assertEquals("Law & Order: UK",providerTitle("Law & Order: UK").cleaned)

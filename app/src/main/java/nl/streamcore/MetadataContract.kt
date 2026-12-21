@@ -47,5 +47,7 @@ internal fun metadataCacheKey(m:Media,language:String)=stableId("metadata-v1",m.
 
 internal fun requiresTitleReview(m:Media,learned:Set<String> = emptySet()):Boolean{
     val original=m.identity();val cleaned=m.presentationIdentity(learned)
-    return original.key!=cleaned.key || original.year!=cleaned.year || original.conflict!=cleaned.conflict
+    if(original.key==cleaned.key && original.year==cleaned.year && original.conflict==cleaned.conflict)return false
+    val known=mediaIdentity(m.kind.name,knownLanguagePrefixTitle(m.title),m.releaseDate,m.providerYear)
+    return known.key!=cleaned.key || original.year!=cleaned.year || original.conflict!=cleaned.conflict
 }

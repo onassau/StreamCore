@@ -116,3 +116,16 @@ internal fun posterGroups(rows:List<IdentityEvidence>,edges:List<ReviewEdge>,pos
     val used=result.flatMap{it.keys}.toSet()
     return existing.map{g->g.copy(keys=g.keys.filterNot{it in used})}.filter{it.keys.size>1}+result
 }
+
+/** Canonical identity is namespace + verified ID + known release year, never a translated title.
+ * Existing explicit negative decisions disqualify the affected unit from global linking. */
+internal fun canonicalIdentity(unit:List<IdentityEvidence>,edges:List<ReviewEdge>):String?{
+    if(unit.isEmpty() || unit.any{!it.compatible})return null
+    if(unit.indices.any{i->(i+1 until unit.size).any{j->!pairCompatible(unit[i],unit[j])}})return null
+    val keys=unit.map{it.key}.toSet()
+    if(edges.any{it.decision!="CONFIRM" && (it.left in keys || it.right in keys)})return null
+    val verified=unit.mapNotNull{it.verified}.distinct().singleOrNull() ?: return null
+    if(unit.none{it.verified==verified && it.approvedYear!=null})return null
+    val year=unit.mapNotNull{it.effectiveYear}.distinct().singleOrNull() ?: return null
+    return stableId("canonical-v2",verified,year.toString())
+}

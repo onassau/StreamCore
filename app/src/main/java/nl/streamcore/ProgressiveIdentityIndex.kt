@@ -8,7 +8,7 @@ import org.json.JSONObject
 internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val metadata:MetadataCacheDb,
     private val crypto:CatalogCrypto,private val reconciliationChoice:()->ExtensionChoice?={null},private val posterMode:()->Int={0}){
     private val dao=db.identityIndex()
-    companion object{const val ALGORITHM=5;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}
+    companion object{const val ALGORITHM=6;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}
     private fun rowKey(r:VisibleCatalog)=stableId("identity-member",r.source,r.kind,r.id)
     private fun locator(r:VisibleCatalog)=MetadataFilterIdentity(r.source,r.id,r.title,r.kind,r.releaseDate)
     private data class Approved(val token:String,val verified:String?,val year:Int?,val soft:Boolean=false)
@@ -100,6 +100,26 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         val base=reviewedGroups(s.items,s.edges)
         return if(s.mode==PosterMatching.AUTO)posterGroups(s.items,s.edges,s.posters,base) else base
     }
+    private fun canonicalUnits(s:Snapshot):List<Pair<IdentityGroup,String?>>{
+        if(s.oversized)return emptyList()
+        val base=groups(s)
+        val used=base.flatMap{it.keys}.toSet()
+        val items=s.items.associateBy{it.key}
+        val units=base+s.items.filter{it.key !in used}.map{IdentityGroup(listOf(it.key),"CONFIRMED","single:"+it.key)}
+        return units.mapNotNull{g->
+            val evidence=g.keys.map{items.getValue(it)}
+            val year=evidence.mapNotNull{it.effectiveYear}.distinct().singleOrNull()
+            // A conflicting independent ID at the same local title/year must not escape
+            // the local rejection simply by joining a translated title elsewhere.
+            val competition=s.items.any{outside->outside.key !in g.keys && outside.verified!=null &&
+                (outside.effectiveYear==null || year==outside.effectiveYear) &&
+                evidence.any{inside->inside.verified!=null && inside.verified!=outside.verified}}
+            val canonical=if(g.confidence=="PROVISIONAL" || competition) null
+                else canonicalIdentity(evidence,s.edges)?.let{"canonical:"+it}
+            if(g.keys.size==1 && canonical==null)null else g to canonical
+        }
+    }
+
     private fun physicalReviewEvidence(row:VisibleCatalog)="v2:"+crypto.identityToken("review-physical",rowKey(row),
         row.title,row.releaseDate.toString(),row.releaseYear.toString(),posterLocator(crypto,crypto.media(row)))
 
@@ -214,7 +234,8 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         val stamp=dao.activeStamp()
         val s=snapshot(task.kind,task.identityTitle,sources)
         val previous=dao.checkpoint(task.kind,task.identityTitle)
-        val groups=if(s.oversized || previous?.let{it.evidence==s.evidence && it.algorithm==ALGORITHM && it.related==0}==true)emptyList() else groups(s)
+        val units=canonicalUnits(s)
+        val groups=units.map{it.first}
         val lookup=s.rows.associateBy(::rowKey)
         val oldIds=dao.members(task.kind,task.identityTitle).associate{stableId("identity-member",it.source,it.kind,it.id) to it.logicalId}
         val overlaps=groups.map{g->g.keys.mapNotNull{oldIds[it]}.distinct()}
@@ -222,7 +243,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             // Keep canonical IDs when one existing identity grows or is revalidated. A split
             // or merge gets a fresh deterministic identity rather than silently aliasing two works.
             val reusable=overlaps[i].singleOrNull()?.takeIf{id->overlaps.count{id in it}==1}
-            val id=reusable ?: stableId("logical-v1",task.kind,task.identityTitle,g.discriminator)
+            val id=units[i].second ?: reusable?.takeUnless{old->old.startsWith("canonical:")} ?: stableId("logical-v1",task.kind,task.identityTitle,g.discriminator)
             g.keys.map{k->val row=lookup.getValue(k)
                 LogicalMember(row.source,row.id,row.kind,task.identityTitle,id,g.confidence,s.evidence)}
         }
@@ -288,7 +309,8 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         // An extended poster component never relabels the original human/verified links.
         val anchoredGroup=if(sameGroup?.confidence=="POSTER_CONFIRMED")
             reviewedGroups(s.items,s.edges).find{key in it.keys && it.confidence!="PROVISIONAL"} else sameGroup
-        s.rows.mapNotNull{row->
+        val canonicalUnit=canonicalUnits(s).firstOrNull{key in it.first.keys && it.second!=null}
+        val local=s.rows.mapNotNull{row->
             val other=rowKey(row)
             if(other==key || PhysicalCatalogKey(row.source,row.id) !in visible)return@mapNotNull null
             val evidence=byKey.getValue(other)
@@ -309,8 +331,28 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                 PosterMatching.possible(a,b)->"Mogelijke poster-overeenkomst"
                 else->"Poster vergeleken · geen sterke overeenkomst"
             }}} ?: if(s.mode!=0)"Posterbewijs nog niet beschikbaar" else null
-            LocalStreamVersion(candidate,confidence,reviewAllowed=pairCompatible(first,evidence),posterHint=imageMatch)
+            LocalStreamVersion(candidate,confidence,reviewAllowed=pairCompatible(first,evidence),posterHint=imageMatch,
+                canonicalPeer=canonicalUnit?.first?.keys?.contains(other)==true && confidence in setOf(LocalVersionConfidence.CONFIRMED,LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED))
         }
+        // Validate every participating title bucket against current raw metadata evidence.
+        // Publication is an index, not permission to bypass source visibility or a stale review.
+        val canonical=canonicalUnit?.second ?: return@read local
+        if(dao.currentLogicalId(reference.source,reference.id,kind,it,identitySourceScope(sources))!=canonical)return@read local
+        val peers=dao.canonicalPeers(kind,canonical,sources,it,identitySourceScope(sources))
+        if(peers.size>MAX_BUCKET)return@read local
+        val cross=mutableListOf<LocalStreamVersion>()
+        for((peerTitle,peerRows) in peers.filter{r->r.identityTitle!=title}.groupBy{r->r.identityTitle}){
+            val peerSnapshot=snapshot(kind,peerTitle,sources)
+            val allowedKeys=canonicalUnits(peerSnapshot).filter{unit->unit.second==canonical}.flatMap{unit->unit.first.keys}.toSet()
+            val peerVisible=dao.visibleKeys(kind,peerTitle,sources).toSet()
+            for(row in peerRows){
+                if(rowKey(row) !in allowedKeys || PhysicalCatalogKey(row.source,row.id) !in peerVisible)continue
+                val candidate=runCatching{crypto.media(row)}.getOrNull() ?: continue
+                cross+=LocalStreamVersion(candidate,LocalVersionConfidence.CONFIRMED,reviewAllowed=false,
+                    posterHint="Geverifieerde metadata-identiteit over titeltalen",canonicalPeer=true)
+            }
+        }
+        local+cross
     }
     /** Read actual decisions, including candidates filtered out by conflicting evidence. */
     suspend fun explainMatching(reference:Media,sources:List<String>):List<String> = IdentityPublication.read{
@@ -322,7 +364,11 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         val same=groups.find{key in it.keys}
         val visible=dao.visibleKeys(reference.kind.name,reference.identity().key,sources).toSet()
         val rows=s.rows.filter{rowKey(it)!=key && PhysicalCatalogKey(it.source,it.id) in visible}
-        listOf(when(s.mode){0->"Automatische posterherkenning staat uit";1->"Observeren: geen automatische groepswijzigingen";else->"Automatische posterherkenning staat aan"})+
+        val canonical=canonicalUnits(s).firstOrNull{key in it.first.keys}?.second
+        val crossCount=if(canonical==null)0 else dao.canonicalPeers(reference.kind.name,canonical,sources,it,identitySourceScope(sources))
+            .count{row->row.identityTitle!=reference.identity().key}
+        listOf(when(s.mode){0->"Automatische posterherkenning staat uit";1->"Observeren: geen automatische groepswijzigingen";else->"Automatische posterherkenning staat aan"},
+            if(crossCount>0)"Geverifieerde identiteit: "+crossCount+" versies uit andere titelgroepen" else "Geen gepubliceerde koppeling naar andere titelgroepen")+
             rows.take(24).map{row->
                 val other=rowKey(row);val item=s.items.first{it.key==other}
                 val edge=s.edges.find{setOf(it.left,it.right)==setOf(key,other)}

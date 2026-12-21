@@ -45,6 +45,10 @@ interface ProgressiveIdentityDao{
 
     @Query("SELECT m.source,m.id,m.logicalId FROM logical_member m JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence JOIN managed_catalog v ON v.source=m.source AND v.id=m.id AND v.kind=m.kind AND v.identityTitle=m.identityTitle WHERE v.hidden=0 AND m.kind=:kind AND m.source IN (:sources) AND m.id IN (:ids) AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
     fun publishedMembers(kind:String,sources:List<String>,ids:List<String>,session:String,scope:String):kotlinx.coroutines.flow.Flow<List<PublishedMember>>
+    @Query("SELECT m.logicalId FROM logical_member m JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence WHERE m.source=:source AND m.id=:id AND m.kind=:kind AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
+    suspend fun currentLogicalId(source:String,id:String,kind:String,session:String,scope:String):String?
+    @Query("SELECT v.* FROM visible_catalog v JOIN logical_member m ON v.source=m.source AND v.id=m.id AND v.kind=m.kind AND v.identityTitle=m.identityTitle JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence WHERE m.kind=:kind AND m.logicalId=:logicalId AND m.source IN (:sources) AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+") ORDER BY v.source,v.id LIMIT 257")
+    suspend fun canonicalPeers(kind:String,logicalId:String,sources:List<String>,session:String,scope:String):List<VisibleCatalog>
     @Query("SELECT COUNT(*) FROM logical_publication WHERE kind=:kind AND session=:session AND sourceScope=:scope AND catalogStamp=("+ACTIVE_IDENTITY_STAMP+") AND publishedAt>:cutoff")
     fun newerPublications(kind:String,session:String,scope:String,cutoff:Long):kotlinx.coroutines.flow.Flow<Int>
     @Query("SELECT confidence,COUNT(*) AS count FROM logical_member GROUP BY confidence") suspend fun confidenceCounts():List<PmiiConfidenceCount>
