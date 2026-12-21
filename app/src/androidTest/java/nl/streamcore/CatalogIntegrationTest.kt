@@ -190,7 +190,7 @@ class CatalogIntegrationTest {
             assertTrue(physical.data.all{it.kind==kind})
             val start=System.nanoTime()
             val source=CatalogWindowPagingSource(db,false,false){offset,limit->
-                dao.physicalWindow(listOf("demo"),kind,"","",false,"ADDED_NEW",limit=limit,offset=offset).map(crypto::media)
+                db.readPhysicalWindow(CatalogBrowseScope(listOf("demo"),MediaKind.valueOf(kind),BrowseChoice(sort=BrowseSort.ADDED_NEW),"",null,Long.MAX_VALUE,null),null,null,offset,limit).map(crypto::media)
             }
             val fast=source.load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,Media>
             assertEquals(physical.data.map{it.id},fast.data.map{it.id})

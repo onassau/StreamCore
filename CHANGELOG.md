@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Physical-first catalog and child navigation (development · code 74)
+
+Code 73 failed lint (restricted Room observer) and the concurrent-writer device regression. Use public observer lifecycle and a bound framework WAL read of the same Room-validated physical window SQL. Render physical rows before starting Seamless projection. Hide both root bars on back-navigation screens, and expose separate P0–P4 process visibility steps plus a pinned settings shortcut. [Scope and validation](docs/uat-v066-build74.md). Exact CI and owner UAT pending.
+
 ## v0.6.6 — Catalog availability CI correction (development · code 73)
 
 Correct the Room observer constructor exposed by code 72 CI; skeleton now uses the same adaptive grid and expanded row layout as the catalog. An empty Seamless projection falls back to the physical page. Code 72 CI failed at compilation; code 73 acceptance pending.

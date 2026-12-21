@@ -356,6 +356,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     val detailScroll=rememberScrollState()
     val detailState=rememberSaveableStateHolder()
     if(!visibleDialog)return
+    BackScreenChrome()
     detailState.SaveableStateProvider("detail"){
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false)){
         Surface(modifier=Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){

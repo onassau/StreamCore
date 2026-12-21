@@ -28,7 +28,7 @@ class CatalogAvailabilityTest{
             // Flush preceding invalidations before registering the reader.
             delay(300)
             val source=CatalogWindowPagingSource(db,false,false){offset,limit->
-                dao.physicalWindow(listOf("demo"),"MOVIE","","",false,limit=limit,offset=offset).map(crypto::media)
+                db.readPhysicalWindow(CatalogBrowseScope(listOf("demo"),MediaKind.MOVIE,BrowseChoice(sort=BrowseSort.TITLE_ASC),"",null,Long.MAX_VALUE,null),null,null,offset,limit).map(crypto::media)
             }
             val first=source.load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,Media>
             assertEquals(40,first.data.size)
@@ -43,7 +43,7 @@ class CatalogAvailabilityTest{
                 }
             }
             try{
-                withTimeout(8000){entered.await()}
+                withTimeout(8000){entered.await()} // writer must actually hold the transaction
                 val second=withTimeout(8000){source.load(PagingSource.LoadParams.Append(40,40,false))} as PagingSource.LoadResult.Page<Int,Media>
                 assertEquals(40,second.data.size)
                 assertFalse(second.data.any{it.title=="Uncommitted"})

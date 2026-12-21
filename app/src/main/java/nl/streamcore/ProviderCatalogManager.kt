@@ -82,6 +82,7 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
     fun groupHidden(code:String,group:String)=explicit("GROUP",group) ?: regionHidden(code)
     fun chooseCountry(value:String){if(value.isNotBlank())expanded=ArrayList((expanded+value).distinct());country=value;category=null;itemsMode=false;hiddenOnly=false;countryMenu=false;search=""}
     fun back(){if(itemsMode){itemsMode=false;category=null;search="";hiddenOnly=false}else close()}
+    BackScreenChrome()
     Dialog(onDismissRequest={back()},properties=DialogProperties(usePlatformDefaultWidth=false)){
         Surface(modifier=Modifier.fillMaxSize().safeDrawingPadding(),color=MaterialTheme.colorScheme.surface){
             Column(Modifier.fillMaxSize().padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){

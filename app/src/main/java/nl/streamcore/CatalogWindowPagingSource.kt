@@ -5,6 +5,8 @@ import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import androidx.paging.cachedIn
 import androidx.room.InvalidationTracker
+import androidx.sqlite.db.SimpleSQLiteQuery
+import java.lang.ref.WeakReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,13 +35,16 @@ internal class CatalogWindowPagingSource(
         if(favorites)add("personal_library_entries")
         if(manual)add("manual_order")
     }
-    private val observer=object:InvalidationTracker.Observer(tables.toTypedArray()){
-        override fun onInvalidated(tables:Set<String>){invalidate()}
+    private val observer=PhysicalObserver(db.invalidationTracker,tables.toTypedArray(),this)
+    init{
+        registerInvalidatedCallback{db.queryExecutor.execute{db.invalidationTracker.removeObserver(observer)}}
     }
     override suspend fun load(params:LoadParams<Int>):LoadResult<Int,Media> = withContext(catalogReadLane){
         try{
-            // Weak observer is held strongly for the lifetime of this source; no permanent registration leak.
-            if(!registered){db.invalidationTracker.addWeakObserver(observer);registered=true}
+            // Public Room observer; unregister on invalidation. Registration precedes the snapshot.
+            if(!registered){db.invalidationTracker.addObserver(observer);registered=true
+                if(invalid)db.invalidationTracker.removeObserver(observer)
+            }
             if(invalid)return@withContext LoadResult.Invalid()
             val offset=params.key ?: 0
             val limit=params.loadSize
@@ -55,6 +60,15 @@ internal class CatalogWindowPagingSource(
         state.anchorPosition?.let{state.closestPageToPosition(it)}?.let{page->
             page.prevKey?.plus(state.config.pageSize) ?: 0
         }
+}
+
+private class PhysicalObserver(private val tracker:InvalidationTracker,tables:Array<String>,source:CatalogWindowPagingSource):
+    InvalidationTracker.Observer(tables){
+    private val target=WeakReference(source)
+    override fun onInvalidated(tables:Set<String>){
+        val source=target.get()
+        if(source==null)tracker.removeObserver(this) else source.invalidate()
+    }
 }
 
 /** At most two exact-query pagers per category (baseline + explicit search). No cross-profile reuse. */
@@ -74,5 +88,42 @@ internal class CatalogPagerCache(private val parent:CoroutineScope){
         val flow=inputs.flatMapLatest(create).cachedIn(CoroutineScope(parent.coroutineContext+job))
         entries[slot]=Entry(key,job,inputs,flow)
         return flow
+    }
+}
+
+
+/** Read committed physical records via the framework WAL reader, not Room's coroutine
+ * transaction connection. The exact SQL is also compiled/validated in CatalogDao. */
+internal fun CatalogDb.readPhysicalWindow(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,offset:Int,limit:Int):List<VisibleCatalog>{
+    val c=scope.choice
+    val args=mapOf<String,Any?>(
+        "sources" to scope.sources,"kind" to scope.kind.name,"groupName" to c.group,
+        "search" to scope.search,"onlyFavorites" to if(c.favorites)1 else 0,"sort" to c.sort.name,
+        "excludedRegions" to c.excludedRegions.sorted(),"groupRegion" to c.groupRegion,
+        "yearFrom" to c.yearFrom.takeIf{scope.kind!=MediaKind.TV},"yearTo" to c.yearTo.takeIf{scope.kind!=MediaKind.TV},
+        "addedAfter" to scope.after,"addedBefore" to scope.before,"normalizedSearch" to SearchNormalizer.normalize(scope.search),
+        "metadataKeys" to scope.metadataKeys,"navCountry" to navCountry,"navCategory" to navCategory,
+        "watchMode" to scope.watchMode,"watchTokens" to scope.watchTokens,"profile" to scope.profile.id,
+        "queryTerms" to SearchNormalizer.encodedTerms(scope.search),"searchAliasKeys" to scope.searchAliasKeys,
+        "limit" to limit,"offset" to offset)
+    val bind=mutableListOf<Any?>()
+    val sql=Regex(":([A-Za-z][A-Za-z0-9_]*)").replace(if(c.sort==BrowseSort.MANUAL)MANUAL_WINDOW_SQL else PHYSICAL_WINDOW_SQL){match->
+        val name=match.groupValues[1]
+        check(args.containsKey(name))
+        val value=args[name]
+        if(value is List<*>){
+            if(value.isEmpty())"SELECT NULL WHERE 0" else{
+                bind.addAll(value);value.joinToString(","){"?"}
+            }
+        }else{bind.add(value);"?"}
+    }
+    return openHelper.readableDatabase.query(SimpleSQLiteQuery(sql,bind.toTypedArray())).use{cursor->
+        fun str(i:Int)=cursor.getString(i)
+        fun long(i:Int)=if(cursor.isNull(i))null else cursor.getLong(i)
+        buildList{
+            while(cursor.moveToNext())add(VisibleCatalog(str(0),str(1),str(2),str(3),str(4),str(5),str(6),str(7),
+                cursor.getInt(8),cursor.getInt(9),cursor.getInt(10)!=0,cursor.getBlob(11),long(12),long(13),long(14),long(15),
+                str(16),if(cursor.isNull(17))null else cursor.getInt(17),str(18),if(cursor.isNull(19))null else str(19)))
+        }
     }
 }

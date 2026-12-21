@@ -45,13 +45,13 @@ internal fun queueActions(data:QueueSnapshot,level:Int,current:String,importCoun
     return buildList{
         if(data.detail || running==0)add(QueueAction("P0","Details",null,true))
         val one=data.visible+(counts[1] ?: 0)
-        if(data.viewportActive==1 || running==1 || (level>=2 && one>0))
+        if(level>=2 && (data.viewportActive==1 || running==1 || one>0))
             add(QueueAction("P1","In beeld",one,data.viewportActive==1 || running==1))
-        if(level>=2 && (data.ahead>0 || data.viewportActive==2))
+        if(level>=3 && (data.ahead>0 || data.viewportActive==2))
             add(QueueAction("P2","Vooruit",data.ahead,data.viewportActive==2))
-        if(level>=3){
-            if(importCount!=null)add(QueueAction("sync","Sync",importCount,true))
-            for(p in 3..4){
+        if(level>=4){
+            if(level>=5 && importCount!=null)add(QueueAction("sync","Sync",importCount,true))
+            for(p in 3..minOf(4,level-1)){
                 val count=counts[p] ?: 0
                 if(count>0 || running==p)add(QueueAction("P$p",if(p==3)"Categorie" else "Overig",count,running==p))
             }
@@ -62,28 +62,30 @@ internal fun queueActions(data:QueueSnapshot,level:Int,current:String,importCoun
 private object ProcessQueuePreference{
     val revision=MutableStateFlow(0)
     private fun prefs(context:Context)=context.getSharedPreferences("process_queue",Context.MODE_PRIVATE)
-    fun read(context:Context)=prefs(context).getInt("level",2).coerceIn(0,3)
-    fun write(context:Context,value:Int){prefs(context).edit().putInt("level",value.coerceIn(0,3)).apply();revision.update{it+1}}
+    fun read(context:Context)=prefs(context).let{p->p.getInt("priority_level",when(p.getInt("level",2)){0->0;1->2;2->3;else->5}).coerceIn(0,5)}
+    fun write(context:Context,value:Int){prefs(context).edit().putInt("priority_level",value.coerceIn(0,5)).apply();revision.update{it+1}}
 }
 @Composable internal fun ProcessQueueSettings(){
     val context=LocalContext.current
     val revision by ProcessQueuePreference.revision.collectAsState()
     val level=remember(revision){ProcessQueuePreference.read(context)}
-    val labels=listOf("Uit","Actief","In beeld & vooruit","Volledig")
+    val labels=listOf("Uit","P0 · Details","P1 · In beeld","P2 · Vooruit","P3 · Categorie","P4 · Alles")
     Text(labels[level],style=MaterialTheme.typography.titleSmall)
     Slider(value=level.toFloat(),onValueChange={v->val next=v.roundToInt();if(next!=level)ProcessQueuePreference.write(context,next)},
-        valueRange=0f..3f,steps=2)
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){(0..3).forEach{Text(it.toString(),style=MaterialTheme.typography.labelSmall)}}
+        valueRange=0f..5f,steps=4)
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){(0..5).forEach{Text(if(it==0)"Uit" else "P"+(it-1),style=MaterialTheme.typography.labelSmall)}}
     Text(when(level){
         0->"Geen procesindicatoren."
-        1->"Alleen actieve detail- en zichtbare metadataopdrachten."
-        2->"Ook de wachtrij van zichtbare kaarten en de volgende geladen kaarten."
-        else->"Ook synchronisatie en resterende titelgroepen (huidige categorie en overige catalogus)."
+        1->"Alleen actieve detailopdrachten."
+        2->"Ook de wachtrij van zichtbare kaarten."
+        3->"Ook de volgende geladen kaarten."
+        4->"Ook de rest van de huidige categorie."
+        else->"Ook synchronisatie en resterende titelgroepen in de overige catalogus."
     },style=MaterialTheme.typography.bodySmall)
     Text("Verandert alleen de weergave, niet de verwerking. Aantallen zijn concrete wachtrijen of ingelezen items; een onbekend importtotaal blijft onbepaald.",style=MaterialTheme.typography.bodySmall)
 }
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable internal fun ProcessQueueBar(progress:List<ImportProgress>,importing:Boolean,modifier:Modifier=Modifier){
+@Composable internal fun ProcessQueueBar(progress:List<ImportProgress>,importing:Boolean,modifier:Modifier=Modifier,onSettings:()->Unit={}){
     val context=LocalContext.current
     val revision by ProcessQueuePreference.revision.collectAsState()
     val level=remember(revision){ProcessQueuePreference.read(context)}
@@ -101,7 +103,8 @@ private object ProcessQueuePreference{
         enter=expandVertically(tween(220),expandFrom=Alignment.Bottom)+fadeIn(tween(180)),
         exit=shrinkVertically(tween(250),shrinkTowards=Alignment.Bottom)+fadeOut(tween(200))){
         Surface(color=MaterialTheme.colorScheme.surfaceContainerHigh,tonalElevation=4.dp){
-            LazyRow(contentPadding=PaddingValues(horizontal=10.dp,vertical=6.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+            LazyRow(modifier=Modifier.weight(1f),contentPadding=PaddingValues(horizontal=10.dp,vertical=6.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 items(actions.ifEmpty{retained},key={it.id}){action->
                     Surface(modifier=Modifier.animateItem(fadeInSpec=tween(220),placementSpec=tween(250),fadeOutSpec=tween(180)),
                         color=if(action.active)MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
@@ -118,6 +121,8 @@ private object ProcessQueuePreference{
                         }
                     }
                 }
+            }
+            IconButton(onClick=onSettings){Icon(Icons.Default.MoreVert,"Processen & resources queue instellen")}
             }
         }
     }
