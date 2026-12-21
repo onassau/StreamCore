@@ -65,7 +65,12 @@ internal object DetailLookupGate{
             val db=CatalogDb.open(context);val crypto=Store(context).catalogCrypto()
             val row=db.catalog().playableRow(media.source,media.kind.name,media.id) ?: return@withContext null
             if(posterLocator(crypto,crypto.media(row))!=posterLocator(crypto,media))return@withContext null
-            val references=confirmedPosterReferences(context,db,crypto,media,sources)
+            var references=confirmedPosterReferences(context,db,crypto,media,sources)
+            if(references.isEmpty() && prefs.posterMode()==PosterMatching.AUTO){
+                val source=Store(context).sources().find{it.id==media.source && it.enabled}
+                if(source!=null)withTimeoutOrNull(12_000L){PosterEvidence.ensure(context,media,source)}
+                references=confirmedPosterReferences(context,db,crypto,media,sources)
+            }
             if(references.isEmpty())return@withContext null
             val images=offered.mapNotNull{(handle,encoded)->
                 val bitmap=decodeMetadataPoster(encoded) ?: return@mapNotNull null
@@ -105,7 +110,8 @@ internal object DetailLookupGate{
             retry++
             return@LaunchedEffect
         }
-        DetailLookupGate.mutex.lock()
+        ProcessQueueState.detail(true)
+        try{DetailLookupGate.mutex.lock()}catch(e:CancellationException){ProcessQueueState.detail(false);throw e}
         val connection=MetadataServiceClient(context,choice)
         try{
             val current=withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}
@@ -127,12 +133,14 @@ internal object DetailLookupGate{
                 if(ranked.choices.isEmpty()){
                     DetailLookupGate.suppress(gateKey,300_000L);status="Geen matches gevonden.";return@LaunchedEffect
                 }
-                val selected=ranked.automatic?.takeUnless{requiresTitleReview(media,learned) || media.identity().conflict || media.presentationIdentity(learned).conflict} ?: run{
+                val selected=automaticTextMetadataMatch(media,learned,query,ranked) ?: run{
                     val pick=CompletableDeferred<HeadlessCandidate>()
                     selection=pick;choices=ranked.choices;recommended=ranked.recommended?.handle;busy=false
                     val fetched=collectCandidatePosters(connection,result,ranked.choices){handle,encoded->posters[handle]=encoded}
                     prefetchComplete=fetched.complete
+                    ProcessQueueState.detail(false)
                     val chosen=withTimeout(240_000L){pick.await()}
+                    ProcessQueueState.detail(true)
                     selection=null;choices=emptyList();busy=true
                     chosen
                 }
@@ -161,7 +169,7 @@ internal object DetailLookupGate{
                 DetailLookupGate.suppress(gateKey,e.retrySeconds.coerceIn(1L,3600L)*1000L)
             else DetailLookupGate.suppress(gateKey,30_000L)
         }finally{
-            connection.close();DetailLookupGate.mutex.unlock();busy=false;choices=emptyList();selection=null;posters.clear()
+            connection.close();DetailLookupGate.mutex.unlock();ProcessQueueState.detail(false);busy=false;choices=emptyList();selection=null;posters.clear()
         }
     }
     if(busy){LinearProgressIndicator(Modifier.fillMaxWidth());Text("Metadata ophalen…",style=MaterialTheme.typography.bodySmall)}

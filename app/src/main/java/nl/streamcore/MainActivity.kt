@@ -413,7 +413,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     private var watchlist by mutableStateOf<Set<LibraryMediaRef>>(emptySet())
     fun isWatchlisted(media:Media)=LibraryMediaRef.from(media) in watchlist
     fun libraryPage(collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean,searchAliasKeys:String=""):Flow<PagingData<Media>> =
-        Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)){
+        Pager(PagingConfig(pageSize=40,initialLoadSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)){
             dao.libraryPage(profile.id,collection.name,ids,kind,search,recover && profile==ProfileContext.LOCAL,searchAliasKeys=searchAliasKeys)
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
     var busy by mutableStateOf(true); private set
@@ -590,7 +590,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
     fun closeSeries(){selectedSeries=null;episodes=emptyList()}
     fun page(ids:List<String>,kind:MediaKind,group:String,search:String,onlyFavorites:Boolean,sort:BrowseSort=BrowseSort.ADDED_NEW,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,metadataKeys:String?=null,navCountry:String?=null,navCategory:String?=null,watchMode:Int=0,watchTokens:String="",searchAliasKeys:String=""):Flow<PagingData<Media>> =
         Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)) {
-            dao.page(ids,kind.name,group,search,onlyFavorites,sort.name,excludedRegions,groupRegion,yearFrom,yearTo,addedAfter,addedBefore,metadataKeys=metadataKeys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=watchTokens,profile=profile.id,searchAliasKeys=searchAliasKeys)
+            if(sort==BrowseSort.MANUAL)dao.page(ids,kind.name,group,search,onlyFavorites,sort.name,excludedRegions,groupRegion,yearFrom,yearTo,addedAfter,addedBefore,metadataKeys=metadataKeys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=watchTokens,profile=profile.id,searchAliasKeys=searchAliasKeys)
+            else dao.physicalPage(ids,kind.name,group,search,onlyFavorites,sort.name,excludedRegions,groupRegion,yearFrom,yearTo,addedAfter,addedBefore,metadataKeys=metadataKeys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=watchTokens,profile=profile.id,searchAliasKeys=searchAliasKeys)
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
     fun managedPage(source:String,kind:MediaKind,country:String,category:String?,search:String,hiddenOnly:Boolean):Flow<PagingData<ManagedCatalog>> =
         Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)) {
@@ -784,13 +785,14 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                     }
                     detail?.let{m->EpisodeDetailDialog(m,series,vm,!playbackActive){detail=null}}
                 }}
+                if(!playbackActive)ProcessQueueBar(vm.progress,vm.importing,Modifier.align(Alignment.BottomCenter))
             }
         }
     }
     if(add || editing!=null) SourceDialog(editing,nextProviderName(vm.sources.map{it.name}),{add=false;editing=null},{source,portion->vm.saveSource(source,portion);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
     if(profiles)ProfileDialog(vm,{profiles=false;settingsChild=false},onProfileChanged,back=settingsBack?.let{b->{profiles=false;b()}})
-    if(settings) AlertDialog(onDismissRequest={settings=false},title={SettingsHeader("Instellingen",{settings=false},{settings=false})},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){Text(vm.getApplication<Application>().let{app->app.packageManager.getPackageInfo(app.packageName,0).let{"StreamCore · "+it.versionName+" (build "+it.longVersionCode+")"}},style=MaterialTheme.typography.labelMedium);Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");SettingsLink("Profielen",{settings=false;settingsChild=true;profiles=true},enabled=vm.canSwitchProfile);DetailSection("Afspelen & continuïteit"){SettingsToggle("Verder kijken",vm.continuityEnabled,vm::setContinuityEnabled);Text("Bewaart afspeelvoortgang lokaal. Uit: geen automatische opslag of hervatten; bestaande gegevens blijven behouden.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Kijkgeschiedenis",vm.historyEnabled,vm::setHistoryEnabled);Text("Bewaart bekekenstatus en recente afspeelmomenten lokaal. Uitschakelen verbergt geschiedenis en stopt nieuwe registratie.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Series Intelligence",vm.seriesIntelligenceEnabled,vm::setSeriesIntelligenceEnabled);Text("Volgende onbekeken aflevering, serievoortgang en nieuw waargenomen afleveringen. Uit: bestaande gegevens blijven behouden.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Seamless Failover",vm.failoverEnabled,vm::setFailoverEnabled);Text("Bij verbindingsverlies: begrensd herstel en maximaal één bevestigde filmversie. Bij een onzekere tijdlijn kies je zelf.",style=MaterialTheme.typography.bodySmall)};HorizontalDivider();if(vm.ownsDevice)CapturePolicySettings();if(vm.ownsDevice)SettingsLink("Metadata-instellingen",{settings=false;settingsChild=true;metadataSettings=true});if(vm.ownsDevice)SettingsLink("Titelregels",{settings=false;settingsChild=true;titleRules=true});if(vm.ownsDevice)SettingsLink("Importdiagnostiek",{settings=false;settingsChild=true;importDiagnostics=true});SettingsLink("Catalogus & resources",{settings=false;settingsChild=true;resourceSettings=true});if(vm.ownsDevice)SettingsLink("Catalog Time Machine",{settings=false;settingsChild=true;timelineSettings=true});if(tab in 1..4 && series==null)SettingsLink("Zoekfilters herstellen",{settings=false;settingsChild=true;confirmBrowseReset=true})}},confirmButton={})
+    if(settings) AlertDialog(onDismissRequest={settings=false},title={SettingsHeader("Instellingen",{settings=false},{settings=false})},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){Text(vm.getApplication<Application>().let{app->app.packageManager.getPackageInfo(app.packageName,0).let{"StreamCore · "+it.versionName+" (build "+it.longVersionCode+")"}},style=MaterialTheme.typography.labelMedium);Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");SettingsLink("Profielen",{settings=false;settingsChild=true;profiles=true},enabled=vm.canSwitchProfile);DetailSection("Afspelen & continuïteit"){SettingsToggle("Verder kijken",vm.continuityEnabled,vm::setContinuityEnabled);Text("Bewaart afspeelvoortgang lokaal. Uit: geen automatische opslag of hervatten; bestaande gegevens blijven behouden.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Kijkgeschiedenis",vm.historyEnabled,vm::setHistoryEnabled);Text("Bewaart bekekenstatus en recente afspeelmomenten lokaal. Uitschakelen verbergt geschiedenis en stopt nieuwe registratie.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Series Intelligence",vm.seriesIntelligenceEnabled,vm::setSeriesIntelligenceEnabled);Text("Volgende onbekeken aflevering, serievoortgang en nieuw waargenomen afleveringen. Uit: bestaande gegevens blijven behouden.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Seamless Failover",vm.failoverEnabled,vm::setFailoverEnabled);Text("Bij verbindingsverlies: begrensd herstel en maximaal één bevestigde filmversie. Bij een onzekere tijdlijn kies je zelf.",style=MaterialTheme.typography.bodySmall)};HorizontalDivider();if(vm.ownsDevice)CapturePolicySettings();if(vm.ownsDevice)SettingsLink("Metadata-instellingen",{settings=false;settingsChild=true;metadataSettings=true});if(vm.ownsDevice)SettingsLink("Titelregels",{settings=false;settingsChild=true;titleRules=true});if(vm.ownsDevice)SettingsLink("Importdiagnostiek",{settings=false;settingsChild=true;importDiagnostics=true});DetailSection("Processen & resources queue"){ProcessQueueSettings()};SettingsLink("Catalogus & resources",{settings=false;settingsChild=true;resourceSettings=true});if(vm.ownsDevice)SettingsLink("Catalog Time Machine",{settings=false;settingsChild=true;timelineSettings=true});if(tab in 1..4 && series==null)SettingsLink("Zoekfilters herstellen",{settings=false;settingsChild=true;confirmBrowseReset=true})}},confirmButton={})
     if(metadataSettings)MetadataSettingsDialog(back=settingsBack?.let{b->{metadataSettings=false;b()}}){metadataSettings=false;settingsChild=false}
     if(titleRules && vm.ownsDevice)TitleRuleDialog(vm,back=settingsBack?.let{b->{titleRules=false;b()}}){titleRules=false;settingsChild=false}
     if(importDiagnostics && vm.ownsDevice)ImportDiagnosticsDialog(vm.sources,back=settingsBack?.let{b->{importDiagnostics=false;b()}}){importDiagnostics=false;settingsChild=false}
@@ -905,11 +907,12 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         source=id
     }
     var chooseGroup by rememberSaveable(kind){mutableStateOf(false)}
-    val loadedGroups:List<BrowseGroup>? = if(kind!=MediaKind.TV && !chooseGroup)null else key(ids,kind,choice.sort){remember(ids,kind,choice.sort){vm.dao.browseGroups(ids,kind.name,choice.sort==BrowseSort.MANUAL)}.collectAsState(initial=null).value}
+    var menuOpen by remember(kind,effectiveSource){mutableStateOf(false)}
+    var groupsReady by remember(ids,kind){mutableStateOf(false)}
+    val loadedGroups:List<BrowseGroup>? = if(!chooseGroup && !menuOpen && !(kind==MediaKind.TV && groupsReady))null else key(ids,kind,choice.sort){remember(ids,kind,choice.sort){vm.dao.browseGroups(ids,kind.name,choice.sort==BrowseSort.MANUAL)}.collectAsState(initial=null).value}
     val groups=loadedGroups.orEmpty()
     val eligibleMenu=remember(groups,choice){allowedTvGroups(groups,choice)}
     var nav by remember(kind,effectiveSource){mutableStateOf(vm.browsePreferences.readTvNavigation(effectiveSource))}
-    var menuOpen by remember(kind,effectiveSource){mutableStateOf(false)}
     fun updateNav(value:TvNavigation){
         nav=value;vm.browsePreferences.writeTvNavigation(effectiveSource,value)
     }
@@ -967,8 +970,9 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     var opened by remember(kind){mutableStateOf<Pair<Media,Boolean>?>(null)}
     var returnAnchor by remember(browseScope){mutableStateOf<CatalogReturnAnchor?>(null)}
     var restorePending by remember(browseScope){mutableStateOf(false)}
-    val count by remember(browseScope,navCountry,navCategory,seamless,active){
-        if(seamless || !active)flowOf(0) else vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=resolvedTokens,profile=vm.profile.id,searchAliasKeys=aliases)
+    var physicalReady by remember(browseScope,navCountry,navCategory){mutableStateOf(false)}
+    val count by remember(browseScope,navCountry,navCategory,seamless,active,physicalReady){
+        if(seamless || !active || !physicalReady)flowOf(0) else vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=resolvedTokens,profile=vm.profile.id,searchAliasKeys=aliases).sampledCatalogSnapshot(15000L)
     }.collectAsState(initial=0)
     // Keep only the unfiltered-search pager cached for this exact browse scope.
     // The cache scope is cancelled when source/filter/profile changes or the screen leaves.
@@ -982,10 +986,25 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         if(search.isBlank())baselinePage else vm.page(ids,kind,choice.group,search,choice.favorites,choice.sort,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=resolvedTokens,searchAliasKeys=aliases)
     }
     val media=page.collectAsLazyPagingItems()
-    val firstPageLoading=active && seamless && ids.isNotEmpty() && media.itemCount==0 && media.loadState.refresh is LoadState.Loading
-    DisposableEffect(firstPageLoading){IdentityBackground.browseLoading=firstPageLoading;onDispose{IdentityBackground.browseLoading=false}}
-    val projection=if(seamless)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout,choice.density==CardDensity.LARGE) else null
-    val seamlessCount=rememberSeamlessCount(vm.dao,browseScope,session,sourceScope,active && seamless && !firstPageLoading && !watchLoading && !filterState.loading && !filterState.failed,{listState.isScrollInProgress || gridState.isScrollInProgress})
+    // Paging initially exposes NotLoading before its first request starts.
+    LaunchedEffect(media,active,ids){
+        physicalReady=false
+        if(!active || ids.isEmpty()){physicalReady=true;return@LaunchedEffect}
+        snapshotFlow{media.itemCount to media.loadState.refresh}.collectLatest{(count,refresh)->
+            if(count>0 || refresh is LoadState.Error){physicalReady=true}
+            else if(refresh is LoadState.Loading){physicalReady=false}
+            else{kotlinx.coroutines.delay(800);physicalReady=true}
+        }
+    }
+    LaunchedEffect(physicalReady){if(physicalReady)groupsReady=true}
+    val firstPageLoading=active && ids.isNotEmpty() && media.itemCount==0 && (!physicalReady || media.loadState.refresh is LoadState.Loading)
+    val browseGate=remember(media){Any()}
+    DisposableEffect(browseGate,firstPageLoading){
+        IdentityBackground.setBrowseGate(browseGate,firstPageLoading)
+        onDispose{IdentityBackground.clearBrowseGate(browseGate)}
+    }
+    val projection=if(seamless)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout,choice.density==CardDensity.LARGE,enabled=active && physicalReady) else null
+    val seamlessCount=rememberSeamlessCount(vm.dao,browseScope,session,sourceScope,active && seamless && physicalReady && media.itemCount>0 && !firstPageLoading && !watchLoading && !filterState.loading && !filterState.failed,{listState.isScrollInProgress || gridState.isScrollInProgress})
     fun openDetails(item:Media,compact:Boolean){
         if(seamless){
             val grid=choice.layout==CatalogLayout.GRID
@@ -997,9 +1016,9 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
         restorePending=false;opened=item to compact
     }
-    VisibleCardEnrichment(active=active && opened==null && !vm.busy && !vm.importing && !filterState.loading && !filterState.failed &&
+    VisibleCardEnrichment(active=active && physicalReady && !vm.busy && !vm.importing && !filterState.loading && !filterState.failed &&
         kind in setOf(MediaKind.MOVIE,MediaKind.SERIES),
-        media=media,projection=projection,grid=gridState,sources=ids,list=if(choice.layout==CatalogLayout.LIST)listState else null)
+        media=media,projection=projection,grid=gridState,sources=ids,list=if(choice.layout==CatalogLayout.LIST)listState else null,paused=opened!=null)
     if(seamless && active && opened==null && !restorePending)SeamlessAnchors(projection.orEmpty(),listState,gridState,choice.layout)
     LaunchedEffect(restorePending,opened,media.itemCount,projection,choice.layout){
         val anchor=returnAnchor
@@ -1024,6 +1043,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
         val countLabel=if(seamless){
             if(watchLoading || filterState.loading || filterState.failed)"Aantal onbekend"
+            else if(physicalReady && media.itemCount==0 && media.loadState.refresh is LoadState.NotLoading)"0 "+if(kind==MediaKind.MOVIE)"films" else "series"
             else if(seamlessCount!=null)"$seamlessCount "+if(kind==MediaKind.MOVIE)"films" else "series"
             else "Aantal wordt bepaald…"
         }else null
@@ -1038,7 +1058,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         when {
             watchLoading || filterState.loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
             filterState.failed -> TextButton(onClick={filterRetry++}){Text("Metadatafilters laden mislukt · opnieuw proberen")}
-            else -> CatalogRefreshFrame(media.itemCount,media.loadState.refresh,seamless,{media.retry()},empty={Empty("Geen resultaten",if(filters.active())"Alleen bekende, goedgekeurde metadata in de gekozen taal telt mee. Wijzig of wis de metadatafilters." else "Synchroniseer je bronnen of wijzig de filters.")}){
+            else -> CatalogRefreshFrame(media.itemCount,media.loadState.refresh,true,{media.retry()},empty={Empty("Geen resultaten",if(filters.active())"Alleen bekende, goedgekeurde metadata in de gekozen taal telt mee. Wijzig of wis de metadatafilters." else "Synchroniseer je bronnen of wijzig de filters.")}){
                 if(choice.layout==CatalogLayout.GRID)CatalogGrid(media,if(tv&&menuOpen)CardDensity.LARGE else choice.density,vm,browseScope,::openDetails,gridState,projection)
                 else {
                 LaunchedEffect(media,listState,vm.identityEnabled,projection){

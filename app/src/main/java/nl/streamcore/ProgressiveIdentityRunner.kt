@@ -48,19 +48,22 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
         var budgetSample:IndexBudget?=null
         var sampledAt=0L
         var sampledEpoch=-1L
-        while(isActive && enabled()){
+        try{while(isActive && enabled()){
             if(IdentityBackground.browseLoading || IdentityBackground.visibleDemand){delay(250);continue}
-            val prepared=if(resource.posterMode()==PosterMatching.AUTO)dao.next(1).firstOrNull() else null
+            val prepared=if(resource.posterMode()==PosterMatching.AUTO)dao.next(1,IdentityBackground.activeKind).firstOrNull() else null
             val moreEvidence=if(prepared!=null && !IdentityBackground.detailOpen)coroutineScope{
+                ProcessQueueState.identityActive(prepared)
                 val job=async{collectBucketEvidence(app,engine,prepared,sources)}
-                val watcher=launch{while(job.isActive){if(IdentityBackground.detailOpen || IdentityBackground.visibleDemand){job.cancel();break};delay(100)}}
+                val watcher=launch{while(job.isActive){if(IdentityBackground.browseLoading || IdentityBackground.detailOpen || IdentityBackground.visibleDemand){job.cancel();break};delay(100)}}
                 try{job.await()}catch(e:CancellationException){currentCoroutineContext().ensureActive();true}
-                finally{watcher.cancel()}
+                finally{watcher.cancel();ProcessQueueState.identityActive(null)}
             } else false
+            if(IdentityBackground.browseLoading || IdentityBackground.visibleDemand){delay(250);continue}
             if(!CatalogEngine.gate.tryLock()){delay(750);continue}
             var didWork=false
             var paused=false
             try{
+                if(IdentityBackground.browseLoading)continue
                 val generation=epoch.get()
                 if(seenEpoch!=generation){recent.clear();seenEpoch=generation}
                 val catalogGeneration=catalogEpoch.get()
@@ -89,11 +92,13 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                     }
                 }
                 // Yield between small bounded batches; never hold the catalog gate while idle.
+                if(IdentityBackground.browseLoading)continue
                 seedCatalogBuckets(app,dao,sources,resource.posterMode())
                 val tasks=if(resource.posterMode()==PosterMatching.AUTO){
-                    if(prepared==null){didWork=dao.next(1).isNotEmpty();emptyList()}
+                    if(prepared==null){didWork=dao.next(1,IdentityBackground.activeKind).isNotEmpty();emptyList()}
                     else listOf(prepared)
-                }else dao.next(8)
+                }else dao.next(8,IdentityBackground.activeKind)
+                try{ProcessQueueState.identityCounts(dao.queueCounts())}catch(e:CancellationException){throw e}catch(_:Exception){}
                 val now=android.os.SystemClock.elapsedRealtime()
                 if(tasks.isNotEmpty() && (budgetSample==null || sampledEpoch!=generation || now-sampledAt>=2000L || budgetSample?.limit!=resource.budgetMiB()*MIB)){
                     budgetSample=IndexBudget(resource.budgetMiB()*MIB,dao.estimatedBytes());sampledAt=now;sampledEpoch=generation
@@ -101,7 +106,8 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                 val budget=budgetSample
                 for(task in tasks){
                     ensureActive()
-                    if(!enabled() || IdentityBackground.browseLoading)break
+                    if(!enabled() || IdentityBackground.browseLoading || IdentityBackground.visibleDemand)break
+                    ProcessQueueState.identityActive(task)
                     if(!index.process(task,sources,budget)){paused=true;continue}
                     if(moreEvidence && task==prepared)dao.putPending(listOf(task))
                     recent[task.kind to task.identityTitle]=generation
@@ -110,10 +116,11 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                 }
             }catch(e:CancellationException){throw e}
             catch(_:Exception){paused=true}
-            finally{CatalogEngine.gate.unlock()}
+            finally{ProcessQueueState.identityActive(null);CatalogEngine.gate.unlock()}
+            try{ProcessQueueState.identityCounts(dao.queueCounts())}catch(e:CancellationException){throw e}catch(_:Exception){}
             if(paused)withTimeoutOrNull(30_000){signal.receive()}
             else if(didWork)delay(350)
             else withTimeoutOrNull(15_000){signal.receive()}
-        }
+        }}finally{ProcessQueueState.identityActive(null);ProcessQueueState.identityCounts(emptyList())}
     }
 }

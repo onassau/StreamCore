@@ -177,6 +177,23 @@ class CatalogIntegrationTest {
         assertEquals(1,dao.resultCount(listOf("demo"),"MOVIE","","099999 movie",false).first())
         val match=dao.page(listOf("demo"),"MOVIE","","movie-099999",false).load(PagingSource.LoadParams.Refresh(null,40,false))
         assertEquals("id-99999",(match as PagingSource.LoadResult.Page).data.single().id)
+        // A pending index sweep must not hide physical pages, including after a category switch.
+        for(kind in listOf(MediaKind.SERIES,MediaKind.TV)){
+            dao.insert((0 until 80).map{crypto.row(media(it).copy(id=kind.name+"-"+it,kind=kind),gen)})
+            dao.activate(ActiveCatalog("demo",kind.name,gen))
+        }
+        db.identityIndex().putPending(listOf(PendingIdentity("MOVIE","movie 000000",0,1L)))
+        for(kind in listOf("MOVIE","SERIES","TV","MOVIE")){
+            val physical=dao.physicalPage(listOf("demo"),kind,"","",false,"ADDED_NEW")
+                .load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,VisibleCatalog>
+            assertEquals(40,physical.data.size)
+            assertTrue(physical.data.all{it.kind==kind})
+        }
+        val firstBucket=db.identityIndex().categoryBuckets(listOf("demo"),"MOVIE","",8,true)
+        val nextBucket=db.identityIndex().categoryBuckets(listOf("demo"),"MOVIE",firstBucket.last().identityTitle,8,true)
+        assertEquals(8,firstBucket.size);assertEquals(8,nextBucket.size)
+        assertTrue(nextBucket.first().identityTitle>firstBucket.last().identityTitle)
+        db.identityIndex().complete("MOVIE","movie 000000")
         // Exercise the new relation index against the existing 100k fixture, not a second bulk import.
         val md=Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,MetadataCacheDb::class.java).build()
         try{

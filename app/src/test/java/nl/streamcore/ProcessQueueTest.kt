@@ -1,0 +1,21 @@
+package nl.streamcore
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class ProcessQueueTest{
+    @Test fun levelsAndPrioritiesArePresentationOnly(){
+        val state=QueueSnapshot(detail=true,visible=3,ahead=50,viewportActive=1,
+            buckets=listOf(IdentityQueueCount("MOVIE",0,8),IdentityQueueCount("SERIES",0,4)))
+        assertTrue(queueActions(state,0,"MOVIE",1200).isEmpty())
+        assertEquals(listOf("P0","P1"),queueActions(state,1,"MOVIE",1200).map{it.id})
+        assertEquals(listOf("P0","P1","P2"),queueActions(state,2,"MOVIE",1200).map{it.id})
+        val all=queueActions(state,3,"MOVIE",1200)
+        assertEquals(listOf("P0","P1","P2","sync","P3","P4"),all.map{it.id})
+        assertEquals(50,all.first{it.id=="P2"}.count)
+        assertEquals(8,all.first{it.id=="P3"}.count)
+        assertEquals(4,queueActions(state,3,"SERIES",null).first{it.id=="P3"}.count)
+        assertEquals("P1",queueActions(state.copy(detail=false),2,"MOVIE",null).first().id)
+        assertTrue(queueActions(QueueSnapshot(),3,"MOVIE",null).isEmpty())
+    }
+}

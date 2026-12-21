@@ -18,6 +18,10 @@ import androidx.paging.compose.LazyPagingItems
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+private val optionalCatalogReads=Mutex()
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.currentCoroutineContext
 
@@ -76,8 +80,9 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
 
 @Composable internal fun rememberSeamlessProjection(media:LazyPagingItems<Media>,dao:CatalogDao,
     scope:CatalogBrowseScope,session:String,sourceScope:String,
-    list:LazyListState,grid:LazyGridState,layout:CatalogLayout,large:Boolean=false):List<PresentedCard>{
+    list:LazyListState,grid:LazyGridState,layout:CatalogLayout,large:Boolean=false,enabled:Boolean=true):List<PresentedCard>{
     val rows=media.itemSnapshotList.items
+    if(!enabled)return remember(rows){projectSeamless(rows,emptyList())}
     val ids=remember(rows){rows.map{it.id}.distinct()}
     val titles=remember(rows){rows.map{it.identity().key}.distinct()}
     val c=scope.choice
@@ -155,10 +160,10 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
 }
 
 /** Observe only one query per interval rather than rerunning SQL for every individual index write. */
-internal fun <T> Flow<T>.sampledCatalogSnapshot(interval:Long=2500L):Flow<T> = flow{
+internal fun <T> Flow<T>.sampledCatalogSnapshot(interval:Long=5000L):Flow<T> = flow{
     delay(350)
     while(currentCoroutineContext().isActive){
-        emit(this@sampledCatalogSnapshot.first())
+        if(!IdentityBackground.browseLoading)emit(optionalCatalogReads.withLock{this@sampledCatalogSnapshot.first()})
         delay(interval)
     }
 }.distinctUntilChanged()
@@ -175,12 +180,12 @@ internal fun <T> Flow<T>.sampledCatalogSnapshot(interval:Long=2500L):Flow<T> = f
             // Give the first page priority; grouped total is independent and can arrive later.
             delay(350)
             while(isActive){
-                if(!currentScrolling()){
+                if(!currentScrolling() && !IdentityBackground.browseLoading){
                     val c=scope.choice
                     try{
-                        value=dao.groupedCount(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
+                        value=optionalCatalogReads.withLock{dao.groupedCount(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
                             c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
-                            metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope).first()
+                            metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope).first()}
                     }catch(e:CancellationException){throw e}
                     catch(_:Exception){/* keep last successful snapshot for this query only */}
                 }

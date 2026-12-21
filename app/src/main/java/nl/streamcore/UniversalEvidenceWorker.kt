@@ -8,28 +8,36 @@ import nl.streamcore.ipc.MetadataWire as W
 /** Catalog-wide cursor over duplicate-title buckets; queue remains bounded and resumable.
  * Only catalog generations, enabled scope, algorithm, mode and metadata preference reset the cursor. */
 internal suspend fun seedCatalogBuckets(context:Context,dao:ProgressiveIdentityDao,sources:List<String>,mode:Int){
-    if(mode!=PosterMatching.AUTO || dao.pendingCount()>0)return
+    if(mode!=PosterMatching.AUTO || IdentityBackground.browseLoading)return
+    val existing=dao.queueCounts()
+    val pending=existing.sumOf{it.count}
+    val current=IdentityBackground.activeKind
+    if(pending>8 || existing.any{it.priority>0 || it.kind==current})return
+    if(pending>0 && current !in setOf("MOVIE","SERIES"))return
     val prefs=context.getSharedPreferences("logical_catalog",Context.MODE_PRIVATE)
     val metadata=MetadataPreferences(context)
     val extension=if(metadata.automatic())ExtensionPreference(context).read() else null
     val preferred=IdentityBackground.activeKind
-    val scope=stableId("canonical-sweep",preferred,dao.activeStamp(),identitySourceScope(sources),
+    val scope=stableId("canonical-sweep-v2",dao.activeStamp(),identitySourceScope(sources),
         ProgressiveIdentityIndex.ALGORITHM.toString(),mode.toString(),metadata.automatic().toString(),metadata.language(),extension?.component?.flattenToString().orEmpty(),extension?.fingerprint.orEmpty())
-    val same=prefs.getString("sweep_scope","")==scope
-    if(same && prefs.getBoolean("sweep_done",false))return
-    val kind=if(same)prefs.getString("sweep_kind","").orEmpty() else ""
-    val title=if(same)prefs.getString("sweep_title","").orEmpty() else ""
-    val batch=dao.prioritizedCatalogBuckets(sources,preferred,kind,title,8,metadata.automatic())
-    if(batch.isNotEmpty())dao.putPending(batch.map{it.copy(queuedAt=System.currentTimeMillis())})
-    // Advance only after enqueue; restart can harmlessly repeat a batch, never skip it.
-    prefs.edit().putString("sweep_scope",scope).putString("sweep_kind",batch.lastOrNull()?.kind ?: kind)
-        .putString("sweep_title",batch.lastOrNull()?.identityTitle ?: title).putBoolean("sweep_done",batch.isEmpty()).apply()
+    val categories=listOf("MOVIE","SERIES").sortedBy{if(it==preferred)0 else 1}.filter{pending==0 || it==current}
+    for(kind in categories){
+        if(IdentityBackground.browseLoading)return
+        val same=prefs.getString("sweep_scope_$kind","")==scope
+        if(same && prefs.getBoolean("sweep_done_$kind",false))continue
+        val title=if(same)prefs.getString("sweep_title_$kind","").orEmpty() else ""
+        val batch=dao.categoryBuckets(sources,kind,title,8,metadata.automatic())
+        if(batch.isNotEmpty())dao.putPending(batch.map{it.copy(queuedAt=System.currentTimeMillis())})
+        prefs.edit().putString("sweep_scope_$kind",scope)
+            .putString("sweep_title_$kind",batch.lastOrNull()?.identityTitle ?: title).putBoolean("sweep_done_$kind",batch.isEmpty()).apply()
+        if(batch.isNotEmpty())return
+    }
 }
 
 /** Auto mode can acquire original artwork without opening any card. No network under the catalog gate.
  * One bounded title bucket and at most eight original artwork requests per foreground cycle. */
 internal suspend fun collectBucketEvidence(context:Context,engine:CatalogEngine,task:PendingIdentity,sources:List<String>):Boolean{
-    if(IdentityBackground.busy || IdentityBackground.playing || ResourcePreferences(context).posterMode()!=PosterMatching.AUTO)return false
+    if(IdentityBackground.browseLoading || IdentityBackground.busy || IdentityBackground.playing || ResourcePreferences(context).posterMode()!=PosterMatching.AUTO)return false
     val dao=engine.db.identityIndex()
     val allowed=dao.visibleKeys(task.kind,task.identityTitle,sources).toSet()
     val rows=dao.candidates(task.kind,task.identityTitle,sources).filter{PhysicalCatalogKey(it.source,it.id) in allowed}
@@ -41,7 +49,7 @@ internal suspend fun collectBucketEvidence(context:Context,engine:CatalogEngine,
         var attempts=0
         for(row in rows){
             ensureActive()
-            if(IdentityBackground.busy || IdentityBackground.playing || ResourcePreferences(context).posterMode()!=PosterMatching.AUTO)break
+            if(IdentityBackground.browseLoading || IdentityBackground.busy || IdentityBackground.playing || ResourcePreferences(context).posterMode()!=PosterMatching.AUTO)break
             if(PosterEvidence.read(engine.db,engine.crypto,row)!=null)continue
             val media=runCatching{engine.crypto.media(row)}.getOrNull() ?: continue
             if(artworkUrls(media,sourceMap[row.source]).isEmpty())continue
@@ -71,7 +79,7 @@ internal suspend fun confirmedPosterReferences(context:Context,db:CatalogDb,cryp
 private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,task:PendingIdentity,
     sources:List<String>,rows:List<VisibleCatalog>){
     val prefs=MetadataPreferences(context)
-    if(!prefs.automatic() || IdentityBackground.busy || IdentityBackground.playing || (IdentityBackground.detailOpen || IdentityBackground.visibleDemand) || !IdentityBackground.metadataAllowed(context))return
+    if(!prefs.automatic() || IdentityBackground.browseLoading || IdentityBackground.busy || IdentityBackground.playing || (IdentityBackground.detailOpen || IdentityBackground.visibleDemand) || !IdentityBackground.metadataAllowed(context))return
     val choice=ExtensionPreference(context).read() ?: return
     val language=prefs.language()
     val db=MetadataCacheDb.get(context)
@@ -106,7 +114,7 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
             val (found,text)=searchRankedMetadata(query,connection::search)
             var origin="AUTO_TITLE"
             var proof:List<PosterFingerprint>?=null
-            val selected=text.automatic?.takeUnless{requiresTitleReview(media,learned)} ?: run{
+            val selected=automaticTextMetadataMatch(media,learned,query,text) ?: run{
                 val references=confirmedPosterReferences(context,engine.db,engine.crypto,media,sources)
                 if(references.isEmpty() || text.choices.size>W.MAX_PREFETCH)return@withTimeoutOrNull
                 val posters=collectCandidatePosters(connection,found,text.choices)

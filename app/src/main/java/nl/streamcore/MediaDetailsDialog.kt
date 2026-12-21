@@ -359,7 +359,8 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     detailState.SaveableStateProvider("detail"){
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false)){
         Surface(modifier=Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){
-            Column(Modifier.fillMaxSize().safeDrawingPadding().navigationBarsPadding().padding(horizontal=16.dp)){
+            Box(Modifier.fillMaxSize().safeDrawingPadding().navigationBarsPadding()){
+            Column(Modifier.fillMaxSize().padding(horizontal=16.dp)){
                 Row(verticalAlignment=Alignment.CenterVertically){
                     IconButton(onClick=onClose){Icon(Icons.Default.ArrowBack,"Terug")}
                     Text(if(compact)"Stream kiezen" else "Details",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
@@ -480,6 +481,8 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     }
                     Spacer(Modifier.height(48.dp))
                 }
+            }
+            ProcessQueueBar(vm.progress,vm.importing,Modifier.align(Alignment.BottomCenter))
             }
         }
     }

@@ -57,3 +57,13 @@ internal fun allowsAutomaticVisualMetadata(m:Media,learned:Set<String>):Boolean{
     return !raw.conflict && !clean.conflict && clean==m.presentationIdentity() &&
         (raw.year==null || raw.year==clean.year)
 }
+
+/** Allow a unique exact title + known year after built-in cleanup, never a learned rewrite or conflict. */
+internal fun automaticTextMetadataMatch(m:Media,learned:Set<String>,query:MetadataQuery,ranking:MatchRanking):HeadlessCandidate?{
+    if(m.identity().conflict || m.presentationIdentity(learned).conflict)return null
+    val candidate=ranking.automatic ?: return null
+    if(!requiresTitleReview(m,learned))return candidate
+    return candidate.takeIf{allowsAutomaticVisualMetadata(m,learned) && query.year!=null &&
+        candidate.year==query.year && candidate.kind==query.kind &&
+        listOfNotNull(candidate.title,candidate.originalTitle).any{SearchNormalizer.normalize(it)==SearchNormalizer.normalize(query.title)}}
+}

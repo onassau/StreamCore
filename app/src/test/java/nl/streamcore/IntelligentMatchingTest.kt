@@ -7,6 +7,17 @@ class IntelligentMatchingTest{
     private val q=MetadataQuery("Safe House","MOVIE",null,"nl-NL")
     private fun c(id:String,title:String="Safe House",year:Int?=2025,kind:String="MOVIE",alias:String?=null)=
         HeadlessCandidate(id,title,kind,year,alias,"",7.0,100)
+    @Test fun exactSeriesWithKnownYearNeedsNoPoster(){
+        for((title,year) in listOf("112 Hulp is onderweg" to 2024,"Animal Babies: First Year On Earth" to 2019)){
+            val media=Media("a","demo","BE | $title ($year)",MediaKind.SERIES,providerYear=year)
+            val query=presentationMetadataQuery(media)
+            val correct=c("correct",title,year,"SERIES")
+            assertEquals(correct,automaticTextMetadataMatch(media,emptySet(),query,rankMetadataMatches(query,listOf(correct))))
+            assertNull(automaticTextMetadataMatch(media,emptySet(),query,rankMetadataMatches(query,listOf(correct,c("other",title,year,"SERIES")))))
+            val conflict=media.copy(providerYear=year+1)
+            assertNull(automaticTextMetadataMatch(conflict,emptySet(),query,rankMetadataMatches(query,listOf(correct))))
+        }
+    }
     @Test fun unknownYearPrefersNewestButDoesNotDiscardOlder(){
         val recent=c("recent");val older=c("old",year=2012)
         val r=rankMetadataMatches(q,listOf(older,c("unrelated","Other",2026),recent))

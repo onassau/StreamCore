@@ -12,6 +12,7 @@ data class LogicalMediaCheckpoint(val kind:String,val identityTitle:String,val e
 data class LogicalMember(val source:String,val id:String,val kind:String,val identityTitle:String,
     val logicalId:String,val confidence:String,val evidence:String)
 
+data class IdentityQueueCount(val kind:String,val priority:Int,val count:Int)
 @Entity(tableName="pending_identity",primaryKeys=["kind","identityTitle"])
 data class PendingIdentity(val kind:String,val identityTitle:String,val priority:Int,val queuedAt:Long)
 
@@ -95,6 +96,8 @@ interface ProgressiveIdentityDao{
     suspend fun catalogBuckets(sources:List<String>,afterKind:String,afterTitle:String,limit:Int):List<PendingIdentity>
     @Query("SELECT kind,identityTitle,0 AS priority,0 AS queuedAt FROM visible_catalog WHERE source IN (:sources) AND kind IN ('MOVIE','SERIES') AND identityTitle!='' AND ((:preferred!='' AND kind=:preferred AND :afterKind=:preferred AND identityTitle>:afterTitle) OR (:afterKind='' ) OR (:afterKind=:preferred AND kind!=:preferred) OR (:afterKind!=:preferred AND kind!=:preferred AND (kind>:afterKind OR (kind=:afterKind AND identityTitle>:afterTitle)))) GROUP BY kind,identityTitle HAVING :allTitles OR COUNT(*)>1 OR EXISTS (SELECT 1 FROM logical_media l WHERE l.kind=visible_catalog.kind AND l.identityTitle=visible_catalog.identityTitle) ORDER BY CASE WHEN kind=:preferred THEN 0 ELSE 1 END,kind,identityTitle LIMIT :limit")
     suspend fun prioritizedCatalogBuckets(sources:List<String>,preferred:String,afterKind:String,afterTitle:String,limit:Int,allTitles:Boolean):List<PendingIdentity>
+    @Query("SELECT kind,identityTitle,0 AS priority,0 AS queuedAt FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND identityTitle>:afterTitle GROUP BY kind,identityTitle HAVING :allTitles OR COUNT(*)>1 OR EXISTS (SELECT 1 FROM logical_media l WHERE l.kind=visible_catalog.kind AND l.identityTitle=visible_catalog.identityTitle) ORDER BY identityTitle LIMIT :limit")
+    suspend fun categoryBuckets(sources:List<String>,kind:String,afterTitle:String,limit:Int,allTitles:Boolean):List<PendingIdentity>
     @Query("SELECT * FROM logical_media WHERE kind=:kind AND identityTitle=:title")
     suspend fun checkpoint(kind:String,title:String):LogicalMediaCheckpoint?
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveCheckpoint(row:LogicalMediaCheckpoint)
@@ -108,13 +111,15 @@ interface ProgressiveIdentityDao{
     @Query("SELECT * FROM pending_identity WHERE kind=:kind AND identityTitle=:title")
     suspend fun pending(kind:String,title:String):PendingIdentity?
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putPending(rows:List<PendingIdentity>)
-    @Query("SELECT * FROM pending_identity ORDER BY priority DESC,queuedAt ASC,kind,identityTitle LIMIT :limit")
-    suspend fun next(limit:Int):List<PendingIdentity>
+    @Query("SELECT * FROM pending_identity ORDER BY priority DESC,CASE WHEN priority=0 AND kind=:preferred THEN 0 ELSE 1 END,queuedAt ASC,kind,identityTitle LIMIT :limit")
+    suspend fun next(limit:Int,preferred:String=""):List<PendingIdentity>
     @Query("DELETE FROM pending_identity WHERE kind=:kind AND identityTitle=:title")
     suspend fun complete(kind:String,title:String)
     @Query("DELETE FROM pending_identity WHERE rowid IN (SELECT rowid FROM pending_identity ORDER BY priority DESC,queuedAt DESC,kind,identityTitle LIMIT -1 OFFSET 512)")
     suspend fun trimQueue()
     @Query("SELECT COUNT(*) FROM pending_identity") suspend fun pendingCount():Int
+    @Query("SELECT kind,priority,COUNT(*) AS count FROM pending_identity GROUP BY kind,priority")
+    suspend fun queueCounts():List<IdentityQueueCount>
     @Query("SELECT COUNT(*) FROM logical_media") suspend fun bucketCount():Int
     @Query("SELECT COUNT(*) FROM logical_member") suspend fun memberCount():Int
     @Query("SELECT COALESCE(SUM(examined),0) FROM logical_media") suspend fun examinedCount():Long

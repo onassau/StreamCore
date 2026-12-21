@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Catalog availability and process queue (development · code 70)
+
+Owner code 69 UAT blocker: defer optional reads and yield matching during the first physical page for Movies/Series/TV; remove unnecessary manual-order joins for standard sort, avoid restarting category sweep cursors on navigation, and preserve established priority rules. Shared exact-title/year matching and missing original-poster retrieval in details. Animated, locally configurable process queue overlay uses actual bounded queue counts and import progress, no fabricated total. [Technical scope and UAT](docs/uat-v066-build70.md). Android CI and physical acceptance pending.
+
 ## v0.6.6 — Search suggestion state lint fix (development · code 69)
 
 Code 66 Android lint rejected the nested produceState for search suggestions. Use explicitly scoped remembered state and a cancellable LaunchedEffect instead. Includes code 65–68 changes and locator-bound regression test. CI and physical acceptance pending.

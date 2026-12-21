@@ -13,6 +13,10 @@ internal object IdentityBackground{
     @Volatile var playing=false
     @Volatile var busy=false
     @Volatile var browseLoading=false
+        private set
+    private var browseOwner:Any?=null
+    @Synchronized fun setBrowseGate(owner:Any,loading:Boolean){browseOwner=owner;browseLoading=loading}
+    @Synchronized fun clearBrowseGate(owner:Any){if(browseOwner===owner){browseOwner=null;browseLoading=false}}
     @Volatile var detailOpen=false
     @Volatile var visibleDemand=false
     @Volatile var activeKind=""
@@ -59,18 +63,22 @@ class IdentityBackgroundWorker(context:Context,params:WorkerParameters):Coroutin
                 try{seedCatalogBuckets(applicationContext,dao,sources,prefs.posterMode())}finally{CatalogEngine.gate.unlock()}
             }
             val tasks=dao.next(4)
+            ProcessQueueState.identityCounts(dao.queueCounts())
             for(task in tasks){
                 ensureActive()
                 if(!allowed())break
+                ProcessQueueState.identityActive(task)
                 val more=if(IdentityBackground.mayEnrich(applicationContext))collectBucketEvidence(applicationContext,engine,task,sources) else false
                 if(!allowed() || !CatalogEngine.gate.tryLock())break
                 try{
                     val budget=IndexBudget(prefs.budgetMiB()*MIB,dao.estimatedBytes())
                     if(index.process(task,sources,budget) && more)dao.putPending(listOf(task))
                 }finally{CatalogEngine.gate.unlock()}
+                ProcessQueueState.identityCounts(dao.queueCounts())
             }
             Result.success()
         }catch(e:CancellationException){throw e}
         catch(_:Exception){Result.retry()}
+        finally{ProcessQueueState.identityActive(null);ProcessQueueState.identityCounts(emptyList())}
     }
 }

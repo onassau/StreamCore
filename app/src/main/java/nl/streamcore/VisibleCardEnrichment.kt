@@ -14,7 +14,7 @@ import nl.streamcore.ipc.MetadataWire as W
 
 /** A bounded opt-in, foreground-only visible-card worker. Never scans the catalog or prompts for ambiguous matches. */
 @Composable internal fun VisibleCardEnrichment(active:Boolean,media:LazyPagingItems<Media>,projection:List<PresentedCard>?,
-    grid:LazyGridState,sources:List<String>,list:LazyListState?=null){
+    grid:LazyGridState,sources:List<String>,list:LazyListState?=null,paused:Boolean=false){
     val context=LocalContext.current.applicationContext
     val revision by MetadataPreferences.changes.collectAsState()
     val prefs=remember(context){MetadataPreferences(context)}
@@ -22,8 +22,11 @@ import nl.streamcore.ipc.MetadataWire as W
     val language=remember(revision){prefs.language()}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val latestProjection by rememberUpdatedState(projection)
-    LaunchedEffect(active,enabled,language,revision,media,grid,list,sources,lifecycle){
-        if(!active || !enabled)return@LaunchedEffect
+    val latestPaused by rememberUpdatedState(paused)
+    DisposableEffect(media){onDispose{ProcessQueueState.viewport(0,0);ProcessQueueState.viewportActive(null)}}
+    LaunchedEffect(active,enabled,language,revision,media,grid,list,sources,lifecycle,paused){
+        if(!active || !enabled){ProcessQueueState.viewport(0,0);return@LaunchedEffect}
+        if(paused)return@LaunchedEffect
         val choice=try{withContext(Dispatchers.IO){ExtensionPreference(context).read()}}
         catch(e:CancellationException){throw e}catch(_:Exception){return@LaunchedEffect} ?: return@LaunchedEffect
         val cache=try{withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))}}
@@ -36,7 +39,7 @@ import nl.streamcore.ipc.MetadataWire as W
         var pausedUntil=0L
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){
             snapshotFlow{
-                if(list?.isScrollInProgress ?: grid.isScrollInProgress)emptyList()
+                if(list?.isScrollInProgress ?: grid.isScrollInProgress)emptyList<Pair<Int,Media>>()
                 else (list?.layoutInfo?.visibleItemsInfo?.map{it.index to it.key}
                     ?: grid.layoutInfo.visibleItemsInfo.map{it.index to it.key}).mapNotNull{(index,key)->
                     val candidate=peekPresented(media,latestProjection,index)
@@ -44,16 +47,20 @@ import nl.streamcore.ipc.MetadataWire as W
                 }.let{current->
                     val last=(list?.layoutInfo?.visibleItemsInfo?.maxOfOrNull{it.index}
                         ?: grid.layoutInfo.visibleItemsInfo.maxOfOrNull{it.index}) ?: -1
-                    if(current.isEmpty())current else current+(last+1..last+50).mapNotNull{index->
-                        peekPresented(media,latestProjection,index)?.takeIf{it.source in sources}
+                    if(current.isEmpty())emptyList() else current.map{1 to it}+(last+1..last+50).mapNotNull{index->
+                        peekPresented(media,latestProjection,index)?.takeIf{it.source in sources}?.let{2 to it}
                     }
-                }.distinctBy{metadataCacheKey(it,language)}.take(62)
-            }.distinctUntilChangedBy{items->items.map{metadataCacheKey(it,language)}}.collectLatest{visible->
+                }.distinctBy{metadataCacheKey(it.second,language)}.take(62)
+            }.distinctUntilChangedBy{items->items.map{it.first to metadataCacheKey(it.second,language)}}.collectLatest{visible->
                 if(visible.isEmpty())return@collectLatest
                 delay(450)
                 while(isActive){
                 IdentityBackground.visibleDemand=true
-                try{for(m in visible){
+                try{
+                val remaining=visible.groupingBy{it.first}.eachCount().toMutableMap()
+                ProcessQueueState.viewport(remaining[1] ?: 0,remaining[2] ?: 0)
+                for((priority,m) in visible){
+                    try{
                     ensureActive()
                     val now=android.os.SystemClock.elapsedRealtime()
                     if(now<pausedUntil)break
@@ -71,6 +78,7 @@ import nl.streamcore.ipc.MetadataWire as W
                     val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
                     if(DetailLookupGate.blocked(gateKey))continue
                     DetailLookupGate.mutex.lock()
+                    ProcessQueueState.viewportActive(priority)
                     val connection=MetadataServiceClient(context,choice)
                     try{
                         // Another lookup or a human may have completed while we waited.
@@ -90,7 +98,7 @@ import nl.streamcore.ipc.MetadataWire as W
                                 details=refreshed.details?.let{it.copy(backdropBase64=it.backdropBase64 ?: retained?.details?.backdropBase64)} ?: retained?.details)
                         }else{
                             val (result,ranked)=searchRankedMetadata(query,connection::search)
-                            val match=ranked.automatic?.takeUnless{requiresTitleReview(m,learned)} ?: run{
+                            val match=automaticTextMetadataMatch(m,learned,query,ranked) ?: run{
                                 if(ResourcePreferences(context).posterMode()!=PosterMatching.AUTO ||
                                     !allowsAutomaticVisualMetadata(m,learned) || ranked.choices.isEmpty())null
                                 else {
@@ -136,10 +144,14 @@ import nl.streamcore.ipc.MetadataWire as W
                         val wait=if(e is MetadataServiceError && e.status==W.RATE_LIMIT)e.retrySeconds.coerceIn(1L,3600L)*1000L else 30_000L
                         DetailLookupGate.suppress(gateKey,wait)
                         pausedUntil=android.os.SystemClock.elapsedRealtime()+wait
-                    }finally{connection.close();DetailLookupGate.mutex.unlock()}
+                    }finally{connection.close();DetailLookupGate.mutex.unlock();ProcessQueueState.viewportActive(null)}
                     delay(1500)
+                    }finally{
+                        if(currentCoroutineContext().isActive)remaining[priority]=(remaining[priority] ?: 1)-1
+                        ProcessQueueState.viewport(remaining[1] ?: 0,remaining[2] ?: 0)
+                    }
                 }
-                }finally{IdentityBackground.visibleDemand=false}
+                }finally{IdentityBackground.visibleDemand=false;if(!latestPaused)ProcessQueueState.viewport(0,0);ProcessQueueState.viewportActive(null)}
                 // Retry a stationary viewport after a temporary pause without requiring new scrolling.
                 delay(30_000L)
                 }
