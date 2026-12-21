@@ -43,8 +43,12 @@ class CatalogAvailabilityTest{
                 }
             }
             try{
-                withTimeout(8000){entered.await()} // writer must actually hold the transaction
-                val second=withTimeout(8000){source.load(PagingSource.LoadParams.Append(40,40,false))} as PagingSource.LoadResult.Page<Int,Media>
+                assertTrue("Writer never entered its real Room transaction",withTimeoutOrNull(8000){entered.await();true}==true)
+                println("Catalog WAL regression: writer entered, requesting physical append")
+                val loaded=withTimeoutOrNull(8000){source.load(PagingSource.LoadParams.Append(40,40,false))}
+                assertNotNull("Physical reader did not complete while writer held the transaction",loaded)
+                println("Catalog WAL regression: append completed")
+                val second=loaded as PagingSource.LoadResult.Page<Int,Media>
                 assertEquals(40,second.data.size)
                 assertFalse(second.data.any{it.title=="Uncommitted"})
                 assertFalse(source.invalid)

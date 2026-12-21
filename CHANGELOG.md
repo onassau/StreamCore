@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Independent read-only catalog connection (development · code 75)
+
+Code 74 passed debug build, lint and unit tests but still timed out in the concurrent-writer device test. File-backed physical paging now opens an independent native read-only SQLite handle (WAL committed snapshot), retaining parameter binding and exactly the Room-validated predicates. In-memory test databases retain the existing fallback. The unchanged timeout gate now reports whether writer entry or physical append timed out. Physical-first rendering and child chrome from code 74 retained. CI and owner acceptance pending.
+
 ## v0.6.6 — Physical-first catalog and child navigation (development · code 74)
 
 Code 73 failed lint (restricted Room observer) and the concurrent-writer device regression. Use public observer lifecycle and a bound framework WAL read of the same Room-validated physical window SQL. Render physical rows before starting Seamless projection. Hide both root bars on back-navigation screens, and expose separate P0–P4 process visibility steps plus a pinned settings shortcut. [Scope and validation](docs/uat-v066-build74.md). Exact CI and owner UAT pending.

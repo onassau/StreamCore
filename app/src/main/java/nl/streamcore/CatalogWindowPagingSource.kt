@@ -6,6 +6,9 @@ import androidx.paging.PagingState
 import androidx.paging.cachedIn
 import androidx.room.InvalidationTracker
 import androidx.sqlite.db.SimpleSQLiteQuery
+import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteCursor
 import java.lang.ref.WeakReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -117,13 +120,30 @@ internal fun CatalogDb.readPhysicalWindow(scope:CatalogBrowseScope,navCountry:St
             }
         }else{bind.add(value);"?"}
     }
-    return openHelper.readableDatabase.query(SimpleSQLiteQuery(sql,bind.toTypedArray())).use{cursor->
+    fun decode(cursor:Cursor):List<VisibleCatalog>{
         fun str(i:Int)=cursor.getString(i)
         fun long(i:Int)=if(cursor.isNull(i))null else cursor.getLong(i)
-        buildList{
+        return buildList{
             while(cursor.moveToNext())add(VisibleCatalog(str(0),str(1),str(2),str(3),str(4),str(5),str(6),str(7),
                 cursor.getInt(8),cursor.getInt(9),cursor.getInt(10)!=0,cursor.getBlob(11),long(12),long(13),long(14),long(15),
                 str(16),if(cursor.isNull(17))null else cursor.getInt(17),str(18),if(cursor.isNull(19))null else str(19)))
         }
     }
+    // In-memory databases are only used by test fixtures and cannot have a second file handle.
+    val path=openHelper.readableDatabase.path
+    if(path.isBlank() || path==":memory:")return openHelper.readableDatabase.query(SimpleSQLiteQuery(sql,bind.toTypedArray())).use(::decode)
+    // An independent read-only connection avoids the Room/SupportSQLite primary connection pool,
+    // including its transaction affinity on Android 10. Only the active committed snapshot is queried.
+    return SQLiteDatabase.openDatabase(path,null,SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS).use{reader->
+        reader.rawQueryWithFactory({_,driver,table,query->
+            bind.forEachIndexed{i,v->when(v){
+                null->query.bindNull(i+1)
+                is Number->query.bindLong(i+1,v.toLong())
+                is String->query.bindString(i+1,v)
+                else->error("Unsupported catalog query parameter")
+            }}
+            SQLiteCursor(driver,table,query)
+        },sql,emptyArray<String>(),null).use(::decode)
+    }
+
 }
