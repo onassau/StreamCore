@@ -9,13 +9,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable internal fun MetadataPosterComparison(media:Media,encoded:String?){
     val app=LocalContext.current.applicationContext
-    val source by produceState<Source?>(null,media.source){
-        value=withContext(Dispatchers.IO){Store(app).sources().find{it.id==media.source && it.enabled}}
+    var source by remember(media.source){mutableStateOf<Source?>(null)}
+    LaunchedEffect(app,media.source){
+        source=try{withContext(Dispatchers.IO){Store(app).sources().find{it.id==media.source && it.enabled}}}
+        catch(e:CancellationException){throw e}catch(_:Exception){null}
     }
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
         Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){

@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Poster comparison state lint correction (development · code 78)
+
+Code 77 Android CI failed Compose state-producer lint. Use lifecycle-scoped LaunchedEffect with explicit mutable state for source lookup, handling optional-source failure. Keep the two-poster comparison and all process diagnostics. Code 78 exact CI and physical acceptance pending.
+
 ## v0.6.6 — Live process diagnostics and acceptance refinements (development · code 77)
 
 Bounded real-process terminal, progressive transparency and independent view/execution controls; shared automatic back-off, detail mutex release during review and stable decoded posters. Restore filter button, language badges, original audio label and current/candidate poster comparison; ambiguous same-title results are no longer recommended by recency. [Scope and acceptance](docs/uat-v066-build77.md). Exact CI and physical acceptance pending.

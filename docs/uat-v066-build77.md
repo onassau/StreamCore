@@ -21,3 +21,5 @@ Owner GO: 22 December 2026. Preserve the feature branch and existing UAT gate; n
 3. With a matching fixture for Ad Vitam (different years), ensure no recency recommendation and only independently supported poster selection; verify Sult original-title alias and alternative-language poster scenarios. Confirm explicit decisions are unchanged.
 4. Verify detail bar with gesture and three-button navigation, settings zero counters, compact/expanded Time Machine controls, preference badges and original audio language when known.
 5. Exact-commit Android CI, Catalog Android integration, and physical acceptance remain required. No claim of live API verification or successful physical UAT.
+
+Code 77: Android CI #269 (50924661640) compiled but failed Compose ProduceStateDoesNotAssignValue lint. Independent Companion and security/version gates passed. Code 78 corrects state assignment with lifecycle-scoped LaunchedEffect; full same-commit validation remains mandatory.
