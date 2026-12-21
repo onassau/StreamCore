@@ -18,10 +18,10 @@ class IntelligentMatchingTest{
             assertNull(automaticTextMetadataMatch(conflict,emptySet(),query,rankMetadataMatches(query,listOf(correct))))
         }
     }
-    @Test fun unknownYearPrefersNewestButDoesNotDiscardOlder(){
+    @Test fun unknownYearRetainsOlderAndDoesNotRecommendByRecency(){
         val recent=c("recent");val older=c("old",year=2012)
         val r=rankMetadataMatches(q,listOf(older,c("unrelated","Other",2026),recent))
-        assertEquals(listOf(recent,older),r.choices);assertEquals(recent,r.recommended);assertNull(r.automatic)
+        assertEquals(listOf(recent,older),r.choices);assertNull(r.recommended);assertNull(r.automatic)
     }
     @Test fun knownYearAndAliasWinOverRecency(){
         val old=c("old","Veilig huis",2012,alias="Safe House")
@@ -108,5 +108,21 @@ class IntelligentMatchingTest{
         assertNull(blocked.automatic)
         assertTrue(blocked.reason.contains("Posterbewijs ontbreekt"))
         assertNull(rankPosterMatches(q,listOf(target,older),listOf(anchor,alternate),images+("old" to image),true).automatic)
+    }
+    @Test fun sameNamedProductionsDoNotRecommendNewestAndPosterEvidenceSelectsOlder(){
+        val query=MetadataQuery("Ad Vitam","MOVIE",null,"nl-NL")
+        val older=c("old","Ad Vitam",2025)
+        val newer=c("new","Ad Vitam",2026)
+        val r=rankMetadataMatches(query,listOf(newer,older))
+        assertNull(r.recommended);assertNull(r.automatic)
+        val reference=PosterFingerprint(List(6){0L},67)
+        val wrong=PosterFingerprint(List(6){-1L},67)
+        assertEquals(older,rankPosterMatches(query,r.choices,reference,mapOf("old" to reference,"new" to wrong),true).automatic)
+    }
+    @Test fun originalTitleCanIdentifyUniqueLocalizedCandidateWithUnknownSourceYear(){
+        val query=MetadataQuery("A Copenhagen Love Story","MOVIE",null,"en-US")
+        val localized=c("alias","Sult",2025,alias="A Copenhagen Love Story")
+        assertEquals(localized,rankMetadataMatches(query,listOf(localized)).automatic)
+        assertNull(rankMetadataMatches(query,listOf(localized,c("other","A Copenhagen Love Story",2026))).automatic)
     }
 }

@@ -94,10 +94,11 @@ private object VisibleMetadataCache {
         try{
             val cache=withContext(Dispatchers.IO){VisibleMetadataCache.get(context)}
             cache.watch(key).collectLatest{row->
+                val previous=visual
                 visual=if(row==null)null else withContext(Dispatchers.IO){
                     val remembered=cache.match(key)
                     cache.decode(row)?.takeIf{it.kind==media.kind.name && (remembered==null || remembered.sourceYear==media.identity().year)}?.let{
-                        MetadataVisual(it,decodeMetadataPoster(it.posterBase64)?.asImageBitmap(),row.expiresAt<=System.currentTimeMillis())
+                        MetadataVisual(it,if(previous?.record?.posterBase64==it.posterBase64)previous?.poster else decodeMetadataPoster(it.posterBase64)?.asImageBitmap(),row.expiresAt<=System.currentTimeMillis())
                     }
                 }
                 if(row!=null && visual!=null && row.expiresAt>System.currentTimeMillis()){

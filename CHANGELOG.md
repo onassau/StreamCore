@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Live process diagnostics and acceptance refinements (development · code 77)
+
+Bounded real-process terminal, progressive transparency and independent view/execution controls; shared automatic back-off, detail mutex release during review and stable decoded posters. Restore filter button, language badges, original audio label and current/candidate poster comparison; ambiguous same-title results are no longer recommended by recency. [Scope and acceptance](docs/uat-v066-build77.md). Exact CI and physical acceptance pending.
+
 ## v0.6.6 — Native query nullability CI correction (development · code 76)
 
 Code 75 Kotlin compilation rejected the nullable framework path and null edit-table argument. Normalize the path and supply an empty edit-table name for the read-only query; no change to SQL, timeout or UI scope. Code 76 exact CI and physical acceptance pending.

@@ -98,21 +98,25 @@ internal fun extensionError(e:Exception):String=when{
             val connection=MetadataServiceClient(context,item)
             client=connection
             job=scope.launch{
+                val trace=ProcessTrace.begin(ProcessTrace.media(media,"P0",query.language),"Handmatig zoeken")
+                var outcome=TraceResult.CANCELLED;var traceReason="Geannuleerd"
                 try{
                     connection.connect();connection.status()
                     val found=connection.search(query)
                     if(client!==connection)return@launch
                     result=found
+                    outcome=TraceResult.SUCCESS;traceReason="Zoekresultaten: "+found.candidates.size
                     if(result?.candidates.isNullOrEmpty()){
                         message="Geen matches. Pas titel of jaar aan."
                         connection.close();client=null
                     }
-                }catch(e:TimeoutCancellationException){if(client===connection){message=extensionError(e);client=null};connection.close()}
+                }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;traceReason=ProcessTrace.failure(e);if(client===connection){message=extensionError(e);client=null};connection.close()}
                 catch(e:CancellationException){connection.close();throw e}
                 catch(e:Exception){
+                    outcome=TraceResult.FAILED;traceReason=ProcessTrace.failure(e)
                     if(client===connection){message=extensionError(e);setupRequired=e is MetadataServiceError && e.status in setOf(W.UNPAIRED,W.SETUP_REQUIRED);client=null}
                     connection.close()
-                }finally{if(client===connection || client==null)busy=false}
+                }finally{ProcessTrace.finish(trace,outcome,traceReason);if(client===connection || client==null)busy=false}
             }
         },modifier=Modifier.fillMaxWidth()){Text("Zoeken binnen StreamCore")}
         result?.let{s->
@@ -125,7 +129,7 @@ internal fun extensionError(e:Exception):String=when{
             var fetching by remember(s){mutableStateOf(true)}
             LaunchedEffect(s){
                 try{val connection=client ?: return@LaunchedEffect
-                    collectCandidatePosters(connection,s,candidates){handle,encoded->posters[handle]=encoded}
+                    ProcessTrace.run(ProcessTrace.media(media,"P0",query.language).copy(type=TraceType.POSTER),"Handmatige kandidaatposters",{v->if(v.complete)TraceResult.SUCCESS to "Posters gecontroleerd" else TraceResult.FAILED to "Onvolledig posterantwoord"}){collectCandidatePosters(connection,s,candidates){handle,encoded->posters[handle]=encoded}}
                 }catch(e:CancellationException){throw e}catch(_:Exception){}finally{fetching=false}
             }
             var review by remember(s){mutableStateOf<HeadlessCandidate?>(null)}
@@ -134,6 +138,8 @@ internal fun extensionError(e:Exception):String=when{
                     val connection=client ?: return
                     busy=true;message=null
                     job=scope.launch{
+                        val trace=ProcessTrace.begin(ProcessTrace.media(media,"P0",query.language),"Handmatige keuze ophalen")
+                        var outcome=TraceResult.CANCELLED;var traceReason="Geannuleerd"
                         try{
                             val record=connection.details(s,c)
                             withContext(Dispatchers.IO){
@@ -142,11 +148,12 @@ internal fun extensionError(e:Exception):String=when{
                                     identity=MetadataFilterIdentity.from(media),language=query.language,
                                     match=RememberedMetadataMatch.from(item,record,media.identity().year))
                             }
+                            outcome=TraceResult.SUCCESS;traceReason="Handmatig bevestigd"
                             if(client===connection){onSaved(record);message="Match opgeslagen."}
-                        }catch(e:TimeoutCancellationException){if(client===connection)message=extensionError(e)}
+                        }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;traceReason=ProcessTrace.failure(e);if(client===connection)message=extensionError(e)}
                         catch(e:CancellationException){throw e}
-                        catch(e:Exception){if(client===connection)message=extensionError(e)}
-                        finally{connection.close();if(client===connection){client=null;result=null;busy=false}}
+                        catch(e:Exception){outcome=TraceResult.FAILED;traceReason=ProcessTrace.failure(e);if(client===connection)message=extensionError(e)}
+                        finally{ProcessTrace.finish(trace,outcome,traceReason);connection.close();if(client===connection){client=null;result=null;busy=false}}
                     }
             }
             candidates.filter{it.handle !in rejected}.forEach{c->
@@ -165,7 +172,7 @@ internal fun extensionError(e:Exception):String=when{
             review?.let{c->
                 AlertDialog(onDismissRequest={review=null},title={Text("Match beoordelen")},text={
                     Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-                        MetadataPosterPreview(posters[c.handle])
+                        MetadataPosterComparison(media,posters[c.handle])
                         Text(c.title+" · "+(c.year?.toString() ?: "jaar onbekend"))
                         Text(c.overview,style=MaterialTheme.typography.bodySmall)
                     }

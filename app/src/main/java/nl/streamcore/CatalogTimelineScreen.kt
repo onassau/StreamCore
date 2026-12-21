@@ -98,7 +98,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
                 Text(if(selectedSession.isEmpty())"Hele dag" else "Eén activatie",style=MaterialTheme.typography.labelSmall)
             }
             IconButton(onClick={selectedDay=days.getOrNull((offset-1).coerceAtLeast(0))?.toString().orEmpty();session=""},enabled=offset>0){Icon(Icons.Default.KeyboardArrowRight,"Volgende dag")}
-            TextButton(onClick={filters=!filters}){Text(if(filters)"Sluiten" else "Filters")}
+            FilledTonalIconButton(onClick={filters=!filters},colors=IconButtonDefaults.filledTonalIconButtonColors(containerColor=if(filters || source.isNotEmpty() || kind.isNotEmpty() || selectedSession.isNotEmpty() || visibleAction!="ADDED")MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)){Icon(Icons.Default.Tune,if(filters)"Filters sluiten" else "Filters openen")}
         }
         if(filters){
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
@@ -125,7 +125,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
         val countMap=counts.associate{it.action to it.count}
         val categories=listOf("ADDED" to "Nieuw","REAPPEARED" to "Terug","REMOVED" to "Verdwenen")+
             if(technical)listOf("CHANGED" to "Brongegevens","DATE_ONLY" to "Providerdatum") else emptyList()
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        if(filters)Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
             for((value,label) in categories)FilterChip(visibleAction==value,{action=value},label={Text(label+" · "+(countMap[value]?:0))})
         }
         if(technical){
@@ -134,7 +134,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
             Text("Ruwe wijzigingen: "+scoped.sumOf{it.changed}+" · Zichtbare unieke bronrecords: "+((countMap["CHANGED"]?:0)+(countMap["DATE_ONLY"]?:0))+" (per categorie)",style=MaterialTheme.typography.labelSmall)
             Text("Oudere wijzigingen zijn niet achteraf te classificeren. Alleen nieuwe vergelijkingen onderscheiden uitsluitend gewijzigde providerdatums.",style=MaterialTheme.typography.labelSmall)
         }
-        CatalogDisplayControls(choice,0,false,null,countLabel="Weergave"){choice=it;vm.browsePreferences.writeDisplay("timeline",it)}
+        CatalogDisplayControls(choice,0,false,null,countLabel=(categories.firstOrNull{it.first==visibleAction}?.second ?: "Weergave")+" · "+(countMap[visibleAction] ?: 0)){choice=it;vm.browsePreferences.writeDisplay("timeline",it)}
         key(day,selectedSession,source,kind,visibleAction){
             LazyVerticalGrid(columns=if(choice.layout==CatalogLayout.LIST)GridCells.Fixed(1) else GridCells.Fixed(if(choice.density==CardDensity.COMPACT)3 else 2),modifier=Modifier.weight(1f).fillMaxWidth(),state=rememberLazyGridState(),
                 verticalArrangement=Arrangement.spacedBy(6.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=12.dp)){

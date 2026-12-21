@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.6 — Live procesdiagnostiek (ontwikkeling · code 77)
+
+Compacte terminal met transparantie, twee onafhankelijke pauzeknoppen, generieke Companion-fouten, taalbadges, postervergelijking en ronde Time Machine-filterknop. Geen aanbeveling uitsluitend op basis van recenter jaar. CI en fysieke acceptatie nog niet bevestigd.
+
 ## v0.6.6 — Catalog Time Machine dagweergave · ontwikkeling (56)
 
 Compacte dagweergave met unieke zichtbare bronrecords per wijzigingsgroep, optionele eigenaar-diagnostiek en taalclaims bij nieuwe/teruggekeerde versies. Uitsluitend gewijzigde providerdatums voortaan afzonderlijk; Room 15 blijft ongewijzigd. Geen onzekere samenvoeging van titels of herclassificatie van oude geschiedenis. Fysieke acceptatie en titelniveau blijven open.

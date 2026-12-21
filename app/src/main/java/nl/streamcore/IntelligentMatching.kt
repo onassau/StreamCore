@@ -14,7 +14,7 @@ internal fun rankMetadataMatches(query:MetadataQuery,candidates:List<HeadlessCan
     val automatic=compatible.singleOrNull()?.takeIf{c->
         if(query.year==null)matches.size==1 && c.year!=null else matches.none{it.handle!=c.handle && it.year==null}
     }
-    return MatchRanking(sorted,automatic,sorted.firstOrNull()?.takeIf{exact(it)})
+    return MatchRanking(sorted,automatic,automatic)
 }
 
 internal data class PosterCandidateChoice(val recommended:HeadlessCandidate?,val automatic:HeadlessCandidate?,val reason:String="")
@@ -59,5 +59,5 @@ internal fun rankPosterMatches(query:MetadataQuery,candidates:List<HeadlessCandi
         else->""
     }
     val evidence=" · "+label(best)+": "+strong(best)+" sterk, "+possible(best)+" mogelijk / "+refs.size+" referentieposters"
-    return PosterCandidateChoice(best,best.takeIf{reason.isEmpty()},if(reason.isEmpty())"" else reason+evidence)
+    return PosterCandidateChoice(best.takeIf{reason.isEmpty()},best.takeIf{reason.isEmpty()},if(reason.isEmpty())"" else reason+evidence)
 }

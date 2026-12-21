@@ -20,4 +20,10 @@ class ProcessQueueTest{
         assertEquals("P1",queueActions(state.copy(detail=false),2,"MOVIE",null).first().id)
         assertTrue(queueActions(QueueSnapshot(),3,"MOVIE",null).isEmpty())
     }
+    @Test fun configurationShowsZeroLevelsWithoutInventingTasks(){
+        val all=queueActions(QueueSnapshot(),5,"MOVIE",null,preview=true)
+        assertEquals(listOf("P0","P1","P2","P3","P4"),all.map{it.id})
+        assertTrue(all.all{it.count==0 && !it.active})
+        assertEquals(listOf("P0","P1"),queueActions(QueueSnapshot(),2,"MOVIE",null,preview=true).map{it.id})
+    }
 }

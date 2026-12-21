@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -32,28 +33,30 @@ internal object ProcessQueueState{
 }
 internal data class QueueAction(val id:String,val label:String,val count:Int?,val active:Boolean)
 private fun bucketPriority(kind:String,priority:Int,current:String)=when{
+    current.isNotBlank() && kind!=current->4
     priority>=2->0
     priority==1->1
     kind==current->3
     else->4
 }
 /** Counts are the actual bounded pending windows, never an estimate of all unvisited titles. */
-internal fun queueActions(data:QueueSnapshot,level:Int,current:String,importCount:Int?):List<QueueAction>{
+internal fun queueActions(data:QueueSnapshot,level:Int,current:String,importCount:Int?,preview:Boolean=false,history:Set<String> = emptySet()):List<QueueAction>{
     if(level==0)return emptyList()
     val counts=data.buckets.groupBy{bucketPriority(it.kind,it.priority,current)}.mapValues{(_,rows)->rows.sumOf{it.count}}
     val running=data.identityActive?.let{bucketPriority(it.kind,it.priority,current)}
     return buildList{
-        if(data.detail || running==0)add(QueueAction("P0","Details",null,true))
+        val zero=(counts[0] ?: 0)+if(data.detail && running!=0)1 else 0
+        if(preview || "P0" in history || zero>0 || data.detail || running==0)add(QueueAction("P0","Details",zero,data.detail || running==0))
         val one=data.visible+(counts[1] ?: 0)
-        if(level>=2 && (data.viewportActive==1 || running==1 || one>0))
+        if(level>=2 && (preview || "P1" in history || data.viewportActive==1 || running==1 || one>0))
             add(QueueAction("P1","In beeld",one,data.viewportActive==1 || running==1))
-        if(level>=3 && (data.ahead>0 || data.viewportActive==2))
+        if(level>=3 && (preview || "P2" in history || data.ahead>0 || data.viewportActive==2))
             add(QueueAction("P2","Vooruit",data.ahead,data.viewportActive==2))
         if(level>=4){
-            if(level>=5 && importCount!=null)add(QueueAction("sync","Sync",importCount,true))
+            if(level>=5 && (importCount!=null || "sync" in history))add(QueueAction("sync","Sync",importCount ?: 0,importCount!=null))
             for(p in 3..minOf(4,level-1)){
                 val count=counts[p] ?: 0
-                if(count>0 || running==p)add(QueueAction("P$p",if(p==3)"Categorie" else "Overig",count,running==p))
+                if(preview || "P$p" in history || count>0 || running==p)add(QueueAction("P$p",if(p==3)"Categorie" else "Overig",count,running==p))
             }
         }
     }
@@ -65,7 +68,7 @@ private object ProcessQueuePreference{
     fun read(context:Context)=prefs(context).let{p->p.getInt("priority_level",when(p.getInt("level",2)){0->0;1->2;2->3;else->5}).coerceIn(0,5)}
     fun write(context:Context,value:Int){prefs(context).edit().putInt("priority_level",value.coerceIn(0,5)).apply();revision.update{it+1}}
 }
-@Composable internal fun ProcessQueueSettings(){
+@Composable internal fun ProcessQueueSettings(progress:List<ImportProgress> = emptyList(),importing:Boolean=false){
     val context=LocalContext.current
     val revision by ProcessQueuePreference.revision.collectAsState()
     val level=remember(revision){ProcessQueuePreference.read(context)}
@@ -82,32 +85,44 @@ private object ProcessQueuePreference{
         4->"Ook de rest van de huidige categorie."
         else->"Ook synchronisatie en resterende titelgroepen in de overige catalogus."
     },style=MaterialTheme.typography.bodySmall)
-    Text("Verandert alleen de weergave, niet de verwerking. Aantallen zijn concrete wachtrijen of ingelezen items; een onbekend importtotaal blijft onbepaald.",style=MaterialTheme.typography.bodySmall)
+    Text("De slider verandert alleen de weergave. Alle niveaus blijven hieronder inspecteerbaar.",style=MaterialTheme.typography.bodySmall)
+    val snapshot by ProcessQueueState.state.collectAsState()
+    val all=queueActions(snapshot,5,IdentityBackground.activeKind,null,preview=true)
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){all.forEach{Text(it.id+" · "+(it.count ?: 1),style=MaterialTheme.typography.labelSmall)}}
+    val paused by ProcessTrace.executionPaused.collectAsState()
+    SettingsToggle("Achtergrondverwerking pauzeren",paused,ProcessTrace::pause)
+    ProcessQueueBar(progress,importing,preview=true)
 }
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable internal fun ProcessQueueBar(progress:List<ImportProgress>,importing:Boolean,modifier:Modifier=Modifier,onSettings:()->Unit={}){
+@Composable internal fun ProcessQueueBar(progress:List<ImportProgress>,importing:Boolean,modifier:Modifier=Modifier,preview:Boolean=false,onSettings:(()->Unit)?=null){
     val context=LocalContext.current
     val revision by ProcessQueuePreference.revision.collectAsState()
     val level=remember(revision){ProcessQueuePreference.read(context)}
+    var selected by remember{mutableStateOf<String?>(null)}
+    val trace by ProcessTrace.state.collectAsState()
     if(level==0)return
     var sampled by remember{mutableStateOf(QueueSnapshot())}
     LaunchedEffect(Unit){
         while(true){sampled=ProcessQueueState.state.value;delay(600)}
     }
     val importCount=if(importing)progress.filter{it.phase=="running" && it.kind in setOf("MOVIE","SERIES","TV","EPG")}.sumOf{it.count} else null
-    val actions=queueActions(sampled,level,IdentityBackground.activeKind,importCount)
+    val history=(trace.history.map{it.priority}+trace.active.map{it.priority}+trace.plans.values.flatten().map{it.priority}).toSet()
+    val actions=queueActions(sampled,level,IdentityBackground.activeKind,importCount,preview,history).map{action->action.copy(active=action.active || trace.active.any{it.priority==action.id})}
+    LaunchedEffect(actions.map{it.id}){if(selected !in actions.map{it.id})selected=null}
     // Keep the last content through the collapse animation, not an empty flashing strip.
     var retained by remember{mutableStateOf(emptyList<QueueAction>())}
     SideEffect{if(actions.isNotEmpty())retained=actions}
     AnimatedVisibility(visible=actions.isNotEmpty(),modifier=modifier.fillMaxWidth(),
         enter=expandVertically(tween(220),expandFrom=Alignment.Bottom)+fadeIn(tween(180)),
         exit=shrinkVertically(tween(250),shrinkTowards=Alignment.Bottom)+fadeOut(tween(200))){
+        Column {
+        selected?.let{ProcessTerminal(it){selected=null}}
         Surface(color=MaterialTheme.colorScheme.surfaceContainerHigh,tonalElevation=4.dp){
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             LazyRow(modifier=Modifier.weight(1f),contentPadding=PaddingValues(horizontal=10.dp,vertical=6.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 items(actions.ifEmpty{retained},key={it.id}){action->
-                    Surface(modifier=Modifier.animateItem(fadeInSpec=tween(220),placementSpec=tween(250),fadeOutSpec=tween(180)),
-                        color=if(action.active)MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                    Surface(modifier=Modifier.animateItem(fadeInSpec=tween(220),placementSpec=tween(250),fadeOutSpec=tween(180)).clickable{selected=if(selected==action.id)null else action.id},
+                        color=if(action.active || selected==action.id)MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                         shape=MaterialTheme.shapes.medium){
                         Column(Modifier.widthIn(min=76.dp).padding(horizontal=8.dp,vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally){
                             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
@@ -122,8 +137,9 @@ private object ProcessQueuePreference{
                     }
                 }
             }
-            IconButton(onClick=onSettings){Icon(Icons.Default.MoreVert,"Processen & resources queue instellen")}
+            if(onSettings!=null)IconButton(onClick=onSettings){Icon(Icons.Default.MoreVert,"Processen & resources queue instellen")}
             }
         }
+    }
     }
 }

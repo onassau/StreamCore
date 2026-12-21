@@ -21,6 +21,7 @@ internal object DetailLookupGate{
         return ((negative[key] ?: 0L)-now).coerceAtLeast(0L)
     }
     fun blocked(key:String)=remaining(key)>0L
+    fun rateKey(choice:ExtensionChoice)="rate:"+choice.component.flattenToString()+":"+choice.fingerprint
     @Synchronized fun suppress(key:String,ms:Long){
         negative[key]=android.os.SystemClock.elapsedRealtime()+ms
         while(negative.size>256)negative.remove(negative.keys.first())
@@ -99,25 +100,37 @@ internal object DetailLookupGate{
         if(cached.second?.let{it.sourceYear!=media.identity().year}==true){
             status="Releasejaar gewijzigd. Controleer de opgeslagen match.";return@LaunchedEffect
         }
-        if(cached.first?.stale==false)return@LaunchedEffect
+        if(cached.first?.stale==false){
+            visualReason=when(cached.second?.origin){"MANUAL"->"Handmatig bevestigd";"AUTO_TITLE"->"Automatisch gekoppeld op titelbewijs";"AUTO_VISUAL"->"Automatisch gekoppeld op posterbewijs";"DERIVED"->"Overgenomen van bevestigde identiteit";else->""};return@LaunchedEffect
+        }
         if(cached.first!=null && cached.second==null){status="Opgeslagen metadata is verouderd. Vernieuw de match handmatig.";return@LaunchedEffect}
         if(choice==null){status="Koppel een metadata-app om automatisch te verrijken.";return@LaunchedEffect}
         val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
-        val paused=DetailLookupGate.remaining(gateKey)
+        val rateKey=DetailLookupGate.rateKey(choice)
+        val paused=maxOf(DetailLookupGate.remaining(gateKey),DetailLookupGate.remaining(rateKey))
         if(paused>0L){
             status="Tijdelijke pauze voor deze titel. Opnieuw proberen na de wachttijd."
-            delay(paused)
+            val waiting=ProcessTrace.begin(ProcessTrace.media(media,"P0",language),"Back-off · "+(paused/1000)+" s")
+            try{delay(paused)}finally{ProcessTrace.finish(waiting,TraceResult.CANCELLED,"Wachttijd beëindigd / onderbroken")}
             retry++
             return@LaunchedEffect
         }
-        ProcessQueueState.detail(true)
-        try{DetailLookupGate.mutex.lock()}catch(e:CancellationException){ProcessQueueState.detail(false);throw e}
-        val connection=MetadataServiceClient(context,choice)
+        ProcessTrace.awaitExecution()
+        val trace=ProcessTrace.begin(ProcessTrace.media(media,"P0",language),"Wacht op metadata-mutex")
+        var locked=false
+        var outcome=TraceResult.CANCELLED
+        var reason="Geannuleerd of gewijzigd"
+        val connection=MetadataServiceClient(context,choice,trace)
         try{
+            ProcessQueueState.detail(true)
+            DetailLookupGate.mutex.lock();locked=true
+            ProcessTrace.phase(trace,"Cache controleren")
             val current=withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}
             if(current!=cached){status="Metadata gewijzigd; opgeslagen keuze blijft behouden.";return@LaunchedEffect}
             busy=true
+            ProcessTrace.phase(trace,"Companion verbinden / status")
             connection.connect();connection.status()
+            ProcessTrace.phase(trace,"Zoeken of vernieuwen")
             val old=cached.second
             selectedOrigin=old?.origin ?: "AUTO_TITLE"
             val record=if(old!=null){
@@ -131,19 +144,28 @@ internal object DetailLookupGate{
             }else{
                 val (result,ranked)=searchRankedMetadata(query,connection::search)
                 if(ranked.choices.isEmpty()){
+                    outcome=TraceResult.SUCCESS;reason="Geen matches gevonden"
                     DetailLookupGate.suppress(gateKey,300_000L);status="Geen matches gevonden.";return@LaunchedEffect
                 }
                 val selected=automaticTextMetadataMatch(media,learned,query,ranked) ?: run{
                     val pick=CompletableDeferred<HeadlessCandidate>()
                     selection=pick;choices=ranked.choices;recommended=ranked.recommended?.handle;busy=false
+                    ProcessTrace.phase(trace,"Kandidaatposters ophalen")
                     val fetched=collectCandidatePosters(connection,result,ranked.choices){handle,encoded->posters[handle]=encoded}
                     prefetchComplete=fetched.complete
                     ProcessQueueState.detail(false)
+                    // Waiting for a human is not exclusive network work. Retain the
+                    // session but release the shared gate; the guarded save still rejects stale writes.
+                    DetailLookupGate.mutex.unlock();locked=false
+                    ProcessTrace.phase(trace,"Wacht op beoordeling")
                     val chosen=withTimeout(240_000L){pick.await()}
+                    ProcessTrace.phase(trace,"Wacht op metadata-mutex")
+                    DetailLookupGate.mutex.lock();locked=true
                     ProcessQueueState.detail(true)
                     selection=null;choices=emptyList();busy=true
                     chosen
                 }
+                ProcessTrace.phase(trace,"Details ophalen")
                 val loaded=connection.details(result,selected)
                 loaded.copy(posterBase64=loaded.posterBase64 ?: posters[selected.handle])
             }
@@ -160,16 +182,20 @@ internal object DetailLookupGate{
                         choice==ExtensionPreference(context).read())})
             }
             DetailLookupGate.clear(gateKey)
+            outcome=TraceResult.SUCCESS;reason="Metadata verwerkt · "+selectedOrigin
             status=null
-        }catch(e:TimeoutCancellationException){status="Metadata-opdracht verlopen. Probeer opnieuw."}
+        }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);DetailLookupGate.suppress(gateKey,30_000L);status="Metadata-opdracht verlopen. Probeer opnieuw."}
         catch(e:CancellationException){throw e}
         catch(e:Exception){
+            outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e)
             status=extensionError(e)
-            if(e is MetadataServiceError && e.status==W.RATE_LIMIT)
-                DetailLookupGate.suppress(gateKey,e.retrySeconds.coerceIn(1L,3600L)*1000L)
+            if(e is MetadataServiceError && e.status==W.RATE_LIMIT){
+                val wait=e.retrySeconds.coerceIn(1L,3600L)*1000L
+                DetailLookupGate.suppress(rateKey,wait);DetailLookupGate.suppress(gateKey,wait)
+            }
             else DetailLookupGate.suppress(gateKey,30_000L)
         }finally{
-            connection.close();DetailLookupGate.mutex.unlock();ProcessQueueState.detail(false);busy=false;choices=emptyList();selection=null;posters.clear()
+            connection.close();if(locked)DetailLookupGate.mutex.unlock();ProcessQueueState.detail(false);ProcessTrace.finish(trace,outcome,reason);busy=false;choices=emptyList();selection=null;posters.clear()
         }
     }
     if(busy){LinearProgressIndicator(Modifier.fillMaxWidth());Text("Metadata ophalen…",style=MaterialTheme.typography.bodySmall)}
@@ -196,9 +222,7 @@ internal object DetailLookupGate{
     review?.let{c->
         if(c in choices)AlertDialog(onDismissRequest={review=null},title={Text("Match beoordelen")},text={
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    MetadataPosterPreview(posters[c.handle])
-                }
+                MetadataPosterComparison(media,posters[c.handle])
                 Text(c.title+" · "+(c.year?.toString() ?: "jaar onbekend"))
                 if(c.overview.isNotBlank())Text(c.overview,style=MaterialTheme.typography.bodySmall)
             }

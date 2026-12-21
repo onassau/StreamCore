@@ -795,7 +795,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                     }
                     detail?.let{m->EpisodeDetailDialog(m,series,vm,!playbackActive){detail=null}}
                 }}
-                if(showRootBars)ProcessQueueBar(vm.progress,vm.importing,Modifier.align(Alignment.BottomCenter)){settingsChild=false;processSettings=true}
+                if(!playbackActive)ProcessQueueBar(vm.progress,vm.importing,Modifier.align(Alignment.BottomCenter)){settingsChild=false;processSettings=true}
             }
         }
     }
@@ -806,7 +806,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     if(metadataSettings)MetadataSettingsDialog(back=settingsBack?.let{b->{metadataSettings=false;b()}}){metadataSettings=false;settingsChild=false}
     if(titleRules && vm.ownsDevice)TitleRuleDialog(vm,back=settingsBack?.let{b->{titleRules=false;b()}}){titleRules=false;settingsChild=false}
     if(importDiagnostics && vm.ownsDevice)ImportDiagnosticsDialog(vm.sources,back=settingsBack?.let{b->{importDiagnostics=false;b()}}){importDiagnostics=false;settingsChild=false}
-    if(processSettings)AlertDialog(onDismissRequest={processSettings=false;settingsChild=false},title={SettingsHeader("Processen & resources queue",{processSettings=false;settingsBack?.invoke()},{processSettings=false;settingsChild=false})},text={Column(Modifier.verticalScroll(rememberScrollState())){ProcessQueueSettings()}},confirmButton={})
+    if(processSettings)AlertDialog(onDismissRequest={processSettings=false;settingsChild=false},title={SettingsHeader("Processen & resources queue",{processSettings=false;settingsBack?.invoke()},{processSettings=false;settingsChild=false})},text={Column(Modifier.verticalScroll(rememberScrollState())){ProcessQueueSettings(vm.progress,vm.importing)}},confirmButton={})
     if(resourceSettings)ResourceSettingsDialog(vm,back=settingsBack?.let{b->{resourceSettings=false;b()}}){resourceSettings=false;settingsChild=false}
     if(timelineSettings && vm.ownsDevice)TimelineSettingsDialog(vm,back=settingsBack?.let{b->{timelineSettings=false;b()}}){timelineSettings=false;settingsChild=false}
 

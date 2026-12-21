@@ -55,7 +55,7 @@ internal suspend fun collectBucketEvidence(context:Context,engine:CatalogEngine,
             if(artworkUrls(media,sourceMap[row.source]).isEmpty())continue
             if(attempts>=8){more=true;break}
             attempts++
-            if(PosterEvidence.ensure(context,media,sourceMap[row.source]))succeeded++
+            if(PosterEvidence.ensure(context,media,sourceMap[row.source],task.priority))succeeded++
         }
         true
     }
@@ -103,27 +103,34 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
     }.thenBy{if(it.third!=null)1 else 0}) ?: return
     val key=metadataCacheKey(media,language)
     val gateKey=gateFor(media)
-    val rateKey="canonical-rate:"+choice.component.flattenToString()+":"+choice.fingerprint
-    if(DetailLookupGate.blocked(rateKey) || !DetailLookupGate.mutex.tryLock())return
-    val connection=MetadataServiceClient(context,choice)
+    val rateKey=DetailLookupGate.rateKey(choice)
+    if(ProcessTrace.executionPaused.value || DetailLookupGate.blocked(rateKey) || !DetailLookupGate.mutex.tryLock())return
+    val trace=ProcessTrace.begin(ProcessTrace.media(media,"P"+ProcessTrace.identityPriority(task,IdentityBackground.activeKind),language),"Companion verbinden / status")
+    var outcome=TraceResult.CANCELLED
+    var reason="Geannuleerd of gewijzigd"
+    val connection=MetadataServiceClient(context,choice,trace)
     try{
-        withTimeoutOrNull(150_000L){
+        val finished=withTimeoutOrNull(150_000L){
             val query=presentationMetadataQuery(media,language,learned)
-            if(!query.valid())return@withTimeoutOrNull
+            if(!query.valid())return@withTimeoutOrNull false
             connection.connect();connection.status()
+            ProcessTrace.phase(trace,"Zoeken en kandidaten beoordelen")
             val (found,text)=searchRankedMetadata(query,connection::search)
             var origin="AUTO_TITLE"
             var proof:List<PosterFingerprint>?=null
             val selected=automaticTextMetadataMatch(media,learned,query,text) ?: run{
                 val references=confirmedPosterReferences(context,engine.db,engine.crypto,media,sources)
-                if(references.isEmpty() || text.choices.size>W.MAX_PREFETCH)return@withTimeoutOrNull
+                if(references.isEmpty() || text.choices.size>W.MAX_PREFETCH)return@withTimeoutOrNull false
+                ProcessTrace.phase(trace,"Kandidaatposters ophalen")
                 val posters=collectCandidatePosters(connection,found,text.choices)
                 origin="AUTO_VISUAL"
                 proof=references
                 rankPosterMatches(query,text.choices,references,posters.images,posters.complete,
-                    requireFullPoster=requiresTitleReview(media,learned)).automatic ?: return@withTimeoutOrNull
+                    requireFullPoster=requiresTitleReview(media,learned)).automatic ?: return@withTimeoutOrNull false
             }
+            ProcessTrace.phase(trace,"Details ophalen")
             val record=connection.details(found,selected)
+            ProcessTrace.phase(trace,"Wacht op catalogusmutex / guarded save")
             CatalogEngine.gate.withLock{
                 val proofRevision=IdentityPublication.scopedChanges.value
                 if(proof!=null && confirmedPosterReferences(context,engine.db,engine.crypto,media,sources)!=proof)return@withLock
@@ -137,13 +144,17 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
                             posterLocator(engine.crypto,engine.crypto.media(current))==posterLocator(engine.crypto,media)
                     })
             }
+            true
         }
+        outcome=if(finished==null)TraceResult.FAILED else TraceResult.SUCCESS
+        reason=when(finished){true->"Metadata verwerkt";false->"Geen zekere match";null->"Timeout"}
         DetailLookupGate.suppress(gateKey,300_000L)
         DetailLookupGate.suppress(rateKey,1500L)
     }catch(e:CancellationException){throw e}
     catch(e:Exception){
+        outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e)
         val wait=if(e is MetadataServiceError && e.status==W.RATE_LIMIT)e.retrySeconds.coerceIn(1L,3600L)*1000L else 30_000L
         DetailLookupGate.suppress(rateKey,wait)
         DetailLookupGate.suppress(gateKey,wait)
-    }finally{withContext(NonCancellable+Dispatchers.Main.immediate){connection.close()};DetailLookupGate.mutex.unlock()}
+    }finally{withContext(NonCancellable+Dispatchers.Main.immediate){connection.close()};DetailLookupGate.mutex.unlock();ProcessTrace.finish(trace,outcome,reason)}
 }

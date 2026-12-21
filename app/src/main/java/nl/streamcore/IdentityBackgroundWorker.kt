@@ -48,7 +48,7 @@ internal object IdentityBackground{
 class IdentityBackgroundWorker(context:Context,params:WorkerParameters):CoroutineWorker(context,params){
     override suspend fun doWork():Result=withContext(Dispatchers.IO){
         val prefs=ResourcePreferences(applicationContext)
-        fun allowed()=IdentityBackground.mayRun(prefs)||IdentityBackground.mayEnrich(applicationContext)
+        fun allowed()=!ProcessTrace.executionPaused.value && (IdentityBackground.mayRun(prefs)||IdentityBackground.mayEnrich(applicationContext))
         if(!allowed())return@withContext Result.success()
         val wm=WorkManager.getInstance(applicationContext)
         val importing=wm.getWorkInfosByTag(CatalogWorker.TAG).get().any{!it.state.isFinished}
@@ -62,23 +62,27 @@ class IdentityBackgroundWorker(context:Context,params:WorkerParameters):Coroutin
             if(IdentityBackground.mayEnrich(applicationContext) && CatalogEngine.gate.tryLock()){
                 try{seedCatalogBuckets(applicationContext,dao,sources,prefs.posterMode())}finally{CatalogEngine.gate.unlock()}
             }
-            val tasks=dao.next(4)
+            val tasks=dao.next(4,IdentityBackground.activeKind)
+            ProcessTrace.plan("background",tasks.map{ProcessTrace.identity(it,IdentityBackground.activeKind)})
             ProcessQueueState.identityCounts(dao.queueCounts())
             for(task in tasks){
                 ensureActive()
                 if(!allowed())break
                 ProcessQueueState.identityActive(task)
-                val more=if(IdentityBackground.mayEnrich(applicationContext))collectBucketEvidence(applicationContext,engine,task,sources) else false
+                val more=if(IdentityBackground.mayEnrich(applicationContext))ProcessTrace.run(ProcessTrace.identity(task,IdentityBackground.activeKind,TraceType.POSTER),"Origineel artwork / bewijs verzamelen",
+                    {_:Boolean->TraceResult.SUCCESS to "Bewijsronde afgerond"}){collectBucketEvidence(applicationContext,engine,task,sources)} else false
                 if(!allowed() || !CatalogEngine.gate.tryLock())break
                 try{
                     val budget=IndexBudget(prefs.budgetMiB()*MIB,dao.estimatedBytes())
-                    if(index.process(task,sources,budget) && more)dao.putPending(listOf(task))
+                    val processed=ProcessTrace.run(ProcessTrace.identity(task,IdentityBackground.activeKind),"Identiteiten vergelijken / opslaan",
+                        {ok->if(ok)TraceResult.SUCCESS to "Verwerkt" else TraceResult.CANCELLED to "Budget of scope blokkeert"}){index.process(task,sources,budget)}
+                    if(processed && more)dao.putPending(listOf(task))
                 }finally{CatalogEngine.gate.unlock()}
                 ProcessQueueState.identityCounts(dao.queueCounts())
             }
             Result.success()
         }catch(e:CancellationException){throw e}
         catch(_:Exception){Result.retry()}
-        finally{ProcessQueueState.identityActive(null);ProcessQueueState.identityCounts(emptyList())}
+        finally{ProcessQueueState.identityActive(null);ProcessQueueState.identityCounts(emptyList());ProcessTrace.plan("background",emptyList())}
     }
 }

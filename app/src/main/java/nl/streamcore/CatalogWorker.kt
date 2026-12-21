@@ -20,6 +20,8 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
         val enqueued=inputData.getLong("enqueueElapsed",-1L)
         if(enqueued>=0 && enqueued<=entered)metrics?.add("Wachtrij tot workerstart",entered-enqueued)
         var outcome="Geannuleerd"
+        if(inputData.getBoolean("startup",false))ProcessTrace.awaitExecution()
+        val trace=ProcessTrace.begin(TraceTask("sync:"+id,"sync",TraceType.SYNC,"Catalogussynchronisatie"),"Wacht op catalogusmutex")
         try{
         CatalogEngine.gate.withLock {
             metrics?.add("Wachttijd catalogus-Mutex",android.os.SystemClock.elapsedRealtimeNanos()-entered)
@@ -31,6 +33,7 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
                     if(due==0){outcome="Nog niet nodig";return@withLock Result.success()}
                     selection=SyncSelection(due)
                 }
+                ProcessTrace.phase(trace,"Catalogus / EPG importeren")
                 setForeground(getForegroundInfo())
                 if(CatalogEngine(applicationContext,metrics).sync(s,selection)){outcome="Geslaagd";Result.success()} else {outcome="Onvolledig";Result.failure()}
             } catch(e:CancellationException) {
@@ -45,7 +48,7 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
                 Result.failure()
             }
         }
-        }finally{metrics?.let{ImportDiagnostics.save(applicationContext,it.report(outcome))}}
+        }finally{ProcessTrace.finish(trace,when(outcome){"Geslaagd","Bron niet actief","Nog niet nodig"->TraceResult.SUCCESS;"Geannuleerd"->TraceResult.CANCELLED;else->TraceResult.FAILED},outcome);metrics?.let{ImportDiagnostics.save(applicationContext,it.report(outcome))}}
     }
     override suspend fun getForegroundInfo():ForegroundInfo {
         val mgr=applicationContext.getSystemService(NotificationManager::class.java)

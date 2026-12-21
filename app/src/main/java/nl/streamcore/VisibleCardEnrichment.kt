@@ -22,7 +22,6 @@ import nl.streamcore.ipc.MetadataWire as W
     val language=remember(revision){prefs.language()}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val latestProjection by rememberUpdatedState(projection)
-    val latestPaused by rememberUpdatedState(paused)
     DisposableEffect(media){onDispose{ProcessQueueState.viewport(0,0);ProcessQueueState.viewportActive(null)}}
     LaunchedEffect(active,enabled,language,revision,media,grid,list,sources,lifecycle,paused){
         if(!active || !enabled){ProcessQueueState.viewport(0,0);return@LaunchedEffect}
@@ -52,16 +51,18 @@ import nl.streamcore.ipc.MetadataWire as W
                     }
                 }.distinctBy{metadataCacheKey(it.second,language)}.take(62)
             }.distinctUntilChangedBy{items->items.map{it.first to metadataCacheKey(it.second,language)}}.collectLatest{visible->
-                if(visible.isEmpty())return@collectLatest
+                if(visible.isEmpty()){ProcessQueueState.viewport(0,0);ProcessTrace.plan("viewport",emptyList());return@collectLatest}
                 delay(450)
                 while(isActive){
-                IdentityBackground.visibleDemand=true
                 try{
                 val remaining=visible.groupingBy{it.first}.eachCount().toMutableMap()
                 ProcessQueueState.viewport(remaining[1] ?: 0,remaining[2] ?: 0)
+                val planned=visible.toMutableList()
+                ProcessTrace.plan("viewport",planned.map{ProcessTrace.media(it.second,"P"+it.first,language)})
                 for((priority,m) in visible){
                     try{
                     ensureActive()
+                    ProcessTrace.awaitExecution()
                     val now=android.os.SystemClock.elapsedRealtime()
                     if(now<pausedUntil)break
                     val key=metadataCacheKey(m,language)
@@ -76,11 +77,17 @@ import nl.streamcore.ipc.MetadataWire as W
                     if(remembered==null && requiresTitleReview(m,learned) && !allowsAutomaticVisualMetadata(m,learned))continue
                     if(remembered!=null && (!remembered.trusted(choice) || remembered.sourceYear!=m.identity().year))continue
                     val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
-                    if(DetailLookupGate.blocked(gateKey))continue
-                    DetailLookupGate.mutex.lock()
-                    ProcessQueueState.viewportActive(priority)
-                    val connection=MetadataServiceClient(context,choice)
+                    if(DetailLookupGate.blocked(gateKey) || DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))continue
+                    val trace=ProcessTrace.begin(ProcessTrace.media(m,"P"+priority,language),"Wacht op metadata-mutex")
+                    var locked=false
+                    var outcome=TraceResult.CANCELLED
+                    var reason="Geannuleerd of gewijzigd"
+                    val connection=MetadataServiceClient(context,choice,trace)
                     try{
+                        IdentityBackground.visibleDemand=true
+                        DetailLookupGate.mutex.lock();locked=true
+                        ProcessQueueState.viewportActive(priority)
+                        ProcessTrace.phase(trace,"Lokale cache controleren")
                         // Another lookup or a human may have completed while we waited.
                         if(withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}!=cached)continue
                         val db=withContext(Dispatchers.IO){CatalogDb.open(context)}
@@ -88,7 +95,9 @@ import nl.streamcore.ipc.MetadataWire as W
                         val sourceRow=withContext(Dispatchers.IO){db.catalog().playableRow(m.source,m.kind.name,m.id)}
                             ?: continue
                         if(withContext(Dispatchers.IO){posterLocator(crypto,crypto.media(sourceRow))!=posterLocator(crypto,m)})continue
+                        ProcessTrace.phase(trace,"Companion verbinden / status")
                         connection.connect();connection.status()
+                        ProcessTrace.phase(trace,"Zoeken of vernieuwen")
                         var origin=remembered?.origin ?: "AUTO_TITLE"
                         var proof:List<PosterFingerprint>?=null
                         val record=if(remembered!=null){
@@ -106,7 +115,7 @@ import nl.streamcore.ipc.MetadataWire as W
                                         var refs=confirmedPosterReferences(context,db,crypto,m,sources)
                                         if(refs.isEmpty()){
                                             val source=Store(context).sources().find{it.id==m.source && it.enabled}
-                                            if(source!=null)withTimeoutOrNull(12_000L){PosterEvidence.ensure(context,m,source)}
+                                            if(source!=null)withTimeoutOrNull(12_000L){PosterEvidence.ensure(context,m,source,1)}
                                             refs=confirmedPosterReferences(context,db,crypto,m,sources)
                                         }
                                         refs
@@ -138,20 +147,25 @@ import nl.streamcore.ipc.MetadataWire as W
                                 })
                         }
                         rememberAttempt(key,android.os.SystemClock.elapsedRealtime())
-                    }catch(e:TimeoutCancellationException){DetailLookupGate.suppress(gateKey,30_000L)}
+                        outcome=TraceResult.SUCCESS;reason=if(record==null)"Geen zekere match" else "Metadata verwerkt"
+                    }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);DetailLookupGate.suppress(gateKey,30_000L)}
                     catch(e:CancellationException){throw e}
                     catch(e:Exception){
+                        outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e)
                         val wait=if(e is MetadataServiceError && e.status==W.RATE_LIMIT)e.retrySeconds.coerceIn(1L,3600L)*1000L else 30_000L
                         DetailLookupGate.suppress(gateKey,wait)
+                        if(e is MetadataServiceError && e.status==W.RATE_LIMIT)DetailLookupGate.suppress(DetailLookupGate.rateKey(choice),wait)
                         pausedUntil=android.os.SystemClock.elapsedRealtime()+wait
-                    }finally{connection.close();DetailLookupGate.mutex.unlock();ProcessQueueState.viewportActive(null)}
+                    }finally{connection.close();if(locked)DetailLookupGate.mutex.unlock();IdentityBackground.visibleDemand=false;ProcessQueueState.viewportActive(null);ProcessTrace.finish(trace,outcome,reason)}
                     delay(1500)
                     }finally{
+                        planned.remove(priority to m)
+                        ProcessTrace.plan("viewport",planned.map{ProcessTrace.media(it.second,"P"+it.first,language)})
                         if(currentCoroutineContext().isActive)remaining[priority]=(remaining[priority] ?: 1)-1
                         ProcessQueueState.viewport(remaining[1] ?: 0,remaining[2] ?: 0)
                     }
                 }
-                }finally{IdentityBackground.visibleDemand=false;if(!latestPaused)ProcessQueueState.viewport(0,0);ProcessQueueState.viewportActive(null)}
+                }finally{IdentityBackground.visibleDemand=false;ProcessQueueState.viewport(0,0);ProcessQueueState.viewportActive(null);ProcessTrace.plan("viewport",emptyList())}
                 // Retry a stationary viewport after a temporary pause without requiring new scrolling.
                 delay(30_000L)
                 }
