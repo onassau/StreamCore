@@ -1,8 +1,12 @@
 # StreamCore changelog
 
+## v0.6.6 — Single match warning and build-specific debug artifacts (development · code 64)
+
+Fix duplicate possible/review/rejected match warnings when stream details are expanded; warnings remain visible in compact mode and UI assertions remain intact. CI names the debug artifact and contained APK from the validated APK manifest versionName and versionCode (e.g. StreamCore-v0.6.6-b64-debug-apk.zip and StreamCore-v0.6.6-b64-debug.apk). No change to signed release or companion naming. New naming and device regressions; CI and physical acceptance pending.
+
 ## v0.6.6 — Physical UAT refinements (development · code 63)
 
-Prioritize physical paging over optional identity work; sample grouping and language summaries rather than rerunning SQL for each publication. Compact original-provider artwork stream cards, poster progress, toggleable details, measured video codec and bounded language-choice bonus with preference-compliant streams ranked ahead of noncompliant streams. Explicit provider audio/subtitle suffixes are lower-confidence hints. Preserve library-shortcut return navigation, guarded root exit, settings header and nested navigation, singleton profile suppression. Help and walkthrough added to roadmap. No schema or add-on change. CI and physical acceptance pending.
+Prioritize physical paging over optional identity work; sample grouping and language summaries rather than rerunning SQL for each publication. Compact original-provider artwork stream cards, poster progress, toggleable details, measured video codec and bounded language-choice bonus with preference-compliant streams ranked ahead of noncompliant streams. Explicit provider audio/subtitle suffixes are lower-confidence hints. Preserve library-shortcut return navigation, guarded root exit, settings header and nested navigation, singleton profile suppression. Help and walkthrough added to roadmap. No schema or add-on change. [Android CI](https://github.com/onassau/StreamCore/actions/runs/50799875887) passed; [Catalog integration](https://github.com/onassau/StreamCore/actions/runs/50799875853) failed on 7ca3361aa58a7ec6e0207c3fcd40de11574b30f6 because the expanded stream card rendered its match warning twice (one failed device test). Superseded by code 64.
 
 ## v0.6.6 — Automatic metadata lookup parity and search clear (development · code 62)
 

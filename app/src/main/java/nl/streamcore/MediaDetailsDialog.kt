@@ -129,6 +129,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
             LocalVersionConfidence.REVIEW_REQUIRED->"Herbeoordeling nodig"
             LocalVersionConfidence.REJECTED->"Afgewezen"
         }
+        val showMatchWarning=version.confidence in setOf(LocalVersionConfidence.POSSIBLE,LocalVersionConfidence.REVIEW_REQUIRED,LocalVersionConfidence.REJECTED)
         Column(Modifier.fillMaxWidth().padding(10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
             PosterWithProgress(Modifier.width(64.dp).aspectRatio(2f/3f),progress?.fraction()){art->
@@ -139,7 +140,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                 rank?.blocked?.let{Text(it,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.error)}
                 Text(m.group.ifBlank{"Zonder groep"},style=MaterialTheme.typography.titleSmall)
                 if(technical.isNotEmpty())Text(technical.joinToString(" · "),style=MaterialTheme.typography.bodySmall)
-                if(version.confidence in setOf(LocalVersionConfidence.POSSIBLE,LocalVersionConfidence.REVIEW_REQUIRED,LocalVersionConfidence.REJECTED))Text(state,style=MaterialTheme.typography.labelSmall)
+                if(showMatchWarning)Text(state,style=MaterialTheme.typography.labelSmall)
                 if(version.outsideFilters)Text("Buiten actieve browsefilters",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.tertiary)
                 if(m.kind!=MediaKind.SERIES){
                     fun languages(values:List<String>?,kinds:Set<ProviderLanguageKind>):String{
@@ -179,7 +180,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
             val origin=remember(m){streamOrigin(m,null)}
             Text(origin.providerId?.let{"Provider-ID: "+it} ?: "Ref: "+origin.localRef,style=MaterialTheme.typography.labelSmall)
             if(reference!=null && version.confidence!=LocalVersionConfidence.CURRENT && m.kind==MediaKind.MOVIE)Text(streamUrlComparisonLabel(reference.url,m.url),style=MaterialTheme.typography.labelSmall)
-            Text(listOfNotNull(m.identity().year?.toString(),state).joinToString(" · "),style=MaterialTheme.typography.labelSmall)
+            listOfNotNull(m.identity().year?.toString(),state.takeUnless{showMatchWarning}).joinToString(" · ").takeIf{it.isNotBlank()}?.let{Text(it,style=MaterialTheme.typography.labelSmall)}
             version.posterHint?.let{Text(it,style=MaterialTheme.typography.labelSmall)}
             if(provider.claims.isNotEmpty())Text("Bronlabels: "+provider.claims.joinToString(" · "){it.label()},style=MaterialTheme.typography.labelSmall)
             if(provider.technical.isNotEmpty())Text("Techniek (provider): "+provider.technical.joinToString(" · "),style=MaterialTheme.typography.labelSmall)

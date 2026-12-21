@@ -86,19 +86,22 @@ class CatalogLayoutUiTest {
         compose.setContent {
             MaterialTheme { Column {
                 androidx.compose.material3.TextButton(onClick={expanded.value=!expanded.value}){androidx.compose.material3.Text("Details")}
-                StreamVersionCard(LocalStreamVersion(m,LocalVersionConfidence.CURRENT),"Bron A",
+                StreamVersionCard(LocalStreamVersion(m,LocalVersionConfidence.POSSIBLE),"Bron A",
                     StreamTrackSnapshot(System.currentTimeMillis(),listOf("en"),listOf("nl"),videoCodec="HEVC"),
                     play={},expandedDetails=expanded.value)
             }}
         }
         compose.onNodeWithText("Bron A").assertDoesNotExist()
         compose.onNodeWithText("HEVC").assertExists()
+        compose.onNodeWithText("Mogelijke match · controleer zelf",substring=true).assertExists()
         compose.onNodeWithText("Audio: EN").assertExists()
         compose.onNodeWithContentDescription("Afspelen").assertExists()
         compose.onNodeWithText("Details").performClick()
         compose.onNodeWithText("Bron A").assertExists()
+        compose.onNodeWithText("Mogelijke match · controleer zelf",substring=true).assertExists()
         compose.onNodeWithText("Details").performClick()
         compose.onNodeWithText("Bron A").assertDoesNotExist()
+        compose.onNodeWithText("Mogelijke match · controleer zelf",substring=true).assertExists()
     }
     @Test fun posterProgressDoesNotIncreaseCardDimensions(){
         compose.setContent {

@@ -19,6 +19,17 @@ def from_badging(text):
         raise ValueError("Expected exactly one manifest versionName")
     return validate(values[0])
 
+def build_label_from_badging(text):
+    version = from_badging(text)
+    line = next(line for line in text.splitlines() if line.startswith("package: "))
+    values = re.findall(r" versionCode='([^']*)'", line)
+    if len(values) != 1 or not re.fullmatch(r"[1-9][0-9]{0,9}", values[0]):
+        raise ValueError("Expected exactly one positive manifest versionCode")
+    code = int(values[0])
+    if code > 2_100_000_000:
+        raise ValueError("Manifest versionCode exceeds Android publishing limit")
+    return f"{version}-b{code}"
+
 # New Gradle versions use three numeric components; exact historical exceptions only.
 SEMVER_CORE = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-(?:alpha|beta|rc)(?:\.(?:0|[1-9][0-9]*))?)?")
 LEGACY_VERSIONS = {"0.5.5.4.1-alpha", "0.5.5.3-titleexp.1"}
@@ -46,6 +57,21 @@ def self_test():
         raise AssertionError("Non-policy version accepted")
     for value in ("0.4.3", "0.5.5.3-titleexp.1", "0.5.5.4.1-alpha", "0.5.5.5.1-alpha", "0.1.3-alpha"):
         assert from_badging("package: name='nl.streamcore' versionCode='26' versionName='" + value + "'\napplication-label:'Example'") == value
+    example = "package: name='nl.streamcore' versionCode='63' versionName='0.6.6'"
+    assert build_label_from_badging(example) == "0.6.6-b63"
+    assert build_label_from_badging(example.replace("'63'", "'64'")) == "0.6.6-b64"
+    for code in ("", "0", "063", "-1", "63/evil", "63" + chr(10), "2100000001", "1' versionCode='2"):
+        try:
+            build_label_from_badging(example.replace("'63'", "'" + code + "'"))
+        except ValueError:
+            continue
+        raise AssertionError("Invalid build code accepted")
+    try:
+        build_label_from_badging(example.replace("versionCode='63' ", ""))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Missing versionCode accepted")
     for value in ("", "0.5", "../0.5.5", "0.5.5/evil", "0.5.5 alpha", "0.5.5-", "0.5.5..1", "0.5.5-alpha\nbad", "0.5.5.1.2.3.4"):
         try:
             validate(value)
@@ -67,10 +93,12 @@ def main():
         elif len(sys.argv) > 2 and sys.argv[1] == "--gradle":
             for path in sys.argv[2:]:
                 print(path + ": " + from_gradle(path))
+        elif sys.argv[1:] == ["--build-label"]:
+            print(build_label_from_badging(sys.stdin.read()))
         elif not sys.argv[1:]:
             print(from_badging(sys.stdin.read()))
         else:
-            raise ValueError("Usage: apk-version.py [--self-test | --gradle PATH ...]")
+            raise ValueError("Usage: apk-version.py [--self-test | --build-label | --gradle PATH ...]")
     except (ValueError, OSError) as exc:
         sys.exit(str(exc))
 
