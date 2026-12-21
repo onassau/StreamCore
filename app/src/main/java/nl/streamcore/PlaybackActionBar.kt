@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 
 @Composable internal fun PlaybackActionBar(label:String,play:()->Unit,
     profile:(@Composable () -> Unit)?=null,enabled:Boolean=true,actions:@Composable (() -> Unit)->Unit){

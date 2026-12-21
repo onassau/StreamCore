@@ -698,7 +698,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     var lastExitBack by remember{mutableStateOf(0L)}
     var settingsChild by remember{mutableStateOf(false)}
     val stateHolder=rememberSaveableStateHolder()
-    val activity=LocalContext.current as? android.app.Activity
+    val activity=generateSequence(LocalContext.current){(it as? android.content.ContextWrapper)?.baseContext?.takeIf{base->base!==it}}.filterIsInstance<android.app.Activity>().firstOrNull()
     fun returnFromLibrary(){tab=libraryReturnTab;libraryReturnTab=-1}
     val settingsBack: (()->Unit)?=if(settingsChild)({settings=true;settingsChild=false}) else null
     var browseReset by remember{mutableIntStateOf(0)}
@@ -742,7 +742,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
     }
     Box(Modifier.fillMaxSize()){
-    LaunchedEffect(tab,timeline,series,playbackActive,settings){lastExitBack=0L}
+    LaunchedEffect(tab,timeline,series,playbackActive,settings,profiles,metadataSettings,titleRules,importDiagnostics,resourceSettings,timelineSettings,add,editing){lastExitBack=0L}
     BackHandler(!playbackActive && series==null && !timeline && !settings){
         if(tab==5 && libraryReturnTab in 1..2)returnFromLibrary()
         else{
