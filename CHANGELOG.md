@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Search suggestion state lint fix (development · code 69)
+
+Code 66 Android lint rejected the nested produceState for search suggestions. Use explicitly scoped remembered state and a cancellable LaunchedEffect instead. Includes code 65–68 changes and locator-bound regression test. CI and physical acceptance pending.
+
 ## v0.6.6 — Refresh cache regression contract (development · code 68)
 
 Code 65 device integration failed one existing assertion expecting unchanged original image evidence to expire on generation change. The new explicitly requested contract tests encrypted opt-in evidence surviving an identical refresh, changed artwork invalidating the match, and removed rows being pruned. Existing negative review and year conflict assertions remain. Includes all code 65–67 feedback changes. CI and physical acceptance pending.

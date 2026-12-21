@@ -123,10 +123,11 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
         summarized.filter{card->card.media.variantCount>1 && summarized.any{other->
             other.media.variantCount==1 && other.media.identity().key==card.media.identity().key
         }}.take(20)}
-    val attached by key(scope,session,summarized){produceState<Map<String,List<Media>>>(emptyMap(),anchors,reviewRevision){
-        if(anchors.isEmpty()){value=emptyMap();return@produceState}
+    var attached by remember(scope,session,summarized){mutableStateOf<Map<String,List<Media>>>(emptyMap())}
+    LaunchedEffect(anchors,reviewRevision,scope,session,summarized){
+        if(anchors.isEmpty()){attached=emptyMap();return@LaunchedEffect}
         delay(300)
-        value=try{withContext(Dispatchers.IO){
+        attached=try{withContext(Dispatchers.IO){
             val db=CatalogDb.open(context);val crypto=Store(context).catalogCrypto()
             val index=ProgressiveIdentityIndex(db,MetadataCacheDb.get(context),crypto){ResourcePreferences(context).posterMode()}
             val pairs=mutableListOf<Pair<String,Media>>()
@@ -140,7 +141,6 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
             }
             pairs.groupBy{it.second.catalogKey()}.values.filter{it.size==1}.flatten().groupBy({it.first},{it.second})
         }}catch(e:CancellationException){throw e}catch(_:Exception){emptyMap()}
-    }
     }
     return remember(summarized,attached){
         if(attached.isEmpty())summarized else {
