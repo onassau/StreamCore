@@ -61,7 +61,7 @@ internal suspend fun resolveMetadataTokens(cache:MetadataCache,dao:CatalogDao,
             combine(cache.stamps(),vm.dao.metadataGenerations(ids,kind.name)){stamps,generations->stamps to generations}
                 .collectLatest{(stamps,generations)->
                     run{
-                        state=MetadataFilterState("",loading=true)
+                        // Keep the last successfully computed filter while metadata is refreshed.
                         val now=System.currentTimeMillis()
                         val tokens=withContext(Dispatchers.IO){
                             resolveMetadataTokens(cache,vm.dao,stamps,generations,kind.name,language,filter,now)
@@ -71,7 +71,7 @@ internal suspend fun resolveMetadataTokens(cache:MetadataCache,dao:CatalogDao,
                     }
                 }
         }catch(e:CancellationException){throw e}
-        catch(_:Exception){state=MetadataFilterState("",failed=true)}
+        catch(_:Exception){if(state.loading)state=MetadataFilterState("",failed=true)}
     }
     return state
 }

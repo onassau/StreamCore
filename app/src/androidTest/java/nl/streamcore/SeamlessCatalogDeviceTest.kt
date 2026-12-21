@@ -39,6 +39,21 @@ class SeamlessCatalogDeviceTest{
         compose.runOnIdle{refresh.value=LoadState.NotLoading(false)}
         compose.onNodeWithText("Geen resultaten").assertExists()
     }
+    @Test fun initialLoadShowsSkeletonInsteadOfEmptyAndRefreshKeepsCards(){
+        val refresh=mutableStateOf<LoadState>(LoadState.Loading)
+        val count=mutableStateOf(0)
+        compose.setContent{MaterialTheme{CatalogRefreshFrame(count.value,refresh.value,true,{},
+            empty={Text("Geen resultaten")},loading={Text("Catalogus laden…")}){
+            Text("Bestaande kaart")
+        }}}
+        compose.onNodeWithText("Catalogus laden…").assertExists()
+        compose.onNodeWithText("Geen resultaten").assertDoesNotExist()
+        compose.runOnIdle{count.value=1;refresh.value=LoadState.NotLoading(false)}
+        compose.onNodeWithText("Bestaande kaart").assertExists()
+        compose.runOnIdle{refresh.value=LoadState.Loading}
+        compose.onNodeWithText("Bestaande kaart").assertExists()
+        compose.onNodeWithText("Catalogus laden…").assertDoesNotExist()
+    }
     @Test fun fullEligibleCountForLoadedTitleRespectsFiltersVisibilityAndRejection()=runBlocking{
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()

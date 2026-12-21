@@ -178,8 +178,8 @@ internal fun <T> Flow<T>.sampledCatalogSnapshot(interval:Long=5000L):Flow<T> = f
     LaunchedEffect(dao,scope,session,sourceScope,active,lifecycle){
         if(!active || scope.sources.isEmpty())return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){
-            // Give the first page priority; grouped total is independent and can arrive later.
-            delay(350)
+            // Physical browsing is primary; global grouped totals can arrive later.
+            delay(2500)
             while(isActive){
                 if(!currentScrolling() && !IdentityBackground.browseLoading){
                     val c=scope.choice
@@ -190,7 +190,7 @@ internal fun <T> Flow<T>.sampledCatalogSnapshot(interval:Long=5000L):Flow<T> = f
                     }catch(e:CancellationException){throw e}
                     catch(_:Exception){/* keep last successful snapshot for this query only */}
                 }
-                delay(15000)
+                delay(30000)
             }
         }
     }
@@ -243,10 +243,10 @@ private class PreviousCards(var value:List<PresentedCard> = emptyList())
 
 /** Existing eligible rows remain rendered during refresh in the fourth mode. */
 @Composable internal fun CatalogRefreshFrame(count:Int,refresh:LoadState,preserve:Boolean,retry:()->Unit,
-    empty:@Composable ()->Unit,content:@Composable ()->Unit){
+    empty:@Composable ()->Unit,loading:@Composable ()->Unit={LinearProgressIndicator(Modifier.fillMaxWidth())},content:@Composable ()->Unit){
     Box(Modifier.fillMaxSize()){
         when{
-            refresh is LoadState.Loading && (!preserve || count==0)->LinearProgressIndicator(Modifier.fillMaxWidth())
+            refresh is LoadState.Loading && (!preserve || count==0)->loading()
             refresh is LoadState.Error && (!preserve || count==0)->TextButton(onClick=retry){Text("Laden mislukt · opnieuw proberen")}
             count==0->empty()
             else->{

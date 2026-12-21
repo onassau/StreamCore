@@ -188,6 +188,18 @@ class CatalogIntegrationTest {
                 .load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,VisibleCatalog>
             assertEquals(40,physical.data.size)
             assertTrue(physical.data.all{it.kind==kind})
+            val start=System.nanoTime()
+            val source=CatalogWindowPagingSource(db,false,false){offset,limit->
+                dao.physicalWindow(listOf("demo"),kind,"","",false,"ADDED_NEW",limit=limit,offset=offset).map(crypto::media)
+            }
+            val fast=source.load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,Media>
+            assertEquals(physical.data.map{it.id},fast.data.map{it.id})
+            assertEquals(40,fast.nextKey)
+            val append=source.load(PagingSource.LoadParams.Append(40,40,false)) as PagingSource.LoadResult.Page<Int,Media>
+            assertEquals(40,append.data.size)
+            assertTrue(fast.data.map{it.id}.intersect(append.data.map{it.id}.toSet()).isEmpty())
+            println("Count-free $kind first and next page: "+(System.nanoTime()-start)/1_000_000+" ms")
+            source.invalidate()
         }
         val firstBucket=db.identityIndex().categoryBuckets(listOf("demo"),"MOVIE","",8,true)
         val nextBucket=db.identityIndex().categoryBuckets(listOf("demo"),"MOVIE",firstBucket.last().identityTitle,8,true)

@@ -65,11 +65,12 @@ internal suspend fun resolveSearchAliases(cache:MetadataCache,dao:CatalogDao,sta
 
 /** Rebuild only when cache or committed generations change, not for each keystroke. */
 @Composable internal fun rememberSearchAliasKeys(vm:MainModel,ids:List<String>,kind:String,query:String):String{
-    val enabled=ids.isNotEmpty() && kind in setOf("","MOVIE","SERIES")
+    val enabled=query.isNotBlank() && ids.isNotEmpty() && kind in setOf("","MOVIE","SERIES")
     val context=LocalContext.current.applicationContext
     var documents by remember(vm,ids,kind,enabled){mutableStateOf(emptyList<SearchAliasDocument>())}
     LaunchedEffect(vm,ids,kind,enabled){
         if(!enabled)return@LaunchedEffect
+        kotlinx.coroutines.delay(500)
         try{
             val db=withContext(Dispatchers.IO){MetadataCacheDb.get(context)}
             val cache=withContext(Dispatchers.IO){MetadataCache(db,vm.engine.crypto)}

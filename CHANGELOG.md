@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Count-free catalog and retained pages (development · code 72)
+
+Code 71 physical UAT still reported empty Movies and disappearing Series. Replace browse paging with independent bounded physical SQL windows, narrow-key sorting, committed-generation invalidation, WAL, per-category retained paging flows and density-aware loading placeholders. Defer optional alias/count workloads and retain valid filter tokens. New 100k, concurrent-writer and refresh UI regressions. [Scope and acceptance](docs/uat-v066-build72.md). Exact CI and physical acceptance pending.
+
 ## v0.6.6 — Catalog availability build fix (development · code 71)
 
 Code 70 Android CI stopped at Kotlin compilation due to an import after a top-level declaration in the optional-read gate. Move the declaration below imports; no functional change. Exact code 70 [Android CI](https://github.com/onassau/StreamCore/actions/runs/50871022743) failed; code 71 CI and physical acceptance pending.
