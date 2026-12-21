@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Native query nullability CI correction (development · code 76)
+
+Code 75 Kotlin compilation rejected the nullable framework path and null edit-table argument. Normalize the path and supply an empty edit-table name for the read-only query; no change to SQL, timeout or UI scope. Code 76 exact CI and physical acceptance pending.
+
 ## v0.6.6 — Independent read-only catalog connection (development · code 75)
 
 Code 74 passed debug build, lint and unit tests but still timed out in the concurrent-writer device test. File-backed physical paging now opens an independent native read-only SQLite handle (WAL committed snapshot), retaining parameter binding and exactly the Room-validated predicates. In-memory test databases retain the existing fallback. The unchanged timeout gate now reports whether writer entry or physical append timed out. Physical-first rendering and child chrome from code 74 retained. CI and owner acceptance pending.

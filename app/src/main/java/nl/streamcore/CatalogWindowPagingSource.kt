@@ -130,7 +130,7 @@ internal fun CatalogDb.readPhysicalWindow(scope:CatalogBrowseScope,navCountry:St
         }
     }
     // In-memory databases are only used by test fixtures and cannot have a second file handle.
-    val path=openHelper.readableDatabase.path
+    val path=openHelper.readableDatabase.path.orEmpty()
     if(path.isBlank() || path==":memory:")return openHelper.readableDatabase.query(SimpleSQLiteQuery(sql,bind.toTypedArray())).use(::decode)
     // An independent read-only connection avoids the Room/SupportSQLite primary connection pool,
     // including its transaction affinity on Android 10. Only the active committed snapshot is queried.
@@ -143,7 +143,7 @@ internal fun CatalogDb.readPhysicalWindow(scope:CatalogBrowseScope,navCountry:St
                 else->error("Unsupported catalog query parameter")
             }}
             SQLiteCursor(driver,table,query)
-        },sql,emptyArray<String>(),null).use(::decode)
+        },sql,emptyArray<String>(),"").use(::decode)
     }
 
 }
