@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Search review attachments and strongest reference first (development · code 66)
+
+Follow-up to code 65: prefer compatible poster clusters over isolated outliers in background metadata lookup; attach unique unresolved possible peers already present in the filtered search page under a confirmed group without counting them as confirmed. Click opens the group detail for the existing review workflow. Explicitly rejected, conflicting or ambiguous-host candidates remain separate. CI and physical acceptance pending. See [UAT scope](docs/uat-v066-build65.md).
+
 ## v0.6.6 — UAT feedback, catalog priority and minimized metadata (development · code 65)
 
 Durable publication lease and reusable original poster evidence; detail priority, viewport lookahead and active category sweep. Match suggestion artwork and actions, collapsed library filters and confirmed movie history grouping, shared card transitions, opt-in minimized metadata through existing WorkManager. See [implementation and physical UAT checklist](docs/uat-v066-build65.md) for boundaries and outstanding items. CI and physical acceptance pending.

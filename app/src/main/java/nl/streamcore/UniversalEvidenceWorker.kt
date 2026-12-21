@@ -84,11 +84,19 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
         if(cache.match(metadataCacheKey(media,language))!=null || cache.readState(metadataCacheKey(media,language))!=null)continue
         if(allowsAutomaticVisualMetadata(media,learned))ranked+=Triple(row,media,PosterEvidence.read(engine.db,engine.crypto,row))
     }
-    val (row,media,_)=ranked.firstOrNull{it.third!=null} ?: ranked.firstOrNull() ?: return
+    // First match the strongest compatible cluster; a divergent poster must not
+    // monopolize the whole title bucket. Suppression is per physical candidate.
+    fun gateFor(m:Media)="canonical:"+metadataCacheKey(m,language)
+    val available=ranked.filterNot{DetailLookupGate.blocked(gateFor(it.second))}
+    val (row,media,_)=available.maxWithOrNull(compareBy<Triple<VisibleCatalog,Media,PosterFingerprint?>>{entry->
+        val fp=entry.third
+        if(fp==null)0 else ranked.count{other->other.third?.let{PosterMatching.possible(fp,it)}==true &&
+            (entry.first.releaseYear==null || other.first.releaseYear==null || entry.first.releaseYear==other.first.releaseYear)}
+    }.thenBy{if(it.third!=null)1 else 0}) ?: return
     val key=metadataCacheKey(media,language)
-    val gateKey="canonical:"+task.kind+":"+task.identityTitle
+    val gateKey=gateFor(media)
     val rateKey="canonical-rate:"+choice.component.flattenToString()+":"+choice.fingerprint
-    if(DetailLookupGate.blocked(gateKey) || DetailLookupGate.blocked(rateKey) || !DetailLookupGate.mutex.tryLock())return
+    if(DetailLookupGate.blocked(rateKey) || !DetailLookupGate.mutex.tryLock())return
     val connection=MetadataServiceClient(context,choice)
     try{
         withTimeoutOrNull(150_000L){

@@ -4,7 +4,7 @@ import androidx.paging.compose.LazyPagingItems
 
 /** Only the bounded physical paging window is projected. No title-only grouping. */
 internal data class PresentedCard(val media:Media,val physicalIndex:Int,val accessIndex:Int,
-    val memberKeys:List<String> = emptyList(),val groupKey:String?=null)
+    val memberKeys:List<String> = emptyList(),val groupKey:String?=null,val suggestions:List<Media> = emptyList())
 internal fun presentedItem(media:LazyPagingItems<Media>,projection:List<PresentedCard>?,index:Int):Media?{
     if(projection==null)return if(index in 0 until media.itemCount)media[index] else null
     val entry=projection.getOrNull(index) ?: return null

@@ -106,8 +106,11 @@ internal fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:Mai
         contentPadding=PaddingValues(bottom=16.dp)){
         items(projection?.size ?: media.itemCount,key=if(projection==null)media.itemKey{it.catalogKey()} else {i:Int->projection[i].media.catalogKey()}){i->
             presentedItem(media,projection,i)?.let{m->
+                Column{
                 MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),
                     play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails,expanded=density==CardDensity.LARGE && m.kind in setOf(MediaKind.MOVIE,MediaKind.SERIES))
+                projection?.getOrNull(i)?.suggestions?.let{AttachedMatchSuggestions(it,vm){openDetails?.invoke(m,false)}}
+                }
             }
         }
         if(media.loadState.append is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
@@ -162,6 +165,21 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
             if(m.variantCount>1)Text("${m.variantCount} versies",style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
             if(vm?.seen(m)==true)Text("Bekeken",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
             vm?.seriesSummary(m)?.let{SeriesProgressLabel(it,lastObserved=true)}
+        }
+    }
+}
+
+
+@Composable internal fun AttachedMatchSuggestions(suggestions:List<Media>,vm:MainModel,open:()->Unit){
+    suggestions.forEach{item->
+        MatchSuggestionCard(recommended=false,onClick=open){
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                ProviderArtwork(item,vm.sources.find{it.id==item.source},Modifier.width(36.dp).aspectRatio(2f/3f))
+                Column(Modifier.weight(1f)){
+                    Text(item.group.ifBlank{item.title},style=MaterialTheme.typography.labelSmall,maxLines=2,overflow=TextOverflow.Ellipsis)
+                    Text("Match beoordelen",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
+                }
+            }
         }
     }
 }

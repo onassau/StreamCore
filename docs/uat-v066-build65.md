@@ -20,4 +20,4 @@ This is a development build, not a release or acceptance claim. Core compatibili
 7. Minimize with metadata enabled and disabled; inspect status and WorkManager constraints, then explicitly exit; confirm no background metadata after exit. Android battery settings remain user-controlled.
 8. Verify ZIP/APK manifest-derived names, all existing tests and CI before physical UAT.
 
-Search-only attached outlier cards and immediate publication preservation across a changed generation remain follow-up work; no unsupported match inference.
+Code 66 adds search-only attached outlier cards: only unique review-allowed possible peers already in the current filtered paging window, with a dashed outline and link to the host details. The confirmed version count is unchanged; explicit rejections and ambiguous hosts stay separate. Background selection prefers the largest visually compatible cluster and rate suppression is per reference. Immediate publication preservation across a changed generation remains follow-up work; no unsupported match inference.
