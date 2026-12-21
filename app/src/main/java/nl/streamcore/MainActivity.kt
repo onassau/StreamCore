@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -725,13 +726,17 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     DisposableEffect(lifecycle){
         val observer=LifecycleEventObserver{_,event->
             IdentityBackground.foreground=lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-            if(event==Lifecycle.Event.ON_STOP && vm.pendingFailover!=null)vm.cancelFailover()
+            if(event==Lifecycle.Event.ON_STOP){
+                if(vm.pendingFailover!=null)vm.cancelFailover()
+                IdentityBackground.minimized(vm.getApplication<Application>())
+            }
         }
         lifecycle.addObserver(observer);IdentityBackground.foreground=lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         onDispose{lifecycle.removeObserver(observer);IdentityBackground.foreground=false}
     }
     SideEffect{IdentityBackground.playing=playbackActive;IdentityBackground.busy=vm.busy||vm.importing}
-    LaunchedEffect(Unit){IdentityBackground.schedule(vm.getApplication<Application>())}
+    LaunchedEffect(Unit){IdentityBackground.opened(vm.getApplication<Application>());IdentityBackground.schedule(vm.getApplication<Application>())}
+    SideEffect{IdentityBackground.activeKind=when(tab){1->"MOVIE";2->"SERIES";else->""}}
     LaunchedEffect(identitySources){vm.invalidateIdentityIndex(true)}
     LaunchedEffect(lifecycle,vm.identityEnabled,vm.initialized,vm.busy,vm.importing,playbackActive,identitySources){
         if(vm.identityEnabled && vm.initialized && !vm.busy && !vm.importing && !playbackActive){
@@ -747,7 +752,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         if(tab==5 && libraryReturnTab in 1..2)returnFromLibrary()
         else{
             val now=android.os.SystemClock.elapsedRealtime()
-            if(lastExitBack>0L && now-lastExitBack<2000L)activity?.finish()
+            if(lastExitBack>0L && now-lastExitBack<2000L){IdentityBackground.explicitExit(vm.getApplication<Application>());activity?.finish()}
             else{lastExitBack=now;activity?.let{android.widget.Toast.makeText(it,"Druk nog een keer op terug om af te sluiten",android.widget.Toast.LENGTH_SHORT).show()}}
         }
     }
@@ -1084,7 +1089,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
         return
     }
-    Card(Modifier.fillMaxWidth()){
+    Card(Modifier.fillMaxWidth().animateContentSize()){
         Row(Modifier.padding(6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
             Row(Modifier.weight(1f).then(action),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
             if(showArtwork)PosterWithProgress(Modifier.width(if(large)100.dp else 52.dp).height(if(m.kind==MediaKind.TV)if(large)60.dp else 42.dp else if(large)150.dp else 78.dp),vm.progressFraction(m)){art->

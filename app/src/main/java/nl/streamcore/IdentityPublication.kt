@@ -6,11 +6,25 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
-/** Ephemeral publication lease. Persisted relations are revalidated before SQL use after restart.
+/** Durable publication lease. Catalog generation and source scope still guard SQL use.
  * Serialize cache mutations and evidence snapshots; no catalog/network work is performed here. */
 internal object IdentityPublication{
     private val lock=Mutex()
     private val revision=MutableStateFlow(UUID.randomUUID().toString())
+    private var storage:android.content.SharedPreferences?=null
+    @Synchronized fun initialize(context:android.content.Context){
+        if(storage!=null)return
+        val prefs=context.applicationContext.getSharedPreferences("identity_publication",android.content.Context.MODE_PRIVATE)
+        val saved=prefs.getString("lease",null)
+        if(saved!=null)revision.value=saved
+        else if(!prefs.edit().putString("lease",revision.value).commit())return
+        storage=prefs
+    }
+    private fun rotate(){
+        val next=UUID.randomUUID().toString()
+        storage?.let{check(it.edit().putString("lease",next).commit())}
+        revision.value=next
+    }
     val session=revision.asStateFlow()
     private val scopedRevision=MutableStateFlow(0L)
     val scopedChanges=scopedRevision.asStateFlow()
@@ -19,9 +33,9 @@ internal object IdentityPublication{
     /** Caller invalidates exact affected buckets before mutation, or requests a global fail-closed lease. */
     suspend fun <T> mutateScoped(block:suspend (()->Unit)->T):T=lock.withLock{
         var global=false
-        val invalidateAll:()->Unit={if(!global){global=true;revision.value=UUID.randomUUID().toString()}}
+        val invalidateAll:()->Unit={if(!global){global=true;rotate()}}
         try{block(invalidateAll)}finally{
-            if(global)revision.value=UUID.randomUUID().toString()
+            if(global)rotate()
             scopedRevision.value=scopedRevision.value+1L
         }
     }

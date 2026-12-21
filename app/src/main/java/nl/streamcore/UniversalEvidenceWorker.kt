@@ -12,13 +12,14 @@ internal suspend fun seedCatalogBuckets(context:Context,dao:ProgressiveIdentityD
     val prefs=context.getSharedPreferences("logical_catalog",Context.MODE_PRIVATE)
     val metadata=MetadataPreferences(context)
     val extension=if(metadata.automatic())ExtensionPreference(context).read() else null
-    val scope=stableId("canonical-sweep",dao.activeStamp(),identitySourceScope(sources),
+    val preferred=IdentityBackground.activeKind
+    val scope=stableId("canonical-sweep",preferred,dao.activeStamp(),identitySourceScope(sources),
         ProgressiveIdentityIndex.ALGORITHM.toString(),mode.toString(),metadata.automatic().toString(),metadata.language(),extension?.component?.flattenToString().orEmpty(),extension?.fingerprint.orEmpty())
     val same=prefs.getString("sweep_scope","")==scope
     if(same && prefs.getBoolean("sweep_done",false))return
     val kind=if(same)prefs.getString("sweep_kind","").orEmpty() else ""
     val title=if(same)prefs.getString("sweep_title","").orEmpty() else ""
-    val batch=dao.catalogBuckets(sources,kind,title,8)
+    val batch=dao.prioritizedCatalogBuckets(sources,preferred,kind,title,8,metadata.automatic())
     if(batch.isNotEmpty())dao.putPending(batch.map{it.copy(queuedAt=System.currentTimeMillis())})
     // Advance only after enqueue; restart can harmlessly repeat a batch, never skip it.
     prefs.edit().putString("sweep_scope",scope).putString("sweep_kind",batch.lastOrNull()?.kind ?: kind)
@@ -70,7 +71,7 @@ internal suspend fun confirmedPosterReferences(context:Context,db:CatalogDb,cryp
 private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,task:PendingIdentity,
     sources:List<String>,rows:List<VisibleCatalog>){
     val prefs=MetadataPreferences(context)
-    if(!prefs.automatic() || IdentityBackground.busy || IdentityBackground.playing)return
+    if(!prefs.automatic() || IdentityBackground.busy || IdentityBackground.playing || (IdentityBackground.detailOpen || IdentityBackground.visibleDemand) || !IdentityBackground.metadataAllowed(context))return
     val choice=ExtensionPreference(context).read() ?: return
     val language=prefs.language()
     val db=MetadataCacheDb.get(context)
@@ -114,7 +115,7 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
                     match=RememberedMetadataMatch.from(choice,record,media.identity().year,origin),requireUnchanged=true,guard={
                         val current=engine.dao.playableRow(media.source,media.kind.name,media.id)
                         (proof==null || IdentityPublication.scopedChanges.value==proofRevision) &&
-                            prefs.automatic() && ResourcePreferences(context).posterMode()==PosterMatching.AUTO &&
+                            prefs.automatic() && IdentityBackground.metadataAllowed(context) && ResourcePreferences(context).posterMode()==PosterMatching.AUTO &&
                             !IdentityBackground.busy && !IdentityBackground.playing && choice==ExtensionPreference(context).read() &&
                             media.source in sources && current!=null && current.generation==row.generation &&
                             posterLocator(engine.crypto,engine.crypto.media(current))==posterLocator(engine.crypto,media)

@@ -3,6 +3,7 @@ package nl.streamcore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -115,14 +116,22 @@ internal fun extensionError(e:Exception):String=when{
             }
         },modifier=Modifier.fillMaxWidth()){Text("Zoeken binnen StreamCore")}
         result?.let{s->
-            Text("Kies de juiste match",style=MaterialTheme.typography.titleSmall)
+            Text("Match beoordelen",style=MaterialTheme.typography.titleSmall)
             val candidates=if(query.year==null)s.candidates.sortedWith(
                 compareByDescending<HeadlessCandidate>{SearchNormalizer.normalize(it.title)==SearchNormalizer.normalize(query.title) ||
                     it.originalTitle?.let{original->SearchNormalizer.normalize(original)==SearchNormalizer.normalize(query.title)}==true}
                     .thenByDescending{it.year ?: 0}) else s.candidates
-            candidates.forEach{c->
-                OutlinedButton(enabled=!busy,onClick={
-                    val connection=client ?: return@OutlinedButton
+            val posters=remember(s){mutableStateMapOf<String,String>()}
+            var fetching by remember(s){mutableStateOf(true)}
+            LaunchedEffect(s){
+                try{val connection=client ?: return@LaunchedEffect
+                    collectCandidatePosters(connection,s,candidates){handle,encoded->posters[handle]=encoded}
+                }catch(e:CancellationException){throw e}catch(_:Exception){}finally{fetching=false}
+            }
+            var review by remember(s){mutableStateOf<HeadlessCandidate?>(null)}
+            val rejected=remember(s){mutableStateListOf<String>()}
+            fun confirm(c:HeadlessCandidate){
+                    val connection=client ?: return
                     busy=true;message=null
                     job=scope.launch{
                         try{
@@ -139,13 +148,35 @@ internal fun extensionError(e:Exception):String=when{
                         catch(e:Exception){if(client===connection)message=extensionError(e)}
                         finally{connection.close();if(client===connection){client=null;result=null;busy=false}}
                     }
-                },modifier=Modifier.fillMaxWidth()){
-                    Column(Modifier.fillMaxWidth()){
+            }
+            candidates.filter{it.handle !in rejected}.forEach{c->
+                MatchSuggestionCard(enabled=!busy && !fetching,recommended=c==rankMetadataMatches(query,candidates).recommended,onClick={review=c}){
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    MetadataPosterPreview(posters[c.handle])
+                    Column(Modifier.weight(1f)){
                         Text(c.title+" · "+(c.year?.toString() ?: "jaar onbekend"))
                         c.rating?.let{Text(String.format(java.util.Locale.getDefault(),"★ %.1f/10",it),style=MaterialTheme.typography.bodySmall)}
                         if(c.overview.isNotBlank())Text(c.overview,style=MaterialTheme.typography.bodySmall)
                     }
+                    }
                 }
+            }
+            if(rejected.isNotEmpty())TextButton(onClick={rejected.clear()}){Text("Afwijzingen herstellen")}
+            review?.let{c->
+                AlertDialog(onDismissRequest={review=null},title={Text("Match beoordelen")},text={
+                    Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+                        MetadataPosterPreview(posters[c.handle])
+                        Text(c.title+" · "+(c.year?.toString() ?: "jaar onbekend"))
+                        Text(c.overview,style=MaterialTheme.typography.bodySmall)
+                    }
+                },confirmButton={
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
+                        MatchReviewAction("Terug",androidx.compose.material.icons.Icons.Default.ArrowBack,"Terug",true){review=null}
+                        MatchReviewAction("Afwijzen",androidx.compose.material.icons.Icons.Default.Close,"Afwijzen",true){rejected.add(c.handle);review=null}
+                        MatchReviewAction("Bevestigen",androidx.compose.material.icons.Icons.Default.Check,"Bevestigen",!busy,true){review=null;confirm(c)}
+                        MatchReviewAction("Herstellen",androidx.compose.material.icons.Icons.Default.Refresh,"Herstellen",rejected.isNotEmpty()){rejected.clear();review=null}
+                    }
+                })
             }
         }
     }

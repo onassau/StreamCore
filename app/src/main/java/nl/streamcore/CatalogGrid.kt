@@ -1,5 +1,6 @@
 package nl.streamcore
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -126,7 +127,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
     fun details(compact:Boolean){vm?.entryActions?.cancel();if(openDetails!=null)openDetails(m,compact) else {chooserOnly=compact;metadata=true}}
     val action=Modifier.catalogEntryAction(m,vm,scope,{details(false)},play)
     if(metadata){if(vm!=null)MediaDetailsDialog(m,vm,scope,chooserOnly){metadata=false} else MetadataDialog(m){metadata=false}}
-    Card(Modifier.fillMaxWidth()){
+    Card(Modifier.fillMaxWidth().animateContentSize()){
         if(expanded)Row(Modifier.fillMaxWidth().padding(8.dp),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.Top){
             Row(Modifier.weight(1f).then(action),horizontalArrangement=Arrangement.spacedBy(8.dp)){
             PosterWithProgress(Modifier.width(100.dp).aspectRatio(2f/3f),vm?.progressFraction(m)){MetadataCardArtwork(m,source,visual,it)}

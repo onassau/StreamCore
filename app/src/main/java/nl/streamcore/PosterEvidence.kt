@@ -108,7 +108,7 @@ internal object PosterEvidence{
     }
     suspend fun read(db:CatalogDb,crypto:CatalogCrypto,row:VisibleCatalog):PosterFingerprint?{
         val p=db.identityIndex().poster(row.source,row.kind,row.id) ?: return null
-        if(p.generation!=row.generation || p.algorithm!=PosterMatching.VERSION)return null
+        if(p.algorithm!=PosterMatching.VERSION)return null
         return runCatching{
             if(p.locator!=posterLocator(crypto,crypto.media(row)))null else PosterFingerprint.decode(crypto.open(posterAad(p),p.sealed))
         }.getOrNull()

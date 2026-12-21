@@ -1,6 +1,7 @@
 package nl.streamcore
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.semantics.contentDescription
@@ -164,7 +165,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
     val current=media
     Column(verticalArrangement=Arrangement.spacedBy(2.dp)){
         if(current==null){
-            Card(Modifier.fillMaxWidth()){
+            Card(Modifier.fillMaxWidth().animateContentSize()){
                 Column(Modifier.padding(10.dp)){
                     Text(event.title,maxLines=4,overflow=TextOverflow.Ellipsis)
                     Text(kindLabel(event.kind),style=MaterialTheme.typography.labelSmall)

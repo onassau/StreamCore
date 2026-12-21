@@ -41,12 +41,19 @@ import nl.streamcore.ipc.MetadataWire as W
                     ?: grid.layoutInfo.visibleItemsInfo.map{it.index to it.key}).mapNotNull{(index,key)->
                     val candidate=peekPresented(media,latestProjection,index)
                     candidate?.takeIf{it.source in sources && it.catalogKey()==key}
-                }.distinctBy{metadataCacheKey(it,language)}.take(12)
+                }.let{current->
+                    val last=(list?.layoutInfo?.visibleItemsInfo?.maxOfOrNull{it.index}
+                        ?: grid.layoutInfo.visibleItemsInfo.maxOfOrNull{it.index}) ?: -1
+                    if(current.isEmpty())current else current+(last+1..last+50).mapNotNull{index->
+                        peekPresented(media,latestProjection,index)?.takeIf{it.source in sources}
+                    }
+                }.distinctBy{metadataCacheKey(it,language)}.take(62)
             }.distinctUntilChangedBy{items->items.map{metadataCacheKey(it,language)}}.collectLatest{visible->
                 if(visible.isEmpty())return@collectLatest
                 delay(450)
                 while(isActive){
-                for(m in visible){
+                IdentityBackground.visibleDemand=true
+                try{for(m in visible){
                     ensureActive()
                     val now=android.os.SystemClock.elapsedRealtime()
                     if(now<pausedUntil)break
@@ -132,6 +139,7 @@ import nl.streamcore.ipc.MetadataWire as W
                     }finally{connection.close();DetailLookupGate.mutex.unlock()}
                     delay(1500)
                 }
+                }finally{IdentityBackground.visibleDemand=false}
                 // Retry a stationary viewport after a temporary pause without requiring new scrolling.
                 delay(30_000L)
                 }

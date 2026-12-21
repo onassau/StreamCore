@@ -88,4 +88,11 @@ class PosterMatchingTest{
         assertEquals(listOf("a","b","c"),posterGroups(verified,emptyList(),images,
             listOf(IdentityGroup(listOf("a","b"),"CONFIRMED","anchor"))).single().keys)
     }
+    @Test fun unrelatedArtworkDoesNotBlockMatchingSubset(){
+        val rows=listOf("en","multi","nl").map{IdentityEvidence(it,2025)}
+        val original=PosterFingerprint(List(6){0L},67)
+        val outlier=PosterFingerprint(List(6){-1L},67)
+        val groups=posterGroups(rows,emptyList(),mapOf("en" to original,"multi" to original,"nl" to outlier),emptyList())
+        assertEquals(listOf("en","multi"),groups.single().keys)
+    }
 }

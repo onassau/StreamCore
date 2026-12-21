@@ -39,7 +39,7 @@ interface ProgressiveIdentityDao{
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putPoster(row:PosterEvidenceRow)
     @Query("DELETE FROM logical_poster WHERE source=:source AND kind=:kind AND id=:id") suspend fun removePoster(source:String,kind:String,id:String)
     @Query("DELETE FROM logical_poster WHERE source=:source") suspend fun deleteSourcePosters(source:String)
-    @Query("DELETE FROM logical_poster WHERE NOT EXISTS (SELECT 1 FROM visible_catalog v WHERE v.source=logical_poster.source AND v.kind=logical_poster.kind AND v.id=logical_poster.id AND v.generation=logical_poster.generation)") suspend fun prunePosters()
+    @Query("DELETE FROM logical_poster WHERE NOT EXISTS (SELECT 1 FROM visible_catalog v WHERE v.source=logical_poster.source AND v.kind=logical_poster.kind AND v.id=logical_poster.id)") suspend fun prunePosters()
     @Query("DELETE FROM logical_poster") suspend fun clearPosters()
     @Query("SELECT COUNT(*) FROM logical_poster") suspend fun posterCount():Int
 
@@ -47,6 +47,8 @@ interface ProgressiveIdentityDao{
     fun publishedMembers(kind:String,sources:List<String>,ids:List<String>,session:String,scope:String):kotlinx.coroutines.flow.Flow<List<PublishedMember>>
     @Query("SELECT m.logicalId FROM logical_member m JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence WHERE m.source=:source AND m.id=:id AND m.kind=:kind AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
     suspend fun currentLogicalId(source:String,id:String,kind:String,session:String,scope:String):String?
+    @Query("SELECT m.logicalId FROM logical_member m JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence WHERE m.source=:source AND m.id=:id AND m.kind=:kind AND m.confidence IN ('CONFIRMED','USER_CONFIRMED','POSTER_CONFIRMED') AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
+    suspend fun confirmedLogicalId(source:String,id:String,kind:String,session:String,scope:String):String?
     @Query("SELECT v.* FROM visible_catalog v JOIN logical_member m ON v.source=m.source AND v.id=m.id AND v.kind=m.kind AND v.identityTitle=m.identityTitle JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence WHERE m.kind=:kind AND m.logicalId=:logicalId AND m.source IN (:sources) AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+") ORDER BY v.source,v.id LIMIT 257")
     suspend fun canonicalPeers(kind:String,logicalId:String,sources:List<String>,session:String,scope:String):List<VisibleCatalog>
     @Query("SELECT COUNT(*) FROM logical_publication WHERE kind=:kind AND session=:session AND sourceScope=:scope AND catalogStamp=("+ACTIVE_IDENTITY_STAMP+") AND publishedAt>:cutoff")
@@ -79,6 +81,8 @@ interface ProgressiveIdentityDao{
     suspend fun candidates(kind:String,title:String,sources:List<String>):List<VisibleCatalog>
     @Query("SELECT kind,identityTitle,0 AS priority,0 AS queuedAt FROM visible_catalog WHERE source IN (:sources) AND kind IN ('MOVIE','SERIES') AND identityTitle!='' AND (kind>:afterKind OR (kind=:afterKind AND identityTitle>:afterTitle)) GROUP BY kind,identityTitle HAVING COUNT(*)>1 OR EXISTS (SELECT 1 FROM logical_media l WHERE l.kind=visible_catalog.kind AND l.identityTitle=visible_catalog.identityTitle) ORDER BY kind,identityTitle LIMIT :limit")
     suspend fun catalogBuckets(sources:List<String>,afterKind:String,afterTitle:String,limit:Int):List<PendingIdentity>
+    @Query("SELECT kind,identityTitle,0 AS priority,0 AS queuedAt FROM visible_catalog WHERE source IN (:sources) AND kind IN ('MOVIE','SERIES') AND identityTitle!='' AND ((:preferred!='' AND kind=:preferred AND :afterKind=:preferred AND identityTitle>:afterTitle) OR (:afterKind='' ) OR (:afterKind=:preferred AND kind!=:preferred) OR (:afterKind!=:preferred AND kind!=:preferred AND (kind>:afterKind OR (kind=:afterKind AND identityTitle>:afterTitle)))) GROUP BY kind,identityTitle HAVING :allTitles OR COUNT(*)>1 OR EXISTS (SELECT 1 FROM logical_media l WHERE l.kind=visible_catalog.kind AND l.identityTitle=visible_catalog.identityTitle) ORDER BY CASE WHEN kind=:preferred THEN 0 ELSE 1 END,kind,identityTitle LIMIT :limit")
+    suspend fun prioritizedCatalogBuckets(sources:List<String>,preferred:String,afterKind:String,afterTitle:String,limit:Int,allTitles:Boolean):List<PendingIdentity>
     @Query("SELECT * FROM logical_media WHERE kind=:kind AND identityTitle=:title")
     suspend fun checkpoint(kind:String,title:String):LogicalMediaCheckpoint?
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveCheckpoint(row:LogicalMediaCheckpoint)

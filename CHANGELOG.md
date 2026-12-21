@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — UAT feedback, catalog priority and minimized metadata (development · code 65)
+
+Durable publication lease and reusable original poster evidence; detail priority, viewport lookahead and active category sweep. Match suggestion artwork and actions, collapsed library filters and confirmed movie history grouping, shared card transitions, opt-in minimized metadata through existing WorkManager. See [implementation and physical UAT checklist](docs/uat-v066-build65.md) for boundaries and outstanding items. CI and physical acceptance pending.
+
 ## v0.6.6 — Single match warning and build-specific debug artifacts (development · code 64)
 
 Fix duplicate possible/review/rejected match warnings when stream details are expanded; warnings remain visible in compact mode and UI assertions remain intact. CI names the debug artifact and contained APK from the validated APK manifest versionName and versionCode (e.g. StreamCore-v0.6.6-b64-debug-apk.zip and StreamCore-v0.6.6-b64-debug.apk). No change to signed release or companion naming. New naming and device regressions; CI and physical acceptance pending.

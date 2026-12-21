@@ -161,3 +161,5 @@ Keep readable high-contrast SVGs here with titles, descriptions, relative links 
 ![Compact day view and technical diagnostics](catalog-time-machine-day-view.svg)
 
 [Specification and open title-level scope](../catalog-time-machine.md).
+
+- [Metadata priority and minimized work (code 65)](metadata-priorities.svg)

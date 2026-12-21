@@ -227,10 +227,10 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                 if(!candidate.reviewAllowed)Text("Tegenstrijdige gegevens · bekijk toelichting",color=MaterialTheme.colorScheme.error)
                 if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
-                    OutlinedIconButton(onClick=dismiss,enabled=!busy){Icon(Icons.Default.ArrowBack,"Weet ik niet / annuleren")}
-                    OutlinedIconButton(onClick={decide("REJECT")},enabled=!busy){Icon(Icons.Default.Close,"Geen match")}
-                    FilledIconButton(onClick={decide("CONFIRM")},enabled=!busy&&candidate.reviewAllowed){Icon(Icons.Default.Check,"Dezelfde titel")}
-                    OutlinedIconButton(onClick={decide("RESET")},enabled=!busy&&candidate.confidence in setOf(LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED)){Icon(Icons.Default.Refresh,"Beslissing herstellen")}
+                    MatchReviewAction("Terug",Icons.Default.ArrowBack,"Weet ik niet / annuleren",!busy,onClick=dismiss)
+                    MatchReviewAction("Afwijzen",Icons.Default.Close,"Geen match",!busy,onClick={decide("REJECT")})
+                    MatchReviewAction("Bevestigen",Icons.Default.Check,"Dezelfde titel",!busy&&candidate.reviewAllowed,true){decide("CONFIRM")}
+                    MatchReviewAction("Herstellen",Icons.Default.Refresh,"Beslissing herstellen",!busy&&candidate.confidence in setOf(LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED)){decide("RESET")}
                 }
             }
         }

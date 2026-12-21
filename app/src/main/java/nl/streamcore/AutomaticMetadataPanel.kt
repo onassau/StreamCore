@@ -1,6 +1,7 @@
 package nl.streamcore
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -31,6 +32,7 @@ internal object DetailLookupGate{
     val revision by MetadataPreferences.changes.collectAsState()
     val learned=rememberTitleRules()
     val enabled=remember(revision){MetadataPreferences(context).automatic()}
+    DisposableEffect(Unit){IdentityBackground.detailOpen=true;onDispose{IdentityBackground.detailOpen=false}}
     val key=remember(media,language){metadataCacheKey(media,language)}
     var retry by remember(key){mutableIntStateOf(0)}
     var status by remember(key){mutableStateOf<String?>(null)}
@@ -46,11 +48,14 @@ internal object DetailLookupGate{
     var selectedOrigin by remember(key){mutableStateOf("AUTO_TITLE")}
     var prefetchComplete by remember(key){mutableStateOf(false)}
     var visualReason by remember(key){mutableStateOf("")}
+    var review by remember(key){mutableStateOf<HeadlessCandidate?>(null)}
+    var interacted by remember(key){mutableStateOf(false)}
+    val rejected=remember(key){mutableStateListOf<String>()}
     var visualProof by remember(key){mutableStateOf<List<PosterFingerprint>?>(null)}
     LaunchedEffect(enabled,status,busy,visualReason){onDiagnostic(if(!enabled)"Automatische metadata uit" else visualReason.ifBlank{status ?: if(busy)"Metadata ophalen" else "Geen actieve metadatakeuze"})}
     if(!enabled)return
     val offered=posters.toMap()
-    LaunchedEffect(key,choices,offered,posterRevision,selection,learned,prefetchComplete,sources){
+    LaunchedEffect(key,choices,offered,posterRevision,selection,learned,prefetchComplete,sources,review,rejected.toList()){
         val pick=selection ?: return@LaunchedEffect
         val prefs=ResourcePreferences(context)
         if(prefs.posterMode()==0 || !allowsAutomaticVisualMetadata(media,learned) || choices.isEmpty()){
@@ -71,7 +76,7 @@ internal object DetailLookupGate{
         visualReason=if(prefs.posterMode()!=PosterMatching.AUTO)"Observeren: automatische metadatakeuze uit" else result?.first?.reason?.ifBlank{"Beeldmatch automatisch geaccepteerd"} ?: "Referentieposter nog niet beschikbaar"
         visualRecommended=result?.first?.recommended?.handle
         val automatic=result?.first?.automatic
-        if(prefs.posterMode()==PosterMatching.AUTO && automatic!=null && !pick.isCompleted){
+        if(prefs.posterMode()==PosterMatching.AUTO && automatic!=null && !pick.isCompleted && !interacted && review==null && rejected.isEmpty()){
             visualProof=result?.second;selectedOrigin="AUTO_VISUAL";pick.complete(automatic)
         }
     }
@@ -161,9 +166,9 @@ internal object DetailLookupGate{
     }
     if(busy){LinearProgressIndicator(Modifier.fillMaxWidth());Text("Metadata ophalen…",style=MaterialTheme.typography.bodySmall)}
     if(choices.isNotEmpty()){
-        Text("Welke versie bedoel je?",style=MaterialTheme.typography.titleMedium)
-        choices.forEach{c->
-            OutlinedButton(onClick={if(selection?.isCompleted==false){selectedOrigin="MANUAL";selection?.complete(c)}},modifier=Modifier.fillMaxWidth()){
+        Text("Match beoordelen",style=MaterialTheme.typography.titleMedium)
+        choices.filter{it.handle !in rejected}.forEach{c->
+            MatchSuggestionCard(recommended=c.handle==(visualRecommended ?: recommended),onClick={if(selection?.isCompleted==false){interacted=true;review=c}}){
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
                     Box(Modifier.width(90.dp).height(135.dp)){
                         MetadataPosterPreview(posters[c.handle])
@@ -171,12 +176,32 @@ internal object DetailLookupGate{
                     Column(Modifier.weight(1f)){
                         Text(c.title+" · "+(c.year?.toString() ?: "jaar onbekend"))
                         if(c.handle==(visualRecommended ?: recommended))Text(if(c.handle==visualRecommended)"Aanbevolen · beeldmatch" else "Aanbevolen",color=MaterialTheme.colorScheme.primary)
+                        if(c.originalTitle?.let{SearchNormalizer.normalize(it)==SearchNormalizer.normalize(presentationMetadataQuery(media,language,learned).title)}==true && c.title!=c.originalTitle)Text("Overeenkomst op alternatieve titel",style=MaterialTheme.typography.labelSmall)
                         c.rating?.let{Text(String.format(java.util.Locale.getDefault(),"★ %.1f/10",it))}
                         if(c.overview.isNotBlank())Text(c.overview,style=MaterialTheme.typography.bodySmall)
                     }
                 }
             }
         }
+    }
+    if(choices.isNotEmpty() && rejected.isNotEmpty())TextButton(onClick={rejected.clear()}){Text("Afwijzingen herstellen")}
+    review?.let{c->
+        if(c in choices)AlertDialog(onDismissRequest={review=null},title={Text("Match beoordelen")},text={
+            Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    MetadataPosterPreview(posters[c.handle])
+                }
+                Text(c.title+" · "+(c.year?.toString() ?: "jaar onbekend"))
+                if(c.overview.isNotBlank())Text(c.overview,style=MaterialTheme.typography.bodySmall)
+            }
+        },confirmButton={
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
+                MatchReviewAction("Terug",androidx.compose.material.icons.Icons.Default.ArrowBack,"Terug",true){review=null}
+                MatchReviewAction("Afwijzen",androidx.compose.material.icons.Icons.Default.Close,"Afwijzen",true){rejected.add(c.handle);review=null}
+                MatchReviewAction("Bevestigen",androidx.compose.material.icons.Icons.Default.Check,"Bevestigen",selection?.isCompleted==false,true){selectedOrigin="MANUAL";selection?.complete(c);review=null}
+                MatchReviewAction("Herstellen",androidx.compose.material.icons.Icons.Default.Refresh,"Herstellen",rejected.isNotEmpty()){rejected.clear();review=null}
+            }
+        })
     }
     if(busy || choices.isNotEmpty())TextButton(onClick={cancelled=true}){Text("Metadata annuleren")}
     if(cancelled || status!=null){

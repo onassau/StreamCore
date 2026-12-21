@@ -49,9 +49,14 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
         var sampledAt=0L
         var sampledEpoch=-1L
         while(isActive && enabled()){
-            if(IdentityBackground.browseLoading){delay(250);continue}
+            if(IdentityBackground.browseLoading || IdentityBackground.visibleDemand){delay(250);continue}
             val prepared=if(resource.posterMode()==PosterMatching.AUTO)dao.next(1).firstOrNull() else null
-            val moreEvidence=if(prepared!=null)collectBucketEvidence(app,engine,prepared,sources) else false
+            val moreEvidence=if(prepared!=null && !IdentityBackground.detailOpen)coroutineScope{
+                val job=async{collectBucketEvidence(app,engine,prepared,sources)}
+                val watcher=launch{while(job.isActive){if(IdentityBackground.detailOpen || IdentityBackground.visibleDemand){job.cancel();break};delay(100)}}
+                try{job.await()}catch(e:CancellationException){currentCoroutineContext().ensureActive();true}
+                finally{watcher.cancel()}
+            } else false
             if(!CatalogEngine.gate.tryLock()){delay(750);continue}
             var didWork=false
             var paused=false

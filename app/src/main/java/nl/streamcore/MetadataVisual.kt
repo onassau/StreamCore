@@ -113,9 +113,11 @@ private object VisibleMetadataCache {
 
 @Composable internal fun MetadataCardArtwork(media:Media,source:Source?,visual:MetadataVisual?,modifier:Modifier=Modifier){
     val poster=visual?.poster
-    if(poster!=null && source?.enabled==true && source.id==media.source){
-        Image(poster,contentDescription=null,modifier=modifier.clip(MaterialTheme.shapes.small),contentScale=ContentScale.Fit)
-    }else ProviderArtwork(media,source,modifier)
+    androidx.compose.animation.Crossfade(targetState=poster.takeIf{source?.enabled==true && source.id==media.source},
+        modifier=modifier,animationSpec=androidx.compose.animation.core.tween(180),label="poster") { image->
+        if(image!=null)Image(image,contentDescription=null,modifier=Modifier.fillMaxSize().clip(MaterialTheme.shapes.small),contentScale=ContentScale.Fit)
+        else ProviderArtwork(media,source,Modifier.fillMaxSize())
+    }
 }
 
 @Composable internal fun MetadataPosterPreview(encoded:String?){
