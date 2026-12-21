@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Catalog availability build fix (development · code 71)
+
+Code 70 Android CI stopped at Kotlin compilation due to an import after a top-level declaration in the optional-read gate. Move the declaration below imports; no functional change. Exact code 70 [Android CI](https://github.com/onassau/StreamCore/actions/runs/50871022743) failed; code 71 CI and physical acceptance pending.
+
 ## v0.6.6 — Catalog availability and process queue (development · code 70)
 
 Owner code 69 UAT blocker: defer optional reads and yield matching during the first physical page for Movies/Series/TV; remove unnecessary manual-order joins for standard sort, avoid restarting category sweep cursors on navigation, and preserve established priority rules. Shared exact-title/year matching and missing original-poster retrieval in details. Animated, locally configurable process queue overlay uses actual bounded queue counts and import progress, no fabricated total. [Technical scope and UAT](docs/uat-v066-build70.md). Android CI and physical acceptance pending.

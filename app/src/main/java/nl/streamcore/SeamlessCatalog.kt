@@ -21,9 +21,10 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-private val optionalCatalogReads=Mutex()
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.currentCoroutineContext
+
+private val optionalCatalogReads=Mutex()
 
 /** Representative keeps its physical key when a positive grouping appears or disappears. */
 internal fun seamlessPhysicalKey(m:Media)="s:"+stableId(m.source,m.id,m.kind.name)
