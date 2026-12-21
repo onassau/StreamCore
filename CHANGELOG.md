@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Catalog availability CI correction (development · code 73)
+
+Correct the Room observer constructor exposed by code 72 CI; skeleton now uses the same adaptive grid and expanded row layout as the catalog. An empty Seamless projection falls back to the physical page. Code 72 CI failed at compilation; code 73 acceptance pending.
+
 ## v0.6.6 — Count-free catalog and retained pages (development · code 72)
 
 Code 71 physical UAT still reported empty Movies and disappearing Series. Replace browse paging with independent bounded physical SQL windows, narrow-key sorting, committed-generation invalidation, WAL, per-category retained paging flows and density-aware loading placeholders. Defer optional alias/count workloads and retain valid filter tokens. New 100k, concurrent-writer and refresh UI regressions. [Scope and acceptance](docs/uat-v066-build72.md). Exact CI and physical acceptance pending.

@@ -33,7 +33,7 @@ internal class CatalogWindowPagingSource(
         if(favorites)add("personal_library_entries")
         if(manual)add("manual_order")
     }
-    private val observer=object:InvalidationTracker.Observer(*tables.toTypedArray()){
+    private val observer=object:InvalidationTracker.Observer(tables.toTypedArray()){
         override fun onInvalidated(tables:Set<String>){invalidate()}
     }
     override suspend fun load(params:LoadParams<Int>):LoadResult<Int,Media> = withContext(catalogReadLane){

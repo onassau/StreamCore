@@ -3,6 +3,8 @@ package nl.streamcore
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,16 +25,25 @@ import androidx.compose.ui.unit.dp
             Text("Catalogus laden…",style=MaterialTheme.typography.labelMedium)
         }
         if(layout==CatalogLayout.GRID){
-            val columns=if(density==CardDensity.COMPACT)3 else 2
-            repeat(3){
-                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    repeat(columns){
-                        Card(Modifier.weight(1f)){
-                            Column(Modifier.padding(6.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-                                Box(Modifier.fillMaxWidth().aspectRatio(if(kind==MediaKind.TV)16f/9f else 2f/3f).clip(corner).background(fill))
-                                Box(Modifier.fillMaxWidth(.8f).height(12.dp).clip(corner).background(fill))
-                                Box(Modifier.fillMaxWidth(.5f).height(10.dp).clip(corner).background(fill))
+            val expanded=density==CardDensity.LARGE && kind in setOf(MediaKind.MOVIE,MediaKind.SERIES)
+            LazyVerticalGrid(columns=if(expanded)GridCells.Fixed(1) else GridCells.Adaptive(density.width.dp),
+                horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp),
+                userScrollEnabled=false){
+                items(if(expanded)4 else 18){
+                    Card(Modifier.fillMaxWidth()){
+                        if(expanded){
+                            Row(Modifier.padding(8.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                                Box(Modifier.width(100.dp).aspectRatio(2f/3f).clip(corner).background(fill))
+                                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                                    Box(Modifier.fillMaxWidth(.8f).height(14.dp).clip(corner).background(fill))
+                                    Box(Modifier.fillMaxWidth(.5f).height(10.dp).clip(corner).background(fill))
+                                    Box(Modifier.fillMaxWidth(.92f).height(24.dp).clip(corner).background(fill))
+                                }
                             }
+                        }else Column(Modifier.padding(6.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                            Box(Modifier.fillMaxWidth().aspectRatio(if(kind==MediaKind.TV)16f/9f else 2f/3f).clip(corner).background(fill))
+                            Box(Modifier.fillMaxWidth(.8f).height(12.dp).clip(corner).background(fill))
+                            Box(Modifier.fillMaxWidth(.5f).height(10.dp).clip(corner).background(fill))
                         }
                     }
                 }
