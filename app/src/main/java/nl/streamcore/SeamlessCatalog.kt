@@ -122,6 +122,8 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
     LaunchedEffect(dao,scope,session,sourceScope,active,lifecycle){
         if(!active || scope.sources.isEmpty())return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){
+            // Give the first page priority; grouped total is independent and can arrive later.
+            delay(350)
             while(isActive){
                 if(!currentScrolling()){
                     val c=scope.choice

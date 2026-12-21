@@ -8,6 +8,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
 /** A search-only projection, never an identity/grouping or playback instruction. */
@@ -41,32 +42,30 @@ internal fun searchAliasKeys(query:String,documents:List<SearchAliasDocument>):S
     return if(tokens.isEmpty())"" else tokens.joinToString(",",postfix=",")
 }
 
-internal suspend fun resolveSearchAliases(cache:MetadataCache,dao:CatalogDao,stamps:List<MetadataCacheStamp>,
-    sources:Set<String>,kind:String):List<SearchAliasDocument>{
-    val evidence=mutableListOf<SearchAliasEvidence>()
-    // Existing bounded encrypted metadata cache, no network and no whole-catalog enumeration.
-    for(stamp in stamps.take(1000)){
-        currentCoroutineContext().ensureActive()
-        val entry=cache.filterEntry(stamp.key,System.currentTimeMillis()) ?: continue
-        val identity=entry.identity ?: continue
-        val record=entry.record
-        if(identity.source !in sources || (kind.isNotBlank() && identity.kind!=kind) ||
-            identity.kind !in setOf("MOVIE","SERIES"))continue
-        val match=cache.match(stamp.key) ?: continue
-        if(!match.valid() || !record.valid() || match.kind!=identity.kind || match.provider!=record.provider ||
-            match.externalId!=record.externalId || match.year!=record.year)continue
-        val locator=dao.searchAliasLocator(identity.source,identity.id,identity.kind,identity.title,identity.releaseDate) ?: continue
-        if(match.sourceYear!=locator.releaseYear || (record.year!=null && locator.releaseYear!=null && record.year!=locator.releaseYear))continue
-        evidence.add(SearchAliasEvidence(identity.searchAliasToken(locator.generation),match.component,match.fingerprint,
-            match.provider,match.externalId,record.year,listOf(identity.title,record.title,match.title)))
-    }
-    return searchAliasDocuments(evidence)
+private suspend fun resolveSearchAlias(cache:MetadataCache,dao:CatalogDao,key:String,
+    sources:Set<String>,kind:String):SearchAliasEvidence?{
+    currentCoroutineContext().ensureActive()
+    val entry=cache.filterEntry(key,System.currentTimeMillis()) ?: return null
+    val identity=entry.identity ?: return null
+    val record=entry.record
+    if(identity.source !in sources || (kind.isNotBlank() && identity.kind!=kind) ||
+        identity.kind !in setOf("MOVIE","SERIES"))return null
+    val match=cache.match(key) ?: return null
+    if(!match.valid() || !record.valid() || match.kind!=identity.kind || match.provider!=record.provider ||
+        match.externalId!=record.externalId || match.year!=record.year)return null
+    val locator=dao.searchAliasLocator(identity.source,identity.id,identity.kind,identity.title,identity.releaseDate) ?: return null
+    if(match.sourceYear!=locator.releaseYear || (record.year!=null && locator.releaseYear!=null && record.year!=locator.releaseYear))return null
+    return SearchAliasEvidence(identity.searchAliasToken(locator.generation),match.component,match.fingerprint,
+        match.provider,match.externalId,record.year,listOf(identity.title,record.title,match.title))
 }
+
+internal suspend fun resolveSearchAliases(cache:MetadataCache,dao:CatalogDao,stamps:List<MetadataCacheStamp>,
+    sources:Set<String>,kind:String):List<SearchAliasDocument> =
+    searchAliasDocuments(stamps.take(1000).mapNotNull{resolveSearchAlias(cache,dao,it.key,sources,kind)})
 
 /** Rebuild only when cache or committed generations change, not for each keystroke. */
 @Composable internal fun rememberSearchAliasKeys(vm:MainModel,ids:List<String>,kind:String,query:String):String{
-    val enabled=SearchNormalizer.terms(query).let{it.isNotEmpty() && it!=listOf("~")} &&
-        ids.isNotEmpty() && kind in setOf("","MOVIE","SERIES")
+    val enabled=ids.isNotEmpty() && kind in setOf("","MOVIE","SERIES")
     val context=LocalContext.current.applicationContext
     var documents by remember(vm,ids,kind,enabled){mutableStateOf(emptyList<SearchAliasDocument>())}
     LaunchedEffect(vm,ids,kind,enabled){
@@ -74,10 +73,21 @@ internal suspend fun resolveSearchAliases(cache:MetadataCache,dao:CatalogDao,sta
         try{
             val db=withContext(Dispatchers.IO){MetadataCacheDb.get(context)}
             val cache=withContext(Dispatchers.IO){MetadataCache(db,vm.engine.crypto)}
-            combine(cache.stamps(),db.cache().identityChanges(),vm.dao.identityGenerations()){stamps,_,_->stamps}
-                .collectLatest{stamps->
-                    documents=emptyList()
-                    documents=withContext(Dispatchers.IO){resolveSearchAliases(cache,vm.dao,stamps,ids.toSet(),kind)}
+            var prior=emptyMap<SearchEvidenceStamp,SearchAliasEvidence?>()
+            var priorGenerations=emptyList<ActiveCatalog>()
+            combine(db.cache().searchEvidenceStamps().distinctUntilChanged(),vm.dao.identityGenerations().distinctUntilChanged()){stamps,generations->stamps to generations}
+                .collectLatest{(stamps,generations)->
+                    // Reuse only unchanged cache+match stamps in the exact committed generation.
+                    val retained=if(generations==priorGenerations)prior else emptyMap()
+                    val next=withContext(Dispatchers.IO){
+                        stamps.associateWith{stamp->
+                            if(retained.containsKey(stamp))retained[stamp]
+                            else resolveSearchAlias(cache,vm.dao,stamp.key,ids.toSet(),kind)
+                        }
+                    }
+                    val result=searchAliasDocuments(next.values.filterNotNull())
+                    prior=next;priorGenerations=generations
+                    if(result!=documents)documents=result
                 }
         }catch(e:CancellationException){throw e}
         catch(_:Exception){documents=emptyList()}

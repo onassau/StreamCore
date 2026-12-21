@@ -48,3 +48,8 @@ Supersedes the detail-only propagation in code 57. The canonical logical identit
 ![Canonical local matching](diagrams/automatic-matching-flow.svg)
 
 Code 59 refines the same increment: identity votes apply across metadata languages; a corrected locale without a fresh matching description retains only the canonical opaque ID until refresh. Unprocessed foreground sweep entries are not consumed by the local-only background worker; a successful bounded poster batch can enqueue the remainder. Changing integration pairing or resetting the derived index restarts coverage.
+
+
+## Code 60 — Confirmed-group metadata cross-check
+
+The owner verified three variants of the same film on one card, but the recommended metadata remained unselected. The previous visual selection only compared one reference poster and had a generic missing/competing-artwork reason. A prefetch acknowledgement is not proof of completed retrieval. The shared ranking now checks raw independently stored fingerprints of up to eight already confirmed active members, not metadata-derived artwork. Unique strong evidence takes precedence, and two distinct corroborating possible fingerprints may resolve a same-title known-year candidate after attempted artwork retrieval, provided no competing possible evidence or unknown/same-year unseen candidate blocks it. Conflicting strong candidates never auto-select. The worker and interactive panel both use the same ranking; the panel awaits explicit artwork replies. Explicit user decisions and existing cache CAS protection remain. Diagnostic text identifies competing or missing candidates and reference counts. Physical matching remains to be verified; no actual device fingerprints were extracted from screenshots.

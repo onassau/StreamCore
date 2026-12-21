@@ -9,3 +9,10 @@
 - No changes to identity keys, provider URLs, watch locators, grouping publication, catalog schema or migrations. A search result is never itself evidence of same-work identity or authorization to switch streams.
 
 CI and physical acceptance are separate. Verify mixed-language terms on actual locally approved metadata, filter combinations, empty query, different installments, and navigation after alias arrival. Native full-catalog performance and retained-cache behavior require physical observation. Provider language recognition and reversible title-cleaning rules are next, not part of this increment.
+
+
+## Code 60 — Search stability and latency
+
+![Stable search publication](diagrams/stable-search.svg)
+
+Owner recording showed a fixed query alternating between results and a blank loading state. The alias projection previously emitted an empty list before every metadata evidence rebuild, changing the browse scope and recreating the pager. Code 60 publishes complete snapshots atomically and caches unchanged evidence by payload/match stamps and active generations. The unsearched paging flow is retained within the exact browse scope; a 180 ms typing debounce coalesces intermediate searches, while clearing bypasses that delay. Seamless no longer runs an unused physical count; logical count is deferred and uses the managed view. No new search schema: scoped substring queries can still scan rows. Verify time to first page, clearing, fixed-query stability under metadata changes and filters on physical device; no latency guarantee from synthetic CI.

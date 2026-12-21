@@ -54,6 +54,17 @@ internal suspend fun collectBucketEvidence(context:Context,engine:CatalogEngine,
     return succeeded>0 && (more || completed==null)
 }
 
+/** Re-read raw fingerprints from currently confirmed peers; never use cached metadata artwork as evidence. */
+internal suspend fun confirmedPosterReferences(context:Context,db:CatalogDb,crypto:CatalogCrypto,media:Media,sources:List<String>):List<PosterFingerprint>{
+    val index=ProgressiveIdentityIndex(db,MetadataCacheDb.get(context),crypto){ResourcePreferences(context).posterMode()}
+    val peers=index.candidatesFor(media,sources).filter{it.confidence in setOf(LocalVersionConfidence.CONFIRMED,
+        LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED)}.map{it.media}
+    return (listOf(media)+peers).distinctBy{it.source to it.id}.take(8).mapNotNull{m->
+        val row=db.catalog().playableRow(m.source,m.kind.name,m.id) ?: return@mapNotNull null
+        if(posterLocator(crypto,crypto.media(row))!=posterLocator(crypto,m))null else PosterEvidence.read(db,crypto,row)
+    }.distinct()
+}
+
 /** Search one independent reference per bucket, only when automatic metadata is explicitly enabled.
  * Same bounded generic companion protocol and ranking as the UI; ambiguity never prompts here. */
 private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,task:PendingIdentity,
@@ -72,7 +83,7 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
         if(cache.match(metadataCacheKey(media,language))!=null || cache.readState(metadataCacheKey(media,language))!=null)return
         if(!media.identity().conflict && !requiresTitleReview(media,learned))ranked+=Triple(row,media,PosterEvidence.read(engine.db,engine.crypto,row))
     }
-    val (row,media,reference)=ranked.firstOrNull{it.third!=null} ?: ranked.firstOrNull() ?: return
+    val (row,media,_)=ranked.firstOrNull{it.third!=null} ?: ranked.firstOrNull() ?: return
     val key=metadataCacheKey(media,language)
     val gateKey="canonical:"+task.kind+":"+task.identityTitle
     val rateKey="canonical-rate:"+choice.component.flattenToString()+":"+choice.fingerprint
@@ -86,23 +97,30 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
             val found=connection.search(query)
             val text=rankMetadataMatches(query,found.candidates)
             var origin="AUTO_TITLE"
+            var proof:List<PosterFingerprint>?=null
             val selected=text.automatic ?: run{
-                if(reference==null || text.choices.size>W.MAX_PREFETCH)return@withTimeoutOrNull
+                val references=confirmedPosterReferences(context,engine.db,engine.crypto,media,sources)
+                if(references.isEmpty() || text.choices.size>W.MAX_PREFETCH)return@withTimeoutOrNull
                 val images=mutableMapOf<String,PosterFingerprint>()
                 for(candidate in text.choices){
-                    val bytes=connection.artwork(found,candidate)
+                    val bytes=try{connection.artwork(found,candidate)}catch(e:TimeoutCancellationException){null}
+                    catch(e:CancellationException){throw e}catch(e:MetadataServiceError){if(e.status==W.RATE_LIMIT)throw e else null}
                     val bitmap=decodeMetadataPoster(safePosterBase64(bytes)) ?: continue
                     try{bitmapFingerprint(bitmap)?.let{images[candidate.handle]=it}}finally{bitmap.recycle()}
                 }
                 origin="AUTO_VISUAL"
-                rankPosterMatches(query,text.choices,reference,images,true).automatic ?: return@withTimeoutOrNull
+                proof=references
+                rankPosterMatches(query,text.choices,references,images,true).automatic ?: return@withTimeoutOrNull
             }
             val record=connection.details(found,selected)
             CatalogEngine.gate.withLock{
+                val proofRevision=IdentityPublication.scopedChanges.value
+                if(proof!=null && confirmedPosterReferences(context,engine.db,engine.crypto,media,sources)!=proof)return@withLock
                 cache.save(key,record,identity=MetadataFilterIdentity.from(media),language=language,
                     match=RememberedMetadataMatch.from(choice,record,media.identity().year,origin),requireUnchanged=true,guard={
                         val current=engine.dao.playableRow(media.source,media.kind.name,media.id)
-                        prefs.automatic() && ResourcePreferences(context).posterMode()==PosterMatching.AUTO &&
+                        (proof==null || IdentityPublication.scopedChanges.value==proofRevision) &&
+                            prefs.automatic() && ResourcePreferences(context).posterMode()==PosterMatching.AUTO &&
                             !IdentityBackground.busy && !IdentityBackground.playing && choice==ExtensionPreference(context).read() &&
                             media.source in sources && current!=null && current.generation==row.generation &&
                             posterLocator(engine.crypto,engine.crypto.media(current))==posterLocator(engine.crypto,media)

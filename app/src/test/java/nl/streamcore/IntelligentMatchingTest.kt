@@ -57,4 +57,19 @@ class IntelligentMatchingTest{
         val changed=a.copy(hashes=a.hashes.mapIndexed{i,h->if(i==0)h xor 255L else h})
         assertNull(rankPosterMatches(query,listOf(alias),a,mapOf("alias" to changed)).automatic)
     }
+    @Test fun confirmedVariantsCorroborateDistinctVisualCandidate(){
+        val anchor=PosterFingerprint(List(6){0L},67)
+        val alternate=PosterFingerprint(List(6){1L},67)
+        val image=PosterFingerprint(List(6){255L},67)
+        val target=c("target");val older=c("old",year=2009);val unknown=c("unknown",year=null)
+        val images=mapOf("target" to image)
+        assertNull(rankPosterMatches(q,listOf(target,older),anchor,images,true).automatic)
+        assertEquals(target,rankPosterMatches(q,listOf(target,older),listOf(anchor,alternate),images,true).automatic)
+        assertNull(rankPosterMatches(q,listOf(target,older),listOf(anchor,anchor),images,true).automatic)
+        assertNull(rankPosterMatches(q,listOf(target,older),listOf(anchor,alternate),images,false).automatic)
+        val blocked=rankPosterMatches(q,listOf(target,unknown),listOf(anchor,alternate),images,true)
+        assertNull(blocked.automatic)
+        assertTrue(blocked.reason.contains("Posterbewijs ontbreekt"))
+        assertNull(rankPosterMatches(q,listOf(target,older),listOf(anchor,alternate),images+("old" to image),true).automatic)
+    }
 }

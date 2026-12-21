@@ -25,7 +25,7 @@ internal object DetailLookupGate{
     }
     @Synchronized fun clear(key:String){negative.remove(key)}
 }
-@Composable internal fun AutomaticMetadataPanel(media:Media,language:String,onDiagnostic:(String)->Unit={},onConfigure:()->Unit){
+@Composable internal fun AutomaticMetadataPanel(media:Media,language:String,sources:List<String>,onDiagnostic:(String)->Unit={},onConfigure:()->Unit){
     val context=LocalContext.current.applicationContext
     val revision by MetadataPreferences.changes.collectAsState()
     val learned=rememberTitleRules()
@@ -45,10 +45,11 @@ internal object DetailLookupGate{
     var selectedOrigin by remember(key){mutableStateOf("AUTO_TITLE")}
     var prefetchComplete by remember(key){mutableStateOf(false)}
     var visualReason by remember(key){mutableStateOf("")}
+    var visualProof by remember(key){mutableStateOf<List<PosterFingerprint>?>(null)}
     LaunchedEffect(enabled,status,busy,visualReason){onDiagnostic(if(!enabled)"Automatische metadata uit" else visualReason.ifBlank{status ?: if(busy)"Metadata ophalen" else "Geen actieve metadatakeuze"})}
     if(!enabled)return
     val offered=posters.toMap()
-    LaunchedEffect(key,choices,offered,posterRevision,selection,learned,prefetchComplete){
+    LaunchedEffect(key,choices,offered,posterRevision,selection,learned,prefetchComplete,sources){
         val pick=selection ?: return@LaunchedEffect
         val prefs=ResourcePreferences(context)
         if(prefs.posterMode()==0 || requiresTitleReview(media,learned) || media.identity().conflict || choices.isEmpty()){
@@ -58,19 +59,23 @@ internal object DetailLookupGate{
             val db=CatalogDb.open(context);val crypto=Store(context).catalogCrypto()
             val row=db.catalog().playableRow(media.source,media.kind.name,media.id) ?: return@withContext null
             if(posterLocator(crypto,crypto.media(row))!=posterLocator(crypto,media))return@withContext null
-            val reference=PosterEvidence.read(db,crypto,row) ?: return@withContext null
+            val references=confirmedPosterReferences(context,db,crypto,media,sources)
+            if(references.isEmpty())return@withContext null
             val images=offered.mapNotNull{(handle,encoded)->
                 val bitmap=decodeMetadataPoster(encoded) ?: return@mapNotNull null
                 try{bitmapFingerprint(bitmap)?.let{handle to it}}finally{bitmap.recycle()}
             }.toMap()
-            rankPosterMatches(presentationMetadataQuery(media,language,learned),choices,reference,images,prefetchComplete)
+            rankPosterMatches(presentationMetadataQuery(media,language,learned),choices,references,images,prefetchComplete) to references
         }}catch(e:CancellationException){throw e}catch(_:Exception){null}
-        visualReason=if(prefs.posterMode()!=PosterMatching.AUTO)"Observeren: automatische metadatakeuze uit" else result?.reason?.ifBlank{"Beeldmatch automatisch geaccepteerd"} ?: "Referentieposter nog niet beschikbaar"
-        visualRecommended=result?.recommended?.handle
-        if(prefs.posterMode()==PosterMatching.AUTO && result?.automatic!=null && !pick.isCompleted){selectedOrigin="AUTO_VISUAL";pick.complete(result.automatic)}
+        visualReason=if(prefs.posterMode()!=PosterMatching.AUTO)"Observeren: automatische metadatakeuze uit" else result?.first?.reason?.ifBlank{"Beeldmatch automatisch geaccepteerd"} ?: "Referentieposter nog niet beschikbaar"
+        visualRecommended=result?.first?.recommended?.handle
+        val automatic=result?.first?.automatic
+        if(prefs.posterMode()==PosterMatching.AUTO && automatic!=null && !pick.isCompleted){
+            visualProof=result?.second;selectedOrigin="AUTO_VISUAL";pick.complete(automatic)
+        }
     }
     LaunchedEffect(key,retry,enabled,cancelled,revision,learned){
-        status=null;busy=false;choices=emptyList();recommended=null;visualRecommended=null;visualReason="";prefetchComplete=false;posters.clear();selection=null
+        status=null;busy=false;choices=emptyList();recommended=null;visualRecommended=null;visualReason="";prefetchComplete=false;visualProof=null;posters.clear();selection=null
         if(cancelled)return@LaunchedEffect
         val choice=try{withContext(Dispatchers.IO){ExtensionPreference(context).read()}}
         catch(e:CancellationException){throw e}catch(_:Exception){status="Metadata-app kon niet worden gecontroleerd.";return@LaunchedEffect}
@@ -118,11 +123,20 @@ internal object DetailLookupGate{
                     val pick=CompletableDeferred<HeadlessCandidate>()
                     selection=pick;choices=ranked.choices;recommended=ranked.recommended?.handle;busy=false
                     try{
-                        connection.prefetch(result,ranked.choices){handle,bytes->
-                            safePosterBase64(bytes)?.let{posters[handle]=it}
+                        // PREFETCH acknowledges scheduling, not completion. Await explicit artwork replies
+                        // so missing-poster fallback never runs against merely in-flight candidates.
+                        withTimeout(60_000L){
+                            for(candidate in ranked.choices.take(W.MAX_PREFETCH)){
+                                val bytes=try{connection.artwork(result,candidate)}
+                                catch(e:TimeoutCancellationException){null}
+                                catch(e:CancellationException){throw e}
+                                catch(e:MetadataServiceError){if(e.status==W.RATE_LIMIT)throw e else null}
+                                safePosterBase64(bytes)?.let{posters[candidate.handle]=it}
+                            }
                         }
                     }catch(e:TimeoutCancellationException){/* artwork optional */}
                     catch(e:CancellationException){throw e}
+                    catch(e:MetadataServiceError){if(e.status==W.RATE_LIMIT)throw e}
                     catch(_:Exception){/* artwork optional */}
                     prefetchComplete=true
                     val chosen=withTimeout(240_000L){pick.await()}
@@ -134,8 +148,15 @@ internal object DetailLookupGate{
             }
             ensureActive()
             withContext(Dispatchers.IO){
+                val proof=visualProof.takeIf{selectedOrigin=="AUTO_VISUAL" && cached.second==null}
+                val proofRevision=IdentityPublication.scopedChanges.value
+                if(proof!=null && confirmedPosterReferences(context,CatalogDb.open(context),Store(context).catalogCrypto(),media,sources)!=proof)
+                    throw IllegalStateException("Visual evidence changed")
                 cache.save(key,record,identity=MetadataFilterIdentity.from(media),language=language,
-                    match=RememberedMetadataMatch.from(choice,record,media.identity().year,selectedOrigin),refreshOf=cached.first,expectedMatch=cached.second,requireUnchanged=true)
+                    match=RememberedMetadataMatch.from(choice,record,media.identity().year,selectedOrigin),refreshOf=cached.first,expectedMatch=cached.second,requireUnchanged=true,
+                    guard={proof==null || (IdentityPublication.scopedChanges.value==proofRevision &&
+                        ResourcePreferences(context).posterMode()==PosterMatching.AUTO && MetadataPreferences(context).automatic() &&
+                        choice==ExtensionPreference(context).read())})
             }
             DetailLookupGate.clear(gateKey)
             status=null

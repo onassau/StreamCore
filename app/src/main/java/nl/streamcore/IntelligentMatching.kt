@@ -19,33 +19,44 @@ internal fun rankMetadataMatches(query:MetadataQuery,candidates:List<HeadlessCan
 
 internal data class PosterCandidateChoice(val recommended:HeadlessCandidate?,val automatic:HeadlessCandidate?,val reason:String="")
 internal fun rankPosterMatches(query:MetadataQuery,candidates:List<HeadlessCandidate>,reference:PosterFingerprint,
+    images:Map<String,PosterFingerprint>,prefetchComplete:Boolean=false):PosterCandidateChoice =
+    rankPosterMatches(query,candidates,listOf(reference),images,prefetchComplete)
+
+/** References must belong to the same independently validated stream group.
+ * No summing of weak unrelated matches or inference from materialized metadata. */
+internal fun rankPosterMatches(query:MetadataQuery,candidates:List<HeadlessCandidate>,references:List<PosterFingerprint>,
     images:Map<String,PosterFingerprint>,prefetchComplete:Boolean=false):PosterCandidateChoice{
+    val refs=references.distinct().take(8)
     val title=SearchNormalizer.normalize(query.title)
     val plausible=candidates.filter{c->c.kind==query.kind &&
         (query.year==null || c.year==null || query.year==c.year)}.distinctBy{it.handle}
     fun exact(c:HeadlessCandidate)=title.isNotBlank() && listOfNotNull(c.title,c.originalTitle).any{SearchNormalizer.normalize(it)==title}
-    val strong=plausible.filter{c->images[c.handle]?.let{PosterMatching.strong(reference,it)}==true}
-    val possible=plausible.filter{c->images[c.handle]?.let{PosterMatching.possible(reference,it)}==true}
-    val best=if(strong.isNotEmpty())strong.singleOrNull() else possible.singleOrNull()
-    if(best==null)return PosterCandidateChoice(null,null,if(possible.size>1)"Meerdere concurrerende beeldmatches" else "Geen bruikbare beeldmatch")
+    fun strong(c:HeadlessCandidate)=images[c.handle]?.let{image->refs.count{PosterMatching.strong(it,image)}} ?: 0
+    fun possible(c:HeadlessCandidate)=images[c.handle]?.let{image->refs.count{PosterMatching.possible(it,image)}} ?: 0
+    val strongCandidates=plausible.filter{strong(it)>0}
+    val possibleCandidates=plausible.filter{possible(it)>0}
+    val best=if(strongCandidates.isNotEmpty())strongCandidates.singleOrNull() else possibleCandidates.singleOrNull()
+    fun label(c:HeadlessCandidate)=c.title+" ("+(c.year?.toString() ?: "jaar onbekend")+")"
+    if(best==null)return PosterCandidateChoice(null,null,if(possibleCandidates.size>1)
+        "Concurrerende beeldmatches: "+(strongCandidates.ifEmpty{possibleCandidates}).joinToString{label(it)}
+        else "Geen bruikbare beeldmatch · "+images.size+"/"+plausible.size+" kandidaatposters")
     val competitors=plausible.filter{it!=best}
-    // An alternate title requires both full-image hashes to agree closely as well.
-    val d=PosterMatching.distances(reference,images.getValue(best.handle))
-    val titleSafe=exact(best) || (d.size==6 && d[0]<=4 && d[1]<=4)
-    val strongBest=best in strong
-    // Do not wait indefinitely for an unavailable competing image after prefetch. Only exact-title,
-    // known-year strong evidence may take this route; possible-only matches still need complete evidence.
-    val competitorsClear=competitors.all{c->
-        val image=images[c.handle]
-        if(image==null)prefetchComplete && strongBest && exact(best) && c.year!=null && c.year!=best.year
-        else if(strongBest)!PosterMatching.strong(reference,image) else !PosterMatching.possible(reference,image)
-    }
+    val titleSafe=exact(best) || refs.any{ref->PosterMatching.distances(ref,images.getValue(best.handle)).let{it.size==6 && it[0]<=4 && it[1]<=4}}
+    val strongBest=strong(best)>0
+    // Distinct confirmed source artwork can corroborate a possible exact-title match.
+    // Unknown/same-year unseen competitors and actual competing strong evidence still block.
+    val corroborated=possible(best)>=2
+    val competing=competitors.filter{if(strongBest)strong(it)>0 else possible(it)>0}
+    val missing=competitors.filter{c->images[c.handle]==null &&
+        !(prefetchComplete && (strongBest || corroborated) && exact(best) && c.year!=null && c.year!=best.year)}
     val reason=when{
         !titleSafe->"Afwijkende titel zonder voldoende sterke volledige poster"
         best.year==null || query.year!=null && best.year!=query.year->"Onbekend of tegenstrijdig releasejaar"
         !strongBest && !exact(best)->"Mogelijke beeldmatch met afwijkende titel"
-        !competitorsClear->"Concurrerende beeldmatch of ontbrekend posterbewijs"
+        competing.isNotEmpty()->"Concurrerende beeldmatch: "+competing.joinToString{label(it)}
+        missing.isNotEmpty()->"Posterbewijs ontbreekt: "+missing.joinToString{label(it)}
         else->""
     }
-    return PosterCandidateChoice(best,best.takeIf{reason.isEmpty()},reason)
+    val evidence=" · "+label(best)+": "+strong(best)+" sterk, "+possible(best)+" mogelijk / "+refs.size+" referentieposters"
+    return PosterCandidateChoice(best,best.takeIf{reason.isEmpty()},if(reason.isEmpty())"" else reason+evidence)
 }

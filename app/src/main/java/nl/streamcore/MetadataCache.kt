@@ -15,10 +15,12 @@ internal data class MetadataMatchRow(@PrimaryKey val key:String,val savedAt:Long
 internal data class MetadataPayloadSize(val key:String,val bytes:Long)
 internal data class CachedMetadata(val record:MetadataRecord,val stale:Boolean,val savedAt:Long)
 internal data class MetadataCacheStamp(val key:String,val expiresAt:Long,val savedAt:Long)
+internal data class SearchEvidenceStamp(val key:String,val expiresAt:Long,val savedAt:Long,val matchSavedAt:Long?)
 internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:MetadataFilterIdentity?,val language:String?)
 
 @Dao internal interface MetadataCacheDao {
-    @Query("SELECT (SELECT COUNT(*) FROM metadata_match)+(SELECT COUNT(*) FROM metadata_cache)") fun identityChanges():kotlinx.coroutines.flow.Flow<Int>
+    @Query("SELECT c.`key`,c.expiresAt,c.savedAt,m.savedAt AS matchSavedAt FROM metadata_cache c LEFT JOIN metadata_match m ON m.`key`=c.`key` ORDER BY c.`key` LIMIT 1000")
+    fun searchEvidenceStamps():kotlinx.coroutines.flow.Flow<List<SearchEvidenceStamp>>
     @Query("SELECT `key`,expiresAt,savedAt FROM metadata_cache ORDER BY `key` LIMIT 1000")
     fun stamps():kotlinx.coroutines.flow.Flow<List<MetadataCacheStamp>>
     @Query("SELECT * FROM metadata_cache WHERE `key`=:key AND expiresAt>:now LIMIT 1")
