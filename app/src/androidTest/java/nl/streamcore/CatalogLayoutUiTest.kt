@@ -129,6 +129,25 @@ class CatalogLayoutUiTest {
         compose.onNodeWithText("Testprovider").assertIsSelected()
         compose.onNodeWithText("Favorieten").assertIsSelected()
     }
+    @Test fun clearSearchUsesSameStateAndPreservesSelectedSourceAndFilters(){
+        compose.setContent {
+            var query by remember{mutableStateOf("Potter")}
+            MaterialTheme {
+                CatalogSearchPanel(query,{query=it},"Zoeken",
+                    listOf(Source(id="s",name="Testprovider",url="https://example.test")),"s",{},
+                    favorites=true,onFavorites={})
+            }
+        }
+        compose.onNodeWithText("Potter").assertExists()
+        compose.onNodeWithContentDescription("Zoekopdracht wissen").performClick()
+        compose.onNodeWithText("Potter").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Zoekopdracht wissen").assertDoesNotExist()
+        compose.onNodeWithText("Testprovider · Favorieten").assertExists()
+        compose.onNode(hasSetTextAction()).performTextInput("Conan")
+        compose.onNodeWithContentDescription("Zoekopdracht wissen").assertExists()
+        compose.onNodeWithContentDescription("Zoekopdracht wissen").performClick()
+        compose.onNodeWithText("Conan").assertDoesNotExist()
+    }
     @Test fun catalogManagerActionsAreOnlyInSettingsMenu(){
         var reset=0
         var order=0

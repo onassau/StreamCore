@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" viewBox="0 0 900 420" role="img" aria-labelledby="title desc">
+<title id="title">Shared automatic metadata lookup</title><desc id="desc">Visible cards, details and incremental worker share candidate retrieval, rank with original constraints, check posters when needed and save only verified matches.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#6ba68c"/></marker></defs>
+<rect width="900" height="420" rx="18" fill="#152421"/>
+<g font-family="system-ui,sans-serif" fill="#dbece3" text-anchor="middle" font-size="17">
+<text x="450" y="34" font-weight="700" font-size="22">Automatic metadata · one evidence policy</text>
+<g fill="#283e37" stroke="#6ba68c"><rect x="45" y="58" width="245" height="48" rx="9"/><rect x="328" y="58" width="245" height="48" rx="9"/><rect x="610" y="58" width="245" height="48" rx="9"/><rect x="245" y="142" width="410" height="58" rx="9"/><rect x="245" y="234" width="410" height="58" rx="9"/><rect x="45" y="334" width="245" height="54" rx="9"/><rect x="328" y="334" width="245" height="54" rx="9"/><rect x="610" y="334" width="245" height="54" rx="9"/></g>
+<text x="167" y="88">Visible cards (idle)</text><text x="450" y="88">Details</text><text x="732" y="88">Incremental worker</text>
+<g stroke="#6ba68c" stroke-width="2" fill="none" marker-end="url(#arrow)"><path d="M167 106 V124 H325 V142"/><path d="M450 106 V142"/><path d="M732 106 V124 H575 V142"/><path d="M450 200 V234"/><path d="M325 292 V313 H167 V334"/><path d="M450 292 V334"/><path d="M575 292 V313 H732 V334"/></g>
+<text x="450" y="165">Query + optional year-free retrieval</text><text x="450" y="185" font-size="13">Retain original year and title constraints</text>
+<text x="450" y="257">Text / original poster cross-check</text><text x="450" y="277" font-size="13">Consent, known title cleanup, competing evidence</text>
+<text x="167" y="356">Verified: save with CAS</text><text x="167" y="375" font-size="13">Preserve manual decisions</text>
+<text x="450" y="356">Ambiguous: user choice</text><text x="450" y="375" font-size="13">Or defer silently in background</text>
+<text x="732" y="356">Unavailable: retry later</text><text x="732" y="375" font-size="13">No false completion</text>
+</g></svg>

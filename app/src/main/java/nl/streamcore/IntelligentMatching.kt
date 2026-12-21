@@ -25,7 +25,7 @@ internal fun rankPosterMatches(query:MetadataQuery,candidates:List<HeadlessCandi
 /** References must belong to the same independently validated stream group.
  * No summing of weak unrelated matches or inference from materialized metadata. */
 internal fun rankPosterMatches(query:MetadataQuery,candidates:List<HeadlessCandidate>,references:List<PosterFingerprint>,
-    images:Map<String,PosterFingerprint>,prefetchComplete:Boolean=false):PosterCandidateChoice{
+    images:Map<String,PosterFingerprint>,prefetchComplete:Boolean=false,requireFullPoster:Boolean=false):PosterCandidateChoice{
     val refs=references.distinct().take(8)
     val title=SearchNormalizer.normalize(query.title)
     val plausible=candidates.filter{c->c.kind==query.kind &&
@@ -50,6 +50,7 @@ internal fun rankPosterMatches(query:MetadataQuery,candidates:List<HeadlessCandi
     val missing=competitors.filter{c->images[c.handle]==null &&
         !(prefetchComplete && (strongBest || corroborated) && exact(best) && c.year!=null && c.year!=best.year)}
     val reason=when{
+        requireFullPoster && (!exact(best) || !refs.any{ref->PosterMatching.distances(ref,images.getValue(best.handle)).let{it.size==6 && it[0]<=4 && it[1]<=4}})->"Titelbewerking vereist sterke volledige beeldmatch"
         !titleSafe->"Afwijkende titel zonder voldoende sterke volledige poster"
         best.year==null || query.year!=null && best.year!=query.year->"Onbekend of tegenstrijdig releasejaar"
         !strongBest && !exact(best)->"Mogelijke beeldmatch met afwijkende titel"

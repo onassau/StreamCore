@@ -35,7 +35,7 @@ internal fun RegionGroupPicker(groups:List<BrowseGroup>,choice:BrowseChoice,upda
     }
     AlertDialog(onDismissRequest=close,title={Text("Groep kiezen")},text={
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-            OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("Landen of groepen zoeken")},leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
+            OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),placeholder={Text("Landen of groepen zoeken")},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(query,{query=""})},singleLine=true)
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
                 TextButton(onClick={update(choice.copy(group="",groupRegion="",excludedRegions=emptySet()))},modifier=Modifier.weight(1f)){
                     Text(if(choice.group.isBlank()&&choice.groupRegion.isBlank()&&choice.excludedRegions.isEmpty())"✓ Alle groepen" else "Alle groepen")

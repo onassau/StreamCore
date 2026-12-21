@@ -81,7 +81,7 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
     val ranked=mutableListOf<Triple<VisibleCatalog,Media,PosterFingerprint?>>()
     for((row,media) in candidates){
         if(cache.match(metadataCacheKey(media,language))!=null || cache.readState(metadataCacheKey(media,language))!=null)continue
-        if(!media.identity().conflict && !requiresTitleReview(media,learned))ranked+=Triple(row,media,PosterEvidence.read(engine.db,engine.crypto,row))
+        if(allowsAutomaticVisualMetadata(media,learned))ranked+=Triple(row,media,PosterEvidence.read(engine.db,engine.crypto,row))
     }
     val (row,media,_)=ranked.firstOrNull{it.third!=null} ?: ranked.firstOrNull() ?: return
     val key=metadataCacheKey(media,language)
@@ -90,27 +90,21 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
     if(DetailLookupGate.blocked(gateKey) || DetailLookupGate.blocked(rateKey) || !DetailLookupGate.mutex.tryLock())return
     val connection=MetadataServiceClient(context,choice)
     try{
-        withTimeoutOrNull(60_000L){
+        withTimeoutOrNull(150_000L){
             val query=presentationMetadataQuery(media,language,learned)
             if(!query.valid())return@withTimeoutOrNull
             connection.connect();connection.status()
-            val found=connection.search(query)
-            val text=rankMetadataMatches(query,found.candidates)
+            val (found,text)=searchRankedMetadata(query,connection::search)
             var origin="AUTO_TITLE"
             var proof:List<PosterFingerprint>?=null
-            val selected=text.automatic ?: run{
+            val selected=text.automatic?.takeUnless{requiresTitleReview(media,learned)} ?: run{
                 val references=confirmedPosterReferences(context,engine.db,engine.crypto,media,sources)
                 if(references.isEmpty() || text.choices.size>W.MAX_PREFETCH)return@withTimeoutOrNull
-                val images=mutableMapOf<String,PosterFingerprint>()
-                for(candidate in text.choices){
-                    val bytes=try{connection.artwork(found,candidate)}catch(e:TimeoutCancellationException){null}
-                    catch(e:CancellationException){throw e}catch(e:MetadataServiceError){if(e.status==W.RATE_LIMIT)throw e else null}
-                    val bitmap=decodeMetadataPoster(safePosterBase64(bytes)) ?: continue
-                    try{bitmapFingerprint(bitmap)?.let{images[candidate.handle]=it}}finally{bitmap.recycle()}
-                }
+                val posters=collectCandidatePosters(connection,found,text.choices)
                 origin="AUTO_VISUAL"
                 proof=references
-                rankPosterMatches(query,text.choices,references,images,true).automatic ?: return@withTimeoutOrNull
+                rankPosterMatches(query,text.choices,references,posters.images,posters.complete,
+                    requireFullPoster=requiresTitleReview(media,learned)).automatic ?: return@withTimeoutOrNull
             }
             val record=connection.details(found,selected)
             CatalogEngine.gate.withLock{

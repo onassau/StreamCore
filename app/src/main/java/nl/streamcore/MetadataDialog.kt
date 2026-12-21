@@ -98,8 +98,8 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
             HorizontalDivider()
             Text("Optionele metadata-app",style=MaterialTheme.typography.titleSmall)
             Text("Je kiest zelf een geïnstalleerde app. Alleen onderstaande titel, mediatype, jaar en taal worden gedeeld. Er worden geen IPTV-inloggegevens of streamlinks gedeeld.")
-            OutlinedTextField(value=title,onValueChange={title=it.take(MetadataProtocol.MAX_TITLE)},label={Text("Zoektitel")},singleLine=true)
-            OutlinedTextField(year,{year=it.filter(Char::isDigit).take(4)},label={Text("Zoekjaar (optioneel)")},singleLine=true)
+            OutlinedTextField(value=title,onValueChange={title=it.take(MetadataProtocol.MAX_TITLE)},label={Text("Zoektitel")},trailingIcon={SearchClearAction(title,{title=""})},singleLine=true)
+            OutlinedTextField(year,{year=it.filter(Char::isDigit).take(4)},label={Text("Zoekjaar (optioneel)")},trailingIcon={SearchClearAction(year,{year=""})},singleLine=true)
             val validYear=year.isBlank() || year.toIntOrNull()?.let{it in 1800..2199}==true
             if(validYear && title.isNotBlank()){
                 val edited=query.copy(title=title.trim(),year=year.toIntOrNull())
@@ -159,13 +159,13 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
             HorizontalDivider()
             Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
                 Checkbox(checked=automatic,enabled=!clearing,onCheckedChange={automatic=it;preferences.setAutomatic(it)})
-                Text("Metadata automatisch ophalen bij openen details")
+                Text("Metadata automatisch ophalen (details en achtergrondmatching)")
             }
             Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
                 Checkbox(checked=visibleAutomatic,enabled=!clearing,onCheckedChange={visibleAutomatic=it;preferences.setVisibleAutomatic(it)})
                 Text("Metadata automatisch ophalen bij zichtbare kaarten")
             }
-            Text("Alleen met een gekoppelde app. Titel, type, jaar en taal worden dan automatisch gedeeld. Alle vier weergaven: uitsluitend stilstaande zichtbare items, maximaal één aanvraag tegelijk, alleen zekere matches. Geen catalogusbrede zoekopdrachten.",style=MaterialTheme.typography.bodySmall)
+            Text("Alleen met een gekoppelde app. Titel, type, jaar en taal worden dan automatisch gedeeld. Alle vier catalogusweergaven: verrijking van stilstaande zichtbare items. Achtergrondmatching verwerkt kleine groepen incrementeel wanneer automatische posterherkenning aan staat. Alleen zekere matches, maximaal één automatische aanvraag tegelijk.",style=MaterialTheme.typography.bodySmall)
             HorizontalDivider()
             Text("Taal voor optionele metadata",style=MaterialTheme.typography.titleSmall)
             metadataLanguages.forEach{(code,label)->

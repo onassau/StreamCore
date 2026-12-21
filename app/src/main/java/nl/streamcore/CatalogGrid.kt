@@ -153,7 +153,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
                 if(vm!=null)MediaOverflow(m,vm,Modifier.align(Alignment.TopEnd),play,{details(false)})
                 else{
                     if(m.hasDetails())DetailsButton(Modifier.align(Alignment.BottomStart)){details(false)}
-                    IconButton(onClick=favorite,modifier=Modifier.align(Alignment.TopEnd)){Icon(if(isFavorite)Icons.Default.Star else Icons.Default.StarBorder,"Favoriet")}
+                    IconButton(onClick=favorite,modifier=Modifier.align(Alignment.TopEnd)){Icon(if(isFavorite)Icons.Default.Star else Icons.Default.StarBorder,if(isFavorite)"Favoriet verwijderen" else "Favoriet toevoegen")}
                 }
             }
             Text(cardText.title,Modifier.fillMaxWidth().then(action).padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=2,minLines=2,overflow=TextOverflow.Ellipsis)

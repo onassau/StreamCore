@@ -61,7 +61,7 @@ import kotlinx.coroutines.flow.collect
         }
         OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),singleLine=true,
             label={Text("Zoeken in bibliotheek")},leadingIcon={Icon(Icons.Default.Search,null)},
-            trailingIcon={if(search.isNotBlank())IconButton(onClick={search=""}){Icon(Icons.Default.Clear,"Zoekopdracht wissen")}})
+            trailingIcon={SearchClearAction(search,{search=""})})
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
             for((value,label) in listOf("" to "Alles","MOVIE" to "Films","SERIES" to "Series","TV" to "TV")){
                 FilterChip(kind==value,{kind=value},label={Text(label)})

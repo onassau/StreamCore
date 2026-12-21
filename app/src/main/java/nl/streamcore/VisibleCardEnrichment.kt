@@ -42,9 +42,10 @@ import nl.streamcore.ipc.MetadataWire as W
                     val candidate=peekPresented(media,latestProjection,index)
                     candidate?.takeIf{it.source in sources && it.catalogKey()==key}
                 }.distinctBy{metadataCacheKey(it,language)}.take(12)
-            }.collectLatest{visible->
+            }.distinctUntilChangedBy{items->items.map{metadataCacheKey(it,language)}}.collectLatest{visible->
                 if(visible.isEmpty())return@collectLatest
                 delay(450)
+                while(isActive){
                 for(m in visible){
                     ensureActive()
                     val now=android.os.SystemClock.elapsedRealtime()
@@ -53,36 +54,75 @@ import nl.streamcore.ipc.MetadataWire as W
                     if((attempts[key] ?: 0L)>now)continue
                     val learned=TitleRulePreferences(context).read()
                     val query=presentationMetadataQuery(m,language,learned)
-                    if(!query.valid() || m.identity().conflict)continue
+                    if(!query.valid() || m.identity().conflict || m.presentationIdentity(learned).conflict)continue
                     val cached=try{withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}}
                     catch(e:CancellationException){throw e}catch(_:Exception){continue}
                     if(cached.first?.stale==false || (cached.first!=null && cached.second==null))continue
                     val remembered=cached.second
-                    if(remembered==null && requiresTitleReview(m,learned))continue
+                    if(remembered==null && requiresTitleReview(m,learned) && !allowsAutomaticVisualMetadata(m,learned))continue
                     if(remembered!=null && (!remembered.trusted(choice) || remembered.sourceYear!=m.identity().year))continue
                     val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
                     if(DetailLookupGate.blocked(gateKey))continue
                     DetailLookupGate.mutex.lock()
                     val connection=MetadataServiceClient(context,choice)
                     try{
+                        // Another lookup or a human may have completed while we waited.
+                        if(withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}!=cached)continue
+                        val db=withContext(Dispatchers.IO){CatalogDb.open(context)}
+                        val crypto=withContext(Dispatchers.IO){Store(context).catalogCrypto()}
+                        val sourceRow=withContext(Dispatchers.IO){db.catalog().playableRow(m.source,m.kind.name,m.id)}
+                            ?: continue
+                        if(withContext(Dispatchers.IO){posterLocator(crypto,crypto.media(sourceRow))!=posterLocator(crypto,m)})continue
                         connection.connect();connection.status()
+                        var origin=remembered?.origin ?: "AUTO_TITLE"
+                        var proof:List<PosterFingerprint>?=null
                         val record=if(remembered!=null){
                             val refreshed=connection.refresh(remembered,language)
                             val retained=cached.first?.record?.takeIf{it.externalId==remembered.externalId && it.provider==remembered.provider && it.kind==remembered.kind && (remembered.year==null || it.year==remembered.year)}
                             refreshed.copy(posterBase64=refreshed.posterBase64 ?: retained?.posterBase64,
                                 details=refreshed.details?.let{it.copy(backdropBase64=it.backdropBase64 ?: retained?.details?.backdropBase64)} ?: retained?.details)
                         }else{
-                            val result=connection.search(query)
-                            val match=rankMetadataMatches(query,result.candidates).automatic
-                            if(match==null){rememberAttempt(key,now);null} else connection.details(result,match)
+                            val (result,ranked)=searchRankedMetadata(query,connection::search)
+                            val match=ranked.automatic?.takeUnless{requiresTitleReview(m,learned)} ?: run{
+                                if(ResourcePreferences(context).posterMode()!=PosterMatching.AUTO ||
+                                    !allowsAutomaticVisualMetadata(m,learned) || ranked.choices.isEmpty())null
+                                else {
+                                    val references=withContext(Dispatchers.IO){
+                                        var refs=confirmedPosterReferences(context,db,crypto,m,sources)
+                                        if(refs.isEmpty()){
+                                            val source=Store(context).sources().find{it.id==m.source && it.enabled}
+                                            if(source!=null)withTimeoutOrNull(12_000L){PosterEvidence.ensure(context,m,source)}
+                                            refs=confirmedPosterReferences(context,db,crypto,m,sources)
+                                        }
+                                        refs
+                                    }
+                                    if(references.isEmpty())null else {
+                                        val posters=collectCandidatePosters(connection,result,ranked.choices)
+                                        rankPosterMatches(query,ranked.choices,references,posters.images,posters.complete,
+                                            requireFullPoster=requiresTitleReview(m,learned)).automatic?.also{
+                                            origin="AUTO_VISUAL";proof=references
+                                        }
+                                    }
+                                }
+                            }
+                            if(match==null)null else connection.details(result,match)
                         }
                         ensureActive()
                         if(record!=null)withContext(Dispatchers.IO){
+                            val proofRevision=IdentityPublication.scopedChanges.value
+                            if(proof!=null && confirmedPosterReferences(context,db,crypto,m,sources)!=proof)return@withContext
                             cache.save(key,record,identity=MetadataFilterIdentity.from(m),language=language,
-                                match=RememberedMetadataMatch.from(choice,record,m.identity().year,remembered?.origin ?: "AUTO_TITLE"),
-                                refreshOf=cached.first,expectedMatch=cached.second,requireUnchanged=true)
+                                match=RememberedMetadataMatch.from(choice,record,m.identity().year,origin),
+                                refreshOf=cached.first,expectedMatch=cached.second,requireUnchanged=true,guard={
+                                    val current=db.catalog().playableRow(m.source,m.kind.name,m.id)
+                                    prefs.visibleAutomatic() && prefs.language()==language && choice==ExtensionPreference(context).read() &&
+                                        current!=null && current.generation==sourceRow.generation &&
+                                        posterLocator(crypto,crypto.media(current))==posterLocator(crypto,m) &&
+                                        (proof==null || (ResourcePreferences(context).posterMode()==PosterMatching.AUTO &&
+                                            IdentityPublication.scopedChanges.value==proofRevision))
+                                })
                         }
-                        rememberAttempt(key,now)
+                        rememberAttempt(key,android.os.SystemClock.elapsedRealtime())
                     }catch(e:TimeoutCancellationException){DetailLookupGate.suppress(gateKey,30_000L)}
                     catch(e:CancellationException){throw e}
                     catch(e:Exception){
@@ -91,6 +131,9 @@ import nl.streamcore.ipc.MetadataWire as W
                         pausedUntil=android.os.SystemClock.elapsedRealtime()+wait
                     }finally{connection.close();DetailLookupGate.mutex.unlock()}
                     delay(1500)
+                }
+                // Retry a stationary viewport after a temporary pause without requiring new scrolling.
+                delay(30_000L)
                 }
             }
         }

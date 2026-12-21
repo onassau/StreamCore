@@ -14,11 +14,12 @@ import nl.streamcore.ipc.MetadataWire as W
 internal object DetailLookupGate{
     val mutex=Mutex()
     private val negative=linkedMapOf<String,Long>()
-    @Synchronized fun blocked(key:String):Boolean{
+    @Synchronized fun remaining(key:String):Long{
         val now=android.os.SystemClock.elapsedRealtime()
         negative.entries.removeAll{it.value<=now}
-        return (negative[key] ?: 0L)>now
+        return ((negative[key] ?: 0L)-now).coerceAtLeast(0L)
     }
+    fun blocked(key:String)=remaining(key)>0L
     @Synchronized fun suppress(key:String,ms:Long){
         negative[key]=android.os.SystemClock.elapsedRealtime()+ms
         while(negative.size>256)negative.remove(negative.keys.first())
@@ -52,7 +53,7 @@ internal object DetailLookupGate{
     LaunchedEffect(key,choices,offered,posterRevision,selection,learned,prefetchComplete,sources){
         val pick=selection ?: return@LaunchedEffect
         val prefs=ResourcePreferences(context)
-        if(prefs.posterMode()==0 || requiresTitleReview(media,learned) || media.identity().conflict || choices.isEmpty()){
+        if(prefs.posterMode()==0 || !allowsAutomaticVisualMetadata(media,learned) || choices.isEmpty()){
             visualReason="Posterherkenning uit of titel-/jaarcontrole vereist";return@LaunchedEffect
         }
         val result=try{withContext(Dispatchers.IO){
@@ -65,7 +66,7 @@ internal object DetailLookupGate{
                 val bitmap=decodeMetadataPoster(encoded) ?: return@mapNotNull null
                 try{bitmapFingerprint(bitmap)?.let{handle to it}}finally{bitmap.recycle()}
             }.toMap()
-            rankPosterMatches(presentationMetadataQuery(media,language,learned),choices,references,images,prefetchComplete) to references
+            rankPosterMatches(presentationMetadataQuery(media,language,learned),choices,references,images,prefetchComplete,requireFullPoster=requiresTitleReview(media,learned)) to references
         }}catch(e:CancellationException){throw e}catch(_:Exception){null}
         visualReason=if(prefs.posterMode()!=PosterMatching.AUTO)"Observeren: automatische metadatakeuze uit" else result?.first?.reason?.ifBlank{"Beeldmatch automatisch geaccepteerd"} ?: "Referentieposter nog niet beschikbaar"
         visualRecommended=result?.first?.recommended?.handle
@@ -92,10 +93,18 @@ internal object DetailLookupGate{
         if(cached.first!=null && cached.second==null){status="Opgeslagen metadata is verouderd. Vernieuw de match handmatig.";return@LaunchedEffect}
         if(choice==null){status="Koppel een metadata-app om automatisch te verrijken.";return@LaunchedEffect}
         val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
-        if(DetailLookupGate.blocked(gateKey)){status="Tijdelijke pauze voor deze titel. Handmatig zoeken blijft mogelijk.";return@LaunchedEffect}
+        val paused=DetailLookupGate.remaining(gateKey)
+        if(paused>0L){
+            status="Tijdelijke pauze voor deze titel. Opnieuw proberen na de wachttijd."
+            delay(paused)
+            retry++
+            return@LaunchedEffect
+        }
         DetailLookupGate.mutex.lock()
         val connection=MetadataServiceClient(context,choice)
         try{
+            val current=withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}
+            if(current!=cached){status="Metadata gewijzigd; opgeslagen keuze blijft behouden.";return@LaunchedEffect}
             busy=true
             connection.connect();connection.status()
             val old=cached.second
@@ -109,36 +118,15 @@ internal object DetailLookupGate{
                 refreshed.copy(posterBase64=refreshed.posterBase64 ?: retained?.posterBase64,
                     details=refreshed.details?.let{it.copy(backdropBase64=it.backdropBase64 ?: retained?.details?.backdropBase64)} ?: retained?.details)
             }else{
-                var result=connection.search(query)
-                var ranked=rankMetadataMatches(query,result.candidates)
-                if(query.year!=null && ranked.automatic==null &&
-                    ranked.choices.none{it.year==query.year && listOfNotNull(it.title,it.originalTitle).any{t->SearchNormalizer.normalize(t)==SearchNormalizer.normalize(query.title)}}){
-                    result=connection.search(query.copy(year=null))
-                    ranked=rankMetadataMatches(query,result.candidates)
-                }
+                val (result,ranked)=searchRankedMetadata(query,connection::search)
                 if(ranked.choices.isEmpty()){
                     DetailLookupGate.suppress(gateKey,300_000L);status="Geen matches gevonden.";return@LaunchedEffect
                 }
-                val selected=ranked.automatic?.takeUnless{requiresTitleReview(media,learned)} ?: run{
+                val selected=ranked.automatic?.takeUnless{requiresTitleReview(media,learned) || media.identity().conflict || media.presentationIdentity(learned).conflict} ?: run{
                     val pick=CompletableDeferred<HeadlessCandidate>()
                     selection=pick;choices=ranked.choices;recommended=ranked.recommended?.handle;busy=false
-                    try{
-                        // PREFETCH acknowledges scheduling, not completion. Await explicit artwork replies
-                        // so missing-poster fallback never runs against merely in-flight candidates.
-                        withTimeout(60_000L){
-                            for(candidate in ranked.choices.take(W.MAX_PREFETCH)){
-                                val bytes=try{connection.artwork(result,candidate)}
-                                catch(e:TimeoutCancellationException){null}
-                                catch(e:CancellationException){throw e}
-                                catch(e:MetadataServiceError){if(e.status==W.RATE_LIMIT)throw e else null}
-                                safePosterBase64(bytes)?.let{posters[candidate.handle]=it}
-                            }
-                        }
-                    }catch(e:TimeoutCancellationException){/* artwork optional */}
-                    catch(e:CancellationException){throw e}
-                    catch(e:MetadataServiceError){if(e.status==W.RATE_LIMIT)throw e}
-                    catch(_:Exception){/* artwork optional */}
-                    prefetchComplete=true
+                    val fetched=collectCandidatePosters(connection,result,ranked.choices){handle,encoded->posters[handle]=encoded}
+                    prefetchComplete=fetched.complete
                     val chosen=withTimeout(240_000L){pick.await()}
                     selection=null;choices=emptyList();busy=true
                     chosen

@@ -121,7 +121,7 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
                     FilterChip(itemsMode&&hiddenOnly,{hiddenOnly=!hiddenOnly;itemsMode=true;category=null;search=""},{Text("Verborgen")})
                 }
                 if(itemsMode && category!=null)Text("Groep: "+category.orEmpty().ifBlank{"Zonder groep"},style=MaterialTheme.typography.labelLarge)
-                OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),placeholder={Text(if(itemsMode)"Media zoeken" else "Groepen zoeken")},singleLine=true,leadingIcon={Icon(Icons.Default.Search,null)})
+                OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),placeholder={Text(if(itemsMode)"Media zoeken" else "Groepen zoeken")},singleLine=true,leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(search,{search=""})})
                 if(itemsMode){
                     val rows=remember(source.id,kind,country,category,search,hiddenOnly){vm.managedPage(source.id,kind,country,category,search,hiddenOnly)}.collectAsLazyPagingItems()
                     if(rows.loadState.refresh is LoadState.Loading)LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -224,7 +224,7 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
         var filter by remember(group){mutableStateOf("")}
         AlertDialog(onDismissRequest={editCountry=null},title={Text("Land corrigeren")},text={
             Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
-                OutlinedTextField(filter,{filter=it},singleLine=true,placeholder={Text("Land zoeken")})
+                OutlinedTextField(filter,{filter=it},singleLine=true,placeholder={Text("Land zoeken")},trailingIcon={SearchClearAction(filter,{filter=""})})
                 TextButton(onClick={vm.setCountry(source.id,kind,group,null);editCountry=null}){Text("Automatisch herkennen")}
                 LazyColumn(Modifier.heightIn(max=300.dp)){
                     items(countryCodes.filter{countryLabel(it).contains(filter.trim(),true)}.sortedBy(::countryLabel)){c->

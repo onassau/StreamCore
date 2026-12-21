@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
                     }
                 }
             }
-            OutlinedTextField(value=search,onValueChange={search=it.take(160);result=null;error=false},label={Text("Filmtitel zoeken (optioneel)")},enabled=!running,singleLine=true,modifier=Modifier.fillMaxWidth())
+            OutlinedTextField(value=search,onValueChange={search=it.take(160);result=null;error=false},label={Text("Filmtitel zoeken (optioneel)")},trailingIcon={SearchClearAction(search,{search="";result=null;error=false},!running)},enabled=!running,singleLine=true,modifier=Modifier.fillMaxWidth())
             Button(onClick={
                 val selected=source?.id ?: return@Button
                 val term=search

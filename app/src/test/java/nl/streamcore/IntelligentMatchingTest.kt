@@ -23,6 +23,32 @@ class IntelligentMatchingTest{
         assertNull(rankMetadataMatches(q.copy(year=2025),listOf(c("new"),c("unknown",year=null))).automatic)
         assertEquals(c("only"),rankMetadataMatches(q,listOf(c("only"))).automatic)
     }
+    @Test fun sharedSearchFallbackKeepsOriginalYearSafety()=kotlinx.coroutines.runBlocking{
+        val asked=mutableListOf<MetadataQuery>()
+        val query=q.copy(year=2012)
+        val correct=c("correct",year=2012)
+        val wrong=c("wrong",year=2025)
+        val result=searchRankedMetadata(query){request->
+            asked+=request
+            HeadlessSearch("test",if(request.year==null)listOf(wrong,correct) else emptyList())
+        }
+        assertEquals(listOf(query,query.copy(year=null)),asked)
+        assertEquals(correct,result.ranking.automatic)
+        val incompatible=searchRankedMetadata(query){HeadlessSearch("test",listOf(wrong))}
+        assertNull(incompatible.ranking.automatic)
+    }
+    @Test fun knownCleanupNeedsFullStrongPosterAndLearnedRulesRemainManual(){
+        val media=Media("a","s","NL SUBS | Safe House (2025) HEVC",MediaKind.MOVIE)
+        assertTrue(requiresTitleReview(media))
+        assertTrue(allowsAutomaticVisualMetadata(media,emptySet()))
+        assertFalse(allowsAutomaticVisualMetadata(media.copy(title="[XYZ] Safe House"),setOf("XYZ")))
+        val best=c("best")
+        val ref=PosterFingerprint(List(6){0L},67)
+        val possible=PosterFingerprint(List(6){255L},67)
+        val query=presentationMetadataQuery(media)
+        assertNull(rankPosterMatches(query,listOf(best),listOf(ref),mapOf("best" to possible),true,requireFullPoster=true).automatic)
+        assertEquals(best,rankPosterMatches(query,listOf(best),listOf(ref),mapOf("best" to ref),true,requireFullPoster=true).automatic)
+    }
     @Test fun visualSelectionRequiresDistinctEvidenceAndAllCompetitors(){
         val recent=c("recent");val older=c("old",year=2012);val unknown=c("unknown",year=null)
         val a=PosterFingerprint(List(6){0x123456789abcdefL},67)

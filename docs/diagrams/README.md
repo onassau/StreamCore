@@ -2,6 +2,10 @@
 
 ## v0.6.6 development
 
+![Automatic lookup parity](automatic-lookup-parity.svg)
+
+[Search and metadata](../intelligent-search.md)
+
 ![Title and language recognition](title-language-recognition.svg)
 
 ![Reversible title rules](title-rule-lifecycle.svg)
