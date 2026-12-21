@@ -34,6 +34,7 @@ Development code 55: [title and language recognition](title-language-recognition
 | 0.10.0 Player refinements and statistics | Playback robustness, import statistics and user control. |
 | 1.0.0 Stable | Compatibility/governance, repeatable signed releases and validated quality targets. |
 | 1.1.0 Advanced Live TV/EPG | Deferred DVR/timeshift/multiview evaluation as separately scoped optional functionality. |
+| 1.2.x Distributed Stream Intelligence & Knowledge Orchestration | [Dedicated release train](distributed-stream-intelligence-roadmap.md): local Deep Stream Inspection, optional Synced Device Knowledge, distributed deduplication and provider/account quota governance, generic companion lookup coordination and shared technical intelligence. Gated by real-source integrity acceptance; no v1.0 blocker. |
 
 Do not infer completion of planned work from this roadmap. Open: global unique title paging beyond bounded windows; further device/provider coverage; signed physical upgrade/data preservation; dependency and licensing/source provenance review; F-Droid recipe/AntiFeatures review, no guarantee of acceptance; periodic audit operational monitoring. The owner selected Seamless for v0.5.13.
 
