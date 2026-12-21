@@ -278,4 +278,24 @@ class ProgressiveIdentityIndexTest{
             assertTrue(index.validatedMembers("MOVIE","same",listOf("source")).isEmpty())
         }finally{db.close();md.close()}
     }
+    @Test fun refreshRebindsOnlyUnchangedPublicationBuckets()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
+        try{
+            val d=db.catalog();val identity=db.identityIndex()
+            val keep=Media("a","one","Keep (2025)",MediaKind.MOVIE,logo="https://example.test/a")
+            val change=keep.copy(id="b",title="Change (2025)")
+            val removed=keep.copy(id="c",title="Removed (2025)")
+            d.insert(listOf(keep,change,removed).map{crypto.row(it,"old")})
+            d.activate(ActiveCatalog("one","MOVIE","old"))
+            val before=identity.activeStamp()
+            for(m in listOf(keep,change,removed))identity.publish(LogicalPublication("MOVIE",m.identity().key,"proof","lease",before,"scope"))
+            d.insert(listOf(keep,change.copy(logo="https://example.test/b")).map{crypto.row(it,"new")})
+            identity.invalidateChangedPublications("one","MOVIE","old","new")
+            d.activate(ActiveCatalog("one","MOVIE","new"))
+            identity.rebindUnchangedPublications(before,identity.activeStamp())
+            assertEquals(identity.activeStamp(),identity.publication("MOVIE",keep.identity().key)?.catalogStamp)
+            assertNull(identity.publication("MOVIE",change.identity().key))
+            assertNull(identity.publication("MOVIE",removed.identity().key))
+        }finally{db.close()}
+    }
 }

@@ -65,6 +65,18 @@ interface ProgressiveIdentityDao{
     suspend fun estimatedBytes():Long
 
     @Query(ACTIVE_IDENTITY_STAMP) suspend fun activeStamp():String
+    @Query("SELECT generation FROM active_catalog WHERE source=:source AND kind=:kind")
+    suspend fun activeGeneration(source:String,kind:String):String?
+    // Complete keyed payload equality proves unchanged physical evidence without decrypting the whole catalog.
+    // Unknown legacy tokens, new/removed rows and changes in raw identity invalidate both affected titles.
+    @Query("DELETE FROM logical_publication WHERE kind=:kind AND identityTitle IN ("+
+        "SELECT n.identityTitle FROM catalog n LEFT JOIN catalog o ON o.source=n.source AND o.kind=n.kind AND o.id=n.id AND o.generation=:oldGen "+
+        "WHERE n.source=:source AND n.kind=:kind AND n.generation=:newGen AND (o.id IS NULL OR n.changeToken IS NULL OR o.changeToken IS NULL OR n.changeToken!=o.changeToken OR n.title IS NOT o.title OR n.releaseDate IS NOT o.releaseDate OR n.releaseYear IS NOT o.releaseYear OR n.identityTitle IS NOT o.identityTitle OR n.category IS NOT o.category) "+
+        "UNION SELECT o.identityTitle FROM catalog o LEFT JOIN catalog n ON n.source=o.source AND n.kind=o.kind AND n.id=o.id AND n.generation=:newGen "+
+        "WHERE o.source=:source AND o.kind=:kind AND o.generation=:oldGen AND (n.id IS NULL OR n.changeToken IS NULL OR o.changeToken IS NULL OR n.changeToken!=o.changeToken OR n.title IS NOT o.title OR n.releaseDate IS NOT o.releaseDate OR n.releaseYear IS NOT o.releaseYear OR n.identityTitle IS NOT o.identityTitle OR n.category IS NOT o.category))")
+    suspend fun invalidateChangedPublications(source:String,kind:String,oldGen:String,newGen:String)
+    @Query("UPDATE logical_publication SET catalogStamp=:newStamp WHERE catalogStamp=:oldStamp")
+    suspend fun rebindUnchangedPublications(oldStamp:String,newStamp:String)
     @Query("SELECT * FROM logical_publication WHERE kind=:kind AND identityTitle=:title") suspend fun publication(kind:String,title:String):LogicalPublication?
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun publish(row:LogicalPublication)
     @Query("DELETE FROM logical_publication WHERE kind=:kind AND identityTitle=:title") suspend fun unpublish(kind:String,title:String)

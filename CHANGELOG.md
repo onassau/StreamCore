@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Keep unchanged matching publications on refresh (development · code 67)
+
+During transactional catalog activation, compare existing keyed payload fingerprints and raw identity fields. Invalidate only title buckets with new, removed, changed or unverifiable source rows, then rebind unchanged publications to the new catalog stamp atomically. Previously accepted compatible possible poster matches remain published after an unchanged refresh; source scope, review decisions and generation guards still apply. CI and physical acceptance pending.
+
 ## v0.6.6 — Search review attachments and strongest reference first (development · code 66)
 
 Follow-up to code 65: prefer compatible poster clusters over isolated outliers in background metadata lookup; attach unique unresolved possible peers already present in the filtered search page under a confirmed group without counting them as confirmed. Click opens the group detail for the existing review workflow. Explicitly rejected, conflicting or ambiguous-host candidates remain separate. CI and physical acceptance pending. See [UAT scope](docs/uat-v066-build65.md).
