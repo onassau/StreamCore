@@ -74,7 +74,7 @@ class ProgressiveIdentityIndexTest{
             assertEquals(3,db.catalog().counts().first().sumOf{it.count})
         }finally{db.close();md.close();context.deleteDatabase(name)}
     }
-    @Test fun posterEvidenceIsOptInEncryptedAndGenerationBound()=runBlocking{
+    @Test fun posterEvidenceIsOptInEncryptedAndLocatorBound()=runBlocking{
         val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
         val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
         try{
@@ -105,8 +105,15 @@ class ProgressiveIdentityIndexTest{
             mode=PosterMatching.AUTO
             db.catalog().insert(listOf(crypto.row(b,"g2")))
             db.catalog().activate(ActiveCatalog("two","MOVIE","g2"))
+            assertEquals(2,index.validatedMembers("MOVIE","example",sources).size)
+            assertEquals(LocalVersionConfidence.POSTER_CONFIRMED,index.candidatesFor(a,sources).single().confidence)
+            index.prune();assertEquals(2,dao.posterCount())
+            // The same physical stream with changed artwork cannot reuse old proof.
+            db.catalog().insert(listOf(crypto.row(b.copy(logo="https://example.test/changed.jpg"),"g3")))
+            db.catalog().activate(ActiveCatalog("two","MOVIE","g3"))
             assertTrue(index.validatedMembers("MOVIE","example",sources).isEmpty())
             assertEquals(LocalVersionConfidence.POSSIBLE,index.candidatesFor(a,sources).single().confidence)
+            db.catalog().deleteActive("two")
             index.prune();assertEquals(1,dao.posterCount())
         }finally{db.close();md.close()}
     }

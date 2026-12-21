@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Refresh cache regression contract (development · code 68)
+
+Code 65 device integration failed one existing assertion expecting unchanged original image evidence to expire on generation change. The new explicitly requested contract tests encrypted opt-in evidence surviving an identical refresh, changed artwork invalidating the match, and removed rows being pruned. Existing negative review and year conflict assertions remain. Includes all code 65–67 feedback changes. CI and physical acceptance pending.
+
 ## v0.6.6 — Keep unchanged matching publications on refresh (development · code 67)
 
 During transactional catalog activation, compare existing keyed payload fingerprints and raw identity fields. Invalidate only title buckets with new, removed, changed or unverifiable source rows, then rebind unchanged publications to the new catalog stamp atomically. Previously accepted compatible possible poster matches remain published after an unchanged refresh; source scope, review decisions and generation guards still apply. CI and physical acceptance pending.
