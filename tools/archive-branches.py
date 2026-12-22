@@ -9,11 +9,11 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-PLAN = ROOT / "docs/governance/archive-plan.json"
+PLAN = ROOT / "docs/governance/archive-plan-v067.json"
 REPO = "onassau/StreamCore"
 SHA = re.compile(r"[0-9a-f]{40}")
 BRANCH = re.compile(r"(?:feature|fix|chore|experiment|release)/[A-Za-z0-9][A-Za-z0-9.\-]*")
-PERMANENT = {"main", "develop", "release/v0.5.15", "fix/v064-my-library-feedback"}
+PERMANENT = {"main", "develop", "release/v0.5.15", "feature/v067-trailer-intelligence"}
 
 
 class ArchiveError(RuntimeError):
@@ -29,7 +29,7 @@ def run(args, label):
 
 
 def validate(plan):
-    if plan.get("repository") != REPO or plan.get("snapshot") != "2026-12-20-v064":
+    if plan.get("repository") != REPO or plan.get("snapshot") != "2026-12-22-v067":
         raise ArchiveError("Unexpected repository/snapshot")
     if set(plan.get("keep", [])) != PERMANENT:
         raise ArchiveError("Keep set changed")
@@ -41,7 +41,7 @@ def validate(plan):
         if not SHA.fullmatch(entry["sha"]) or entry["archiveTag"] != "archive/" + branch:
             raise ArchiveError("Invalid archive checkpoint")
         seen.add(branch)
-    if len(seen) != 38:
+    if len(seen) != 14:
         raise ArchiveError("Unexpected snapshot size")
     return plan["entries"]
 
@@ -88,6 +88,14 @@ def archive(plan, mode, confirm):
     refs = remote_refs()
     if any("refs/heads/" + b not in refs for b in PERMANENT):
         raise ArchiveError("A retained head is missing; stop and review the plan")
+    # The trailer and roadmap heads must already be integrated into the retained
+    # feature branch; an archive tag is not a substitute for integration.
+    feature = refs["refs/heads/feature/v067-trailer-intelligence"]
+    required = [plan["developmentSha"]] + [e["sha"] for e in entries if e["branch"] in {
+        "experiment/v067-trailer-foundation", "chore/v067-trailers-v13-roadmap",
+        "chore/v12-distributed-knowledge-roadmap"}]
+    for sha in required:
+        run(["git", "merge-base", "--is-ancestor", sha, feature], "Verify consolidated trailer history")
     open_branches = open_pr_branches()
     for entry in entries:
         head, tag = checkpoint(entry, refs, open_branches)

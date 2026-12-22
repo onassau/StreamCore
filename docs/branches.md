@@ -4,6 +4,14 @@ Owner-requested governance revision, 20 December 2026. **Main is the published b
 
 ![Branching and acceptance strategy](diagrams/branching-strategy.svg)
 
+## Transition · 22 December 2026
+
+Owner GO for consolidation: verified develop at `4f4f063` (v0.6.6 code 80), retained `feature/v067-trailer-intelligence` (PR #23 integrates the trailer foundation and roadmap). Physical UAT is not inferred. Preserve main and the latest signed release branch.
+
+[Current exact archive inventory](governance/archive-plan-v067.json): 14 historical branch heads. The previous 20 December inventory remains historical evidence and is not changed. The new archive workflow refuses to execute until the new feature contains the verified develop and all three trailer/roadmap heads; it also refuses open PR references, moving heads and mismatched tags. Run plan, separately reviewed tag, then separately reviewed retire with confirmation `tag:2026-12-22-v067` or `retire:2026-12-22-v067` as applicable. This is a proposal, not proof of retirement.
+
+The temporary PR branch for this governance update is outside this exact inventory; retire it only with its own verified checkpoint after merge. Do not start v0.6.8 or release from this cleanup.
+
 ## Live refs
 
 | Ref | Purpose and rule |
