@@ -37,6 +37,10 @@ internal object ProcessTrace {
         return id
     }
     fun phase(id:String,phase:String){mutable.update{s->s.copy(active=s.active.map{if(it.key==id)it.copy(phase=phase,phaseStarted=if(it.phase==phase)it.phaseStarted else System.currentTimeMillis()) else it})}}
+    fun retryFailure(id:String,e:Exception){mutable.update{s->
+        val task=s.active.firstOrNull{it.key==id} ?: return@update s
+        s.copy(history=(s.history+task.copy(result=TraceResult.FAILED,phase=failure(e),ended=System.currentTimeMillis())).takeLast(64))
+    }}
     fun artworkFailure(id:String,e:Exception){mutable.update{s->
         val task=s.active.firstOrNull{it.key==id} ?: return@update s
         s.copy(history=(s.history+task.copy(type=TraceType.POSTER,result=TraceResult.FAILED,phase=failure(e),ended=System.currentTimeMillis())).takeLast(64))
@@ -48,7 +52,7 @@ internal object ProcessTrace {
     fun media(media:Media,priority:String,language:String)=TraceTask(metadataCacheKey(media,language),priority,TraceType.METADATA,safeTitle(media.displayTitle()))
     fun identity(task:PendingIdentity,current:String,type:TraceType=TraceType.MATCHING)=TraceTask(
         stableId("trace-identity",task.kind,task.identityTitle), "P"+identityPriority(task,current),type,safeTitle(task.identityTitle))
-    fun identityPriority(task:PendingIdentity,current:String)=when{current.isNotBlank() && task.kind!=current->4;task.priority>=2->0;task.priority==1->1;task.kind==current->3;else->4}
+    fun identityPriority(task:PendingIdentity,current:String)=bucketPriority(task.kind,task.priority,current)
     private fun safeTitle(title:String)=title.replace(Regex("(?i)https?://\\S+"),"[URL]").replace(Regex("[\\p{Cntrl}]")," ").take(120)
     suspend fun <T> run(task:TraceTask,phase:String,completed:(T)->Pair<TraceResult,String>,block:suspend ()->T):T{
         val id=begin(task,phase)
@@ -66,7 +70,7 @@ internal object ProcessTrace {
     fun failure(e:Throwable):String=when(e){
         is kotlinx.coroutines.TimeoutCancellationException->"Timeout"
         is MetadataServiceError->when(e.status){
-            "rate_limit"->"API-limiet · retry " + e.retrySeconds.coerceIn(0,3600) + " s"
+            "rate_limit"->"(rate limit) · retry " + e.retrySeconds.coerceIn(0,3600) + " s"
             "busy"->"Companion bezet"
             "unpaired"->"Companion niet gekoppeld"
             "setup_required"->"Companion configuratie nodig"

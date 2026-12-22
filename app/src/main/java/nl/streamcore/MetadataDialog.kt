@@ -157,6 +157,21 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
     AlertDialog(onDismissRequest={if(!clearing)(back ?: onClose)()},title={SettingsHeader("Metadata-instellingen",back ?: onClose,onClose,enabled=!clearing)} ,text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(4.dp)){
             MetadataConnectionSettings()
+            var inspection by remember{mutableStateOf(preferences.inspection())}
+            SettingsToggle("IPTV-streammetadata (MKV)",inspection){inspection=it;preferences.setInspection(it)}
+            Text("Alleen in geopende details. Streams worden één voor één onderzocht; dit kan tijdelijk een providerconnectie gebruiken.",style=MaterialTheme.typography.bodySmall)
+            val headerRevision by MetadataPreferences.headerRevision.collectAsState()
+            val headerSettingsRevision by MetadataPreferences.changes.collectAsState()
+            val manualHeader=remember(headerSettingsRevision){preferences.manualHeaderKiB()}
+            val learnedHeader=remember(headerRevision){preferences.learnedHeaderKiB()}
+            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+                Text(if(manualHeader==0)"Auto · P95 $learnedHeader KiB" else "Handmatig · $manualHeader KiB",Modifier.weight(1f))
+                TextButton(onClick={preferences.setManualHeaderKiB(0)},enabled=inspection && manualHeader!=0){Text("Auto")}
+            }
+            Slider(value=(if(manualHeader==0)learnedHeader else manualHeader).toFloat()/MKV_STEP_KIB,
+                onValueChange={preferences.setManualHeaderKiB(kotlin.math.round(it).toInt()*MKV_STEP_KIB)},
+                valueRange=1f..(MKV_MAX_KIB/MKV_STEP_KIB).toFloat(),steps=MKV_MAX_KIB/MKV_STEP_KIB-2,enabled=inspection)
+            Text("Auto leert uit de laatste 100 complete headers, met een harde grens van 4 MiB. Handmatig begrenst de probe.",style=MaterialTheme.typography.bodySmall)
             HorizontalDivider()
             Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
                 Checkbox(checked=automatic,enabled=!clearing,onCheckedChange={automatic=it;preferences.setAutomatic(it);IdentityBackground.schedule(context)})

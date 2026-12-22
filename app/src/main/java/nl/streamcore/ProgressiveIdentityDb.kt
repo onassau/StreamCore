@@ -111,7 +111,7 @@ interface ProgressiveIdentityDao{
     @Query("SELECT * FROM pending_identity WHERE kind=:kind AND identityTitle=:title")
     suspend fun pending(kind:String,title:String):PendingIdentity?
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putPending(rows:List<PendingIdentity>)
-    @Query("SELECT * FROM pending_identity ORDER BY CASE WHEN :preferred='' THEN priority+1 WHEN kind=:preferred THEN priority+1 ELSE 0 END DESC,queuedAt ASC,kind,identityTitle LIMIT :limit")
+    @Query("SELECT * FROM pending_identity ORDER BY priority DESC,CASE WHEN kind=:preferred THEN 0 ELSE 1 END,queuedAt ASC,kind,identityTitle LIMIT :limit")
     suspend fun next(limit:Int,preferred:String=""):List<PendingIdentity>
     @Query("DELETE FROM pending_identity WHERE kind=:kind AND identityTitle=:title")
     suspend fun complete(kind:String,title:String)

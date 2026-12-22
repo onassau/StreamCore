@@ -18,6 +18,13 @@ class IntelligentMatchingTest{
             assertNull(automaticTextMetadataMatch(conflict,emptySet(),query,rankMetadataMatches(query,listOf(correct))))
         }
     }
+    @Test fun uniqueRecommendedBuiltInLanguageCleanupWithoutSourceYearIsAccepted(){
+        val media=Media("a","s","NL | Harry Potter en de Steen der Wijzen (NL GESPROKEN)",MediaKind.MOVIE)
+        val query=presentationMetadataQuery(media)
+        val correct=c("correct","Harry Potter en de Steen der Wijzen",2001)
+        assertEquals(correct,automaticTextMetadataMatch(media,emptySet(),query,rankMetadataMatches(query,listOf(correct))))
+        assertNull(automaticTextMetadataMatch(media,emptySet(),query,rankMetadataMatches(query,listOf(correct,c("other",correct.title,2025)))))
+    }
     @Test fun unknownYearRetainsOlderAndDoesNotRecommendByRecency(){
         val recent=c("recent");val older=c("old",year=2012)
         val r=rankMetadataMatches(q,listOf(older,c("unrelated","Other",2026),recent))

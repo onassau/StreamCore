@@ -88,25 +88,25 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
     val titles=remember(rows){rows.map{it.identity().key}.distinct()}
     val c=scope.choice
     // Fail closed on new window/query/session. No previous membership reused after invalidation.
-    val links by key(scope,ids,titles,session,sourceScope){
-        remember(scope,ids,titles,session,sourceScope){
-            if(ids.isEmpty() || titles.isEmpty() || scope.sources.isEmpty() ||
-                ids.size+titles.size+scope.sources.size+c.excludedRegions.size>950)flowOf(emptyList())
-            else dao.seamlessMembers(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
-                c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
-                metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
-                .sampledCatalogSnapshot().catch{e->if(e is CancellationException)throw e;emit(emptyList())}
-        }.collectAsState(initial=emptyList())
+    val lifecycle=LocalLifecycleOwner.current.lifecycle
+    var links by remember(scope,session,sourceScope){mutableStateOf<List<SeamlessMember>>(emptyList())}
+    var languageRows by remember(scope,session,sourceScope,large){mutableStateOf<List<SeamlessLanguageRow>>(emptyList())}
+    LaunchedEffect(scope,ids,titles,session,sourceScope,lifecycle){
+        if(ids.isEmpty() || titles.isEmpty() || scope.sources.isEmpty() ||
+            ids.size+titles.size+scope.sources.size+c.excludedRegions.size>950){links=emptyList();return@LaunchedEffect}
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){dao.seamlessMembers(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
+            c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
+            metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
+            .let{if(scope.search.isBlank())it.sampledCatalogSnapshot() else it.distinctUntilChanged()}
+            .catch{e->if(e is CancellationException)throw e;emit(emptyList())}.collect{links=it}}
     }
-    val languageRows by key(scope,ids,titles,session,sourceScope,large){
-        remember(scope,ids,titles,session,sourceScope,large){
-            if(!large || ids.isEmpty() || titles.isEmpty() || scope.sources.isEmpty() ||
-                ids.size+titles.size+scope.sources.size+c.excludedRegions.size>950)flowOf(emptyList())
-            else dao.seamlessLanguageRows(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
-                c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
-                metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
-                .sampledCatalogSnapshot().catch{e->if(e is CancellationException)throw e;emit(emptyList())}
-        }.collectAsState(initial=emptyList())
+    LaunchedEffect(scope,ids,titles,session,sourceScope,large,lifecycle){
+        if(!large || ids.isEmpty() || titles.isEmpty() || scope.sources.isEmpty() ||
+            ids.size+titles.size+scope.sources.size+c.excludedRegions.size>950){languageRows=emptyList();return@LaunchedEffect}
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){dao.seamlessLanguageRows(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
+            c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
+            metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
+            .sampledCatalogSnapshot().catch{e->if(e is CancellationException)throw e;emit(emptyList())}.collect{languageRows=it}}
     }
     val previous=remember(scope,session,sourceScope){PreviousCards()}
     // Sample the currently rendered viewport at a data change, not on every scroll frame.
@@ -121,43 +121,7 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
             if(summary==null)card else card.copy(media=card.media.copy(variantLanguages=summary.second))
         }
     }
-    val context=LocalContext.current.applicationContext
-    val reviewRevision=if(scope.search.isBlank())0L else IdentityPublication.scopedChanges.collectAsState().value
-    // Only attach independently reviewed possible peers that are already in the current
-    // filtered search page. A candidate with multiple possible hosts remains separate.
-    val anchors=remember(summarized,scope.search){if(scope.search.isBlank())emptyList() else
-        summarized.filter{card->card.media.variantCount>1 && summarized.any{other->
-            other.media.variantCount==1 && other.media.identity().key==card.media.identity().key
-        }}.take(20)}
-    var attached by remember(scope,session,summarized){mutableStateOf<Map<String,List<Media>>>(emptyMap())}
-    LaunchedEffect(anchors,reviewRevision,scope,session,summarized){
-        if(anchors.isEmpty()){attached=emptyMap();return@LaunchedEffect}
-        delay(300)
-        attached=try{withContext(Dispatchers.IO){
-            val db=CatalogDb.open(context);val crypto=Store(context).catalogCrypto()
-            val index=ProgressiveIdentityIndex(db,MetadataCacheDb.get(context),crypto){ResourcePreferences(context).posterMode()}
-            val pairs=mutableListOf<Pair<String,Media>>()
-            for(card in anchors){
-                val peers=index.candidatesFor(card.media,scope.sources)
-                if(peers.none{it.confidence in setOf(LocalVersionConfidence.CONFIRMED,LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED)})continue
-                for(peer in peers.filter{it.confidence==LocalVersionConfidence.POSSIBLE && it.reviewAllowed}){
-                    val candidate=summarized.firstOrNull{it.media.variantCount==1 && it.media.source==peer.media.source && it.media.id==peer.media.id} ?: continue
-                    pairs+=card.media.catalogKey() to candidate.media
-                }
-            }
-            pairs.groupBy{it.second.catalogKey()}.values.filter{it.size==1}.flatten().groupBy({it.first},{it.second})
-        }}catch(e:CancellationException){throw e}catch(_:Exception){emptyMap()}
-    }
-    return remember(summarized,attached){
-        if(attached.isEmpty())summarized else {
-            val hidden=attached.values.flatten().map{it.catalogKey()}.toSet()
-            summarized.filterNot{it.media.catalogKey() in hidden}.map{card->
-                val suggestions=attached[card.media.catalogKey()].orEmpty()
-                if(suggestions.isEmpty())card else card.copy(suggestions=suggestions,accessIndex=maxOf(card.accessIndex,
-                    summarized.filter{it.media.catalogKey() in suggestions.map{m->m.catalogKey()}}.maxOfOrNull{it.accessIndex} ?: card.accessIndex))
-            }
-        }
-    }
+    return summarized
 }
 
 /** Observe only one query per interval rather than rerunning SQL for every individual index write. */

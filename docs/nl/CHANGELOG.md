@@ -1,5 +1,17 @@
 # Wijzigingen StreamCore
 
+## v0.6.7 — Metadatabetrouwbaarheid (ontwikkeling · code 83)
+
+Adaptieve aanvraagintervallen en retry, opt-in MKV-headerinspectie, instellingen-JSON en lege terminalrijen. [Scope en UAT](../metadata-reliability.md). CI en fysieke acceptatie open.
+
+## v0.6.7 — Strikte prioriteitsuitvoering (ontwikkeling · code 82)
+
+Annuleer lager werk bij hogere vraag; gegarandeerde mutexvrijgave; P3/P4 alleen geminimaliseerd na tien minuten zonder hogere vraag; persistente pauze/play/stop per prioriteit. [Scope en UAT](../priority-execution.md). CI en fysieke acceptatie open.
+
+## v0.6.7 — Trailerfoundation (ontwikkeling · code 81)
+
+Lokale trailerplayer met expliciete bestandskoppeling, onafhankelijke trailerbrontoestemming, persistente generieke bronvolgorde en optionele status-opvraag. Externe zoekopdrachten en afspelen nog niet beschikbaar. Companion 0.1.5-alpha; geen publieke APK-release. [Scope en UAT](../uat-v067-foundation.md).
+
 ## v0.6.6 — Begrensde metadata en cumulatieve terminal (ontwikkeling · code 80)
 
 Fasetijd, maximaal tien seconden wachten op metadata-mutex, gedeelde cooldown, optionele Companion API-telling en restbudget, cumulatieve terminalfilters en verticale dekking, rustige groene taalbadges. Companion 0.1.4-alpha. Exacte CI en fysieke acceptatie open.

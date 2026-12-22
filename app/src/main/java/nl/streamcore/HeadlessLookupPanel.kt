@@ -1,5 +1,7 @@
 package nl.streamcore
 
+import kotlinx.coroutines.sync.withLock
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -55,6 +57,10 @@ internal fun extensionError(e:Exception):String=when{
         job?.cancel();job=null
         previous?.close();result=null;busy=false
     }
+    val levels by PriorityExecution.paused.collectAsState()
+    val globalPause by ProcessTrace.executionPaused.collectAsState()
+    val stopped=0 in levels || globalPause
+    LaunchedEffect(stopped){if(stopped)resetSession()}
     DisposableEffect(media.source,media.id,query.language){
         onDispose{job?.cancel();client?.close()}
     }
@@ -93,16 +99,16 @@ internal fun extensionError(e:Exception):String=when{
                 available=discoverMetadataServices(context);message=null
             }){Text("Andere app")}
         }
-        Button(enabled=!busy && query.valid(),onClick={
+        Button(enabled=!busy && !stopped && query.valid(),onClick={
             resetSession();busy=true;message=null;setupRequired=false
             val connection=MetadataServiceClient(context,item)
             client=connection
             job=scope.launch{
                 val trace=ProcessTrace.begin(ProcessTrace.media(media,"P0",query.language),"Handmatig zoeken")
+                connection.trace(trace)
                 var outcome=TraceResult.CANCELLED;var traceReason="Geannuleerd"
                 try{
-                    connection.connect();connection.status()
-                    val found=connection.search(query)
+                    val found=DetailLookupGate.mutex.withLock{connection.connect();connection.status();connection.search(query)}
                     if(client!==connection)return@launch
                     result=found
                     outcome=TraceResult.SUCCESS;traceReason="Zoekresultaten: "+found.candidates.size
@@ -127,21 +133,24 @@ internal fun extensionError(e:Exception):String=when{
                     .thenByDescending{it.year ?: 0}) else s.candidates
             val posters=remember(s){mutableStateMapOf<String,String>()}
             var fetching by remember(s){mutableStateOf(true)}
-            LaunchedEffect(s){
+            LaunchedEffect(s,stopped){
+                if(stopped)return@LaunchedEffect
                 try{val connection=client ?: return@LaunchedEffect
-                    ProcessTrace.run(ProcessTrace.media(media,"P0",query.language).copy(type=TraceType.POSTER),"Handmatige kandidaatposters",{v->if(v.complete)TraceResult.SUCCESS to "Posters gecontroleerd" else TraceResult.FAILED to "Onvolledig posterantwoord"}){collectCandidatePosters(connection,s,candidates){handle,encoded->posters[handle]=encoded}}
+                    ProcessTrace.run(ProcessTrace.media(media,"P0",query.language).copy(type=TraceType.POSTER),"Handmatige kandidaatposters",{v->if(v.complete)TraceResult.SUCCESS to "Posters gecontroleerd" else TraceResult.FAILED to "Onvolledig posterantwoord"}){DetailLookupGate.mutex.withLock{collectCandidatePosters(connection,s,candidates){handle,encoded->posters[handle]=encoded}}}
                 }catch(e:CancellationException){throw e}catch(_:Exception){}finally{fetching=false}
             }
             var review by remember(s){mutableStateOf<HeadlessCandidate?>(null)}
             val rejected=remember(s){mutableStateListOf<String>()}
             fun confirm(c:HeadlessCandidate){
                     val connection=client ?: return
+                    if(stopped)return
                     busy=true;message=null
                     job=scope.launch{
                         val trace=ProcessTrace.begin(ProcessTrace.media(media,"P0",query.language),"Handmatige keuze ophalen")
-                        var outcome=TraceResult.CANCELLED;var traceReason="Geannuleerd"
+                        connection.trace(trace)
+                var outcome=TraceResult.CANCELLED;var traceReason="Geannuleerd"
                         try{
-                            val record=connection.details(s,c)
+                            val record=DetailLookupGate.mutex.withLock{connection.details(s,c)}
                             withContext(Dispatchers.IO){
                                 val cache=MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))
                                 cache.save(metadataCacheKey(media,query.language),record,

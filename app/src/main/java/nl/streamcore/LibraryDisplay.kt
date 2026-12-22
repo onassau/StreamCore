@@ -91,6 +91,10 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
     val metadata=episodeMetadata(visual?.record?.details?.episodes.orEmpty(),media)
     val scroll=rememberScrollState()
     var edit by rememberSaveable(media.source,media.id){mutableStateOf(false)}
+    val inspectionStatus=rememberMkvDetailInspection(listOf(media),vm,visible)
+    val context=androidx.compose.ui.platform.LocalContext.current
+    val metadataRevision by MetadataPreferences.changes.collectAsState()
+    val inspectionEnabled=remember(context,metadataRevision){MetadataPreferences(context).inspection()}
     if(!visible)return
     BackScreenChrome()
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false)){
@@ -122,6 +126,7 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
                     HorizontalDivider()
                     Text("Herkomst",style=MaterialTheme.typography.titleMedium)
                     Text(media.title)
+                    if(inspectionEnabled)Text(inspectionStatus,style=MaterialTheme.typography.bodySmall)
                     Text(vm.sources.find{it.id==media.source}?.name.orEmpty()+" · "+media.group)
                 }
             }

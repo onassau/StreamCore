@@ -305,18 +305,23 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     val allowed=allVersions.filter{!it.outsideFilters || vm.outsideBrowse}
     val versions=allowed.filter{it.confidence!=LocalVersionConfidence.REJECTED && it.confidence!=LocalVersionConfidence.REVIEW_REQUIRED}
     val rejected=allowed.filter{it !in versions}
+    val inspectionEnabled=remember(context,revision){MetadataPreferences(context).inspection()}
+    val inspectionStatus=rememberMkvDetailInspection(versions.map{it.media},vm,visibleDialog && !chooserOnly){refresh++}
     val posterCandidates=(listOf(media)+versions.filter{!it.outsideFilters}.map{it.media}.sortedWith(compareBy<Media>{it.source}.thenBy{it.id})).distinctBy{it.source to it.id}.take(8)
     val posterMode=ResourcePreferences(context).posterMode()
     var posterProgress by remember(media.source,media.id){mutableStateOf(false)}
     var posterRetry by remember(media.source,media.id){mutableIntStateOf(0)}
-    LaunchedEffect(media.source,media.id,posterCandidates,posterMode,visibleDialog,local?.currentVisible,posterRetry){
-        if(!visibleDialog || posterMode==0 || local?.currentVisible!=true)return@LaunchedEffect
+    val posterPausedLevels by PriorityExecution.paused.collectAsState()
+    val posterExecutionPaused by ProcessTrace.executionPaused.collectAsState()
+    LaunchedEffect(media.source,media.id,posterCandidates,posterMode,visibleDialog,local?.currentVisible,posterRetry,0 in posterPausedLevels,posterExecutionPaused){
+        if(!visibleDialog || posterMode==0 || local?.currentVisible!=true || 0 in posterPausedLevels || posterExecutionPaused)return@LaunchedEffect
         posterProgress=true
         try{
             kotlinx.coroutines.withTimeoutOrNull(24_000L){for(m in posterCandidates){
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                if(PosterEvidence.has(context,m))continue
                 ProcessTrace.awaitExecution()
-                try{ProcessTrace.run(ProcessTrace.media(m,"P0",language).copy(type=TraceType.POSTER),"Originele poster controleren",{ok->TraceResult.SUCCESS to if(ok)"Poster beschikbaar" else "Geen bruikbare poster"}){PosterEvidence.ensure(context,m,enabled.find{it.id==m.source})}}
+                try{PriorityExecution.run(0){ProcessTrace.run(ProcessTrace.media(m,"P0",language).copy(type=TraceType.POSTER),"Originele poster controleren",{ok->TraceResult.SUCCESS to if(ok)"Poster beschikbaar" else "Geen bruikbare poster"}){PosterEvidence.ensure(context,m,enabled.find{it.id==m.source})}}}
                 catch(e:CancellationException){throw e}catch(_:Exception){/* optional artwork */}
             }}
             refresh++
@@ -454,6 +459,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                         Text(overview ?: "Geen samenvatting beschikbaar.")
                     }
                     if(record?.details!=null)DetailSection("Film- en serie-informatie"){MetadataFacts(record.details)}
+                    LocalTrailerSection(media,record,vm,ids,local?.currentVisible==true && (local?.currentOutside!=true || vm.outsideBrowse))
                     record?.extended?.let{ExtendedMetadataSection(media,record,language,vm,onClose)}
                     local?.episodes?.takeIf{it.isNotEmpty()}?.let{episodes->
                         DetailSection("Lokaal geïmporteerde afleveringen"){
@@ -476,7 +482,8 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     }
                     DetailSection("Technische informatie"){
                         Text("Originele providertitel: "+media.title,style=MaterialTheme.typography.bodySmall)
-                        Text("Taal uit metadata is niet hetzelfde als beschikbare audiotracks. Trackinformatie komt uitsluitend uit eerdere weergave van de betreffende stream.",style=MaterialTheme.typography.bodySmall)
+                        Text("Taal uit externe metadata is niet hetzelfde als beschikbare tracks. Trackinformatie komt uit playback of een complete MKV-trackheader.",style=MaterialTheme.typography.bodySmall)
+                        if(inspectionEnabled)Text(inspectionStatus,style=MaterialTheme.typography.bodySmall)
                     }
                     }
                     Spacer(Modifier.height(48.dp))

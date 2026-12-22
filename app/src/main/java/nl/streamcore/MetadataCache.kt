@@ -9,6 +9,9 @@ import org.json.JSONObject
 @Entity(tableName="metadata_cache")
 internal data class MetadataCacheRow(@PrimaryKey val key:String,val expiresAt:Long,val savedAt:Long,val sealed:ByteArray)
 
+@Entity(tableName="metadata_check",indices=[Index(value=["expiresAt"])])
+internal data class MetadataCheckRow(@PrimaryKey val key:String,val expiresAt:Long,val checkedAt:Long)
+
 @Entity(tableName="metadata_match")
 internal data class MetadataMatchRow(@PrimaryKey val key:String,val savedAt:Long,val sealed:ByteArray)
 
@@ -19,6 +22,12 @@ internal data class SearchEvidenceStamp(val key:String,val expiresAt:Long,val sa
 internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:MetadataFilterIdentity?,val language:String?)
 
 @Dao internal interface MetadataCacheDao {
+    @Query("SELECT COUNT(*) FROM metadata_check WHERE `key` IN (:keys) AND expiresAt>:now AND checkedAt<=:now")
+    suspend fun recentChecks(keys:List<String>,now:Long):Int
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putChecks(rows:List<MetadataCheckRow>)
+    @Query("DELETE FROM metadata_check WHERE expiresAt<=:now OR checkedAt>:now") suspend fun pruneChecks(now:Long)
+    @Query("DELETE FROM metadata_check WHERE `key` IN (SELECT `key` FROM metadata_check ORDER BY checkedAt DESC LIMIT -1 OFFSET 100000)") suspend fun trimChecks()
+    @Query("DELETE FROM metadata_check") suspend fun clearChecks()
     @Query("SELECT c.`key`,c.expiresAt,c.savedAt,m.savedAt AS matchSavedAt FROM metadata_cache c LEFT JOIN metadata_match m ON m.`key`=c.`key` ORDER BY c.`key` LIMIT 1000")
     fun searchEvidenceStamps():kotlinx.coroutines.flow.Flow<List<SearchEvidenceStamp>>
     @Query("SELECT `key`,expiresAt,savedAt FROM metadata_cache ORDER BY `key` LIMIT 1000")
@@ -44,16 +53,22 @@ internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:M
     @Query("DELETE FROM metadata_match") suspend fun clearMatches()
     @Query("SELECT COUNT(*) FROM metadata_match") suspend fun matchCount():Int
 }
-@Database(entities=[MetadataCacheRow::class,MetadataMatchRow::class],version=2,exportSchema=false)
+@Database(entities=[MetadataCacheRow::class,MetadataMatchRow::class,MetadataCheckRow::class],version=3,exportSchema=false)
 internal abstract class MetadataCacheDb:RoomDatabase(){
     abstract fun cache():MetadataCacheDao
     companion object {
         val MIGRATION_1_2=object:Migration(1,2){
             override fun migrate(db:SupportSQLiteDatabase){db.execSQL("CREATE TABLE IF NOT EXISTS metadata_match (`key` TEXT NOT NULL PRIMARY KEY, savedAt INTEGER NOT NULL, sealed BLOB NOT NULL)")}
         }
+        val MIGRATION_2_3=object:Migration(2,3){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("CREATE TABLE IF NOT EXISTS metadata_check (`key` TEXT NOT NULL PRIMARY KEY, expiresAt INTEGER NOT NULL, checkedAt INTEGER NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_metadata_check_expiresAt ON metadata_check(expiresAt)")
+            }
+        }
         @Volatile private var instance:MetadataCacheDb?=null
         fun get(context:Context):MetadataCacheDb=instance ?: synchronized(this){
-            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2).build().also{instance=it}
+            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3).build().also{instance=it}
         }
     }
 }
@@ -163,5 +178,5 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
         invalidateLocator(identity,invalidateAll)
         db.withTransaction{db.cache().remove(key);db.cache().removeMatch(key)}
     }
-    suspend fun clear()=IdentityPublication.mutate{db.withTransaction{db.cache().clear();db.cache().clearMatches()}}
+    suspend fun clear()=IdentityPublication.mutate{db.withTransaction{db.cache().clear();db.cache().clearMatches();db.cache().clearChecks()}}
 }

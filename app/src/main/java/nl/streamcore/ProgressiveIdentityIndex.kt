@@ -218,8 +218,28 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         }
         return more
     }
+    private fun bundleKey(task:PendingIdentity,sources:List<String>,evidence:String):String{
+        val choice=reconciliationChoice()
+        return stableId("bundle-evaluation-v1",task.kind,task.identityTitle,evidence,identitySourceScope(sources),
+            choice?.component?.flattenToString().orEmpty(),choice?.fingerprint.orEmpty())
+    }
+    /** Validate the saved local snapshot before skipping comparisons. Never reuse an invalid publication. */
+    suspend fun recentlyBundled(task:PendingIdentity,sources:List<String>):Boolean=IdentityPublication.read{session->
+        val saved=dao.checkpoint(task.kind,task.identityTitle) ?: return@read false
+        if(saved.algorithm!=ALGORITHM || saved.oversized ||
+            !RecentMetadataChecks.recent(metadata,listOf(bundleKey(task,sources,saved.evidence))))return@read false
+        if(saved.related>0){
+            val publication=dao.publication(task.kind,task.identityTitle) ?: return@read false
+            if(publication.session!=session || publication.evidence!=saved.evidence || publication.catalogStamp!=dao.activeStamp() ||
+                publication.sourceScope!=identitySourceScope(sources))return@read false
+        }
+        val s=snapshot(task.kind,task.identityTitle,sources)
+        !s.oversized && s.evidence==saved.evidence
+    }
+
     /** Persist only changed evidence; generation itself is not identity. Caller serializes writers. */
     suspend fun process(task:PendingIdentity,sources:List<String>,budget:IndexBudget?=null):Boolean{
+        if(recentlyBundled(task,sources)){dao.complete(task.kind,task.identityTitle);return true}
         val choice=reconciliationChoice()
         val more=if(choice!=null && posterMode()==PosterMatching.AUTO)IdentityPublication.mutateScoped{lease->
             reconcile(task,sources,choice,lease)
@@ -227,6 +247,9 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         return IdentityPublication.read{session->
             val result=processLocked(task,sources,session,budget)
             if(more && result)dao.putPending(listOf(task))
+            if(result && !more)dao.checkpoint(task.kind,task.identityTitle)?.takeUnless{it.oversized}?.let{
+                RecentMetadataChecks.completed(metadata,listOf(bundleKey(task,sources,it.evidence)))
+            }
             result
         }
     }

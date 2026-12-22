@@ -1,0 +1,153 @@
+package nl.streamcore
+
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.*
+import org.json.JSONObject
+import org.json.JSONArray
+import java.io.ByteArrayOutputStream
+
+/** Schema is an allowlist, not a SharedPreferences dump. No trust pins, credentials, IDs or URLs. */
+internal object PortableSettings{
+    private data class Field(val default:Any,val valid:(Any)->Boolean)
+    private fun flag(default:Boolean)=Field(default){it is Boolean}
+    private fun number(default:Int,range:IntRange)=Field(default){it is Int && it in range}
+    private fun choice(default:String,options:Set<String>)=Field(default){it is String && it in options}
+    private fun selected(default:Int,options:Set<Int>)=Field(default){it is Int && it in options}
+    private val languages=languageOptions().map{it.first}.toSet()+"original"
+    private val queueLevels=setOf("0","1","2","3","4")
+    private fun set(default:Set<String>,allowed:Set<String>)=Field(default){it is Set<*> && it.all{v->v in allowed}}
+    private val fields=mapOf(
+        "metadata_preferences" to mapOf("automatic" to flag(false),"visible_automatic" to flag(false),"minimized_automatic" to flag(false),
+            "stream_inspection" to flag(false),"manual_header_kib" to Field(0){it is Int && it in 0..MKV_MAX_KIB && it%MKV_STEP_KIB==0},"language" to choice("nl-NL",metadataLanguages.keys),
+            "manual_interval_ms" to Field(0){it is Int && it in 0..10_000 && it%100==0}),
+        "logical_catalog" to mapOf("progressive_matching" to flag(true),"budget_mib" to selected(50,setOf(25,50,100)),
+            "background" to flag(false),"charging_only" to flag(true),"poster_matching" to number(0,0..2),
+            "bundle_enabled" to flag(true),"outside_browse" to flag(false)),
+        "process_queue" to mapOf("priority_level" to number(3,0..5),"terminal_priorities" to set(emptySet(),setOf("P0","P1","P2","P3","P4","sync")),
+            "execution_paused" to set(emptySet(),queueLevels),"terminal_opacity" to Field(1f/3f){it is Float && it.isFinite() && it in 0f..1f}),
+        "personal_library" to mapOf("continuity" to flag(true),"history" to flag(true),"series_intelligence" to flag(true),"failover" to flag(false),"movie_watch_filter" to number(0,0..2)),
+        "player-preferences" to mapOf("smart-enabled" to flag(true),"language-enabled" to flag(true),"smart-profile" to choice("BALANCED",PlaybackProfile.entries.map{it.name}.toSet()),
+            "audio" to choice("",languages),"audio2" to choice("",languages),"text" to choice("",languages-"original"),"text2" to choice("",languages-"original"),"textOff" to flag(false),"autoNext" to flag(true)),
+        "catalog_timeline" to mapOf("recording" to flag(true),"days" to selected(30,setOf(7,30,90)),"interval" to selected(12,setOf(3,6,12,24)),"unmetered" to flag(true),"charging" to flag(false)),
+        "extras_preferences" to mapOf("enabled" to flag(false)),
+        "device-policy" to mapOf("allow-protected-capture" to flag(false))
+    )
+    private val browseFields=mapOf(
+        "sort" to choice("ADDED_NEW",BrowseSort.entries.map{it.name}.toSet()),
+        "layout" to choice("LIST",CatalogLayout.entries.map{it.name}.toSet()),
+        "density" to choice("NORMAL",CardDensity.entries.map{it.name}.toSet()),
+        "favorites" to flag(false),"yearFrom" to number(0,0..2199),"yearTo" to number(0,0..2199),
+        "addedPeriod" to choice("ALL",AddedPeriod.entries.map{it.name}.toSet())
+    )
+    private fun groups(context:Context):Map<String,Pair<String,Map<String,Field>>>{
+        val out=fields.mapValues{(key,value)->key to value}.toMutableMap()
+        val browse=BrowsePreferences(context)
+        for(kind in listOf(MediaKind.MOVIE,MediaKind.SERIES,MediaKind.TV)){
+            val prefix=kind.name+":"+browse.source(kind)+":"
+            out["browse_"+kind.name]="catalog-browse" to browseFields.mapKeys{prefix+it.key}
+        }
+        for(scope in listOf("timeline","episodes")+LibrarySection.entries.map{"library:"+it.name}){
+            val prefix="display:$scope:"
+            out["display_$scope"]="catalog-browse" to browseFields.mapKeys{prefix+it.key}
+        }
+        return out
+    }
+    private fun portableKey(key:String)=key.substringAfterLast(':')
+    private fun name(group:String,key:String)=if(group.startsWith("browse_") || group.startsWith("display_"))portableKey(key) else key
+    private fun jsonValue(value:Any):Any=if(value is Set<*>)JSONArray(value.toList().sortedBy{it.toString()}) else value
+    fun export(context:Context):String{
+        require(LocalProfiles(context).read().selected.owner)
+        val root=JSONObject()
+        groups(context).forEach{(group,pair)->
+            val prefs=context.getSharedPreferences(pair.first,Context.MODE_PRIVATE)
+            val item=JSONObject()
+            pair.second.forEach{(key,field)->
+                val stored=prefs.all[key]?.takeIf(field.valid) ?: field.default
+                item.put(name(group,key),jsonValue(stored))
+            };root.put(group,item)
+        }
+        return JSONObject().put("schema",1).put("settings",root).toString(2)
+    }
+    private fun decode(raw:Any,field:Field):Any{
+        val value=when(field.default){
+            is Boolean->{require(raw is Boolean);raw}
+            is Int->{require(raw is Number && raw.toDouble()==raw.toInt().toDouble());raw.toInt()}
+            is Float->{require(raw is Number);raw.toFloat()}
+            is String->{require(raw is String);raw}
+            is Set<*>->{require(raw is JSONArray && raw.length()<=32);(0 until raw.length()).map{require(raw.get(it) is String);raw.getString(it)}.toSet()}
+            else->error("Unsupported schema")
+        }
+        require(field.valid(value));return value
+    }
+    fun import(context:Context,raw:String){
+        require(LocalProfiles(context).read().selected.owner && raw.length<=65536)
+        val doc=JSONObject(raw)
+        require(doc.keys().asSequence().toSet()==setOf("schema","settings") && doc.getInt("schema")==1)
+        val root=doc.getJSONObject("settings")
+        val definitions=groups(context)
+        val writes=mutableListOf<Triple<String,String,Any>>()
+        for(group in root.keys()){
+            val (storage,definition)=requireNotNull(definitions[group])
+            val entries=root.getJSONObject(group)
+            val keys=definition.entries.associateBy{name(group,it.key)}
+            for(key in entries.keys()){
+                val item=requireNotNull(keys[key])
+                writes+=Triple(storage,item.key,decode(entries.get(key),item.value))
+            }
+        }
+        // Validate the entire document before any disk write. Merge, never clear unrelated data.
+        for((storage,entries) in writes.groupBy{it.first}){
+            val edit=context.getSharedPreferences(storage,Context.MODE_PRIVATE).edit()
+            for((_,key,value) in entries)when(value){
+                is Boolean->edit.putBoolean(key,value)
+                is Int->edit.putInt(key,value)
+                is Float->edit.putFloat(key,value)
+                is String->edit.putString(key,value)
+                is Set<*>->edit.putStringSet(key,value.filterIsInstance<String>().toSet())
+                else->error("Unsupported schema")
+            }
+            check(edit.commit())
+        }
+    }
+    fun read(context:Context,uri:Uri):String=context.contentResolver.openInputStream(uri)!!.use{input->
+        val out=ByteArrayOutputStream();val buffer=ByteArray(4096)
+        while(true){val n=input.read(buffer);if(n<0)break;require(out.size()+n<=65536);out.write(buffer,0,n)}
+        out.toString("UTF-8")
+    }
+}
+@Composable internal fun PortableSettingsPanel(onApplied:()->Unit){
+    val context=LocalContext.current
+    val scope=rememberCoroutineScope()
+    var message by remember{mutableStateOf("")}
+    var pending by remember{mutableStateOf<String?>(null)}
+    val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri->
+        if(uri!=null)scope.launch{
+            try{withContext(Dispatchers.IO){context.contentResolver.openOutputStream(uri)!!.use{it.write(PortableSettings.export(context).toByteArray(Charsets.UTF_8))}};message="Instellingen geëxporteerd."}
+            catch(e:CancellationException){throw e}catch(_:Exception){message="Exporteren mislukt."}
+        }
+    }
+    val import=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
+        if(uri!=null)scope.launch{try{pending=withContext(Dispatchers.IO){PortableSettings.read(context,uri)}}catch(e:CancellationException){throw e}catch(_:Exception){message="Bestand kon niet worden gelezen."}}
+    }
+    DetailSection("Instellingen exporteren / importeren"){
+        Text("JSON zonder accounts, sleutels, provider-URL’s, koppelingen of persoonlijke catalogusdata.",style=MaterialTheme.typography.bodySmall)
+        TextButton(onClick={export.launch("StreamCore-settings.json")}){Text("Exporteren naar JSON")}
+        TextButton(onClick={import.launch(arrayOf("application/json","text/plain","application/octet-stream"))}){Text("Importeren uit JSON")}
+        if(message.isNotEmpty())Text(message,style=MaterialTheme.typography.bodySmall)
+    }
+    pending?.let{data->
+        AlertDialog(onDismissRequest={pending=null},title={Text("Instellingen toepassen?")},
+            text={Text("Dit kan metadata-aanvragen, achtergrondwerk, MKV-inspectie en schermopnames inschakelen. Vertrouw alleen bestanden die je zelf hebt gecontroleerd. De app wordt opnieuw geopend.")},
+            confirmButton={TextButton(onClick={pending=null;scope.launch{
+                try{withContext(Dispatchers.IO){PortableSettings.import(context,data)};MetadataPreferences.connectionChanged();CapturePolicy.revision.value++;PriorityExecution.load(context);IdentityBackground.schedule(context);onApplied()}
+                catch(e:CancellationException){throw e}catch(_:Exception){message="Ongeldig of niet-ondersteund instellingenbestand."}
+            }}){Text("Toepassen")}},dismissButton={TextButton(onClick={pending=null}){Text("Annuleren")}})
+    }
+}

@@ -22,7 +22,7 @@ internal object IdentityBackground{
     @Volatile var activeKind=""
     private fun session(context:Context)=context.getSharedPreferences("logical_catalog",Context.MODE_PRIVATE)
     private fun closed(context:Context)=session(context).getBoolean("explicit_exit",false)
-    fun opened(context:Context){session(context).edit().putBoolean("explicit_exit",false).apply();WorkManager.getInstance(context).cancelUniqueWork(NOW)}
+    fun opened(context:Context){PriorityExecution.load(context);PriorityExecution.resetIdle();session(context).edit().putBoolean("explicit_exit",false).apply();WorkManager.getInstance(context).cancelUniqueWork(NOW)}
     fun explicitExit(context:Context){session(context).edit().putBoolean("explicit_exit",true).apply();WorkManager.getInstance(context).let{it.cancelUniqueWork(NOW);it.cancelUniqueWork(NAME)}}
     fun metadataAllowed(context:Context)=foreground || (!closed(context) && MetadataPreferences(context).minimizedAutomatic())
     private fun network(context:Context)=MetadataPreferences(context).let{it.automatic() && it.minimizedAutomatic() && !closed(context)}
@@ -37,10 +37,11 @@ internal object IdentityBackground{
         wm.enqueueUniquePeriodicWork(NAME,ExistingPeriodicWorkPolicy.UPDATE,request)
     }
     fun minimized(context:Context){
+        PriorityExecution.resetIdle()
         val prefs=ResourcePreferences(context)
-        if(!prefs.enabled() || !network(context))return
+        if(!prefs.enabled() || (!network(context) && !prefs.background()))return
         WorkManager.getInstance(context).enqueueUniqueWork(NOW,ExistingWorkPolicy.KEEP,
-            OneTimeWorkRequestBuilder<IdentityBackgroundWorker>().setConstraints(constraints(prefs,true)).build())
+            OneTimeWorkRequestBuilder<IdentityBackgroundWorker>().setInitialDelay(10,TimeUnit.MINUTES).setConstraints(constraints(prefs,network(context))).build())
     }
     fun mayRun(prefs:ResourcePreferences)=prefs.enabled()&&prefs.background()&&!foreground&&!playing&&!busy
     fun mayEnrich(context:Context)=network(context)&&ResourcePreferences(context).enabled()&&!foreground&&!playing&&!busy
@@ -48,6 +49,7 @@ internal object IdentityBackground{
 class IdentityBackgroundWorker(context:Context,params:WorkerParameters):CoroutineWorker(context,params){
     override suspend fun doWork():Result=withContext(Dispatchers.IO){
         val prefs=ResourcePreferences(applicationContext)
+        PriorityExecution.load(applicationContext)
         fun allowed()=!ProcessTrace.executionPaused.value && (IdentityBackground.mayRun(prefs)||IdentityBackground.mayEnrich(applicationContext))
         if(!allowed())return@withContext Result.success()
         val wm=WorkManager.getInstance(applicationContext)
@@ -60,25 +62,32 @@ class IdentityBackgroundWorker(context:Context,params:WorkerParameters):Coroutin
             val dao=engine.db.identityIndex()
             val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(applicationContext),engine.crypto,{if(MetadataPreferences(applicationContext).automatic())ExtensionPreference(applicationContext).read() else null}){ResourcePreferences(applicationContext).posterMode()}
             if(IdentityBackground.mayEnrich(applicationContext) && CatalogEngine.gate.tryLock()){
-                try{seedCatalogBuckets(applicationContext,dao,sources,prefs.posterMode())}finally{CatalogEngine.gate.unlock()}
+                try{seedCatalogBuckets(applicationContext,engine,index,sources,prefs.posterMode())}finally{CatalogEngine.gate.unlock()}
             }
-            val tasks=dao.next(4,IdentityBackground.activeKind)
+            val tasks=dao.next(512,IdentityBackground.activeKind)
             ProcessTrace.plan("background",tasks.map{ProcessTrace.identity(it,IdentityBackground.activeKind)})
             ProcessQueueState.identityCounts(dao.queueCounts())
-            for(task in tasks){
+            for(task in tasks.filter{PriorityExecution.enabled(ProcessTrace.identityPriority(it,IdentityBackground.activeKind))}.take(4)){
                 ensureActive()
                 if(!allowed())break
+                val priority=ProcessTrace.identityPriority(task,IdentityBackground.activeKind)
+                if(!PriorityExecution.allowed(priority))break
+                val completed=PriorityExecution.run(priority){
                 ProcessQueueState.identityActive(task)
-                val more=if(IdentityBackground.mayEnrich(applicationContext))ProcessTrace.run(ProcessTrace.identity(task,IdentityBackground.activeKind,TraceType.POSTER),"Origineel artwork / bewijs verzamelen",
+                val more=if(IdentityBackground.mayEnrich(applicationContext) && needsBucketEvidence(applicationContext,engine,task,sources))ProcessTrace.run(ProcessTrace.identity(task,IdentityBackground.activeKind,TraceType.POSTER),"Origineel artwork / bewijs verzamelen",
                     {_:Boolean->TraceResult.SUCCESS to "Bewijsronde afgerond"}){collectBucketEvidence(applicationContext,engine,task,sources)} else false
-                if(!allowed() || !CatalogEngine.gate.tryLock())break
+                if(!allowed() || !CatalogEngine.gate.tryLock())return@run false
                 try{
                     val budget=IndexBudget(prefs.budgetMiB()*MIB,dao.estimatedBytes())
-                    val processed=ProcessTrace.run(ProcessTrace.identity(task,IdentityBackground.activeKind),"Identiteiten vergelijken / opslaan",
+                    val processed=if(index.recentlyBundled(task,sources)){dao.complete(task.kind,task.identityTitle);true}else ProcessTrace.run(ProcessTrace.identity(task,IdentityBackground.activeKind),"Identiteiten vergelijken / opslaan",
                         {ok->if(ok)TraceResult.SUCCESS to "Verwerkt" else TraceResult.CANCELLED to "Budget of scope blokkeert"}){index.process(task,sources,budget)}
                     if(processed && more)dao.putPending(listOf(task))
                 }finally{CatalogEngine.gate.unlock()}
                 ProcessQueueState.identityCounts(dao.queueCounts())
+                true
+                }
+                ProcessQueueState.identityActive(null)
+                if(completed!=true)break
             }
             Result.success()
         }catch(e:CancellationException){throw e}

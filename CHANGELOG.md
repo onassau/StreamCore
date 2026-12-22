@@ -1,5 +1,21 @@
 # StreamCore changelog
 
+## v0.6.7 — Detail MKV inspection and durable matching (development · code 86)
+
+Per-stream bounded range/prefix probe, P95 Auto/manual header budget, corrected negative-cache admission and shared search publication. Owner accepted code 85 / Companion code 10 and waived repeated physical UAT after exact green CI; real-provider probe outcome remains unverified. [Scope](docs/metadata-reliability.md).
+
+## v0.6.7 — Metadata reliability (development · code 85)
+
+Persistent recent checks across priorities, unchanged poster/bundle evidence reuse, adaptive metadata pacing and retry, opt-in MKV detail inspection, portable settings JSON, terminal placeholders. [Scope and UAT](docs/metadata-reliability.md). CI and physical acceptance pending.
+
+## v0.6.7 — Strict priority arbitration (development · code 82)
+
+Preempt lower-priority enrichment; guaranteed metadata lock release; minimized-only P3/P4 after ten minutes without higher demand; persistent per-priority execution controls. [Scope and UAT](docs/priority-execution.md). Exact CI and owner UAT pending.
+
+## v0.6.7 — Native trailer foundation (development · code 81)
+
+Local content-only trailer playback, optional independent v2 provider readiness, per-profile provider ordering and source opt-ins. Companion 0.1.5-alpha; no external discovery/playback until verified. [Scope and UAT](docs/uat-v067-foundation.md). Code 80 Android CI #283 and Catalog integration #233 passed; owner authorized proceeding with trailers, physical UAT not recorded.
+
 ## v0.6.6 — Bounded metadata and cumulative terminal (development · code 80)
 
 Independent phase timing, ten-second mutex acquisition limits, shared retry suppression, optional Companion API attempt/remaining/status/cooldown diagnostics and conservative local pacing; cumulative persistent terminal filters and four-stop opacity slider, muted green language badges. Companion 0.1.4-alpha uses the existing optional v2 IPC fields. [Scope and UAT](docs/uat-v066-build80.md). Exact CI and owner UAT pending.

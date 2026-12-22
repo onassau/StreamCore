@@ -50,7 +50,7 @@ class LookupActivity:Activity(){
             val caller=callingPackage
             if(caller==null || SigningIdentity.fingerprint(this,caller)==null){finish();return}
         }else if(intent.action!=Intent.ACTION_MAIN){finish();return}
-        showHome()
+        if(intent.action==MetadataWire.SETUP && intent.getBooleanExtra("extrasOnly",false))showTrailerSources() else showHome()
     }
     private fun label(text:String,size:Float=16f)=TextView(this).apply{
         this.text=text;textSize=size;setPadding(0,8,0,8)
@@ -91,13 +91,14 @@ class LookupActivity:Activity(){
     }
     private fun showHome(){
         selected=null;poster=null;backdrop=null
-        screen("StreamCore Metadata · TMDB")
+        screen("Metadata Companion")
         val q=query
         column.addView(label(if(q==null)"Configure the independent add-on, then start a lookup in StreamCore." else
             q.title+(q.year?.let{" ($it)"} ?: "")+" · "+q.kind+" · "+q.language))
         column.addView(label(if(credentials.read()!=null)"API Read Access Token stored locally." else "No API token configured."))
         button("Set / replace API Read Access Token"){editToken()}
         button("Delete API token"){runCatching{credentials.clear()}.onSuccess{showHome()}.onFailure{status.text="Credential deletion failed."}}
+        if(q==null)button("Trailer sources"){showTrailerSources()}
         attribution()
         button(if(logo.isFile)"Replace approved logo PNG" else "Import approved logo PNG"){
             try{startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply{
@@ -148,6 +149,36 @@ class LookupActivity:Activity(){
             }
         }
         button("Close"){finish()}
+    }
+    private fun showTrailerSources(){
+        screen("Trailers & Extras")
+        val sources=TrailerSources(this)
+        column.addView(label("Optional sources, disabled by default. When discovery becomes available, the selected server receives your IP address and title query. No external video app or fallback."))
+        TrailerSources.registry.forEach{source->
+            column.addView(label(source.label,20f))
+            column.addView(label(source.description))
+            column.addView(Switch(this).apply{
+                text="Enable source"
+                isChecked=sources.enabled(source.id)
+                setOnCheckedChangeListener{_,checked->sources.setEnabled(source.id,checked)}
+            })
+        }
+        column.addView(label("Provider configuration is available; network discovery and playback are not yet enabled in this build."))
+        if(intent.action==MetadataWire.SETUP){
+            val caller=callingPackage
+            val pin=caller?.let{SigningIdentity.fingerprint(this,it)}
+            if(caller!=null && pin!=null){
+                column.addView(label("Authorize trailer capability for "+caller+"\nSigning SHA-256: "+pin))
+                button("Authorize trailers and return"){
+                    if(sources.authorize(caller,pin)){setResult(RESULT_OK);finish()}else status.text="Host identity could not be verified."
+                }
+            }
+        }
+        sources.pairedName()?.let{host->
+            column.addView(label("Authorized trailer host: "+host))
+            button("Revoke trailer access"){if(sources.revoke())showTrailerSources()else status.text="Revocation failed."}
+        }
+        button("Back"){if(intent.getBooleanExtra("extrasOnly",false))finish() else showHome()}
     }
     private fun allowed()=logo.isFile && policy.getBoolean("reviewed",false) && credentials.read()!=null
     private fun editToken(){
