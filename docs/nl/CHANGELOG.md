@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.8 — Titelregels en details (ontwikkeling · build 87)
+
+Lokale patroonregels met taalclaim, mogelijke alternatieve titel en zoekjaar; visuele preview. Inklapbare streams, andere jaartallen, compacte taalbadges, lokale posters bij gerelateerde titels, processenbalk en afsluiten na handmatige metadatamatch. Lokale hoofdposterkeuze voor bevestigde versies. Herindexering van fysieke matching en meerdere posterreferenties volgen apart. [Scope](../title-rules-detail.md). CI en fysieke acceptatie open.
+
 ## v0.6.7 — Metadatabetrouwbaarheid (ontwikkeling · code 83)
 
 Adaptieve aanvraagintervallen en retry, opt-in MKV-headerinspectie, instellingen-JSON en lege terminalrijen. [Scope en UAT](../metadata-reliability.md). CI en fysieke acceptatie open.

@@ -113,6 +113,17 @@ private object VisibleMetadataCache {
 }
 
 @Composable internal fun MetadataCardArtwork(media:Media,source:Source?,visual:MetadataVisual?,modifier:Modifier=Modifier){
+    val context=LocalContext.current.applicationContext
+    val revision by PosterChoiceStore.changes.collectAsState()
+    val publication by IdentityPublication.session.collectAsState()
+    var chosen by remember(media,source,revision,publication){mutableStateOf<Pair<Media,Source>?>(null)}
+    LaunchedEffect(media,source,revision,publication){
+        if(source?.enabled==true && PosterChoiceStore.has(context,media)){
+            chosen=try{withContext(Dispatchers.IO){PosterChoiceStore.provider(context,media)}}catch(e:CancellationException){throw e}catch(_:Exception){null}
+        }
+    }
+    val selected=chosen
+    if(selected!=null){ProviderArtwork(selected.first,selected.second,modifier);return}
     val poster=visual?.poster
     androidx.compose.animation.Crossfade(targetState=poster.takeIf{source?.enabled==true && source.id==media.source},
         modifier=modifier,animationSpec=androidx.compose.animation.core.tween(180),label="poster") { image->

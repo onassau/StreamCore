@@ -26,13 +26,15 @@ internal fun orderTrackLanguages(values:List<String>,preferences:List<String>):L
     }.thenBy{it})
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun TrackLanguageBadges(label:String,values:List<String>,preferences:List<String>,original:String?,provider:Boolean){
+@Composable internal fun TrackLanguageBadges(label:String,values:List<String>,preferences:List<String>,original:String?,provider:Boolean,expanded:Boolean=true){
     val modifier=Modifier.testTag("track-languages-"+label)
     if(values.isEmpty()){
         Text(label+": "+if(provider)"Onbekend" else "Geen waargenomen",modifier=modifier,style=MaterialTheme.typography.bodySmall)
     }else FlowRow(modifier=modifier,horizontalArrangement=Arrangement.spacedBy(4.dp),verticalArrangement=Arrangement.spacedBy(3.dp)){
         Text(label+if(provider)" (provider):" else ":",style=MaterialTheme.typography.labelSmall)
-        orderTrackLanguages(values,preferences).forEach{value->
+        val ordered=orderTrackLanguages(values,preferences)
+        val shown=if(expanded)ordered else ordered.filter{value->preferences.any{sameTrackLanguage(it,value)}}
+        shown.forEach{value->
             val preferred=preferences.any{sameTrackLanguage(value,it)}
             Surface(color=if(preferred)Color(0xFF355841) else Color(0xFFB4CCBB),
                 contentColor=if(preferred)Color(0xFFE1F0E4) else Color(0xFF263D2E),
@@ -42,5 +44,6 @@ internal fun orderTrackLanguages(values:List<String>,preferences:List<String>):L
                     Modifier.padding(horizontal=5.dp,vertical=2.dp),style=MaterialTheme.typography.labelSmall)
             }
         }
+        if(shown.size<ordered.size)Text("+"+(ordered.size-shown.size),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
