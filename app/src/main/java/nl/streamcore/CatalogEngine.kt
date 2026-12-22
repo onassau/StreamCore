@@ -13,6 +13,7 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
     val db=CatalogDb.open(context)
     val dao=db.catalog()
     private val store=Store(context)
+    private val timelinePrefs=TimelinePreferences(context)
     val crypto by lazy { store.catalogCrypto() }
     private val provider=Provider()
     companion object {
@@ -22,17 +23,48 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
         const val EPG="EPG"
     }
 
+    private suspend fun <T> providerCall(block:()->T):T=coroutineScope {
+        val cancellation=launch(start=CoroutineStart.UNDISPATCHED){
+            try{awaitCancellation()}finally{provider.cancelRequests()}
+        }
+        try{runInterruptible(Dispatchers.IO){block()}}finally{cancellation.cancel()}
+    }
+
     private fun <T> records(produce:((T)->Unit)->Unit):Flow<T> = channelFlow {
-        metrics.measure("Provider/producer (incl. backpressure)"){produce { item -> trySendBlocking(item).getOrThrow() }}
+        metrics.measure("Provider/producer (incl. backpressure)"){providerCall{produce { item -> trySendBlocking(item).getOrThrow() }}}
     }.buffer(64).flowOn(Dispatchers.IO)
 
     private suspend fun status(source:String,kind:String,count:Int,phase:String,message:String="") =
         dao.progress(ImportProgress(source,kind,count,phase,message))
 
-    private suspend fun insertMedia(source:String,gen:String,flow:Flow<Media>,kinds:List<String>,report:Boolean=true) {
+    private suspend fun insertMedia(source:String,gen:String,flow:Flow<Media>,kinds:List<String>,report:Boolean=true,portion:Boolean=false,stopEarly:Boolean=false) {
+        val limiter=if(portion)PortionMediaLimiter(kinds.associateWith{dao.activeIds(source,it).toMutableSet()}) else null
+        val integrity=if(MediaKind.MOVIE.name in kinds && report)MovieImportIntegrity() else null
+        fun movieKey(m:Media)=movieImportKey(m){values->crypto.identityToken(*values)}
+        if(portion && integrity!=null){
+            metrics.measure("Bestaande film-URL's controleren"){
+                var after:String?=null
+                while(true){
+                    currentCoroutineContext().ensureActive()
+                    val rows=dao.movieIntegrityPage(source,after)
+                    if(rows.isEmpty())break
+                    for(row in rows)integrity.seed(movieKey(crypto.media(row)))
+                    after=rows.last().id
+                }
+            }
+        }
+        fun admit(m:Media):Boolean {
+            require(m.source==source && m.kind.name in kinds)
+            val key=if(integrity!=null && m.kind==MediaKind.MOVIE)movieKey(m) else null
+            if(key!=null && !integrity!!.isNew(key))return false
+            if(limiter!=null && !limiter.accept(m))return false
+            if(key!=null)integrity!!.admitted(key)
+            return true
+        }
         val batch=ArrayList<CatalogRow>(BATCH)
         val cadence=ImportProgressCadence()
         val order=HashMap<String,Long>()
+        if(portion)for(kind in kinds)order[kind]=dao.nextProviderOrder(source,kind)
         val touched=HashSet<String>()
         suspend fun flush() {
             if(batch.isEmpty()) return
@@ -51,18 +83,23 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
             }
             batch.clear()
         }
-        flow.collect { m ->
+        val incoming=if(portion && stopEarly)flow.filter{admit(it)}.take(SyncSelection.PORTION_SIZE) else flow
+        incoming.collect { m ->
             currentCoroutineContext().ensureActive()
             require(m.source==source && m.kind.name in kinds)
             val position=order.getOrDefault(m.kind.name,0L)
             order[m.kind.name]=position+1
+            if(!stopEarly && !admit(m))return@collect
             batch+=metrics.measure("Normalisatie en versleuteling"){crypto.row(if(report)m.copy(providerOrder=position) else m,gen)}
             touched+=m.kind.name
             if(batch.size>=BATCH) flush()
         }
         flush()
+        integrity?.let{metrics?.movieIntegrity(it)}
     }
-    private suspend fun insertProgrammes(source:String,gen:String,flow:Flow<Programme>,report:Boolean=true) {
+    private suspend fun insertProgrammes(source:String,gen:String,flow:Flow<Programme>,report:Boolean=true,portion:Boolean=false) {
+        val seen=if(portion)dao.activeGuideIds(source).toHashSet() else null
+        var added=0
         val batch=ArrayList<ProgrammeRow>(BATCH)
         val cadence=ImportProgressCadence()
         suspend fun flush() {
@@ -73,27 +110,51 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
             }}
             batch.clear()
         }
-        flow.collect { p -> currentCoroutineContext().ensureActive(); batch+=metrics.measure("EPG-versleuteling"){crypto.guide(source,gen,p)}; if(batch.size>=BATCH) flush() }
+        flow.collect { p ->
+            currentCoroutineContext().ensureActive()
+            if(seen!=null){
+                if(added>=SyncSelection.PORTION_SIZE || !seen.add(stableId(source,p.channel,p.start.toString(),p.end.toString(),p.title)))return@collect
+                added++
+            }
+            batch+=metrics.measure("EPG-versleuteling"){crypto.guide(source,gen,p)}
+            if(batch.size>=BATCH) flush()
+        }
         flush()
     }
-    private suspend fun activate(source:String,gen:String,kinds:List<String>,recordNew:Boolean=true) {
+    private suspend fun activate(source:String,gen:String,kinds:List<String>,recordNew:Boolean=true,portion:Boolean=false) {
         val counts=linkedMapOf<String,Int>()
         metrics.measure("Activatie media"){db.withTransaction {
+            val at=System.currentTimeMillis()
             for(kind in kinds) {
+                if(portion)dao.retainActive(source,gen,kind)
                 val count=metrics.measure("Eindtelling"){dao.stagedCount(source,gen,kind)}
-                metrics.measure("Record seen"){dao.recordSeen(source,gen,kind,if(recordNew)System.currentTimeMillis() else null)}
+                if(recordNew){
+                    if(timelinePrefs.recording())metrics.measure("Time Machine delta"){publishTimeline(db.timeline(),source,kind,gen,at,portion,count)}
+                    else if(!portion)db.timeline().cursor(TimelineCursor(source,kind,at))
+                }
+                metrics.measure("Record seen"){dao.recordSeen(source,gen,kind,if(recordNew)at else null)}
+                val identity=db.identityIndex()
+                val oldStamp=identity.activeStamp()
+                val hasPublications=identity.publicationCount()>0
+                if(hasPublications && kind in setOf("MOVIE","SERIES")){
+                    identity.invalidateChangedPublications(source,kind,identity.activeGeneration(source,kind).orEmpty(),gen)
+                }
                 dao.activate(ActiveCatalog(source,kind,gen))
+                if(hasPublications)identity.rebindUnchangedPublications(oldStamp,identity.activeStamp())
                 status(source,kind,count,"done")
                 metrics.measure("Oude generatie opruimen"){dao.prune(source,kind,gen)}
                 counts[kind]=count
             }
+            if(recordNew)pruneTimeline(db.timeline(),at,timelinePrefs.days())
         }}
         if(recordNew)counts.forEach{(kind,count)->metrics?.committed(kind,count)}
     }
-    private suspend fun activateGuide(source:String,gen:String) {
+    private suspend fun activateGuide(source:String,gen:String,portion:Boolean=false,recordNew:Boolean=true) {
         val count=metrics.measure("Activatie EPG"){db.withTransaction {
+            if(portion)dao.retainActiveGuide(source,gen)
             val count=dao.stagedGuideCount(source,gen)
             dao.activateGuide(ActiveGuide(source,gen))
+            if(recordNew && !portion)db.timeline().cursor(TimelineCursor(source,EPG,System.currentTimeMillis()))
             status(source,EPG,count,"done")
             dao.pruneGuide(source,gen)
             count
@@ -126,7 +187,7 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
             store.saveMetadata(source.id,store.metadata(source.id))
             db.withTransaction {
                 activate(source.id,gen,kinds,recordNew=false)
-                activateGuide(source.id,gen)
+                activateGuide(source.id,gen,recordNew=false)
                 dao.migrated(MigratedSource(source.id))
             }
             store.remove(source.id)
@@ -141,6 +202,7 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
             dao.deleteCatalog(source); dao.deleteActive(source); dao.deleteSeen(source); dao.deleteVisibility(source); dao.deleteCountryOverrides(source); dao.deleteManualOrder(source); dao.deleteRegions(source)
             dao.deleteGuide(source); dao.deleteActiveGuide(source)
             dao.deleteProgress(source)
+            db.timeline().deleteSourceEvents(source);db.timeline().deleteSourceCommits(source);db.timeline().deleteSourceCursor(source)
             db.identityIndex().pruneMissingMembers();db.identityIndex().pruneEmptyBuckets();db.identityIndex().pruneEmptyQueue()
             // Prevent deleted legacy catalog from being resurrected.
             dao.migrated(MigratedSource(source))
@@ -149,15 +211,15 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
     }
     suspend fun refreshAccount(s:Source) {
         val old=store.metadata(s.id)
-        try { store.saveMetadata(s.id,old.copy(account=provider.account(s))) }
+        try { store.saveMetadata(s.id,old.copy(account=providerCall{provider.account(s)})) }
         catch(e:CancellationException) { throw e }
-        catch(e:Exception) { store.saveMetadata(s.id,old.copy(warning=syncError("Accountstatus",e))) }
+        catch(e:Exception) { currentCoroutineContext().ensureActive(); store.saveMetadata(s.id,old.copy(warning=syncError("Accountstatus",e))) }
     }
     suspend fun sync(s:Source,guideOnly:Boolean):Boolean=sync(s,SyncSelection.legacy(guideOnly))
     suspend fun sync(s:Source,selection:SyncSelection):Boolean {
         metrics.measure("Migratie en voorbereiding"){migrate(s)
         dao.interrupt(s.id); dao.purgeAbandoned(s.id); dao.purgeAbandonedGuide(s.id)}
-        if(selection.mediaKinds.isEmpty()) return guide(s)
+        if(selection.mediaKinds.isEmpty()) return guide(s,selection.portion)
         val selectedKinds=selection.catalogKinds
         store.saveMetadata(s.id,store.metadata(s.id).copy(synced=System.currentTimeMillis()))
         status(s.id,"ACCOUNT",0,"running")
@@ -175,12 +237,13 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
             return try {
                 metrics.measure("Inlezen "+group.first()){produce(gen)}
                 currentCoroutineContext().ensureActive()
-                activate(s.id,gen,group)
+                activate(s.id,gen,group,portion=selection.portion)
                 true
             } catch(e:CancellationException) {
                 discard(s.id,gen,group,"cancelled","Geannuleerd")
                 throw e
             } catch(e:Exception) {
+                if(!currentCoroutineContext().isActive){discard(s.id,gen,group,"cancelled","Geannuleerd");currentCoroutineContext().ensureActive()}
                 val message=syncError(group.joinToString("/"),e)
                 warnings+=message
                 discard(s.id,gen,group,"failed",message)
@@ -189,18 +252,18 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
         }
         suspend fun playlist():Boolean=import(selectedKinds) { gen ->
             var result:Playlist?=null
-            insertMedia(s.id,gen,records { emit -> result=provider.streamPlaylist(s,emit) }.filter{it.kind.name in selectedKinds},selectedKinds)
+            insertMedia(s.id,gen,records { emit -> result=provider.streamPlaylist(s,emit) }.filter{it.kind.name in selectedKinds},selectedKinds,portion=selection.portion)
             val parsed=checkNotNull(result)
             if(parsed.isHls) {
                 dao.discard(s.id,gen)
-                insertMedia(s.id,gen,parsed.media.asFlow().filter{it.kind.name in selectedKinds},selectedKinds)
+                insertMedia(s.id,gen,parsed.media.asFlow().filter{it.kind.name in selectedKinds},selectedKinds,portion=selection.portion)
             }
             if(s.epg.isBlank()) guideUrl=parsed.epgUrl ?: guideUrl
         }
         if(direct) {
             import(selectedKinds) { gen ->
                 val m=Media(stableId(s.id,s.url),s.id,s.name,if(path.substringAfterLast('.') in setOf("mp4","mkv")) MediaKind.MOVIE else MediaKind.TV,s.url,hls=path.endsWith(".m3u8"))
-                insertMedia(s.id,gen,flowOf(m).filter{it.kind.name in selectedKinds},selectedKinds)
+                insertMedia(s.id,gen,flowOf(m).filter{it.kind.name in selectedKinds},selectedKinds,portion=selection.portion)
             }
         } else if(x!=null && s.kind!=SourceKind.M3U) {
             var successes=0
@@ -208,15 +271,15 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
             val format=if("ts" !in formats && "m3u8" in formats) "m3u8" else "ts"
             for(kind in selection.mediaKinds) {
                 val group=if(kind==MediaKind.SERIES) listOf(kind.name,MediaKind.EPISODE.name) else listOf(kind.name)
-                if(import(group) { gen -> insertMedia(s.id,gen,records { emit -> provider.streamCatalog(x,s,kind,format,emit) },group) }) successes++
+                if(import(group) { gen -> insertMedia(s.id,gen,records { emit -> provider.streamCatalog(x,s,kind,format,emit) },group,portion=selection.portion,stopEarly=selection.portion) }) successes++
             }
             if(successes==0 && path.endsWith("get.php")) { if(playlist()) warnings.clear() }
         } else playlist()
         store.saveMetadata(s.id,old.copy(synced=System.currentTimeMillis(),guideUrl=guideUrl,warning=warnings.joinToString(" · ").ifBlank{null}))
-        val guideOk=if(selection.epg)guide(s) else true
+        val guideOk=if(selection.epg)guide(s,selection.portion) else true
         return warnings.isEmpty() && guideOk
     }
-    private suspend fun guide(s:Source):Boolean {
+    private suspend fun guide(s:Source,portion:Boolean=false):Boolean {
         val old=store.metadata(s.id)
         val guide=s.epg.ifBlank{old.guideUrl.ifBlank{xtream(s)?.epg().orEmpty()}}
         val ids=dao.channelIds(s.id).toHashSet()
@@ -227,15 +290,16 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
         val gen=UUID.randomUUID().toString()
         status(s.id,EPG,0,"running")
         return try {
-            insertProgrammes(s.id,gen,records { emit -> provider.streamGuide(s,guide,ids,emit) })
+            insertProgrammes(s.id,gen,records { emit -> provider.streamGuide(s,guide,ids,emit) },portion=portion)
             currentCoroutineContext().ensureActive()
-            if(dao.stagedGuideCount(s.id,gen)==0) throw GuideImportException("Geen passende EPG-programma’s; vorige gids behouden")
-            activateGuide(s.id,gen)
+            if(!portion && dao.stagedGuideCount(s.id,gen)==0) throw GuideImportException("Geen passende EPG-programma’s; vorige gids behouden")
+            activateGuide(s.id,gen,portion)
             store.saveMetadata(s.id,old.copy(guideUrl=guide))
             true
         } catch(e:CancellationException) {
             discard(s.id,gen,emptyList(),"cancelled","Geannuleerd",true); throw e
         } catch(e:Exception) {
+            if(!currentCoroutineContext().isActive){discard(s.id,gen,emptyList(),"cancelled","Geannuleerd",true);currentCoroutineContext().ensureActive()}
             discard(s.id,gen,emptyList(),"failed",syncError("EPG",e),true); false
         }
     }

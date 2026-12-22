@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="660" viewBox="0 0 1000 660" role="img" aria-labelledby="t d">
+<title id="t">Seamless Failover 0.6.1</title><desc id="d">Sequential reconnect, verified alternative, old player release, then paused timeline check before explicit or automatic resume.</desc>
+<rect width="1000" height="660" rx="20" fill="#141917"/>
+<g font-family="system-ui,sans-serif" fill="#eef5ef">
+<text x="30" y="40" font-size="18" font-weight="700" fill="#a6d8b5">STREAMCORE / IMPLEMENTATION 0.6.1</text>
+<text x="30" y="82" font-size="30" font-weight="700">Seamless Failover · one active player</text>
+<g fill="#20362a" stroke="#527063"><rect x="30" y="108" width="940" height="70" rx="12"/><rect x="30" y="198" width="940" height="76" rx="12"/><rect x="30" y="294" width="940" height="76" rx="12"/><rect x="30" y="390" width="940" height="76" rx="12"/><rect x="30" y="486" width="450" height="104" rx="12"/><rect x="520" y="486" width="450" height="104" rx="12"/></g>
+<g font-weight="700" font-size="21"><text x="50" y="137">Stream A interrupted</text><text x="50" y="227">Bounded same-stream reconnect</text><text x="50" y="323">Resolve one confirmed alternative</text><text x="50" y="419">Release A, then prepare B paused</text><text x="50" y="515">Compatible observed timeline</text><text x="540" y="515">Unknown or different timeline</text></g>
+<g fill="#b9cbbf" font-size="16"><text x="50" y="161">Last actual checkpoint retained · transient failure only</text><text x="50" y="251">1 s / 2 s / 4 s · stop on authorization, security, quota or unsupported media</text><text x="50" y="347">PMII confirmation · exact browse scope · no hidden or rejected candidates · cancel possible</text><text x="50" y="443">Cancel old HTTP calls · revalidate scope and account · one player, no parallel probes</text><text x="50" y="541">Known year and duration match</text><text x="50" y="563">Seek around prior checkpoint, then play</text><text x="540" y="541">Ask: resume at explicit time, restart, close</text><text x="540" y="563">No blind seek or recursive switching</text></g>
+<text x="30" y="620" fill="#a6d8b5" font-size="17">Opt-in · local persistence · no add-on · checkpoints remain physically separate</text>
+<text x="30" y="642" fill="#e1c66c" font-size="15">Equal duration is a heuristic. Full physical provider-connection UAT is required.</text>
+</g><g stroke="#a6d8b5" stroke-width="2" fill="none"><path d="M500 178V198 M500 274V294 M500 370V390 M500 466V476H255V486 M500 476H745V486"/></g></svg>

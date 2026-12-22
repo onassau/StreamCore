@@ -34,13 +34,20 @@ class PosterMatchingTest{
         assertTrue(posterGroups(listOf(a,b.copy(year=1994)),emptyList(),images,emptyList()).isEmpty())
         assertTrue(posterGroups(listOf(a,b),listOf(ReviewEdge("a","b","REJECT")),images,emptyList()).isEmpty())
     }
-    @Test fun noTransitivePosterGroups(){
+    @Test fun possibleMatchesAndStrongSharedReferenceCanGroup(){
         val a=PosterFingerprint(List(6){0L},67)
         val b=PosterFingerprint(List(6){15L},67)
         val c=PosterFingerprint(List(6){255L},67)
         val rows=listOf("a","b","c").map{IdentityEvidence(it,null)}
         assertTrue(PosterMatching.strong(a,b));assertTrue(PosterMatching.strong(b,c));assertFalse(PosterMatching.strong(a,c))
-        assertTrue(posterGroups(rows,emptyList(),mapOf("a" to a,"b" to b,"c" to c),emptyList()).isEmpty())
+        assertEquals(listOf("a","b","c"),posterGroups(rows,emptyList(),mapOf("a" to a,"b" to b,"c" to c),emptyList()).single().keys)
+        assertEquals(listOf("a","c"),posterGroups(rows.filter{it.key!="b"},emptyList(),mapOf("a" to a,"c" to c),emptyList()).single().keys)
+        assertTrue(posterGroups(rows,listOf(ReviewEdge("a","c","REJECT")),mapOf("a" to a,"b" to b,"c" to c),emptyList()).isEmpty())
+    }
+    @Test fun arbitraryLongChainStillDoesNotGroup(){
+        val rows=(0..6).map{IdentityEvidence("k"+it,null)}
+        val posters=rows.mapIndexed{i,r->r.key to PosterFingerprint(List(6){(1L shl (i*4))-1L},67)}.toMap()
+        assertTrue(posterGroups(rows,emptyList(),posters,emptyList()).isEmpty())
     }
     @Test fun insetResizedArtworkAndUnrelatedPoster(){
         val original=image()
@@ -80,5 +87,12 @@ class PosterMatchingTest{
         // Explicit verified anchor fixture: same constraints as manual anchor.
         assertEquals(listOf("a","b","c"),posterGroups(verified,emptyList(),images,
             listOf(IdentityGroup(listOf("a","b"),"CONFIRMED","anchor"))).single().keys)
+    }
+    @Test fun unrelatedArtworkDoesNotBlockMatchingSubset(){
+        val rows=listOf("en","multi","nl").map{IdentityEvidence(it,2025)}
+        val original=PosterFingerprint(List(6){0L},67)
+        val outlier=PosterFingerprint(List(6){-1L},67)
+        val groups=posterGroups(rows,emptyList(),mapOf("en" to original,"multi" to original,"nl" to outlier),emptyList())
+        assertEquals(listOf("en","multi"),groups.single().keys)
     }
 }

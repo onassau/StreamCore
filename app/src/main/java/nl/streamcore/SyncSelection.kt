@@ -1,12 +1,13 @@
 package nl.streamcore
 
 /** Stable WorkManager bitmask; old queued requests keep their original guide-only behavior. */
-data class SyncSelection(val mask:Int) {
+data class SyncSelection(val mask:Int,val portion:Boolean=false) {
     init { require(mask in 1..15) }
     val mediaKinds:List<MediaKind> get()=listOf(MediaKind.TV to TV,MediaKind.MOVIE to MOVIES,MediaKind.SERIES to SERIES).filter{mask and it.second!=0}.map{it.first}
     val catalogKinds:List<String> get()=mediaKinds.flatMap{if(it==MediaKind.SERIES)listOf(it.name,MediaKind.EPISODE.name) else listOf(it.name)}
     val epg:Boolean get()=mask and EPG!=0
     companion object {
+        const val PORTION_SIZE=500
         const val TV=1
         const val MOVIES=2
         const val SERIES=4

@@ -24,3 +24,7 @@ Enable language and subtitle preferences separately from smart playback. Set fir
 If smart playback is enabled, known language observations also contribute to ranking. A source's language label is not proof of available audio or subtitles.
 
 [Settings](settings.md) · [Technical scoring rules](../smart-playback.md) · [Player troubleshooting](troubleshooting.md).
+
+## Development: v0.6.0
+
+Open Continue Watching in Movies or Series (history icon); choose Resume or Restart. Settings → Verder kijken enables or pauses durable position collection. See [development scope](../playback-continuity.md).

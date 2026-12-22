@@ -9,16 +9,27 @@ import org.json.JSONObject
 @Entity(tableName="metadata_cache")
 internal data class MetadataCacheRow(@PrimaryKey val key:String,val expiresAt:Long,val savedAt:Long,val sealed:ByteArray)
 
+@Entity(tableName="metadata_check",indices=[Index(value=["expiresAt"])])
+internal data class MetadataCheckRow(@PrimaryKey val key:String,val expiresAt:Long,val checkedAt:Long)
+
 @Entity(tableName="metadata_match")
 internal data class MetadataMatchRow(@PrimaryKey val key:String,val savedAt:Long,val sealed:ByteArray)
 
 internal data class MetadataPayloadSize(val key:String,val bytes:Long)
 internal data class CachedMetadata(val record:MetadataRecord,val stale:Boolean,val savedAt:Long)
 internal data class MetadataCacheStamp(val key:String,val expiresAt:Long,val savedAt:Long)
+internal data class SearchEvidenceStamp(val key:String,val expiresAt:Long,val savedAt:Long,val matchSavedAt:Long?)
 internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:MetadataFilterIdentity?,val language:String?)
 
 @Dao internal interface MetadataCacheDao {
-    @Query("SELECT (SELECT COUNT(*) FROM metadata_match)+(SELECT COUNT(*) FROM metadata_cache)") fun identityChanges():kotlinx.coroutines.flow.Flow<Int>
+    @Query("SELECT COUNT(*) FROM metadata_check WHERE `key` IN (:keys) AND expiresAt>:now AND checkedAt<=:now")
+    suspend fun recentChecks(keys:List<String>,now:Long):Int
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putChecks(rows:List<MetadataCheckRow>)
+    @Query("DELETE FROM metadata_check WHERE expiresAt<=:now OR checkedAt>:now") suspend fun pruneChecks(now:Long)
+    @Query("DELETE FROM metadata_check WHERE `key` IN (SELECT `key` FROM metadata_check ORDER BY checkedAt DESC LIMIT -1 OFFSET 100000)") suspend fun trimChecks()
+    @Query("DELETE FROM metadata_check") suspend fun clearChecks()
+    @Query("SELECT c.`key`,c.expiresAt,c.savedAt,m.savedAt AS matchSavedAt FROM metadata_cache c LEFT JOIN metadata_match m ON m.`key`=c.`key` ORDER BY c.`key` LIMIT 1000")
+    fun searchEvidenceStamps():kotlinx.coroutines.flow.Flow<List<SearchEvidenceStamp>>
     @Query("SELECT `key`,expiresAt,savedAt FROM metadata_cache ORDER BY `key` LIMIT 1000")
     fun stamps():kotlinx.coroutines.flow.Flow<List<MetadataCacheStamp>>
     @Query("SELECT * FROM metadata_cache WHERE `key`=:key AND expiresAt>:now LIMIT 1")
@@ -42,16 +53,22 @@ internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:M
     @Query("DELETE FROM metadata_match") suspend fun clearMatches()
     @Query("SELECT COUNT(*) FROM metadata_match") suspend fun matchCount():Int
 }
-@Database(entities=[MetadataCacheRow::class,MetadataMatchRow::class],version=2,exportSchema=false)
+@Database(entities=[MetadataCacheRow::class,MetadataMatchRow::class,MetadataCheckRow::class],version=3,exportSchema=false)
 internal abstract class MetadataCacheDb:RoomDatabase(){
     abstract fun cache():MetadataCacheDao
     companion object {
         val MIGRATION_1_2=object:Migration(1,2){
             override fun migrate(db:SupportSQLiteDatabase){db.execSQL("CREATE TABLE IF NOT EXISTS metadata_match (`key` TEXT NOT NULL PRIMARY KEY, savedAt INTEGER NOT NULL, sealed BLOB NOT NULL)")}
         }
+        val MIGRATION_2_3=object:Migration(2,3){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("CREATE TABLE IF NOT EXISTS metadata_check (`key` TEXT NOT NULL PRIMARY KEY, expiresAt INTEGER NOT NULL, checkedAt INTEGER NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_metadata_check_expiresAt ON metadata_check(expiresAt)")
+            }
+        }
         @Volatile private var instance:MetadataCacheDb?=null
         fun get(context:Context):MetadataCacheDb=instance ?: synchronized(this){
-            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2).build().also{instance=it}
+            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3).build().also{instance=it}
         }
     }
 }
@@ -107,7 +124,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
     }
     suspend fun save(key:String,record:MetadataRecord,now:Long=System.currentTimeMillis(),
         identity:MetadataFilterIdentity?=null,language:String?=null,match:RememberedMetadataMatch?=null,
-        refreshOf:CachedMetadata?=null,expectedMatch:RememberedMetadataMatch?=null,requireUnchanged:Boolean=false){
+        refreshOf:CachedMetadata?=null,expectedMatch:RememberedMetadataMatch?=null,requireUnchanged:Boolean=false,guard:(suspend ()->Boolean)?=null,lease:(()->Unit)?=null){
         require(match==null || match.valid() && match.externalId==record.externalId && match.provider==record.provider && match.kind==record.kind)
         require(identity==null || language!=null && identity.key(language)==key && identity.kind==record.kind)
         require(record.valid())
@@ -121,12 +138,13 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
                 record.extended?.let{put("extended",MetadataExtendedCodec.encode(it))}
                 record.details?.let{d->put("details",MetadataDetailCodec.encode(d));d.backdropBase64?.let{put("backdrop",it)}}
             }
-        IdentityPublication.mutateScoped { invalidateAll ->
+        val write:suspend (()->Unit)->Unit = write@{ invalidateAll ->
+            if(guard!=null && !guard())return@write
             // All production cache mutations share this lease; do not invalidate on failed CAS.
             if(requireUnchanged || refreshOf!=null){
                 val current=db.cache().retained(key)
                 if(this@MetadataCache.match(key)!=expectedMatch || (refreshOf==null && current!=null) ||
-                    (refreshOf!=null && (current==null || current.savedAt!=refreshOf.savedAt || decode(current)!=refreshOf.record)))return@mutateScoped
+                    (refreshOf!=null && (current==null || current.savedAt!=refreshOf.savedAt || decode(current)!=refreshOf.record)))return@write
             }
             invalidateLocator(identity,invalidateAll)
         db.withTransaction {
@@ -150,6 +168,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
             else {db.cache().putMatch(MetadataMatchRow(key,now,crypto.seal("metadata-match:"+key,match.json())))}
         }
         }
+        if(lease==null)IdentityPublication.mutateScoped(write) else write(lease)
     }
     suspend fun match(key:String):RememberedMetadataMatch?=db.cache().match(key)?.let{row->
         runCatching{RememberedMetadataMatch.decode(crypto.open("metadata-match:"+key,row.sealed))}.getOrNull()
@@ -159,5 +178,5 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
         invalidateLocator(identity,invalidateAll)
         db.withTransaction{db.cache().remove(key);db.cache().removeMatch(key)}
     }
-    suspend fun clear()=IdentityPublication.mutate{db.withTransaction{db.cache().clear();db.cache().clearMatches()}}
+    suspend fun clear()=IdentityPublication.mutate{db.withTransaction{db.cache().clear();db.cache().clearMatches();db.cache().clearChecks()}}
 }

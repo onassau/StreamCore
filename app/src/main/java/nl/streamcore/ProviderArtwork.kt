@@ -107,6 +107,7 @@ fun ProviderArtwork(media:Media,source:Source?,modifier:Modifier=Modifier) {
         ImageRequest.Builder(context).data(url)
             .memoryCacheKey(url?.let{artworkCacheKey(media,it)})
             .diskCachePolicy(CachePolicy.DISABLED)
+            .crossfade(180)
             .allowHardware(media.kind!=MediaKind.MOVIE && media.kind!=MediaKind.SERIES)
             .build()
     }

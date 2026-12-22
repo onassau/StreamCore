@@ -9,6 +9,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -96,7 +101,7 @@ internal class CatalogActions{
 internal suspend fun MainModel.checkedRow(m:Media):Media?{
     val row=dao.playableRow(m.source,m.kind.name,m.id)?.let{engine.crypto.media(it)} ?: return null
     if(row.identity().key!=m.identity().key || row.identity().year!=m.identity().year || row.url!=m.url)return null
-    return row.takeIf{playableDetailSource(it,sources.find{s->s.id==it.source})}
+    return row.takeIf{corePlaybackBlock(it,sources.find{s->s.id==it.source},null,System.currentTimeMillis())==null}
 }
 
 /** Re-evaluate the exact physical filter predicates and PMII evidence at the moment of play. */
@@ -110,13 +115,32 @@ internal suspend fun MainModel.resolveMovie(m:Media,scope:CatalogBrowseScope?,sm
     val enabled=sources.filter{it.enabled}
     val other=try{
         val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(app),engine.crypto){ResourcePreferences(app).posterMode()}
-        index.candidatesFor(reference,enabled.map{it.id}).filter{inScope(it.media)}
+        index.candidatesFor(reference,enabled.map{it.id}).filter{inScope(it.media) || (it.canonicalPeer && scope?.canonicalEligible(dao,it.media)==true)}
     }catch(e:CancellationException){throw e}
     catch(_:Exception){emptyList()}
     if(other.isEmpty())return reference
     val versions=listOf(LocalStreamVersion(reference,LocalVersionConfidence.CURRENT))+other
     val evidence=runCatching{Store(app).playbackEvidence(versions.map{it.media})}.getOrDefault(PlaybackEvidence())
-    val choice=rankStreams(versions,enabled,snapshots,positions,playbackPreferences(app).copy(original=originalLanguage(app,reference)),evidence,
+    val choice=rankStreams(versions,enabled,snapshots,positionsFor(versions.map{it.media}),playbackPreferences(app,profile).copy(original=originalLanguage(app,reference)),evidence,
         System.currentTimeMillis()).firstOrNull{it.recommended}?.media ?: return reference
     return checkedRow(choice)
+}
+
+/** Shared card action menu. It is a sibling of the card's tap/hold target, not a nested gesture. */
+@Composable internal fun MediaOverflow(m:Media,vm:MainModel,modifier:Modifier=Modifier,play:()->Unit,details:()->Unit){
+    var menu by remember(m.source,m.kind,m.id){mutableStateOf(false)}
+    Box(modifier){
+        IconButton(onClick={vm.entryActions.cancel();menu=true},modifier=Modifier.size(48.dp)){
+            Surface(shape=CircleShape,color=MaterialTheme.colorScheme.surface.copy(alpha=.88f)){
+                Icon(Icons.Default.MoreVert,"Media-opties",Modifier.padding(5.dp).size(20.dp))
+            }
+        }
+        DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
+            if(m.hasDetails())DropdownMenuItem(text={Text("Details")},onClick={menu=false;details()})
+            DropdownMenuItem(text={Text("Afspelen")},onClick={menu=false;play()})
+            DropdownMenuItem(text={Text(if(vm.isWatchlisted(m))"Van watchlist verwijderen" else "Op watchlist zetten")},onClick={menu=false;vm.watchlist(m)})
+            DropdownMenuItem(text={Text(if(vm.isFavorite(m))"Favoriet verwijderen" else "Favoriet toevoegen")},onClick={menu=false;vm.favorite(m)})
+            WatchMenuItems(vm,m){menu=false}
+        }
+    }
 }

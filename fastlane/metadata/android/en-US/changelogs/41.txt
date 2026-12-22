@@ -1,0 +1,1 @@
+Continuous progress bars and per-stream movie details. Add up to 500 new items per selected catalog type with portion imports; keep previous entries. Short default provider names and cancellation handling.

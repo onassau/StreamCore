@@ -25,6 +25,138 @@ class CatalogIntegrationTest {
     }
     @After fun close(){db.close()}
     private fun media(i:Int):Media=Media("id-$i","demo","Movie "+i.toString().padStart(6,'0'),MediaKind.MOVIE,"https://example.test/movie/u/p/$i.mp4","Films")
+    @Test fun watchedFilterIsPhysicalAndCombinesWithPagingAndGrouping()=runBlocking{
+        val gen="watch-gen"
+        dao.insert(listOf(crypto.row(media(1),gen),crypto.row(media(2),gen)))
+        dao.activate(ActiveCatalog("demo","MOVIE",gen))
+        val row=dao.playableRow("demo","MOVIE","id-1")!!
+        val token=watchFilterToken(row)+","
+        val ids=listOf("demo")
+        assertEquals(1,dao.resultCount(ids,"MOVIE","","",false,watchMode=1,watchTokens=token).first())
+        assertEquals(1,dao.resultCount(ids,"MOVIE","","",false,watchMode=2,watchTokens=token).first())
+        val page=dao.page(ids,"MOVIE","","",false,watchMode=2,watchTokens=token)
+            .load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,VisibleCatalog>
+        assertEquals("id-2",page.data.single().id)
+        assertEquals(1,dao.groupedCount(ids,"MOVIE","","",false,session=IdentityPublication.session.value,
+            sourceScope=identitySourceScope(ids),watchMode=1,watchTokens=token).first())
+        assertTrue(dao.detailEligible(ids,"MOVIE","","",false,title=media(1).identity().key,
+            watchMode=2,watchTokens=token).isEmpty())
+    }
+    @Test fun tokenAndApprovedAliasSearchSharePhysicalCountPagingAndEligibility()=runBlocking {
+        val gen="search-gen"
+        val first=media(1).copy(title="Harry Potter and the Goblet of Fire (2005)")
+        val other=media(2).copy(title="Harry Potter and the Chamber of Secrets (2002)")
+        val untrusted=media(3).copy(title="Other Movie (2005)")
+        dao.insert(listOf(first,other,untrusted).map{crypto.row(it,gen)})
+        dao.activate(ActiveCatalog("demo","MOVIE",gen))
+        val ids=listOf("demo")
+        assertEquals(1,dao.resultCount(ids,"MOVIE","","goblet harry",false).first())
+        assertEquals(0,dao.resultCount(ids,"MOVIE","","goblet secrets",false).first())
+        val cacheDb=Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,MetadataCacheDb::class.java).build()
+        try{
+            val cache=MetadataCache(cacheDb,crypto)
+            val locator=MetadataFilterIdentity.from(first)
+            val record=MetadataRecord("generic","work-1","Harry Potter en de Vuurbeker","MOVIE",2005,"",null,null)
+            val remembered=RememberedMetadataMatch("test/component","test-fingerprint","generic","work-1",record.title,"MOVIE",2005,2005)
+            cache.save(locator.key("nl-NL"),record,identity=locator,language="nl-NL",match=remembered)
+            val unrelated=MetadataFilterIdentity.from(untrusted)
+            cache.save(unrelated.key("nl-NL"),record,identity=unrelated,language="nl-NL")
+            suspend fun keys(query:String)=searchAliasKeys(query,resolveSearchAliases(cache,dao,cache.stamps().first(),ids.toSet(),"MOVIE"))
+            val query="goblet vuurbeker"
+            val aliases=keys(query)
+            assertEquals(locator.searchAliasToken(gen)+",",aliases)
+            assertEquals(1,dao.resultCount(ids,"MOVIE","",query,false,searchAliasKeys=aliases).first())
+            val page=dao.page(ids,"MOVIE","",query,false,searchAliasKeys=aliases)
+                .load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,VisibleCatalog>
+            assertEquals(first.id,page.data.single().id)
+            assertEquals(1,dao.groupedCount(ids,"MOVIE","",query,false,session=IdentityPublication.session.value,
+                sourceScope=identitySourceScope(ids),searchAliasKeys=aliases).first())
+            assertEquals(listOf(PhysicalCatalogKey("demo",first.id)),dao.detailEligible(ids,"MOVIE","",query,false,
+                title=first.identity().key,searchAliasKeys=aliases))
+            assertEquals(0,dao.resultCount(ids,"MOVIE","",query,false,yearFrom=2002,yearTo=2002,searchAliasKeys=aliases).first())
+            assertEquals(0,dao.resultCount(ids,"MOVIE","",query,true,searchAliasKeys=aliases).first())
+            dao.setVisibility(VisibilityRule("demo","MOVIE","ITEM",first.id,true))
+            assertEquals(0,dao.resultCount(ids,"MOVIE","",query,false,searchAliasKeys=aliases).first())
+            dao.setVisibility(VisibilityRule("demo","MOVIE","ITEM",first.id,false))
+            dao.insert(listOf(crypto.row(first.copy(title="Changed Movie (2005)"),"next")))
+            dao.activate(ActiveCatalog("demo","MOVIE","next"))
+            assertEquals(0,dao.resultCount(ids,"MOVIE","",query,false,searchAliasKeys=aliases).first())
+            assertEquals("",keys(query))
+        }finally{cacheDb.close()}
+    }
+    @Test fun portionActivationRetainsPreviousRowsAndFirstSeen()=runBlocking {
+        dao.insert(listOf(crypto.row(media(1),"first")))
+        dao.recordSeen("demo","first","MOVIE",10L)
+        dao.activate(ActiveCatalog("demo","MOVIE","first"))
+        dao.insert(listOf(crypto.row(media(2),"next")))
+        assertEquals(listOf("id-1"),dao.activeIds("demo","MOVIE"))
+        db.withTransaction {
+            dao.retainActive("demo","next","MOVIE")
+            dao.recordSeen("demo","next","MOVIE",20L)
+            dao.activate(ActiveCatalog("demo","MOVIE","next"))
+            dao.prune("demo","MOVIE","next")
+        }
+        assertEquals(setOf("id-1","id-2"),dao.activeIds("demo","MOVIE").toSet())
+        val page=dao.page(listOf("demo"),"MOVIE","","",false)
+            .load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,VisibleCatalog>
+        assertEquals(10L,page.data.first{it.id=="id-1"}.firstSeen)
+        assertEquals(20L,page.data.first{it.id=="id-2"}.firstSeen)
+        assertEquals(media(1).url,crypto.media(page.data.first{it.id=="id-1"}).url)
+        dao.insert(listOf(crypto.row(media(3),"cancelled")))
+        dao.discard("demo","cancelled")
+        assertEquals(setOf("id-1","id-2"),dao.activeIds("demo","MOVIE").toSet())
+    }
+    @Test fun movieEndpointEvidenceAcrossCommittedPortions()=runBlocking{
+        val original=media(1)
+        dao.insert(listOf(crypto.row(original,"first")))
+        dao.recordSeen("demo","first","MOVIE",10L)
+        dao.activate(ActiveCatalog("demo","MOVIE","first"))
+        fun key(m:Media)=movieImportKey(m){crypto.identityToken(*it)}
+        fun seeded(rows:List<VisibleCatalog>)=MovieImportIntegrity().apply{
+            rows.forEach{seed(key(crypto.media(it)))}
+        }
+        val guard=seeded(dao.movieIntegrityPage("demo",null))
+        val alias=original.copy(id="new-provider-id",title="Changed label")
+        assertFalse(guard.isNew(key(alias)))
+        val variant=original.copy(id="different-endpoint",url=original.url+"?edition=2")
+        assertTrue(guard.isNew(key(variant)))
+        guard.admitted(key(variant))
+        db.withTransaction {
+            dao.insert(listOf(crypto.row(variant,"second")))
+            dao.retainActive("demo","second","MOVIE")
+            dao.recordSeen("demo","second","MOVIE",20L)
+            dao.activate(ActiveCatalog("demo","MOVIE","second"))
+            dao.prune("demo","MOVIE","second")
+        }
+        val current=dao.movieIntegrityPage("demo",null)
+        assertEquals(setOf(original.id,variant.id),current.map{it.id}.toSet())
+        assertEquals(10L,current.first{it.id==original.id}.firstSeen)
+        val reopened=seeded(current)
+        assertFalse(reopened.isNew(key(alias.copy(id="yet-another-id"))))
+        assertEquals(1,reopened.differentEndpoints)
+        assertEquals(0,reopened.existingAliases)
+    }
+    @Test fun movieAuditReadsCommittedRowsWithoutModifyingCatalog()=runBlocking{
+        val original=media(1)
+        val alias=original.copy(id="legacy-alias",title="New label")
+        val variant=original.copy(id="variant",url=original.url+"?edition=2")
+        dao.insert(listOf(original,alias,variant).map{crypto.row(it,"committed")})
+        dao.activate(ActiveCatalog("demo","MOVIE","committed"))
+        dao.insert(listOf(crypto.row(original.copy(id="not-active"),"staged")))
+        val index=MovieAuditIndex()
+        val rows=dao.movieIntegrityPage("demo",null)
+        rows.forEach{index.observe(movieImportKey(crypto.media(it)){crypto.identityToken(*it)},true)}
+        assertEquals("committed",dao.auditMovieGeneration("demo"))
+        assertEquals(3,index.scanned)
+        assertEquals(1,index.exact)
+        assertEquals(1,index.candidates)
+        assertNull(dao.auditMovieRow("demo","not-active"))
+        index.pairs.forEach{pair->
+            assertNotNull(dao.auditMovieRow("demo",pair.firstId))
+            assertNotNull(dao.auditMovieRow("demo",pair.secondId))
+        }
+        assertEquals(setOf(original.id,alias.id,variant.id),dao.activeIds("demo","MOVIE").toSet())
+    }
     @Test fun hundredThousandRecordsRemainPagedAndPrivate()=runBlocking {
         val gen="large"
         for(start in 0 until 100000 step CatalogEngine.BATCH){
@@ -42,8 +174,38 @@ class CatalogIntegrationTest {
         assertFalse(String(rows.first().sealed,Charsets.ISO_8859_1).contains("example.test"))
         assertEquals(media(0),crypto.media(rows.first()))
         assertEquals(1,dao.resultCount(listOf("demo"),"MOVIE","","Movie 099999",false).first())
+        assertEquals(1,dao.resultCount(listOf("demo"),"MOVIE","","099999 movie",false).first())
         val match=dao.page(listOf("demo"),"MOVIE","","movie-099999",false).load(PagingSource.LoadParams.Refresh(null,40,false))
         assertEquals("id-99999",(match as PagingSource.LoadResult.Page).data.single().id)
+        // A pending index sweep must not hide physical pages, including after a category switch.
+        for(kind in listOf(MediaKind.SERIES,MediaKind.TV)){
+            dao.insert((0 until 80).map{crypto.row(media(it).copy(id=kind.name+"-"+it,kind=kind),gen)})
+            dao.activate(ActiveCatalog("demo",kind.name,gen))
+        }
+        db.identityIndex().putPending(listOf(PendingIdentity("MOVIE","movie 000000",0,1L)))
+        for(kind in listOf("MOVIE","SERIES","TV","MOVIE")){
+            val physical=dao.physicalPage(listOf("demo"),kind,"","",false,"ADDED_NEW")
+                .load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,VisibleCatalog>
+            assertEquals(40,physical.data.size)
+            assertTrue(physical.data.all{it.kind==kind})
+            val start=System.nanoTime()
+            val source=CatalogWindowPagingSource(db,false,false){offset,limit->
+                db.readPhysicalWindow(CatalogBrowseScope(listOf("demo"),MediaKind.valueOf(kind),BrowseChoice(sort=BrowseSort.ADDED_NEW),"",null,Long.MAX_VALUE,null),null,null,offset,limit).map(crypto::media)
+            }
+            val fast=source.load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,Media>
+            assertEquals(physical.data.map{it.id},fast.data.map{it.id})
+            assertEquals(40,fast.nextKey)
+            val append=source.load(PagingSource.LoadParams.Append(40,40,false)) as PagingSource.LoadResult.Page<Int,Media>
+            assertEquals(40,append.data.size)
+            assertTrue(fast.data.map{it.id}.intersect(append.data.map{it.id}.toSet()).isEmpty())
+            println("Count-free $kind first and next page: "+(System.nanoTime()-start)/1_000_000+" ms")
+            source.invalidate()
+        }
+        val firstBucket=db.identityIndex().categoryBuckets(listOf("demo"),"MOVIE","",8,true)
+        val nextBucket=db.identityIndex().categoryBuckets(listOf("demo"),"MOVIE",firstBucket.last().identityTitle,8,true)
+        assertEquals(8,firstBucket.size);assertEquals(8,nextBucket.size)
+        assertTrue(nextBucket.first().identityTitle>firstBucket.last().identityTitle)
+        db.identityIndex().complete("MOVIE","movie 000000")
         // Exercise the new relation index against the existing 100k fixture, not a second bulk import.
         val md=Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,MetadataCacheDb::class.java).build()
         try{

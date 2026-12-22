@@ -4,12 +4,16 @@ The [current plan](project-plan.md) and [acceptance record](uat-v0512-2026-12-18
 
 ## Earlier items to keep visible
 
+- Code 55: [title and language recognition](title-language-recognition.md) implemented in development; verify real-source patterns, all four layouts, owner rollback and no regression of matching/progress before physical acceptance.
+
 - [#1 Signed upgrades](https://github.com/onassau/StreamCore/issues/1) requires a same-key device update with provider data, favorites and resume state intact. Do not discard app data to turn a failed update into a pass.
 - [#2 Guide interactions](https://github.com/onassau/StreamCore/issues/2) covers opt-out automatic guide refresh after TV sync, no overlapping imports and distinct current, future and past programme actions. Preserve manual refresh and the previous guide on failure.
 - Confirm clean titles separately for TV and EPG. Keep raw source titles for comparison. Measure cold import and repeated sync on equivalent data, matching latency, cache reuse, actual index size, battery use and long-list stability. Compare all four strategies before choosing one. Keep the [100k measurement protocol](integration-acceptance.md).
 - Complete a paired positive end-to-end integration test, cancellation/process-death cases and a private live check. Validate the [generic companion protocol](headless-ipc.md) and service-specific rights independently.
 
 ## v0.6 — Personal Library & watch state
+
+Pre-v0.6.4: [Core foundation and capability matrix](core-foundation.md) is the common design and implementation checkpoint. Add-ons, including Synced Device Knowledge, remain independently scoped.
 
 See the [owner-directed detailed v0.6.x roadmap](personal-library-roadmap.md), including feature sequencing, restart/persistence and centralized settings rules, Seamless Failover, Catalog Time Machine, Offline Cinema, local profiles, generic extension contracts and guardian policies.
 
@@ -81,6 +85,10 @@ Optional items do not automatically block 1.0 unless promoted to Must by explici
 **Exit:** plain/gzip EPG fixtures, timezone/DST and mapping tests, physical-provider guide and channel-switch acceptance, resource/connection lifecycle validation.
 
 DVR, scheduled recording, timeshift and multiview may be separately installable extensions; basic TV and EPG stay in Core. No new v1.0 blocking scope.
+
+## v1.2.x — Distributed Stream Intelligence & Knowledge Orchestration
+
+See the [dedicated roadmap and acceptance matrix](distributed-stream-intelligence-roadmap.md). Planned increments: local DSI, Synced Device Knowledge technical result sharing, distributed job coordination, provider/account slot governance, generic companion lookup deduplication, Technical Intelligence and multi-device UAT. Core remains local-first; external credentials and quota rights are never pooled or distributed. Not a v1.0 blocker; no new add-on or feature implementation authorized yet.
 
 ## Engineering backlog alongside product milestones
 

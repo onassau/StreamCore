@@ -63,14 +63,14 @@ internal fun compactVotes(votes:Int,locale:Locale=Locale.getDefault()):String{
     return format.format(number)+if(millions)"m" else "k"
 }
 internal data class MetadataCardText(val title:String,val detail:String,val accessibleDetail:String=detail)
-internal fun metadataCardText(media:Media,record:MetadataRecord?,full:Boolean=false):MetadataCardText {
+internal fun metadataCardText(media:Media,record:MetadataRecord?,full:Boolean=false,learned:Set<String> = emptySet()):MetadataCardText {
     val accepted=record?.takeIf{it.kind==media.kind.name && it.valid()}
-    val identity=media.identity()
+    val identity=media.presentationIdentity(learned)
     val year=accepted?.year ?: identity.year
     fun label(expanded:Boolean)=buildList{
         year?.let{add(it.toString())}
         accepted?.rating?.takeIf{accepted.votes!=0}?.let{add("★ "+String.format(Locale.getDefault(),"%.1f",it)+(if(expanded)"/10" else ""))}
-        accepted?.votes?.let{add(if(expanded)NumberFormat.getIntegerInstance().format(it)+" stemmen" else compactVotes(it))}
+        if(expanded || !media.hasDetails())accepted?.votes?.let{add(if(expanded)NumberFormat.getIntegerInstance().format(it)+" stemmen" else compactVotes(it))}
     }.joinToString(" · ")
     return MetadataCardText(accepted?.title ?: if(media.kind==MediaKind.MOVIE || media.kind==MediaKind.SERIES)identity.title else media.displayTitle(),label(full),label(true))
 }
@@ -94,10 +94,11 @@ private object VisibleMetadataCache {
         try{
             val cache=withContext(Dispatchers.IO){VisibleMetadataCache.get(context)}
             cache.watch(key).collectLatest{row->
+                val previous=visual
                 visual=if(row==null)null else withContext(Dispatchers.IO){
                     val remembered=cache.match(key)
                     cache.decode(row)?.takeIf{it.kind==media.kind.name && (remembered==null || remembered.sourceYear==media.identity().year)}?.let{
-                        MetadataVisual(it,decodeMetadataPoster(it.posterBase64)?.asImageBitmap(),row.expiresAt<=System.currentTimeMillis())
+                        MetadataVisual(it,if(previous?.record?.posterBase64==it.posterBase64)previous?.poster else decodeMetadataPoster(it.posterBase64)?.asImageBitmap(),row.expiresAt<=System.currentTimeMillis())
                     }
                 }
                 if(row!=null && visual!=null && row.expiresAt>System.currentTimeMillis()){
@@ -113,9 +114,11 @@ private object VisibleMetadataCache {
 
 @Composable internal fun MetadataCardArtwork(media:Media,source:Source?,visual:MetadataVisual?,modifier:Modifier=Modifier){
     val poster=visual?.poster
-    if(poster!=null && source?.enabled==true && source.id==media.source){
-        Image(poster,contentDescription=null,modifier=modifier.clip(MaterialTheme.shapes.small),contentScale=ContentScale.Fit)
-    }else ProviderArtwork(media,source,modifier)
+    androidx.compose.animation.Crossfade(targetState=poster.takeIf{source?.enabled==true && source.id==media.source},
+        modifier=modifier,animationSpec=androidx.compose.animation.core.tween(180),label="poster") { image->
+        if(image!=null)Image(image,contentDescription=null,modifier=Modifier.fillMaxSize().clip(MaterialTheme.shapes.small),contentScale=ContentScale.Fit)
+        else ProviderArtwork(media,source,Modifier.fillMaxSize())
+    }
 }
 
 @Composable internal fun MetadataPosterPreview(encoded:String?){
@@ -129,4 +132,9 @@ private object VisibleMetadataCache {
 @Composable internal fun MetadataCardDetails(text:MetadataCardText){
     if(text.detail.isNotBlank())Text(text.detail,modifier=Modifier.semantics{contentDescription=text.accessibleDetail},style=MaterialTheme.typography.labelSmall,
         maxLines=1,overflow=TextOverflow.Ellipsis)
+}
+
+@Composable internal fun rememberMetadataCardText(media:Media,record:MetadataRecord?,full:Boolean=false):MetadataCardText{
+    val learned=rememberTitleRules()
+    return remember(media,record,full,learned){metadataCardText(media,record,full,learned)}
 }

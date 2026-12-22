@@ -49,9 +49,10 @@ class CatalogMigrationTest {
                 sql.version=1
             }
             val migrated:CatalogDb=Room.databaseBuilder(context,CatalogDb::class.java,name)
-                .addMigrations(CatalogDb.MIGRATION_1_2,CatalogDb.MIGRATION_2_3,CatalogDb.MIGRATION_3_4,CatalogDb.MIGRATION_4_5,CatalogDb.MIGRATION_5_6,CatalogDb.MIGRATION_6_7,CatalogDb.MIGRATION_7_8,CatalogDb.MIGRATION_8_9,CatalogDb.MIGRATION_9_10,CatalogDb.MIGRATION_10_11,CatalogDb.MIGRATION_11_12).build()
+                .addMigrations(CatalogDb.MIGRATION_1_2,CatalogDb.MIGRATION_2_3,CatalogDb.MIGRATION_3_4,CatalogDb.MIGRATION_4_5,CatalogDb.MIGRATION_5_6,CatalogDb.MIGRATION_6_7,CatalogDb.MIGRATION_7_8,CatalogDb.MIGRATION_8_9,CatalogDb.MIGRATION_9_10,CatalogDb.MIGRATION_10_11,CatalogDb.MIGRATION_11_12,CatalogDb.MIGRATION_12_13,CatalogDb.MIGRATION_13_14,CatalogDb.MIGRATION_14_15).build()
             try {
                 val dao=migrated.catalog()
+                assertEquals(emptyList<WatchProgressRow>(),migrated.watchProgress().read(DEFAULT_WATCH_PROFILE))
                 assertEquals(0,migrated.identityIndex().bucketCount())
                 assertEquals(0,migrated.identityIndex().memberCount())
                 val result=dao.page(listOf("demo"),"MOVIE","","",false,"PROVIDER_ORDER").load(PagingSource.LoadParams.Refresh(null,40,false))
@@ -70,9 +71,26 @@ class CatalogMigrationTest {
                 dao.clearVisibility("demo","MOVIE","COUNTRY","NL")
                 assertNull(visible.firstSeen);assertNull(visible.providerOrder)
                 assertEquals(listOf("existing"),dao.observeFavorites().first())
+                val library=PersonalLibraryRepository(migrated,ProfileContext.LOCAL)
+                dao.insert(listOf(crypto.row(media.copy(id="collision",title="Collision"),"active"),crypto.row(media.copy(id="collision",source="other",title="Collision"),"other-active")))
+                dao.activate(ActiveCatalog("other","MOVIE","other-active"))
+                library.migrateLegacy { setOf("unresolved","collision") }
+                assertEquals(listOf(LibraryMediaRef.from(media)),library.observe(LibraryCollection.FAVORITE).first().map{it.ref()})
+                assertEquals(setOf("existing","unresolved","collision"),dao.observeFavorites().first().toSet())
+                assertEquals(1,dao.resultCount(listOf("demo"),"MOVIE","","",true).first())
+                dao.insert(listOf(crypto.row(media.copy(source="other"),"other-active")))
+                assertEquals(0,dao.resultCount(listOf("other"),"MOVIE","","",true).first())
+                assertEquals(0,dao.resultCount(listOf("demo"),"MOVIE","","",true,profile="other").first())
+                val other=PersonalLibraryRepository(migrated,ProfileContext("other"))
+                other.toggle(LibraryCollection.WATCHLIST,LibraryMediaRef.from(media))
+                assertEquals(1,other.observe(LibraryCollection.WATCHLIST).first().size)
+                assertTrue(library.observe(LibraryCollection.WATCHLIST).first().isEmpty())
+                library.toggle(LibraryCollection.FAVORITE,LibraryMediaRef.from(media))
+                library.migrateLegacy { error("Legacy import must not replay") }
+                assertEquals(0,dao.resultCount(listOf("demo"),"MOVIE","","",true).first())
                 assertTrue(dao.migrated("demo"))
                 dao.recordSeen("demo","active","MOVIE",12345L)
-                val again=dao.page(listOf("demo"),"MOVIE","","",false).load(PagingSource.LoadParams.Refresh(null,40,false))
+                val again=dao.page(listOf("demo"),"MOVIE","","Existing",false).load(PagingSource.LoadParams.Refresh(null,40,false))
                 assertNull((again as PagingSource.LoadResult.Page).data.single().firstSeen)
             } finally {
                 migrated.close()

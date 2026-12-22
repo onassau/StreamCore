@@ -4,6 +4,7 @@ import android.app.Service
 import android.content.Intent
 import android.os.*
 import nl.streamcore.ipc.MetadataWire as W
+import nl.streamcore.ipc.ExtrasProviderCodec
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -53,6 +54,13 @@ class MetadataLookupService:Service(){
         try{
             val data=Bundle(result.data).apply{
                 putInt("version",W.VERSION);putString("id",r.id);putInt("operation",r.op);putString("status",result.status)
+                if(pairing.authorized(r.uid)){
+                    val traffic=api.snapshot()
+                    putLong(W.API_ATTEMPTS,traffic.attempts)
+                    traffic.remaining?.let{putInt(W.API_REMAINING,it)}
+                    traffic.lastStatus?.let{putInt(W.API_LAST_STATUS,it)}
+                    putLong(W.API_COOLDOWN,traffic.cooldown)
+                }
             }
             r.reply.send(Message.obtain(null,W.RESPONSE).apply{this.data=data})
         }catch(_:Exception){/* Caller disappeared. No retry or logging. */}
@@ -99,6 +107,11 @@ class MetadataLookupService:Service(){
         val r=Request(msg.sendingUid,id,msg.what,reply,b)
         try{
             if(b.getInt("version",-1)!=W.VERSION){respond(r,Result(W.INCOMPATIBLE));return}
+            if(r.op==W.EXTRAS_STATUS){
+                val trailers=TrailerSources(this)
+                if(!trailers.authorized(r.uid)){respond(r,Result(W.UNPAIRED));return}
+                respond(r,Result(W.OK,Bundle().apply{putString("extrasVersion","1");putString("providers",ExtrasProviderCodec.encode(trailers.descriptors()))}));return
+            }
             if(!pairing.authorized(r.uid)){respond(r,Result(W.UNPAIRED));return}
             if(r.op==W.CANCEL){
                 if(active?.let{it.uid==r.uid && it.reply.binder==reply.binder && it.id==b.getString("target")}==true){

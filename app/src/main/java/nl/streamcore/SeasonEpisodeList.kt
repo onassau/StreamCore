@@ -4,7 +4,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -15,13 +19,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boolean,episodeContent:@Composable (Media)->Unit){
+internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boolean,summary:SeriesSummary?=null,seasonSummary:(List<Media>)->SeriesSummary?={null},
+    next:Media?=null,onNext:(Media)->Unit={},onAcknowledge:()->Unit={},choice:BrowseChoice=BrowseChoice(),onDisplay:(BrowseChoice)->Unit={},episodeContent:@Composable (Media)->Unit){
     val sections=remember(episodes){seasonSections(episodes)}
     var expanded by rememberSaveable(seriesKey){mutableStateOf(arrayListOf<String>())}
     var initialized by rememberSaveable(seriesKey){mutableStateOf(false)}
     var contents by rememberSaveable(seriesKey){mutableStateOf(false)}
     var jump by remember(seriesKey){mutableStateOf<String?>(null)}
-    val listState=rememberLazyListState()
+    val listState=rememberLazyGridState()
     LaunchedEffect(sections){
         if(!initialized && sections.isNotEmpty()){
             expanded=arrayListOf((sections.firstOrNull{(it.number ?: 0)>0} ?: sections.first()).key);initialized=true
@@ -43,11 +48,20 @@ internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boo
                 Icon(Icons.Default.List,"Seizoenen kiezen")
             }
         }
+        CatalogDisplayControls(choice,episodes.size,false,null,countLabel="Weergave",update=onDisplay)
+        if(summary!=null && summary.total>0){
+            SeriesProgressLabel(summary)
+            if(summary.fresh>0)TextButton(onClick=onAcknowledge,enabled=!loading){Text("Nieuw-markeringen wissen")}
+        }
+        if(next!=null)Button(onClick={onNext(next)},enabled=!loading,modifier=Modifier.fillMaxWidth()){
+            Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(6.dp))
+            Text("Volgende onbekeken · "+next.displayTitle(),maxLines=2)
+        }
         if(sections.isEmpty()&&!loading)Text("Geen afleveringen beschikbaar")
-        LazyColumn(Modifier.weight(1f),state=listState,contentPadding=PaddingValues(bottom=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        LazyVerticalGrid(columns=libraryGridCells(choice),modifier=Modifier.weight(1f),state=listState,contentPadding=PaddingValues(bottom=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
             sections.forEach{section->
                 val open=section.key in expanded
-                item(key="season:"+section.key){
+                item(key="season:"+section.key,span={GridItemSpan(maxLineSpan)}){
                     Surface(shape=MaterialTheme.shapes.medium,color=MaterialTheme.colorScheme.surfaceVariant,modifier=Modifier.fillMaxWidth().clickable{
                         expanded=ArrayList(if(open)expanded-section.key else expanded+section.key)
                     }){
@@ -56,6 +70,7 @@ internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boo
                             Column(Modifier.weight(1f)){
                                 Text(section.label,style=MaterialTheme.typography.titleMedium)
                                 Text("${section.episodes.size} afleveringen",style=MaterialTheme.typography.labelSmall)
+                                seasonSummary(section.episodes)?.let{SeriesProgressLabel(it)}
                             }
                         }
                     }
@@ -76,4 +91,15 @@ internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boo
             }
         }
     },confirmButton={TextButton(onClick={contents=false}){Text("Sluiten")}})
+}
+
+@Composable internal fun SeriesProgressLabel(summary:SeriesSummary,lastObserved:Boolean=false){
+    if(summary.total==0)return
+    Text(buildString{
+        append("${summary.seen}/${summary.total} bekeken")
+        if(summary.started>0)append(" · ${summary.started} bezig")
+        if(summary.fresh>0)append(" · ${summary.fresh} nieuw")
+        if(lastObserved)append(" · laatst gecontroleerd")
+    },style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
+    WatchProgressBar(summary.fraction)
 }

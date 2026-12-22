@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="760" viewBox="0 0 1000 760" role="img" aria-labelledby="t d">
+<title id="t">Core foundation and optional extension boundary</title><desc id="d">Core owns local profile state, identity and eligibility. Existing metadata IPC is independent. Future extension gateway receives scoped observations, not authority.</desc>
+<rect width="1000" height="760" rx="20" fill="#141917"/>
+<g font-family="system-ui,sans-serif" fill="#eef5ef">
+<text x="30" y="40" font-size="18" font-weight="700" fill="#a6d8b5">STREAMCORE / CORE FOUNDATION · PRE 0.6.4</text>
+<text x="30" y="82" font-size="30" font-weight="700">Core authority · local first</text>
+<g fill="#20362a" stroke="#527063"><rect x="30" y="110" width="940" height="68" rx="12"/><rect x="30" y="207" width="940" height="238" rx="12"/><rect x="30" y="474" width="260" height="92" rx="10"/><rect x="310" y="474" width="660" height="92" rx="10" stroke-dasharray="6 4"/></g>
+<text x="50" y="138" font-size="22" font-weight="700">Core user experience</text><text x="50" y="160" font-size="16">Catalog · library · watch state · settings · local profile context</text>
+<text x="50" y="235" font-size="22" font-weight="700">Core engines · local authority</text>
+<g fill="#304b3b" stroke="#527063"><rect x="50" y="251" width="435" height="66" rx="8"/><rect x="515" y="251" width="435" height="66" rx="8"/><rect x="50" y="329" width="435" height="66" rx="8"/><rect x="515" y="329" width="435" height="66" rx="8"/></g>
+<g font-size="18" font-weight="600"><text x="66" y="277">Catalog &amp; identity</text><text x="531" y="277">Profile &amp; Personal Library</text><text x="66" y="355">Eligibility &amp; playback</text><text x="531" y="355">Generation changes &amp; continuity</text></g>
+<g font-size="14" fill="#b9cbbf"><text x="66" y="299">Physical ref · PMII evidence · local revalidation</text><text x="531" y="299">Room 14 · favorites · watchlist storage · watch state</text><text x="66" y="377">Visibility · enabled source · URL · account</text><text x="531" y="377">Local checkpoints · future committed deltas</text></g>
+<text x="50" y="425" font-size="16" fill="#a6d8b5">App-private Room / encrypted sensitive data · no direct add-on access</text>
+<text x="48" y="504" font-size="19" font-weight="700">Metadata IPC v2</text><text x="48" y="527" font-size="14" fill="#b9cbbf">Existing independent service</text><text x="48" y="548" font-size="14" fill="#b9cbbf">Explicit binding · pinned signer</text>
+<text x="328" y="504" font-size="19" font-weight="700">Future scoped capability gateway</text><text x="328" y="527" font-size="14" fill="#b9cbbf">Consent · identity mapping · provenance · revisions · idempotence</text><text x="328" y="548" font-size="14" fill="#b9cbbf">Core validates inbound observations; no credentials or remote authority</text>
+<g fill="#26342b" stroke="#527063"><rect x="30" y="596" width="260" height="73" rx="10"/><rect x="310" y="596" width="206" height="73" rx="10" stroke-dasharray="6 4"/><rect x="526" y="596" width="170" height="73" rx="10" stroke-dasharray="6 4"/><rect x="706" y="596" width="264" height="73" rx="10" stroke-dasharray="6 4"/></g>
+<g font-size="16" font-weight="700" text-anchor="middle"><text x="160" y="625">Metadata Companion</text><text x="413" y="617">Synced Device</text><text x="413" y="635">Knowledge</text><text x="611" y="625">Community</text><text x="838" y="617">Self-hosted server</text><text x="838" y="635">Offline / family transport?</text></g>
+<g font-size="13" fill="#b9cbbf" text-anchor="middle"><text x="160" y="650">Optional enrichment</text><text x="413" y="654">Household evidence</text><text x="611" y="650">Consent per title</text><text x="838" y="654">Independent review</text></g>
+<text x="30" y="710" font-size="17" font-weight="700" fill="#a6d8b5">Zero, some or all add-ons · Core owns every local domain decision.</text><text x="30" y="734" font-size="14" fill="#e1c66c">Dashed boundaries: future design only. No new IPC or add-on implementation in this checkpoint.</text>
+</g>
+<g stroke="#a6d8b5" stroke-width="2" fill="none"><path d="M500 178V207 M160 445V474 M640 445V474 M160 566V596 M640 566V581H413V596 M640 581H611V596 M640 581H838V596"/></g>
+</svg>

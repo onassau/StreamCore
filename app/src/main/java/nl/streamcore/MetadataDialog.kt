@@ -43,7 +43,8 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     val language=remember(context){MetadataPreferences(context).language()}
-    val query=remember(media,language){metadataQuery(media,language)}
+    val learned=rememberTitleRules()
+    val query=remember(media,language,learned){presentationMetadataQuery(media,language,learned)}
     val key=remember(media,language){metadataCacheKey(media,language)}
     var title by rememberSaveable(key){mutableStateOf(query.title)}
     var year by rememberSaveable(key){mutableStateOf(query.year?.toString().orEmpty())}
@@ -97,8 +98,8 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
             HorizontalDivider()
             Text("Optionele metadata-app",style=MaterialTheme.typography.titleSmall)
             Text("Je kiest zelf een geïnstalleerde app. Alleen onderstaande titel, mediatype, jaar en taal worden gedeeld. Er worden geen IPTV-inloggegevens of streamlinks gedeeld.")
-            OutlinedTextField(value=title,onValueChange={title=it.take(MetadataProtocol.MAX_TITLE)},label={Text("Zoektitel")},singleLine=true)
-            OutlinedTextField(year,{year=it.filter(Char::isDigit).take(4)},label={Text("Zoekjaar (optioneel)")},singleLine=true)
+            OutlinedTextField(value=title,onValueChange={title=it.take(MetadataProtocol.MAX_TITLE)},label={Text("Zoektitel")},trailingIcon={SearchClearAction(title,{title=""})},singleLine=true)
+            OutlinedTextField(year,{year=it.filter(Char::isDigit).take(4)},label={Text("Zoekjaar (optioneel)")},trailingIcon={SearchClearAction(year,{year=""})},singleLine=true)
             val validYear=year.isBlank() || year.toIntOrNull()?.let{it in 1800..2199}==true
             if(validYear && title.isNotBlank()){
                 val edited=query.copy(title=title.trim(),year=year.toIntOrNull())
@@ -142,29 +143,58 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
 }
 
 /** Global cache controls are independent of catalog, history and source configuration. */
-@Composable internal fun MetadataSettingsDialog(onClose:()->Unit){
+@Composable internal fun MetadataSettingsDialog(back:(()->Unit)?=null,onClose:()->Unit){
     val context=LocalContext.current
     val preferences=remember(context){MetadataPreferences(context)}
     val scope=rememberCoroutineScope()
     var language by remember{mutableStateOf(preferences.language())}
     var automatic by remember{mutableStateOf(preferences.automatic())}
     var visibleAutomatic by remember{mutableStateOf(preferences.visibleAutomatic())}
+    var minimized by remember{mutableStateOf(preferences.minimizedAutomatic())}
     var confirm by remember{mutableStateOf(false)}
     var clearing by remember{mutableStateOf(false)}
     var message by remember{mutableStateOf<String?>(null)}
-    AlertDialog(onDismissRequest={if(!clearing)onClose()},title={Text("Metadata-instellingen")},text={
+    AlertDialog(onDismissRequest={if(!clearing)(back ?: onClose)()},title={SettingsHeader("Metadata-instellingen",back ?: onClose,onClose,enabled=!clearing)} ,text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(4.dp)){
             MetadataConnectionSettings()
+            var inspection by remember{mutableStateOf(preferences.inspection())}
+            SettingsToggle("IPTV-streammetadata (MKV)",inspection){inspection=it;preferences.setInspection(it)}
+            Text("Alleen in geopende details. Streams worden één voor één onderzocht; dit kan tijdelijk een providerconnectie gebruiken.",style=MaterialTheme.typography.bodySmall)
+            val headerRevision by MetadataPreferences.headerRevision.collectAsState()
+            val headerSettingsRevision by MetadataPreferences.changes.collectAsState()
+            val manualHeader=remember(headerSettingsRevision){preferences.manualHeaderKiB()}
+            val learnedHeader=remember(headerRevision){preferences.learnedHeaderKiB()}
+            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+                Text(if(manualHeader==0)"Auto · P95 $learnedHeader KiB" else "Handmatig · $manualHeader KiB",Modifier.weight(1f))
+                TextButton(onClick={preferences.setManualHeaderKiB(0)},enabled=inspection && manualHeader!=0){Text("Auto")}
+            }
+            Slider(value=(if(manualHeader==0)learnedHeader else manualHeader).toFloat()/MKV_STEP_KIB,
+                onValueChange={preferences.setManualHeaderKiB(kotlin.math.round(it).toInt()*MKV_STEP_KIB)},
+                valueRange=1f..(MKV_MAX_KIB/MKV_STEP_KIB).toFloat(),steps=MKV_MAX_KIB/MKV_STEP_KIB-2,enabled=inspection)
+            Text("Auto leert uit de laatste 100 complete headers, met een harde grens van 4 MiB. Handmatig begrenst de probe.",style=MaterialTheme.typography.bodySmall)
             HorizontalDivider()
             Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
-                Checkbox(checked=automatic,enabled=!clearing,onCheckedChange={automatic=it;preferences.setAutomatic(it)})
-                Text("Metadata automatisch ophalen bij openen details")
+                Checkbox(checked=automatic,enabled=!clearing,onCheckedChange={automatic=it;preferences.setAutomatic(it);IdentityBackground.schedule(context)})
+                Text("Metadata automatisch ophalen (details en achtergrondmatching)")
             }
             Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
                 Checkbox(checked=visibleAutomatic,enabled=!clearing,onCheckedChange={visibleAutomatic=it;preferences.setVisibleAutomatic(it)})
                 Text("Metadata automatisch ophalen bij zichtbare kaarten")
             }
-            Text("Alleen met een gekoppelde app. Titel, type, jaar en taal worden dan automatisch gedeeld. Alle vier weergaven: uitsluitend stilstaande zichtbare items, maximaal één aanvraag tegelijk, alleen zekere matches. Geen catalogusbrede zoekopdrachten.",style=MaterialTheme.typography.bodySmall)
+            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+                Checkbox(checked=minimized,enabled=automatic && !clearing,onCheckedChange={
+                    minimized=it;preferences.setMinimizedAutomatic(it);IdentityBackground.schedule(context)
+                })
+                Text("Metadata blijven ophalen wanneer de app op de achtergrond staat")
+            }
+            if(minimized){
+                Text("Android bepaalt wanneer achtergrondwerk kan draaien; de laad- en accuvoorkeuren bij Catalogus & resources gelden ook hier. Na expliciet afsluiten pauzeert metadata tot je de app opnieuw opent.",style=MaterialTheme.typography.bodySmall)
+                TextButton(onClick={
+                    runCatching{context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.parse("package:"+context.packageName)))}
+                }){Text("Android app- en accu-instellingen")}
+            }
+            Text("Alleen met een gekoppelde app. Titel, type, jaar en taal worden dan automatisch gedeeld. Alle vier catalogusweergaven: verrijking van stilstaande zichtbare items. Achtergrondmatching verwerkt kleine groepen incrementeel wanneer automatische posterherkenning aan staat. Alleen zekere matches, maximaal één automatische aanvraag tegelijk.",style=MaterialTheme.typography.bodySmall)
             HorizontalDivider()
             Text("Taal voor optionele metadata",style=MaterialTheme.typography.titleSmall)
             metadataLanguages.forEach{(code,label)->
@@ -198,7 +228,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
             if(clearing)LinearProgressIndicator(Modifier.fillMaxWidth())
             message?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
         }
-    },confirmButton={TextButton(enabled=!clearing,onClick=onClose){Text("Sluiten")}})
+    },confirmButton={})
 }
 
 /** Standalone pairing/status: never sends any media query or requires an imported catalog. */

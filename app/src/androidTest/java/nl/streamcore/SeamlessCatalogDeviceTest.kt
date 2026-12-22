@@ -39,6 +39,21 @@ class SeamlessCatalogDeviceTest{
         compose.runOnIdle{refresh.value=LoadState.NotLoading(false)}
         compose.onNodeWithText("Geen resultaten").assertExists()
     }
+    @Test fun initialLoadShowsSkeletonInsteadOfEmptyAndRefreshKeepsCards(){
+        val refresh=mutableStateOf<LoadState>(LoadState.Loading)
+        val count=mutableStateOf(0)
+        compose.setContent{MaterialTheme{CatalogRefreshFrame(count.value,refresh.value,true,{},
+            empty={Text("Geen resultaten")},loading={Text("Catalogus laden…")}){
+            Text("Bestaande kaart")
+        }}}
+        compose.onNodeWithText("Catalogus laden…").assertExists()
+        compose.onNodeWithText("Geen resultaten").assertDoesNotExist()
+        compose.runOnIdle{count.value=1;refresh.value=LoadState.NotLoading(false)}
+        compose.onNodeWithText("Bestaande kaart").assertExists()
+        compose.runOnIdle{refresh.value=LoadState.Loading}
+        compose.onNodeWithText("Bestaande kaart").assertExists()
+        compose.onNodeWithText("Catalogus laden…").assertDoesNotExist()
+    }
     @Test fun fullEligibleCountForLoadedTitleRespectsFiltersVisibilityAndRejection()=runBlocking{
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
@@ -55,12 +70,17 @@ class SeamlessCatalogDeviceTest{
             assertTrue(index.process(PendingIdentity("MOVIE","film",2,1L),ids))
             suspend fun links(excluded:List<String> = emptyList(),session:String=IdentityPublication.session.value)=
                 db.catalog().seamlessMembers(ids,"MOVIE","","",false,excluded,session=session,sourceScope=scope,titles=listOf("film"),loadedIds=listOf("a")).first()
+            suspend fun languageRows(excluded:List<String> = emptyList())=
+                db.catalog().seamlessLanguageRows(ids,"MOVIE","","",false,excluded,session=IdentityPublication.session.value,sourceScope=scope,titles=listOf("film"),loadedIds=listOf("a")).first()
+            assertEquals(listOf("DE","NL"),variantLanguageSummaries(languageRows()).values.single().second)
+            assertTrue(languageRows(listOf("DE")).isEmpty())
             assertEquals(2,links().single().variantCount)
             assertEquals(2,projectSeamless(listOf(a),links()).single().media.variantCount)
             assertTrue(links(listOf("DE")).isEmpty())
             assertTrue(links(session="invalid").isEmpty())
             db.catalog().setVisibility(VisibilityRule("two","MOVIE","ITEM","b",true))
             assertTrue(links().isEmpty())
+            assertTrue(languageRows().isEmpty())
             db.catalog().setVisibility(VisibilityRule("two","MOVIE","ITEM","b",false))
             index.review(a,b,ids,"REJECT")
             assertTrue(links().isEmpty())

@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun SelectiveSyncDialog(source:Source,close:()->Unit,sync:(SyncSelection)->Unit){
     var mask by rememberSaveable(source.id){mutableIntStateOf(SyncSelection.CATALOG)}
+    var portion by rememberSaveable(source.id){mutableStateOf(false)}
     AlertDialog(onDismissRequest=close,title={Text("Selectief synchroniseren")},text={
         Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
             Text(source.name,style=MaterialTheme.typography.titleMedium)
@@ -20,9 +21,14 @@ fun SelectiveSyncDialog(source:Source,close:()->Unit,sync:(SyncSelection)->Unit)
                     Text(label)
                 }
             }
+            Row(verticalAlignment=Alignment.CenterVertically){
+                Checkbox(checked=portion,onCheckedChange={portion=it})
+                Text("Portioneel importeren")
+            }
+            if(portion)Text("Voeg maximaal 500 nieuwe items per geselecteerd type toe. Eerder geïmporteerde items blijven behouden.",style=MaterialTheme.typography.bodySmall)
             Text("Niet geselecteerde onderdelen blijven ongewijzigd. EPG wordt na de geselecteerde catalogusonderdelen bijgewerkt.",style=MaterialTheme.typography.bodySmall)
             if(source.kind==SourceKind.M3U || runCatching{xtream(source)}.getOrNull()==null)
                 Text("Bij M3U wordt de playlist volledig gedownload, maar alleen de geselecteerde categorieën worden geïmporteerd.",style=MaterialTheme.typography.bodySmall)
         }
-    },confirmButton={TextButton(enabled=mask!=0,onClick={sync(SyncSelection(mask))}){Text("Synchroniseren")}},dismissButton={TextButton(onClick=close){Text("Annuleren")}})
+    },confirmButton={TextButton(enabled=mask!=0,onClick={sync(SyncSelection(mask,portion))}){Text("Synchroniseren")}},dismissButton={TextButton(onClick=close){Text("Annuleren")}})
 }

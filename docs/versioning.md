@@ -15,6 +15,13 @@ Owner direction, 2026-12-15 (revised): use a simple three-component version numb
 | 0.5.14 | [Catalogus tweaks](catalogus-tweaks.md), code 35 verified, code 36 consolidation fix CI passed; physical acceptance pending |
 | 0.5.15 | [Automatic Poster Matching](automatic-poster-matching.md), codes 37/38 CI verified, code 39 signed alpha published; CI and upgrade passed; physical acceptance open |
 
+| 0.6.0 | [Playback Continuity](playback-continuity.md), code 41, corrected CI green; [v0.6.x roadmap](personal-library-roadmap.md) |
+
+| 0.6.1 | [Seamless Failover](seamless-failover.md), code 42 CI green on d0a9094; owner authorized proceeding without UAT |
+| 0.6.2 | [Watch State & History](watch-state-history.md), code 43 CI green on 0e7a58a; owner authorized proceeding without UAT |
+| 0.6.3 | [Series Intelligence](series-intelligence.md), code 44, CI green at 9d2baff; physical UAT not performed |
+| 0.6.4 | [My Library](my-library.md), code 45 CI green at cd3a56b; code 48 owner feedback correction on a clean fix branch from the verified code 45 commit; foundation green at 2558f26 |
+
 These increments describe development history. Only GitHub Releases establishes publication. If an intervening application fix consumes a version, advance subsequent milestones to the next available patch number; do not add another numeric level. 0.5.10 and later are valid versions, not decimal numbers. Retain the roadmap for 0.6.0 Personal Library, 0.7.0 Discovery, 0.8.0 voluntary donations and later milestones.
 
 - Android versionCode increases independently for every new distributable application revision within its application ID. After code 33 the next distributable application revision requires at least 34. Companions retain independent versionName/versionCode and change only when their source changes.

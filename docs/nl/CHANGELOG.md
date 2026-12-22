@@ -1,5 +1,57 @@
 # Wijzigingen StreamCore
 
+## v0.6.7 — Metadatabetrouwbaarheid (ontwikkeling · code 83)
+
+Adaptieve aanvraagintervallen en retry, opt-in MKV-headerinspectie, instellingen-JSON en lege terminalrijen. [Scope en UAT](../metadata-reliability.md). CI en fysieke acceptatie open.
+
+## v0.6.7 — Strikte prioriteitsuitvoering (ontwikkeling · code 82)
+
+Annuleer lager werk bij hogere vraag; gegarandeerde mutexvrijgave; P3/P4 alleen geminimaliseerd na tien minuten zonder hogere vraag; persistente pauze/play/stop per prioriteit. [Scope en UAT](../priority-execution.md). CI en fysieke acceptatie open.
+
+## v0.6.7 — Trailerfoundation (ontwikkeling · code 81)
+
+Lokale trailerplayer met expliciete bestandskoppeling, onafhankelijke trailerbrontoestemming, persistente generieke bronvolgorde en optionele status-opvraag. Externe zoekopdrachten en afspelen nog niet beschikbaar. Companion 0.1.5-alpha; geen publieke APK-release. [Scope en UAT](../uat-v067-foundation.md).
+
+## v0.6.6 — Begrensde metadata en cumulatieve terminal (ontwikkeling · code 80)
+
+Fasetijd, maximaal tien seconden wachten op metadata-mutex, gedeelde cooldown, optionele Companion API-telling en restbudget, cumulatieve terminalfilters en verticale dekking, rustige groene taalbadges. Companion 0.1.4-alpha. Exacte CI en fysieke acceptatie open.
+
+## v0.6.6 — Taalbadges integratietest (ontwikkeling · code 79)
+
+Compacte taalrubrieken met badges op dezelfde regel. Apparaattests controleren de afzonderlijke taalbadges, onbekende taal, originele audiotaal en providerclaims. Exacte CI nog niet bevestigd.
+
+## v0.6.6 — Live procesdiagnostiek (ontwikkeling · code 77)
+
+Compacte terminal met transparantie, twee onafhankelijke pauzeknoppen, generieke Companion-fouten, taalbadges, postervergelijking en ronde Time Machine-filterknop. Geen aanbeveling uitsluitend op basis van recenter jaar. CI en fysieke acceptatie nog niet bevestigd.
+
+## v0.6.6 — Catalog Time Machine dagweergave · ontwikkeling (56)
+
+Compacte dagweergave met unieke zichtbare bronrecords per wijzigingsgroep, optionele eigenaar-diagnostiek en taalclaims bij nieuwe/teruggekeerde versies. Uitsluitend gewijzigde providerdatums voortaan afzonderlijk; Room 15 blijft ongewijzigd. Geen onzekere samenvoeging van titels of herclassificatie van oude geschiedenis. Fysieke acceptatie en titelniveau blijven open.
+
+## v0.6.6 — Titel- en taalherkenning · ontwikkeling (55)
+
+Bronlabels en technische markeringen gescheiden van werkelijke afspeeltracks; omkeerbare titelregels na akkoord eigenaar; taalsamenvatting op grote gegroepeerde kaarten. Room 15 ongewijzigd. [Techniek en schema’s](../title-language-recognition.md). CI en fysieke acceptatie open.
+
+## v0.6.4 — My Library · ontwikkeling (45)
+
+Eigen bibliotheektab met Verder kijken, Watchlist, Favorieten, Recent bekeken en Bekeken. Expliciet herstel van oude favorieten en privacyveilige streamherkomst in de player. [Techniek](../my-library.md). Fundering groen; vervolg zonder fysieke UAT geautoriseerd. CI loopt.
+
+## v0.6.3 — Series Intelligence · ontwikkeling (44)
+
+Voortgang per aflevering, seizoen en serie, volgende onbekeken aflevering, nieuw waargenomen afleveringen en versleutelde lokale opslag. [Techniek](../series-intelligence.md). [Android CI](https://github.com/onassau/StreamCore/actions/runs/50559954398) en [integratie](https://github.com/onassau/StreamCore/actions/runs/50559954414) groen op `9d2baff` (44); [debug-APK ZIP](https://github.com/onassau/StreamCore/actions/runs/50559954398/artifacts/17338782651). Geen fysieke UAT; eigenaar autoriseerde de Core-fundering.
+
+## v0.6.2 — Watch State & History · ontwikkeling (43)
+
+Recente kijkgeschiedenis, bekeken/onbekeken per fysieke stream, daadwerkelijk afspeeleinde, wissen met lokale verwijdermarkering en filmfilter. [Techniek](../watch-state-history.md). Eigenaar autoriseerde vervolg zonder fysieke UAT van v0.6.1; [Android CI](https://github.com/onassau/StreamCore/actions/runs/50558363261) en [integratie](https://github.com/onassau/StreamCore/actions/runs/50558363265) groen op 0e7a58a; [test-APK ZIP](https://github.com/onassau/StreamCore/actions/runs/50558363261/artifacts/17338546613). Vervolg zonder fysieke UAT geautoriseerd.
+
+## v0.6.1 — Seamless Failover · ontwikkeling (42)
+
+Optioneel verbindingsherstel, maximaal drie pogingen, daarna één bevestigde filmversie. Vorige speler wordt vrijgegeven vóór overschakeling; onzekere tijdlijn vraagt expliciete keuze. [Techniek](../seamless-failover.md). [Android CI](https://github.com/onassau/StreamCore/actions/runs/50556483228) en [integratie](https://github.com/onassau/StreamCore/actions/runs/50556483311) groen op d0a9094. [Test-APK (ZIP)](https://github.com/onassau/StreamCore/actions/runs/50556483228/artifacts/17337761762). Fysieke acceptatie staat open; geen nieuwe ondertekende release.
+
+## v0.6.0 — Playback Continuity · ontwikkeling (41)
+
+Verder kijken, hervatten/opnieuw beginnen, voortgangsbalk, speelduur en lokaal versleutelde afspeelpositie. Instelling blijft na herstart behouden. Oude posities blijven bewaard. Code 41: doorlopende voortgangsbalk, voortgang in filmdetails per fysieke versie, portioneel importeren (500 nieuwe items per geselecteerd type), korte standaardnamen en annuleringsfix. Nog geen ondertekende release of volledige acceptatie. [Techniek](../playback-continuity.md).
+
 [Handleiding](handleiding.md) · [Volledige ontwikkelgeschiedenis (Engels)](../../CHANGELOG.md)
 
 ## v0.5.15 — Automatic Poster Matching (19 december 2026)

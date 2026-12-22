@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="455" viewBox="0 0 900 455" role="img" aria-labelledby="title">
+<title id="title">Metadata priorities and execution constraints</title>
+<rect width="900" height="455" rx="18" fill="#121816"/>
+<g fill="#e1e9e3" font-family="sans-serif" font-size="16"><text x="30" y="38" font-size="24" font-weight="bold">Metadata enrichment — bounded priority</text>
+<g stroke="#70967e" stroke-width="1.5" fill="#233a2d">
+<rect x="30" y="62" width="500" height="50" rx="10"/><rect x="30" y="124" width="500" height="50" rx="10"/><rect x="30" y="186" width="500" height="50" rx="10"/><rect x="30" y="248" width="500" height="50" rx="10"/><rect x="30" y="310" width="500" height="50" rx="10"/>
+<rect x="570" y="62" width="300" height="298" rx="12"/></g>
+<text x="46" y="93">P0 · Open details</text><text x="46" y="155">P1 · Visible cards (current viewport)</text><text x="46" y="217">P2 · Up to 50 loaded cards ahead</text><text x="46" y="279">P3 · Rest of current media category</text><text x="46" y="341">P4 · Remaining movie / series catalog</text>
+<text x="590" y="93" font-weight="bold">Execution guardrails</text><text x="590" y="126">Single automatic request</text><text x="590" y="156">Consent + enabled sources</text><text x="590" y="186">First page / import yield</text><text x="590" y="216">Opt-in minimized work</text><text x="590" y="246">Android battery + storage</text><text x="590" y="276">Configured charging rules</text><text x="590" y="306">Playback / exit pauses work</text><text x="30" y="410" fill="#a8d8ba">Viewport changes cancel old lookahead; matching evidence remains local and reusable.</text></g></svg>

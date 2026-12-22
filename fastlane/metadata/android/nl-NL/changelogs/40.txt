@@ -1,0 +1,1 @@
+Verder kijken: lokaal versleutelde afspeelpositie en speelduur, voortgangsbalken, hervatten of opnieuw beginnen. Instelling blijft bewaard; bestaande afspeelposities blijven behouden.

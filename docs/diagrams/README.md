@@ -1,5 +1,64 @@
 # StreamCore visual guide
 
+## v0.6.7 development
+
+![Priority execution](priority-execution.svg)
+
+[Specification](../priority-execution.md)
+
+## v0.6.6 development
+
+![Automatic lookup parity](automatic-lookup-parity.svg)
+
+[Search and metadata](../intelligent-search.md)
+
+![Title and language recognition](title-language-recognition.svg)
+
+![Reversible title rules](title-rule-lifecycle.svg)
+
+[Specification and storage boundaries](../title-language-recognition.md)
+
+
+![Personal profiles](local-profiles.svg)
+
+[Specification](../local-profiles.md)
+
+## v0.6.4 development
+
+![My Library](my-library.svg)
+
+[Specification](../my-library.md)
+
+## Before v0.6.4 — Core foundation
+
+![Core authority and optional capabilities](core-foundation.svg)
+
+[Decision record](../core-foundation.md) · [Ecosystem target](personal-library-target.svg)
+
+## v0.6.3 development
+
+![Series Intelligence](series-intelligence.svg)
+
+[Specification](../series-intelligence.md)
+
+## v0.6.2 development
+
+![Watch State & History](watch-state-history.svg)
+
+[Specification](../watch-state-history.md)
+
+## v0.6.1 development
+
+![Seamless Failover](seamless-failover.svg)
+
+[Specification](../seamless-failover.md)
+
+## v0.6.0 development
+
+![Playback Continuity](playback-continuity.svg)
+
+[Specification](../playback-continuity.md) · [Future target architecture](personal-library-target.svg)
+
 Start with the v0.5.15 system map and current flows. The [architecture](../architecture.md), [plan](../project-plan.md) and [owner test record](../uat-v0512-2026-12-18.md) distinguish behavior, future scope and verified results.
 
 ## User illustrations
@@ -80,3 +139,44 @@ Keep readable high-contrast SVGs here with titles, descriptions, relative links 
 ![Development integration, release and immutable archives](branching-strategy.svg)
 
 [Branch inventory and policy](../branches.md) · [Rulesets](../governance/rulesets/README.md)
+
+## Catalog Time Machine · v0.6.5
+
+![Atomic catalog generation delta](catalog-time-machine.svg)
+
+[Specification](../catalog-time-machine.md).
+
+## Stream import integrity
+
+![Scoped movie endpoint admission](stream-import-integrity.svg)
+
+[Diagnosis and acceptance gate](../stream-import-integrity.md).
+
+![Owner-only movie catalog audit](movie-catalog-audit.svg)
+
+## Compact Core presentation
+
+![Compact shared presentation](feedback-ui.svg)
+
+[Feedback register](../feedback-2026-12-20.md).
+
+- [Intelligent search — local token and alias eligibility](intelligent-search.svg)
+
+## Catalog Time Machine · v0.6.6 code 56
+
+![Compact day view and technical diagnostics](catalog-time-machine-day-view.svg)
+
+[Specification and open title-level scope](../catalog-time-machine.md).
+
+- [Metadata priority and minimized work (code 65)](metadata-priorities.svg)
+
+## v1.2.x — Distributed Stream Intelligence (proposal)
+
+![Distributed inspection and enrichment coordination](distributed-stream-intelligence.svg)
+
+[Roadmap and acceptance](../distributed-stream-intelligence-roadmap.md).
+
+## Trailers, Extras & Companion Experience (planned)
+
+[Architecture](trailers-extras-companion.svg) · [Scope](../trailers-extras-companion.md).
+

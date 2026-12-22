@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="340" viewBox="0 0 1000 340" role="img" aria-labelledby="title desc">
+<title id="title">Stable search and incremental aliases</title><desc id="desc">Typed query, cached browsing and incremental local evidence converge into a stable paged catalog while the count runs independently.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a6d8b5"/></marker></defs>
+<rect width="1000" height="340" rx="18" fill="#141917"/>
+<g font-family="system-ui,sans-serif" fill="#e1eee5">
+<text x="34" y="42" font-size="24" font-weight="700">Stable search · incremental local evidence</text>
+<g stroke="#659b79" stroke-width="1.5" fill="#20362a"><rect x="34" y="77" width="280" height="100" rx="12"/><rect x="34" y="195" width="280" height="100" rx="12"/><rect x="369" y="77" width="263" height="218" rx="12"/><rect x="687" y="77" width="279" height="218" rx="12"/></g>
+<g font-size="18" font-weight="700"><text x="53" y="109">Typing / clearing</text><text x="53" y="227">Local alias evidence</text><text x="388" y="109">Scoped pager</text><text x="706" y="109">Catalog display</text></g>
+<g font-size="15"><text x="53" y="137">180 ms typing debounce</text><text x="53" y="158" fill="#a6d8b5">Clear without delay</text><text x="53" y="255">Changed stamps only</text><text x="53" y="276" fill="#a6d8b5">Atomic snapshot swap</text><text x="388" y="140">Native + approved aliases</text><text x="388" y="165">Exact filters and profile</text><text x="388" y="205">Cached blank-query pages</text><text x="388" y="263" fill="#a6d8b5">No empty interim aliases</text><text x="706" y="141">First page independent</text><text x="706" y="165">Stable grouping and keys</text><text x="706" y="205">Deferred logical count</text><text x="706" y="263" fill="#a6d8b5">No redundant physical count</text></g>
+<g stroke="#a6d8b5" stroke-width="2" marker-end="url(#arrow)"><path d="M314 127H360"/><path d="M314 245H360"/><path d="M632 186H678"/></g>
+<text x="34" y="322" font-size="14" fill="#a6d8b5">Local-first · no network in search · no changes to identity or playback authorization.</text></g></svg>

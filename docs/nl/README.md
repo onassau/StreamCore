@@ -1,11 +1,11 @@
 <img src="../branding/streamcore-logo.webp" alt="StreamCore" width="144">
 
-# StreamCore — v0.5.15
+# StreamCore — v0.6.6
 
-**Automatic Poster Matching · Alpha / Early Access**
+**Personal / User Profiles · Ontwikkeling / Alpha**
 
-[![Android CI](../badges/build.svg)](https://github.com/onassau/StreamCore/actions/runs/50533229382)
-[![Catalogusintegration](../badges/integration.svg)](https://github.com/onassau/StreamCore/actions/runs/50533229362)
+[![Android CI](../badges/build.svg)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
+[![Catalogusintegration](../badges/integration.svg)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
 ![Core-versie](../badges/preview.svg)
 ![Fase](../badges/stage.svg)
 
@@ -23,7 +23,7 @@ Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen Stre
 2. Voeg je eigen provideraccount (Xtream), afspeellijst (M3U of M3U8) of losse stream toe. StreamCore levert zelf geen zenders of abonnementen.
 3. Kies wat je wilt ophalen. Voor de programmatijden synchroniseer je eerst je tv-zenders en daarna de tv-gids (EPG).
 
-Deze ondertekende alpha is gepubliceerd op 19 december 2026. De geautomatiseerde upgradecontrole is geslaagd; volledige fysieke acceptatie van build 39 is niet vastgelegd. De illustraties gebruiken verzonnen media.
+De ondertekende download blijft v0.5.15 (19 december 2026). Deze branch ontwikkelt v0.6.6; nog niet ondertekend of geaccepteerd. De geautomatiseerde upgradecontrole is geslaagd; volledige fysieke acceptatie van build 39 is niet vastgelegd. De illustraties gebruiken verzonnen media.
 
 [Handleiding en instellingen](handleiding.md) · [Nederlandse changelog](CHANGELOG.md) · [Alle documentatie](../README.md)
 
@@ -78,3 +78,31 @@ Kijk je een serie? Kies zelf een seizoen en aflevering of laat de volgende aflev
 [Hulp bij updates](../signing.md) · [Probleem melden](https://github.com/onassau/StreamCore/issues) · [Voor ontwikkelaars](../../AGENTS.md) · [MIT-licentie](../../LICENSE)
 
 Gemaakt door **oNassau**.
+
+Open **My Library** voor Verder kijken, Watchlist, Favorieten, Recent bekeken en Bekeken. Bewaar films en series terwijl je bladert en ga later verder. Je lijsten en kijkvoortgang blijven op je toestel. [My Library](../my-library.md).
+
+Optioneel [Seamless Failover](../seamless-failover.md) probeert verbindingsherstel en controleert een alternatieve filmversie vóór hervatten.
+
+Open Kijkgeschiedenis voor recent afgespeelde versies, markeer films als bekeken/onbekeken en wis lokale kijkgegevens. Filter Movies op kijkstatus. [Techniek](../watch-state-history.md).
+
+Series Intelligence toont voortgang per aflevering, seizoen en serie, adviseert de volgende onbekeken aflevering en markeert nieuw waargenomen afleveringen. [Techniek](../series-intelligence.md).
+
+## Persoonlijke profielen
+
+Deel één catalogus met het huishouden, met eigen watchlist, favorieten, kijkvoortgang en afspeelvoorkeuren. Kies je lokale profiel via Connecties, Library of Instellingen. [Persoonlijke profielen](../local-profiles.md).
+
+## Catalog Time Machine
+
+Bekijk welke streams zijn toegevoegd, gewijzigd, verdwenen of teruggekeerd per geslaagde catalogusactivatie. Blader per dag, bron en mediatype in de vertrouwde weergavemodi. Synchroniseren bij opstarten is per bron instelbaar. [Catalog Time Machine](../catalog-time-machine.md).
+
+## Betrouwbaar importeren
+
+Portioneel importeren controleert exacte film-URL’s binnen een bron en groep. Verschillende URL’s blijven beschikbaar; importdiagnostiek signaleert mogelijke duplicaten. [Scope en validatie](../stream-import-integrity.md).
+
+Instellingen → Importdiagnostiek biedt ook een lokale alleen-lezen filmcataloguscontrole met voorbeelden, zonder providerverkeer of wijzigingen.
+
+[20 December feedback — Core presentation and outstanding acceptance](../feedback-2026-12-20.md)
+
+Zoek films en series met titelwoorden in willekeurige volgorde, ook via lokaal bewaarde goedgekeurde titelvertalingen. [Intelligent zoeken](../intelligent-search.md).
+
+De Time Machine opent met een compacte dagweergave. Eigenaardiagnostiek scheidt wijzigingen in brongegevens en uitsluitend gewijzigde providerdatums van nieuwe, teruggekeerde en verdwenen bronrecords. [Time Machine](../catalog-time-machine.md).

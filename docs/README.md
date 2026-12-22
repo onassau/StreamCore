@@ -6,6 +6,8 @@
 
 StreamCore plays your own authorized sources. Start without integrations; add optional features when you need them.
 
+**Development branch:** [v0.6.0 Playback Continuity](playback-continuity.md), pending acceptance.
+
 ## Getting started
 - [Install and update](guide/installation.md) — APK, compatibility, first launch and updates.
 - [Connect your media](guide/sources.md) — playlists, accounts, synchronization and TV guide.
@@ -20,11 +22,12 @@ StreamCore plays your own authorized sources. Start without integrations; add op
 - [Release notes and verification](releases/v0.5.15.md) — known limits and exact build evidence.
 
 ## Developer documentation
+- [Title and language recognition](title-language-recognition.md) — interpretation, grouped labels, reversible rules and schema boundaries.
 - [Architecture](architecture.md) · [Visual system map and diagrams](diagrams/README.md)
 - [Seamless browsing](seamless-catalog.md) · [PMII](progressive-identity-index.md) · [Poster matching](automatic-poster-matching.md)
 - [Smart playback](smart-playback.md) · [Catalog settings](catalogus-tweaks.md) · [IPC contract](headless-ipc.md)
 - [Resource management](resource-management.md) · [Catalog continuity](catalog-continuity.md)
 - [Contributor instructions](../AGENTS.md) · [CI policy](ci-policy.md) · [Release process](release-process.md) · [Signing](signing.md)
-- [Personal Library & extension roadmap](personal-library-roadmap.md) · [Roadmap](project-plan.md) · [Backlog](product-backlog.md) · [Versioning](versioning.md) · [Branch history](branches.md)
+- [Personal Library & extension roadmap](personal-library-roadmap.md) · [Trailers & Companion UX](trailers-extras-companion.md) · [Family Controls & Statistics v1.3.x](family-controls-statistics-roadmap.md) · [Roadmap](project-plan.md) · [Backlog](product-backlog.md) · [Versioning](versioning.md) · [Branch history](branches.md)
 
 Technical specifications for previous versions remain available as historical design records; the current release guide takes precedence for everyday behavior.

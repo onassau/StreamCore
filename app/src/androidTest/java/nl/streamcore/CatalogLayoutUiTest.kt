@@ -1,6 +1,11 @@
 package nl.streamcore
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
@@ -42,7 +47,7 @@ class CatalogLayoutUiTest {
         compose.runOnIdle{check(toggles==1 && plays==0)}
         compose.onNodeWithText("NL │ Testfilm (2025)").assertDoesNotExist()
         compose.onNodeWithText("2025").assertExists()
-        compose.onNodeWithText("NL | Films").assertExists()
+        compose.onNodeWithText("NL | Films").assertDoesNotExist()
         compose.onNodeWithText("Testfilm").performClick()
         compose.runOnIdle{check(plays==1 && toggles==1)}
     }
@@ -52,17 +57,18 @@ class CatalogLayoutUiTest {
         var played="";var reviewed=0
         compose.setContent {
             MaterialTheme { Column {
-                StreamVersionCard(LocalStreamVersion(a,LocalVersionConfidence.CURRENT),"Bron A",null,play={played="a"})
+                StreamVersionCard(LocalStreamVersion(a,LocalVersionConfidence.CURRENT),"Bron A",null,play={played="a"},expandedDetails=true)
                 StreamVersionCard(LocalStreamVersion(b,LocalVersionConfidence.POSSIBLE),"Bron B",
-                    StreamTrackSnapshot(1000L,listOf("en"),listOf("nl")),position=1000L,play={played="b"},review={reviewed++})
+                    StreamTrackSnapshot(System.currentTimeMillis(),listOf("en"),listOf("nl")),position=1000L,play={played="b"},review={reviewed++},expandedDetails=true)
                 DetailSection("Cast"){ androidx.compose.material3.Text("Actor") }
             }}
         }
-        compose.onNodeWithText("Audio: Onbekend").assertExists()
-        compose.onNodeWithText("Audio: EN").assertExists()
-        compose.onNodeWithText("Ondertiteling: NL").assertExists()
+        compose.onNode(hasText("Audio: Onbekend") and hasTestTag("track-languages-Audio"),useUnmergedTree=true).assertExists()
+        compose.onNode(hasText("EN") and hasAnyAncestor(hasTestTag("track-languages-Audio")),useUnmergedTree=true).assertExists()
+        compose.onNode(hasText("NL") and hasAnyAncestor(hasTestTag("track-languages-Ondertiteling")),useUnmergedTree=true).assertExists()
         compose.onNodeWithText("Mogelijke match · controleer zelf",substring=true).assertExists()
-        compose.onNodeWithContentDescription("Match beoordelen").performClick()
+        compose.onNodeWithContentDescription("Streamopties").performClick()
+        compose.onNodeWithText("Match beoordelen / wijzigen").performClick()
         compose.runOnIdle{check(reviewed==1 && played.isEmpty())}
         compose.onNodeWithContentDescription("Afspelen").performClick()
         compose.runOnIdle{check(played=="a")}
@@ -73,6 +79,52 @@ class CatalogLayoutUiTest {
         compose.onNodeWithText("Actor").assertDoesNotExist()
         compose.onNodeWithText("Cast").performClick()
         compose.onNodeWithText("Actor").assertExists()
+    }
+    @Test fun compactStreamKeepsActionsAndHidesTechnicalDisclosures(){
+        val m=Media("a","source-a","Film (2025)",MediaKind.MOVIE,"https://example.test/a")
+        val expanded=androidx.compose.runtime.mutableStateOf(false)
+        compose.setContent {
+            MaterialTheme { Column {
+                androidx.compose.material3.TextButton(onClick={expanded.value=!expanded.value}){androidx.compose.material3.Text("Details")}
+                StreamVersionCard(LocalStreamVersion(m,LocalVersionConfidence.POSSIBLE),"Bron A",
+                    StreamTrackSnapshot(System.currentTimeMillis(),listOf("en"),listOf("nl"),videoCodec="HEVC"),
+                    play={},expandedDetails=expanded.value)
+            }}
+        }
+        compose.onNodeWithText("Bron A").assertDoesNotExist()
+        compose.onNodeWithText("HEVC").assertExists()
+        compose.onNodeWithText("Mogelijke match · controleer zelf",substring=true).assertExists()
+        compose.onNode(hasText("EN") and hasAnyAncestor(hasTestTag("track-languages-Audio")),useUnmergedTree=true).assertExists()
+        compose.onNodeWithContentDescription("Afspelen").assertExists()
+        compose.onNodeWithText("Details").performClick()
+        compose.onNodeWithText("Bron A").assertExists()
+        compose.onNodeWithText("Mogelijke match · controleer zelf",substring=true).assertExists()
+        compose.onNodeWithText("Details").performClick()
+        compose.onNodeWithText("Bron A").assertDoesNotExist()
+        compose.onNodeWithText("Mogelijke match · controleer zelf",substring=true).assertExists()
+    }
+    @Test fun audioBadgesOnlyMarkObservedOriginalLanguage(){
+        compose.setContent {
+            MaterialTheme { Column {
+                TrackLanguageBadges("Audio",listOf("es","en","nl"),listOf("nl","en"),"es",false)
+                TrackLanguageBadges("Provider",listOf("es"),listOf("es"),"es",true)
+                TrackLanguageBadges("Ondertiteling",emptyList(),emptyList(),null,false)
+            }}
+        }
+        compose.onNode(hasText("ES (Origineel)") and hasAnyAncestor(hasTestTag("track-languages-Audio")),useUnmergedTree=true).assertExists()
+        compose.onNode(hasText("NL") and hasAnyAncestor(hasTestTag("track-languages-Audio")),useUnmergedTree=true).assertExists()
+        compose.onNode(hasText("EN") and hasAnyAncestor(hasTestTag("track-languages-Audio")),useUnmergedTree=true).assertExists()
+        compose.onNode(hasText("ES") and hasAnyAncestor(hasTestTag("track-languages-Provider")),useUnmergedTree=true).assertExists()
+        compose.onNode(hasText("ES (Origineel)") and hasAnyAncestor(hasTestTag("track-languages-Provider")),useUnmergedTree=true).assertDoesNotExist()
+        compose.onNode(hasText("Ondertiteling: Geen waargenomen") and hasTestTag("track-languages-Ondertiteling"),useUnmergedTree=true).assertExists()
+    }
+    @Test fun posterProgressDoesNotIncreaseCardDimensions(){
+        compose.setContent {
+            MaterialTheme{
+                PosterWithProgress(Modifier.size(60.dp,90.dp).testTag("poster"),0.4f){Box(it)}
+            }
+        }
+        compose.onNodeWithTag("poster").assertWidthIsEqualTo(60.dp).assertHeightIsEqualTo(90.dp)
     }
     @Test fun regionPickerBulkToggleAndExpansion(){
         compose.setContent {
@@ -114,6 +166,25 @@ class CatalogLayoutUiTest {
         compose.onNodeWithContentDescription("Zoekfilters uitklappen").performClick()
         compose.onNodeWithText("Testprovider").assertIsSelected()
         compose.onNodeWithText("Favorieten").assertIsSelected()
+    }
+    @Test fun clearSearchUsesSameStateAndPreservesSelectedSourceAndFilters(){
+        compose.setContent {
+            var query by remember{mutableStateOf("Potter")}
+            MaterialTheme {
+                CatalogSearchPanel(query,{query=it},"Zoeken",
+                    listOf(Source(id="s",name="Testprovider",url="https://example.test")),"s",{},
+                    favorites=true,onFavorites={})
+            }
+        }
+        compose.onNodeWithText("Potter").assertExists()
+        compose.onNodeWithContentDescription("Zoekopdracht wissen").performClick()
+        compose.onNodeWithText("Potter").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Zoekopdracht wissen").assertDoesNotExist()
+        compose.onNodeWithText("Testprovider · Favorieten").assertExists()
+        compose.onNode(hasSetTextAction()).performTextInput("Conan")
+        compose.onNodeWithContentDescription("Zoekopdracht wissen").assertExists()
+        compose.onNodeWithContentDescription("Zoekopdracht wissen").performClick()
+        compose.onNodeWithText("Conan").assertDoesNotExist()
     }
     @Test fun catalogManagerActionsAreOnlyInSettingsMenu(){
         var reset=0

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="510" viewBox="0 0 920 510" role="img" aria-labelledby="title description">
+  <title id="title">StreamCore movie import integrity</title>
+  <desc id="description">The import gate rejects known IDs or same scoped exact endpoint, preserves different endpoints for review, then publishes admitted movies transactionally. Existing aliases are audited separately.</desc>
+  <rect width="920" height="510" rx="20" fill="#141917"/>
+  <g font-family="system-ui, sans-serif" fill="#e1eee5" text-anchor="middle">
+    <text x="460" y="40" font-weight="700" font-size="24">StreamCore · Movie import integrity</text>
+    <rect x="310" y="65" width="300" height="52" rx="12" fill="#304e39" stroke="#659b79"/>
+    <text x="460" y="87" font-size="16" font-weight="600">M3U / Xtream</text><text x="460" y="105" font-size="13">Provider ID · original group · URL</text>
+    <path d="M460 117v24" stroke="#a6d8b5" stroke-width="2" fill="none"/><path d="m455 135 5 7 5-7" fill="#a6d8b5"/>
+    <rect x="310" y="143" width="300" height="68" rx="12" fill="#20362a" stroke="#659b79"/>
+    <text x="460" y="167" font-size="17" font-weight="600">Core admission gate</text>
+    <text x="460" y="187" font-size="13">Scoped ID + exact URL evidence</text><text x="460" y="201" font-size="13">Local keyed fingerprints only</text>
+    <path d="M310 177H161v65M460 211v31M610 177h149v65" stroke="#a6d8b5" stroke-width="2" fill="none"/>
+    <g fill="#a6d8b5"><path d="m156 236 5 7 5-7"/><path d="m455 236 5 7 5-7"/><path d="m754 236 5 7 5-7"/></g>
+    <rect x="24" y="245" width="274" height="102" rx="12" fill="#20362a" stroke="#659b79"/>
+    <text x="161" y="269" font-size="16" font-weight="600">Known ID / same endpoint</text>
+    <text x="161" y="290" font-size="14">Same source and group</text><text x="161" y="317" font-size="16" fill="#a6d8b5" font-weight="600">Skip · no quota consumed</text>
+    <rect x="323" y="245" width="274" height="102" rx="12" fill="#304e39" stroke="#659b79"/>
+    <text x="460" y="269" font-size="16" font-weight="600">New endpoint</text>
+    <text x="460" y="290" font-size="14">Admit within portion quota</text><text x="460" y="317" font-size="14">Transactional publication</text>
+    <rect x="622" y="245" width="274" height="102" rx="12" fill="#20362a" stroke="#aebc8d"/>
+    <text x="759" y="269" font-size="16" font-weight="600">Same title · different URL</text>
+    <text x="759" y="290" font-size="14">Keep selectable · review evidence</text><text x="759" y="317" font-size="14" fill="#d2dfb6">No automatic merge</text>
+    <path d="M161 347v25h299M460 347v43M759 347v25H460" stroke="#a6d8b5" stroke-width="2" fill="none"/>
+    <rect x="84" y="392" width="752" height="84" rx="12" fill="#20362a" stroke="#659b79"/>
+    <text x="460" y="420" font-size="17" font-weight="600">Quality gate · aggregate diagnostics + real-source verification</text>
+    <text x="460" y="443" font-size="14">Existing aliases: report, do not silently delete · ambiguous endpoints: keep</text>
+    <text x="460" y="463" font-size="14" fill="#a6d8b5">No Synced Device Knowledge / Community transport until owner sign-off</text>
+  </g>
+</svg>

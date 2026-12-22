@@ -1,0 +1,1 @@
+Optional Seamless Failover: bounded reconnect and confirmed in-scope movie alternatives. Release the old player first, validate the timeline, and ask before uncertain seeks.

@@ -7,6 +7,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -15,7 +18,13 @@ import androidx.paging.compose.LazyPagingItems
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.currentCoroutineContext
+
+private val optionalCatalogReads=Mutex()
 
 /** Representative keeps its physical key when a positive grouping appears or disappears. */
 internal fun seamlessPhysicalKey(m:Media)="s:"+stableId(m.source,m.id,m.kind.name)
@@ -72,21 +81,32 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
 
 @Composable internal fun rememberSeamlessProjection(media:LazyPagingItems<Media>,dao:CatalogDao,
     scope:CatalogBrowseScope,session:String,sourceScope:String,
-    list:LazyListState,grid:LazyGridState,layout:CatalogLayout):List<PresentedCard>{
+    list:LazyListState,grid:LazyGridState,layout:CatalogLayout,large:Boolean=false,enabled:Boolean=true):List<PresentedCard>{
     val rows=media.itemSnapshotList.items
+    if(!enabled)return remember(rows){projectSeamless(rows,emptyList())}
     val ids=remember(rows){rows.map{it.id}.distinct()}
     val titles=remember(rows){rows.map{it.identity().key}.distinct()}
     val c=scope.choice
     // Fail closed on new window/query/session. No previous membership reused after invalidation.
-    val links by key(scope,ids,titles,session,sourceScope){
-        remember(scope,ids,titles,session,sourceScope){
-            if(ids.isEmpty() || titles.isEmpty() || scope.sources.isEmpty() ||
-                ids.size+titles.size+scope.sources.size+c.excludedRegions.size>950)flowOf(emptyList())
-            else dao.seamlessMembers(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
-                c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
-                metadataKeys=scope.metadataKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
-                .distinctUntilChanged().catch{e->if(e is CancellationException)throw e;emit(emptyList())}
-        }.collectAsState(initial=emptyList())
+    val lifecycle=LocalLifecycleOwner.current.lifecycle
+    var links by remember(scope,session,sourceScope){mutableStateOf<List<SeamlessMember>>(emptyList())}
+    var languageRows by remember(scope,session,sourceScope,large){mutableStateOf<List<SeamlessLanguageRow>>(emptyList())}
+    LaunchedEffect(scope,ids,titles,session,sourceScope,lifecycle){
+        if(ids.isEmpty() || titles.isEmpty() || scope.sources.isEmpty() ||
+            ids.size+titles.size+scope.sources.size+c.excludedRegions.size>950){links=emptyList();return@LaunchedEffect}
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){dao.seamlessMembers(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
+            c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
+            metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
+            .let{if(scope.search.isBlank())it.sampledCatalogSnapshot() else it.distinctUntilChanged()}
+            .catch{e->if(e is CancellationException)throw e;emit(emptyList())}.collect{links=it}}
+    }
+    LaunchedEffect(scope,ids,titles,session,sourceScope,large,lifecycle){
+        if(!large || ids.isEmpty() || titles.isEmpty() || scope.sources.isEmpty() ||
+            ids.size+titles.size+scope.sources.size+c.excludedRegions.size>950){languageRows=emptyList();return@LaunchedEffect}
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){dao.seamlessLanguageRows(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
+            c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
+            metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
+            .sampledCatalogSnapshot().catch{e->if(e is CancellationException)throw e;emit(emptyList())}.collect{languageRows=it}}
     }
     val previous=remember(scope,session,sourceScope){PreviousCards()}
     // Sample the currently rendered viewport at a data change, not on every scroll frame.
@@ -94,8 +114,24 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
         projectSeamless(rows,links,visibleCardScores(list,grid,layout),previous.value)
     }
     SideEffect{previous.value=result}
-    return result
+    val summarized=remember(result,languageRows){
+        val summaries=variantLanguageSummaries(languageRows)
+        result.map{card->
+            val summary=card.groupKey?.let{summaries[it]}?.takeIf{it.first==card.media.variantCount}
+            if(summary==null)card else card.copy(media=card.media.copy(variantLanguages=summary.second))
+        }
+    }
+    return summarized
 }
+
+/** Observe only one query per interval rather than rerunning SQL for every individual index write. */
+internal fun <T> Flow<T>.sampledCatalogSnapshot(interval:Long=5000L):Flow<T> = flow{
+    delay(350)
+    while(currentCoroutineContext().isActive){
+        if(!IdentityBackground.browseLoading)emit(optionalCatalogReads.withLock{this@sampledCatalogSnapshot.first()})
+        delay(interval)
+    }
+}.distinctUntilChanged()
 
 /** Independent, lifecycle-bound snapshot; at most one expensive count at a time, never gates paging. */
 @Composable internal fun rememberSeamlessCount(dao:CatalogDao,scope:CatalogBrowseScope,session:String,
@@ -106,17 +142,19 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
     LaunchedEffect(dao,scope,session,sourceScope,active,lifecycle){
         if(!active || scope.sources.isEmpty())return@LaunchedEffect
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){
+            // Physical browsing is primary; global grouped totals can arrive later.
+            delay(2500)
             while(isActive){
-                if(!currentScrolling()){
+                if(!currentScrolling() && !IdentityBackground.browseLoading){
                     val c=scope.choice
                     try{
-                        value=dao.groupedCount(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
+                        value=optionalCatalogReads.withLock{dao.groupedCount(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
                             c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
-                            metadataKeys=scope.metadataKeys,session=session,sourceScope=sourceScope).first()
+                            metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope).first()}
                     }catch(e:CancellationException){throw e}
                     catch(_:Exception){/* keep last successful snapshot for this query only */}
                 }
-                delay(6000)
+                delay(30000)
             }
         }
     }
@@ -169,10 +207,10 @@ private class PreviousCards(var value:List<PresentedCard> = emptyList())
 
 /** Existing eligible rows remain rendered during refresh in the fourth mode. */
 @Composable internal fun CatalogRefreshFrame(count:Int,refresh:LoadState,preserve:Boolean,retry:()->Unit,
-    empty:@Composable ()->Unit,content:@Composable ()->Unit){
+    empty:@Composable ()->Unit,loading:@Composable ()->Unit={LinearProgressIndicator(Modifier.fillMaxWidth())},content:@Composable ()->Unit){
     Box(Modifier.fillMaxSize()){
         when{
-            refresh is LoadState.Loading && (!preserve || count==0)->LinearProgressIndicator(Modifier.fillMaxWidth())
+            refresh is LoadState.Loading && (!preserve || count==0)->loading()
             refresh is LoadState.Error && (!preserve || count==0)->TextButton(onClick=retry){Text("Laden mislukt · opnieuw proberen")}
             count==0->empty()
             else->{
@@ -185,3 +223,14 @@ private class PreviousCards(var value:List<PresentedCard> = emptyList())
         }
     }
 }
+
+/** No partial language breakdown when a result limit truncates a group. */
+internal fun variantLanguageSummaries(rows:List<SeamlessLanguageRow>):Map<String,Pair<Int,List<String>>> =
+    rows.take(2000).groupBy{it.presentationKey}.mapNotNull{(key,group)->
+        val count=group.first().variantCount
+        if(count!=group.size || group.any{it.variantCount!=count})null
+        else key to (count to group.flatMap{providerVariantLabels(it.title,it.category)}.distinct()
+            .sortedWith(compareBy<String>{if(it=="Multi")0 else if(it=="Onbekend")2 else 1}.thenBy{it}))
+    }.toMap()
+internal fun variantSummary(media:Media,large:Boolean):String=
+    "${media.variantCount} versies"+if(large && media.variantLanguages.isNotEmpty())": "+media.variantLanguages.joinToString(", ") else ""

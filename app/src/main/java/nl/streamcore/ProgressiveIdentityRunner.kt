@@ -43,16 +43,39 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
     suspend fun run(sources:List<String>)=withContext(Dispatchers.IO){
         if(sources.isEmpty() || sources.size>900 || !enabled())return@withContext
         val dao=engine.db.identityIndex()
-        val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(app),engine.crypto){ResourcePreferences(app).posterMode()}
+        val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(app),engine.crypto,{if(MetadataPreferences(app).automatic())ExtensionPreference(app).read() else null}){ResourcePreferences(app).posterMode()}
         val resource=ResourcePreferences(app)
         var budgetSample:IndexBudget?=null
         var sampledAt=0L
         var sampledEpoch=-1L
-        while(isActive && enabled()){
+        try{while(isActive && enabled()){
+            ProcessTrace.awaitExecution()
+            if(IdentityBackground.browseLoading){delay(250);continue}
+            val preferred=IdentityBackground.activeKind
+            ProcessQueueState.identityCounts(dao.queueCounts())
+            val pending=dao.next(512,preferred)
+            ProcessTrace.plan("identity",pending.take(16).map{ProcessTrace.identity(it,preferred)})
+            val prepared=if(resource.posterMode()==PosterMatching.AUTO)pending.firstOrNull{
+                PriorityExecution.allowed(ProcessTrace.identityPriority(it,preferred))
+            } else null
+            val moreEvidence=if(prepared!=null){
+                val priority=ProcessTrace.identityPriority(prepared,preferred)
+                ProcessQueueState.identityActive(prepared)
+                try{PriorityExecution.run(priority){
+                    coroutineScope{
+                        val job=async{if(!needsBucketEvidence(app,engine,prepared,sources))false else ProcessTrace.run(ProcessTrace.identity(prepared,preferred,TraceType.POSTER),"Origineel artwork / bewijs verzamelen",
+                            {more->TraceResult.SUCCESS to if(more)"Meer bewijs gepland" else "Bewijsronde afgerond"}){collectBucketEvidence(app,engine,prepared,sources)}}
+                        val watcher=launch{while(job.isActive){if(IdentityBackground.browseLoading || IdentityBackground.busy || IdentityBackground.playing){job.cancel();break};delay(100)}}
+                        try{job.await()}finally{watcher.cancel()}
+                    }
+                }}finally{ProcessQueueState.identityActive(null)}
+            } else null
+            if(IdentityBackground.browseLoading){delay(250);continue}
             if(!CatalogEngine.gate.tryLock()){delay(750);continue}
             var didWork=false
             var paused=false
             try{
+                if(IdentityBackground.browseLoading)continue
                 val generation=epoch.get()
                 if(seenEpoch!=generation){recent.clear();seenEpoch=generation}
                 val catalogGeneration=catalogEpoch.get()
@@ -70,7 +93,9 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                         if(title.isBlank() || title.length>512 ||
                             (recent[h.kind to title]==generation && h.priority<2))null
                         else PendingIdentity(h.kind,title,h.priority,now)
-                    }.groupBy{it.kind to it.identityTitle}.values.map{it.maxBy{h->h.priority}}
+                    }.groupBy{it.kind to it.identityTitle}.values.map{it.maxBy{h->h.priority}}.filter{task->
+                        !index.recentlyBundled(task,sources) || needsBucketEvidence(app,engine,task,sources)
+                    }
                     if(offers.isNotEmpty())engine.db.withTransaction{
                         val pending=dao.next(512).associateBy{it.kind to it.identityTitle}
                         dao.putPending(offers.map{h->
@@ -81,7 +106,13 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                     }
                 }
                 // Yield between small bounded batches; never hold the catalog gate while idle.
-                val tasks=dao.next(8)
+                if(IdentityBackground.browseLoading)continue
+                seedCatalogBuckets(app,engine,index,sources,resource.posterMode())
+                val tasks=if(resource.posterMode()==PosterMatching.AUTO){
+                    if(prepared==null || moreEvidence==null){emptyList()}
+                    else listOf(prepared)
+                }else dao.next(512,IdentityBackground.activeKind).filter{PriorityExecution.enabled(ProcessTrace.identityPriority(it,preferred))}.take(8)
+                try{ProcessQueueState.identityCounts(dao.queueCounts())}catch(e:CancellationException){throw e}catch(_:Exception){}
                 val now=android.os.SystemClock.elapsedRealtime()
                 if(tasks.isNotEmpty() && (budgetSample==null || sampledEpoch!=generation || now-sampledAt>=2000L || budgetSample?.limit!=resource.budgetMiB()*MIB)){
                     budgetSample=IndexBudget(resource.budgetMiB()*MIB,dao.estimatedBytes());sampledAt=now;sampledEpoch=generation
@@ -89,18 +120,27 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                 val budget=budgetSample
                 for(task in tasks){
                     ensureActive()
-                    if(!enabled())break
-                    if(!index.process(task,sources,budget)){paused=true;continue}
+                    if(!enabled() || IdentityBackground.browseLoading)break
+                    val priority=ProcessTrace.identityPriority(task,preferred)
+                    if(!PriorityExecution.allowed(priority))break
+                    ProcessQueueState.identityActive(task)
+                    val processed=PriorityExecution.run(priority){if(index.recentlyBundled(task,sources)){dao.complete(task.kind,task.identityTitle);true}else ProcessTrace.run(ProcessTrace.identity(task,preferred),"Identiteiten vergelijken / opslaan",
+                        {ok->if(ok)TraceResult.SUCCESS to "Verwerkt" else TraceResult.CANCELLED to "Budget of scope blokkeert"}){index.process(task,sources,budget)}}
+                    if(processed==null)break
+                    if(!processed){paused=true;continue}
+                    if(moreEvidence==true && task==prepared)dao.putPending(listOf(task))
                     recent[task.kind to task.identityTitle]=generation
                     while(recent.size>2048)recent.remove(recent.keys.first())
                     didWork=true
+                    ProcessQueueState.identityCounts(dao.queueCounts())
                 }
             }catch(e:CancellationException){throw e}
             catch(_:Exception){paused=true}
-            finally{CatalogEngine.gate.unlock()}
-            if(paused)withTimeoutOrNull(30_000){signal.receive()}
-            else if(didWork)delay(150)
-            else signal.receive()
-        }
+            finally{ProcessQueueState.identityActive(null);CatalogEngine.gate.unlock()}
+            try{ProcessQueueState.identityCounts(dao.queueCounts())}catch(e:CancellationException){throw e}catch(_:Exception){}
+            if(paused)withTimeoutOrNull(1_000){signal.receive()}
+            else if(didWork)delay(350)
+            else withTimeoutOrNull(1_000){signal.receive()}
+        }}finally{ProcessQueueState.identityActive(null);ProcessQueueState.identityCounts(emptyList());ProcessTrace.plan("identity",emptyList())}
     }
 }

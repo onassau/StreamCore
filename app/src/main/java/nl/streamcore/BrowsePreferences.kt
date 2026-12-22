@@ -15,8 +15,8 @@ enum class CardDensity(val label:String,val width:Int) {
 data class BrowseChoice(val group:String="",val sort:BrowseSort=BrowseSort.ADDED_NEW,val favorites:Boolean=false,val layout:CatalogLayout=CatalogLayout.LIST,val density:CardDensity=CardDensity.NORMAL,val excludedRegions:Set<String> = emptySet(),val groupRegion:String="",val yearFrom:Int?=null,val yearTo:Int?=null,val addedPeriod:AddedPeriod=AddedPeriod.ALL,val metadata:MetadataFilterChoice=MetadataFilterChoice())
 
 /** Local UI preferences, scoped to media kind and selected source. No provider URLs or credentials. */
-class BrowsePreferences(context:Context) {
-    private val prefs=context.applicationContext.getSharedPreferences("catalog-browse",Context.MODE_PRIVATE)
+class BrowsePreferences(context:Context,profile:ProfileContext=ProfileContext.LOCAL) {
+    private val prefs=context.applicationContext.getSharedPreferences(if(profile==ProfileContext.LOCAL)"catalog-browse" else "catalog-browse:"+profile.id,Context.MODE_PRIVATE)
     private fun prefix(kind:MediaKind,source:String)=kind.name+":"+source+":"
     fun source(kind:MediaKind):String=prefs.getString(kind.name+":source","").orEmpty()
     fun setSource(kind:MediaKind,source:String){prefs.edit().putString(kind.name+":source",source).apply()}
@@ -34,6 +34,8 @@ class BrowsePreferences(context:Context) {
     }
     fun guideSource():String=prefs.getString("EPG:source","").orEmpty()
     fun setGuideSource(source:String){prefs.edit().putString("EPG:source",source).apply()}
+    fun readDisplay(scope:String):BrowseChoice=readPrefix("display:"+scope+":")
+    fun writeDisplay(scope:String,choice:BrowseChoice)=writePrefix("display:"+scope+":",choice)
     fun readGuide(source:String):BrowseChoice=readPrefix("EPG:"+source+":")
     fun writeGuide(source:String,choice:BrowseChoice)=writePrefix("EPG:"+source+":",choice)
     fun read(kind:MediaKind,source:String):BrowseChoice=readPrefix(prefix(kind,source))
