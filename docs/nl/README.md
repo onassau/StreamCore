@@ -1,19 +1,21 @@
 <img src="../branding/streamcore-logo.webp" alt="StreamCore" width="144">
 
-# StreamCore — v0.6.6
+# StreamCore
 
-**Personal / User Profiles · Ontwikkeling / Alpha**
+**IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-[![Android CI](../badges/build.svg)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
-[![Catalogusintegration](../badges/integration.svg)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
-![Core-versie](../badges/preview.svg)
-![Fase](../badges/stage.svg)
+[![Android CI (develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
+[![Catalogusintegratie (develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
+[![Ondertekende release v0.6.7](../badges/preview.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7)
+![Releasestatus](../badges/stage.svg)
 
 [Read in English](../../README.md)
 
-**Live-tv, films en series in één Android-app.** Kijk wat er vanavond op tv is, zoek samen een film uit of ga verder met de aflevering die je gisteren halverwege hebt uitgezet.
+**De IPTV Media Library voor Android.** Maak van je IPTV-abonnementen een rijke, intelligente streamingbeleving: ontdek live-tv, films en series, bundel dubbele titels over providers heen, vergelijk streamversies, automatiseer metadataverrijking en kijk naadloos verder. Veel functies, slimme automatisering en controle over hoe je kijkt.
 
-[**Download StreamCore voor Android**](https://github.com/onassau/StreamCore/releases/tag/v0.5.15) · [Wat is er nieuw?](../../CHANGELOG.md)
+StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het is geen contentaanbieder, mediadownloader of zelfgehost mediacenter; de bibliotheek catalogiseert toegang tot streams, geen eigendom van media.
+
+[**Download StreamCore voor Android**](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [Wat is er nieuw?](../../CHANGELOG.md)
 
 Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen StreamCore-account nodig.
 
@@ -23,7 +25,7 @@ Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen Stre
 2. Voeg je eigen provideraccount (Xtream), afspeellijst (M3U of M3U8) of losse stream toe. StreamCore levert zelf geen zenders of abonnementen.
 3. Kies wat je wilt ophalen. Voor de programmatijden synchroniseer je eerst je tv-zenders en daarna de tv-gids (EPG).
 
-De ondertekende download blijft v0.5.15 (19 december 2026). Deze branch ontwikkelt v0.6.6; nog niet ondertekend of geaccepteerd. De geautomatiseerde upgradecontrole is geslaagd; volledige fysieke acceptatie van build 39 is niet vastgelegd. De illustraties gebruiken verzonnen media.
+**Laatste ondertekende release: v0.6.7 (build 86), 22 december 2026.** Signing, certificaatcontrole, emulator-upgrade en beveiligingsscans zijn geslaagd. Herhaalde fysieke acceptatie is overgeslagen met akkoord van de eigenaar; MKV-gedrag bij echte providers moet nog worden geverifieerd. [Release-informatie](../releases/v0.6.7.md) · [Alle releases](https://github.com/onassau/StreamCore/releases). Illustraties tonen verzonnen media.
 
 [Handleiding en instellingen](handleiding.md) · [Nederlandse changelog](CHANGELOG.md) · [Alle documentatie](../README.md)
 
@@ -63,7 +65,7 @@ Liever Nederlands gesproken dan het scherpste beeld? **Slim afspelen** leert tij
 
 ![De Nederlands gesproken versie staat boven de 4K-versie. Elke versie heeft een eigen afspeelknop.](../diagrams/tour/smart-play-nl.svg)
 
-**Tik** op een film om te kijken. Met een gekoppelde, beschikbare add-on opent een tik de details. Bij een gebundelde film zonder Slim afspelen kies je zelf de stream. **Houd ingedrukt** om direct te kijken of gebruik **ⓘ** om versies te vergelijken. StreamCore opent geen andere streams om ze te testen.
+**Tik** op een film om te kijken. Met een gekoppelde, beschikbare add-on opent een tik de details. Bij een gebundelde film zonder Slim afspelen kies je zelf de stream. **Houd ingedrukt** om direct te kijken of gebruik **ⓘ** om versies te vergelijken. Slim afspelen gebruikt bekende waarnemingen; optionele MKV-inspectie in v0.6.7 is een afzonderlijke functie die je bewust inschakelt.
 
 ## Ga verder waar je gebleven was
 
@@ -72,12 +74,6 @@ Hervat een film op het laatst bewaarde moment. Wissel tijdens het kijken van taa
 ![Noordwaarts staat op 42 minuten, met Engels geluid en Nederlandse ondertitels](../diagrams/tour/player-nl.svg)
 
 Kijk je een serie? Kies zelf een seizoen en aflevering of laat de volgende aflevering automatisch starten.
-
----
-
-[Hulp bij updates](../signing.md) · [Probleem melden](https://github.com/onassau/StreamCore/issues) · [Voor ontwikkelaars](../../AGENTS.md) · [MIT-licentie](../../LICENSE)
-
-Gemaakt door **oNassau**.
 
 Open **My Library** voor Verder kijken, Watchlist, Favorieten, Recent bekeken en Bekeken. Bewaar films en series terwijl je bladert en ga later verder. Je lijsten en kijkvoortgang blijven op je toestel. [My Library](../my-library.md).
 
@@ -101,8 +97,34 @@ Portioneel importeren controleert exacte film-URL’s binnen een bron en groep. 
 
 Instellingen → Importdiagnostiek biedt ook een lokale alleen-lezen filmcataloguscontrole met voorbeelden, zonder providerverkeer of wijzigingen.
 
-[20 December feedback — Core presentation and outstanding acceptance](../feedback-2026-12-20.md)
-
 Zoek films en series met titelwoorden in willekeurige volgorde, ook via lokaal bewaarde goedgekeurde titelvertalingen. [Intelligent zoeken](../intelligent-search.md).
 
 De Time Machine opent met een compacte dagweergave. Eigenaardiagnostiek scheidt wijzigingen in brongegevens en uitsluitend gewijzigde providerdatums van nieuwe, teruggekeerde en verdwenen bronrecords. [Time Machine](../catalog-time-machine.md).
+
+## Optionele add-ons en nieuw in v0.6.7
+
+- **Metadata Companion:** installeer de losse [ondertekende Metadata Companion v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) en koppel hem met een compatibele Core-versie. De add-on levert optioneel posters, beoordelingen en verhaalinformatie met je eigen accountgegevens. Core werkt ook zonder. De integratie is getest tegen build 86, niet gegarandeerd met iedere oudere versie.
+- **Zoeken en bundelen:** zoeken op titelwoorden gebruikt dezelfde bevestigde bundels als de catalogus. Recente beoordelingen en ongewijzigd beeldmateriaal worden hergebruikt; bij tegenstrijdig bewijs blijft handmatige beoordeling mogelijk.
+- **Streamdetails:** optionele, begrensde MKV-inspectie kan per versie audio- en ondertitelsporen vinden zonder de film af te spelen. Onvolledige of niet-ondersteunde gegevens blijven onbekend. Gedrag bij echte providers moet nog fysiek worden geverifieerd.
+- **Instellingen en achtergrondwerk:** exporteer/importeer geselecteerde voorkeuren als JSON, zonder inloggegevens, kijkhistorie of volledige back-up. Prioriteiten, gezamenlijke afkoeltijd bij API-limieten en aparte pauzeknoppen voor weergave en uitvoering beperken dubbel werk.
+- **Trailers:** lokale trailers afspelen en de basis voor optionele bronnen zijn aanwezig. Online trailers zoeken is nog niet beschikbaar.
+
+[Metadata-betrouwbaarheid](../metadata-reliability.md) · [Procesprioriteiten](../priority-execution.md) · [Changelog](../../CHANGELOG.md)
+
+## Privacy en modulariteit als ontwerpprincipes
+
+Pure functionaliteit, zonder reclame, tracking, betaalmuren voor functies of verplicht account. Catalogi, matchingbeslissingen, kijkgegevens en voorkeuren worden local-first verwerkt. De generieke Core blijft zelfstandig bruikbaar; optionele dienstspecifieke add-ons leveren rijkere functies via afgebakende interfaces. Deze scheiding is bewust ontworpen met F-Droid AntiFeatures in gedachten: gebruikers kiezen externe integraties zelf. F-Droid-toelating/classificatie is nog niet bevestigd. Externe diensten hebben eigen voorwaarden en privacybeleid; gebruik alleen geautoriseerde IPTV-toegang.
+
+## Waar StreamCore naartoe gaat — roadmap
+
+We willen een IPTV-beleving die veel verder gaat dan een traditionele zenderlijst. Op de planning: rijkere ontdekking en aanbevelingen, geïntegreerde trailers zoeken en afspelen, optimalisatie voor Android TV, geavanceerde live-tv en EPG, en gezinsprofielen met ouderlijk toezicht en kijkstatistieken.
+
+**Synced Device Knowledge en Distributed Stream Intelligence (v1.2.x)** moeten optionele metadata-opzoekingen en streamanalyse over gekoppelde toestellen coördineren. Hergebruik geverifieerde waarnemingen in plaats van dezelfde provider- en API-aanvragen te herhalen, met respect voor accountlimieten, lokale toestemming en privacy. Toestellen blijven zelfstandig bruikbaar.
+
+Dit zijn geplande functies, niet de mogelijkheden van de huidige APK. [Volledige roadmap](../project-plan.md) · [Distributed intelligence](../distributed-stream-intelligence-roadmap.md) · [Family Controls en statistieken](../family-controls-statistics-roadmap.md).
+
+## Hulp
+
+[Handleiding](handleiding.md) · [Hulp bij updates](../signing.md) · [Probleem melden](https://github.com/onassau/StreamCore/issues) · [Voor ontwikkelaars](../../AGENTS.md) · [MIT-licentie](../../LICENSE)
+
+Gemaakt door **oNassau**.
