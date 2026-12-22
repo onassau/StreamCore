@@ -41,7 +41,7 @@ Opt-in sync on application start per provider/media type, with configurable mini
 
 ### Trailers, Extras & Companion Experience
 
-Owner direction, 22 December 2026: replace the former v0.6.7 Family milestone with [trailer feasibility, generic media extras and a Companion UX redesign](trailers-extras-companion.md). Preserve all existing metadata and profile behavior. Owner refinement: native in-app playback, no automatic external app handoff or Google dependency in Core; a bounded offline trailer pilot prepares Offline Cinema. Third-party source availability remains conditional. Implementation, particularly any new IPC, awaits scope approval and the v0.6.6 acceptance gate.
+Owner direction, 22 December 2026: replace the former v0.6.7 Family milestone with [trailer feasibility, generic media extras and a Companion UX redesign](trailers-extras-companion.md). Preserve all existing metadata and profile behavior. Owner refinement: native in-app playback, no automatic external app handoff or Google dependency in Core; a bounded offline trailer pilot prepares Offline Cinema. Third-party source availability remains conditional. [Digital Digest / Internet Archive live API evidence, provider registry and screenshot-led onboarding](trailer-provider-feasibility.md). Implementation, particularly any new IPC, awaits scope approval and the v0.6.6 acceptance gate.
 
 ### Offline Cinema
 
