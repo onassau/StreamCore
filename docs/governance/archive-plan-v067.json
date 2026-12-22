@@ -1,0 +1,97 @@
+{
+  "repository": "onassau/StreamCore",
+  "snapshot": "2026-12-22-v067",
+  "developmentSha": "4f4f0635d74288b23e10e93fbc5c112ee3b9c014",
+  "keep": [
+    "main",
+    "develop",
+    "release/v0.5.15",
+    "feature/v067-trailer-intelligence"
+  ],
+  "entries": [
+    {
+      "branch": "chore/branch-governance",
+      "sha": "88c5176b98192efdccaf473a876f398f332e748a",
+      "archiveTag": "archive/chore/branch-governance",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "chore/sync-branch-governance",
+      "sha": "e96a3b301eb0925521c83349ee0407bad12b7b84",
+      "archiveTag": "archive/chore/sync-branch-governance",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "chore/v12-distributed-knowledge-roadmap",
+      "sha": "c35fcb9b2ef1b71c20c5bef9c84e97f9acd6a23d",
+      "archiveTag": "archive/chore/v12-distributed-knowledge-roadmap",
+      "reachableFromDevelopment": false
+    },
+    {
+      "branch": "chore/v067-trailers-v13-roadmap",
+      "sha": "1933d87adbdb1945a5e840568848d02f7853ffdb",
+      "archiveTag": "archive/chore/v067-trailers-v13-roadmap",
+      "reachableFromDevelopment": false
+    },
+    {
+      "branch": "experiment/v067-trailer-foundation",
+      "sha": "b21ffacfb8233eac297a47c753d7af4a683aeb44",
+      "archiveTag": "archive/experiment/v067-trailer-foundation",
+      "reachableFromDevelopment": false
+    },
+    {
+      "branch": "feature/v065-catalog-time-machine",
+      "sha": "d8cbcac99d4f47d145ebacc780e32650aad04325",
+      "archiveTag": "archive/feature/v065-catalog-time-machine",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/v066-intelligent-search",
+      "sha": "8d2027bef8b15bac172a9ee538a024262dce3396",
+      "archiveTag": "archive/feature/v066-intelligent-search",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/v066-personal-profiles",
+      "sha": "3a4b6e683ffabedf7f8c8e5e98e920b4143e5d09",
+      "archiveTag": "archive/feature/v066-personal-profiles",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/v066-time-machine-day-view",
+      "sha": "900e254d0216e469d2210621f930f9743daca9bf",
+      "archiveTag": "archive/feature/v066-time-machine-day-view",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "feature/v066-title-language",
+      "sha": "8ef9e8472a68e5b5407068cc380ce272bff89f45",
+      "archiveTag": "archive/feature/v066-title-language",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "fix/v064-my-library-feedback",
+      "sha": "9cd7a60d53afb72c864b74c0e72aba6b6ebf4e5f",
+      "archiveTag": "archive/fix/v064-my-library-feedback",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "fix/v066-feedback-ui",
+      "sha": "5c83f7ebe8c15cbfa60ef2082ca9ce14cf4badf1",
+      "archiveTag": "archive/fix/v066-feedback-ui",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "fix/v066-movie-audit",
+      "sha": "c098cbac1ff9e43d90f716de78623b71db87883c",
+      "archiveTag": "archive/fix/v066-movie-audit",
+      "reachableFromDevelopment": true
+    },
+    {
+      "branch": "fix/v066-stream-integrity",
+      "sha": "85acabd4c27b771b3df24034c2913b5f3e20a598",
+      "archiveTag": "archive/fix/v066-stream-integrity",
+      "reachableFromDevelopment": true
+    }
+  ]
+}
