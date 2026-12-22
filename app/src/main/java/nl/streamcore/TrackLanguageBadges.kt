@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import java.util.Locale
@@ -33,8 +34,8 @@ internal fun orderTrackLanguages(values:List<String>,preferences:List<String>):L
         Text(label+if(provider)" (provider):" else ":",style=MaterialTheme.typography.labelSmall)
         orderTrackLanguages(values,preferences).forEach{value->
             val preferred=preferences.any{sameTrackLanguage(value,it)}
-            Surface(color=if(preferred)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                contentColor=if(preferred)MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+            Surface(color=if(preferred)Color(0xFF355841) else Color(0xFFB4CCBB),
+                contentColor=if(preferred)Color(0xFFE1F0E4) else Color(0xFF263D2E),
                 shape=MaterialTheme.shapes.extraSmall){
                 Text((if(value=="und")"?" else value.uppercase(Locale.ROOT))+
                     if(!provider && sameTrackLanguage(value,original))" (Origineel)" else "",

@@ -65,22 +65,24 @@ internal class TmdbClient(
     private val http:OkHttpClient=OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
         .connectTimeout(8,TimeUnit.SECONDS).readTimeout(10,TimeUnit.SECONDS).callTimeout(15,TimeUnit.SECONDS)
         .retryOnConnectionFailure(false).build(),
+    private val traffic:ApiTraffic=if(base.host=="api.themoviedb.org")sharedApiTraffic else ApiTraffic(),
     private val clock:()->Long=System::currentTimeMillis
 ){
-    private var retryAt=0L
+    fun snapshot()=traffic.snapshot(clock())
     fun cancel(){http.dispatcher.cancelAll()}
     @Synchronized private fun request(url:HttpUrl,token:String):ApiOutcome{
         if(!tokenValid(token))return ApiOutcome.Rejected
         val now=clock()
-        if(now<retryAt)return ApiOutcome.Backoff((retryAt-now+999)/1000)
+        val wait=traffic.reserve(now)
+        if(wait>0)return ApiOutcome.Backoff(wait)
         return try{
             val request=Request.Builder().url(url).header("Authorization","Bearer "+token)
                 .header("Accept","application/json").build()
             http.newCall(request).execute().use{response->
+                traffic.response(clock(),response.code,response.header("X-RateLimit-Remaining")?.toIntOrNull(),response.header("Retry-After")?.toLongOrNull())
                 when{
                     response.code==429->{
                         val seconds=response.header("Retry-After")?.toLongOrNull()?.coerceIn(1,3600) ?: 60L
-                        retryAt=clock()+seconds*1000
                         ApiOutcome.Backoff(seconds)
                     }
                     response.code==401 || response.code==403->ApiOutcome.Rejected

@@ -62,10 +62,14 @@ internal fun queueActions(data:QueueSnapshot,level:Int,current:String,importCoun
     }
 }
 
-private object ProcessQueuePreference{
+internal object ProcessQueuePreference{
     val revision=MutableStateFlow(0)
     private fun prefs(context:Context)=context.getSharedPreferences("process_queue",Context.MODE_PRIVATE)
     fun read(context:Context)=prefs(context).let{p->p.getInt("priority_level",when(p.getInt("level",2)){0->0;1->2;2->3;else->5}).coerceIn(0,5)}
+    fun priorities(context:Context)=prefs(context).getStringSet("terminal_priorities",emptySet()).orEmpty().toSet()
+    fun priorities(context:Context,value:Set<String>){prefs(context).edit().putStringSet("terminal_priorities",value).apply();revision.update{it+1}}
+    fun transparency(context:Context)=prefs(context).getFloat("terminal_opacity",1f/3f).coerceIn(0f,1f)
+    fun transparency(context:Context,value:Float){prefs(context).edit().putFloat("terminal_opacity",value.coerceIn(0f,1f)).apply();revision.update{it+1}}
     fun write(context:Context,value:Int){prefs(context).edit().putInt("priority_level",value.coerceIn(0,5)).apply();revision.update{it+1}}
 }
 @Composable internal fun ProcessQueueSettings(progress:List<ImportProgress> = emptyList(),importing:Boolean=false){
@@ -89,6 +93,16 @@ private object ProcessQueuePreference{
     val snapshot by ProcessQueueState.state.collectAsState()
     val all=queueActions(snapshot,5,IdentityBackground.activeKind,null,preview=true)
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){all.forEach{Text(it.id+" · "+(it.count ?: 1),style=MaterialTheme.typography.labelSmall)}}
+    val selected=remember(revision){ProcessQueuePreference.priorities(context)}
+    Text("Terminalfilters",style=MaterialTheme.typography.titleSmall)
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+        (0..4).forEach{val id="P$it"; FilterChip(selected=id in selected,onClick={ProcessQueuePreference.priorities(context,if(id in selected)selected-id else selected+id)},label={Text(id)})}
+    }
+    FilterChip(selected="sync" in selected,onClick={ProcessQueuePreference.priorities(context,if("sync" in selected)selected-"sync" else selected+"sync")},label={Text("Sync")})
+    Text("Terminaldekking",style=MaterialTheme.typography.titleSmall)
+    Slider(value=ProcessQueuePreference.transparency(context),onValueChange={ProcessQueuePreference.transparency(context,it)})
+    val traffic by MetadataApiTraffic.state.collectAsState()
+    Text(traffic?.let{"API-pogingen sinds Companion-start: "+it.attempts+" · Restbudget: "+(it.remaining?.toString() ?: "Onbekend")+ (it.lastStatus?.let{code->" · HTTP $code"} ?: "")+(if(it.cooldownSeconds>0)" · Afkoeling bij laatste antwoord: "+it.cooldownSeconds+" s" else "")} ?: "API-verbruik: nog geen gegevens van Companion",style=MaterialTheme.typography.bodySmall)
     val paused by ProcessTrace.executionPaused.collectAsState()
     SettingsToggle("Achtergrondverwerking pauzeren",paused,ProcessTrace::pause)
     ProcessQueueBar(progress,importing,preview=true)
@@ -98,7 +112,8 @@ private object ProcessQueuePreference{
     val context=LocalContext.current
     val revision by ProcessQueuePreference.revision.collectAsState()
     val level=remember(revision){ProcessQueuePreference.read(context)}
-    var selected by remember{mutableStateOf<String?>(null)}
+    val selected=remember(revision){ProcessQueuePreference.priorities(context)}
+    val opacity=remember(revision){ProcessQueuePreference.transparency(context)}
     val trace by ProcessTrace.state.collectAsState()
     if(level==0)return
     var sampled by remember{mutableStateOf(QueueSnapshot())}
@@ -108,7 +123,7 @@ private object ProcessQueuePreference{
     val importCount=if(importing)progress.filter{it.phase=="running" && it.kind in setOf("MOVIE","SERIES","TV","EPG")}.sumOf{it.count} else null
     val history=(trace.history.map{it.priority}+trace.active.map{it.priority}+trace.plans.values.flatten().map{it.priority}).toSet()
     val actions=queueActions(sampled,level,IdentityBackground.activeKind,importCount,preview,history).map{action->action.copy(active=action.active || trace.active.any{it.priority==action.id})}
-    LaunchedEffect(actions.map{it.id}){if(selected !in actions.map{it.id})selected=null}
+    val shown=selected.intersect(actions.map{it.id}.toSet())
     // Keep the last content through the collapse animation, not an empty flashing strip.
     var retained by remember{mutableStateOf(emptyList<QueueAction>())}
     SideEffect{if(actions.isNotEmpty())retained=actions}
@@ -116,13 +131,13 @@ private object ProcessQueuePreference{
         enter=expandVertically(tween(220),expandFrom=Alignment.Bottom)+fadeIn(tween(180)),
         exit=shrinkVertically(tween(250),shrinkTowards=Alignment.Bottom)+fadeOut(tween(200))){
         Column {
-        selected?.let{ProcessTerminal(it){selected=null}}
+        if(shown.isNotEmpty())ProcessTerminal(shown,opacity,{ProcessQueuePreference.transparency(context,it)}){ProcessQueuePreference.priorities(context,emptySet())}
         Surface(color=MaterialTheme.colorScheme.surfaceContainerHigh,tonalElevation=4.dp){
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             LazyRow(modifier=Modifier.weight(1f),contentPadding=PaddingValues(horizontal=10.dp,vertical=6.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 items(actions.ifEmpty{retained},key={it.id}){action->
-                    Surface(modifier=Modifier.animateItem(fadeInSpec=tween(220),placementSpec=tween(250),fadeOutSpec=tween(180)).clickable{selected=if(selected==action.id)null else action.id},
-                        color=if(action.active || selected==action.id)MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                    Surface(modifier=Modifier.animateItem(fadeInSpec=tween(220),placementSpec=tween(250),fadeOutSpec=tween(180)).clickable{ProcessQueuePreference.priorities(context,if(action.id in selected)selected-action.id else selected+action.id)},
+                        color=if(action.id in selected)MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.55f),
                         shape=MaterialTheme.shapes.medium){
                         Column(Modifier.widthIn(min=76.dp).padding(horizontal=8.dp,vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally){
                             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){

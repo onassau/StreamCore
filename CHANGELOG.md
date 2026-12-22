@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.6 — Bounded metadata and cumulative terminal (development · code 80)
+
+Independent phase timing, ten-second mutex acquisition limits, shared retry suppression, optional Companion API attempt/remaining/status/cooldown diagnostics and conservative local pacing; cumulative persistent terminal filters and four-stop opacity slider, muted green language badges. Companion 0.1.4-alpha uses the existing optional v2 IPC fields. [Scope and UAT](docs/uat-v066-build80.md). Exact CI and owner UAT pending.
+
 ## v0.6.6 — Language badge integration correction (development · code 79)
 
 Code 78 Android CI passed; device integration failed two existing stream-card UI checks because the intentional badge presentation replaced the old concatenated text. Keep language labels inline with wrapping badges; identify actual audio/subtitle groups and assert their displayed values while retaining playback, review and disclosure checks. Add observed-original versus provider-claim regression coverage. Exact code 79 CI and physical acceptance pending.

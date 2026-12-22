@@ -53,7 +53,8 @@ import nl.streamcore.ipc.MetadataWire as W
             }.distinctUntilChangedBy{items->items.map{it.first to metadataCacheKey(it.second,language)}}.collectLatest{visible->
                 if(visible.isEmpty()){ProcessQueueState.viewport(0,0);ProcessTrace.plan("viewport",emptyList());return@collectLatest}
                 delay(450)
-                while(isActive){
+                var passes=0
+                while(isActive && passes++<2){
                 try{
                 val remaining=visible.groupingBy{it.first}.eachCount().toMutableMap()
                 ProcessQueueState.viewport(remaining[1] ?: 0,remaining[2] ?: 0)
@@ -85,7 +86,8 @@ import nl.streamcore.ipc.MetadataWire as W
                     val connection=MetadataServiceClient(context,choice,trace)
                     try{
                         IdentityBackground.visibleDemand=true
-                        DetailLookupGate.mutex.lock();locked=true
+                        withTimeout(10_000L){DetailLookupGate.mutex.lock();locked=true}
+                        if(DetailLookupGate.blocked(gateKey) || DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))continue
                         ProcessQueueState.viewportActive(priority)
                         ProcessTrace.phase(trace,"Lokale cache controleren")
                         // Another lookup or a human may have completed while we waited.
@@ -148,12 +150,12 @@ import nl.streamcore.ipc.MetadataWire as W
                         }
                         rememberAttempt(key,android.os.SystemClock.elapsedRealtime())
                         outcome=TraceResult.SUCCESS;reason=if(record==null)"Geen zekere match" else "Metadata verwerkt"
-                    }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);DetailLookupGate.suppress(gateKey,30_000L)}
+                    }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);DetailLookupGate.suppress(gateKey,300_000L);rememberAttempt(key,android.os.SystemClock.elapsedRealtime())}
                     catch(e:CancellationException){throw e}
                     catch(e:Exception){
                         outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e)
                         val wait=if(e is MetadataServiceError && e.status==W.RATE_LIMIT)e.retrySeconds.coerceIn(1L,3600L)*1000L else 30_000L
-                        DetailLookupGate.suppress(gateKey,wait)
+                        DetailLookupGate.suppress(gateKey,maxOf(wait,300_000L));rememberAttempt(key,android.os.SystemClock.elapsedRealtime())
                         if(e is MetadataServiceError && e.status==W.RATE_LIMIT)DetailLookupGate.suppress(DetailLookupGate.rateKey(choice),wait)
                         pausedUntil=android.os.SystemClock.elapsedRealtime()+wait
                     }finally{connection.close();if(locked)DetailLookupGate.mutex.unlock();IdentityBackground.visibleDemand=false;ProcessQueueState.viewportActive(null);ProcessTrace.finish(trace,outcome,reason)}
@@ -166,8 +168,10 @@ import nl.streamcore.ipc.MetadataWire as W
                     }
                 }
                 }finally{IdentityBackground.visibleDemand=false;ProcessQueueState.viewport(0,0);ProcessQueueState.viewportActive(null);ProcessTrace.plan("viewport",emptyList())}
-                // Retry a stationary viewport after a temporary pause without requiring new scrolling.
-                delay(30_000L)
+                // One bounded pass per stable viewport. Transient global backoff may resume once,
+                // but per-title failures cannot immediately re-enter the queue.
+                if(android.os.SystemClock.elapsedRealtime() >= pausedUntil)break
+                delay((pausedUntil-android.os.SystemClock.elapsedRealtime()).coerceAtLeast(1500L))
                 }
             }
         }

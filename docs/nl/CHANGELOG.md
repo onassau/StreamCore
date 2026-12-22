@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.6 — Begrensde metadata en cumulatieve terminal (ontwikkeling · code 80)
+
+Fasetijd, maximaal tien seconden wachten op metadata-mutex, gedeelde cooldown, optionele Companion API-telling en restbudget, cumulatieve terminalfilters en verticale dekking, rustige groene taalbadges. Companion 0.1.4-alpha. Exacte CI en fysieke acceptatie open.
+
 ## v0.6.6 — Taalbadges integratietest (ontwikkeling · code 79)
 
 Compacte taalrubrieken met badges op dezelfde regel. Apparaattests controleren de afzonderlijke taalbadges, onbekende taal, originele audiotaal en providerclaims. Exacte CI nog niet bevestigd.

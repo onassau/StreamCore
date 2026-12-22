@@ -23,7 +23,7 @@ internal object DetailLookupGate{
     fun blocked(key:String)=remaining(key)>0L
     fun rateKey(choice:ExtensionChoice)="rate:"+choice.component.flattenToString()+":"+choice.fingerprint
     @Synchronized fun suppress(key:String,ms:Long){
-        negative[key]=android.os.SystemClock.elapsedRealtime()+ms
+        negative[key]=maxOf(negative[key] ?: 0L,android.os.SystemClock.elapsedRealtime()+ms)
         while(negative.size>256)negative.remove(negative.keys.first())
     }
     @Synchronized fun clear(key:String){negative.remove(key)}
@@ -110,9 +110,7 @@ internal object DetailLookupGate{
         val paused=maxOf(DetailLookupGate.remaining(gateKey),DetailLookupGate.remaining(rateKey))
         if(paused>0L){
             status="Tijdelijke pauze voor deze titel. Opnieuw proberen na de wachttijd."
-            val waiting=ProcessTrace.begin(ProcessTrace.media(media,"P0",language),"Back-off · "+(paused/1000)+" s")
-            try{delay(paused)}finally{ProcessTrace.finish(waiting,TraceResult.CANCELLED,"Wachttijd beëindigd / onderbroken")}
-            retry++
+            // A suppressed detail request is retried only by an explicit user action.
             return@LaunchedEffect
         }
         ProcessTrace.awaitExecution()
@@ -123,7 +121,7 @@ internal object DetailLookupGate{
         val connection=MetadataServiceClient(context,choice,trace)
         try{
             ProcessQueueState.detail(true)
-            DetailLookupGate.mutex.lock();locked=true
+            withTimeout(10_000L){DetailLookupGate.mutex.lock();locked=true}
             ProcessTrace.phase(trace,"Cache controleren")
             val current=withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}
             if(current!=cached){status="Metadata gewijzigd; opgeslagen keuze blijft behouden.";return@LaunchedEffect}
@@ -160,7 +158,7 @@ internal object DetailLookupGate{
                     ProcessTrace.phase(trace,"Wacht op beoordeling")
                     val chosen=withTimeout(240_000L){pick.await()}
                     ProcessTrace.phase(trace,"Wacht op metadata-mutex")
-                    DetailLookupGate.mutex.lock();locked=true
+                    withTimeout(10_000L){DetailLookupGate.mutex.lock();locked=true}
                     ProcessQueueState.detail(true)
                     selection=null;choices=emptyList();busy=true
                     chosen
@@ -184,7 +182,7 @@ internal object DetailLookupGate{
             DetailLookupGate.clear(gateKey)
             outcome=TraceResult.SUCCESS;reason="Metadata verwerkt · "+selectedOrigin
             status=null
-        }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);DetailLookupGate.suppress(gateKey,30_000L);status="Metadata-opdracht verlopen. Probeer opnieuw."}
+        }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);DetailLookupGate.suppress(gateKey,300_000L);status="Metadata-opdracht verlopen. Probeer opnieuw."}
         catch(e:CancellationException){throw e}
         catch(e:Exception){
             outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e)
@@ -193,7 +191,7 @@ internal object DetailLookupGate{
                 val wait=e.retrySeconds.coerceIn(1L,3600L)*1000L
                 DetailLookupGate.suppress(rateKey,wait);DetailLookupGate.suppress(gateKey,wait)
             }
-            else DetailLookupGate.suppress(gateKey,30_000L)
+            else DetailLookupGate.suppress(gateKey,300_000L)
         }finally{
             connection.close();if(locked)DetailLookupGate.mutex.unlock();ProcessQueueState.detail(false);ProcessTrace.finish(trace,outcome,reason);busy=false;choices=emptyList();selection=null;posters.clear()
         }

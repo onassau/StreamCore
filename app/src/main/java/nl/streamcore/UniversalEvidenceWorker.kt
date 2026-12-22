@@ -94,7 +94,7 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
     }
     // First match the strongest compatible cluster; a divergent poster must not
     // monopolize the whole title bucket. Suppression is per physical candidate.
-    fun gateFor(m:Media)="canonical:"+metadataCacheKey(m,language)
+    fun gateFor(m:Media)=metadataCacheKey(m,language)+":"+choice.component.flattenToString()+":"+choice.fingerprint
     val available=ranked.filterNot{DetailLookupGate.blocked(gateFor(it.second))}
     val (row,media,_)=available.maxWithOrNull(compareBy<Triple<VisibleCatalog,Media,PosterFingerprint?>>{entry->
         val fp=entry.third
@@ -155,6 +155,6 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
         outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e)
         val wait=if(e is MetadataServiceError && e.status==W.RATE_LIMIT)e.retrySeconds.coerceIn(1L,3600L)*1000L else 30_000L
         DetailLookupGate.suppress(rateKey,wait)
-        DetailLookupGate.suppress(gateKey,wait)
+        DetailLookupGate.suppress(gateKey,maxOf(wait,300_000L))
     }finally{withContext(NonCancellable+Dispatchers.Main.immediate){connection.close()};DetailLookupGate.mutex.unlock();ProcessTrace.finish(trace,outcome,reason)}
 }
