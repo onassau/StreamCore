@@ -1,5 +1,11 @@
 # StreamCore visual guide
 
+## v0.6.7 development
+
+![Priority execution](priority-execution.svg)
+
+[Specification](../priority-execution.md)
+
 ## v0.6.6 development
 
 ![Automatic lookup parity](automatic-lookup-parity.svg)

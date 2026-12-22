@@ -32,10 +32,10 @@ internal object ProcessQueueState{
     fun identityActive(task:PendingIdentity?)=state.update{it.copy(identityActive=task)}
 }
 internal data class QueueAction(val id:String,val label:String,val count:Int?,val active:Boolean)
-private fun bucketPriority(kind:String,priority:Int,current:String)=when{
-    current.isNotBlank() && kind!=current->4
+internal fun bucketPriority(kind:String,priority:Int,current:String)=when{
     priority>=2->0
     priority==1->1
+    current.isNotBlank() && kind!=current->4
     kind==current->3
     else->4
 }
@@ -105,6 +105,20 @@ internal object ProcessQueuePreference{
     Text(traffic?.let{"API-pogingen sinds Companion-start: "+it.attempts+" · Restbudget: "+(it.remaining?.toString() ?: "Onbekend")+ (it.lastStatus?.let{code->" · HTTP $code"} ?: "")+(if(it.cooldownSeconds>0)" · Afkoeling bij laatste antwoord: "+it.cooldownSeconds+" s" else "")} ?: "API-verbruik: nog geen gegevens van Companion",style=MaterialTheme.typography.bodySmall)
     val paused by ProcessTrace.executionPaused.collectAsState()
     SettingsToggle("Achtergrondverwerking pauzeren",paused,ProcessTrace::pause)
+    val pausedLevels by PriorityExecution.paused.collectAsState()
+    Text("Uitvoering per prioriteit",style=MaterialTheme.typography.titleSmall)
+    Text("P3/P4 alleen geminimaliseerd na 10 minuten zonder P0–P2. Stoppen annuleert actief werk en pauzeert de wachtrij; opgeslagen resultaten blijven behouden.",style=MaterialTheme.typography.bodySmall)
+    (0..4).forEach{priority->
+        val stopped=priority in pausedLevels
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+            Column(Modifier.weight(1f)){
+                Text(labels[priority+1],style=MaterialTheme.typography.bodyMedium)
+                Text(if(stopped)"Gepauzeerd" else if(paused)"Globaal gepauzeerd" else "Ingeschakeld",style=MaterialTheme.typography.labelSmall)
+            }
+            TextButton(onClick={PriorityExecution.set(context,priority,!stopped)}){Text(if(stopped)"Play" else "Pauze")}
+            TextButton(enabled=!stopped,onClick={PriorityExecution.set(context,priority,true)}){Text("Stop")}
+        }
+    }
     ProcessQueueBar(progress,importing,preview=true)
 }
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)

@@ -48,7 +48,7 @@ internal object ProcessTrace {
     fun media(media:Media,priority:String,language:String)=TraceTask(metadataCacheKey(media,language),priority,TraceType.METADATA,safeTitle(media.displayTitle()))
     fun identity(task:PendingIdentity,current:String,type:TraceType=TraceType.MATCHING)=TraceTask(
         stableId("trace-identity",task.kind,task.identityTitle), "P"+identityPriority(task,current),type,safeTitle(task.identityTitle))
-    fun identityPriority(task:PendingIdentity,current:String)=when{current.isNotBlank() && task.kind!=current->4;task.priority>=2->0;task.priority==1->1;task.kind==current->3;else->4}
+    fun identityPriority(task:PendingIdentity,current:String)=bucketPriority(task.kind,task.priority,current)
     private fun safeTitle(title:String)=title.replace(Regex("(?i)https?://\\S+"),"[URL]").replace(Regex("[\\p{Cntrl}]")," ").take(120)
     suspend fun <T> run(task:TraceTask,phase:String,completed:(T)->Pair<TraceResult,String>,block:suspend ()->T):T{
         val id=begin(task,phase)

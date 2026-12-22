@@ -309,14 +309,16 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     val posterMode=ResourcePreferences(context).posterMode()
     var posterProgress by remember(media.source,media.id){mutableStateOf(false)}
     var posterRetry by remember(media.source,media.id){mutableIntStateOf(0)}
-    LaunchedEffect(media.source,media.id,posterCandidates,posterMode,visibleDialog,local?.currentVisible,posterRetry){
-        if(!visibleDialog || posterMode==0 || local?.currentVisible!=true)return@LaunchedEffect
+    val posterPausedLevels by PriorityExecution.paused.collectAsState()
+    val posterExecutionPaused by ProcessTrace.executionPaused.collectAsState()
+    LaunchedEffect(media.source,media.id,posterCandidates,posterMode,visibleDialog,local?.currentVisible,posterRetry,0 in posterPausedLevels,posterExecutionPaused){
+        if(!visibleDialog || posterMode==0 || local?.currentVisible!=true || 0 in posterPausedLevels || posterExecutionPaused)return@LaunchedEffect
         posterProgress=true
         try{
             kotlinx.coroutines.withTimeoutOrNull(24_000L){for(m in posterCandidates){
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 ProcessTrace.awaitExecution()
-                try{ProcessTrace.run(ProcessTrace.media(m,"P0",language).copy(type=TraceType.POSTER),"Originele poster controleren",{ok->TraceResult.SUCCESS to if(ok)"Poster beschikbaar" else "Geen bruikbare poster"}){PosterEvidence.ensure(context,m,enabled.find{it.id==m.source})}}
+                try{PriorityExecution.run(0){ProcessTrace.run(ProcessTrace.media(m,"P0",language).copy(type=TraceType.POSTER),"Originele poster controleren",{ok->TraceResult.SUCCESS to if(ok)"Poster beschikbaar" else "Geen bruikbare poster"}){PosterEvidence.ensure(context,m,enabled.find{it.id==m.source})}}}
                 catch(e:CancellationException){throw e}catch(_:Exception){/* optional artwork */}
             }}
             refresh++

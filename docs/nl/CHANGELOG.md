@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.7 — Strikte prioriteitsuitvoering (ontwikkeling · code 82)
+
+Annuleer lager werk bij hogere vraag; gegarandeerde mutexvrijgave; P3/P4 alleen geminimaliseerd na tien minuten zonder hogere vraag; persistente pauze/play/stop per prioriteit. [Scope en UAT](../priority-execution.md). CI en fysieke acceptatie open.
+
 ## v0.6.7 — Trailerfoundation (ontwikkeling · code 81)
 
 Lokale trailerplayer met expliciete bestandskoppeling, onafhankelijke trailerbrontoestemming, persistente generieke bronvolgorde en optionele status-opvraag. Externe zoekopdrachten en afspelen nog niet beschikbaar. Companion 0.1.5-alpha; geen publieke APK-release. [Scope en UAT](../uat-v067-foundation.md).

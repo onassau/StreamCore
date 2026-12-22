@@ -8,11 +8,11 @@ import nl.streamcore.ipc.MetadataWire as W
 /** Catalog-wide cursor over duplicate-title buckets; queue remains bounded and resumable.
  * Only catalog generations, enabled scope, algorithm, mode and metadata preference reset the cursor. */
 internal suspend fun seedCatalogBuckets(context:Context,dao:ProgressiveIdentityDao,sources:List<String>,mode:Int){
-    if(mode!=PosterMatching.AUTO || IdentityBackground.browseLoading)return
+    if(mode!=PosterMatching.AUTO || IdentityBackground.browseLoading || !(PriorityExecution.allowed(3) || PriorityExecution.allowed(4)))return
     val existing=dao.queueCounts()
     val pending=existing.sumOf{it.count}
     val current=IdentityBackground.activeKind
-    if(pending>8 || existing.any{it.priority>0 || it.kind==current})return
+    if(pending>8 || existing.any{(it.priority>0 || it.kind==current) && PriorityExecution.enabled(bucketPriority(it.kind,it.priority,current))})return
     if(pending>0 && current !in setOf("MOVIE","SERIES"))return
     val prefs=context.getSharedPreferences("logical_catalog",Context.MODE_PRIVATE)
     val metadata=MetadataPreferences(context)
@@ -22,6 +22,7 @@ internal suspend fun seedCatalogBuckets(context:Context,dao:ProgressiveIdentityD
         ProgressiveIdentityIndex.ALGORITHM.toString(),mode.toString(),metadata.automatic().toString(),metadata.language(),extension?.component?.flattenToString().orEmpty(),extension?.fingerprint.orEmpty())
     val categories=listOf("MOVIE","SERIES").sortedBy{if(it==preferred)0 else 1}.filter{pending==0 || it==current}
     for(kind in categories){
+        if(!PriorityExecution.allowed(bucketPriority(kind,0,current)))continue
         if(IdentityBackground.browseLoading)return
         val same=prefs.getString("sweep_scope_$kind","")==scope
         if(same && prefs.getBoolean("sweep_done_$kind",false))continue
@@ -79,7 +80,7 @@ internal suspend fun confirmedPosterReferences(context:Context,db:CatalogDb,cryp
 private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,task:PendingIdentity,
     sources:List<String>,rows:List<VisibleCatalog>){
     val prefs=MetadataPreferences(context)
-    if(!prefs.automatic() || IdentityBackground.browseLoading || IdentityBackground.busy || IdentityBackground.playing || (IdentityBackground.detailOpen || IdentityBackground.visibleDemand) || !IdentityBackground.metadataAllowed(context))return
+    if(!prefs.automatic() || IdentityBackground.browseLoading || IdentityBackground.busy || IdentityBackground.playing || !PriorityExecution.allowed(ProcessTrace.identityPriority(task,IdentityBackground.activeKind)) || !IdentityBackground.metadataAllowed(context))return
     val choice=ExtensionPreference(context).read() ?: return
     val language=prefs.language()
     val db=MetadataCacheDb.get(context)
@@ -156,5 +157,5 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
         val wait=if(e is MetadataServiceError && e.status==W.RATE_LIMIT)e.retrySeconds.coerceIn(1L,3600L)*1000L else 30_000L
         DetailLookupGate.suppress(rateKey,wait)
         DetailLookupGate.suppress(gateKey,maxOf(wait,300_000L))
-    }finally{withContext(NonCancellable+Dispatchers.Main.immediate){connection.close()};DetailLookupGate.mutex.unlock();ProcessTrace.finish(trace,outcome,reason)}
+    }finally{releaseAfterCleanup({withContext(NonCancellable+Dispatchers.Main.immediate){connection.close()}}){DetailLookupGate.mutex.unlock();ProcessTrace.finish(trace,outcome,reason)}}
 }

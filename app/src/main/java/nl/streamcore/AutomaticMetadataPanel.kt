@@ -86,9 +86,11 @@ internal object DetailLookupGate{
             visualProof=result?.second;selectedOrigin="AUTO_VISUAL";pick.complete(automatic)
         }
     }
-    LaunchedEffect(key,retry,enabled,cancelled,revision,learned){
+    val pausedLevels by PriorityExecution.paused.collectAsState()
+    val executionPaused by ProcessTrace.executionPaused.collectAsState()
+    LaunchedEffect(key,retry,enabled,cancelled,revision,learned,0 in pausedLevels,executionPaused){
         status=null;busy=false;choices=emptyList();recommended=null;visualRecommended=null;visualReason="";prefetchComplete=false;visualProof=null;posters.clear();selection=null
-        if(cancelled)return@LaunchedEffect
+        if(cancelled || 0 in pausedLevels || executionPaused)return@LaunchedEffect
         val choice=try{withContext(Dispatchers.IO){ExtensionPreference(context).read()}}
         catch(e:CancellationException){throw e}catch(_:Exception){status="Metadata-app kon niet worden gecontroleerd.";return@LaunchedEffect}
         val query=presentationMetadataQuery(media,language,learned)
@@ -121,7 +123,7 @@ internal object DetailLookupGate{
         val connection=MetadataServiceClient(context,choice,trace)
         try{
             ProcessQueueState.detail(true)
-            withTimeout(10_000L){DetailLookupGate.mutex.lock();locked=true}
+            DetailLookupGate.mutex.lock();locked=true
             ProcessTrace.phase(trace,"Cache controleren")
             val current=withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}
             if(current!=cached){status="Metadata gewijzigd; opgeslagen keuze blijft behouden.";return@LaunchedEffect}
@@ -158,7 +160,7 @@ internal object DetailLookupGate{
                     ProcessTrace.phase(trace,"Wacht op beoordeling")
                     val chosen=withTimeout(240_000L){pick.await()}
                     ProcessTrace.phase(trace,"Wacht op metadata-mutex")
-                    withTimeout(10_000L){DetailLookupGate.mutex.lock();locked=true}
+                    DetailLookupGate.mutex.lock();locked=true
                     ProcessQueueState.detail(true)
                     selection=null;choices=emptyList();busy=true
                     chosen
@@ -193,7 +195,7 @@ internal object DetailLookupGate{
             }
             else DetailLookupGate.suppress(gateKey,300_000L)
         }finally{
-            connection.close();if(locked)DetailLookupGate.mutex.unlock();ProcessQueueState.detail(false);ProcessTrace.finish(trace,outcome,reason);busy=false;choices=emptyList();selection=null;posters.clear()
+            try{connection.close()}finally{if(locked)DetailLookupGate.mutex.unlock();ProcessQueueState.detail(false);ProcessTrace.finish(trace,outcome,reason)};busy=false;choices=emptyList();selection=null;posters.clear()
         }
     }
     if(busy){LinearProgressIndicator(Modifier.fillMaxWidth());Text("Metadata ophalen…",style=MaterialTheme.typography.bodySmall)}

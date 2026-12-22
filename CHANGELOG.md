@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.7 — Strict priority arbitration (development · code 82)
+
+Preempt lower-priority enrichment; guaranteed metadata lock release; minimized-only P3/P4 after ten minutes without higher demand; persistent per-priority execution controls. [Scope and UAT](docs/priority-execution.md). Exact CI and owner UAT pending.
+
 ## v0.6.7 — Native trailer foundation (development · code 81)
 
 Local content-only trailer playback, optional independent v2 provider readiness, per-profile provider ordering and source opt-ins. Companion 0.1.5-alpha; no external discovery/playback until verified. [Scope and UAT](docs/uat-v067-foundation.md). Code 80 Android CI #283 and Catalog integration #233 passed; owner authorized proceeding with trailers, physical UAT not recorded.

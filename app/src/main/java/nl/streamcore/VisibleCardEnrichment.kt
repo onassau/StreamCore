@@ -23,9 +23,11 @@ import nl.streamcore.ipc.MetadataWire as W
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val latestProjection by rememberUpdatedState(projection)
     DisposableEffect(media){onDispose{ProcessQueueState.viewport(0,0);ProcessQueueState.viewportActive(null)}}
-    LaunchedEffect(active,enabled,language,revision,media,grid,list,sources,lifecycle,paused){
+    val pausedLevels by PriorityExecution.paused.collectAsState()
+    val executionPaused by ProcessTrace.executionPaused.collectAsState()
+    LaunchedEffect(active,enabled,language,revision,media,grid,list,sources,lifecycle,paused,pausedLevels,executionPaused){
         if(!active || !enabled){ProcessQueueState.viewport(0,0);return@LaunchedEffect}
-        if(paused)return@LaunchedEffect
+        if(paused || executionPaused)return@LaunchedEffect
         val choice=try{withContext(Dispatchers.IO){ExtensionPreference(context).read()}}
         catch(e:CancellationException){throw e}catch(_:Exception){return@LaunchedEffect} ?: return@LaunchedEffect
         val cache=try{withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))}}
@@ -63,7 +65,8 @@ import nl.streamcore.ipc.MetadataWire as W
                 for((priority,m) in visible){
                     try{
                     ensureActive()
-                    ProcessTrace.awaitExecution()
+                    if(!PriorityExecution.enabled(priority))continue
+                    while(!PriorityExecution.allowed(priority)){delay(100)}
                     val now=android.os.SystemClock.elapsedRealtime()
                     if(now<pausedUntil)break
                     val key=metadataCacheKey(m,language)
@@ -79,6 +82,8 @@ import nl.streamcore.ipc.MetadataWire as W
                     if(remembered!=null && (!remembered.trusted(choice) || remembered.sourceYear!=m.identity().year))continue
                     val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
                     if(DetailLookupGate.blocked(gateKey) || DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))continue
+                    while(PriorityExecution.enabled(priority)){
+                    val completed=PriorityExecution.run(priority) execution@{
                     val trace=ProcessTrace.begin(ProcessTrace.media(m,"P"+priority,language),"Wacht op metadata-mutex")
                     var locked=false
                     var outcome=TraceResult.CANCELLED
@@ -86,17 +91,17 @@ import nl.streamcore.ipc.MetadataWire as W
                     val connection=MetadataServiceClient(context,choice,trace)
                     try{
                         IdentityBackground.visibleDemand=true
-                        withTimeout(10_000L){DetailLookupGate.mutex.lock();locked=true}
-                        if(DetailLookupGate.blocked(gateKey) || DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))continue
+                        DetailLookupGate.mutex.lock();locked=true
+                        if(DetailLookupGate.blocked(gateKey) || DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))return@execution true
                         ProcessQueueState.viewportActive(priority)
                         ProcessTrace.phase(trace,"Lokale cache controleren")
                         // Another lookup or a human may have completed while we waited.
-                        if(withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}!=cached)continue
+                        if(withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}!=cached)return@execution true
                         val db=withContext(Dispatchers.IO){CatalogDb.open(context)}
                         val crypto=withContext(Dispatchers.IO){Store(context).catalogCrypto()}
                         val sourceRow=withContext(Dispatchers.IO){db.catalog().playableRow(m.source,m.kind.name,m.id)}
-                            ?: continue
-                        if(withContext(Dispatchers.IO){posterLocator(crypto,crypto.media(sourceRow))!=posterLocator(crypto,m)})continue
+                            ?: return@execution true
+                        if(withContext(Dispatchers.IO){posterLocator(crypto,crypto.media(sourceRow))!=posterLocator(crypto,m)})return@execution true
                         ProcessTrace.phase(trace,"Companion verbinden / status")
                         connection.connect();connection.status()
                         ProcessTrace.phase(trace,"Zoeken of vernieuwen")
@@ -158,7 +163,12 @@ import nl.streamcore.ipc.MetadataWire as W
                         DetailLookupGate.suppress(gateKey,maxOf(wait,300_000L));rememberAttempt(key,android.os.SystemClock.elapsedRealtime())
                         if(e is MetadataServiceError && e.status==W.RATE_LIMIT)DetailLookupGate.suppress(DetailLookupGate.rateKey(choice),wait)
                         pausedUntil=android.os.SystemClock.elapsedRealtime()+wait
-                    }finally{connection.close();if(locked)DetailLookupGate.mutex.unlock();IdentityBackground.visibleDemand=false;ProcessQueueState.viewportActive(null);ProcessTrace.finish(trace,outcome,reason)}
+                    }finally{try{connection.close()}finally{if(locked)DetailLookupGate.mutex.unlock();IdentityBackground.visibleDemand=false;ProcessQueueState.viewportActive(null);ProcessTrace.finish(trace,outcome,reason)}}
+                    true
+                    }
+                    if(completed==true)break
+                    delay(100)
+                    }
                     delay(1500)
                     }finally{
                         planned.remove(priority to m)
