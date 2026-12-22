@@ -1,4 +1,4 @@
-# Metadata reliability · v0.6.7 code 84
+# Metadata reliability · v0.6.7 code 85
 
 The previous Companion guard allowed 45 API attempts per rolling minute and returned rate_limit on locally refused requests. This was not proof of upstream HTTP 429. Core now waits and retries the same IPC operation on a rate response, keeps the title in the active queue, and records the failed attempt separately. A cancellable wait still yields to higher priority; moving out of the viewport drops the obsolete viewport plan, not a negative match. A real failure remains an error. Companion adds adaptive spacing, starting at 2000 ms with 100 ms increments, manual override and conservative local rolling ceiling. HTTP Retry-After always wins. The optional v2 apiIntervalMs request (0 = auto) / response (learned interval) is backward compatible; no provider credentials cross IPC. Artwork CDN limits remain separate.
 

@@ -62,7 +62,7 @@ class IdentityBackgroundWorker(context:Context,params:WorkerParameters):Coroutin
             val dao=engine.db.identityIndex()
             val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(applicationContext),engine.crypto,{if(MetadataPreferences(applicationContext).automatic())ExtensionPreference(applicationContext).read() else null}){ResourcePreferences(applicationContext).posterMode()}
             if(IdentityBackground.mayEnrich(applicationContext) && CatalogEngine.gate.tryLock()){
-                try{seedCatalogBuckets(applicationContext,dao,sources,prefs.posterMode())}finally{CatalogEngine.gate.unlock()}
+                try{seedCatalogBuckets(applicationContext,engine,index,sources,prefs.posterMode())}finally{CatalogEngine.gate.unlock()}
             }
             val tasks=dao.next(512,IdentityBackground.activeKind)
             ProcessTrace.plan("background",tasks.map{ProcessTrace.identity(it,IdentityBackground.activeKind)})

@@ -7,7 +7,8 @@ import nl.streamcore.ipc.MetadataWire as W
 
 /** Catalog-wide cursor over duplicate-title buckets; queue remains bounded and resumable.
  * Only catalog generations, enabled scope, algorithm, mode and metadata preference reset the cursor. */
-internal suspend fun seedCatalogBuckets(context:Context,dao:ProgressiveIdentityDao,sources:List<String>,mode:Int){
+internal suspend fun seedCatalogBuckets(context:Context,engine:CatalogEngine,index:ProgressiveIdentityIndex,sources:List<String>,mode:Int){
+    val dao=engine.db.identityIndex()
     if(mode!=PosterMatching.AUTO || IdentityBackground.browseLoading || !(PriorityExecution.allowed(3) || PriorityExecution.allowed(4)))return
     val existing=dao.queueCounts()
     val pending=existing.sumOf{it.count}
@@ -28,7 +29,8 @@ internal suspend fun seedCatalogBuckets(context:Context,dao:ProgressiveIdentityD
         if(same && prefs.getBoolean("sweep_done_$kind",false))continue
         val title=if(same)prefs.getString("sweep_title_$kind","").orEmpty() else ""
         val batch=dao.categoryBuckets(sources,kind,title,8,metadata.automatic())
-        if(batch.isNotEmpty())dao.putPending(batch.map{it.copy(queuedAt=System.currentTimeMillis())})
+        val admitted=batch.filter{!index.recentlyBundled(it,sources) || needsBucketEvidence(context,engine,it,sources)}
+        if(admitted.isNotEmpty())dao.putPending(admitted.map{it.copy(queuedAt=System.currentTimeMillis())})
         prefs.edit().putString("sweep_scope_$kind",scope)
             .putString("sweep_title_$kind",batch.lastOrNull()?.identityTitle ?: title).putBoolean("sweep_done_$kind",batch.isEmpty()).apply()
         if(batch.isNotEmpty())return

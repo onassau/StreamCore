@@ -53,22 +53,24 @@ import nl.streamcore.ipc.MetadataWire as W
                     }
                 }.distinctBy{metadataCacheKey(it.second,language)}.take(62)
             }.distinctUntilChangedBy{items->items.map{it.first to metadataCacheKey(it.second,language)}}.collectLatest{viewport->
-                val visible=withContext(Dispatchers.IO){viewport.filter{(_,m)->
-                    val key=metadataCacheKey(m,language)
-                    val cached=cache.readState(key)
-                    val learned=TitleRulePreferences(context).read()
-                    cached?.stale!=false && !RecentMetadataChecks.recent(MetadataCacheDb.get(context),RecentMetadataChecks.keys(context,m,choice,language,sources,learned))
-                }}
+                val visible=viewport
                 if(visible.isEmpty()){ProcessQueueState.viewport(0,0);ProcessTrace.plan("viewport",emptyList());return@collectLatest}
                 delay(450)
                 var passes=0
                 while(isActive && passes++<2){
                 try{
-                val remaining=visible.groupingBy{it.first}.eachCount().toMutableMap()
+                val outstanding=withContext(Dispatchers.IO){
+                    val learned=TitleRulePreferences(context).read();val checks=MetadataCacheDb.get(context)
+                    visible.filter{(_,m)->
+                        cache.readState(metadataCacheKey(m,language))?.stale!=false &&
+                            !RecentMetadataChecks.recent(checks,RecentMetadataChecks.keys(context,m,choice,language,sources,learned))
+                    }
+                }
+                val remaining=outstanding.groupingBy{it.first}.eachCount().toMutableMap()
                 ProcessQueueState.viewport(remaining[1] ?: 0,remaining[2] ?: 0)
-                val planned=visible.toMutableList()
+                val planned=outstanding.toMutableList()
                 ProcessTrace.plan("viewport",planned.map{ProcessTrace.media(it.second,"P"+it.first,language)})
-                for((priority,m) in visible){
+                for((priority,m) in outstanding){
                     try{
                     ensureActive()
                     if(!PriorityExecution.enabled(priority))continue

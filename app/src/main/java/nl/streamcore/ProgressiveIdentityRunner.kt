@@ -107,7 +107,7 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                 }
                 // Yield between small bounded batches; never hold the catalog gate while idle.
                 if(IdentityBackground.browseLoading)continue
-                seedCatalogBuckets(app,dao,sources,resource.posterMode())
+                seedCatalogBuckets(app,engine,index,sources,resource.posterMode())
                 val tasks=if(resource.posterMode()==PosterMatching.AUTO){
                     if(prepared==null || moreEvidence==null){emptyList()}
                     else listOf(prepared)
