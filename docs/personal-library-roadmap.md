@@ -26,7 +26,7 @@ Owner-approved `chore/v064-core-foundation`: central identity and profile contex
 | 0.6.4 | [My Library](my-library.md) | Continue Watching, Watchlist, Favorites, Recently Watched, Watched; reuse catalog UI; generic shared/compare state, local-only works. |
 | 0.6.5 | [Catalog Time Machine](catalog-time-machine.md) | Durable per-sync/per-day change timeline, selectable sync-on-start, collapsible browsable change sections with watchlist/favorite/seen actions. |
 | 0.6.6 | [Personal / User Profiles](local-profiles.md) | Local profiles, independent permissions, history, preferences and filters; shared underlying catalog. |
-| 0.6.7 | [Trailers, Extras & Companion Experience](trailers-extras-companion.md) | Generic preview capability, investigate operational trailer support with the existing metadata companion, modern native onboarding UI without breaking current contracts. |
+| 0.6.7 | [Trailers, Extras & Companion Experience](trailers-extras-companion.md) | Generic extras, native in-app trailer playback and bounded offline trailer pilot using authorized local/direct sources; existing metadata companion, privacy-first onboarding UI, no automatic external app or Google/YouTube contacts. |
 | 0.6.8 | Offline Cinema | My Library offline media, download manager, availability/storage settings; authorized sources only, scope and add-on feasibility review. |
 | 0.6.9 | Backup & Restore | Versioned encrypted optional export of profiles, history, preferences, matches and configuration; credentials excluded by default. |
 | 0.6.10 | Personal Library Consolidation | Performance, privacy, compatibility, end-to-end migration/upgrade, physical UAT and signed release. |
@@ -41,7 +41,7 @@ Opt-in sync on application start per provider/media type, with configurable mini
 
 ### Trailers, Extras & Companion Experience
 
-Owner direction, 22 December 2026: replace the former v0.6.7 Family milestone with [trailer feasibility, generic media extras and a Companion UX redesign](trailers-extras-companion.md). Preserve all existing metadata and profile behavior. Implementation, particularly any new IPC, awaits scope approval and the v0.6.6 acceptance gate.
+Owner direction, 22 December 2026: replace the former v0.6.7 Family milestone with [trailer feasibility, generic media extras and a Companion UX redesign](trailers-extras-companion.md). Preserve all existing metadata and profile behavior. Owner refinement: native in-app playback, no automatic external app handoff or Google dependency in Core; a bounded offline trailer pilot prepares Offline Cinema. Third-party source availability remains conditional. Implementation, particularly any new IPC, awaits scope approval and the v0.6.6 acceptance gate.
 
 ### Offline Cinema
 
