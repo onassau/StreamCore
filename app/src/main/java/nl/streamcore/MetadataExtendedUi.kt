@@ -7,7 +7,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -36,14 +35,11 @@ internal fun metadataTrailerIntent(q:MetadataQuery,trailer:MetadataTrailer):Inte
 
 @Composable internal fun ExtendedMetadataSection(media:Media,record:MetadataRecord,language:String,vm:MainModel,onClose:()->Unit){
     val e=record.extended ?: return
-    val context=LocalContext.current
     val enabled=vm.sources.filter{it.enabled}
     val ids=enabled.map{it.id}
     var related by remember(record){mutableStateOf<MetadataRelated?>(null)}
     var matches by remember(record,related,ids){mutableStateOf<List<Media>?>(null)}
     var failed by remember(record,related,ids){mutableStateOf(false)}
-    var trailer by remember(record){mutableStateOf<MetadataTrailer?>(null)}
-    var notice by remember(record){mutableStateOf<String?>(null)}
     LaunchedEffect(related,ids,vm.counts){
         val selected=related ?: return@LaunchedEffect
         matches=null;failed=false
@@ -74,14 +70,6 @@ internal fun metadataTrailerIntent(q:MetadataQuery,trailer:MetadataTrailer):Inte
     if(e.identifiers.isNotEmpty())DetailSection("Externe referenties"){
         Text("${e.identifiers.size} externe referenties lokaal opgeslagen.",style=MaterialTheme.typography.bodySmall)
     }
-    if(e.trailers.isNotEmpty())DetailSection("Trailers · "+e.trailers.size){
-        e.trailers.forEach{item->
-            OutlinedButton(onClick={notice=null;trailer=item},modifier=Modifier.fillMaxWidth()){
-                Text(item.title+ (item.language?.let{" · "+it} ?: ""))
-            }
-        }
-        Text("Openen vereist een compatibele optionele app. Geen trailerlinks in Core.",style=MaterialTheme.typography.bodySmall)
-    }
     if(e.related.isNotEmpty())DetailSection("Gerelateerde titels · "+e.related.size){
         Text("Zoek lokaal naar mogelijke versies; dit is geen bevestiging van beschikbaarheid.",style=MaterialTheme.typography.bodySmall)
         e.related.forEach{item->
@@ -90,7 +78,6 @@ internal fun metadataTrailerIntent(q:MetadataQuery,trailer:MetadataTrailer):Inte
             }
         }
     }
-    notice?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
     related?.let{item->
         AlertDialog(onDismissRequest={related=null},title={Text("Lokale resultaten · "+item.title)},text={
             Column(Modifier.heightIn(max=340.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)){
@@ -110,18 +97,5 @@ internal fun metadataTrailerIntent(q:MetadataQuery,trailer:MetadataTrailer):Inte
                 }
             }
         },confirmButton={TextButton(onClick={related=null}){Text("Sluiten")}})
-    }
-    trailer?.let{item->
-        AlertDialog(onDismissRequest={trailer=null},title={Text("Trailer openen?")},text={
-            Text("De titel, het jaar, mediatype, taal en trailernaam worden gedeeld met een app die je zelf kiest. Die app kan een externe dienst gebruiken.")
-        },confirmButton={TextButton(onClick={
-            trailer=null
-            val q=MetadataQuery(record.title,record.kind,record.year,language)
-            if(!q.valid()){notice="Ongeldige titelgegevens.";return@TextButton}
-            val intent=metadataTrailerIntent(q,item)
-            if(intent.resolveActivity(context.packageManager)==null){notice="Geen compatibele trailer-app geïnstalleerd.";return@TextButton}
-            try{context.startActivity(Intent.createChooser(intent,"Kies trailer-app"))}
-            catch(_:Exception){notice="Trailer-app kon niet worden geopend."}
-        }){Text("Kies app")}},dismissButton={TextButton(onClick={trailer=null}){Text("Annuleren")}})
     }
 }

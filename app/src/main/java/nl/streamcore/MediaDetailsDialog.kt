@@ -454,6 +454,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                         Text(overview ?: "Geen samenvatting beschikbaar.")
                     }
                     if(record?.details!=null)DetailSection("Film- en serie-informatie"){MetadataFacts(record.details)}
+                    LocalTrailerSection(media,record,vm,ids,local?.currentVisible==true && (local?.currentOutside!=true || vm.outsideBrowse))
                     record?.extended?.let{ExtendedMetadataSection(media,record,language,vm,onClose)}
                     local?.episodes?.takeIf{it.isNotEmpty()}?.let{episodes->
                         DetailSection("Lokaal geïmporteerde afleveringen"){

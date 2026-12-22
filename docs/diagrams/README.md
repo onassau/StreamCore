@@ -163,3 +163,14 @@ Keep readable high-contrast SVGs here with titles, descriptions, relative links 
 [Specification and open title-level scope](../catalog-time-machine.md).
 
 - [Metadata priority and minimized work (code 65)](metadata-priorities.svg)
+
+## v1.2.x — Distributed Stream Intelligence (proposal)
+
+![Distributed inspection and enrichment coordination](distributed-stream-intelligence.svg)
+
+[Roadmap and acceptance](../distributed-stream-intelligence-roadmap.md).
+
+## Trailers, Extras & Companion Experience (planned)
+
+[Architecture](trailers-extras-companion.svg) · [Scope](../trailers-extras-companion.md).
+
