@@ -9,6 +9,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.delay
 import org.json.JSONArray
 import java.util.UUID
 
@@ -74,7 +75,7 @@ internal fun parseHeadlessSearch(data:Bundle,kind:String):HeadlessSearch{
 }
 
 /** A single interactive session. All client state is confined to the main dispatcher. */
-internal class MetadataServiceClient(context:Context,private val choice:ExtensionChoice,private val traceId:String?=null):AutoCloseable{
+internal class MetadataServiceClient(context:Context,private val choice:ExtensionChoice,private var traceId:String?=null):AutoCloseable{
     private val context=context.applicationContext
     private val connectionReady=CompletableDeferred<Messenger>()
     private var bound=false
@@ -141,21 +142,37 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         val m=remote ?: throw MetadataServiceError(W.FAILED)
         m.send(Message.obtain(null,op).apply{this.data=data;replyTo=replies})
     }
-    private suspend fun call(op:Int,fields:Bundle=Bundle(),timeout:Long=25000L):Bundle=withContext(Dispatchers.Main.immediate){
+    fun trace(id:String){traceId=id}
+    private suspend fun call(op:Int,fields:Bundle=Bundle(),timeout:Long=25000L):Bundle{
+        val metered=op in setOf(W.SEARCH,W.DETAILS,W.REFRESH)
+        var busyRetries=0
+        while(true){
+            if(metered)MetadataRateControl.await(context,choice,traceId)
+            try{return callOnce(op,fields,timeout)}
+            catch(e:MetadataServiceError){
+                if(e.status==W.RATE_LIMIT && metered){
+                    val wait=e.retrySeconds.coerceIn(1L,3600L)
+                    DetailLookupGate.suppress(DetailLookupGate.rateKey(choice),wait*1000)
+                    traceId?.let{ProcessTrace.retryFailure(it,e)}
+                    traceId?.let{ProcessTrace.phase(it,"Rate limit · nieuwe poging over $wait s")}
+                    delay(wait*1000)
+                }else if(e.status==W.BUSY && busyRetries++<8 && (metered || op==W.STATUS)){
+                    delay(250)
+                }else throw e
+            }
+        }
+    }
+    private suspend fun callOnce(op:Int,fields:Bundle,timeout:Long):Bundle=withContext(Dispatchers.Main.immediate){
         check(!closed && pending==null)
         if(!choice.trusted(context))throw MetadataServiceError(W.UNPAIRED)
-        if(op in setOf(W.SEARCH,W.DETAILS,W.REFRESH)){
-            val wait=DetailLookupGate.remaining(DetailLookupGate.rateKey(choice))
-            if(wait>0)throw MetadataServiceError(W.RATE_LIMIT,(wait+999)/1000)
-        }
         val id=UUID.randomUUID().toString()
         val p=Pending(id,op,CompletableDeferred())
         pending=p
         traceId?.let{ProcessTrace.phase(it,when(op){W.STATUS->"Companion status";W.SEARCH->"Companion zoeken";W.ARTWORK->"Companion poster ophalen";W.DETAILS->"Companion details ophalen";W.REFRESH->"Companion vernieuwen";else->"Companion IPC"})}
         try{
-            send(op,Bundle(fields).apply{putInt("version",W.VERSION);putString("id",id)})
+            send(op,Bundle(fields).apply{putInt("version",W.VERSION);putString("id",id);putInt(W.API_INTERVAL,MetadataPreferences(context).manualInterval())})
             val result=withTimeout(timeout){p.result.await()}
-            if(op!=W.EXTRAS_STATUS)MetadataApiTraffic.accept(choice,result)
+            if(op!=W.EXTRAS_STATUS){MetadataApiTraffic.accept(choice,result);MetadataRateControl.observed(context,result.getInt(W.API_INTERVAL,0),result.getString("status")==W.RATE_LIMIT,op in setOf(W.SEARCH,W.DETAILS,W.REFRESH) && result.getString("status") in setOf(W.OK,W.RATE_LIMIT))}
             val status=result.getString("status") ?: W.INVALID
             if(status!=W.OK)throw MetadataServiceError(status,result.getLong("retrySeconds").coerceIn(0,3600))
             result

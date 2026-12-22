@@ -157,6 +157,9 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
     AlertDialog(onDismissRequest={if(!clearing)(back ?: onClose)()},title={SettingsHeader("Metadata-instellingen",back ?: onClose,onClose,enabled=!clearing)} ,text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(4.dp)){
             MetadataConnectionSettings()
+            var inspection by remember{mutableStateOf(preferences.inspection())}
+            SettingsToggle("IPTV-streammetadata (MKV)",inspection){inspection=it;preferences.setInspection(it)}
+            Text("Alleen in geopende filmdetails. Maximaal één begrensde headerinspectie; kan tijdelijk een providerconnectie gebruiken.",style=MaterialTheme.typography.bodySmall)
             HorizontalDivider()
             Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
                 Checkbox(checked=automatic,enabled=!clearing,onCheckedChange={automatic=it;preferences.setAutomatic(it);IdentityBackground.schedule(context)})

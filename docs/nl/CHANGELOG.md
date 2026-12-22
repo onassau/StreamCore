@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.7 — Metadatabetrouwbaarheid (ontwikkeling · code 83)
+
+Adaptieve aanvraagintervallen en retry, opt-in MKV-headerinspectie, instellingen-JSON en lege terminalrijen. [Scope en UAT](../metadata-reliability.md). CI en fysieke acceptatie open.
+
 ## v0.6.7 — Strikte prioriteitsuitvoering (ontwikkeling · code 82)
 
 Annuleer lager werk bij hogere vraag; gegarandeerde mutexvrijgave; P3/P4 alleen geminimaliseerd na tien minuten zonder hogere vraag; persistente pauze/play/stop per prioriteit. [Scope en UAT](../priority-execution.md). CI en fysieke acceptatie open.

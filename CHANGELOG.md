@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.7 — Metadata reliability (development · code 83)
+
+Adaptive metadata pacing and retry, opt-in MKV detail inspection, portable settings JSON, terminal placeholders. [Scope and UAT](docs/metadata-reliability.md). CI and physical acceptance pending.
+
 ## v0.6.7 — Strict priority arbitration (development · code 82)
 
 Preempt lower-priority enrichment; guaranteed metadata lock release; minimized-only P3/P4 after ten minutes without higher demand; persistent per-priority execution controls. [Scope and UAT](docs/priority-execution.md). Exact CI and owner UAT pending.

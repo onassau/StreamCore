@@ -105,6 +105,7 @@ internal fun extensionError(e:Exception):String=when{
             client=connection
             job=scope.launch{
                 val trace=ProcessTrace.begin(ProcessTrace.media(media,"P0",query.language),"Handmatig zoeken")
+                connection.trace(trace)
                 var outcome=TraceResult.CANCELLED;var traceReason="Geannuleerd"
                 try{
                     val found=DetailLookupGate.mutex.withLock{connection.connect();connection.status();connection.search(query)}
@@ -146,7 +147,8 @@ internal fun extensionError(e:Exception):String=when{
                     busy=true;message=null
                     job=scope.launch{
                         val trace=ProcessTrace.begin(ProcessTrace.media(media,"P0",query.language),"Handmatige keuze ophalen")
-                        var outcome=TraceResult.CANCELLED;var traceReason="Geannuleerd"
+                        connection.trace(trace)
+                var outcome=TraceResult.CANCELLED;var traceReason="Geannuleerd"
                         try{
                             val record=DetailLookupGate.mutex.withLock{connection.details(s,c)}
                             withContext(Dispatchers.IO){

@@ -60,8 +60,8 @@ internal suspend fun collectBucketEvidence(context:Context,engine:CatalogEngine,
         }
         true
     }
-    acquireBucketMetadata(context,engine,task,sources,rows)
-    return succeeded>0 && (more || completed==null)
+    val retryMetadata=acquireBucketMetadata(context,engine,task,sources,rows)
+    return retryMetadata || succeeded>0 && (more || completed==null)
 }
 
 /** Re-read raw fingerprints from currently confirmed peers; never use cached metadata artwork as evidence. */
@@ -78,10 +78,10 @@ internal suspend fun confirmedPosterReferences(context:Context,db:CatalogDb,cryp
 /** Search one independent reference per bucket, only when automatic metadata is explicitly enabled.
  * Same bounded generic companion protocol and ranking as the UI; ambiguity never prompts here. */
 private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,task:PendingIdentity,
-    sources:List<String>,rows:List<VisibleCatalog>){
+    sources:List<String>,rows:List<VisibleCatalog>):Boolean{
     val prefs=MetadataPreferences(context)
-    if(!prefs.automatic() || IdentityBackground.browseLoading || IdentityBackground.busy || IdentityBackground.playing || !PriorityExecution.allowed(ProcessTrace.identityPriority(task,IdentityBackground.activeKind)) || !IdentityBackground.metadataAllowed(context))return
-    val choice=ExtensionPreference(context).read() ?: return
+    if(!prefs.automatic() || IdentityBackground.browseLoading || IdentityBackground.busy || IdentityBackground.playing || !PriorityExecution.allowed(ProcessTrace.identityPriority(task,IdentityBackground.activeKind)) || !IdentityBackground.metadataAllowed(context))return false
+    val choice=ExtensionPreference(context).read() ?: return false
     val language=prefs.language()
     val db=MetadataCacheDb.get(context)
     val cache=MetadataCache(db,engine.crypto,engine.db)
@@ -101,11 +101,11 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
         val fp=entry.third
         if(fp==null)0 else ranked.count{other->other.third?.let{PosterMatching.possible(fp,it)}==true &&
             (entry.first.releaseYear==null || other.first.releaseYear==null || entry.first.releaseYear==other.first.releaseYear)}
-    }.thenBy{if(it.third!=null)1 else 0}) ?: return
+    }.thenBy{if(it.third!=null)1 else 0}) ?: return false
     val key=metadataCacheKey(media,language)
     val gateKey=gateFor(media)
     val rateKey=DetailLookupGate.rateKey(choice)
-    if(ProcessTrace.executionPaused.value || DetailLookupGate.blocked(rateKey) || !DetailLookupGate.mutex.tryLock())return
+    if(ProcessTrace.executionPaused.value || !DetailLookupGate.mutex.tryLock())return false
     val trace=ProcessTrace.begin(ProcessTrace.media(media,"P"+ProcessTrace.identityPriority(task,IdentityBackground.activeKind),language),"Companion verbinden / status")
     var outcome=TraceResult.CANCELLED
     var reason="Geannuleerd of gewijzigd"
@@ -149,13 +149,16 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
         }
         outcome=if(finished==null)TraceResult.FAILED else TraceResult.SUCCESS
         reason=when(finished){true->"Metadata verwerkt";false->"Geen zekere match";null->"Timeout"}
+        if(finished==null)return true
         DetailLookupGate.suppress(gateKey,300_000L)
-        DetailLookupGate.suppress(rateKey,1500L)
+        return false
     }catch(e:CancellationException){throw e}
     catch(e:Exception){
         outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e)
+        if(e is MetadataServiceError && e.status in setOf(W.RATE_LIMIT,W.EXPIRED,W.BUSY))return true
         val wait=if(e is MetadataServiceError && e.status==W.RATE_LIMIT)e.retrySeconds.coerceIn(1L,3600L)*1000L else 30_000L
         DetailLookupGate.suppress(rateKey,wait)
         DetailLookupGate.suppress(gateKey,maxOf(wait,300_000L))
+        return false
     }finally{releaseAfterCleanup({withContext(NonCancellable+Dispatchers.Main.immediate){connection.close()}}){DetailLookupGate.mutex.unlock();ProcessTrace.finish(trace,outcome,reason)}}
 }

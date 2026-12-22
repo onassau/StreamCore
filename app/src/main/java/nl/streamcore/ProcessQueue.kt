@@ -101,6 +101,7 @@ internal object ProcessQueuePreference{
     FilterChip(selected="sync" in selected,onClick={ProcessQueuePreference.priorities(context,if("sync" in selected)selected-"sync" else selected+"sync")},label={Text("Sync")})
     Text("Terminaldekking",style=MaterialTheme.typography.titleSmall)
     Slider(value=ProcessQueuePreference.transparency(context),onValueChange={ProcessQueuePreference.transparency(context,it)})
+    MetadataRateSettings()
     val traffic by MetadataApiTraffic.state.collectAsState()
     Text(traffic?.let{"API-pogingen sinds Companion-start: "+it.attempts+" · Restbudget: "+(it.remaining?.toString() ?: "Onbekend")+ (it.lastStatus?.let{code->" · HTTP $code"} ?: "")+(if(it.cooldownSeconds>0)" · Afkoeling bij laatste antwoord: "+it.cooldownSeconds+" s" else "")} ?: "API-verbruik: nog geen gegevens van Companion",style=MaterialTheme.typography.bodySmall)
     val paused by ProcessTrace.executionPaused.collectAsState()

@@ -81,7 +81,7 @@ import nl.streamcore.ipc.MetadataWire as W
                     if(remembered==null && requiresTitleReview(m,learned) && !allowsAutomaticVisualMetadata(m,learned))continue
                     if(remembered!=null && (!remembered.trusted(choice) || remembered.sourceYear!=m.identity().year))continue
                     val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
-                    if(DetailLookupGate.blocked(gateKey) || DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))continue
+                    if(DetailLookupGate.blocked(gateKey))continue
                     while(PriorityExecution.enabled(priority)){
                     val completed=PriorityExecution.run(priority) execution@{
                     val trace=ProcessTrace.begin(ProcessTrace.media(m,"P"+priority,language),"Wacht op metadata-mutex")
@@ -92,7 +92,7 @@ import nl.streamcore.ipc.MetadataWire as W
                     try{
                         IdentityBackground.visibleDemand=true
                         DetailLookupGate.mutex.lock();locked=true
-                        if(DetailLookupGate.blocked(gateKey) || DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))return@execution true
+                        if(DetailLookupGate.blocked(gateKey))return@execution true
                         ProcessQueueState.viewportActive(priority)
                         ProcessTrace.phase(trace,"Lokale cache controleren")
                         // Another lookup or a human may have completed while we waited.
@@ -159,6 +159,7 @@ import nl.streamcore.ipc.MetadataWire as W
                     catch(e:CancellationException){throw e}
                     catch(e:Exception){
                         outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e)
+                        if(e is MetadataServiceError && e.status==W.EXPIRED)return@execution false
                         val wait=if(e is MetadataServiceError && e.status==W.RATE_LIMIT)e.retrySeconds.coerceIn(1L,3600L)*1000L else 30_000L
                         DetailLookupGate.suppress(gateKey,maxOf(wait,300_000L));rememberAttempt(key,android.os.SystemClock.elapsedRealtime())
                         if(e is MetadataServiceError && e.status==W.RATE_LIMIT)DetailLookupGate.suppress(DetailLookupGate.rateKey(choice),wait)

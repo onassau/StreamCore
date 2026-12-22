@@ -109,7 +109,7 @@ internal object DetailLookupGate{
         if(choice==null){status="Koppel een metadata-app om automatisch te verrijken.";return@LaunchedEffect}
         val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
         val rateKey=DetailLookupGate.rateKey(choice)
-        val paused=maxOf(DetailLookupGate.remaining(gateKey),DetailLookupGate.remaining(rateKey))
+        val paused=DetailLookupGate.remaining(gateKey)
         if(paused>0L){
             status="Tijdelijke pauze voor deze titel. Opnieuw proberen na de wachttijd."
             // A suppressed detail request is retried only by an explicit user action.

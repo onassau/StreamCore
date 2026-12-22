@@ -41,6 +41,9 @@ import kotlinx.coroutines.delay
         }
         Row(Modifier.weight(1f,fill=false),verticalAlignment=Alignment.CenterVertically){
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())){
+            repeat((3-previous.size).coerceAtLeast(0)){i->
+                Box(Modifier.fillMaxWidth().height(40.dp).background(MaterialTheme.colorScheme.surface.copy(alpha=terminalAlpha(opacity,3-i,false))))
+            }
             previous.forEachIndexed{i,t->TraceRow(t,previous.size-i,now,opacity,priorities.size>1)}
             active.forEach{TraceRow(it,0,now,opacity,priorities.size>1)}
             if(active.isEmpty())Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha=terminalAlpha(opacity,0,false))).padding(8.dp)){
