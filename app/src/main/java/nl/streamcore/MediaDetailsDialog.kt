@@ -335,6 +335,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
         try{
             kotlinx.coroutines.withTimeoutOrNull(24_000L){for(m in posterCandidates){
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                if(PosterEvidence.has(context,m))continue
                 ProcessTrace.awaitExecution()
                 try{PriorityExecution.run(0){ProcessTrace.run(ProcessTrace.media(m,"P0",language).copy(type=TraceType.POSTER),"Originele poster controleren",{ok->TraceResult.SUCCESS to if(ok)"Poster beschikbaar" else "Geen bruikbare poster"}){PosterEvidence.ensure(context,m,enabled.find{it.id==m.source})}}}
                 catch(e:CancellationException){throw e}catch(_:Exception){/* optional artwork */}

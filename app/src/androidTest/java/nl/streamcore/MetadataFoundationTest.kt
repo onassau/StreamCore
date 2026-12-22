@@ -12,6 +12,21 @@ import javax.crypto.spec.SecretKeySpec
 
 @RunWith(AndroidJUnit4::class)
 class MetadataFoundationTest {
+    @Test fun completedChecksAreSharedAcrossPrioritiesAndExpire()=runBlocking{
+        val context=InstrumentationRegistry.getInstrumentation().targetContext
+        val db=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
+        try{
+            val now=1_000_000L
+            val keys=listOf("synthetic-stream","synthetic-confirmed-bundle")
+            assertFalse(RecentMetadataChecks.recent(db,keys,now))
+            RecentMetadataChecks.completed(db,keys,now)
+            assertTrue(RecentMetadataChecks.recent(db,listOf("synthetic-confirmed-bundle"),now+1))
+            assertFalse(RecentMetadataChecks.recent(db,listOf("changed-stream"),now+1))
+            assertFalse(RecentMetadataChecks.recent(db,keys,now+RecentMetadataChecks.TTL))
+            db.cache().clearChecks()
+            assertFalse(RecentMetadataChecks.recent(db,keys,now+2))
+        }finally{db.close()}
+    }
     @Test fun requestContainsOnlyAllowedFieldsAndResponseRequiresNonce(){
         val q=MetadataQuery("Test","MOVIE",2001,"nl-NL")
         val request=metadataIntent(q,"nonce")

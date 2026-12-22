@@ -63,7 +63,7 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                 ProcessQueueState.identityActive(prepared)
                 try{PriorityExecution.run(priority){
                     coroutineScope{
-                        val job=async{ProcessTrace.run(ProcessTrace.identity(prepared,preferred,TraceType.POSTER),"Origineel artwork / bewijs verzamelen",
+                        val job=async{if(!needsBucketEvidence(app,engine,prepared,sources))false else ProcessTrace.run(ProcessTrace.identity(prepared,preferred,TraceType.POSTER),"Origineel artwork / bewijs verzamelen",
                             {more->TraceResult.SUCCESS to if(more)"Meer bewijs gepland" else "Bewijsronde afgerond"}){collectBucketEvidence(app,engine,prepared,sources)}}
                         val watcher=launch{while(job.isActive){if(IdentityBackground.browseLoading || IdentityBackground.busy || IdentityBackground.playing){job.cancel();break};delay(100)}}
                         try{job.await()}finally{watcher.cancel()}
@@ -93,7 +93,9 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                         if(title.isBlank() || title.length>512 ||
                             (recent[h.kind to title]==generation && h.priority<2))null
                         else PendingIdentity(h.kind,title,h.priority,now)
-                    }.groupBy{it.kind to it.identityTitle}.values.map{it.maxBy{h->h.priority}}
+                    }.groupBy{it.kind to it.identityTitle}.values.map{it.maxBy{h->h.priority}}.filter{task->
+                        !index.recentlyBundled(task,sources) || needsBucketEvidence(app,engine,task,sources)
+                    }
                     if(offers.isNotEmpty())engine.db.withTransaction{
                         val pending=dao.next(512).associateBy{it.kind to it.identityTitle}
                         dao.putPending(offers.map{h->
@@ -122,7 +124,7 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                     val priority=ProcessTrace.identityPriority(task,preferred)
                     if(!PriorityExecution.allowed(priority))break
                     ProcessQueueState.identityActive(task)
-                    val processed=PriorityExecution.run(priority){ProcessTrace.run(ProcessTrace.identity(task,preferred),"Identiteiten vergelijken / opslaan",
+                    val processed=PriorityExecution.run(priority){if(index.recentlyBundled(task,sources)){dao.complete(task.kind,task.identityTitle);true}else ProcessTrace.run(ProcessTrace.identity(task,preferred),"Identiteiten vergelijken / opslaan",
                         {ok->if(ok)TraceResult.SUCCESS to "Verwerkt" else TraceResult.CANCELLED to "Budget of scope blokkeert"}){index.process(task,sources,budget)}}
                     if(processed==null)break
                     if(!processed){paused=true;continue}

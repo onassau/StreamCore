@@ -1,6 +1,6 @@
 # v1.2.x — Distributed Stream Intelligence & Knowledge Orchestration
 
-Owner direction, 22 December 2026. **Distributed coordination planned only**. Owner moved the initial detail-only MKV probe into v0.6.7 code 83; see [scope](metadata-reliability.md). v1.1 remains Advanced Live TV & EPG. This is a dedicated post-stable release train, not a new v1.0 blocker. The established optional household companion remains **Synced Device Knowledge** (SDK; formerly MultiDevice / Shared Device Knowledge); Deep Stream Inspection (DSI) is a generic local Core capability. The existing [stream import integrity gate](stream-import-integrity.md), real-source acceptance and reviewed legacy duplicate reconciliation remain mandatory before companion implementation.
+Owner direction, 22 December 2026. **Distributed coordination planned only**. Owner moved the initial detail-only MKV probe into v0.6.7 code 84; see [scope](metadata-reliability.md). v1.1 remains Advanced Live TV & EPG. This is a dedicated post-stable release train, not a new v1.0 blocker. The established optional household companion remains **Synced Device Knowledge** (SDK; formerly MultiDevice / Shared Device Knowledge); Deep Stream Inspection (DSI) is a generic local Core capability. The existing [stream import integrity gate](stream-import-integrity.md), real-source acceptance and reviewed legacy duplicate reconciliation remain mandatory before companion implementation.
 
 ![Proposed distributed inspection and enrichment flow](diagrams/distributed-stream-intelligence.svg)
 

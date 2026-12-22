@@ -107,6 +107,10 @@ internal object DetailLookupGate{
         }
         if(cached.first!=null && cached.second==null){status="Opgeslagen metadata is verouderd. Vernieuw de match handmatig.";return@LaunchedEffect}
         if(choice==null){status="Koppel een metadata-app om automatisch te verrijken.";return@LaunchedEffect}
+        val checkKeys=withContext(Dispatchers.IO){RecentMetadataChecks.keys(context,media,choice,language,sources,learned)}
+        if(retry==0 && withContext(Dispatchers.IO){RecentMetadataChecks.recent(MetadataCacheDb.get(context),checkKeys)}){
+            status="Recent getoetst · lokale uitkomst behouden";return@LaunchedEffect
+        }
         val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
         val rateKey=DetailLookupGate.rateKey(choice)
         val paused=DetailLookupGate.remaining(gateKey)
@@ -124,6 +128,7 @@ internal object DetailLookupGate{
         try{
             ProcessQueueState.detail(true)
             DetailLookupGate.mutex.lock();locked=true
+            if(retry==0 && withContext(Dispatchers.IO){RecentMetadataChecks.recent(MetadataCacheDb.get(context),checkKeys)}){status="Recent getoetst";return@LaunchedEffect}
             ProcessTrace.phase(trace,"Cache controleren")
             val current=withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}
             if(current!=cached){status="Metadata gewijzigd; opgeslagen keuze blijft behouden.";return@LaunchedEffect}
@@ -144,6 +149,7 @@ internal object DetailLookupGate{
             }else{
                 val (result,ranked)=searchRankedMetadata(query,connection::search)
                 if(ranked.choices.isEmpty()){
+                    withContext(Dispatchers.IO){RecentMetadataChecks.completed(MetadataCacheDb.get(context),checkKeys)}
                     outcome=TraceResult.SUCCESS;reason="Geen matches gevonden"
                     DetailLookupGate.suppress(gateKey,300_000L);status="Geen matches gevonden.";return@LaunchedEffect
                 }
@@ -181,6 +187,7 @@ internal object DetailLookupGate{
                         ResourcePreferences(context).posterMode()==PosterMatching.AUTO && MetadataPreferences(context).automatic() &&
                         choice==ExtensionPreference(context).read())})
             }
+            withContext(Dispatchers.IO){if(cache.readState(key)?.stale==false)RecentMetadataChecks.completed(MetadataCacheDb.get(context),checkKeys)}
             DetailLookupGate.clear(gateKey)
             outcome=TraceResult.SUCCESS;reason="Metadata verwerkt · "+selectedOrigin
             status=null

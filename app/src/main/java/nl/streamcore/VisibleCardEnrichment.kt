@@ -52,7 +52,13 @@ import nl.streamcore.ipc.MetadataWire as W
                         peekPresented(media,latestProjection,index)?.takeIf{it.source in sources}?.let{2 to it}
                     }
                 }.distinctBy{metadataCacheKey(it.second,language)}.take(62)
-            }.distinctUntilChangedBy{items->items.map{it.first to metadataCacheKey(it.second,language)}}.collectLatest{visible->
+            }.distinctUntilChangedBy{items->items.map{it.first to metadataCacheKey(it.second,language)}}.collectLatest{viewport->
+                val visible=withContext(Dispatchers.IO){viewport.filter{(_,m)->
+                    val key=metadataCacheKey(m,language)
+                    val cached=cache.readState(key)
+                    val learned=TitleRulePreferences(context).read()
+                    cached?.stale!=false && !RecentMetadataChecks.recent(MetadataCacheDb.get(context),RecentMetadataChecks.keys(context,m,choice,language,sources,learned))
+                }}
                 if(visible.isEmpty()){ProcessQueueState.viewport(0,0);ProcessTrace.plan("viewport",emptyList());return@collectLatest}
                 delay(450)
                 var passes=0
@@ -80,6 +86,8 @@ import nl.streamcore.ipc.MetadataWire as W
                     val remembered=cached.second
                     if(remembered==null && requiresTitleReview(m,learned) && !allowsAutomaticVisualMetadata(m,learned))continue
                     if(remembered!=null && (!remembered.trusted(choice) || remembered.sourceYear!=m.identity().year))continue
+                    val checkKeys=withContext(Dispatchers.IO){RecentMetadataChecks.keys(context,m,choice,language,sources,learned)}
+                    if(withContext(Dispatchers.IO){RecentMetadataChecks.recent(MetadataCacheDb.get(context),checkKeys)})continue
                     val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
                     if(DetailLookupGate.blocked(gateKey))continue
                     while(PriorityExecution.enabled(priority)){
@@ -93,6 +101,7 @@ import nl.streamcore.ipc.MetadataWire as W
                         IdentityBackground.visibleDemand=true
                         DetailLookupGate.mutex.lock();locked=true
                         if(DetailLookupGate.blocked(gateKey))return@execution true
+                        if(withContext(Dispatchers.IO){RecentMetadataChecks.recent(MetadataCacheDb.get(context),checkKeys)})return@execution true
                         ProcessQueueState.viewportActive(priority)
                         ProcessTrace.phase(trace,"Lokale cache controleren")
                         // Another lookup or a human may have completed while we waited.
@@ -107,6 +116,7 @@ import nl.streamcore.ipc.MetadataWire as W
                         ProcessTrace.phase(trace,"Zoeken of vernieuwen")
                         var origin=remembered?.origin ?: "AUTO_TITLE"
                         var proof:List<PosterFingerprint>?=null
+                        var completeEvaluation=true
                         val record=if(remembered!=null){
                             val refreshed=connection.refresh(remembered,language)
                             val retained=cached.first?.record?.takeIf{it.externalId==remembered.externalId && it.provider==remembered.provider && it.kind==remembered.kind && (remembered.year==null || it.year==remembered.year)}
@@ -127,8 +137,9 @@ import nl.streamcore.ipc.MetadataWire as W
                                         }
                                         refs
                                     }
-                                    if(references.isEmpty())null else {
+                                    if(references.isEmpty()){completeEvaluation=false;null} else {
                                         val posters=collectCandidatePosters(connection,result,ranked.choices)
+                                        completeEvaluation=posters.complete
                                         rankPosterMatches(query,ranked.choices,references,posters.images,posters.complete,
                                             requireFullPoster=requiresTitleReview(m,learned)).automatic?.also{
                                             origin="AUTO_VISUAL";proof=references
@@ -153,6 +164,7 @@ import nl.streamcore.ipc.MetadataWire as W
                                             IdentityPublication.scopedChanges.value==proofRevision))
                                 })
                         }
+                        if(completeEvaluation && (record==null || withContext(Dispatchers.IO){cache.readState(key)?.stale==false}))withContext(Dispatchers.IO){RecentMetadataChecks.completed(MetadataCacheDb.get(context),checkKeys)}
                         rememberAttempt(key,android.os.SystemClock.elapsedRealtime())
                         outcome=TraceResult.SUCCESS;reason=if(record==null)"Geen zekere match" else "Metadata verwerkt"
                     }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);DetailLookupGate.suppress(gateKey,300_000L);rememberAttempt(key,android.os.SystemClock.elapsedRealtime())}

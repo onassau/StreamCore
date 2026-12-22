@@ -1,4 +1,4 @@
-# Metadata reliability · v0.6.7 code 83
+# Metadata reliability · v0.6.7 code 84
 
 The previous Companion guard allowed 45 API attempts per rolling minute and returned rate_limit on locally refused requests. This was not proof of upstream HTTP 429. Core now waits and retries the same IPC operation on a rate response, keeps the title in the active queue, and records the failed attempt separately. A cancellable wait still yields to higher priority; moving out of the viewport drops the obsolete viewport plan, not a negative match. A real failure remains an error. Companion adds adaptive spacing, starting at 2000 ms with 100 ms increments, manual override and conservative local rolling ceiling. HTTP Retry-After always wins. The optional v2 apiIntervalMs request (0 = auto) / response (learned interval) is backward compatible; no provider credentials cross IPC. Artwork CDN limits remain separate.
 
@@ -7,3 +7,7 @@ MKV detail inspection is opt-in. The initial local DSI subset from the distribut
 Portable JSON schema 1 exports allowlisted device-owner preferences and safe display controls, and validates all values before merge. It excludes credentials, source identities/URLs, provider-specific navigation and labels, pairing pins, approval/trust state, local content/file references, cache/history, learned values and custom title markings. Import requires confirmation and reopens the app. It is not a full device backup.
 
 Physical release acceptance must include real-source rate retry, one-connection behavior, settings round trip and upgrade on both signed APKs.
+
+## Completed evaluation admission
+
+A separate bounded persistent Room ledger stores completed metadata evaluations for 24 hours, across P0–P4 and process restarts. Confirmed bundles may share a result only when the current publication and member evidence agree. No successful marker for throttling, timeouts, cancel, incomplete poster evidence or an unsuccessful guarded write. Original poster fingerprints are reused until locator/evidence/algorithm changes; unchanged completed bundle snapshots and their valid publications are reused instead of rerunning matching. Local evidence checks precede new queue admission and are repeated at execution. Explicit manual requests remain available. No provider URLs, tokens or passwords are exported.

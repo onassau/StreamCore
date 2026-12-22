@@ -52,6 +52,7 @@ internal object PosterEvidence{
             IdentityBackground.playing || IdentityBackground.busy || !PriorityExecution.allowed(1) || !slots.tryAcquire())return
         scope.launch{
             try{PriorityExecution.run(1){
+            if(has(app,media))return@run
             val trace=ProcessTrace.begin(ProcessTrace.media(media,"P1",MetadataPreferences(app).language()).copy(type=TraceType.POSTER),"Zichtbare providerposter controleren")
             var outcome=TraceResult.CANCELLED;var reason="Geen bruikbaar bewijs"
             try{
@@ -66,6 +67,12 @@ internal object PosterEvidence{
             finally{ProcessTrace.finish(trace,outcome,reason)}
             }}finally{slots.release()}
         }
+    }
+
+    suspend fun has(context:Context,media:Media):Boolean=withContext(Dispatchers.IO){
+        val engine=CatalogEngine(context.applicationContext)
+        val row=engine.dao.playableRow(media.source,media.kind.name,media.id) ?: return@withContext false
+        posterLocator(engine.crypto,media)==posterLocator(engine.crypto,engine.crypto.media(row)) && read(engine.db,engine.crypto,row)!=null
     }
 
     /** User-opened details: no dependency on whether a card or review image happened to load.

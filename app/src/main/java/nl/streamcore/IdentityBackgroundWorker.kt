@@ -74,12 +74,12 @@ class IdentityBackgroundWorker(context:Context,params:WorkerParameters):Coroutin
                 if(!PriorityExecution.allowed(priority))break
                 val completed=PriorityExecution.run(priority){
                 ProcessQueueState.identityActive(task)
-                val more=if(IdentityBackground.mayEnrich(applicationContext))ProcessTrace.run(ProcessTrace.identity(task,IdentityBackground.activeKind,TraceType.POSTER),"Origineel artwork / bewijs verzamelen",
+                val more=if(IdentityBackground.mayEnrich(applicationContext) && needsBucketEvidence(applicationContext,engine,task,sources))ProcessTrace.run(ProcessTrace.identity(task,IdentityBackground.activeKind,TraceType.POSTER),"Origineel artwork / bewijs verzamelen",
                     {_:Boolean->TraceResult.SUCCESS to "Bewijsronde afgerond"}){collectBucketEvidence(applicationContext,engine,task,sources)} else false
                 if(!allowed() || !CatalogEngine.gate.tryLock())return@run false
                 try{
                     val budget=IndexBudget(prefs.budgetMiB()*MIB,dao.estimatedBytes())
-                    val processed=ProcessTrace.run(ProcessTrace.identity(task,IdentityBackground.activeKind),"Identiteiten vergelijken / opslaan",
+                    val processed=if(index.recentlyBundled(task,sources)){dao.complete(task.kind,task.identityTitle);true}else ProcessTrace.run(ProcessTrace.identity(task,IdentityBackground.activeKind),"Identiteiten vergelijken / opslaan",
                         {ok->if(ok)TraceResult.SUCCESS to "Verwerkt" else TraceResult.CANCELLED to "Budget of scope blokkeert"}){index.process(task,sources,budget)}
                     if(processed && more)dao.putPending(listOf(task))
                 }finally{CatalogEngine.gate.unlock()}

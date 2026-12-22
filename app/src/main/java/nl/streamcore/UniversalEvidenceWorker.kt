@@ -35,6 +35,28 @@ internal suspend fun seedCatalogBuckets(context:Context,dao:ProgressiveIdentityD
     }
 }
 
+/** Local-only admission check. Cached evidence must not enter the execution queue. */
+internal suspend fun needsBucketEvidence(context:Context,engine:CatalogEngine,task:PendingIdentity,sources:List<String>):Boolean{
+    if(ResourcePreferences(context).posterMode()!=PosterMatching.AUTO)return false
+    val dao=engine.db.identityIndex()
+    val allowed=dao.visibleKeys(task.kind,task.identityTitle,sources).toSet()
+    val rows=dao.candidates(task.kind,task.identityTitle,sources).filter{PhysicalCatalogKey(it.source,it.id) in allowed}
+    if(rows.size !in 1..ProgressiveIdentityIndex.MAX_BUCKET)return false
+    val sourceMap=Store(context).sources().associateBy{it.id}
+    val prefs=MetadataPreferences(context)
+    val choice=if(prefs.automatic())ExtensionPreference(context).read() else null
+    val language=prefs.language();val db=MetadataCacheDb.get(context)
+    val cache=MetadataCache(db,engine.crypto,engine.db);val learned=TitleRulePreferences(context).read()
+    for(row in rows){
+        val media=runCatching{engine.crypto.media(row)}.getOrNull() ?: continue
+        if(PosterEvidence.read(engine.db,engine.crypto,row)==null && artworkUrls(media,sourceMap[row.source]).isNotEmpty())return true
+        if(choice!=null && allowsAutomaticVisualMetadata(media,learned) &&
+            cache.match(metadataCacheKey(media,language))==null && cache.readState(metadataCacheKey(media,language))==null &&
+            !RecentMetadataChecks.recent(db,RecentMetadataChecks.keys(context,media,choice,language,sources,learned)))return true
+    }
+    return false
+}
+
 /** Auto mode can acquire original artwork without opening any card. No network under the catalog gate.
  * One bounded title bucket and at most eight original artwork requests per foreground cycle. */
 internal suspend fun collectBucketEvidence(context:Context,engine:CatalogEngine,task:PendingIdentity,sources:List<String>):Boolean{
@@ -89,8 +111,12 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
     val candidates=rows.mapNotNull{row->runCatching{engine.crypto.media(row)}.getOrNull()?.let{row to it}}
     // Prefer a reference with original visual evidence. Do not query one stream per variant.
     val ranked=mutableListOf<Triple<VisibleCatalog,Media,PosterFingerprint?>>()
+    val checkedKeys=mutableMapOf<String,List<String>>()
     for((row,media) in candidates){
         if(cache.match(metadataCacheKey(media,language))!=null || cache.readState(metadataCacheKey(media,language))!=null)continue
+        val keys=RecentMetadataChecks.keys(context,media,choice,language,sources,learned)
+        if(RecentMetadataChecks.recent(db,keys))continue
+        checkedKeys[metadataCacheKey(media,language)]=keys
         if(allowsAutomaticVisualMetadata(media,learned))ranked+=Triple(row,media,PosterEvidence.read(engine.db,engine.crypto,row))
     }
     // First match the strongest compatible cluster; a divergent poster must not
@@ -103,6 +129,7 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
             (entry.first.releaseYear==null || other.first.releaseYear==null || entry.first.releaseYear==other.first.releaseYear)}
     }.thenBy{if(it.third!=null)1 else 0}) ?: return false
     val key=metadataCacheKey(media,language)
+    val keys=checkedKeys.getValue(key)
     val gateKey=gateFor(media)
     val rateKey=DetailLookupGate.rateKey(choice)
     if(ProcessTrace.executionPaused.value || !DetailLookupGate.mutex.tryLock())return false
@@ -111,6 +138,8 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
     var reason="Geannuleerd of gewijzigd"
     val connection=MetadataServiceClient(context,choice,trace)
     try{
+        if(RecentMetadataChecks.recent(db,keys))return false
+        var completeEvaluation=true
         val finished=withTimeoutOrNull(150_000L){
             val query=presentationMetadataQuery(media,language,learned)
             if(!query.valid())return@withTimeoutOrNull false
@@ -121,9 +150,10 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
             var proof:List<PosterFingerprint>?=null
             val selected=automaticTextMetadataMatch(media,learned,query,text) ?: run{
                 val references=confirmedPosterReferences(context,engine.db,engine.crypto,media,sources)
-                if(references.isEmpty() || text.choices.size>W.MAX_PREFETCH)return@withTimeoutOrNull false
+                if(references.isEmpty() || text.choices.size>W.MAX_PREFETCH){completeEvaluation=text.choices.isEmpty();return@withTimeoutOrNull false}
                 ProcessTrace.phase(trace,"Kandidaatposters ophalen")
                 val posters=collectCandidatePosters(connection,found,text.choices)
+                completeEvaluation=posters.complete
                 origin="AUTO_VISUAL"
                 proof=references
                 rankPosterMatches(query,text.choices,references,posters.images,posters.complete,
@@ -150,6 +180,7 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
         outcome=if(finished==null)TraceResult.FAILED else TraceResult.SUCCESS
         reason=when(finished){true->"Metadata verwerkt";false->"Geen zekere match";null->"Timeout"}
         if(finished==null)return true
+        if(completeEvaluation && (finished==false || cache.readState(key)?.stale==false))RecentMetadataChecks.completed(db,keys)
         DetailLookupGate.suppress(gateKey,300_000L)
         return false
     }catch(e:CancellationException){throw e}
