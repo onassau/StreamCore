@@ -1,5 +1,105 @@
 # StreamCore changelog
 
+## v0.6.6 — Bounded metadata and cumulative terminal (development · code 80)
+
+Independent phase timing, ten-second mutex acquisition limits, shared retry suppression, optional Companion API attempt/remaining/status/cooldown diagnostics and conservative local pacing; cumulative persistent terminal filters and four-stop opacity slider, muted green language badges. Companion 0.1.4-alpha uses the existing optional v2 IPC fields. [Scope and UAT](docs/uat-v066-build80.md). Exact CI and owner UAT pending.
+
+## v0.6.6 — Language badge integration correction (development · code 79)
+
+Code 78 Android CI passed; device integration failed two existing stream-card UI checks because the intentional badge presentation replaced the old concatenated text. Keep language labels inline with wrapping badges; identify actual audio/subtitle groups and assert their displayed values while retaining playback, review and disclosure checks. Add observed-original versus provider-claim regression coverage. Exact code 79 CI and physical acceptance pending.
+
+## v0.6.6 — Poster comparison state lint correction (development · code 78)
+
+Code 77 Android CI failed Compose state-producer lint. Use lifecycle-scoped LaunchedEffect with explicit mutable state for source lookup, handling optional-source failure. Keep the two-poster comparison and all process diagnostics. Code 78 exact CI and physical acceptance pending.
+
+## v0.6.6 — Live process diagnostics and acceptance refinements (development · code 77)
+
+Bounded real-process terminal, progressive transparency and independent view/execution controls; shared automatic back-off, detail mutex release during review and stable decoded posters. Restore filter button, language badges, original audio label and current/candidate poster comparison; ambiguous same-title results are no longer recommended by recency. [Scope and acceptance](docs/uat-v066-build77.md). Exact CI and physical acceptance pending.
+
+## v0.6.6 — Native query nullability CI correction (development · code 76)
+
+Code 75 Kotlin compilation rejected the nullable framework path and null edit-table argument. Normalize the path and supply an empty edit-table name for the read-only query; no change to SQL, timeout or UI scope. Code 76 exact CI and physical acceptance pending.
+
+## v0.6.6 — Independent read-only catalog connection (development · code 75)
+
+Code 74 passed debug build, lint and unit tests but still timed out in the concurrent-writer device test. File-backed physical paging now opens an independent native read-only SQLite handle (WAL committed snapshot), retaining parameter binding and exactly the Room-validated predicates. In-memory test databases retain the existing fallback. The unchanged timeout gate now reports whether writer entry or physical append timed out. Physical-first rendering and child chrome from code 74 retained. CI and owner acceptance pending.
+
+## v0.6.6 — Physical-first catalog and child navigation (development · code 74)
+
+Code 73 failed lint (restricted Room observer) and the concurrent-writer device regression. Use public observer lifecycle and a bound framework WAL read of the same Room-validated physical window SQL. Render physical rows before starting Seamless projection. Hide both root bars on back-navigation screens, and expose separate P0–P4 process visibility steps plus a pinned settings shortcut. [Scope and validation](docs/uat-v066-build74.md). Exact CI and owner UAT pending.
+
+## v0.6.6 — Catalog availability CI correction (development · code 73)
+
+Correct the Room observer constructor exposed by code 72 CI; skeleton now uses the same adaptive grid and expanded row layout as the catalog. An empty Seamless projection falls back to the physical page. Code 72 CI failed at compilation; code 73 acceptance pending.
+
+## v0.6.6 — Count-free catalog and retained pages (development · code 72)
+
+Code 71 physical UAT still reported empty Movies and disappearing Series. Replace browse paging with independent bounded physical SQL windows, narrow-key sorting, committed-generation invalidation, WAL, per-category retained paging flows and density-aware loading placeholders. Defer optional alias/count workloads and retain valid filter tokens. New 100k, concurrent-writer and refresh UI regressions. [Scope and acceptance](docs/uat-v066-build72.md). Exact CI and physical acceptance pending.
+
+## v0.6.6 — Catalog availability build fix (development · code 71)
+
+Code 70 Android CI stopped at Kotlin compilation due to an import after a top-level declaration in the optional-read gate. Move the declaration below imports; no functional change. Exact code 70 [Android CI](https://github.com/onassau/StreamCore/actions/runs/50871022743) failed; code 71 CI and physical acceptance pending.
+
+## v0.6.6 — Catalog availability and process queue (development · code 70)
+
+Owner code 69 UAT blocker: defer optional reads and yield matching during the first physical page for Movies/Series/TV; remove unnecessary manual-order joins for standard sort, avoid restarting category sweep cursors on navigation, and preserve established priority rules. Shared exact-title/year matching and missing original-poster retrieval in details. Animated, locally configurable process queue overlay uses actual bounded queue counts and import progress, no fabricated total. [Technical scope and UAT](docs/uat-v066-build70.md). Android CI and physical acceptance pending.
+
+## v0.6.6 — Search suggestion state lint fix (development · code 69)
+
+Code 66 Android lint rejected the nested produceState for search suggestions. Use explicitly scoped remembered state and a cancellable LaunchedEffect instead. Includes code 65–68 changes and locator-bound regression test. CI and physical acceptance pending.
+
+## v0.6.6 — Refresh cache regression contract (development · code 68)
+
+Code 65 device integration failed one existing assertion expecting unchanged original image evidence to expire on generation change. The new explicitly requested contract tests encrypted opt-in evidence surviving an identical refresh, changed artwork invalidating the match, and removed rows being pruned. Existing negative review and year conflict assertions remain. Includes all code 65–67 feedback changes. CI and physical acceptance pending.
+
+## v0.6.6 — Keep unchanged matching publications on refresh (development · code 67)
+
+During transactional catalog activation, compare existing keyed payload fingerprints and raw identity fields. Invalidate only title buckets with new, removed, changed or unverifiable source rows, then rebind unchanged publications to the new catalog stamp atomically. Previously accepted compatible possible poster matches remain published after an unchanged refresh; source scope, review decisions and generation guards still apply. CI and physical acceptance pending.
+
+## v0.6.6 — Search review attachments and strongest reference first (development · code 66)
+
+Follow-up to code 65: prefer compatible poster clusters over isolated outliers in background metadata lookup; attach unique unresolved possible peers already present in the filtered search page under a confirmed group without counting them as confirmed. Click opens the group detail for the existing review workflow. Explicitly rejected, conflicting or ambiguous-host candidates remain separate. CI and physical acceptance pending. See [UAT scope](docs/uat-v066-build65.md).
+
+## v0.6.6 — UAT feedback, catalog priority and minimized metadata (development · code 65)
+
+Durable publication lease and reusable original poster evidence; detail priority, viewport lookahead and active category sweep. Match suggestion artwork and actions, collapsed library filters and confirmed movie history grouping, shared card transitions, opt-in minimized metadata through existing WorkManager. See [implementation and physical UAT checklist](docs/uat-v066-build65.md) for boundaries and outstanding items. CI and physical acceptance pending.
+
+## v0.6.6 — Single match warning and build-specific debug artifacts (development · code 64)
+
+Fix duplicate possible/review/rejected match warnings when stream details are expanded; warnings remain visible in compact mode and UI assertions remain intact. CI names the debug artifact and contained APK from the validated APK manifest versionName and versionCode (e.g. StreamCore-v0.6.6-b64-debug-apk.zip and StreamCore-v0.6.6-b64-debug.apk). No change to signed release or companion naming. New naming and device regressions; CI and physical acceptance pending.
+
+## v0.6.6 — Physical UAT refinements (development · code 63)
+
+Prioritize physical paging over optional identity work; sample grouping and language summaries rather than rerunning SQL for each publication. Compact original-provider artwork stream cards, poster progress, toggleable details, measured video codec and bounded language-choice bonus with preference-compliant streams ranked ahead of noncompliant streams. Explicit provider audio/subtitle suffixes are lower-confidence hints. Preserve library-shortcut return navigation, guarded root exit, settings header and nested navigation, singleton profile suppression. Help and walkthrough added to roadmap. No schema or add-on change. [Android CI](https://github.com/onassau/StreamCore/actions/runs/50799875887) passed; [Catalog integration](https://github.com/onassau/StreamCore/actions/runs/50799875853) failed on 7ca3361aa58a7ec6e0207c3fcd40de11574b30f6 because the expanded stream card rendered its match warning twice (one failed device test). Superseded by code 64.
+
+## v0.6.6 — Automatic metadata lookup parity and search clear (development · code 62)
+
+Code 61 Android CI passed; device gate failed one existing card accessibility action test (missing explicit favorite label). Restored the action description rather than changing the test. Automated visible, detail and background metadata paths now share year-relaxed retrieval with unchanged original constraints, explicit poster completion, and guarded full-poster corroboration for known title cleanup. Visible-card work retains source/language/consent and cache compare-and-set safety. Consistent clear action in all Core search fields. New matching and search UI regressions; no schema or add-on change. Exact source [083ea8d](https://github.com/onassau/StreamCore/commit/083ea8d32dd1fa672490571d90e6f864abe672eb): [Android CI #252](https://github.com/onassau/StreamCore/actions/runs/50762763525) and [Catalog integration #202](https://github.com/onassau/StreamCore/actions/runs/50762763583) fully green (85/85 device tests, debug and optimized release gates). [Installable debug UAT APK ZIP](https://github.com/onassau/StreamCore/actions/runs/50762763525/artifacts/17421943622) · [integration reports](https://github.com/onassau/StreamCore/actions/runs/50762763583/artifacts/17421571706). Physical acceptance pending; no merge to develop or next version start. See [automatic lookup](docs/intelligent-search.md#code-62--automatic-lookup-parity-and-clear-search).
+
+## v0.6.6 — Canonical cross-title identities and shared media cards (development · code 61)
+
+Owner UAT on code 59 revealed title-language fragmentation after manually approving the same metadata ID, and divergent compact card actions. Code 61 publishes stable opaque canonical IDs across independently verified title buckets with matching year and namespace; only currently validated members participate. Search matches select a logical card while other filters and source visibility continue to constrain its variants. Known explicitly delimited language prefixes may be cleaned for automatic lookup without rewriting raw identity; visible singleton work and partially linked buckets receive bounded automatic evidence processing. Shared compact list/grid card actions and Time Machine navigation, vote counts only in details. No database migration or add-on change. [Android CI](https://github.com/onassau/StreamCore/actions/runs/50759864010) passed; [integration](https://github.com/onassau/StreamCore/actions/runs/50759864007) failed 1 of 84 device tests on 815a668 (favorite action label); superseded by code 62, not released for physical acceptance. See [matching](docs/automatic-poster-matching.md#code-61--cross-title-canonical-identities) and [search](docs/intelligent-search.md).
+
+## v0.6.6 — Stable search and group metadata cross-check (development · code 60)
+
+Owner UAT: three language variants grouped; metadata still ambiguous, Conan search repeatedly blanked, clearing search slow. Atomic incremental alias snapshots, short typing debounce, scoped cached browse pager, no redundant physical count in Seamless, grouped count deferred. Explicit artwork replies and confirmed original-poster cross-check, exact competitor diagnostics, duplicate detail-row defense and visible build code in settings. No schema or add-on change. Exact source [2bfa832](https://github.com/onassau/StreamCore/commit/2bfa83250a87eab5f9db515933abfb426a69cf07): [Android CI #249](https://github.com/onassau/StreamCore/actions/runs/50755312871) and [Catalog integration #199](https://github.com/onassau/StreamCore/actions/runs/50755312842) passed, including applicable debug, optimized non-debug and device gates. [Installable debug UAT APK ZIP](https://github.com/onassau/StreamCore/actions/runs/50755312871/artifacts/17417883924) · [integration reports](https://github.com/onassau/StreamCore/actions/runs/50755312842/artifacts/17418680978). Physical acceptance pending; no merge to develop or v0.6.7 start. [Design and checks](docs/intelligent-search.md#code-60--search-stability-and-latency).
+
+## v0.6.6 — Canonical matching across metadata languages (development · code 59)
+
+Extends code 58 with independent evidence across all metadata languages; conflicting automatic IDs are corrected without copying a description into the wrong locale. Preserve manual/legacy decisions, shared local queue, foreground-only authorized evidence requests and retraction on manual rejection. Background work must not consume unexamined catalog sweep tasks. Exact tested source [f252f28](https://github.com/onassau/StreamCore/commit/f252f28aefc72d8564c4f2b4a06fa110331a11e3): [Android CI #247](https://github.com/onassau/StreamCore/actions/runs/50693515037) and [Catalog integration #197](https://github.com/onassau/StreamCore/actions/runs/50693515064) both passed. All applicable gates, optimized unsigned non-debug variant and 83 API 29 instrumentation tests passed. [Installable debug UAT APK ZIP](https://github.com/onassau/StreamCore/actions/runs/50693515037/artifacts/17394180755) · [integration reports](https://github.com/onassau/StreamCore/actions/runs/50693515064/artifacts/17393745652) · [unsigned non-installable release candidate](https://github.com/onassau/StreamCore/actions/runs/50693515037/artifacts/17393234466). Physical acceptance on owner device remains pending; no merge to develop or v0.6.7 start.
+
+## v0.6.6 — Universal local matching (development · code 58)
+
+Moves reconciliation out of details into the existing foreground/index worker and optional local background queue. Incremental cross-provider normalized-title buckets, original poster evidence, stable logical identities on expansion, independently ranked provenance, guarded correction of automatic matches, and retraction of derived copies when their supporting group breaks. Hand-confirmed and unclassified legacy matches remain protected; ambiguous identities and explicit rejection remain blocked. No Room schema change. New synthetic unit/device regressions. [Architecture and limits](docs/automatic-poster-matching.md#v066-code-58--universal-local-reconciliation). Code 57 exact push [Android #245](https://github.com/onassau/StreamCore/actions/runs/50690307464) and [integration #195](https://github.com/onassau/StreamCore/actions/runs/50690307408) passed; Code 58 exact source 4930526 passed [Android #246](https://github.com/onassau/StreamCore/actions/runs/50693087952) and [integration #196](https://github.com/onassau/StreamCore/actions/runs/50693087950); superseded by code 59 for physical acceptance.
+
+## v0.6.6 — Automatic poster decisions & compact Time Machine (development · code 57)
+
+Owner feedback: possible poster evidence can confirm compatible groups; direct shared strong-reference star allowed, arbitrary chains/conflicts still blocked. Distinct best exact-title visual metadata candidate may be selected automatically; strong wins over possible, and missing different-year competitors only after prefetch. Reuse trusted fresh metadata for confirmed poster peers within active filters, with current group/identity revalidation and absent-target CAS; no watch-state transfer. Matching explanation in the details overflow. Compact Time Machine cards, two/three grid columns, distinct list heights, action overflow, theme badges. PMII algorithm 4; Room 15 unchanged. Build 56 exact feature push [Android #244](https://github.com/onassau/StreamCore/actions/runs/50681024079) and [integration #194](https://github.com/onassau/StreamCore/actions/runs/50681024044) passed. Code 57 CI and physical acceptance pending.
+
+## v0.6.6 — Catalog Time Machine day view (development increment · code 56)
+
+Content-first day selector, distinct retained visible physical records per action (not inferred logical works), independently scoped activation filter, owner diagnostics for generic source changes and known date-only churn; new/returned provider language hints with local profile preference annotations. Room 15 unchanged; no destructive history reclassification. [Scope and remaining title-level work](docs/catalog-time-machine.md). Feature implementation and CI pending physical acceptance. Code 55 integrated push [Android #242](https://github.com/onassau/StreamCore/actions/runs/50678799131) and [integration #192](https://github.com/onassau/StreamCore/actions/runs/50678799113) passed on `ddcac2d`.
+
 ## v0.6.6 — Title and language recognition (development increment · code 55)
 
 Conservative local title interpretation, explicit provider language claims, reversible owner-approved title rules and complete eligible-group language summaries for large cards. Room 15 unchanged. [Specification and diagrams](docs/title-language-recognition.md). [Initial Android CI #238](https://github.com/onassau/StreamCore/actions/runs/50674522794) failed on Compose lint (state assignment); [integration #188](https://github.com/onassau/StreamCore/actions/runs/50674522687) passed. [Android CI #239](https://github.com/onassau/StreamCore/actions/runs/50675868125) still rejected the producer state assignment. Replace produceState with scope-keyed remembered state and LaunchedEffect, clearing stale suggestions and propagating cancellation without lint suppression. Repeat CI and physical acceptance pending.

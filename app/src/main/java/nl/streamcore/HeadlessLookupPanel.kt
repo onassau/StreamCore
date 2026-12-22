@@ -3,6 +3,7 @@ package nl.streamcore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -97,34 +98,48 @@ internal fun extensionError(e:Exception):String=when{
             val connection=MetadataServiceClient(context,item)
             client=connection
             job=scope.launch{
+                val trace=ProcessTrace.begin(ProcessTrace.media(media,"P0",query.language),"Handmatig zoeken")
+                var outcome=TraceResult.CANCELLED;var traceReason="Geannuleerd"
                 try{
                     connection.connect();connection.status()
                     val found=connection.search(query)
                     if(client!==connection)return@launch
                     result=found
+                    outcome=TraceResult.SUCCESS;traceReason="Zoekresultaten: "+found.candidates.size
                     if(result?.candidates.isNullOrEmpty()){
                         message="Geen matches. Pas titel of jaar aan."
                         connection.close();client=null
                     }
-                }catch(e:TimeoutCancellationException){if(client===connection){message=extensionError(e);client=null};connection.close()}
+                }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;traceReason=ProcessTrace.failure(e);if(client===connection){message=extensionError(e);client=null};connection.close()}
                 catch(e:CancellationException){connection.close();throw e}
                 catch(e:Exception){
+                    outcome=TraceResult.FAILED;traceReason=ProcessTrace.failure(e)
                     if(client===connection){message=extensionError(e);setupRequired=e is MetadataServiceError && e.status in setOf(W.UNPAIRED,W.SETUP_REQUIRED);client=null}
                     connection.close()
-                }finally{if(client===connection || client==null)busy=false}
+                }finally{ProcessTrace.finish(trace,outcome,traceReason);if(client===connection || client==null)busy=false}
             }
         },modifier=Modifier.fillMaxWidth()){Text("Zoeken binnen StreamCore")}
         result?.let{s->
-            Text("Kies de juiste match",style=MaterialTheme.typography.titleSmall)
+            Text("Match beoordelen",style=MaterialTheme.typography.titleSmall)
             val candidates=if(query.year==null)s.candidates.sortedWith(
                 compareByDescending<HeadlessCandidate>{SearchNormalizer.normalize(it.title)==SearchNormalizer.normalize(query.title) ||
                     it.originalTitle?.let{original->SearchNormalizer.normalize(original)==SearchNormalizer.normalize(query.title)}==true}
                     .thenByDescending{it.year ?: 0}) else s.candidates
-            candidates.forEach{c->
-                OutlinedButton(enabled=!busy,onClick={
-                    val connection=client ?: return@OutlinedButton
+            val posters=remember(s){mutableStateMapOf<String,String>()}
+            var fetching by remember(s){mutableStateOf(true)}
+            LaunchedEffect(s){
+                try{val connection=client ?: return@LaunchedEffect
+                    ProcessTrace.run(ProcessTrace.media(media,"P0",query.language).copy(type=TraceType.POSTER),"Handmatige kandidaatposters",{v->if(v.complete)TraceResult.SUCCESS to "Posters gecontroleerd" else TraceResult.FAILED to "Onvolledig posterantwoord"}){collectCandidatePosters(connection,s,candidates){handle,encoded->posters[handle]=encoded}}
+                }catch(e:CancellationException){throw e}catch(_:Exception){}finally{fetching=false}
+            }
+            var review by remember(s){mutableStateOf<HeadlessCandidate?>(null)}
+            val rejected=remember(s){mutableStateListOf<String>()}
+            fun confirm(c:HeadlessCandidate){
+                    val connection=client ?: return
                     busy=true;message=null
                     job=scope.launch{
+                        val trace=ProcessTrace.begin(ProcessTrace.media(media,"P0",query.language),"Handmatige keuze ophalen")
+                        var outcome=TraceResult.CANCELLED;var traceReason="Geannuleerd"
                         try{
                             val record=connection.details(s,c)
                             withContext(Dispatchers.IO){
@@ -133,19 +148,42 @@ internal fun extensionError(e:Exception):String=when{
                                     identity=MetadataFilterIdentity.from(media),language=query.language,
                                     match=RememberedMetadataMatch.from(item,record,media.identity().year))
                             }
+                            outcome=TraceResult.SUCCESS;traceReason="Handmatig bevestigd"
                             if(client===connection){onSaved(record);message="Match opgeslagen."}
-                        }catch(e:TimeoutCancellationException){if(client===connection)message=extensionError(e)}
+                        }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;traceReason=ProcessTrace.failure(e);if(client===connection)message=extensionError(e)}
                         catch(e:CancellationException){throw e}
-                        catch(e:Exception){if(client===connection)message=extensionError(e)}
-                        finally{connection.close();if(client===connection){client=null;result=null;busy=false}}
+                        catch(e:Exception){outcome=TraceResult.FAILED;traceReason=ProcessTrace.failure(e);if(client===connection)message=extensionError(e)}
+                        finally{ProcessTrace.finish(trace,outcome,traceReason);connection.close();if(client===connection){client=null;result=null;busy=false}}
                     }
-                },modifier=Modifier.fillMaxWidth()){
-                    Column(Modifier.fillMaxWidth()){
+            }
+            candidates.filter{it.handle !in rejected}.forEach{c->
+                MatchSuggestionCard(enabled=!busy && !fetching,recommended=c==rankMetadataMatches(query,candidates).recommended,onClick={review=c}){
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    MetadataPosterPreview(posters[c.handle])
+                    Column(Modifier.weight(1f)){
                         Text(c.title+" · "+(c.year?.toString() ?: "jaar onbekend"))
                         c.rating?.let{Text(String.format(java.util.Locale.getDefault(),"★ %.1f/10",it),style=MaterialTheme.typography.bodySmall)}
                         if(c.overview.isNotBlank())Text(c.overview,style=MaterialTheme.typography.bodySmall)
                     }
+                    }
                 }
+            }
+            if(rejected.isNotEmpty())TextButton(onClick={rejected.clear()}){Text("Afwijzingen herstellen")}
+            review?.let{c->
+                AlertDialog(onDismissRequest={review=null},title={Text("Match beoordelen")},text={
+                    Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+                        MetadataPosterComparison(media,posters[c.handle])
+                        Text(c.title+" · "+(c.year?.toString() ?: "jaar onbekend"))
+                        Text(c.overview,style=MaterialTheme.typography.bodySmall)
+                    }
+                },confirmButton={
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
+                        MatchReviewAction("Terug",androidx.compose.material.icons.Icons.Default.ArrowBack,"Terug",true){review=null}
+                        MatchReviewAction("Afwijzen",androidx.compose.material.icons.Icons.Default.Close,"Afwijzen",true){rejected.add(c.handle);review=null}
+                        MatchReviewAction("Bevestigen",androidx.compose.material.icons.Icons.Default.Check,"Bevestigen",!busy,true){review=null;confirm(c)}
+                        MatchReviewAction("Herstellen",androidx.compose.material.icons.Icons.Default.Refresh,"Herstellen",rejected.isNotEmpty()){rejected.clear();review=null}
+                    }
+                })
             }
         }
     }

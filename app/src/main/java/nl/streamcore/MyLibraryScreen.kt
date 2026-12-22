@@ -1,5 +1,7 @@
 package nl.streamcore
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.collect
     val enabledIds=vm.sources.filter{it.enabled}.map{it.id}.sorted()
     var search by rememberSaveable{mutableStateOf("")}
     var kind by rememberSaveable{mutableStateOf("")}
+    var filtersOpen by rememberSaveable{mutableStateOf(false)}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val current by rememberUpdatedState(active to section)
     var alive by remember{mutableStateOf(true)}
@@ -49,23 +52,29 @@ import kotlinx.coroutines.flow.collect
     var opened by remember{mutableStateOf<Pair<Media,Boolean>?>(null)}
     fun details(media:Media,compact:Boolean){opened=media to compact}
     Column(Modifier.fillMaxSize().padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+            Text(section.label,style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
+            FilledTonalIconButton(onClick={filtersOpen=!filtersOpen},colors=IconButtonDefaults.filledTonalIconButtonColors(containerColor=if(filtersOpen||search.isNotBlank()||kind.isNotBlank())MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)){Icon(Icons.Default.Tune,if(filtersOpen)"Filters sluiten" else "Filters openen")}
+        }
+        if(filtersOpen){
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
             for(item in LibrarySection.entries.filter{it!=LibrarySection.RECOVER}){
                 FilterChip(section==item,{select(item.name)},label={Text(item.label)})
             }
         }
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-            Text(section.label,style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
             if(section==LibrarySection.FAVORITES && vm.profile==ProfileContext.LOCAL)TextButton(onClick={select(LibrarySection.RECOVER.name)}){Text("Oude favorieten")}
             if(section==LibrarySection.RECOVER)TextButton(onClick={select(LibrarySection.FAVORITES.name)}){Text("Terug")}
         }
         OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),singleLine=true,
             label={Text("Zoeken in bibliotheek")},leadingIcon={Icon(Icons.Default.Search,null)},
-            trailingIcon={if(search.isNotBlank())IconButton(onClick={search=""}){Icon(Icons.Default.Clear,"Zoekopdracht wissen")}})
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            for((value,label) in listOf("" to "Alles","MOVIE" to "Films","SERIES" to "Series","TV" to "TV")){
-                FilterChip(kind==value,{kind=value},label={Text(label)})
+            trailingIcon={SearchClearAction(search,{search=""})})
+        val mediaTypes=listOf("" to "Alles","MOVIE" to "Films","SERIES" to "Series","TV" to "TV")
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()){
+            mediaTypes.forEachIndexed{index,(value,label)->
+                SegmentedButton(selected=kind==value,onClick={kind=value},shape=SegmentedButtonDefaults.itemShape(index,mediaTypes.size),icon={}){Text(label)}
             }
+        }
         }
         CatalogDisplayControls(choice,0,false,null,countLabel="Weergave"){choice=it;vm.browsePreferences.writeDisplay("library:"+section.name,it)}
         if(!vm.initialized){LinearProgressIndicator(Modifier.fillMaxWidth());return@Column}
@@ -96,16 +105,16 @@ import kotlinx.coroutines.flow.collect
                         if(rows.loadState.append is LoadState.Error)item(span={GridItemSpan(maxLineSpan)}){TextButton(onClick=rows::retry){Text("Meer items ophalen")}}
                     }
                 }
-                else->LibraryHistory(vm,section,kind,search,choice,::stillHere)
+                else->LibraryHistory(vm,section,kind,search,choice,::stillHere,::details)
             }
         }
     }
     opened?.let{(media,compact)->MediaDetailsDialog(media,vm,chooserOnly=compact,visibleDialog=active){opened=null}}
 }
 
-private data class LibraryHistoryResult(val entries:List<WatchProgress>,val legacy:List<Media>,val artwork:Map<String,Media>)
+private data class LibraryHistoryResult(val entries:List<WatchProgress>,val legacy:List<Media>,val artwork:Map<String,Media>,val groups:List<List<WatchProgress>> = entries.map{listOf(it)})
 @OptIn(ExperimentalLayoutApi::class)
-@Composable private fun LibraryHistory(vm:MainModel,section:LibrarySection,kind:String,search:String,choice:BrowseChoice,stillHere:()->Boolean){
+@Composable private fun LibraryHistory(vm:MainModel,section:LibrarySection,kind:String,search:String,choice:BrowseChoice,stillHere:()->Boolean,details:(Media,Boolean)->Unit){
     if((section==LibrarySection.CONTINUE && !vm.continuityEnabled) || (section!=LibrarySection.CONTINUE && !vm.historyEnabled)){
         Empty("Uitgeschakeld","Je gegevens blijven bewaard. Schakel deze functie in via Afspelen & continuïteit.")
         return
@@ -117,14 +126,24 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
     }
     val candidates=remember(vm.watchProgress,section,kind,search){libraryWatchSelection(vm.watchProgress.values,section,kind,search)}
     var result by remember(section,kind,search,vm.sources,epoch){mutableStateOf<LibraryHistoryResult?>(null)}
-    LaunchedEffect(section,kind,search,vm.sources,epoch,candidates,limit){
+    val publication by IdentityPublication.session.collectAsState()
+    val scoped by IdentityPublication.scopedChanges.collectAsState()
+    LaunchedEffect(section,kind,search,vm.sources,epoch,candidates,limit,publication,scoped){
             result=try{
                 val entries=vm.visibleHistory(candidates.take(limit),includePartial=section==LibrarySection.CONTINUE)
                 val legacy=if(section==LibrarySection.CONTINUE)vm.legacyContinueRows().filter{
                     (kind.isEmpty() || it.kind.name==kind || (kind=="SERIES" && it.kind==MediaKind.EPISODE)) &&
                         SearchNormalizer.matches(search,it.displayTitle())
                 }else emptyList()
-                LibraryHistoryResult(entries,legacy,vm.historyArtwork(entries))
+                val artwork=vm.historyArtwork(entries)
+                val sources=vm.sources.filter{it.enabled}.map{it.id}
+                val grouped=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
+                    entries.map{entry->
+                        val id=if(entry.kind==MediaKind.MOVIE)vm.engine.db.identityIndex().confirmedLogicalId(entry.source,entry.id,entry.kind.name,publication,identitySourceScope(sources)) else null
+                        (id ?: "physical:"+watchKey(entry.source,entry.id)) to entry
+                    }.groupBy({it.first},{it.second}).values.toList()
+                }
+                LibraryHistoryResult(entries,legacy,artwork,grouped)
             }catch(e:CancellationException){throw e}
             catch(_:Exception){LibraryHistoryResult(emptyList(),emptyList(),emptyMap())}
     }
@@ -133,7 +152,8 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
         if(current==null)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
         if(current!=null){
             if(current.entries.isEmpty() && current.legacy.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Empty("Geen beschikbare items","Kijkstatus blijft lokaal bewaard; verborgen of niet-beschikbare streams worden niet getoond.")}
-            items(current.entries,key={watchKey(it.source,it.id)}){entry->
+            items(current.groups,key={watchKey(it.first().source,it.first().id)}){group->
+                val entry=group.first()
                 val artwork=current.artwork[watchKey(entry.source,entry.id)]
                 val visual=artwork?.let{rememberMetadataVisual(it)}
                 val title=if(entry.kind==MediaKind.EPISODE || artwork==null)entry.title else rememberMetadataCardText(artwork,visual?.record).title
@@ -146,14 +166,20 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
                 @Composable fun summary(){
                     Text(title,style=MaterialTheme.typography.titleSmall,maxLines=3,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     if(entry.kind==MediaKind.EPISODE)Text("S"+entry.season+" · A"+entry.episode,style=MaterialTheme.typography.labelSmall)
+                    if(group.size>1)group.forEach{version->
+                        val original=current.artwork[watchKey(version.source,version.id)]
+                        val label=original?.group?.takeIf{it.isNotBlank()} ?: version.title
+                        Text(label+" · "+((version.fraction() ?: 0f)*100).toInt()+"%",style=MaterialTheme.typography.labelSmall)
+                    }
                     if(entry.seen)Text("Bekeken",color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelSmall)
                 }
                 @Composable fun actions(){
-                    IconButton(onClick={vm.openWatchProgress(entry,false,stillHere)},enabled=!vm.busy){Icon(Icons.Default.PlayArrow,if(entry.resume()>0 && vm.continuityEnabled)"Hervatten" else "Afspelen")}
+                    if(choice.density==CardDensity.LARGE)IconButton(onClick={vm.openWatchProgress(entry,false,stillHere)},enabled=!vm.busy){Icon(Icons.Default.PlayArrow,if(entry.resume()>0 && vm.continuityEnabled)"Hervatten" else "Afspelen")}
                     var menu by remember{mutableStateOf(false)}
                     Box{
                         IconButton(onClick={menu=true}){Icon(Icons.Default.MoreVert,"Kijkstatus")}
                         DropdownMenu(menu,{menu=false}){
+                            if(choice.density!=CardDensity.LARGE)DropdownMenuItem(text={Text(if(entry.resume()>0 && vm.continuityEnabled)"Hervatten" else "Afspelen")},enabled=!vm.busy,onClick={menu=false;vm.openWatchProgress(entry,false,stillHere)})
                             if(entry.resume()>0 && vm.continuityEnabled)DropdownMenuItem(text={Text("Opnieuw afspelen")},onClick={menu=false;vm.openWatchProgress(entry,true,stillHere)})
                             if(vm.historyEnabled){
                                 DropdownMenuItem(text={Text("Markeer bekeken")},onClick={menu=false;vm.editHistory(entry,WatchEdit.SEEN)})
@@ -163,9 +189,10 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
                         }
                     }
                 }
-                Card(Modifier.fillMaxWidth()){
+                Card(Modifier.fillMaxWidth().animateContentSize().then(if(entry.kind==MediaKind.MOVIE && artwork!=null)
+                    Modifier.clickable{details(artwork,false)} else Modifier)){
                     if(choice.layout==CatalogLayout.LIST)Row(Modifier.padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                        cover(Modifier.width(if(choice.density==CardDensity.LARGE)90.dp else 60.dp).aspectRatio(2f/3f))
+                        cover(Modifier.width(if(choice.density==CardDensity.LARGE)100.dp else 52.dp).aspectRatio(2f/3f))
                         Column(Modifier.weight(1f)){summary()}
                         Column(Modifier.width(48.dp)){actions()}
                     }else Column(Modifier.padding(6.dp)){
@@ -187,9 +214,9 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
                     IconButton(onClick={vm.openLegacyProgress(media,false,stillHere)},enabled=!vm.busy){Icon(Icons.Default.PlayArrow,"Hervatten")}
                     IconButton(onClick={vm.openLegacyProgress(media,true,stillHere)},enabled=!vm.busy){Icon(Icons.Default.Refresh,"Opnieuw")}
                 }
-                Card(Modifier.fillMaxWidth()){
+                Card(Modifier.fillMaxWidth().animateContentSize()){
                     if(choice.layout==CatalogLayout.LIST)Row(Modifier.padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                        cover(Modifier.width(if(choice.density==CardDensity.LARGE)90.dp else 60.dp).aspectRatio(2f/3f))
+                        cover(Modifier.width(if(choice.density==CardDensity.LARGE)100.dp else 52.dp).aspectRatio(2f/3f))
                         Text(rememberMetadataCardText(media,visual?.record).title,modifier=Modifier.weight(1f),style=MaterialTheme.typography.titleSmall,maxLines=3,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         Column(Modifier.width(48.dp)){actions()}
                     }else Column(Modifier.padding(6.dp)){

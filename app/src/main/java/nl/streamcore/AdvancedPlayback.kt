@@ -93,7 +93,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
     val smartEnabled=remember{smartPlaybackEnabled(context,profile)}
     val initialPreferences=remember{playbackPreferences(context,profile)}
     var original by remember(languageMedia){mutableStateOf<String?>(null)}
-    LaunchedEffect(languageMedia,languageEnabled){original=if(languageEnabled)originalLanguage(context,languageMedia) else null}
+    LaunchedEffect(languageMedia){original=originalLanguage(context,languageMedia)}
     var preferredAudio by remember{mutableStateOf(initialPreferences.audio)}
     var preferredText by remember{mutableStateOf(initialPreferences.subtitles)}
     var subtitlesOff by remember{mutableStateOf(languageEnabled && prefs.getBoolean("textOff",false))}
@@ -537,7 +537,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
                     val enabled=t.group.isTrackSupported(t.index)
                     Row(Modifier.fillMaxWidth().clickable(enabled=enabled){selectTrack(type,t);dialog=""}.padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
                         RadioButton(selected=t.group.isTrackSelected(t.index),onClick=null,enabled=enabled)
-                        Text(trackTitle(f.language,t.number,f.label,f.selectionFlags and C.SELECTION_FLAG_FORCED!=0,f.roleFlags and (C.ROLE_FLAG_CAPTION or C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND)!=0,f.channelCount)+(if(enabled)"" else " · Niet ondersteund"),Modifier.weight(1f))
+                        Text(trackTitle(f.language,t.number,f.label,f.selectionFlags and C.SELECTION_FLAG_FORCED!=0,f.roleFlags and (C.ROLE_FLAG_CAPTION or C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND)!=0,f.channelCount)+(if(type==C.TRACK_TYPE_AUDIO && sameTrackLanguage(f.language,original))" (Origineel)" else "")+(if(enabled)"" else " · Niet ondersteund"),Modifier.weight(1f))
                     }
                 }
             }

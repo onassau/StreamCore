@@ -69,6 +69,24 @@ class CatalogTimelineDeviceTest {
         assertEquals(30L,db.timeline().cursors("demo").single().fullAt)
         assertTrue(events("REMOVED").isEmpty())
     }
+    @Test fun dayCountsUseRetainedVisibleDistinctRecordsAndSeparateDateChurn()=runBlocking{
+        val d=db.timeline()
+        activate("base",10,false,item("a").copy(providerAdded=10L))
+        activate("date1",20,false,item("a").copy(providerAdded=20L))
+        activate("date2",30,false,item("a").copy(providerAdded=30L))
+        assertEquals(1,events("DATE_ONLY").size)
+        assertEquals("date2",events("DATE_ONLY").single().generation)
+        assertTrue(events("CHANGED").isEmpty())
+        assertEquals(2,d.observeCommits(listOf("demo"),"MOVIE").first().sumOf{it.changed})
+        assertEquals(1,d.observeDayCounts(listOf("demo"),"MOVIE",0L,1000L,"").first().single{it.action=="DATE_ONLY"}.count)
+        activate("change",40,false,item("a").copy(providerAdded=40L,url="https://example.test/other/a"))
+        assertEquals(1,events("CHANGED").size)
+        assertEquals(1,events("DATE_ONLY").size)
+        db.catalog().setVisibility(VisibilityRule("demo","MOVIE","GROUP","NL | Films",true))
+        assertTrue(d.observeDayCounts(listOf("demo"),"MOVIE",0L,1000L,"").first().isEmpty())
+        assertTrue(events("CHANGED").isEmpty())
+        assertTrue(events("DATE_ONLY").isEmpty())
+    }
     @Test fun stagedOrRolledBackImportCannotPublish()=runBlocking{
         activate("base",10,false,item("a"))
         val dao=db.catalog()

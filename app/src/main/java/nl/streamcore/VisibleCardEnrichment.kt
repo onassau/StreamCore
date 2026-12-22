@@ -14,7 +14,7 @@ import nl.streamcore.ipc.MetadataWire as W
 
 /** A bounded opt-in, foreground-only visible-card worker. Never scans the catalog or prompts for ambiguous matches. */
 @Composable internal fun VisibleCardEnrichment(active:Boolean,media:LazyPagingItems<Media>,projection:List<PresentedCard>?,
-    grid:LazyGridState,sources:List<String>,list:LazyListState?=null){
+    grid:LazyGridState,sources:List<String>,list:LazyListState?=null,paused:Boolean=false){
     val context=LocalContext.current.applicationContext
     val revision by MetadataPreferences.changes.collectAsState()
     val prefs=remember(context){MetadataPreferences(context)}
@@ -22,8 +22,10 @@ import nl.streamcore.ipc.MetadataWire as W
     val language=remember(revision){prefs.language()}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val latestProjection by rememberUpdatedState(projection)
-    LaunchedEffect(active,enabled,language,revision,media,grid,list,sources,lifecycle){
-        if(!active || !enabled)return@LaunchedEffect
+    DisposableEffect(media){onDispose{ProcessQueueState.viewport(0,0);ProcessQueueState.viewportActive(null)}}
+    LaunchedEffect(active,enabled,language,revision,media,grid,list,sources,lifecycle,paused){
+        if(!active || !enabled){ProcessQueueState.viewport(0,0);return@LaunchedEffect}
+        if(paused)return@LaunchedEffect
         val choice=try{withContext(Dispatchers.IO){ExtensionPreference(context).read()}}
         catch(e:CancellationException){throw e}catch(_:Exception){return@LaunchedEffect} ?: return@LaunchedEffect
         val cache=try{withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))}}
@@ -36,61 +38,140 @@ import nl.streamcore.ipc.MetadataWire as W
         var pausedUntil=0L
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){
             snapshotFlow{
-                if(list?.isScrollInProgress ?: grid.isScrollInProgress)emptyList()
+                if(list?.isScrollInProgress ?: grid.isScrollInProgress)emptyList<Pair<Int,Media>>()
                 else (list?.layoutInfo?.visibleItemsInfo?.map{it.index to it.key}
                     ?: grid.layoutInfo.visibleItemsInfo.map{it.index to it.key}).mapNotNull{(index,key)->
                     val candidate=peekPresented(media,latestProjection,index)
                     candidate?.takeIf{it.source in sources && it.catalogKey()==key}
-                }.distinctBy{metadataCacheKey(it,language)}.take(12)
-            }.collectLatest{visible->
-                if(visible.isEmpty())return@collectLatest
+                }.let{current->
+                    val last=(list?.layoutInfo?.visibleItemsInfo?.maxOfOrNull{it.index}
+                        ?: grid.layoutInfo.visibleItemsInfo.maxOfOrNull{it.index}) ?: -1
+                    if(current.isEmpty())emptyList() else current.map{1 to it}+(last+1..last+50).mapNotNull{index->
+                        peekPresented(media,latestProjection,index)?.takeIf{it.source in sources}?.let{2 to it}
+                    }
+                }.distinctBy{metadataCacheKey(it.second,language)}.take(62)
+            }.distinctUntilChangedBy{items->items.map{it.first to metadataCacheKey(it.second,language)}}.collectLatest{visible->
+                if(visible.isEmpty()){ProcessQueueState.viewport(0,0);ProcessTrace.plan("viewport",emptyList());return@collectLatest}
                 delay(450)
-                for(m in visible){
+                var passes=0
+                while(isActive && passes++<2){
+                try{
+                val remaining=visible.groupingBy{it.first}.eachCount().toMutableMap()
+                ProcessQueueState.viewport(remaining[1] ?: 0,remaining[2] ?: 0)
+                val planned=visible.toMutableList()
+                ProcessTrace.plan("viewport",planned.map{ProcessTrace.media(it.second,"P"+it.first,language)})
+                for((priority,m) in visible){
+                    try{
                     ensureActive()
+                    ProcessTrace.awaitExecution()
                     val now=android.os.SystemClock.elapsedRealtime()
                     if(now<pausedUntil)break
                     val key=metadataCacheKey(m,language)
                     if((attempts[key] ?: 0L)>now)continue
                     val learned=TitleRulePreferences(context).read()
                     val query=presentationMetadataQuery(m,language,learned)
-                    if(!query.valid() || m.identity().conflict)continue
+                    if(!query.valid() || m.identity().conflict || m.presentationIdentity(learned).conflict)continue
                     val cached=try{withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}}
                     catch(e:CancellationException){throw e}catch(_:Exception){continue}
                     if(cached.first?.stale==false || (cached.first!=null && cached.second==null))continue
                     val remembered=cached.second
-                    if(remembered==null && requiresTitleReview(m,learned))continue
+                    if(remembered==null && requiresTitleReview(m,learned) && !allowsAutomaticVisualMetadata(m,learned))continue
                     if(remembered!=null && (!remembered.trusted(choice) || remembered.sourceYear!=m.identity().year))continue
                     val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
-                    if(DetailLookupGate.blocked(gateKey))continue
-                    DetailLookupGate.mutex.lock()
-                    val connection=MetadataServiceClient(context,choice)
+                    if(DetailLookupGate.blocked(gateKey) || DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))continue
+                    val trace=ProcessTrace.begin(ProcessTrace.media(m,"P"+priority,language),"Wacht op metadata-mutex")
+                    var locked=false
+                    var outcome=TraceResult.CANCELLED
+                    var reason="Geannuleerd of gewijzigd"
+                    val connection=MetadataServiceClient(context,choice,trace)
                     try{
+                        IdentityBackground.visibleDemand=true
+                        withTimeout(10_000L){DetailLookupGate.mutex.lock();locked=true}
+                        if(DetailLookupGate.blocked(gateKey) || DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))continue
+                        ProcessQueueState.viewportActive(priority)
+                        ProcessTrace.phase(trace,"Lokale cache controleren")
+                        // Another lookup or a human may have completed while we waited.
+                        if(withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}!=cached)continue
+                        val db=withContext(Dispatchers.IO){CatalogDb.open(context)}
+                        val crypto=withContext(Dispatchers.IO){Store(context).catalogCrypto()}
+                        val sourceRow=withContext(Dispatchers.IO){db.catalog().playableRow(m.source,m.kind.name,m.id)}
+                            ?: continue
+                        if(withContext(Dispatchers.IO){posterLocator(crypto,crypto.media(sourceRow))!=posterLocator(crypto,m)})continue
+                        ProcessTrace.phase(trace,"Companion verbinden / status")
                         connection.connect();connection.status()
+                        ProcessTrace.phase(trace,"Zoeken of vernieuwen")
+                        var origin=remembered?.origin ?: "AUTO_TITLE"
+                        var proof:List<PosterFingerprint>?=null
                         val record=if(remembered!=null){
                             val refreshed=connection.refresh(remembered,language)
                             val retained=cached.first?.record?.takeIf{it.externalId==remembered.externalId && it.provider==remembered.provider && it.kind==remembered.kind && (remembered.year==null || it.year==remembered.year)}
                             refreshed.copy(posterBase64=refreshed.posterBase64 ?: retained?.posterBase64,
                                 details=refreshed.details?.let{it.copy(backdropBase64=it.backdropBase64 ?: retained?.details?.backdropBase64)} ?: retained?.details)
                         }else{
-                            val result=connection.search(query)
-                            val match=rankMetadataMatches(query,result.candidates).automatic
-                            if(match==null){rememberAttempt(key,now);null} else connection.details(result,match)
+                            val (result,ranked)=searchRankedMetadata(query,connection::search)
+                            val match=automaticTextMetadataMatch(m,learned,query,ranked) ?: run{
+                                if(ResourcePreferences(context).posterMode()!=PosterMatching.AUTO ||
+                                    !allowsAutomaticVisualMetadata(m,learned) || ranked.choices.isEmpty())null
+                                else {
+                                    val references=withContext(Dispatchers.IO){
+                                        var refs=confirmedPosterReferences(context,db,crypto,m,sources)
+                                        if(refs.isEmpty()){
+                                            val source=Store(context).sources().find{it.id==m.source && it.enabled}
+                                            if(source!=null)withTimeoutOrNull(12_000L){PosterEvidence.ensure(context,m,source,1)}
+                                            refs=confirmedPosterReferences(context,db,crypto,m,sources)
+                                        }
+                                        refs
+                                    }
+                                    if(references.isEmpty())null else {
+                                        val posters=collectCandidatePosters(connection,result,ranked.choices)
+                                        rankPosterMatches(query,ranked.choices,references,posters.images,posters.complete,
+                                            requireFullPoster=requiresTitleReview(m,learned)).automatic?.also{
+                                            origin="AUTO_VISUAL";proof=references
+                                        }
+                                    }
+                                }
+                            }
+                            if(match==null)null else connection.details(result,match)
                         }
                         ensureActive()
                         if(record!=null)withContext(Dispatchers.IO){
+                            val proofRevision=IdentityPublication.scopedChanges.value
+                            if(proof!=null && confirmedPosterReferences(context,db,crypto,m,sources)!=proof)return@withContext
                             cache.save(key,record,identity=MetadataFilterIdentity.from(m),language=language,
-                                match=RememberedMetadataMatch.from(choice,record,m.identity().year),
-                                refreshOf=cached.first,expectedMatch=cached.second,requireUnchanged=true)
+                                match=RememberedMetadataMatch.from(choice,record,m.identity().year,origin),
+                                refreshOf=cached.first,expectedMatch=cached.second,requireUnchanged=true,guard={
+                                    val current=db.catalog().playableRow(m.source,m.kind.name,m.id)
+                                    prefs.visibleAutomatic() && prefs.language()==language && choice==ExtensionPreference(context).read() &&
+                                        current!=null && current.generation==sourceRow.generation &&
+                                        posterLocator(crypto,crypto.media(current))==posterLocator(crypto,m) &&
+                                        (proof==null || (ResourcePreferences(context).posterMode()==PosterMatching.AUTO &&
+                                            IdentityPublication.scopedChanges.value==proofRevision))
+                                })
                         }
-                        rememberAttempt(key,now)
-                    }catch(e:TimeoutCancellationException){DetailLookupGate.suppress(gateKey,30_000L)}
+                        rememberAttempt(key,android.os.SystemClock.elapsedRealtime())
+                        outcome=TraceResult.SUCCESS;reason=if(record==null)"Geen zekere match" else "Metadata verwerkt"
+                    }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);DetailLookupGate.suppress(gateKey,300_000L);rememberAttempt(key,android.os.SystemClock.elapsedRealtime())}
                     catch(e:CancellationException){throw e}
                     catch(e:Exception){
+                        outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e)
                         val wait=if(e is MetadataServiceError && e.status==W.RATE_LIMIT)e.retrySeconds.coerceIn(1L,3600L)*1000L else 30_000L
-                        DetailLookupGate.suppress(gateKey,wait)
+                        DetailLookupGate.suppress(gateKey,maxOf(wait,300_000L));rememberAttempt(key,android.os.SystemClock.elapsedRealtime())
+                        if(e is MetadataServiceError && e.status==W.RATE_LIMIT)DetailLookupGate.suppress(DetailLookupGate.rateKey(choice),wait)
                         pausedUntil=android.os.SystemClock.elapsedRealtime()+wait
-                    }finally{connection.close();DetailLookupGate.mutex.unlock()}
+                    }finally{connection.close();if(locked)DetailLookupGate.mutex.unlock();IdentityBackground.visibleDemand=false;ProcessQueueState.viewportActive(null);ProcessTrace.finish(trace,outcome,reason)}
                     delay(1500)
+                    }finally{
+                        planned.remove(priority to m)
+                        ProcessTrace.plan("viewport",planned.map{ProcessTrace.media(it.second,"P"+it.first,language)})
+                        if(currentCoroutineContext().isActive)remaining[priority]=(remaining[priority] ?: 1)-1
+                        ProcessQueueState.viewport(remaining[1] ?: 0,remaining[2] ?: 0)
+                    }
+                }
+                }finally{IdentityBackground.visibleDemand=false;ProcessQueueState.viewport(0,0);ProcessQueueState.viewportActive(null);ProcessTrace.plan("viewport",emptyList())}
+                // One bounded pass per stable viewport. Transient global backoff may resume once,
+                // but per-title failures cannot immediately re-enter the queue.
+                if(android.os.SystemClock.elapsedRealtime() >= pausedUntil)break
+                delay((pausedUntil-android.os.SystemClock.elapsedRealtime()).coerceAtLeast(1500L))
                 }
             }
         }

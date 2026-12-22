@@ -177,6 +177,35 @@ class CatalogIntegrationTest {
         assertEquals(1,dao.resultCount(listOf("demo"),"MOVIE","","099999 movie",false).first())
         val match=dao.page(listOf("demo"),"MOVIE","","movie-099999",false).load(PagingSource.LoadParams.Refresh(null,40,false))
         assertEquals("id-99999",(match as PagingSource.LoadResult.Page).data.single().id)
+        // A pending index sweep must not hide physical pages, including after a category switch.
+        for(kind in listOf(MediaKind.SERIES,MediaKind.TV)){
+            dao.insert((0 until 80).map{crypto.row(media(it).copy(id=kind.name+"-"+it,kind=kind),gen)})
+            dao.activate(ActiveCatalog("demo",kind.name,gen))
+        }
+        db.identityIndex().putPending(listOf(PendingIdentity("MOVIE","movie 000000",0,1L)))
+        for(kind in listOf("MOVIE","SERIES","TV","MOVIE")){
+            val physical=dao.physicalPage(listOf("demo"),kind,"","",false,"ADDED_NEW")
+                .load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,VisibleCatalog>
+            assertEquals(40,physical.data.size)
+            assertTrue(physical.data.all{it.kind==kind})
+            val start=System.nanoTime()
+            val source=CatalogWindowPagingSource(db,false,false){offset,limit->
+                db.readPhysicalWindow(CatalogBrowseScope(listOf("demo"),MediaKind.valueOf(kind),BrowseChoice(sort=BrowseSort.ADDED_NEW),"",null,Long.MAX_VALUE,null),null,null,offset,limit).map(crypto::media)
+            }
+            val fast=source.load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,Media>
+            assertEquals(physical.data.map{it.id},fast.data.map{it.id})
+            assertEquals(40,fast.nextKey)
+            val append=source.load(PagingSource.LoadParams.Append(40,40,false)) as PagingSource.LoadResult.Page<Int,Media>
+            assertEquals(40,append.data.size)
+            assertTrue(fast.data.map{it.id}.intersect(append.data.map{it.id}.toSet()).isEmpty())
+            println("Count-free $kind first and next page: "+(System.nanoTime()-start)/1_000_000+" ms")
+            source.invalidate()
+        }
+        val firstBucket=db.identityIndex().categoryBuckets(listOf("demo"),"MOVIE","",8,true)
+        val nextBucket=db.identityIndex().categoryBuckets(listOf("demo"),"MOVIE",firstBucket.last().identityTitle,8,true)
+        assertEquals(8,firstBucket.size);assertEquals(8,nextBucket.size)
+        assertTrue(nextBucket.first().identityTitle>firstBucket.last().identityTitle)
+        db.identityIndex().complete("MOVIE","movie 000000")
         // Exercise the new relation index against the existing 100k fixture, not a second bulk import.
         val md=Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,MetadataCacheDb::class.java).build()
         try{

@@ -60,8 +60,8 @@ internal fun reviewedGroups(rows:List<IdentityEvidence>,edges:List<ReviewEdge>):
 }
 
 /** Poster matching cross-checks whole confirmed groups as atomic units.
- * Manual/verified internal edges need no visual proof; every new cross-group pair does.
- * An ambiguous non-clique component is left unchanged, never resolved by traversal order. */
+ * Possible poster evidence is sufficient when directly supported; a star with a strong edge may
+ * extend across a shared reference. Arbitrary transitive chains and identity conflicts remain blocked. */
 internal fun posterGroups(rows:List<IdentityEvidence>,edges:List<ReviewEdge>,posters:Map<String,PosterFingerprint>,
     existing:List<IdentityGroup>):List<IdentityGroup>{
     val byKey=rows.associateBy{it.key}
@@ -70,17 +70,17 @@ internal fun posterGroups(rows:List<IdentityEvidence>,edges:List<ReviewEdge>,pos
     val units=anchors.map{it.keys} + rows.filter{it.key !in occupied && it.compatible && it.key in posters}.map{listOf(it.key)}
     val blocked=edges.filter{it.decision!="CONFIRM"}.map{setOf(it.left,it.right)}.toSet()
     // At most MAX_BUCKET physical members; compute pair comparisons once.
-    val visualCache=mutableMapOf<Pair<String,String>,Boolean>()
-    fun visual(a:String,b:String):Boolean{
+    val visualCache=mutableMapOf<Pair<String,String>,Int>()
+    fun visual(a:String,b:String):Int{
         val key=if(a<b)a to b else b to a
         return visualCache.getOrPut(key){
             val x=posters[a];val y=posters[b]
-            x!=null && y!=null && PosterMatching.strong(x,y)
+            when{ x==null || y==null->0;PosterMatching.strong(x,y)->2;PosterMatching.possible(x,y)->1;else->0 }
         }
     }
     fun safe(a:String,b:String)=pairCompatible(byKey.getValue(a),byKey.getValue(b)) && setOf(a,b) !in blocked
-    fun connected(a:List<String>,b:List<String>)=a.any{x->b.any{y->visual(x,y)}}
-    fun crossSafe(a:List<String>,b:List<String>)=a.all{x->b.all{y->safe(x,y) && visual(x,y)}}
+    fun connected(a:List<String>,b:List<String>)=a.any{x->b.any{y->visual(x,y)>0}}
+    fun crossSafe(a:List<String>,b:List<String>)=a.all{x->b.all{y->safe(x,y) && visual(x,y)>0}}
     val pool=units.toMutableList()
     val result=mutableListOf<IdentityGroup>()
     while(pool.isNotEmpty()){
@@ -92,10 +92,40 @@ internal fun posterGroups(rows:List<IdentityEvidence>,edges:List<ReviewEdge>,pos
             component.addAll(found);pool.removeAll(found.toSet())
         }
         if(component.size<2)continue
-        if(component.indices.any{j->(j+1 until component.size).any{k->!crossSafe(component[j],component[k])}})continue
         val keys=component.flatten().sorted()
+        if(keys.indices.any{j->(j+1 until keys.size).any{k->!safe(keys[j],keys[k])}})continue
+        val clique=component.indices.all{j->(j+1 until component.size).all{k->crossSafe(component[j],component[k])}}
+        // A shared physical reference can directly support every other unit; no arbitrary chain.
+        val star=component.any{unit->unit.any{hub->
+            val outside=component.filter{it!=unit}.flatten()
+            outside.all{visual(hub,it)>0} && outside.any{visual(hub,it)==2}
+        }}
+        // An independently confirmed multi-member identity can also serve as a distributed
+        // reference: every outside stream must have direct evidence to that same identity,
+        // even if its poster differs from another member's poster. Do not recurse through
+        // possible-only links or treat a newly inferred poster group as a verified anchor.
+        val anchoredBridge=component.any{unit->
+            val outside=component.filter{it!=unit}.flatten()
+            anchors.any{it.keys==unit && it.confidence in setOf("USER_CONFIRMED","CONFIRMED")} &&
+                outside.all{other->unit.any{visual(it,other)>0}} &&
+                outside.any{other->unit.any{visual(it,other)==2}}
+        }
+        if(!clique && !star && !anchoredBridge)continue
         result+=IdentityGroup(keys,"POSTER_CONFIRMED","poster:"+keys.first())
     }
     val used=result.flatMap{it.keys}.toSet()
     return existing.map{g->g.copy(keys=g.keys.filterNot{it in used})}.filter{it.keys.size>1}+result
+}
+
+/** Canonical identity is namespace + verified ID + known release year, never a translated title.
+ * Existing explicit negative decisions disqualify the affected unit from global linking. */
+internal fun canonicalIdentity(unit:List<IdentityEvidence>,edges:List<ReviewEdge>):String?{
+    if(unit.isEmpty() || unit.any{!it.compatible})return null
+    if(unit.indices.any{i->(i+1 until unit.size).any{j->!pairCompatible(unit[i],unit[j])}})return null
+    val keys=unit.map{it.key}.toSet()
+    if(edges.any{it.decision!="CONFIRM" && (it.left in keys || it.right in keys)})return null
+    val verified=unit.mapNotNull{it.verified}.distinct().singleOrNull() ?: return null
+    if(unit.none{it.verified==verified && it.approvedYear!=null})return null
+    val year=unit.mapNotNull{it.effectiveYear}.distinct().singleOrNull() ?: return null
+    return stableId("canonical-v2",verified,year.toString())
 }

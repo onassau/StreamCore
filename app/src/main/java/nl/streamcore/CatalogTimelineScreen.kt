@@ -1,7 +1,11 @@
 package nl.streamcore
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.rememberScrollState
@@ -42,6 +46,8 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
     var selectedDay by rememberSaveable{mutableStateOf("")}
     var session by rememberSaveable{mutableStateOf("")}
     var action by rememberSaveable{mutableStateOf("ADDED")}
+    var filters by rememberSaveable{mutableStateOf(false)}
+    var diagnostics by rememberSaveable{mutableStateOf(false)}
     var choice by remember{mutableStateOf(vm.browsePreferences.readDisplay("timeline"))}
     val ids=vm.sources.filter{it.enabled && (source.isEmpty() || it.id==source)}.map{it.id}.sorted()
     val commits by remember(dao,ids,kind){dao.observeCommits(ids,kind)}.collectAsState(initial=emptyList())
@@ -55,9 +61,12 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
     val selectedSession=session.takeIf{s->sessions.any{it.generation==s}}.orEmpty()
     val scoped=dayCommits.filter{selectedSession.isEmpty() || it.generation==selectedSession}
     val bounds=day?.let{timelineBounds(it,zone)} ?: (0L to 0L)
-    val rows=remember(dao,ids,kind,bounds,selectedSession,action){
+    val technical=diagnostics && vm.ownsDevice
+    val visibleAction=action.takeIf{it in listOf("ADDED","REAPPEARED","REMOVED") || technical && it in listOf("CHANGED","DATE_ONLY")} ?: "ADDED"
+    val counts by remember(dao,ids,kind,bounds,selectedSession){dao.observeDayCounts(ids,kind,bounds.first,bounds.second,selectedSession)}.collectAsState(initial=emptyList())
+    val rows=remember(dao,ids,kind,bounds,selectedSession,visibleAction){
         Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)){
-            dao.page(ids,kind,bounds.first,bounds.second,selectedSession,action)
+            dao.page(ids,kind,bounds.first,bounds.second,selectedSession,visibleAction)
         }.flow
     }.collectAsLazyPagingItems()
     var epoch by remember{mutableLongStateOf(0)}
@@ -69,6 +78,10 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
     DisposableEffect(Unit){onDispose{alive=false}}
     fun stillHere()=alive && current && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
     val scope=rememberCoroutineScope()
+    val context=vm.getApplication<android.app.Application>()
+    val preferences=profilePrefs(context,"player-preferences",vm.profile)
+    val audio=if(languagePreferencesEnabled(context,vm.profile))listOf("audio","audio2").map{preferences.getString(it,"").orEmpty()} else emptyList()
+    val subtitles=if(languagePreferencesEnabled(context,vm.profile) && !preferences.getBoolean("textOff",false))listOf("text","text2").map{preferences.getString(it,"").orEmpty()} else emptyList()
     fun details(media:Media,compact:Boolean){
         if(media.kind!=MediaKind.EPISODE){opened=media to compact;return}
         scope.launch{
@@ -78,57 +91,59 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
     }
     BackHandler(active && opened!=null){opened=null}
     Column(Modifier.fillMaxSize().padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-        Row(verticalAlignment=Alignment.CenterVertically){
-            Text("Wijzigingen",style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
-            if(vm.ownsDevice)TextButton(onClick=settings){Text("Instellingen")}
-        }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-            FilterChip(source.isEmpty(),{source="";selectedDay="";session=""},label={Text("Alle bronnen")})
-            for(s in vm.sources.filter{it.enabled})FilterChip(source==s.id,{source=s.id;selectedDay="";session=""},label={Text(s.name)})
-        }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-            for(k in listOf("","MOVIE","SERIES","TV"))FilterChip(kind==k,{kind=k;selectedDay="";session=""},label={Text(kindLabel(k))})
-        }
-        val last=cursors.filter{kind.isEmpty() || it.kind==kind || kind=="SERIES" && it.kind=="EPISODE"}.maxOfOrNull{it.fullAt}
-        Text("Meest recente volledige bron-sync: "+(last?.let(::timelineTime)?:"Nog geen volledige sync geregistreerd"),style=MaterialTheme.typography.bodySmall)
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween){
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             IconButton(onClick={selectedDay=days.getOrNull(offset+1)?.toString().orEmpty();session=""},enabled=offset<days.lastIndex){Icon(Icons.Default.KeyboardArrowLeft,"Vorige dag")}
-            Column(horizontalAlignment=Alignment.CenterHorizontally){
+            Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){
                 Text(day?.format(DateTimeFormatter.ofPattern("dd-MM-yyyy"))?:"Geen geschiedenis",style=MaterialTheme.typography.titleMedium)
-                TextButton(onClick={selectedDay="";session=""},enabled=offset!=0 || session.isNotEmpty()){Text("Laatste dag")}
+                Text(if(selectedSession.isEmpty())"Hele dag" else "Eén activatie",style=MaterialTheme.typography.labelSmall)
             }
             IconButton(onClick={selectedDay=days.getOrNull((offset-1).coerceAtLeast(0))?.toString().orEmpty();session=""},enabled=offset>0){Icon(Icons.Default.KeyboardArrowRight,"Volgende dag")}
+            FilledTonalIconButton(onClick={filters=!filters},colors=IconButtonDefaults.filledTonalIconButtonColors(containerColor=if(filters || source.isNotEmpty() || kind.isNotEmpty() || selectedSession.isNotEmpty() || visibleAction!="ADDED")MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)){Icon(Icons.Default.Tune,if(filters)"Filters sluiten" else "Filters openen")}
         }
-        if(day!=null){
+        if(filters){
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                FilterChip(source.isEmpty(),{source="";selectedDay="";session=""},label={Text("Alle bronnen")})
+                for(s in vm.sources.filter{it.enabled})FilterChip(source==s.id,{source=s.id;selectedDay="";session=""},label={Text(s.name)})
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                for(k in listOf("","MOVIE","SERIES","TV"))FilterChip(kind==k,{kind=k;selectedDay="";session=""},label={Text(kindLabel(k))})
+            }
+            if(day!=null)Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                 FilterChip(selectedSession.isEmpty(),{session=""},label={Text("Hele dag")})
                 for(item in sessions)FilterChip(selectedSession==item.generation,{session=item.generation},label={
                     Text((vm.sources.find{it.id==item.source}?.name?:"")+" · "+timelineTime(item.observedAt).substringAfter(' ')+if(item.portion)" · portie" else "")
                 })
             }
-            if(selectedSession.isNotEmpty())Text("Verschil sinds de vorige geactiveerde generatie van deze bron en dit type.",style=MaterialTheme.typography.bodySmall)
-            if(scoped.any{it.baseline})Text("Eerste import = uitgangspunt, geen kunstmatig nieuwe media.",style=MaterialTheme.typography.bodySmall)
-            if(scoped.any{it.portion})Text("Portie: alleen nieuw waargenomen streams; geen verwijderingen of volledige sync.",style=MaterialTheme.typography.bodySmall)
-        }
-        val totals=listOf("ADDED" to scoped.sumOf{it.added},"REAPPEARED" to scoped.sumOf{it.reappeared},"CHANGED" to scoped.sumOf{it.changed},"REMOVED" to scoped.sumOf{it.removed})
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
-            for((value,count) in totals){
-                val label=when(value){"ADDED"->"Nieuw";"REAPPEARED"->"Terug";"CHANGED"->"Gewijzigd";else->"Verdwenen"}
-                FilterChip(action==value,{action=if(action==value)"" else value},label={Text("$label · $count")})
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                TextButton(onClick={selectedDay="";session=""},enabled=offset!=0 || session.isNotEmpty()){Text("Laatste dag")}
+                if(vm.ownsDevice){
+                    TextButton(onClick={diagnostics=!diagnostics;if(!diagnostics && action in listOf("CHANGED","DATE_ONLY"))action="ADDED"}){Text(if(technical)"Diagnostiek uit" else "Diagnostiek")}
+                    TextButton(onClick=settings){Text("Instellingen")}
+                }
             }
         }
-        Text("Totalen per succesvolle bronactivatie; details volgen actuele zichtbaarheid en bewaarlimieten.",style=MaterialTheme.typography.labelSmall)
-        CatalogDisplayControls(choice,0,false,null,countLabel="Weergave"){choice=it;vm.browsePreferences.writeDisplay("timeline",it)}
-        if(action.isEmpty())Text("Kies een wijzigingsgroep om de streams te bekijken.")
-        else key(day,selectedSession,source,kind,action){
-            LazyVerticalGrid(columns=libraryGridCells(choice),modifier=Modifier.weight(1f).fillMaxWidth(),state=rememberLazyGridState(),
+        val countMap=counts.associate{it.action to it.count}
+        val categories=listOf("ADDED" to "Nieuw","REAPPEARED" to "Terug","REMOVED" to "Verdwenen")+
+            if(technical)listOf("CHANGED" to "Brongegevens","DATE_ONLY" to "Providerdatum") else emptyList()
+        if(filters)Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+            for((value,label) in categories)FilterChip(visibleAction==value,{action=value},label={Text(label+" · "+(countMap[value]?:0))})
+        }
+        if(technical){
+            val last=cursors.filter{kind.isEmpty() || it.kind==kind || kind=="SERIES" && it.kind=="EPISODE"}.maxOfOrNull{it.fullAt}
+            Text("Laatste volledige sync: "+(last?.let(::timelineTime)?:"Onbekend"),style=MaterialTheme.typography.labelSmall)
+            Text("Ruwe wijzigingen: "+scoped.sumOf{it.changed}+" · Zichtbare unieke bronrecords: "+((countMap["CHANGED"]?:0)+(countMap["DATE_ONLY"]?:0))+" (per categorie)",style=MaterialTheme.typography.labelSmall)
+            Text("Oudere wijzigingen zijn niet achteraf te classificeren. Alleen nieuwe vergelijkingen onderscheiden uitsluitend gewijzigde providerdatums.",style=MaterialTheme.typography.labelSmall)
+        }
+        CatalogDisplayControls(choice,0,false,null,countLabel=(categories.firstOrNull{it.first==visibleAction}?.second ?: "Weergave")+" · "+(countMap[visibleAction] ?: 0)){choice=it;vm.browsePreferences.writeDisplay("timeline",it)}
+        key(day,selectedSession,source,kind,visibleAction){
+            LazyVerticalGrid(columns=if(choice.layout==CatalogLayout.LIST)GridCells.Fixed(1) else GridCells.Fixed(if(choice.density==CardDensity.COMPACT)3 else 2),modifier=Modifier.weight(1f).fillMaxWidth(),state=rememberLazyGridState(),
                 verticalArrangement=Arrangement.spacedBy(6.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=12.dp)){
                 if(rows.loadState.refresh is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
                 if(rows.loadState.refresh is LoadState.Error)item(span={GridItemSpan(maxLineSpan)}){TextButton(onClick=rows::retry){Text("Opnieuw proberen")}}
                 if(rows.itemCount==0 && rows.loadState.refresh is LoadState.NotLoading)item(span={GridItemSpan(maxLineSpan)}){Empty("Geen zichtbare veranderingen","Synchroniseer een bron opnieuw of kies een andere dag of groep.")}
                 items(rows.itemCount,key=rows.itemKey{stableId(it.source,it.kind,it.generation,it.id)}){index->
                     rows[index]?.let{event->
-                        TimelineCard(event,vm,choice,epoch,::details,::stillHere)
+                        TimelineCard(event,vm,choice,epoch,technical,audio,subtitles,::details,::stillHere)
                     }
                 }
                 if(rows.loadState.append is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
@@ -139,7 +154,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
     opened?.let{(media,compact)->MediaDetailsDialog(media,vm,chooserOnly=compact,visibleDialog=active){opened=null}}
 }
 
-@Composable private fun TimelineCard(event:TimelineEvent,vm:MainModel,choice:BrowseChoice,epoch:Long,details:(Media,Boolean)->Unit,stillHere:()->Boolean){
+@Composable private fun TimelineCard(event:TimelineEvent,vm:MainModel,choice:BrowseChoice,epoch:Long,technical:Boolean,audio:List<String>,subtitles:List<String>,details:(Media,Boolean)->Unit,stillHere:()->Boolean){
     var media by remember(event,epoch){mutableStateOf<Media?>(null)}
     LaunchedEffect(event,epoch,vm.sources){
         media=if(event.action=="REMOVED" || vm.sources.none{it.enabled && it.id==event.source})null else withContext(Dispatchers.IO){
@@ -150,29 +165,53 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
     val current=media
     Column(verticalArrangement=Arrangement.spacedBy(2.dp)){
         if(current==null){
-            Card(Modifier.fillMaxWidth()){
+            Card(Modifier.fillMaxWidth().animateContentSize()){
                 Column(Modifier.padding(10.dp)){
                     Text(event.title,maxLines=4,overflow=TextOverflow.Ellipsis)
-                    Text(vm.sources.find{it.id==event.source}?.name.orEmpty()+" · "+kindLabel(event.kind),style=MaterialTheme.typography.labelSmall)
+                    Text(kindLabel(event.kind),style=MaterialTheme.typography.labelSmall)
                     Text("Niet beschikbaar in deze momentopname",style=MaterialTheme.typography.bodySmall)
                 }
             }
         }else{
             val play:()->Unit={if(current.kind==MediaKind.EPISODE)vm.openLegacyProgress(current,false,stillHere) else vm.play(current)}
-            if(choice.layout==CatalogLayout.GRID)MediaGridCard(current,vm.sources.find{it.id==current.source},vm.isFavorite(current),
-                vm.resumePosition(current),play,{vm.favorite(current)},vm=vm,openDetails=details)
-            else MediaRow(current,vm,showArtwork=true,openDetails=details,large=choice.density==CardDensity.LARGE,compactActions=true,playOverride=play)
-            if(vm.historyEnabled && current.kind in setOf(MediaKind.MOVIE,MediaKind.EPISODE)){
-                TextButton(onClick={vm.editWatch(current,if(vm.seen(current))WatchEdit.UNSEEN else WatchEdit.SEEN)}){Text(if(vm.seen(current))"Onbekeken" else "Bekeken markeren")}
-            }
+            val claims=if(event.action in listOf("ADDED","REAPPEARED") && event.kind in listOf("MOVIE","SERIES"))
+                providerVariantLabels(event.title,event.category).filter{it!="Onbekend"} else emptyList()
+            val preferred=timelinePreferredClaims(event.title,event.category,audio,subtitles).isNotEmpty()
+            TimelineMediaCard(current,vm,choice,claims,preferred,play){details(current,false)}
         }
-        if(event.titleHint)Text("Nieuwe titelhint · nog geen bevestigde versie",style=MaterialTheme.typography.labelSmall)
-        event.providerAdded?.let{Text("Providerdatum: "+timelineTime(it),style=MaterialTheme.typography.labelSmall)}
+        if(technical){
+            if(event.titleHint)Text("Nieuwe titelhint · geen bevestigde werkidentiteit",style=MaterialTheme.typography.labelSmall)
+            event.providerAdded?.let{Text("Providerdatum: "+timelineTime(it),style=MaterialTheme.typography.labelSmall)}
+        }
     }
 }
 
+/** Time Machine uses genuinely distinct densities; no row below a card for routine actions. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable private fun TimelineMediaCard(m:Media,vm:MainModel,choice:BrowseChoice,claims:List<String>,preferred:Boolean,
+    play:()->Unit,details:()->Unit){
+    val large=choice.density==CardDensity.LARGE
+    val badge: @Composable (Modifier)->Unit={modifier->
+        if(claims.isNotEmpty()){
+            val label=claims.joinToString(" · ")
+            Surface(modifier=modifier.semantics{contentDescription="Providerclaim: "+label+(if(preferred)", voorkeur" else "")},
+                shape=MaterialTheme.shapes.extraSmall,
+                color=if(preferred)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                contentColor=if(preferred)MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSecondaryContainer){
+                Text(label,Modifier.padding(horizontal=5.dp,vertical=2.dp),style=MaterialTheme.typography.labelSmall,
+                    maxLines=1,overflow=TextOverflow.Ellipsis)
+            }
+        }
+    }
+    if(choice.layout==CatalogLayout.LIST && !large)MediaRow(m,vm,showArtwork=true,openDetails={_,_->details()},
+        playOverride=play,compactActions=true,badge={badge(Modifier)})
+    else MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),
+        play,{vm.favorite(m)},vm,openDetails={_,_->details()},expanded=choice.layout==CatalogLayout.LIST,badge=badge)
+
+}
+
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun TimelineSettingsDialog(vm:MainModel,close:()->Unit){
+@Composable internal fun TimelineSettingsDialog(vm:MainModel,back:(()->Unit)?=null,close:()->Unit){
     val prefs=vm.timelinePrefs
     val scope=rememberCoroutineScope()
     var recording by remember{mutableStateOf(prefs.recording())}
@@ -192,7 +231,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
             finally{working=false}
         }
     }
-    AlertDialog(onDismissRequest={if(!working)close()},title={Text("Catalog Time Machine")},text={
+    AlertDialog(onDismissRequest={if(!working)(back ?: close)()},title={SettingsHeader("Catalog Time Machine",back ?: close,close,enabled=!working)} ,text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             SettingsToggle("Wijzigingen bijhouden",recording){recording=it;prefs.setRecording(it)}
             Text("Uit: geen nieuwe wijzigingen. Bestaande geschiedenis blijft tot de bewaartermijn of handmatig wissen; volledige-sync-cursors blijven actief.",style=MaterialTheme.typography.bodySmall)
@@ -224,7 +263,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
             if(working)LinearProgressIndicator(Modifier.fillMaxWidth())
             if(status.isNotBlank())Text(status)
         }
-    },confirmButton={TextButton(onClick=close,enabled=!working){Text("Gereed")}})
+    },confirmButton={})
     if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text("Geschiedenis wissen?")},text={Text("Alleen Time Machine-wijzigingen en activatieoverzichten worden gewist. Je bronnen, volledige sync-cursors, kijkstatus en bibliotheek blijven behouden.")},confirmButton={
         TextButton(onClick={confirm=false;working=true;scope.launch{
             try{withContext(Dispatchers.IO){CatalogEngine.gate.withLock{vm.engine.db.withTransaction{vm.engine.db.timeline().clearEvents();vm.engine.db.timeline().clearCommits()}}};status="Wijzigingsgeschiedenis gewist."}

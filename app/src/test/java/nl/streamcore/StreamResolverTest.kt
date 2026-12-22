@@ -37,6 +37,23 @@ class StreamResolverTest {
         assertEquals(50,ranks(p=p,t=tracks(hd.copy(observedAt=now-7*86_400_000L),uhd.copy(observedAt=now+1))).first().score)
     }
 
+    @Test fun explicitCategoryClaimsAndChoiceBonusRespectPreferences(){
+        val prefs=PlaybackPreferences(audio2="en",subtitles="en")
+        val labelled=current.copy(media=a.copy(group="NL | VIDEOLAND NL GESPROKEN"))
+        val result=ranks(v=listOf(labelled,second),p=prefs)
+        assertEquals(b,result.first().media)
+        assertTrue(result.last().reasons.any{it.contains("provider")})
+        val compliant=hd.copy(audio=listOf("en"),subtitles=listOf("en"))
+        val many=uhd.copy(audio=listOf("nl","de","fr","es","it","tr","ja","ko","pt","ar"),
+            subtitles=listOf("nl","de","fr","es","it","tr","ja","ko","pt","ar"))
+        val ranked=ranks(p=prefs,t=tracks(compliant,many),resume=mapOf("b" to 42000L))
+        assertEquals(a,ranked.first().media)
+        assertTrue(ranked.first().score!!>=ranked.last().score!!)
+        assertTrue(ranked.last().reasons.contains("Extra taalkeuze"))
+        assertEquals(b,ranks(p=prefs,t=tracks(compliant.copy(supported=false),many)).first().media)
+        assertTrue(ranks(t=tracks(hd,hd.copy(audio=listOf("nl","de","fr")))).first().media==b)
+    }
+
     @Test fun firstLanguageBeatsFallbackAndOriginalIsResolvedLocally(){
         val en=hd.copy(audio=listOf("en"),subtitles=listOf("en"))
         val nl=hd.copy(audio=listOf("nl"),subtitles=listOf("nl"))

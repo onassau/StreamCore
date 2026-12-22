@@ -104,3 +104,5 @@ Instellingen → Importdiagnostiek biedt ook een lokale alleen-lezen filmcatalog
 [20 December feedback — Core presentation and outstanding acceptance](../feedback-2026-12-20.md)
 
 Zoek films en series met titelwoorden in willekeurige volgorde, ook via lokaal bewaarde goedgekeurde titelvertalingen. [Intelligent zoeken](../intelligent-search.md).
+
+De Time Machine opent met een compacte dagweergave. Eigenaardiagnostiek scheidt wijzigingen in brongegevens en uitsluitend gewijzigde providerdatums van nieuwe, teruggekeerde en verdwenen bronrecords. [Time Machine](../catalog-time-machine.md).

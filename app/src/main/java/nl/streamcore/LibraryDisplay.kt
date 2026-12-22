@@ -92,6 +92,7 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
     val scroll=rememberScrollState()
     var edit by rememberSaveable(media.source,media.id){mutableStateOf(false)}
     if(!visible)return
+    BackScreenChrome()
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false)){
         Surface(Modifier.fillMaxSize()){
             Column(Modifier.fillMaxSize().padding(16.dp)){

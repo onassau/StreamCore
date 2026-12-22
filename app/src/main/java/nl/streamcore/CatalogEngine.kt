@@ -133,7 +133,14 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
                     else if(!portion)db.timeline().cursor(TimelineCursor(source,kind,at))
                 }
                 metrics.measure("Record seen"){dao.recordSeen(source,gen,kind,if(recordNew)at else null)}
+                val identity=db.identityIndex()
+                val oldStamp=identity.activeStamp()
+                val hasPublications=identity.publicationCount()>0
+                if(hasPublications && kind in setOf("MOVIE","SERIES")){
+                    identity.invalidateChangedPublications(source,kind,identity.activeGeneration(source,kind).orEmpty(),gen)
+                }
                 dao.activate(ActiveCatalog(source,kind,gen))
+                if(hasPublications)identity.rebindUnchangedPublications(oldStamp,identity.activeStamp())
                 status(source,kind,count,"done")
                 metrics.measure("Oude generatie opruimen"){dao.prune(source,kind,gen)}
                 counts[kind]=count

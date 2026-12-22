@@ -76,6 +76,9 @@ internal fun providerTitle(raw:String,group:String="",learned:Set<String> = empt
     if(group.length<=1024)delimiter.split(group).take(16).forEach{
         val token=it.trim().removeSurrounding("[" , "]").removeSurrounding("(",")")
         claim(token)?.let(claims::add)
+        // Explicit suffixes in category names are claims, not measured tracks.
+        val explicit=Regex("(?i)(?:^|\\s|\\()([A-Z]{2,3}[\\s_-]+(?:SUBS?|ONDERTITELS|GESPROKEN|AUDIO|DUBBED|DUB|INGEBRAND|HARDSUBS?))\\)?$").find(token)
+        explicit?.groupValues?.get(1)?.let(::claim)?.let(claims::add)
         tech.addAll(technical(token))
     }
     var title=raw.trim()
@@ -112,6 +115,19 @@ internal fun providerTitle(raw:String,group:String="",learned:Set<String> = empt
     return ProviderTitle(raw,title.ifBlank{raw},tech.toList(),claims.toList())
 }
 
+/** Only explicitly delimited recognised language claims are safe query prefixes.
+ * No learned rule, technical suffix, free-form text or raw identity is changed. */
+internal fun knownLanguagePrefixTitle(raw:String):String{
+    var title=raw.trim()
+    repeat(8){
+        val separator=delimiter.find(title) ?: return title
+        val head=title.substring(0,separator.range.first).trim()
+        val rest=title.substring(separator.range.last+1).trim()
+        if(claim(head)==null || rest.isBlank())return title
+        title=rest
+    }
+    return title
+}
 internal fun Media.presentationIdentity(learned:Set<String> = emptySet()):MediaIdentity{
     if(kind!=MediaKind.MOVIE && kind!=MediaKind.SERIES)return identity()
     return mediaIdentity(kind.name,providerTitle(title,group,learned).cleaned,releaseDate,providerYear)

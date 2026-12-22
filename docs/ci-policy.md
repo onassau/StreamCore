@@ -36,6 +36,10 @@ See [continuous security gates](continuous-security.md) for per-revision Gitleak
 
 [Continuous security](continuous-security.md) adds fail-closed source/history scans on every ordinary Android CI run (including docs-only) and exact artifact scans before any upload, plus protected signing and daily incremental log audits. [Release workflow](release-process.md) is isolated from ordinary builds. [v0.5.12 owner UAT](uat-v0512-2026-12-18.md) passed. Use stable required names `Android CI required gates` and `Catalog integration required gate`; repository rulesets are owner-managed and must be verified before signing/publication. Never bypass them.
 
+## Debug artifact naming
+
+Core debug CI names the downloadable GitHub Actions ZIP `StreamCore-v<versionName>-b<versionCode>-debug-apk.zip` and the contained file `StreamCore-v<versionName>-b<versionCode>-debug.apk`. Both values come from the built APK manifest, validated by `tools/apk-version.py`. The artifact name omits the ZIP extension in upload-artifact because GitHub adds it on download. Invalid or missing manifest version fields fail the build; the APK retains its original signing and contents. Signed releases and companion artifact conventions remain independent.
+
 ## Release evidence and public artifacts
 
 Full optimized builds use the release runtime resolution graph to generate a component inventory in CycloneDX 1.5 JSON and a TSV of license declarations found in cached Maven POM files. Both files are scanned with the unsigned candidate. A REVIEW row requires investigation. The inventory includes platform selections and transitive libraries before shrinking. It does not cover build tools, prove actual APK inclusion, assess vulnerabilities or grant distribution rights.

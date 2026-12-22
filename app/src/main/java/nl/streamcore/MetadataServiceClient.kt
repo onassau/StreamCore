@@ -74,7 +74,7 @@ internal fun parseHeadlessSearch(data:Bundle,kind:String):HeadlessSearch{
 }
 
 /** A single interactive session. All client state is confined to the main dispatcher. */
-internal class MetadataServiceClient(context:Context,private val choice:ExtensionChoice):AutoCloseable{
+internal class MetadataServiceClient(context:Context,private val choice:ExtensionChoice,private val traceId:String?=null):AutoCloseable{
     private val context=context.applicationContext
     private val connectionReady=CompletableDeferred<Messenger>()
     private var bound=false
@@ -144,15 +144,24 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
     private suspend fun call(op:Int,fields:Bundle=Bundle(),timeout:Long=25000L):Bundle=withContext(Dispatchers.Main.immediate){
         check(!closed && pending==null)
         if(!choice.trusted(context))throw MetadataServiceError(W.UNPAIRED)
+        if(op in setOf(W.SEARCH,W.DETAILS,W.REFRESH)){
+            val wait=DetailLookupGate.remaining(DetailLookupGate.rateKey(choice))
+            if(wait>0)throw MetadataServiceError(W.RATE_LIMIT,(wait+999)/1000)
+        }
         val id=UUID.randomUUID().toString()
         val p=Pending(id,op,CompletableDeferred())
         pending=p
+        traceId?.let{ProcessTrace.phase(it,when(op){W.STATUS->"Companion status";W.SEARCH->"Companion zoeken";W.ARTWORK->"Companion poster ophalen";W.DETAILS->"Companion details ophalen";W.REFRESH->"Companion vernieuwen";else->"Companion IPC"})}
         try{
             send(op,Bundle(fields).apply{putInt("version",W.VERSION);putString("id",id)})
             val result=withTimeout(timeout){p.result.await()}
+            MetadataApiTraffic.accept(choice,result)
             val status=result.getString("status") ?: W.INVALID
             if(status!=W.OK)throw MetadataServiceError(status,result.getLong("retrySeconds").coerceIn(0,3600))
             result
+        }catch(e:Exception){
+            if(op==W.ARTWORK && (e !is kotlinx.coroutines.CancellationException || e is kotlinx.coroutines.TimeoutCancellationException))traceId?.let{ProcessTrace.artworkFailure(it,e)}
+            throw e
         }finally{
             if(!p.result.isCompleted)runCatching{
                 send(W.CANCEL,Bundle().apply{putInt("version",W.VERSION);putString("id",UUID.randomUUID().toString());putString("target",id)})
@@ -173,7 +182,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
     }
     suspend fun details(s:HeadlessSearch,c:HeadlessCandidate):MetadataRecord{
         require(c in s.candidates)
-        val data=call(W.DETAILS,Bundle().apply{putString("session",s.session);putString("handle",c.handle)},timeout=45000L)
+        val data=call(W.DETAILS,Bundle().apply{putString("session",s.session);putString("handle",c.handle)},timeout=35000L)
         require(data.getString("handle")==c.handle)
         // Reuse the same bounded Core response validation as manual IPC. No URL or component consumed.
         val nonce=UUID.randomUUID().toString()

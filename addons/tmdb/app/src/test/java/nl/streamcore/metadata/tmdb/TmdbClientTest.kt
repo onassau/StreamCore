@@ -60,6 +60,27 @@ class TmdbClientTest {
         assertTrue(runCatching{mapDetails(selected,org.json.JSONObject("""{"id":43}"""),"nl-NL")}.isFailure)
         assertTrue(runCatching{mapDetails(selected,org.json.JSONObject("""{"id":42,"adult":true}"""),"nl-NL")}.isFailure)
     }
+    @Test fun apiTrafficUsesRealAttemptsAndOptionalBudget(){
+        val traffic=ApiTraffic()
+        assertEquals(0L,traffic.reserve(1000L))
+        assertNull(traffic.snapshot(1000L).remaining)
+        traffic.response(1000L,200,2,null)
+        assertEquals(5L,traffic.reserve(1000L))
+        assertEquals(1L,traffic.snapshot(1000L).attempts)
+        assertEquals(0L,traffic.reserve(6000L))
+        traffic.response(6000L,429,null,30L)
+        assertEquals(30L,traffic.reserve(6000L))
+        assertEquals(2L,traffic.snapshot(6000L).attempts)
+        assertNull(traffic.snapshot(6000L).remaining)
+        assertEquals(0L,traffic.reserve(36000L))
+    }
+    @Test fun localBudgetCannotSpin(){
+        val traffic=ApiTraffic()
+        repeat(45){assertEquals(0L,traffic.reserve(1000L))}
+        assertEquals(60L,traffic.reserve(1000L))
+        assertEquals(45L,traffic.snapshot(1000L).attempts)
+        assertEquals(0L,traffic.reserve(61000L))
+    }
     @Test fun rateLimitPreventsFurtherRequestsAndRedirectsAreNotFollowed(){
         MockWebServer().use{server->
             server.enqueue(MockResponse().setResponseCode(429).setHeader("Retry-After","30"))

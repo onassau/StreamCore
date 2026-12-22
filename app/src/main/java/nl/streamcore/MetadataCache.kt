@@ -15,10 +15,12 @@ internal data class MetadataMatchRow(@PrimaryKey val key:String,val savedAt:Long
 internal data class MetadataPayloadSize(val key:String,val bytes:Long)
 internal data class CachedMetadata(val record:MetadataRecord,val stale:Boolean,val savedAt:Long)
 internal data class MetadataCacheStamp(val key:String,val expiresAt:Long,val savedAt:Long)
+internal data class SearchEvidenceStamp(val key:String,val expiresAt:Long,val savedAt:Long,val matchSavedAt:Long?)
 internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:MetadataFilterIdentity?,val language:String?)
 
 @Dao internal interface MetadataCacheDao {
-    @Query("SELECT (SELECT COUNT(*) FROM metadata_match)+(SELECT COUNT(*) FROM metadata_cache)") fun identityChanges():kotlinx.coroutines.flow.Flow<Int>
+    @Query("SELECT c.`key`,c.expiresAt,c.savedAt,m.savedAt AS matchSavedAt FROM metadata_cache c LEFT JOIN metadata_match m ON m.`key`=c.`key` ORDER BY c.`key` LIMIT 1000")
+    fun searchEvidenceStamps():kotlinx.coroutines.flow.Flow<List<SearchEvidenceStamp>>
     @Query("SELECT `key`,expiresAt,savedAt FROM metadata_cache ORDER BY `key` LIMIT 1000")
     fun stamps():kotlinx.coroutines.flow.Flow<List<MetadataCacheStamp>>
     @Query("SELECT * FROM metadata_cache WHERE `key`=:key AND expiresAt>:now LIMIT 1")
@@ -107,7 +109,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
     }
     suspend fun save(key:String,record:MetadataRecord,now:Long=System.currentTimeMillis(),
         identity:MetadataFilterIdentity?=null,language:String?=null,match:RememberedMetadataMatch?=null,
-        refreshOf:CachedMetadata?=null,expectedMatch:RememberedMetadataMatch?=null,requireUnchanged:Boolean=false){
+        refreshOf:CachedMetadata?=null,expectedMatch:RememberedMetadataMatch?=null,requireUnchanged:Boolean=false,guard:(suspend ()->Boolean)?=null,lease:(()->Unit)?=null){
         require(match==null || match.valid() && match.externalId==record.externalId && match.provider==record.provider && match.kind==record.kind)
         require(identity==null || language!=null && identity.key(language)==key && identity.kind==record.kind)
         require(record.valid())
@@ -121,12 +123,13 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
                 record.extended?.let{put("extended",MetadataExtendedCodec.encode(it))}
                 record.details?.let{d->put("details",MetadataDetailCodec.encode(d));d.backdropBase64?.let{put("backdrop",it)}}
             }
-        IdentityPublication.mutateScoped { invalidateAll ->
+        val write:suspend (()->Unit)->Unit = write@{ invalidateAll ->
+            if(guard!=null && !guard())return@write
             // All production cache mutations share this lease; do not invalidate on failed CAS.
             if(requireUnchanged || refreshOf!=null){
                 val current=db.cache().retained(key)
                 if(this@MetadataCache.match(key)!=expectedMatch || (refreshOf==null && current!=null) ||
-                    (refreshOf!=null && (current==null || current.savedAt!=refreshOf.savedAt || decode(current)!=refreshOf.record)))return@mutateScoped
+                    (refreshOf!=null && (current==null || current.savedAt!=refreshOf.savedAt || decode(current)!=refreshOf.record)))return@write
             }
             invalidateLocator(identity,invalidateAll)
         db.withTransaction {
@@ -150,6 +153,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
             else {db.cache().putMatch(MetadataMatchRow(key,now,crypto.seal("metadata-match:"+key,match.json())))}
         }
         }
+        if(lease==null)IdentityPublication.mutateScoped(write) else write(lease)
     }
     suspend fun match(key:String):RememberedMetadataMatch?=db.cache().match(key)?.let{row->
         runCatching{RememberedMetadataMatch.decode(crypto.open("metadata-match:"+key,row.sealed))}.getOrNull()

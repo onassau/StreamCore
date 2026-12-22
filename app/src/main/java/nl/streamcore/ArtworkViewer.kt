@@ -32,6 +32,7 @@ import kotlinx.coroutines.launch
     val scope=rememberCoroutineScope()
     var zoom by remember(pager.currentPage){mutableFloatStateOf(1f)}
     var pan by remember(pager.currentPage){mutableStateOf(Offset.Zero)}
+    BackScreenChrome()
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false)){
         BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).clipToBounds()){
             val w=constraints.maxWidth.toFloat()

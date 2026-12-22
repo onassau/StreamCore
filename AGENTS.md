@@ -25,3 +25,9 @@ Start with [README](README.md), [current project plan](docs/project-plan.md), [v
 ## Stream import integrity gate — 20 December 2026
 
 Owner requires real-source validation and reviewed legacy duplicate reconciliation before Synced Device Knowledge or Community Companion implementation. See [stream import integrity](docs/stream-import-integrity.md) for the initial movie gate, diagnosis and acceptance criteria. No synthetic green build alone closes the gate.
+
+- Owner GO on 20 December 2026 to continue after the architecture review; code 55 integrated push Android #242 and integration #192 green at `ddcac2d`. Code 56 is a bounded Time Machine day-view refinement; do not infer approval of a later release or family policy implementation. Verified logical title-level availability and real-source reconciliation remain open.
+
+- Owner directed code 57 on 20 December: possible poster evidence accepted automatically in compatible buckets; direct strong-reference star, never arbitrary transitive chains or manual rejection/year/ID bypass. Local trusted fresh metadata reuse for confirmed peers only with guarded absent-target write; no watch-state transfer. Keep observer non-mutating. Time Machine compact card overflow and theme badges. Do not start v0.6.7 before owner GO.
+
+- Owner directed code 58 on 21 December: move matching/reconciliation out of detail UI, process enabled-provider duplicate title buckets incrementally, persist canonical logical IDs, distinguish direct automatic evidence from derived materialized cache copies and protect manual/unclassified legacy decisions. No arbitrary weak chains, no profile-state transfer, no new IPC or addon. Keep owner UAT gate; no merge to develop or v0.6.7.

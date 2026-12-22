@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="340" viewBox="0 0 1000 340" role="img" aria-labelledby="title desc">
+<title id="title">Cross-title canonical identity</title><desc id="desc">Distinct provider title buckets converge only through a verified metadata namespace, ID and year; scoped publication feeds search and detail.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#a6d8b5"/></marker></defs>
+<rect width="1000" height="340" rx="18" fill="#141917"/>
+<g font-family="system-ui,sans-serif" fill="#e1eee5">
+<text x="34" y="42" font-size="24" font-weight="700">Canonical identity · across title languages</text>
+<g stroke="#659b79" stroke-width="1.5" fill="#20362a"><rect x="34" y="77" width="280" height="100" rx="12"/><rect x="34" y="195" width="280" height="100" rx="12"/><rect x="369" y="77" width="263" height="218" rx="12"/><rect x="687" y="77" width="279" height="218" rx="12"/></g>
+<g font-size="18" font-weight="700"><text x="53" y="109">Original title bucket A</text><text x="53" y="227">Translated title bucket B</text><text x="388" y="109">Verified canonical ID</text><text x="706" y="109">Scoped publication</text></g>
+<g font-size="15"><text x="53" y="137">Independent metadata link</text><text x="53" y="158" fill="#a6d8b5">Raw locators unchanged</text><text x="53" y="255">Independent metadata link</text><text x="53" y="276" fill="#a6d8b5">Raw locators unchanged</text><text x="388" y="140">Namespace + ID + year</text><text x="388" y="165">No conflicting decisions</text><text x="388" y="205">Stable opaque identity</text><text x="388" y="263" fill="#a6d8b5">No unverified title-only joins</text><text x="706" y="141">One eligible work card</text><text x="706" y="165">All eligible variants</text><text x="706" y="205">Details revalidate evidence</text><text x="706" y="263" fill="#a6d8b5">No watch-state transfer</text></g>
+<g stroke="#a6d8b5" stroke-width="2" marker-end="url(#arrow)"><path d="M314 127H360"/><path d="M314 245H360"/><path d="M632 186H678"/></g>
+<text x="34" y="322" font-size="14" fill="#a6d8b5">Search selects a work; active filters and source visibility still constrain each physical stream.</text></g></svg>

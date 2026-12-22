@@ -30,6 +30,11 @@ object MetadataWire {
     const val MAX_CANDIDATE_JSON=32*1024
     const val MAX_IMAGE=96*1024
     const val SESSION_MS=5*60*1000L
+    // Optional response fields; compatible with existing v2 peers. Missing means unknown.
+    const val API_ATTEMPTS="apiAttempts"
+    const val API_REMAINING="apiRemaining"
+    const val API_LAST_STATUS="apiLastStatus"
+    const val API_COOLDOWN="apiCooldownSeconds"
     const val CAPABILITIES="search,details,artwork,cancel,prefetch,refresh"
     fun validId(value:String?)=value!=null && value.matches(Regex("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}"))
 }

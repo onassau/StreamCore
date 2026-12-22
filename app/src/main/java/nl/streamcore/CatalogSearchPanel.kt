@@ -26,7 +26,7 @@ internal fun CatalogSearchPanel(search:String,onSearch:(String)->Unit,placeholde
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)){
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
             OutlinedTextField(search,onSearch,modifier=Modifier.weight(1f),placeholder={Text(placeholder)},
-                leadingIcon={Icon(Icons.Default.Search,null)},singleLine=true)
+                leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(search,{onSearch("")})},singleLine=true)
             FilledTonalIconButton(onClick={expanded=!expanded},modifier=Modifier.size(48.dp),
                 colors=IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor=if(expanded||active)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,

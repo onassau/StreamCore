@@ -1,7 +1,7 @@
 package nl.streamcore
 
 internal enum class LocalVersionConfidence { CURRENT, CONFIRMED, USER_CONFIRMED, POSTER_CONFIRMED, POSSIBLE, REVIEW_REQUIRED, REJECTED }
-internal data class LocalStreamVersion(val media:Media,val confidence:LocalVersionConfidence,val reviewAllowed:Boolean=true,val outsideFilters:Boolean=false,val posterHint:String?=null)
+internal data class LocalStreamVersion(val media:Media,val confidence:LocalVersionConfidence,val reviewAllowed:Boolean=true,val outsideFilters:Boolean=false,val posterHint:String?=null,val canonicalPeer:Boolean=false)
 internal fun playableDetailSource(m:Media,source:Source?):Boolean =
     source?.enabled==true && source.id==m.source &&
         (m.kind==MediaKind.SERIES || (m.kind==MediaKind.MOVIE && m.url.isNotBlank() &&

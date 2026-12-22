@@ -7,10 +7,21 @@ class IntelligentMatchingTest{
     private val q=MetadataQuery("Safe House","MOVIE",null,"nl-NL")
     private fun c(id:String,title:String="Safe House",year:Int?=2025,kind:String="MOVIE",alias:String?=null)=
         HeadlessCandidate(id,title,kind,year,alias,"",7.0,100)
-    @Test fun unknownYearPrefersNewestButDoesNotDiscardOlder(){
+    @Test fun exactSeriesWithKnownYearNeedsNoPoster(){
+        for((title,year) in listOf("112 Hulp is onderweg" to 2024,"Animal Babies: First Year On Earth" to 2019)){
+            val media=Media("a","demo","BE | $title ($year)",MediaKind.SERIES,providerYear=year)
+            val query=presentationMetadataQuery(media)
+            val correct=c("correct",title,year,"SERIES")
+            assertEquals(correct,automaticTextMetadataMatch(media,emptySet(),query,rankMetadataMatches(query,listOf(correct))))
+            assertNull(automaticTextMetadataMatch(media,emptySet(),query,rankMetadataMatches(query,listOf(correct,c("other",title,year,"SERIES")))))
+            val conflict=media.copy(providerYear=year+1)
+            assertNull(automaticTextMetadataMatch(conflict,emptySet(),query,rankMetadataMatches(query,listOf(correct))))
+        }
+    }
+    @Test fun unknownYearRetainsOlderAndDoesNotRecommendByRecency(){
         val recent=c("recent");val older=c("old",year=2012)
         val r=rankMetadataMatches(q,listOf(older,c("unrelated","Other",2026),recent))
-        assertEquals(listOf(recent,older),r.choices);assertEquals(recent,r.recommended);assertNull(r.automatic)
+        assertEquals(listOf(recent,older),r.choices);assertNull(r.recommended);assertNull(r.automatic)
     }
     @Test fun knownYearAndAliasWinOverRecency(){
         val old=c("old","Veilig huis",2012,alias="Safe House")
@@ -23,6 +34,32 @@ class IntelligentMatchingTest{
         assertNull(rankMetadataMatches(q.copy(year=2025),listOf(c("new"),c("unknown",year=null))).automatic)
         assertEquals(c("only"),rankMetadataMatches(q,listOf(c("only"))).automatic)
     }
+    @Test fun sharedSearchFallbackKeepsOriginalYearSafety()=kotlinx.coroutines.runBlocking{
+        val asked=mutableListOf<MetadataQuery>()
+        val query=q.copy(year=2012)
+        val correct=c("correct",year=2012)
+        val wrong=c("wrong",year=2025)
+        val result=searchRankedMetadata(query){request->
+            asked+=request
+            HeadlessSearch("test",if(request.year==null)listOf(wrong,correct) else emptyList())
+        }
+        assertEquals(listOf(query,query.copy(year=null)),asked)
+        assertEquals(correct,result.ranking.automatic)
+        val incompatible=searchRankedMetadata(query){HeadlessSearch("test",listOf(wrong))}
+        assertNull(incompatible.ranking.automatic)
+    }
+    @Test fun knownCleanupNeedsFullStrongPosterAndLearnedRulesRemainManual(){
+        val media=Media("a","s","NL SUBS | Safe House (2025) HEVC",MediaKind.MOVIE)
+        assertTrue(requiresTitleReview(media))
+        assertTrue(allowsAutomaticVisualMetadata(media,emptySet()))
+        assertFalse(allowsAutomaticVisualMetadata(media.copy(title="[XYZ] Safe House"),setOf("XYZ")))
+        val best=c("best")
+        val ref=PosterFingerprint(List(6){0L},67)
+        val possible=PosterFingerprint(List(6){255L},67)
+        val query=presentationMetadataQuery(media)
+        assertNull(rankPosterMatches(query,listOf(best),listOf(ref),mapOf("best" to possible),true,requireFullPoster=true).automatic)
+        assertEquals(best,rankPosterMatches(query,listOf(best),listOf(ref),mapOf("best" to ref),true,requireFullPoster=true).automatic)
+    }
     @Test fun visualSelectionRequiresDistinctEvidenceAndAllCompetitors(){
         val recent=c("recent");val older=c("old",year=2012);val unknown=c("unknown",year=null)
         val a=PosterFingerprint(List(6){0x123456789abcdefL},67)
@@ -30,9 +67,21 @@ class IntelligentMatchingTest{
         val images=mapOf("recent" to a,"old" to b)
         assertEquals(recent,rankPosterMatches(q,listOf(recent,older),a,images).automatic)
         assertNull(rankPosterMatches(q,listOf(recent,older),a,mapOf("recent" to a)).automatic)
+        assertEquals(recent,rankPosterMatches(q,listOf(recent,older),a,mapOf("recent" to a),prefetchComplete=true).automatic)
+        assertNull(rankPosterMatches(q,listOf(recent,older,unknown),a,mapOf("recent" to a),prefetchComplete=true).automatic)
         assertNull(rankPosterMatches(q,listOf(recent,older,unknown),a,images).automatic)
         assertNull(rankPosterMatches(q,listOf(recent,older),a,mapOf("recent" to a,"old" to a)).automatic)
         assertNull(rankPosterMatches(q.copy(year=2012),listOf(recent,older),a,images).automatic)
+    }
+    @Test fun possibleExactTitleCanBeAutomaticButAmbiguityRemainsBlocked(){
+        val a=PosterFingerprint(List(6){0L},67)
+        val possible=PosterFingerprint(List(6){255L},67)
+        val unrelated=PosterFingerprint(List(6){-1L},67)
+        val best=c("best");val other=c("other",year=2012)
+        assertTrue(PosterMatching.possible(a,possible));assertFalse(PosterMatching.strong(a,possible))
+        assertEquals(best,rankPosterMatches(q,listOf(best,other),a,mapOf("best" to possible,"other" to unrelated)).automatic)
+        assertNull(rankPosterMatches(q,listOf(best,other),a,mapOf("best" to possible,"other" to possible)).automatic)
+        assertEquals(best,rankPosterMatches(q,listOf(best,other),a,mapOf("best" to a,"other" to possible)).automatic)
     }
     @Test fun alternateTitleRequiresFullPosterAndUniqueCompatibleCandidate(){
         val query=MetadataQuery("Synthetic long title","MOVIE",null,"nl-NL")
@@ -44,5 +93,36 @@ class IntelligentMatchingTest{
         assertNull(rankPosterMatches(query.copy(year=2012),listOf(alias),a,mapOf("alias" to a)).automatic)
         val changed=a.copy(hashes=a.hashes.mapIndexed{i,h->if(i==0)h xor 255L else h})
         assertNull(rankPosterMatches(query,listOf(alias),a,mapOf("alias" to changed)).automatic)
+    }
+    @Test fun confirmedVariantsCorroborateDistinctVisualCandidate(){
+        val anchor=PosterFingerprint(List(6){0L},67)
+        val alternate=PosterFingerprint(List(6){1L},67)
+        val image=PosterFingerprint(List(6){255L},67)
+        val target=c("target");val older=c("old",year=2009);val unknown=c("unknown",year=null)
+        val images=mapOf("target" to image)
+        assertNull(rankPosterMatches(q,listOf(target,older),anchor,images,true).automatic)
+        assertEquals(target,rankPosterMatches(q,listOf(target,older),listOf(anchor,alternate),images,true).automatic)
+        assertNull(rankPosterMatches(q,listOf(target,older),listOf(anchor,anchor),images,true).automatic)
+        assertNull(rankPosterMatches(q,listOf(target,older),listOf(anchor,alternate),images,false).automatic)
+        val blocked=rankPosterMatches(q,listOf(target,unknown),listOf(anchor,alternate),images,true)
+        assertNull(blocked.automatic)
+        assertTrue(blocked.reason.contains("Posterbewijs ontbreekt"))
+        assertNull(rankPosterMatches(q,listOf(target,older),listOf(anchor,alternate),images+("old" to image),true).automatic)
+    }
+    @Test fun sameNamedProductionsDoNotRecommendNewestAndPosterEvidenceSelectsOlder(){
+        val query=MetadataQuery("Ad Vitam","MOVIE",null,"nl-NL")
+        val older=c("old","Ad Vitam",2025)
+        val newer=c("new","Ad Vitam",2026)
+        val r=rankMetadataMatches(query,listOf(newer,older))
+        assertNull(r.recommended);assertNull(r.automatic)
+        val reference=PosterFingerprint(List(6){0L},67)
+        val wrong=PosterFingerprint(List(6){-1L},67)
+        assertEquals(older,rankPosterMatches(query,r.choices,reference,mapOf("old" to reference,"new" to wrong),true).automatic)
+    }
+    @Test fun originalTitleCanIdentifyUniqueLocalizedCandidateWithUnknownSourceYear(){
+        val query=MetadataQuery("A Copenhagen Love Story","MOVIE",null,"en-US")
+        val localized=c("alias","Sult",2025,alias="A Copenhagen Love Story")
+        assertEquals(localized,rankMetadataMatches(query,listOf(localized)).automatic)
+        assertNull(rankMetadataMatches(query,listOf(localized,c("other","A Copenhagen Love Story",2026))).automatic)
     }
 }

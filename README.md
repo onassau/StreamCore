@@ -106,3 +106,5 @@ Settings → Import diagnostics also offers a local read-only movie catalog audi
 [20 December feedback — Core presentation and outstanding acceptance](docs/feedback-2026-12-20.md)
 
 Search films and series using title words in any order, including locally retained approved title translations. [Intelligent search](docs/intelligent-search.md).
+
+The Time Machine now opens in a compact day view; owner diagnostics separate technical changes and known provider-date-only churn from added, returned and removed physical records. [Time Machine](docs/catalog-time-machine.md).

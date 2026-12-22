@@ -9,11 +9,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-@Composable internal fun ProfileDialog(vm:MainModel,close:()->Unit,changed:()->Unit){
+@Composable internal fun ProfileDialog(vm:MainModel,close:()->Unit,changed:()->Unit,back:(()->Unit)?=null){
     var editing by remember{mutableStateOf<LocalProfile?>(null)}
     var adding by remember{mutableStateOf(false)}
     val directory=vm.profileDirectory
-    AlertDialog(onDismissRequest={if(!vm.busy)close()},title={Text("Lokale profielen")},text={
+    AlertDialog(onDismissRequest={if(!vm.busy)(back ?: close)()},title={SettingsHeader("Lokale profielen",back ?: close,close,enabled=!vm.busy)} ,text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text("Eigen kijkgeschiedenis, bibliotheek en voorkeuren. Bronnen en catalogus zijn gedeeld.",style=MaterialTheme.typography.bodySmall)
             for(item in directory.profiles){
@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
             if(!vm.canSwitchProfile)Text("Wacht tot de actieve bewerking is afgerond.",style=MaterialTheme.typography.bodySmall)
             Text("Wisselen vereist nog geen PIN. Dit is geen ouderlijk toezicht.",style=MaterialTheme.typography.bodySmall)
         }
-    },confirmButton={TextButton(onClick=close,enabled=!vm.busy){Text("Sluiten")}})
+    },confirmButton={})
     if(adding || editing!=null){
         val existing=editing
         var name by remember(existing,adding){mutableStateOf(existing?.name.orEmpty())}

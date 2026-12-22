@@ -2,6 +2,10 @@
 
 ## v0.6.6 development
 
+![Automatic lookup parity](automatic-lookup-parity.svg)
+
+[Search and metadata](../intelligent-search.md)
+
 ![Title and language recognition](title-language-recognition.svg)
 
 ![Reversible title rules](title-rule-lifecycle.svg)
@@ -151,3 +155,11 @@ Keep readable high-contrast SVGs here with titles, descriptions, relative links 
 [Feedback register](../feedback-2026-12-20.md).
 
 - [Intelligent search — local token and alias eligibility](intelligent-search.svg)
+
+## Catalog Time Machine · v0.6.6 code 56
+
+![Compact day view and technical diagnostics](catalog-time-machine-day-view.svg)
+
+[Specification and open title-level scope](../catalog-time-machine.md).
+
+- [Metadata priority and minimized work (code 65)](metadata-priorities.svg)

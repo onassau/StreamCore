@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520" role="img" aria-labelledby="t d">
+<title id="t">Catalog Time Machine — day view and diagnostics</title><desc id="d">Visible retained physical events are counted once per action and filtered by day. Known date-only changes and technical changes appear only in owner diagnostics. Verified logical title history is future work.</desc>
+<rect width="1000" height="520" rx="20" fill="#141917"/>
+<g font-family="system-ui,sans-serif" fill="#eef5ef">
+<text x="30" y="40" font-size="18" font-weight="700" fill="#a6d8b5">STREAMCORE / CATALOG TIME MACHINE · 0.6.6</text>
+<text x="30" y="80" font-size="29" font-weight="700">A day of content, not a log of provider activity</text>
+<rect x="30" y="108" width="940" height="82" rx="12" fill="#20362a" stroke="#527063"/>
+<text x="50" y="141" font-size="21" font-weight="700">Retained events · selected day · current visibility</text>
+<text x="50" y="169" font-size="17">One representative per physical source / kind / ID / action; activation filter optional.</text>
+<path d="M500 190 V216 H260 V242 M500 216 H740 V242" fill="none" stroke="#a6d8b5" stroke-width="2"/>
+<rect x="30" y="242" width="450" height="170" rx="12" fill="#20362a" stroke="#527063"/>
+<text x="50" y="274" font-size="22" font-weight="700">Content view</text>
+<text x="50" y="306" font-size="18">New · Returned · Removed</text>
+<text x="50" y="337" font-size="16">Same scope for counts and paged cards</text>
+<text x="50" y="365" font-size="16">Language hints from explicit provider claims</text>
+<text x="50" y="390" font-size="16" fill="#a6d8b5">Core validates playback again</text>
+<rect x="520" y="242" width="450" height="170" rx="12" fill="#242d29" stroke="#527063"/>
+<text x="540" y="274" font-size="22" font-weight="700">Owner diagnostics</text>
+<text x="540" y="306" font-size="18">Source changes · Provider date only</text>
+<text x="540" y="337" font-size="16">Raw activation counts remain available</text>
+<text x="540" y="365" font-size="16">Old changes are not retroactively reclassified</text>
+<text x="540" y="390" font-size="16" fill="#a6d8b5">No history or personal data deleted</text>
+<text x="30" y="459" font-size="18" font-weight="700" fill="#e1c38f">Open: verified logical title availability and newly available preferred languages.</text>
+<text x="30" y="488" font-size="16">No title-only identity merge. A provider claim is not an observed playback track.</text>
+</g></svg>

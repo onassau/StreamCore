@@ -27,14 +27,14 @@ internal fun watchTime(position:Long):String {
     return if(seconds<3600)"%02d:%02d".format(seconds/60,seconds%60)
     else "%d:%02d:%02d".format(seconds/3600,seconds/60%60,seconds%60)
 }
-@Composable internal fun DetailWatchProgress(position:Long,fraction:Float?,duration:Long?){
+@Composable internal fun DetailWatchProgress(position:Long,fraction:Float?,duration:Long?,showBar:Boolean=true){
     if(position<=0L && fraction==null)return
     Text(buildString{
         append("Bekeken · ");append(watchTime(position))
         if(duration!=null){append(" / ");append(watchTime(duration))}
         if(fraction!=null){append(" · ");append((fraction*100).toInt());append("%")}
     },style=MaterialTheme.typography.labelSmall)
-    fraction?.let{WatchProgressBar(it)}
+    if(showBar)fraction?.let{WatchProgressBar(it)}
 }
 
 /** Overlay, not a second row: artwork keeps its original dimensions. */

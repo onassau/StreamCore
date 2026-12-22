@@ -74,7 +74,7 @@ class ProgressiveIdentityIndexTest{
             assertEquals(3,db.catalog().counts().first().sumOf{it.count})
         }finally{db.close();md.close();context.deleteDatabase(name)}
     }
-    @Test fun posterEvidenceIsOptInEncryptedAndGenerationBound()=runBlocking{
+    @Test fun posterEvidenceIsOptInEncryptedAndLocatorBound()=runBlocking{
         val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
         val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
         try{
@@ -105,9 +105,49 @@ class ProgressiveIdentityIndexTest{
             mode=PosterMatching.AUTO
             db.catalog().insert(listOf(crypto.row(b,"g2")))
             db.catalog().activate(ActiveCatalog("two","MOVIE","g2"))
+            assertEquals(2,index.validatedMembers("MOVIE","example",sources).size)
+            assertEquals(LocalVersionConfidence.POSTER_CONFIRMED,index.candidatesFor(a,sources).single().confidence)
+            index.prune();assertEquals(2,dao.posterCount())
+            // The same physical stream with changed artwork cannot reuse old proof.
+            db.catalog().insert(listOf(crypto.row(b.copy(logo="https://example.test/changed.jpg"),"g3")))
+            db.catalog().activate(ActiveCatalog("two","MOVIE","g3"))
             assertTrue(index.validatedMembers("MOVIE","example",sources).isEmpty())
             assertEquals(LocalVersionConfidence.POSSIBLE,index.candidatesFor(a,sources).single().confidence)
+            db.catalog().deleteActive("two")
             index.prune();assertEquals(1,dao.posterCount())
+        }finally{db.close();md.close()}
+    }
+    @Test fun guardedMetadataReuseCannotOverwriteOrIgnoreRejectedPeer()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
+        val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
+        try{
+            val a=Media("a","one","Example",MediaKind.MOVIE,"https://example.test/a")
+            val b=a.copy(id="b",url="https://example.test/b")
+            val sources=listOf("one")
+            db.catalog().insert(listOf(a,b).map{crypto.row(it,"g1")})
+            db.catalog().activate(ActiveCatalog("one","MOVIE","g1"))
+            for(m in listOf(a,b)){
+                val base=PosterEvidenceRow(m.source,"MOVIE",m.id,"g1",posterLocator(crypto,m),PosterMatching.VERSION,byteArrayOf())
+                val fp=PosterFingerprint(List(6){if(m.id=="a")0L else 255L},67)
+                db.identityIndex().putPoster(base.copy(sealed=crypto.seal(posterAad(base),fp.encode())))
+            }
+            val index=ProgressiveIdentityIndex(db,md,crypto){PosterMatching.AUTO}
+            val cache=MetadataCache(md,crypto,db)
+            val record=MetadataRecord("Example","synthetic-a","Example","MOVIE",2025,"",8.0,100)
+            val match=RememberedMetadataMatch("example/.Service","pin","Example","synthetic-a","Example","MOVIE",2025,null)
+            val ka=metadataCacheKey(a,"nl-NL");val kb=metadataCacheKey(b,"nl-NL")
+            cache.save(ka,record,identity=MetadataFilterIdentity.from(a),language="nl-NL",match=match)
+            suspend fun inherit(){cache.save(kb,record,identity=MetadataFilterIdentity.from(b),language="nl-NL",match=match,requireUnchanged=true,guard={
+                index.canInheritMetadataLocked(a,b,sources)
+            })}
+            assertEquals(LocalVersionConfidence.POSTER_CONFIRMED,index.candidatesFor(a,sources).single().confidence)
+            inherit();assertEquals(match,cache.match(kb))
+            val replacement=record.copy(externalId="synthetic-b")
+            cache.save(kb,replacement,identity=MetadataFilterIdentity.from(b),language="nl-NL",match=match.copy(externalId="synthetic-b"))
+            inherit();assertEquals("synthetic-b",cache.match(kb)?.externalId)
+            cache.remove(kb,MetadataFilterIdentity.from(b),"nl-NL")
+            index.review(a,b,sources,"REJECT")
+            inherit();assertNull(cache.match(kb))
         }finally{db.close();md.close()}
     }
     @Test fun manualReviewCrossChecksWholeBucketFromEitherReference()=runBlocking{
@@ -142,6 +182,93 @@ class ProgressiveIdentityIndexTest{
             assertEquals(LocalVersionConfidence.REJECTED,index.candidatesFor(c,sources).first{it.media.id=="b"}.confidence)
         }finally{db.close();md.close()}
     }
+    @Test fun canonicalWorkerReconcilesAcrossProvidersWithoutOpeningDetails()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
+        val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
+        try{
+            val a=Media("a","one","Example",MediaKind.MOVIE,"https://example.test/a")
+            val b=a.copy(id="b",source="two",url="https://example.test/b")
+            val c=a.copy(id="c",source="three",url="https://example.test/c")
+            val sources=listOf("one","two","three")
+            val dao=db.identityIndex()
+            for((i,m) in listOf(a,b,c).withIndex()){
+                db.catalog().insert(listOf(crypto.row(m,"g1")))
+                db.catalog().activate(ActiveCatalog(m.source,"MOVIE","g1"))
+                val base=PosterEvidenceRow(m.source,"MOVIE",m.id,"g1",posterLocator(crypto,m),PosterMatching.VERSION,byteArrayOf())
+                val fp=PosterFingerprint(List(6){listOf(0L,15L,255L)[i]},67)
+                dao.putPoster(base.copy(sealed=crypto.seal(posterAad(base),fp.encode())))
+            }
+            val choice=ExtensionChoice(android.content.ComponentName("example","example.Service"),"pin","Example")
+            val cache=MetadataCache(md,crypto,db)
+            suspend fun save(m:Media,id:String,origin:String,language:String="nl-NL"){
+                val record=MetadataRecord("Example",id,"Example","MOVIE",2025,"",8.0,100)
+                cache.save(metadataCacheKey(m,language),record,identity=MetadataFilterIdentity.from(m),
+                    language=language,match=RememberedMetadataMatch.from(choice,record,null,origin))
+            }
+            save(a,"right","AUTO_VISUAL");save(b,"wrong","AUTO_TITLE");save(b,"wrong","AUTO_TITLE","en-US")
+            var mode=PosterMatching.SHADOW
+            val index=ProgressiveIdentityIndex(db,md,crypto,{choice}){mode}
+            val task=dao.catalogBuckets(sources,"","",8).single()
+            index.process(task,sources)
+            assertEquals("wrong",cache.match(metadataCacheKey(b,"nl-NL"))?.externalId)
+            assertNull(cache.match(metadataCacheKey(c,"nl-NL")))
+            mode=PosterMatching.AUTO
+            assertTrue(index.process(task,sources))
+            assertEquals(setOf("a","b","c"),index.validatedMembers("MOVIE","example",sources).map{it.id}.toSet())
+            for(m in listOf(b,c)){
+                assertEquals("right",cache.match(metadataCacheKey(m,"nl-NL"))?.externalId)
+                assertEquals("DERIVED",cache.match(metadataCacheKey(m,"nl-NL"))?.origin)
+            }
+            assertEquals("right",cache.match(metadataCacheKey(b,"en-US"))?.externalId)
+            assertNull(cache.readState(metadataCacheKey(b,"en-US"))) // never copy NL descriptions into EN
+            index.review(a,c,sources,"REJECT")
+            assertNull(cache.match(metadataCacheKey(c,"nl-NL")))
+            assertEquals("right",cache.match(metadataCacheKey(a,"nl-NL"))?.externalId)
+            save(c,"other","MANUAL")
+            index.process(task,sources)
+            assertEquals("other",cache.match(metadataCacheKey(c,"nl-NL"))?.externalId)
+        }finally{db.close();md.close()}
+    }
+    @Test fun translatedTitlesShareCanonicalCardAndConfirmedOptionsWithoutRewritingLocators()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
+        val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
+        val a=Media("a","one","EN | Cup of Fire (2005)",MediaKind.MOVIE,"https://example.test/a")
+        val b=a.copy(id="b",source="two",title="NL-AUDIO | Vuurbeker (2005)",url="https://example.test/b")
+        val c=a.copy(id="c",title="Other Film (2005)",url="https://example.test/c")
+        val ids=listOf("one","two")
+        val cache=MetadataCache(md,crypto,db)
+        val index=ProgressiveIdentityIndex(db,md,crypto)
+        try{
+            db.catalog().insert(listOf(a,b,c).map{crypto.row(it,"g")})
+            ids.forEach{db.catalog().activate(ActiveCatalog(it,"MOVIE","g"))}
+            suspend fun approve(m:Media,id:String){
+                val record=MetadataRecord("Example",id,"Vuurbeker","MOVIE",2005,"",8.0,100)
+                val match=RememberedMetadataMatch("example/.Service","pin","Example",id,"Vuurbeker","MOVIE",2005,2005,"MANUAL")
+                cache.save(metadataCacheKey(m,"nl-NL"),record,identity=MetadataFilterIdentity.from(m),language="nl-NL",match=match)
+                assertTrue(index.process(PendingIdentity("MOVIE",m.identity().key,2,1L),ids))
+            }
+            approve(a,"same");approve(b,"same");approve(c,"different")
+            val scope=identitySourceScope(ids);val session=IdentityPublication.session.value
+            val dao=db.catalog()
+            assertEquals(2,dao.groupedCount(ids,"MOVIE","","",false,session=session,sourceScope=scope).first())
+            for(query in listOf("cup of fire","vuurbeker")){
+                assertEquals(1,dao.groupedCount(ids,"MOVIE","",query,false,session=session,sourceScope=scope).first())
+                val loaded=if(query=="vuurbeker")b else a
+                val members=dao.seamlessMembers(ids,"MOVIE","",query,false,session=session,sourceScope=scope,
+                    titles=listOf(loaded.identity().key),loadedIds=listOf(loaded.id)).first()
+                assertEquals(2,members.single().variantCount)
+            }
+            val candidate=index.candidatesFor(a,ids).single()
+            assertEquals(b.id,candidate.media.id);assertTrue(candidate.canonicalPeer)
+            assertEquals(LocalVersionConfidence.CONFIRMED,candidate.confidence)
+            dao.setVisibility(VisibilityRule("two","MOVIE","ITEM","b",true))
+            assertTrue(index.candidatesFor(a,ids).isEmpty())
+            dao.setVisibility(VisibilityRule("two","MOVIE","ITEM","b",false))
+            approve(b,"changed")
+            assertTrue(index.candidatesFor(a,ids).isEmpty())
+            assertEquals(3,dao.groupedCount(ids,"MOVIE","","",false,session=IdentityPublication.session.value,sourceScope=scope).first())
+        }finally{db.close();md.close()}
+    }
     @Test fun queueBoundAndOversizedBucketsFailClosed()=runBlocking{
         val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
         val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
@@ -157,5 +284,25 @@ class ProgressiveIdentityIndexTest{
             assertTrue(q.checkpoint("MOVIE","same")!!.oversized)
             assertTrue(index.validatedMembers("MOVIE","same",listOf("source")).isEmpty())
         }finally{db.close();md.close()}
+    }
+    @Test fun refreshRebindsOnlyUnchangedPublicationBuckets()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
+        try{
+            val d=db.catalog();val identity=db.identityIndex()
+            val keep=Media("a","one","Keep (2025)",MediaKind.MOVIE,logo="https://example.test/a")
+            val change=keep.copy(id="b",title="Change (2025)")
+            val removed=keep.copy(id="c",title="Removed (2025)")
+            d.insert(listOf(keep,change,removed).map{crypto.row(it,"old")})
+            d.activate(ActiveCatalog("one","MOVIE","old"))
+            val before=identity.activeStamp()
+            for(m in listOf(keep,change,removed))identity.publish(LogicalPublication("MOVIE",m.identity().key,"proof","lease",before,"scope"))
+            d.insert(listOf(keep,change.copy(logo="https://example.test/b")).map{crypto.row(it,"new")})
+            identity.invalidateChangedPublications("one","MOVIE","old","new")
+            d.activate(ActiveCatalog("one","MOVIE","new"))
+            identity.rebindUnchangedPublications(before,identity.activeStamp())
+            assertEquals(identity.activeStamp(),identity.publication("MOVIE",keep.identity().key)?.catalogStamp)
+            assertNull(identity.publication("MOVIE",change.identity().key))
+            assertNull(identity.publication("MOVIE",removed.identity().key))
+        }finally{db.close()}
     }
 }

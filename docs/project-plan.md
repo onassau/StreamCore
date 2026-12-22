@@ -17,7 +17,7 @@
 
 ## Roadmap and priorities
 
-Development code 55: [title and language recognition](title-language-recognition.md), reversible owner-approved rules, eligible group summaries; Room 15 unchanged. Exact build verification and physical acceptance pending.
+Development code 57: [automatic poster matching](automatic-poster-matching.md) and [compact Time Machine cards](catalog-time-machine.md). More permissive bounded visual identity decisions, metadata reuse, diagnostic menu; Room 15 unchanged, PMII algorithm 4. Code 56 exact feature CI green; code 57 pending verification. Title-level Time Machine availability and real-source reconciliation remain open.
 
 [Detailed backlog, acceptance criteria and engineering work](product-backlog.md) · [Change history](../CHANGELOG.md). Advanced Live TV moved to v1.1 or optional extensions. Voluntary support now occupies v0.8. Earlier 0.5.5 experimental numbering is historical.
 
@@ -75,3 +75,9 @@ Code 51 exact movie admission push CI green at 85acabd; code 52 owner-only local
 [20 December feedback — Core presentation and outstanding acceptance](feedback-2026-12-20.md)
 
 Code 53 compact Core UX passed both exact push CI gates and integrated via PR #18. Code 54 focuses on [intelligent catalog search](intelligent-search.md); provider language claims, reversible normalization rules, variant summaries and Time Machine redesign follow separately. Real-source reconciliation remains a mandatory gate before add-on implementation.
+
+### v0.6.6 code 58 — canonical local matching
+
+Owner requested universal matching on the existing feature branch, before accepting v0.6.6. See [policy and physical acceptance](automatic-poster-matching.md#v066-code-58--universal-local-reconciliation). Build 57 Android #245 and integration #195 passed. Code 58: independent provenance, bounded catalog-wide bucket discovery, local reconciliation and diagnostics. Do not merge to develop or start v0.6.7 until exact CI and owner physical acceptance.
+
+Code 59 exact source [f252f28](https://github.com/onassau/StreamCore/commit/f252f28aefc72d8564c4f2b4a06fa110331a11e3) passed Android #247 and integration #197 (83 device tests). [UAT debug APK ZIP](https://github.com/onassau/StreamCore/actions/runs/50693515037/artifacts/17394180755). Physical owner acceptance remains open; signed release not authorized. This evidence-only documentation revision does not alter application/test source.

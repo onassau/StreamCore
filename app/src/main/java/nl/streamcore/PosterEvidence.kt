@@ -49,35 +49,38 @@ internal object PosterEvidence{
     fun observe(context:Context,media:Media,bitmap:Bitmap){
         val app=context.applicationContext
         if(media.kind !in setOf(MediaKind.MOVIE,MediaKind.SERIES) || ResourcePreferences(app).posterMode()==0 ||
-            IdentityBackground.playing || IdentityBackground.busy || !slots.tryAcquire())return
+            IdentityBackground.playing || IdentityBackground.busy || ProcessTrace.executionPaused.value || !slots.tryAcquire())return
         scope.launch{
+            val trace=ProcessTrace.begin(ProcessTrace.media(media,"P1",MetadataPreferences(app).language()).copy(type=TraceType.POSTER),"Zichtbare providerposter controleren")
+            var outcome=TraceResult.CANCELLED;var reason="Geen bruikbaar bewijs"
             try{
                 val fp=runCatching{bitmapFingerprint(bitmap)}.getOrNull() ?: return@launch
                 withContext(Dispatchers.IO){
                     val engine=CatalogEngine(app)
                     val row=engine.dao.playableRow(media.source,media.kind.name,media.id) ?: return@withContext
-                    persist(app,engine,media,row.generation,fp)
+                    val saved=persist(app,engine,media,row.generation,fp,1)
+                    outcome=if(saved)TraceResult.SUCCESS else TraceResult.CANCELLED;reason=if(saved)"Posterbewijs beschikbaar" else "Scope / budget / mutex"
                 }
-            }catch(e:CancellationException){throw e}catch(_:Exception){/* optional evidence */}
-            finally{slots.release()}
+            }catch(e:CancellationException){throw e}catch(e:Exception){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e)}
+            finally{ProcessTrace.finish(trace,outcome,reason);slots.release()}
         }
     }
 
     /** User-opened details: no dependency on whether a card or review image happened to load.
      * Each call is bounded; do not hold the catalog gate during HTTP or bitmap decoding. */
-    suspend fun ensure(context:Context,media:Media,source:Source?):Boolean=withContext(Dispatchers.IO){
+    suspend fun ensure(context:Context,media:Media,source:Source?,priority:Int=2):Boolean=withContext(Dispatchers.IO){
         val app=context.applicationContext
         val prefs=ResourcePreferences(app)
-        if(prefs.posterMode()==0 || IdentityBackground.playing || IdentityBackground.busy)return@withContext false
+        if(prefs.posterMode()==0 || IdentityBackground.playing || IdentityBackground.busy || ProcessTrace.executionPaused.value)return@withContext false
         val engine=CatalogEngine(app)
         val row=engine.dao.playableRow(media.source,media.kind.name,media.id) ?: return@withContext false
         if(posterLocator(engine.crypto,media)!=posterLocator(engine.crypto,engine.crypto.media(row)))return@withContext false
         if(read(engine.db,engine.crypto,row)!=null)return@withContext true
         val fp=loadProviderFingerprint(app,media,source,row.generation) ?: return@withContext false
-        persist(app,engine,media,row.generation,fp)
+        persist(app,engine,media,row.generation,fp,priority)
     }
 
-    private suspend fun persist(app:Context,engine:CatalogEngine,media:Media,generation:String,fp:PosterFingerprint):Boolean{
+    private suspend fun persist(app:Context,engine:CatalogEngine,media:Media,generation:String,fp:PosterFingerprint,priority:Int):Boolean{
         val prefs=ResourcePreferences(app)
         if(prefs.posterMode()==0 || IdentityBackground.playing || IdentityBackground.busy)return false
         // Bounded wait rather than dropping every callback during normal PMII activity.
@@ -98,7 +101,8 @@ internal object PosterEvidence{
                         if((old==null || old.algorithm!=PosterMatching.VERSION) && !permitsGrowth(dao,prefs,old!=null))return@withTransaction false
                         dao.unpublish(row.kind,row.identityTitle)
                         dao.putPoster(base.copy(sealed=crypto.seal(posterAad(base),fp.encode())))
-                        dao.putPending(listOf(PendingIdentity(row.kind,row.identityTitle,2,System.currentTimeMillis())));dao.trimQueue()
+                        val existing=dao.pending(row.kind,row.identityTitle)
+                        dao.putPending(listOf(PendingIdentity(row.kind,row.identityTitle,maxOf(existing?.priority ?: 0,priority.coerceIn(0,2)),existing?.queuedAt ?: System.currentTimeMillis())));dao.trimQueue()
                         changes.value=changes.value+1L
                         true
                     }
@@ -108,7 +112,7 @@ internal object PosterEvidence{
     }
     suspend fun read(db:CatalogDb,crypto:CatalogCrypto,row:VisibleCatalog):PosterFingerprint?{
         val p=db.identityIndex().poster(row.source,row.kind,row.id) ?: return null
-        if(p.generation!=row.generation || p.algorithm!=PosterMatching.VERSION)return null
+        if(p.algorithm!=PosterMatching.VERSION)return null
         return runCatching{
             if(p.locator!=posterLocator(crypto,crypto.media(row)))null else PosterFingerprint.decode(crypto.open(posterAad(p),p.sealed))
         }.getOrNull()

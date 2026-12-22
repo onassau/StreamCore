@@ -1,5 +1,21 @@
 # Wijzigingen StreamCore
 
+## v0.6.6 — Begrensde metadata en cumulatieve terminal (ontwikkeling · code 80)
+
+Fasetijd, maximaal tien seconden wachten op metadata-mutex, gedeelde cooldown, optionele Companion API-telling en restbudget, cumulatieve terminalfilters en verticale dekking, rustige groene taalbadges. Companion 0.1.4-alpha. Exacte CI en fysieke acceptatie open.
+
+## v0.6.6 — Taalbadges integratietest (ontwikkeling · code 79)
+
+Compacte taalrubrieken met badges op dezelfde regel. Apparaattests controleren de afzonderlijke taalbadges, onbekende taal, originele audiotaal en providerclaims. Exacte CI nog niet bevestigd.
+
+## v0.6.6 — Live procesdiagnostiek (ontwikkeling · code 77)
+
+Compacte terminal met transparantie, twee onafhankelijke pauzeknoppen, generieke Companion-fouten, taalbadges, postervergelijking en ronde Time Machine-filterknop. Geen aanbeveling uitsluitend op basis van recenter jaar. CI en fysieke acceptatie nog niet bevestigd.
+
+## v0.6.6 — Catalog Time Machine dagweergave · ontwikkeling (56)
+
+Compacte dagweergave met unieke zichtbare bronrecords per wijzigingsgroep, optionele eigenaar-diagnostiek en taalclaims bij nieuwe/teruggekeerde versies. Uitsluitend gewijzigde providerdatums voortaan afzonderlijk; Room 15 blijft ongewijzigd. Geen onzekere samenvoeging van titels of herclassificatie van oude geschiedenis. Fysieke acceptatie en titelniveau blijven open.
+
 ## v0.6.6 — Titel- en taalherkenning · ontwikkeling (55)
 
 Bronlabels en technische markeringen gescheiden van werkelijke afspeeltracks; omkeerbare titelregels na akkoord eigenaar; taalsamenvatting op grote gegroepeerde kaarten. Room 15 ongewijzigd. [Techniek en schema’s](../title-language-recognition.md). CI en fysieke acceptatie open.

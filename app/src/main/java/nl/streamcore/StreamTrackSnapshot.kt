@@ -11,12 +11,12 @@ import java.util.Locale
 internal data class StreamTrackSnapshot(
     val observedAt:Long,val audio:List<String>,val subtitles:List<String>,
     val height:Int=0,val hdr:Boolean=false,val codec:String="",val channels:Int=0,
-    val bitrate:Int=0,val supported:Boolean?=null
+    val bitrate:Int=0,val supported:Boolean?=null,val videoCodec:String=""
 ){
     fun fresh(now:Long)=observedAt>0 && now>=observedAt && now-observedAt<7*24*60*60*1000L
     fun json()=JSONObject().put("at",observedAt).put("audio",JSONArray(audio)).put("subs",JSONArray(subtitles))
         .put("height",height).put("hdr",hdr).put("codec",codec).put("channels",channels)
-        .put("bitrate",bitrate).put("supported",supported)
+        .put("bitrate",bitrate).put("supported",supported).put("videoCodec",videoCodec)
     companion object{
         fun decode(j:JSONObject):StreamTrackSnapshot?=runCatching{
             fun list(key:String):List<String>{
@@ -27,7 +27,7 @@ internal data class StreamTrackSnapshot(
                 j.optInt("height").coerceIn(0,16384),j.optBoolean("hdr"),
                 j.optString("codec").takeIf{it in audioCodecs.values}.orEmpty(),
                 j.optInt("channels").coerceIn(0,64),j.optInt("bitrate").coerceIn(0,1_000_000_000),
-                j.opt("supported") as? Boolean)
+                j.opt("supported") as? Boolean,j.optString("videoCodec").takeIf{it in videoCodecs.values}.orEmpty())
         }.getOrNull()
     }
 }
@@ -38,6 +38,8 @@ internal fun normalizeTrackLanguageTag(raw:String?):String{
 private val audioCodecs=mapOf("audio/mp4a-latm" to "AAC","audio/ac3" to "AC-3","audio/eac3" to "E-AC-3",
     "audio/eac3-joc" to "E-AC-3 JOC","audio/opus" to "Opus","audio/mpeg" to "MP3","audio/flac" to "FLAC",
     "audio/vnd.dts" to "DTS","audio/vnd.dts.hd" to "DTS-HD","audio/true-hd" to "TrueHD")
+
+private val videoCodecs=mapOf("video/hevc" to "HEVC","video/avc" to "H.264","video/av01" to "AV1","video/x-vnd.on2.vp9" to "VP9","video/dolby-vision" to "Dolby Vision","video/mp2v" to "MPEG-2")
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal fun StreamTrackSnapshot.withPlaybackFormats(video:Format?,audioFormat:Format?,tracks:Tracks):StreamTrackSnapshot {
@@ -50,7 +52,7 @@ internal fun StreamTrackSnapshot.withPlaybackFormats(video:Format?,audioFormat:F
         hdr=transfer==C.COLOR_TRANSFER_ST2084 || transfer==C.COLOR_TRANSFER_HLG,
         codec=audioCodecs[audioFormat?.sampleMimeType].orEmpty(),
         channels=audioFormat?.channelCount?.coerceIn(0,64) ?: 0,
-        bitrate=video?.bitrate?.coerceIn(0,1_000_000_000) ?: 0,supported=supported)
+        bitrate=video?.bitrate?.coerceIn(0,1_000_000_000) ?: 0,supported=supported,videoCodec=videoCodecs[video?.sampleMimeType].orEmpty())
 }
 
 internal fun observedTrackSnapshot(tracks:Tracks,now:Long=System.currentTimeMillis()):StreamTrackSnapshot?{

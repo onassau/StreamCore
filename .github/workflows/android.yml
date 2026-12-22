@@ -76,9 +76,11 @@ jobs:
           apk=app/build/outputs/apk/debug/app-debug.apk
           badging=$("$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk")
           version=$(printf '%s\n' "$badging" | python3 tools/apk-version.py)
+          build_label=$(printf '%s\n' "$badging" | python3 tools/apk-version.py --build-label)
           mkdir -p dist
-          cp "$apk" "dist/StreamCore-v$version-debug.apk"
+          cp "$apk" "dist/StreamCore-v$build_label-debug.apk"
           echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+          echo "APP_BUILD_LABEL=$build_label" >> "$GITHUB_ENV"
       - name: Validate non-debug release variant
         if: needs.impact.outputs.release == 'true'
         shell: bash
@@ -113,8 +115,8 @@ jobs:
           retention-days: 7
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: StreamCore-debug-apk
-          path: dist/*-debug.apk
+          name: StreamCore-v${{ env.APP_BUILD_LABEL }}-debug-apk
+          path: dist/StreamCore-v${{ env.APP_BUILD_LABEL }}-debug.apk
           if-no-files-found: error
       - name: Scan Core tests, lint and mapping before upload
         if: always()

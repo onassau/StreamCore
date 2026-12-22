@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun ResourceSettingsDialog(vm:MainModel,close:()->Unit){
+@Composable internal fun ResourceSettingsDialog(vm:MainModel,back:(()->Unit)?=null,close:()->Unit){
     val app=LocalContext.current.applicationContext
     val prefs=vm.resources
     var budget by remember{mutableIntStateOf(prefs.budgetMiB())}
@@ -34,14 +34,14 @@ import kotlinx.coroutines.*
         catch(e:CancellationException){throw e}catch(_:Exception){failure=true}
     }
     fun mib(bytes:Long)=String.format(java.util.Locale.getDefault(),"%.1f MiB",bytes.toDouble()/MIB)
-    AlertDialog(onDismissRequest={if(!resetting)close()},title={Text("Catalogus & resources")},text={
+    AlertDialog(onDismissRequest={if(!resetting)(back ?: close)()},title={SettingsHeader("Catalogus & resources",back ?: close,close,enabled=!resetting)} ,text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             if(vm.ownsDevice){
                 SettingsToggle("Lokale streammatching (PMII)",vm.identityEnabled,vm::enableIdentityIndex)
                 Text("Herkent en onthoudt versies van dezelfde film of serie op dit apparaat, zonder extra streams te openen. Uit: automatische matching pauzeert; bestaande relaties blijven bewaard.",style=MaterialTheme.typography.bodySmall)
                 HorizontalDivider()
                 Text("Automatic Poster Matching",style=MaterialTheme.typography.titleSmall)
-                Text("Vergelijk reeds geladen originele posters lokaal. Observeren geeft alleen suggesties. Automatisch kan sterke overeenkomsten bevestigen; bij twijfel kies je zelf.",style=MaterialTheme.typography.bodySmall)
+                Text("Vergelijk originele posters lokaal. Observeren geeft alleen suggesties. Automatisch verwerkt ook titelgroepen buiten beeld, haalt begrensd ontbrekend posterbewijs op en herbeoordeelt automatische metadatakoppelingen. Handmatige keuzes blijven beschermd.",style=MaterialTheme.typography.bodySmall)
                 FlowRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){
                     for((mode,label) in listOf(0 to "Uit",1 to "Observeren",2 to "Automatisch")){
                         FilterChip(selected=posterMode==mode,enabled=vm.identityEnabled && !posterUpdating,label={Text(label)},onClick={
@@ -98,10 +98,10 @@ import kotlinx.coroutines.*
             HorizontalDivider()
             Text("Metadata: na 7 dagen verouderd, maar behouden totdat de begrensde cache ruimte nodig heeft. Vernieuwing bij volledige details.",style=MaterialTheme.typography.bodySmall)
         }
-    },confirmButton={TextButton(onClick=close,enabled=!resetting){Text("Gereed")}})
+    },confirmButton={})
     if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text("Index herstellen?")},text={Text("Wis uitsluitend afgeleide relaties en de wachtrij. Bronnen, metadata, favorieten en bevestigde/afgewezen gebruikersbeslissingen blijven intact. SQLite kan vrijgekomen ruimte hergebruiken.")},confirmButton={
         TextButton(onClick={confirm=false;resetting=true;scope.launch{
-            try{withContext(Dispatchers.IO){resetDerivedIndex(vm.engine.db)};vm.resourcesChanged();refresh++}
+            try{withContext(Dispatchers.IO){resetDerivedIndex(vm.engine.db);app.getSharedPreferences("logical_catalog",0).edit().remove("sweep_scope").apply()};vm.resourcesChanged();refresh++}
             catch(e:CancellationException){throw e}catch(_:Exception){failure=true}
             finally{resetting=false}
         }}){Text("Herstellen")}

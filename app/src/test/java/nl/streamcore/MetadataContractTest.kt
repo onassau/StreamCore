@@ -27,7 +27,7 @@ class MetadataContractTest {
         assertEquals("Amelie",enriched.title)
         assertTrue(enriched.detail.contains("2001"))
         assertFalse(enriched.detail.contains("/10"))
-        assertTrue(enriched.detail.contains(compactVotes(100)))
+        assertFalse(enriched.detail.contains(compactVotes(100)))
         assertTrue(enriched.accessibleDetail.contains("/10"))
         assertTrue(metadataCardText(movie,record,full=true).detail.contains("100 stemmen"))
         val fallback=metadataCardText(movie,null)

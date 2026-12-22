@@ -53,6 +53,13 @@ class MetadataLookupService:Service(){
         try{
             val data=Bundle(result.data).apply{
                 putInt("version",W.VERSION);putString("id",r.id);putInt("operation",r.op);putString("status",result.status)
+                if(pairing.authorized(r.uid)){
+                    val traffic=api.snapshot()
+                    putLong(W.API_ATTEMPTS,traffic.attempts)
+                    traffic.remaining?.let{putInt(W.API_REMAINING,it)}
+                    traffic.lastStatus?.let{putInt(W.API_LAST_STATUS,it)}
+                    putLong(W.API_COOLDOWN,traffic.cooldown)
+                }
             }
             r.reply.send(Message.obtain(null,W.RESPONSE).apply{this.data=data})
         }catch(_:Exception){/* Caller disappeared. No retry or logging. */}
