@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.7 — Trailerfoundation (ontwikkeling · code 81)
+
+Lokale trailerplayer met expliciete bestandskoppeling, onafhankelijke trailerbrontoestemming, persistente generieke bronvolgorde en optionele status-opvraag. Externe zoekopdrachten en afspelen nog niet beschikbaar. Companion 0.1.5-alpha; geen publieke APK-release. [Scope en UAT](../uat-v067-foundation.md).
+
 ## v0.6.6 — Begrensde metadata en cumulatieve terminal (ontwikkeling · code 80)
 
 Fasetijd, maximaal tien seconden wachten op metadata-mutex, gedeelde cooldown, optionele Companion API-telling en restbudget, cumulatieve terminalfilters en verticale dekking, rustige groene taalbadges. Companion 0.1.4-alpha. Exacte CI en fysieke acceptatie open.

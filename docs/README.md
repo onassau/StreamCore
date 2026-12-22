@@ -28,6 +28,6 @@ StreamCore plays your own authorized sources. Start without integrations; add op
 - [Smart playback](smart-playback.md) · [Catalog settings](catalogus-tweaks.md) · [IPC contract](headless-ipc.md)
 - [Resource management](resource-management.md) · [Catalog continuity](catalog-continuity.md)
 - [Contributor instructions](../AGENTS.md) · [CI policy](ci-policy.md) · [Release process](release-process.md) · [Signing](signing.md)
-- [Personal Library & extension roadmap](personal-library-roadmap.md) · [Roadmap](project-plan.md) · [Backlog](product-backlog.md) · [Versioning](versioning.md) · [Branch history](branches.md)
+- [Personal Library & extension roadmap](personal-library-roadmap.md) · [Trailers & Companion UX](trailers-extras-companion.md) · [Family Controls & Statistics v1.3.x](family-controls-statistics-roadmap.md) · [Roadmap](project-plan.md) · [Backlog](product-backlog.md) · [Versioning](versioning.md) · [Branch history](branches.md)
 
 Technical specifications for previous versions remain available as historical design records; the current release guide takes precedence for everyday behavior.

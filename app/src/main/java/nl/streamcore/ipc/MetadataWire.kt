@@ -12,6 +12,8 @@ object MetadataWire {
     const val CANCEL=5
     const val PREFETCH=6
     const val REFRESH=7
+    // Independently authorized, optional extras capability. Legacy STATUS remains unchanged.
+    const val EXTRAS_STATUS=8
     const val POSTER_EVENT=101
     const val MAX_PREFETCH=20
     const val RESPONSE=100

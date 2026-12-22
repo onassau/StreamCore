@@ -155,7 +155,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         try{
             send(op,Bundle(fields).apply{putInt("version",W.VERSION);putString("id",id)})
             val result=withTimeout(timeout){p.result.await()}
-            MetadataApiTraffic.accept(choice,result)
+            if(op!=W.EXTRAS_STATUS)MetadataApiTraffic.accept(choice,result)
             val status=result.getString("status") ?: W.INVALID
             if(status!=W.OK)throw MetadataServiceError(status,result.getLong("retrySeconds").coerceIn(0,3600))
             result
@@ -168,6 +168,11 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
             }
             pending=null
         }
+    }
+    suspend fun extrasProviders():List<nl.streamcore.ipc.ExtrasProviderDescriptor>{
+        val response=call(W.EXTRAS_STATUS,timeout=5000L)
+        require(response.getString("extrasVersion")=="1")
+        return nl.streamcore.ipc.ExtrasProviderCodec.decode(requireNotNull(response.getString("providers")))
     }
     suspend fun status(){
         val response=call(W.STATUS,timeout=5000L)
