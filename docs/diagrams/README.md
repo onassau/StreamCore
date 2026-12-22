@@ -157,3 +157,7 @@ Keep readable high-contrast SVGs here with titles, descriptions, relative links 
 ![Distributed inspection and enrichment coordination](distributed-stream-intelligence.svg)
 
 [Roadmap and acceptance](../distributed-stream-intelligence-roadmap.md).
+
+## Trailers, Extras & Companion Experience (planned)
+
+[Architecture](trailers-extras-companion.svg) · [Scope](../trailers-extras-companion.md).

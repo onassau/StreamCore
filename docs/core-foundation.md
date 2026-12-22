@@ -40,7 +40,7 @@ Core gateway checks explicit binding and pinned signer/OS caller identity, proto
 | Community | My Library, controlled contact views, scoped watch observations, per-title consent, candidate selection (v0.7.x) | Discovery/invitations, authenticated peer mapping and explicit compare/adopt, revocation | Public broadcasting, automatic local seen state, shared children data by default |
 | Self-hosted Server | Local library, identity mapping, catalog changes, backup/export and watch reconciliation | Independent optional server connector, external player mappings, TLS/keys, scopes, quotas | Required server, direct Room access, generic credential export, quota bypass |
 | Offline Usage (if justified) | Core download jobs/storage/quota, authorized asset identity, timeline and local playback (v0.6.8) | Review whether a separate add-on is needed; specific optional capability only | DRM/authorization bypass, unauthorised file sharing, dependence for offline Core |
-| Family policy transport (optional capability, not yet a named add-on) | Local profile isolation, policy decision, guardian authorization and statistics (v0.6.6–7) | Scoped signed policy proposals, mapping and revocation; independently authorized guardians | Granting admin, loosening local restrictions or resetting local PIN remotely |
+| Family policy transport (optional capability, not yet a named add-on) | Local profile isolation, policy decision, guardian authorization and statistics (v1.3.x; profiles in v0.6.6) | Scoped signed policy proposals, mapping and revocation; independently authorized guardians | Granting admin, loosening local restrictions or resetting local PIN remotely |
 
 ## Delivery order and acceptance
 
@@ -50,8 +50,9 @@ Core gateway checks explicit binding and pinned signer/OS caller identity, proto
 | 0.6.4 My Library | Query/command UI over collections, watch state and current eligibility; review unresolved legacy references; no remote transport |
 | 0.6.5 Catalog Time Machine | Committed generation change events, publication/cursors/retention, no duplicate catalogs |
 | 0.6.6 Profiles | Profile switching and full isolation of watch preferences, acknowledgements, caches/views and navigation; shared catalog facts |
-| 0.6.7 Family | Single local deny/allow policy for every route including library, history, details, search, guide and notifications |
+| 0.6.7 Trailers & Companion Experience | Generic media extras and trailer action; existing metadata contract compatibility, optional companion UX redesign and feasibility review |
 | 0.6.8–10 | Offline authorization, backup/export schema, consolidation and upgrade/physical checks |
+| 1.3.x Family | Single local deny/allow policy for every route including library, history, details, search, guide, extras and notifications; profile-isolated statistics |
 | Later add-on branches | Implement only the required scoped contract and transport with independent signing/distribution/abuse review; no premature backend |
 
 Regression gates: same-head Android and API-29 integration CI, legacy migration and retry, profile/collection isolation, hidden/removed stream denial, unchanged catalog/grouping/metadata behavior and no-addon operation. Physical UAT is separate and not performed for this checkpoint. No release, signing or merge to main implied. Both [Android CI](https://github.com/onassau/StreamCore/actions/runs/50562211579) and [API-29 integration](https://github.com/onassau/StreamCore/actions/runs/50562211536) passed for `2558f2627368e3340ac6553d7e3023980e637f7a`. Owner authorized v0.6.4 without physical UAT.
