@@ -2,18 +2,20 @@
 
 # StreamCore
 
-**Your media. Your library. Your device.**
+**IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
 [![Android CI (develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalog integration (develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
-![Development candidate](docs/badges/preview.svg)
+[![Signed release v0.6.7](docs/badges/preview.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7)
 ![Release status](docs/badges/stage.svg)
 
 [Lees in het Nederlands](docs/nl/README.md)
 
-**Live TV, movies and series in one Android app.** Check what’s on tonight, find a film everyone wants to watch or pick up the episode you paused yesterday.
+**The IPTV Media Library for Android.** Turn your IPTV subscriptions into a rich, intelligent streaming experience: discover live TV, movies and series, merge duplicate titles across providers, compare stream versions, automate metadata enrichment and resume viewing seamlessly. Fine-grained control and automation are built for the way you actually watch.
 
-[**Download StreamCore for Android**](https://github.com/onassau/StreamCore/releases/tag/v0.5.15) · [What’s new](CHANGELOG.md)
+StreamCore organizes and plays streams from authorized IPTV sources. It is not a content provider, media downloader, or self-hosted media server; the library catalogs access to streams, not ownership of media.
+
+[**Download StreamCore for Android**](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [What’s new](CHANGELOG.md)
 
 Android 10 or later. Free and open source. No ads or StreamCore account.
 
@@ -23,7 +25,7 @@ Android 10 or later. Free and open source. No ads or StreamCore account.
 2. Add your own provider account (Xtream), playlist (M3U or M3U8) or direct stream. StreamCore comes without channels or subscriptions.
 3. Choose what to sync. For programme times, sync your TV channels first, then the guide (EPG).
 
-**Release status:** the latest official signed Core download is **v0.5.15 (build 39)**. The integrated development candidate is **v0.6.7 (build 86)**; feature and develop Android/integration checks passed, but the release branch and protected signing/publication are still pending. The development features described below are not necessarily in v0.5.15. [Release notes](docs/releases/v0.6.7.md) · [All releases](https://github.com/onassau/StreamCore/releases). Illustrations use fictional media.
+**Latest signed release: v0.6.7 (build 86), 22 December 2026.** Signing, certificate pinning, emulator upgrade and security scans completed successfully. Physical re-acceptance was waived; real-provider MKV behavior remains unverified. [Release notes](docs/releases/v0.6.7.md) · [All releases](https://github.com/onassau/StreamCore/releases). Illustrations use fictional media.
 
 [Getting started and user guides](docs/README.md) · [Settings reference](docs/guide/settings.md) · [Troubleshooting](docs/guide/troubleshooting.md)
 
@@ -111,9 +113,19 @@ The Time Machine now opens in a compact day view; owner diagnostics separate tec
 
 [Metadata reliability](docs/metadata-reliability.md) · [Priority execution](docs/priority-execution.md) · [Release history](CHANGELOG.md)
 
-## Help and privacy
+## Privacy and modularity by design
 
-StreamCore is a local-first player, not a content provider. Add only media you are authorized to access. No mandatory account, ads or telemetry. Optional integrations have their own permissions and terms.
+Features first, without advertising, tracking, paid feature gates or a required account. Catalogs, matching decisions, viewing state and preferences are local-first. The generic Core remains independently useful; optional service-specific add-ons supply richer functionality through scoped interfaces. This separation is deliberately designed around F-Droid AntiFeatures: users can choose external integrations rather than inherit their dependencies. F-Droid acceptance/classification is not yet confirmed. Optional services have their own terms and privacy practices; only use authorized IPTV access.
+
+## Where StreamCore is going — roadmap
+
+The goal is an IPTV experience that goes well beyond a conventional channel list. Planned capabilities include richer discovery and recommendations, integrated trailer discovery and playback, Android TV optimization, advanced live TV and EPG, and family profiles with controls and viewing statistics.
+
+**Synced Device Knowledge and Distributed Stream Intelligence (v1.2.x)** aim to coordinate optional metadata lookups and stream analysis across paired devices. Reuse verified observations instead of repeating provider and metadata API requests; respect per-account limits, local consent, and privacy. Devices remain useful independently.
+
+These are planned capabilities, not claims about the released APK. [Full roadmap](docs/project-plan.md) · [Distributed intelligence](docs/distributed-stream-intelligence-roadmap.md) · [Family controls and statistics](docs/family-controls-statistics-roadmap.md).
+
+## Help
 
 [Getting started](docs/README.md) · [Help with updates](docs/signing.md) · [Report a problem](https://github.com/onassau/StreamCore/issues) · [Developer guide](AGENTS.md) · [MIT license](LICENSE)
 

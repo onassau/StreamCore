@@ -2,18 +2,20 @@
 
 # StreamCore
 
-**Jouw media. Jouw bibliotheek. Jouw toestel.**
+**IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
 [![Android CI (develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalogusintegratie (develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
-![Ontwikkelversie](../badges/preview.svg)
+[![Ondertekende release v0.6.7](../badges/preview.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7)
 ![Releasestatus](../badges/stage.svg)
 
 [Read in English](../../README.md)
 
-**Live-tv, films en series in één Android-app.** Kijk wat er vanavond op tv is, zoek samen een film uit of ga verder met de aflevering die je gisteren halverwege hebt uitgezet.
+**De IPTV Media Library voor Android.** Maak van je IPTV-abonnementen een rijke, intelligente streamingbeleving: ontdek live-tv, films en series, bundel dubbele titels over providers heen, vergelijk streamversies, automatiseer metadataverrijking en kijk naadloos verder. Veel functies, slimme automatisering en controle over hoe je kijkt.
 
-[**Download StreamCore voor Android**](https://github.com/onassau/StreamCore/releases/tag/v0.5.15) · [Wat is er nieuw?](../../CHANGELOG.md)
+StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het is geen contentaanbieder, mediadownloader of zelfgehost mediacenter; de bibliotheek catalogiseert toegang tot streams, geen eigendom van media.
+
+[**Download StreamCore voor Android**](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [Wat is er nieuw?](../../CHANGELOG.md)
 
 Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen StreamCore-account nodig.
 
@@ -23,7 +25,7 @@ Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen Stre
 2. Voeg je eigen provideraccount (Xtream), afspeellijst (M3U of M3U8) of losse stream toe. StreamCore levert zelf geen zenders of abonnementen.
 3. Kies wat je wilt ophalen. Voor de programmatijden synchroniseer je eerst je tv-zenders en daarna de tv-gids (EPG).
 
-**Releasestatus:** de laatste officiële ondertekende Core-download is **v0.5.15 (build 39)**. De geïntegreerde ontwikkelkandidaat is **v0.6.7 (build 86)**. Android- en integratiecontroles op feature en develop zijn groen; de releasebranch, signing en publicatie volgen nog. Niet alle hieronder beschreven ontwikkelfuncties zitten in v0.5.15. [Release-informatie](../releases/v0.6.7.md) · [Alle releases](https://github.com/onassau/StreamCore/releases). Illustraties tonen verzonnen media.
+**Laatste ondertekende release: v0.6.7 (build 86), 22 december 2026.** Signing, certificaatcontrole, emulator-upgrade en beveiligingsscans zijn geslaagd. Herhaalde fysieke acceptatie is overgeslagen met akkoord van de eigenaar; MKV-gedrag bij echte providers moet nog worden geverifieerd. [Release-informatie](../releases/v0.6.7.md) · [Alle releases](https://github.com/onassau/StreamCore/releases). Illustraties tonen verzonnen media.
 
 [Handleiding en instellingen](handleiding.md) · [Nederlandse changelog](CHANGELOG.md) · [Alle documentatie](../README.md)
 
@@ -109,9 +111,19 @@ De Time Machine opent met een compacte dagweergave. Eigenaardiagnostiek scheidt 
 
 [Metadata-betrouwbaarheid](../metadata-reliability.md) · [Procesprioriteiten](../priority-execution.md) · [Changelog](../../CHANGELOG.md)
 
-## Hulp en privacy
+## Privacy en modulariteit als ontwerpprincipes
 
-StreamCore is een lokale mediaspeler, geen aanbieder van zenders of films. Voeg alleen media toe waarvoor je toegang hebt. Geen verplicht account, reclame of telemetrie. Optionele integraties hebben eigen machtigingen en voorwaarden.
+Pure functionaliteit, zonder reclame, tracking, betaalmuren voor functies of verplicht account. Catalogi, matchingbeslissingen, kijkgegevens en voorkeuren worden local-first verwerkt. De generieke Core blijft zelfstandig bruikbaar; optionele dienstspecifieke add-ons leveren rijkere functies via afgebakende interfaces. Deze scheiding is bewust ontworpen met F-Droid AntiFeatures in gedachten: gebruikers kiezen externe integraties zelf. F-Droid-toelating/classificatie is nog niet bevestigd. Externe diensten hebben eigen voorwaarden en privacybeleid; gebruik alleen geautoriseerde IPTV-toegang.
+
+## Waar StreamCore naartoe gaat — roadmap
+
+We willen een IPTV-beleving die veel verder gaat dan een traditionele zenderlijst. Op de planning: rijkere ontdekking en aanbevelingen, geïntegreerde trailers zoeken en afspelen, optimalisatie voor Android TV, geavanceerde live-tv en EPG, en gezinsprofielen met ouderlijk toezicht en kijkstatistieken.
+
+**Synced Device Knowledge en Distributed Stream Intelligence (v1.2.x)** moeten optionele metadata-opzoekingen en streamanalyse over gekoppelde toestellen coördineren. Hergebruik geverifieerde waarnemingen in plaats van dezelfde provider- en API-aanvragen te herhalen, met respect voor accountlimieten, lokale toestemming en privacy. Toestellen blijven zelfstandig bruikbaar.
+
+Dit zijn geplande functies, niet de mogelijkheden van de huidige APK. [Volledige roadmap](../project-plan.md) · [Distributed intelligence](../distributed-stream-intelligence-roadmap.md) · [Family Controls en statistieken](../family-controls-statistics-roadmap.md).
+
+## Hulp
 
 [Handleiding](handleiding.md) · [Hulp bij updates](../signing.md) · [Probleem melden](https://github.com/onassau/StreamCore/issues) · [Voor ontwikkelaars](../../AGENTS.md) · [MIT-licentie](../../LICENSE)
 
