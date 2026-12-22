@@ -141,21 +141,21 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
     val connection=MetadataServiceClient(context,choice,trace)
     try{
         if(RecentMetadataChecks.recent(db,keys))return false
-        var completeEvaluation=true
+        var noCandidates=false
         val finished=withTimeoutOrNull(150_000L){
             val query=presentationMetadataQuery(media,language,learned)
             if(!query.valid())return@withTimeoutOrNull false
             connection.connect();connection.status()
             ProcessTrace.phase(trace,"Zoeken en kandidaten beoordelen")
             val (found,text)=searchRankedMetadata(query,connection::search)
+            noCandidates=text.choices.isEmpty()
             var origin="AUTO_TITLE"
             var proof:List<PosterFingerprint>?=null
             val selected=automaticTextMetadataMatch(media,learned,query,text) ?: run{
                 val references=confirmedPosterReferences(context,engine.db,engine.crypto,media,sources)
-                if(references.isEmpty() || text.choices.size>W.MAX_PREFETCH){completeEvaluation=text.choices.isEmpty();return@withTimeoutOrNull false}
+                if(references.isEmpty() || text.choices.size>W.MAX_PREFETCH){return@withTimeoutOrNull false}
                 ProcessTrace.phase(trace,"Kandidaatposters ophalen")
                 val posters=collectCandidatePosters(connection,found,text.choices)
-                completeEvaluation=posters.complete
                 origin="AUTO_VISUAL"
                 proof=references
                 rankPosterMatches(query,text.choices,references,posters.images,posters.complete,
@@ -182,7 +182,7 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
         outcome=if(finished==null)TraceResult.FAILED else TraceResult.SUCCESS
         reason=when(finished){true->"Metadata verwerkt";false->"Geen zekere match";null->"Timeout"}
         if(finished==null)return true
-        if(completeEvaluation && (finished==false || cache.readState(key)?.stale==false))RecentMetadataChecks.completed(db,keys)
+        if(noCandidates && finished==false)RecentMetadataChecks.completed(db,keys)
         DetailLookupGate.suppress(gateKey,300_000L)
         return false
     }catch(e:CancellationException){throw e}

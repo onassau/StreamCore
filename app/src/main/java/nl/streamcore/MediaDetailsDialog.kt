@@ -305,24 +305,8 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     val allowed=allVersions.filter{!it.outsideFilters || vm.outsideBrowse}
     val versions=allowed.filter{it.confidence!=LocalVersionConfidence.REJECTED && it.confidence!=LocalVersionConfidence.REVIEW_REQUIRED}
     val rejected=allowed.filter{it !in versions}
-    var inspectionStatus by remember(media.source,media.id){mutableStateOf("Niet onderzocht")}
     val inspectionEnabled=remember(context,revision){MetadataPreferences(context).inspection()}
-    val inspectionPaused by PriorityExecution.paused.collectAsState()
-    val inspectionGlobalPause by ProcessTrace.executionPaused.collectAsState()
-    LaunchedEffect(media,source,visibleDialog,local?.currentVisible,inspectionEnabled,vm.playing,vm.busy,inspectionPaused,inspectionGlobalPause){
-        if(!inspectionEnabled || !visibleDialog || chooserOnly || local?.currentVisible!=true || source==null || vm.playing!=null || vm.busy || 0 in inspectionPaused || inspectionGlobalPause)return@LaunchedEffect
-        if(media.kind!=MediaKind.MOVIE || !runCatching{validateUrl(media.url,source.allowHttp).path.orEmpty().endsWith(".mkv",true)}.getOrDefault(false))return@LaunchedEffect
-        if(accountBlock(vm.snapshots[source.id]?.account,System.currentTimeMillis())!=null){inspectionStatus="Providerconnectie niet beschikbaar";return@LaunchedEffect}
-        val store=Store(context)
-        if(withContext(Dispatchers.IO){store.readStreamTracks(listOf(media)).isNotEmpty()}){inspectionStatus="Trackgegevens lokaal beschikbaar";return@LaunchedEffect}
-        inspectionStatus="MKV-header uitlezen…"
-        val tracks=PriorityExecution.run(0){ProcessTrace.run(ProcessTrace.media(media,"P0",language),"MKV-header inspecteren",
-            {result->if(result!=null)TraceResult.SUCCESS to "Trackmetadata opgeslagen" else TraceResult.CANCELLED to "Header onvolledig / niet beschikbaar"}){MkvInspection.inspect(media,source)}}
-        if(tracks!=null){
-            withContext(Dispatchers.IO){if(store.readStreamTracks(listOf(media)).isEmpty())store.saveStreamTracks(media,tracks)}
-            inspectionStatus="MKV-header gelezen";refresh++
-        }else inspectionStatus="Trackinformatie onbekend"
-    }
+    val inspectionStatus=rememberMkvDetailInspection(versions.map{it.media},vm,visibleDialog && !chooserOnly){refresh++}
     val posterCandidates=(listOf(media)+versions.filter{!it.outsideFilters}.map{it.media}.sortedWith(compareBy<Media>{it.source}.thenBy{it.id})).distinctBy{it.source to it.id}.take(8)
     val posterMode=ResourcePreferences(context).posterMode()
     var posterProgress by remember(media.source,media.id){mutableStateOf(false)}

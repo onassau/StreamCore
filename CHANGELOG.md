@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.7 — Detail MKV inspection and durable matching (development · code 86)
+
+Per-stream bounded range/prefix probe, P95 Auto/manual header budget, corrected negative-cache admission and shared search publication. Owner accepted code 85 / Companion code 10 and waived repeated physical UAT after exact green CI; real-provider probe outcome remains unverified. [Scope](docs/metadata-reliability.md).
+
 ## v0.6.7 — Metadata reliability (development · code 85)
 
 Persistent recent checks across priorities, unchanged poster/bundle evidence reuse, adaptive metadata pacing and retry, opt-in MKV detail inspection, portable settings JSON, terminal placeholders. [Scope and UAT](docs/metadata-reliability.md). CI and physical acceptance pending.

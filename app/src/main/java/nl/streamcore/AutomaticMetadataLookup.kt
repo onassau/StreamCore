@@ -63,7 +63,6 @@ internal fun automaticTextMetadataMatch(m:Media,learned:Set<String>,query:Metada
     if(m.identity().conflict || m.presentationIdentity(learned).conflict)return null
     val candidate=ranking.automatic ?: return null
     if(!requiresTitleReview(m,learned))return candidate
-    return candidate.takeIf{allowsAutomaticVisualMetadata(m,learned) && query.year!=null &&
-        candidate.year==query.year && candidate.kind==query.kind &&
+    return candidate.takeIf{allowsAutomaticVisualMetadata(m,learned) && (query.year==null || candidate.year==query.year) && candidate.year!=null && candidate.kind==query.kind &&
         listOfNotNull(candidate.title,candidate.originalTitle).any{SearchNormalizer.normalize(it)==SearchNormalizer.normalize(query.title)}}
 }

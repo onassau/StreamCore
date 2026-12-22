@@ -19,17 +19,11 @@ internal object RecentMetadataChecks{
     }
     suspend fun keys(context:Context,media:Media,choice:ExtensionChoice,language:String,sources:List<String>,learned:Set<String>):List<String>{
         val query=presentationMetadataQuery(media,language,learned)
-        val evidence=stableId("evaluation-v2",choice.component.flattenToString(),choice.fingerprint,language,
+        val evidence=stableId("evaluation-v3",choice.component.flattenToString(),choice.fingerprint,language,
             SearchNormalizer.normalize(query.title),query.year.toString(),media.kind.name,
             ResourcePreferences(context).posterMode().toString(),PosterMatching.VERSION.toString(),learned.sorted().joinToString("|"))
         val physical=stableId("stream-evaluation",evidence,metadataCacheKey(media,language),media.url,media.logo,*media.artworkAlternatives.toTypedArray())
-        val db=CatalogDb.open(context);val dao=db.identityIndex()
-        val session=IdentityPublication.session.value
-        val scope=identitySourceScope(sources)
-        val logical=dao.confirmedLogicalId(media.source,media.id,media.kind.name,session,scope) ?: return listOf(physical)
-        val members=dao.canonicalPeers(media.kind.name,logical,sources,session,scope)
-        if(members.size !in 2..ProgressiveIdentityIndex.MAX_BUCKET)return listOf(physical)
-        val memberKeys=members.map{row->stableId(row.source,row.id,row.changeToken ?: row.generation)}.sorted()
-        return listOf(physical,stableId("confirmed-bundle-evaluation",evidence,logical,*memberKeys.toTypedArray()))
+        // A missing physical match cannot be satisfied by a marker from a different stream.
+        return listOf(physical)
     }
 }

@@ -118,7 +118,7 @@ import nl.streamcore.ipc.MetadataWire as W
                         ProcessTrace.phase(trace,"Zoeken of vernieuwen")
                         var origin=remembered?.origin ?: "AUTO_TITLE"
                         var proof:List<PosterFingerprint>?=null
-                        var completeEvaluation=true
+                        var noCandidates=false
                         val record=if(remembered!=null){
                             val refreshed=connection.refresh(remembered,language)
                             val retained=cached.first?.record?.takeIf{it.externalId==remembered.externalId && it.provider==remembered.provider && it.kind==remembered.kind && (remembered.year==null || it.year==remembered.year)}
@@ -126,6 +126,7 @@ import nl.streamcore.ipc.MetadataWire as W
                                 details=refreshed.details?.let{it.copy(backdropBase64=it.backdropBase64 ?: retained?.details?.backdropBase64)} ?: retained?.details)
                         }else{
                             val (result,ranked)=searchRankedMetadata(query,connection::search)
+                            noCandidates=ranked.choices.isEmpty()
                             val match=automaticTextMetadataMatch(m,learned,query,ranked) ?: run{
                                 if(ResourcePreferences(context).posterMode()!=PosterMatching.AUTO ||
                                     !allowsAutomaticVisualMetadata(m,learned) || ranked.choices.isEmpty())null
@@ -139,9 +140,8 @@ import nl.streamcore.ipc.MetadataWire as W
                                         }
                                         refs
                                     }
-                                    if(references.isEmpty()){completeEvaluation=false;null} else {
+                                    if(references.isEmpty()){null} else {
                                         val posters=collectCandidatePosters(connection,result,ranked.choices)
-                                        completeEvaluation=posters.complete
                                         rankPosterMatches(query,ranked.choices,references,posters.images,posters.complete,
                                             requireFullPoster=requiresTitleReview(m,learned)).automatic?.also{
                                             origin="AUTO_VISUAL";proof=references
@@ -166,7 +166,7 @@ import nl.streamcore.ipc.MetadataWire as W
                                             IdentityPublication.scopedChanges.value==proofRevision))
                                 })
                         }
-                        if(completeEvaluation && (record==null || withContext(Dispatchers.IO){cache.readState(key)?.stale==false}))withContext(Dispatchers.IO){RecentMetadataChecks.completed(MetadataCacheDb.get(context),checkKeys)}
+                        if(noCandidates && record==null)withContext(Dispatchers.IO){RecentMetadataChecks.completed(MetadataCacheDb.get(context),checkKeys)}
                         rememberAttempt(key,android.os.SystemClock.elapsedRealtime())
                         outcome=TraceResult.SUCCESS;reason=if(record==null)"Geen zekere match" else "Metadata verwerkt"
                     }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);DetailLookupGate.suppress(gateKey,300_000L);rememberAttempt(key,android.os.SystemClock.elapsedRealtime())}

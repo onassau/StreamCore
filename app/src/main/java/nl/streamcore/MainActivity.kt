@@ -1008,14 +1008,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         IdentityBackground.setBrowseGate(browseGate,firstPageLoading)
         onDispose{IdentityBackground.clearBrowseGate(browseGate)}
     }
-    var projectionReady by remember(media,active){mutableStateOf(false)}
-    LaunchedEffect(media,active,physicalReady){
-        if(!active || !physicalReady){projectionReady=false;return@LaunchedEffect}
-        withFrameNanos{}
-        kotlinx.coroutines.delay(200)
-        projectionReady=true
-    }
-    val projection=if(seamless && projectionReady)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout,choice.density==CardDensity.LARGE,enabled=active && physicalReady).takeIf{it.isNotEmpty()} else null
+    val projection=if(seamless)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout,choice.density==CardDensity.LARGE,enabled=true).takeIf{it.isNotEmpty()} else null
     val seamlessCount=rememberSeamlessCount(vm.dao,browseScope,session,sourceScope,active && seamless && physicalReady && media.itemCount>0 && !firstPageLoading && !watchLoading && !filterState.loading && !filterState.failed,{listState.isScrollInProgress || gridState.isScrollInProgress})
     fun openDetails(item:Media,compact:Boolean){
         if(seamless){

@@ -109,7 +109,7 @@ internal object DetailLookupGate{
         if(choice==null){status="Koppel een metadata-app om automatisch te verrijken.";return@LaunchedEffect}
         val checkKeys=withContext(Dispatchers.IO){RecentMetadataChecks.keys(context,media,choice,language,sources,learned)}
         if(retry==0 && withContext(Dispatchers.IO){RecentMetadataChecks.recent(MetadataCacheDb.get(context),checkKeys)}){
-            status="Recent getoetst · lokale uitkomst behouden";return@LaunchedEffect
+            status="Recent gezocht · geen kandidaat gevonden";return@LaunchedEffect
         }
         val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
         val rateKey=DetailLookupGate.rateKey(choice)
@@ -187,7 +187,6 @@ internal object DetailLookupGate{
                         ResourcePreferences(context).posterMode()==PosterMatching.AUTO && MetadataPreferences(context).automatic() &&
                         choice==ExtensionPreference(context).read())})
             }
-            withContext(Dispatchers.IO){if(cache.readState(key)?.stale==false)RecentMetadataChecks.completed(MetadataCacheDb.get(context),checkKeys)}
             DetailLookupGate.clear(gateKey)
             outcome=TraceResult.SUCCESS;reason="Metadata verwerkt · "+selectedOrigin
             status=null
