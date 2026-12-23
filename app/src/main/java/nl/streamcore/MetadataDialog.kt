@@ -100,10 +100,12 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
             Text("Je kiest zelf een geïnstalleerde app. Alleen onderstaande titel, mediatype, jaar en taal worden gedeeld. Er worden geen IPTV-inloggegevens of streamlinks gedeeld.")
             OutlinedTextField(value=title,onValueChange={title=it.take(MetadataProtocol.MAX_TITLE)},label={Text("Zoektitel")},trailingIcon={SearchClearAction(title,{title=""})},singleLine=true)
             OutlinedTextField(year,{year=it.filter(Char::isDigit).take(4)},label={Text("Zoekjaar (optioneel)")},trailingIcon={SearchClearAction(year,{year=""})},singleLine=true)
+            val alternatives=remember(media,learned){providerTitle(media.title,media.group,learned).alternatives}
+            alternatives.forEach{alternate->TextButton(onClick={title=alternate.take(MetadataProtocol.MAX_TITLE)}){Text("Alternatieve zoektitel: "+alternate)}}
             val validYear=year.isBlank() || year.toIntOrNull()?.let{it in 1800..2199}==true
             if(validYear && title.isNotBlank()){
                 val edited=query.copy(title=title.trim(),year=year.toIntOrNull())
-                androidx.compose.runtime.key(edited){HeadlessLookupPanel(media,edited){record->saved=record;candidate=null}}
+                androidx.compose.runtime.key(edited){HeadlessLookupPanel(media,edited){record->saved=record;candidate=null;onClose()}}
             }
             TextButton(onClick={manual=!manual}){Text(if(manual)"Handmatige route verbergen" else "Handmatige metadata-app (oude route)")}
             if(manual)TextButton(enabled=title.isNotBlank() && validYear && pending.isEmpty(),onClick={
@@ -131,7 +133,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
                 Row{
                     TextButton(onClick={candidate=null}){Text("Negeren")}
                     TextButton(enabled=!loading,onClick={scope.launch{
-                        try{val c=cache();withContext(Dispatchers.IO){c.save(key,record,identity=MetadataFilterIdentity.from(media),language=language)};saved=record;candidate=null}
+                        try{val c=cache();withContext(Dispatchers.IO){c.save(key,record,identity=MetadataFilterIdentity.from(media),language=language)};saved=record;candidate=null;onClose()}
                         catch(e:kotlinx.coroutines.CancellationException){throw e}
                         catch(_:Exception){message="Opslaan mislukt."}
                     }}){Text(if(saved==null)"Match opslaan" else "Match vervangen")}

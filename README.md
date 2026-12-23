@@ -121,9 +121,9 @@ Features first, without advertising, tracking, paid feature gates or a required 
 
 The goal is an IPTV experience that goes well beyond a conventional channel list. Planned capabilities include richer discovery and recommendations, integrated trailer discovery and playback, Android TV optimization, advanced live TV and EPG, and family profiles with controls and viewing statistics.
 
-**Synced Device Knowledge and Distributed Stream Intelligence (v1.2.x)** aim to coordinate optional metadata lookups and stream analysis across paired devices. Reuse verified observations instead of repeating provider and metadata API requests; respect per-account limits, local consent, and privacy. Devices remain useful independently.
+**Synced Devices Mesh and Distributed Stream Intelligence (v1.2.x)** aim to coordinate optional metadata lookups and stream analysis across paired devices. Reuse verified observations instead of repeating provider and metadata API requests; respect per-account limits, local consent, and privacy. Devices remain useful independently.
 
-These are planned capabilities, not claims about the released APK. [Full roadmap](docs/project-plan.md) · [Distributed intelligence](docs/distributed-stream-intelligence-roadmap.md) · [Family controls and statistics](docs/family-controls-statistics-roadmap.md).
+These are planned capabilities, not claims about the released APK. [Core and add-on roadmap](docs/roadmap.md) · [Engineering project plan](docs/project-plan.md) · [Distributed intelligence](docs/distributed-stream-intelligence-roadmap.md) · [Family controls and statistics](docs/family-controls-statistics-roadmap.md).
 
 ## Help
 

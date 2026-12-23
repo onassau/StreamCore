@@ -119,9 +119,9 @@ Pure functionaliteit, zonder reclame, tracking, betaalmuren voor functies of ver
 
 We willen een IPTV-beleving die veel verder gaat dan een traditionele zenderlijst. Op de planning: rijkere ontdekking en aanbevelingen, geïntegreerde trailers zoeken en afspelen, optimalisatie voor Android TV, geavanceerde live-tv en EPG, en gezinsprofielen met ouderlijk toezicht en kijkstatistieken.
 
-**Synced Device Knowledge en Distributed Stream Intelligence (v1.2.x)** moeten optionele metadata-opzoekingen en streamanalyse over gekoppelde toestellen coördineren. Hergebruik geverifieerde waarnemingen in plaats van dezelfde provider- en API-aanvragen te herhalen, met respect voor accountlimieten, lokale toestemming en privacy. Toestellen blijven zelfstandig bruikbaar.
+**Synced Devices Mesh en Distributed Stream Intelligence (v1.2.x)** moeten optionele metadata-opzoekingen en streamanalyse over gekoppelde toestellen coördineren. Hergebruik geverifieerde waarnemingen in plaats van dezelfde provider- en API-aanvragen te herhalen, met respect voor accountlimieten, lokale toestemming en privacy. Toestellen blijven zelfstandig bruikbaar.
 
-Dit zijn geplande functies, niet de mogelijkheden van de huidige APK. [Volledige roadmap](../project-plan.md) · [Distributed intelligence](../distributed-stream-intelligence-roadmap.md) · [Family Controls en statistieken](../family-controls-statistics-roadmap.md).
+Dit zijn geplande functies, niet de mogelijkheden van de huidige APK. [Core- en add-onroadmap](../roadmap.md) · [Projectplan](../project-plan.md) · [Distributed intelligence](../distributed-stream-intelligence-roadmap.md) · [Family Controls en statistieken](../family-controls-statistics-roadmap.md).
 
 ## Hulp
 
