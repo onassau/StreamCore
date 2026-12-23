@@ -45,11 +45,13 @@ The precise accelerated Core patch numbers are proposals implementing the owner'
 
 | SemVer | Feature | State |
 | --- | --- | --- |
-| v0.1.0-alpha | Secure household pairing, local encrypted transport, shared approved metadata/matching knowledge, bounded deduplication pilot | In development |
-| v0.2.x | Shared catalog knowledge, incremental deltas, conflict review and reconciliation | Planned |
-| v0.3.x | Optional playback continuity & explicitly mapped profiles | Planned |
-| v0.4.x | Distributed metadata lookup orchestration, quotas and request leases | Planned; basic dedup/reuse already in pilot |
-| v0.5.x | Distributed Stream Inspection & resource orchestration | Planned |
+| v0.1.0-alpha.1 | Android Keystore device identity, local membership and signed manual pairing | Integrated; green CI, no physical UAT |
+| v0.2.x | Durable signed knowledge, manual bounded pack exchange, QR pairing and reconciliation preparation | v0.2.0-alpha under CI |
+| v0.3.x | Authenticated encrypted LAN transport, discovery and incremental deltas | Planned |
+| v0.4.x | Distributed metadata lookup orchestration, quotas and request leases | Planned |
+| v0.5.x | Generic Core and Metadata Companion pilot, real-source integrity prerequisite | Planned |
+| v0.6.x–v0.7.x | Optional off-LAN connectivity, store-and-forward, collective trust/conflict review | Planned |
+| Later | Optional profile continuity and distributed stream inspection, separately scoped | Planned |
 | v1.0.0 | Stable Release | Planned |
 
 ### Pilot: enrich a household's authorized IPTV catalog faster
@@ -97,6 +99,6 @@ These are feasibility proposals, not development authorization or claims about A
 - Future optional refactor: consolidate release orchestration into one dispatch from a verified protected ref, with signing approval as the only interactive gate and publication anchored to the tested SHA. Requires changes to both workflow and environment policy; not effective yet.
 - Do not require owner confirmation for every routine authorized development commit; require explicit approval for public release, security-sensitive changes, new credentials/permissions and any irreversible action. Keep the owner informed of true failures instead of asking them to manage GitHub.
 
-Current effective controls: both Core aggregate checks, protected PR integration and release refs, release immutability and protected signing remain in force. Auto-merge is now enabled for Core and Companion. New Mesh repository has a separate foundation workflow; do not activate auto-merge until mandatory branch checks are configured. See [branching](branches.md), [CI policy](ci-policy.md) and [release process](release-process.md).
+Current effective controls: both Core aggregate checks, protected PR integration and release refs, release immutability and protected signing remain in force. Auto-merge is enabled for Core, Metadata Companion and Mesh. Mesh main is protected by active required PR, Android CI aggregate gate, no force push/deletion and no bypass. See [branching](branches.md), [CI policy](ci-policy.md) and [release process](release-process.md).
 
-[Synced Devices Mesh repository](https://github.com/onassau/StreamCore-SyncedDevicesMesh) — standalone v0.1.0-alpha protocol foundation on `feature/v010-mesh-foundation`; pairing, secure transport, persistence and Core integration are not implemented yet. Transport proposal: optional BLE/mDNS/Wi-Fi/NFC/QR discovery, encrypted local peer sessions, optional user-managed overlay (Tailscale/Headscale/WireGuard), evaluate Iroh/QUIC; signed observations, content addressing, Merkle/delta sync, bounded leases, explicit revocation and local decisions first. No mandatory server/account.
+[Synced Devices Mesh repository](https://github.com/onassau/StreamCore-SyncedDevicesMesh) — v0.1.0-alpha.1 pairing foundation integrated; durable knowledge preview v0.2.0-alpha in [PR #2](https://github.com/onassau/StreamCore-SyncedDevicesMesh/pull/2). [Mesh IPC v1 contract](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/9c3cf95782c75b8d0ac4a87cb33a9ac9b02f0501/docs/mesh-ipc-v1.md) specifies proposed host operations; service binding, automatic encrypted transport and Core integration remain unimplemented. Transport proposal: optional BLE/mDNS/Wi-Fi/NFC/QR discovery, encrypted local peer sessions, optional user-managed overlay (Tailscale/Headscale/WireGuard), evaluate Iroh/QUIC; signed observations, content addressing, Merkle/delta sync, bounded leases, explicit revocation and local decisions first. No mandatory server/account.
