@@ -20,3 +20,7 @@ The [new branch policy](branches.md) keeps `main` on the published lineage. Inte
 ## v0.5.15 · versionCode 39
 
 Published 19 December 2026. The owner confirmed the protected environment and approved signing; [release workflow #2](https://github.com/onassau/StreamCore/actions/runs/50534562633) completed build, signing, upgrade from v0.4.3 and publication. [Exact evidence and assets](releases/v0.5.15.md). Subsequent docs-only branch changes do not modify the signed source tag or APK. Full code 39 physical acceptance remains open. No companion publication.
+
+## Owner-directed simplification — 23 December 2026
+
+The goal is one release operation plus protected signing approval. Until a safe single-dispatch replacement is verified, automation handles existing branch preparation/PR steps under scoped owner release authorization; the owner retains signing approval. Do not widen signing-environment access, skip exact CI, or remove upgrade/certificate/artifact checks. Auto-merge for authorized PRs does not imply publication.

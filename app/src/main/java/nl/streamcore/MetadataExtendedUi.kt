@@ -7,6 +7,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -73,8 +74,19 @@ internal fun metadataTrailerIntent(q:MetadataQuery,trailer:MetadataTrailer):Inte
     if(e.related.isNotEmpty())DetailSection("Gerelateerde titels · "+e.related.size){
         Text("Zoek lokaal naar mogelijke versies; dit is geen bevestiging van beschikbaarheid.",style=MaterialTheme.typography.bodySmall)
         e.related.forEach{item->
-            OutlinedButton(onClick={related=item},modifier=Modifier.fillMaxWidth()){
-                Text(item.title+(item.year?.let{" ($it)"} ?: "")+" · "+(if(item.kind=="MOVIE")"Film" else "Serie"))
+            var localPoster by remember(item,ids){mutableStateOf<Media?>(null)}
+            LaunchedEffect(item,ids,vm.counts){
+                localPoster=try{withContext(Dispatchers.IO){
+                    if(ids.isEmpty() || item.year==null)null else vm.dao.detailCandidates(ids,item.kind,mediaIdentity(item.kind,item.title,null,item.year).key)
+                        .mapNotNull{runCatching{vm.engine.crypto.media(it)}.getOrNull()}
+                        .firstOrNull{m->m.identity().year==item.year && !m.identity().conflict && enabled.any{src->src.id==m.source && playableDetailSource(m,src)}}
+                }}catch(e:CancellationException){throw e}catch(_:Exception){null}
+            }
+            MatchSuggestionCard(recommended=false,onClick={related=item}){
+                Row(Modifier.fillMaxWidth().heightIn(min=24.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
+                    localPoster?.let{m->MetadataCardArtwork(m,enabled.find{it.id==m.source},rememberMetadataVisual(m),Modifier.width(24.dp).height(36.dp))}
+                    Text(item.title+(item.year?.let{" ($it)"} ?: "")+" · "+(if(item.kind=="MOVIE")"Film" else "Serie"),Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.primary)
+                }
             }
         }
     }

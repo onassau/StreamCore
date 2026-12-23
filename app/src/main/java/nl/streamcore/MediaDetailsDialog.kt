@@ -89,7 +89,7 @@ import kotlinx.coroutines.sync.withLock
 }
 
 private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val episodes:List<Media>,
-    val evidence:PlaybackEvidence,val truncated:Boolean,val currentVisible:Boolean,val currentOutside:Boolean)
+    val evidence:PlaybackEvidence,val truncated:Boolean,val currentVisible:Boolean,val currentOutside:Boolean,val otherVersions:List<Media>)
 
 @Composable internal fun DetailSection(title:String,initiallyOpen:Boolean=false,content:@Composable ()->Unit){
     var open by rememberSaveable(title){mutableStateOf(initiallyOpen)}
@@ -105,11 +105,12 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     }
 }
 @Composable internal fun StreamVersionCard(version:LocalStreamVersion,sourceName:String,
-    tracks:StreamTrackSnapshot?,position:Long=0L,play:()->Unit,review:(()->Unit)?=null,rank:StreamRank?=null,progress:WatchProgress?=null,reference:Media?=null,watchActions:(@Composable (()->Unit)->Unit)?=null,expandedDetails:Boolean=false,source:Source?=null,preferences:PlaybackPreferences?=null,original:String?=null){
+    tracks:StreamTrackSnapshot?,position:Long=0L,play:()->Unit,review:(()->Unit)?=null,rank:StreamRank?=null,progress:WatchProgress?=null,reference:Media?=null,watchActions:(@Composable (()->Unit)->Unit)?=null,expandedDetails:Boolean=false,source:Source?=null,preferences:PlaybackPreferences?=null,original:String?=null,choosePoster:(()->Unit)?=null){
     val m=version.media
     Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=
         if(rank?.recommended==true)MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant)){
-        val provider=remember(m.title,m.group){providerTitle(m.title,m.group)}
+        val rules=rememberTitleRules()
+        val provider=remember(m.title,m.group,rules){providerTitle(m.title,m.group,rules)}
         val observed=tracks?.takeIf{it.fresh(System.currentTimeMillis())}
         val technical=buildList{
             observed?.height?.takeIf{it>0}?.let{add("${it}p")}
@@ -132,7 +133,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
         val showMatchWarning=version.confidence in setOf(LocalVersionConfidence.POSSIBLE,LocalVersionConfidence.REVIEW_REQUIRED,LocalVersionConfidence.REJECTED)
         Column(Modifier.fillMaxWidth().padding(10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
-            PosterWithProgress(Modifier.width(64.dp).aspectRatio(2f/3f),progress?.fraction()){art->
+            PosterWithProgress(Modifier.width(64.dp).aspectRatio(2f/3f).then(if(choosePoster!=null)Modifier.clickable(onClick=choosePoster) else Modifier),progress?.fraction()){art->
                 ProviderArtwork(m,source,art)
             }
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
@@ -145,8 +146,8 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                 if(m.kind!=MediaKind.SERIES){
                     val audio=observed?.audio ?: provider.claims.filter{it.kind==ProviderLanguageKind.AUDIO}.map{it.language}
                     val subs=observed?.subtitles ?: provider.claims.filter{it.kind in setOf(ProviderLanguageKind.SUBTITLE,ProviderLanguageKind.BURNED_IN)}.map{it.language}
-                    TrackLanguageBadges("Audio",audio,preferences?.let{preferredLanguageOrder(it.audio,it.audio2,original)}.orEmpty(),original,observed==null)
-                    TrackLanguageBadges("Ondertiteling",subs,preferences?.let{preferredLanguageOrder(it.subtitles,it.subtitles2,null)}.orEmpty(),null,observed==null)
+                    TrackLanguageBadges("Audio",audio,preferences?.let{preferredLanguageOrder(it.audio,it.audio2,original)}.orEmpty(),original,observed==null,expandedDetails)
+                    TrackLanguageBadges("Ondertiteling",subs,preferences?.let{preferredLanguageOrder(it.subtitles,it.subtitles2,null)}.orEmpty(),null,observed==null,expandedDetails)
                 }else Text("Talen verschillen per aflevering.",style=MaterialTheme.typography.labelSmall)
                 if(m.kind==MediaKind.MOVIE)DetailWatchProgress(progress?.position ?: position,progress?.fraction(),progress?.duration,showBar=false)
             }
@@ -249,7 +250,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
 }
 
 /** Playback and local candidate discovery never require an external match. */
-@Composable internal fun MediaDetailsDialog(media:Media,vm:MainModel,scope:CatalogBrowseScope?=null,chooserOnly:Boolean=false,visibleDialog:Boolean=true,onClose:()->Unit){
+@Composable internal fun MediaDetailsDialog(media:Media,vm:MainModel,scope:CatalogBrowseScope?=null,chooserOnly:Boolean=false,visibleDialog:Boolean=true,depth:Int=0,onClose:()->Unit):Unit{
     val context=LocalContext.current.applicationContext
     val visual=rememberMetadataVisual(media)
     val record=visual?.record
@@ -271,6 +272,9 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     var reviewBusy by remember{mutableStateOf(false)}
     var reviewError by remember{mutableStateOf<String?>(null)}
     var refresh by remember{mutableIntStateOf(0)}
+    var posterChoice by remember(media.source,media.id){mutableStateOf<Media?>(null)}
+    var posterChoiceError by remember{mutableStateOf(false)}
+    var otherDetail by remember(media.source,media.id){mutableStateOf<Media?>(null)}
     val coroutine=rememberCoroutineScope()
     val publication by IdentityPublication.session.collectAsState()
     val posterRevision by PosterEvidence.changes.collectAsState()
@@ -293,7 +297,17 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                 val rows=if(media.kind==MediaKind.SERIES && source!=null)vm.dao.detailEpisodes(media.source,media.id) else emptyList()
                 val episodes=rows.mapNotNull{runCatching{crypto.media(it)}.getOrNull()}.filter{it.url.isNotBlank()}
                 val evidence=Store(context).playbackEvidence(listOf(media)+versions.map{it.media})
-                LocalDetailResult(versions,episodes,evidence,rows.size==200,currentVisible,eligible!=null && key !in eligible)
+                val currentYear=media.identity().year
+                val otherRows=if(currentYear!=null && ids.isNotEmpty())vm.dao.detailCandidates(ids,media.kind.name,media.identity().key) else emptyList()
+                val unique=mutableSetOf<String>()
+                val others=otherRows.mapNotNull{runCatching{crypto.media(it)}.getOrNull()}
+                    .filter{m->m.identity().year?.let{it!=currentYear}==true && !m.identity().conflict && playableDetailSource(m,enabled.find{it.id==m.source})}
+                    .sortedByDescending{it.identity().year}
+                    .filter{m->
+                        val id=vm.engine.db.identityIndex().confirmedLogicalId(m.source,m.id,m.kind.name,publication,identitySourceScope(ids))
+                        unique.add(id?.let{"group:"+it} ?: "stream:"+stableId(m.source,m.id))
+                    }.take(30)
+                LocalDetailResult(versions,episodes,evidence,rows.size==200,currentVisible,eligible!=null && key !in eligible,others)
             }
         }catch(e:CancellationException){throw e}
         catch(_:Exception){local=null;failed=true}
@@ -364,8 +378,8 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     detailState.SaveableStateProvider("detail"){
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=true)){
         Surface(modifier=Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){
-            Box(Modifier.fillMaxSize().safeDrawingPadding().navigationBarsPadding()){
-            Column(Modifier.fillMaxSize().padding(horizontal=16.dp)){
+            Column(Modifier.fillMaxSize().safeDrawingPadding().navigationBarsPadding()){
+            Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal=16.dp)){
                 Row(verticalAlignment=Alignment.CenterVertically){
                     IconButton(onClick=onClose){Icon(Icons.Default.ArrowBack,"Terug")}
                     Text(if(compact)"Stream kiezen" else "Details",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
@@ -427,24 +441,45 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     }
                     if(scoreInfo)AlertDialog(onDismissRequest={scoreInfo=false},title={Text("Streamscore")},text={Text("Score tot 100 voor jouw voorkeuren. Alleen bevestigde versies binnen je filters tellen mee.")},confirmButton={TextButton(onClick={scoreInfo=false}){Text("Sluiten")}})
                     var streamDetails by rememberSaveable{mutableStateOf(false)}
+                    var streamsOpen by rememberSaveable{mutableStateOf(chooserOnly)}
                     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-                        Text("Beschikbare streams · "+versions.size,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
-                        TextButton(onClick={streamDetails=!streamDetails},contentPadding=PaddingValues(horizontal=4.dp)){
+                        Row(Modifier.weight(1f).clickable{streamsOpen=!streamsOpen}.padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
+                            Text("Beschikbare streams · "+versions.size,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+                            Icon(if(streamsOpen)Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,if(streamsOpen)"Streams inklappen" else "Streams uitklappen")
+                        }
+                        TextButton(onClick={streamDetails=!streamDetails;if(streamDetails)streamsOpen=true},contentPadding=PaddingValues(horizontal=4.dp)){
                             Text("Details");Icon(if(streamDetails)Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,if(streamDetails)"Inklappen" else "Uitklappen")
                         }
                     }
+                    if(streamsOpen){
                     if(posterProgress)Text("Originele posters vergelijken…",style=MaterialTheme.typography.bodySmall)
                     if(scope!=null && allVersions.any{it.outsideFilters})Text("${allVersions.count{!it.outsideFilters && it.confidence !in setOf(LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED)}} binnen filters · ${allVersions.count{it.outsideFilters && it.confidence !in setOf(LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED)}} extra",style=MaterialTheme.typography.labelSmall)
                     if(versions.isEmpty())Text("Geen actieve lokale stream beschikbaar.")
                     ordered.forEach{v->
                         val m=v.media
                         StreamVersionCard(v,sourceName(m),local?.evidence?.tracks?.get(streamTrackKey(m)),vm.resumePosition(m),
-                            play={play(m,false)},progress=vm.progressEntry(m),reference=media,rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(v.confidence==LocalVersionConfidence.CURRENT || v.media.identity().key!=media.identity().key)null else ({reviewError=null;review=v}),watchActions={close->WatchMenuItems(vm,m,close)},expandedDetails=streamDetails,source=enabled.find{it.id==m.source},preferences=preferences,original=record?.details?.originalLanguage)
+                            play={play(m,false)},progress=vm.progressEntry(m),reference=media,rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(v.confidence==LocalVersionConfidence.CURRENT || v.media.identity().key!=media.identity().key)null else ({reviewError=null;review=v}),watchActions={close->WatchMenuItems(vm,m,close)},expandedDetails=streamDetails,source=enabled.find{it.id==m.source},preferences=preferences,original=record?.details?.originalLanguage,choosePoster=if(v.confidence in setOf(LocalVersionConfidence.CURRENT,LocalVersionConfidence.CONFIRMED,LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED)) ({posterChoice=m;posterChoiceError=false}) else null)
                     }
                     if(rejected.isNotEmpty())DetailSection("Afgewezen / te beoordelen relaties · "+rejected.size){
                         rejected.forEach{v->
                             OutlinedButton(onClick={reviewError=null;review=v},modifier=Modifier.fillMaxWidth()){
                                 Text(v.media.group+" · Match wijzigen")
+                            }
+                        }
+                    }
+                    }
+                    if(!compact && depth<8)local?.otherVersions?.takeIf{it.isNotEmpty()}?.let{others->
+                        DetailSection("Andere versies · "+others.size){
+                            others.forEach{other->
+                                Row(Modifier.fillMaxWidth().clickable{otherDetail=other}.padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                                    MetadataCardArtwork(other,enabled.find{it.id==other.source},rememberMetadataVisual(other),Modifier.width(38.dp).height(57.dp))
+                                    Text(other.displayTitle()+" · "+other.identity().year,Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium)
+                                    var actions by remember(other.source,other.id){mutableStateOf(false)}
+                                    Box{IconButton(onClick={actions=true}){Icon(Icons.Default.MoreVert,"Versieopties")};DropdownMenu(actions,{actions=false}){
+                                        DropdownMenuItem(text={Text(if(vm.isFavorite(other))"Favoriet verwijderen" else "Favoriet toevoegen")},onClick={vm.favorite(other);actions=false})
+                                        WatchMenuItems(vm,other){actions=false}
+                                    }}
+                                }
                             }
                         }
                     }
@@ -486,14 +521,57 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                         if(inspectionEnabled)Text(inspectionStatus,style=MaterialTheme.typography.bodySmall)
                     }
                     }
-                    Spacer(Modifier.height(48.dp))
+                    Spacer(Modifier.height(8.dp))
                 }
             }
-            ProcessQueueBar(vm.progress,vm.importing,Modifier.align(Alignment.BottomCenter)){processSettings=true}
+            ProcessQueueBar(vm.progress,vm.importing){processSettings=true}
             }
         }
     }
     }
+    posterChoice?.let{chosen->
+        val candidates=versions.filter{it.confidence in setOf(LocalVersionConfidence.CURRENT,LocalVersionConfidence.CONFIRMED,LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED)}.map{it.media}.plus(media).distinctBy{it.source to it.id}
+        var saving by remember(chosen){mutableStateOf(false)}
+        fun save(selected:Media?){
+            saving=true
+            coroutine.launch{
+                try{
+                    val saved=withContext(Dispatchers.IO){PosterChoiceStore.select(context,candidates,selected)}
+                    if(saved)posterChoice=null else posterChoiceError=true
+                }catch(e:CancellationException){throw e}catch(_:Exception){posterChoiceError=true}
+                finally{saving=false}
+            }
+        }
+        Dialog(onDismissRequest={if(!saving)posterChoice=null},properties=DialogProperties(usePlatformDefaultWidth=false,securePolicy=protectedCapturePolicy())){
+            Surface(Modifier.fillMaxWidth().padding(12.dp),shape=MaterialTheme.shapes.large){
+                Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                    Text("Hoofdposter kiezen",style=MaterialTheme.typography.titleLarge)
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically){
+                        Column(Modifier.weight(1f).clickable(enabled=!saving){save(chosen)}){
+                            Text("Geselecteerde stream",style=MaterialTheme.typography.labelSmall)
+                            ProviderArtwork(chosen,enabled.find{it.id==chosen.source},Modifier.fillMaxWidth().aspectRatio(2f/3f))
+                        }
+                        Icon(Icons.Default.CompareArrows,null,Modifier.size(16.dp))
+                        Column(Modifier.weight(1f).clickable(enabled=!saving){posterChoice=null}){
+                            Text("Huidige poster",style=MaterialTheme.typography.labelSmall)
+                            MetadataCardArtwork(media,source,visual,Modifier.fillMaxWidth().aspectRatio(2f/3f))
+                        }
+                        Icon(Icons.Default.CompareArrows,null,Modifier.size(16.dp))
+                        Column(Modifier.weight(1f).clickable(enabled=!saving && visual?.poster!=null){save(null)}){
+                            Text("Metadata",style=MaterialTheme.typography.labelSmall)
+                            val image=visual?.poster
+                            if(image!=null)Image(image,"Metadata-poster",Modifier.fillMaxWidth().aspectRatio(2f/3f),contentScale=ContentScale.Fit)
+                            else Text("Niet beschikbaar")
+                        }
+                    }
+                    if(saving)LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if(posterChoiceError)Text("Posterkeuze niet opgeslagen.",color=MaterialTheme.colorScheme.error)
+                    TextButton(onClick={posterChoice=null},enabled=!saving){Text("Annuleren")}
+                }
+            }
+        }
+    }
+    otherDetail?.let{other->MediaDetailsDialog(other,vm,depth=depth+1){otherDetail=null}}
     if(processSettings)AlertDialog(onDismissRequest={processSettings=false},title={Text("Processen & resources queue")},text={Column(Modifier.verticalScroll(rememberScrollState())){ProcessQueueSettings(vm.progress,vm.importing)}},confirmButton={TextButton(onClick={processSettings=false}){Text("Sluiten")}})
     if(matchingInfo)AlertDialog(onDismissRequest={matchingInfo=false},title={Text("Matchingblokkade uitleggen")},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){

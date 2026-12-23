@@ -39,7 +39,7 @@ Development code 57: [automatic poster matching](automatic-poster-matching.md) a
 | 0.10.0 Player refinements and statistics | Playback robustness, import statistics and user control. |
 | 1.0.0 Stable | Compatibility/governance, repeatable signed releases and validated quality targets. |
 | 1.1.0 Advanced Live TV/EPG | Deferred DVR/timeshift/multiview evaluation as separately scoped optional functionality. |
-| 1.2.x Distributed Stream Intelligence & Knowledge Orchestration | [Dedicated release train](distributed-stream-intelligence-roadmap.md): local Deep Stream Inspection, optional Synced Device Knowledge, distributed deduplication and provider/account quota governance, generic companion lookup coordination and shared technical intelligence. Gated by real-source integrity acceptance; no v1.0 blocker. |
+| 1.2.x Distributed Stream Intelligence & Knowledge Orchestration | [Dedicated release train](distributed-stream-intelligence-roadmap.md): local Deep Stream Inspection, optional Synced Devices Mesh, distributed deduplication and provider/account quota governance, generic companion lookup coordination and shared technical intelligence. Gated by real-source integrity acceptance; no v1.0 blocker. |
 | 1.3.x Family Controls & Statistics | [Dedicated release train](family-controls-statistics-roadmap.md): profile authentication/PIN, centralized family eligibility, family management and profile-isolated statistics; optional authenticated policy distribution. Moved from v0.6.7 by owner. |
 
 Do not infer completion of planned work from this roadmap. Open: global unique title paging beyond bounded windows; further device/provider coverage; signed physical upgrade/data preservation; dependency and licensing/source provenance review; F-Droid recipe/AntiFeatures review, no guarantee of acceptance; periodic audit operational monitoring. The owner selected Seamless for v0.5.13.
@@ -75,7 +75,7 @@ Earlier plans, baseline measurements and detailed historical proposals remain re
 
 ## Stream import integrity gate — 20 December 2026
 
-Owner requires real-source validation and reviewed legacy duplicate reconciliation before Synced Device Knowledge or Community Companion implementation. See [stream import integrity](stream-import-integrity.md) for the initial movie gate, diagnosis and acceptance criteria. No synthetic green build alone closes the gate.
+Owner requires real-source validation and reviewed legacy duplicate reconciliation before Synced Devices Mesh or Community Companion implementation. See [stream import integrity](stream-import-integrity.md) for the initial movie gate, diagnosis and acceptance criteria. No synthetic green build alone closes the gate.
 
 Code 51 exact movie admission push CI green at 85acabd; code 52 owner-only local movie audit push CI green at c098cba, integrated via PR #17. The real-source and safe reconciliation gate remains open.
 
