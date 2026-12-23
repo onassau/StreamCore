@@ -1,0 +1,93 @@
+package nl.streamcore
+
+import java.text.Normalizer
+import java.util.Locale
+
+internal enum class CatalogRailMode(val label:String){
+    FLAT("Alles onder elkaar"), CHANNEL("Gegroepeerd per kanaal"), GENRE("Genres")
+}
+internal data class GenreRailRule(val label:String,val aliases:List<String>)
+internal val defaultGenreRulesText="""
+Actie|action
+Avontuur|adventure
+Animatie|animation
+Komedie|comedy,comedie
+Documentaire|documentary
+Drama|drama
+Familie|family
+Fantasy|fantasie
+Geschiedenis|history
+Horror|horror
+Misdaad|crime
+Muziek|music
+Mysterie|mystery
+Romantiek|romance
+Sciencefiction|science fiction,sci fi,scifi
+Thriller|thriller
+Oorlog|war
+Western|western
+""".trim()
+private val separators=Regex("[^\\p{L}\\p{N}]+")
+internal fun railWords(value:String):String=separators.replace(Normalizer.normalize(value,Normalizer.Form.NFKC).lowercase(Locale.ROOT)," ").trim()
+internal fun parseGenreRules(text:String):List<GenreRailRule>?{
+    if(text.length>8192)return null
+    val lines=text.lines().filter{it.isNotBlank()}
+    if(lines.size !in 1..40)return null
+    val rules=lines.map{line->
+        val parts=line.split('|')
+        if(parts.size>2)return null
+        val label=parts.first().trim()
+        val aliases=parts.getOrNull(1).orEmpty().split(',').map{it.trim()}.filter{it.isNotBlank()}
+        if(label.length !in 1..60 || railWords(label).isBlank() || aliases.size>20 || aliases.any{it.length>60 || railWords(it).isBlank()})return null
+        GenreRailRule(label,aliases)
+    }
+    return rules.takeIf{it.map{r->railWords(r.label)}.distinct().size==it.size}
+}
+internal fun formatGenreRules(rules:List<GenreRailRule>)=rules.joinToString("\n"){it.label+"|"+it.aliases.joinToString(",")}
+private val newReleaseAliases=setOf("new release","new releases","new released","new movies","bioscoop","cinema","cinemas","new arrivals","nieuw uitgebracht")
+private fun compactChannel(value:String):String{
+    var words=railWords(value).split(' ').filter{it.isNotBlank()}
+    // Only boundary tags; never strip language-like words inside a channel name.
+    val tags=setOf("multi","multilingual","dual","english","nederlands","dutch","french","german","spanish","vostfr","nl","nld","dut","en","eng","de","deu","ger","fr","fra","fre","es","spa","it","ita","pt","por","tr","tur","pl","pol","ar","ara","uk","us","be","ru","rus")
+    fun tag(s:String)=s in tags
+    while(words.size>1 && tag(words.first()))words=words.drop(1)
+    while(words.size>1 && tag(words.last()))words=words.dropLast(1)
+    return words.joinToString(" ")
+}
+internal fun channelRail(value:String):String{
+    val clean=compactChannel(value)
+    return when{
+        clean.isBlank()->"Overig"
+        newReleaseAliases.any{alias->" $clean ".contains(" $alias ")}->"New Releases"
+        else->clean.split(' ').joinToString(" "){it.replaceFirstChar{c->c.titlecase(Locale.ROOT)}}
+    }
+}
+internal data class CatalogRail(val label:String,val cards:List<CatalogRailRow>)
+internal data class CatalogRailIndex(val channels:List<CatalogRail>,val genres:List<CatalogRail>)
+
+/** One card per confirmed presentation key per rail; membership can come from any eligible variant. */
+internal fun buildCatalogRails(rows:List<CatalogRailRow>,rules:List<GenreRailRule>,genres:Map<MetadataFilterIdentity,List<String>>,kind:String):CatalogRailIndex{
+    val channels=linkedMapOf<String,LinkedHashMap<String,CatalogRailRow>>()
+    val genreRows=linkedMapOf<String,LinkedHashMap<String,CatalogRailRow>>()
+    val genreMatchers=rules.map{r->r.label to (listOf(r.label)+r.aliases).map(::railWords).distinct()}
+    val channelCache=mutableMapOf<String,String>()
+    val grouped=rows.groupBy{it.presentationKey}
+    for(variants in grouped.values){
+        val genresForBundle=linkedSetOf<String>()
+        val representative=variants.first()
+        for(row in variants){
+            val channel=channelCache.getOrPut(row.category){channelRail(row.category)}
+            channels.getOrPut(channel){linkedMapOf()}.putIfAbsent(row.presentationKey,row)
+            val known=genres[MetadataFilterIdentity(row.source,row.id,row.title,kind,row.releaseDate)].orEmpty().map(::railWords)
+            val category=" "+railWords(row.category)+" "
+            genreMatchers.forEach{(label,aliases)->
+                if(aliases.any{it in known || category.contains(" $it ")})genresForBundle.add(label)
+            }
+        }
+        if(genresForBundle.isEmpty())genreRows.getOrPut("Overig / onbekend genre"){linkedMapOf()}[representative.presentationKey]=representative
+        else genresForBundle.forEach{label->genreRows.getOrPut(label){linkedMapOf()}[representative.presentationKey]=representative}
+    }
+    fun rail(label:String,values:Map<String,CatalogRailRow>)=CatalogRail(label,values.values.toList())
+    return CatalogRailIndex(channels.entries.sortedWith(compareBy({if(it.key=="New Releases")0 else if(it.key=="Overig")2 else 1},{it.key.lowercase(Locale.ROOT)})).map{rail(it.key,it.value)},
+        (rules.map{it.label}+"Overig / onbekend genre").distinct().mapNotNull{label->genreRows[label]?.let{rail(label,it)}})
+}

@@ -931,6 +931,14 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         nav=value;vm.browsePreferences.writeTvNavigation(effectiveSource,value)
     }
     val tv=kind==MediaKind.TV
+    val canShowRails=kind==MediaKind.MOVIE || kind==MediaKind.SERIES
+    var railMode by remember(kind){mutableStateOf(vm.browsePreferences.railMode(kind))}
+    var genreRules by remember(kind){mutableStateOf(vm.browsePreferences.genreRules())}
+    var editGenres by remember(kind){mutableStateOf(false)}
+    var railRetry by remember(kind){mutableIntStateOf(0)}
+    val railHolder=androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    LaunchedEffect(active){if(active)genreRules=vm.browsePreferences.genreRules()}
+    val showRails=canShowRails && railMode!=CatalogRailMode.FLAT
     BackHandler(active && tv && menuOpen){menuOpen=false}
     val currentNav=if(tv && loadedGroups!=null)nav.reconcile(eligibleMenu) else nav
     LaunchedEffect(tv,loadedGroups,eligibleMenu,currentNav){
@@ -981,6 +989,8 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     // Display density/layout must not recreate the physical pager or reset membership/count state.
     val queryChoice=choice.copy(layout=CatalogLayout.LIST,density=CardDensity.NORMAL)
     val browseScope=remember(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens,vm.profile,aliases){CatalogBrowseScope(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens,vm.profile,aliases)}
+    val railLoad=if(canShowRails)key(railRetry){rememberCatalogRails(vm,browseScope,session,sourceScope,seamless,genreRules,
+        active && showRails && !watchLoading && !filterState.loading && !filterState.failed)} else RailLoad()
     var opened by remember(kind){mutableStateOf<Pair<Media,Boolean>?>(null)}
     var returnAnchor by remember(browseScope){mutableStateOf<CatalogReturnAnchor?>(null)}
     var restorePending by remember(browseScope){mutableStateOf(false)}
@@ -1009,9 +1019,9 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         onDispose{IdentityBackground.clearBrowseGate(browseGate)}
     }
     val projection=if(seamless)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout,choice.density==CardDensity.LARGE,enabled=true).takeIf{it.isNotEmpty()} else null
-    val seamlessCount=rememberSeamlessCount(vm.dao,browseScope,session,sourceScope,active && seamless && physicalReady && media.itemCount>0 && !firstPageLoading && !watchLoading && !filterState.loading && !filterState.failed,{listState.isScrollInProgress || gridState.isScrollInProgress})
+    val seamlessCount=rememberSeamlessCount(vm.dao,browseScope,session,sourceScope,active && !showRails && seamless && physicalReady && media.itemCount>0 && !firstPageLoading && !watchLoading && !filterState.loading && !filterState.failed,{listState.isScrollInProgress || gridState.isScrollInProgress})
     fun openDetails(item:Media,compact:Boolean){
-        if(seamless){
+        if(seamless && !showRails){
             val grid=choice.layout==CatalogLayout.GRID
             val index=if(grid)gridState.firstVisibleItemIndex else listState.firstVisibleItemIndex
             val offset=if(grid)gridState.firstVisibleItemScrollOffset else listState.firstVisibleItemScrollOffset
@@ -1021,10 +1031,11 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
         restorePending=false;opened=item to compact
     }
+    val railViewport=remember(browseScope,railMode){mutableStateMapOf<String,Media>()}
     VisibleCardEnrichment(active=active && physicalReady && !vm.busy && !vm.importing && !filterState.loading && !filterState.failed &&
         kind in setOf(MediaKind.MOVIE,MediaKind.SERIES),
-        media=media,projection=projection,grid=gridState,sources=ids,list=if(choice.layout==CatalogLayout.LIST)listState else null,paused=opened!=null)
-    if(seamless && active && opened==null && !restorePending)SeamlessAnchors(projection.orEmpty(),listState,gridState,choice.layout)
+        media=media,projection=projection,grid=gridState,sources=ids,list=if(choice.layout==CatalogLayout.LIST)listState else null,paused=opened!=null,railCandidates=if(showRails)({railViewport.values.toList()})else null)
+    if(seamless && !showRails && active && opened==null && !restorePending)SeamlessAnchors(projection.orEmpty(),listState,gridState,choice.layout)
     LaunchedEffect(restorePending,opened,media.itemCount,projection,choice.layout){
         val anchor=returnAnchor
         if(!restorePending || opened!=null || anchor==null)return@LaunchedEffect
@@ -1040,7 +1051,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         CatalogSearchPanel(searchInput,{searchInput=it},"Zoeken",sources,effectiveSource,::selectSource,
             favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
-            additionalSummary=catalogFilterSummary(choice)){
+            additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,{mode->railMode=mode;vm.browsePreferences.setRailMode(kind,mode)},{editGenres=true})}) else null){
             CatalogGroupSortControls(choice,onGroup={chooseGroup=true},onSort={update(choice.copy(sort=it))})
             AdvancedCatalogFilters(kind,choice,::update)
             if(kind==MediaKind.MOVIE || kind==MediaKind.SERIES) MetadataFilterControls(choice.metadata){update(choice.copy(metadata=it))}
@@ -1052,7 +1063,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             else if(seamlessCount!=null)"$seamlessCount "+if(kind==MediaKind.MOVIE)"films" else "series"
             else "Aantal wordt bepaald…"
         }else null
-        CatalogDisplayControls(choice,if(watchLoading || filterState.loading || filterState.failed)0 else count,menuOpen=menuOpen,onMenu=if(tv)({menuOpen=!menuOpen}) else null,countLabel=countLabel,update=::update)
+        if(!showRails)CatalogDisplayControls(choice,if(watchLoading || filterState.loading || filterState.failed)0 else count,menuOpen=menuOpen,onMenu=if(tv)({menuOpen=!menuOpen}) else null,countLabel=countLabel,update=::update)
         if(tv && navCountry!=null)Text(countryLabel(navCountry)+(navCategory?.let{" · "+tvGroupLabel(it)} ?: ""),style=MaterialTheme.typography.labelSmall)
         Row(Modifier.weight(1f).fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(if(tv&&menuOpen)8.dp else 0.dp)){
             if(tv && menuOpen && loadedGroups==null)Box(Modifier.weight(0.43f).fillMaxHeight()){LinearProgressIndicator(Modifier.fillMaxWidth())}
@@ -1063,6 +1074,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         when {
             watchLoading || filterState.loading -> CatalogLoadingSkeleton(choice.layout,if(tv&&menuOpen)CardDensity.LARGE else choice.density,kind)
             filterState.failed -> TextButton(onClick={filterRetry++}){Text("Metadatafilters laden mislukt · opnieuw proberen")}
+            showRails -> CatalogRailContent(railLoad,railMode,vm,browseScope,::openDetails,{railRetry++},railHolder,railViewport)
             else -> CatalogRefreshFrame(media.itemCount,if(firstPageLoading && media.itemCount==0 && media.loadState.refresh !is LoadState.Error)LoadState.Loading else media.loadState.refresh,true,{media.retry()},empty={Empty("Geen resultaten",if(filters.active())"Alleen bekende, goedgekeurde metadata in de gekozen taal telt mee. Wijzig of wis de metadatafilters." else "Synchroniseer je bronnen of wijzig de filters.")},loading={CatalogLoadingSkeleton(choice.layout,if(tv&&menuOpen)CardDensity.LARGE else choice.density,kind)}){
                 if(choice.layout==CatalogLayout.GRID)CatalogGrid(media,if(tv&&menuOpen)CardDensity.LARGE else choice.density,vm,browseScope,::openDetails,gridState,projection)
                 else {
@@ -1092,6 +1104,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     }
     }
+    if(active && editGenres)GenreRailEditor(genreRules,{genreRules=it;vm.browsePreferences.writeGenreRules(it)},{editGenres=false})
     if(active && chooseGroup) RegionGroupPicker(groups,choice,::update,{chooseGroup=false})
     opened?.let{(item,compact)->MediaDetailsDialog(item,vm,browseScope,compact,visibleDialog=active){opened=null;restorePending=returnAnchor!=null}}
 }

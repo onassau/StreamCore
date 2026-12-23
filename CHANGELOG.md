@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.10 — Catalog discovery rails (development · code 89)
+
+Movies and series: independently remembered flat, channel and genre views; horizontally scrollable bundled poster cards, normalized language/category labels, configurable local genre aliases and unknown-genre fallback. Retains search, physical eligibility and local metadata; works without add-ons. [Scope and validation](docs/catalog-discovery.md). CI, signed publication and physical performance acceptance pending.
+
 ## v0.6.9 — Generic extension foundations (development · code 88)
 
 Exact configured DNS hostname matching, keyed opaque provider/item token helpers and intersection validation, plus durable local bundle revision storage with atomic expected-revision checks, no-op detection and permanent retirement. Room migration 15→16 and regression fixtures. These primitives are not yet wired to actual catalog publication or IPC. No real peer data, connection, or catalog synchronization. CI and physical acceptance pending.
