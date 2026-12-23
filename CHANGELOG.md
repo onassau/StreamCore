@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.9 — Generic extension foundations (development · code 88)
+
+Exact configured DNS hostname matching, keyed opaque provider/item token helpers and intersection validation, plus durable local bundle revision storage with atomic expected-revision checks, no-op detection and permanent retirement. Room migration 15→16 and regression fixtures. These primitives are not yet wired to actual catalog publication or IPC. No real peer data, connection, or catalog synchronization. CI and physical acceptance pending.
+
 ## v0.6.8 — Title rule register and detail experience (development · code 87)
 
 Bounded user-defined title patterns with provider language claims, alternate title and year extraction, visual preview; preserve raw physical identity and review decisions. Default-collapsed stream cards, compact preferred languages, other-year catalog candidates, local related-title artwork, measured process queue layout and manual metadata dialog dismissal. Encrypted explicit poster choices for confirmed local versions. [Scope and acceptance](docs/title-rules-detail.md). Physical catalog reindex for custom rules and multi-reference poster matching remain follow-up work. Exact feature push 932c455 passed Android CI #335 and Catalog integration #285; physical acceptance not performed.

@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.9 — Generieke uitbreidingsbasis (ontwikkeling · build 88)
+
+Exact provider-domein, sessiegebonden HMAC-tokenhulpmiddelen en doorsnedecontrole. Duurzame lokale bundelrevisieopslag met transacties, versieconflicten, ongewijzigde data en tombstones. Room-migratie 15→16 en regressietests. Nog geen koppeling aan cataloguspublicatie, echte peers of IPC. CI en fysieke acceptatie open.
+
 ## v0.6.8 — Titelregels en details (ontwikkeling · build 87)
 
 Lokale patroonregels met taalclaim, mogelijke alternatieve titel en zoekjaar; visuele preview. Inklapbare streams, andere jaartallen, compacte taalbadges, lokale posters bij gerelateerde titels, processenbalk en afsluiten na handmatige metadatamatch. Lokale hoofdposterkeuze voor bevestigde versies. Herindexering van fysieke matching en meerdere posterreferenties volgen apart. [Scope](../title-rules-detail.md). CI en fysieke acceptatie open.
