@@ -16,3 +16,9 @@ An independent local SQL discovery projection applies the existing physical brow
 - Search, source, sorting, year, favorite and known metadata filters remain active. Detail navigation returns to the rail.
 - Verify with 100k+ real/synthetic entries, cold and warm view switches, horizontal scroll and first-poster latency on physical Android hardware. No latency or physical acceptance measurement is claimed yet.
 - Signed release requires existing same-head gates, signing approval and upgrade verification.
+
+## v0.6.12 correction
+
+Channel mappings are user-managed from **Kanalen beheren**: create a display channel, enter aliases or select actual provider categories, reorder or remove mappings. Exact category mappings take precedence over language-neutral aliases; unmatched categories remain visible. Mappings are stored locally per profile and shared by movie and series views.
+
+The original category loader incorrectly used the optional background-read gate. Explicit category browsing now has its own cancellable read-only WAL projection, independent of that gate and Room's optional queue. SQL scans eligible locators once and joins only valid identity publications; Kotlin reduces variant counts, including eligible canonical search peers. No decrypted payloads enter the index. Existing physical visibility, provider, watch, metadata and search predicates remain enforced. First load is bounded to 12 seconds with an independent 15-second UI watchdog; a failed initial read shows retry rather than an indefinite spinner. Existing local genres are retrieved independently. Physical performance and signed upgrade still require verification.

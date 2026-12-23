@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.12 — Foreground catalog discovery and channel editor (development · code 91)
+
+Fix category views indefinitely waiting on the optional background-read gate. Read eligible local locators on a separate cancellable WAL reader; reduce published bundle counts in memory and read poster payloads individually. Add profile-local channel mapping editor with category picker and explicit alias precedence; existing language normalization and genre editor retained. Timeout and retry for category and unavailable card states. CI, signing and physical UAT pending.
+
 ## v0.6.11 — Generic knowledge capability IPC pilot (development · code 90)
 
 Owner-only capability discovery, explicit current signer review and host authorization, bounded Messenger STATUS and isolated synthetic receipt delivery; production catalog application stays blocked pending real-source integrity evidence. No add-on is required. [Pilot](docs/knowledge-capability-ipc.md). CI and physical acceptance pending.

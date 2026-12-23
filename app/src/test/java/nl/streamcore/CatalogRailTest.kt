@@ -14,6 +14,22 @@ class CatalogRailTest{
         assertEquals("New Releases",channelRail("MULTI Cinema"))
         assertEquals("Overig",channelRail(""))
     }
+    @Test fun customChannelLinksAndPrecedence(){
+        val rules=parseChannelRules("Studio Premium|studio,studio plus\nLocal|NL | Studio Plus\nNieuwe films|cinema,bioscoop")!!
+        assertEquals("Studio Premium",channelRail("MULTI Studio Plus",rules))
+        assertEquals("Local",channelRail("NL | Studio Plus",rules))
+        assertEquals("Nieuwe films",channelRail("EN Cinema",rules))
+        assertEquals("Unmapped",channelRail("EN Unmapped",rules))
+        assertEquals(rules,parseChannelRules(formatChannelRules(rules)))
+        assertNull(parseChannelRules("A|cinema\nB|cinema"))
+        assertEquals(emptyList<ChannelRailRule>(),parseChannelRules(""))
+    }
+    @Test fun canonicalSearchPeersCountWithoutCreatingAnUnmatchedCard(){
+        val a=RailProjectionRow("s","g","a","Title","Channel",null,"g:canonical:one",true)
+        val rows=collapseRailProjection(listOf(a,a.copy(id="b",matched=false),a.copy(id="c",presentationKey="s:c",matched=false)))
+        assertEquals(listOf("a"),rows.map{it.id})
+        assertEquals(2,rows.single().variantCount)
+    }
     @Test fun bundleAppearsOncePerRailAndRetainsOtherCategoryMembership(){
         val a=row("a","NL | Studio", "confirmed",2)
         val b=row("b","EN | Studio","confirmed",2)
