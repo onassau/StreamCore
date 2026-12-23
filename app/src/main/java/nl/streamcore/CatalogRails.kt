@@ -19,8 +19,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withTimeoutOrNull
 
-@Composable internal fun CatalogRailToggle(mode:CatalogRailMode,select:(CatalogRailMode)->Unit,edit:()->Unit){
+@Composable internal fun CatalogRailToggle(mode:CatalogRailMode,select:(CatalogRailMode)->Unit,edit:()->Unit,editChannels:()->Unit){
     var menu by remember{mutableStateOf(false)}
     Box{
         FilledTonalIconButton(onClick={menu=true},modifier=Modifier.size(48.dp),
@@ -35,6 +38,7 @@ import kotlinx.coroutines.withContext
                     trailingIcon={if(mode==option)Icon(Icons.Default.Check,"Geselecteerd")})
             }
             HorizontalDivider()
+            DropdownMenuItem(text={Text("Kanalen beheren")},onClick={menu=false;editChannels()},leadingIcon={Icon(Icons.Default.Edit,null)})
             DropdownMenuItem(text={Text("Genres beheren")},onClick={menu=false;edit()},leadingIcon={Icon(Icons.Default.Edit,null)})
         }
     }
@@ -54,9 +58,65 @@ import kotlinx.coroutines.withContext
         dismissButton={TextButton(onClick=close){Text("Annuleren")}})
 }
 
+@Composable internal fun ChannelRailEditor(vm:MainModel,kind:MediaKind,sources:List<String>,rules:List<ChannelRailRule>,
+    save:(List<ChannelRailRule>)->Unit,close:()->Unit){
+    var draft by remember{mutableStateOf(rules)}
+    var picking by remember{mutableStateOf<Int?>(null)}
+    val groups by remember(vm.dao,sources,kind){vm.dao.groups(sources,kind.name)}.collectAsState(initial=emptyList())
+    val parsed=remember(draft){parseChannelRules(formatChannelRules(draft))?.takeIf{it.size==draft.size}}
+    fun edit(i:Int,value:ChannelRailRule){draft=draft.mapIndexed{index,rule->if(index==i)value else rule}}
+    AlertDialog(onDismissRequest=close,title={Text("Kanalen beheren")},text={
+        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            Text("Koppel providercategorieën aan één kanaal. Niet gekoppelde categorieën worden automatisch getoond. Taalvarianten worden herkend.",style=MaterialTheme.typography.bodySmall)
+            draft.forEachIndexed{i,rule->
+                key(i){
+                    OutlinedTextField(rule.label,{edit(i,rule.copy(label=it.take(60)))},Modifier.fillMaxWidth(),label={Text("Kanaalnaam")},singleLine=true)
+                    OutlinedTextField(rule.aliases.joinToString(","),{edit(i,rule.copy(aliases=it.split(',').take(20)))},
+                        Modifier.fillMaxWidth(),label={Text("Gekoppelde categorieën (komma)")},maxLines=3)
+                    Row(verticalAlignment=Alignment.CenterVertically){
+                        TextButton(onClick={picking=i}){Text("Categorie koppelen")}
+                        Spacer(Modifier.weight(1f))
+                        IconButton(enabled=i>0,onClick={draft=draft.toMutableList().apply{add(i-1,removeAt(i))}}){Icon(Icons.Default.KeyboardArrowUp,"Omhoog")}
+                        IconButton(enabled=i<draft.lastIndex,onClick={draft=draft.toMutableList().apply{add(i+1,removeAt(i))}}){Icon(Icons.Default.KeyboardArrowDown,"Omlaag")}
+                        IconButton(onClick={draft=draft.filterIndexed{index,_->index!=i}}){Icon(Icons.Default.Delete,"Koppeling verwijderen")}
+                    }
+                    HorizontalDivider()
+                }
+            }
+            if(parsed==null)Text("Gebruik unieke kanaalnamen en categorieën. Maximaal 40 kanalen en 20 aliassen per kanaal.",color=MaterialTheme.colorScheme.error)
+            TextButton(enabled=draft.size<40,onClick={draft=draft+ChannelRailRule("",emptyList())}){Text("+ Kanaal toevoegen")}
+            TextButton(onClick={draft=defaultChannelRules}){Text("Standaard herstellen")}
+        }
+    },confirmButton={TextButton(enabled=parsed!=null,onClick={parsed?.let(save);close()}){Text("Opslaan")}},
+        dismissButton={TextButton(onClick=close){Text("Annuleren")}})
+    picking?.let{i->
+        val rule=draft.getOrNull(i)
+        if(rule!=null){
+            var query by remember(i){mutableStateOf("")}
+            AlertDialog(onDismissRequest={picking=null},title={Text("Providercategorie koppelen")},text={
+                Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+                    OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),label={Text("Zoeken")},singleLine=true)
+                    LazyColumn(Modifier.heightIn(max=300.dp)){
+                        items(groups.filter{it.contains(query,true)},key={it}){group->
+                            val selected=rule.aliases.any{railWords(it)==railWords(group)}
+                            TextButton(enabled=selected || rule.aliases.count{it.isNotBlank()}<20,onClick={
+                                val next=if(selected)rule.aliases.filterNot{railWords(it)==railWords(group)}
+                                    else rule.aliases.filter{it.isNotBlank()}+(if(group.any{it==',' || it=='\n' || it=='\r'} || group.length>120)railWords(group).take(120) else group)
+                                edit(i,rule.copy(aliases=next))
+                            }){Text((if(selected)"✓ " else "+ ")+group)}
+                        }
+                    }
+                    if(groups.isEmpty())Text("Nog geen categorieën gevonden. Je kunt categorieën ook zelf invoeren.",style=MaterialTheme.typography.bodySmall)
+                }
+            },confirmButton={TextButton(onClick={picking=null}){Text("Gereed")}})
+        }
+    }
+}
+
 internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean=false)
+
 @Composable internal fun rememberCatalogRails(vm:MainModel,scope:CatalogBrowseScope,session:String,sourceScope:String,
-    bundled:Boolean,rules:List<GenreRailRule>,enabled:Boolean):RailLoad{
+    bundled:Boolean,rules:List<GenreRailRule>,channelRules:List<ChannelRailRule>,enabled:Boolean):RailLoad{
     val c=scope.choice
     var rows by remember(scope,session,sourceScope,bundled){mutableStateOf<List<CatalogRailRow>?>(null)}
     var error by remember(scope,session,sourceScope,bundled){mutableStateOf(false)}
@@ -85,18 +145,33 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
         val requestedRevision=eligibilityRevision
         if(scope.sources.isEmpty()){rows=emptyList();return@LaunchedEffect}
         try{
-            vm.dao.railRows(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
-                c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
-                metadataKeys=scope.metadataKeys,session=session,sourceScope=sourceScope,bundled=bundled,sort=c.sort.name,
-                watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys)
-                .sampledCatalogSnapshot(15000L).collect{if(requestedRevision==eligibilityRevision){rows=it;error=false}}
-        }catch(e:CancellationException){throw e}catch(_:Exception){rows=null;index=null;error=true}
+            while(isActive){
+                // This is a foreground browse, not optional work. No shared gate/mutex.
+                val next=withTimeoutOrNull(12_000L){
+                    val projection=vm.engine.db.readRailProjection(scope,session,sourceScope,bundled)
+                    withContext(Dispatchers.Default){collapseRailProjection(projection)}
+                }
+                if(requestedRevision==eligibilityRevision){
+                    if(next!=null){rows=next;error=false}
+                    else if(rows==null)error=true
+                }
+                delay(15000L)
+            }
+        }catch(e:CancellationException){throw e}catch(_:Exception){if(requestedRevision==eligibilityRevision){rows=null;index=null;error=true}}
+    }
+    // A native reader waiting for a saturated IO lane must not leave the UI spinning forever.
+    LaunchedEffect(enabled,eligibilityRevision,index==null){
+        if(enabled && index==null){
+            delay(15000L)
+            if(index==null)error=true
+        }
     }
     LaunchedEffect(scope.sources,scope.kind,language,enabled){
         if(!enabled)return@LaunchedEffect
         try{
             val cache=withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),vm.engine.crypto)}
-            cache.stamps().sampledCatalogSnapshot().collectLatest{stamps->
+            while(isActive){
+                val stamps=cache.stamps().first()
                 metadata=withContext(Dispatchers.IO){
                     buildMap<MetadataFilterIdentity,List<String>>{
                         for(stamp in stamps){
@@ -109,15 +184,16 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
                         }
                     }
                 }
+                delay(30000L)
             }
         }catch(e:CancellationException){throw e}catch(_:Exception){metadata=emptyMap()}
     }
-    LaunchedEffect(rows,rules,metadata,scope.kind,enabled,eligibilityRevision){
+    LaunchedEffect(rows,rules,channelRules,metadata,scope.kind,enabled,eligibilityRevision){
         if(!enabled)return@LaunchedEffect
         val snapshot=rows ?: return@LaunchedEffect
         val requestedRevision=eligibilityRevision
-        val result=withContext(Dispatchers.Default){buildCatalogRails(snapshot,rules,metadata,scope.kind.name)}
-        if(requestedRevision==eligibilityRevision)index=result
+        val result=withContext(Dispatchers.Default){buildCatalogRails(snapshot,rules,metadata,scope.kind.name,channelRules)}
+        if(requestedRevision==eligibilityRevision){index=result;error=false}
     }
     return RailLoad(index,error)
 }
@@ -150,17 +226,19 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
 
 @Composable private fun RailMediaCard(row:CatalogRailRow,vm:MainModel,scope:CatalogBrowseScope,openDetails:(Media,Boolean)->Unit,viewport:MutableMap<String,Media>,viewportKey:String){
     var media by remember(row,scope){mutableStateOf<Media?>(null)}
+    var resolved by remember(row,scope){mutableStateOf(false)}
     LaunchedEffect(row,scope){
         media=try{
-            withContext(Dispatchers.IO){
-                vm.dao.playableRow(row.source,scope.kind.name,row.id)?.takeIf{
+            withTimeoutOrNull(8000L){withContext(Dispatchers.IO){
+                vm.engine.db.readRailCard(row,scope.kind)?.takeIf{
                     it.generation==row.generation && it.title==row.title && it.category==row.category && it.releaseDate==row.releaseDate
                 }?.let{physical->vm.engine.crypto.media(physical).copy(presentationKey=row.presentationKey,variantCount=row.variantCount)}
-            }
+            }}
         }catch(e:CancellationException){throw e}catch(_:Exception){null}
+        resolved=true
     }
     val m=media
-    if(m==null)Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.medium,color=MaterialTheme.colorScheme.surfaceVariant){}
+    if(m==null)Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.medium,color=MaterialTheme.colorScheme.surfaceVariant){if(resolved)Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("Niet beschikbaar",style=MaterialTheme.typography.labelSmall)}}
     else{
         DisposableEffect(m,viewport,viewportKey){viewport[viewportKey]=m;onDispose{viewport.remove(viewportKey)}}
         LaunchedEffect(m,vm.identityEnabled){if(vm.identityEnabled)vm.identityRunner.offer(listOf(m))}

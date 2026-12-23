@@ -45,7 +45,7 @@ Choose large list, small list, large grid or small grid directly using four icon
 
 Narrow the list by year or show recent additions first. StreamCore remembers your filters.
 
-**In development (v0.6.10):** discover movies and series by channel or genre in horizontal poster rows, with customizable genres. [Catalog discovery](docs/catalog-discovery.md).
+**In development (v0.6.12):** discover movies and series by channel or genre in horizontal poster rows, with customizable channel and genre mappings. [Catalog discovery](docs/catalog-discovery.md).
 
 ## One film, three versions
 

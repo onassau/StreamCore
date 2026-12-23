@@ -935,9 +935,11 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     var railMode by remember(kind){mutableStateOf(vm.browsePreferences.railMode(kind))}
     var genreRules by remember(kind){mutableStateOf(vm.browsePreferences.genreRules())}
     var editGenres by remember(kind){mutableStateOf(false)}
+    var channelRules by remember(kind){mutableStateOf(vm.browsePreferences.channelRules())}
+    var editChannels by remember(kind){mutableStateOf(false)}
     var railRetry by remember(kind){mutableIntStateOf(0)}
     val railHolder=androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    LaunchedEffect(active){if(active)genreRules=vm.browsePreferences.genreRules()}
+    LaunchedEffect(active){if(active){genreRules=vm.browsePreferences.genreRules();channelRules=vm.browsePreferences.channelRules()}}
     val showRails=canShowRails && railMode!=CatalogRailMode.FLAT
     BackHandler(active && tv && menuOpen){menuOpen=false}
     val currentNav=if(tv && loadedGroups!=null)nav.reconcile(eligibleMenu) else nav
@@ -989,7 +991,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     // Display density/layout must not recreate the physical pager or reset membership/count state.
     val queryChoice=choice.copy(layout=CatalogLayout.LIST,density=CardDensity.NORMAL)
     val browseScope=remember(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens,vm.profile,aliases){CatalogBrowseScope(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens,vm.profile,aliases)}
-    val railLoad=if(canShowRails)key(railRetry){rememberCatalogRails(vm,browseScope,session,sourceScope,seamless,genreRules,
+    val railLoad=if(canShowRails)key(railRetry){rememberCatalogRails(vm,browseScope,session,sourceScope,seamless,genreRules,channelRules,
         active && showRails && !watchLoading && !filterState.loading && !filterState.failed)} else RailLoad()
     var opened by remember(kind){mutableStateOf<Pair<Media,Boolean>?>(null)}
     var returnAnchor by remember(browseScope){mutableStateOf<CatalogReturnAnchor?>(null)}
@@ -1012,13 +1014,13 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
     }
     LaunchedEffect(physicalReady){if(physicalReady)groupsReady=true}
-    val firstPageLoading=active && ids.isNotEmpty() && media.itemCount==0 && (!physicalReady || media.loadState.refresh is LoadState.Loading)
+    val firstPageLoading=active && !showRails && ids.isNotEmpty() && media.itemCount==0 && (!physicalReady || media.loadState.refresh is LoadState.Loading)
     val browseGate=remember(media){Any()}
     DisposableEffect(browseGate,firstPageLoading){
         IdentityBackground.setBrowseGate(browseGate,firstPageLoading)
         onDispose{IdentityBackground.clearBrowseGate(browseGate)}
     }
-    val projection=if(seamless)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout,choice.density==CardDensity.LARGE,enabled=true).takeIf{it.isNotEmpty()} else null
+    val projection=if(seamless && !showRails)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout,choice.density==CardDensity.LARGE,enabled=true).takeIf{it.isNotEmpty()} else null
     val seamlessCount=rememberSeamlessCount(vm.dao,browseScope,session,sourceScope,active && !showRails && seamless && physicalReady && media.itemCount>0 && !firstPageLoading && !watchLoading && !filterState.loading && !filterState.failed,{listState.isScrollInProgress || gridState.isScrollInProgress})
     fun openDetails(item:Media,compact:Boolean){
         if(seamless && !showRails){
@@ -1032,7 +1034,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         restorePending=false;opened=item to compact
     }
     val railViewport=remember(browseScope,railMode){mutableStateMapOf<String,Media>()}
-    VisibleCardEnrichment(active=active && physicalReady && !vm.busy && !vm.importing && !filterState.loading && !filterState.failed &&
+    VisibleCardEnrichment(active=active && (if(showRails)railLoad.index!=null else physicalReady) && !vm.busy && !vm.importing && !filterState.loading && !filterState.failed &&
         kind in setOf(MediaKind.MOVIE,MediaKind.SERIES),
         media=media,projection=projection,grid=gridState,sources=ids,list=if(choice.layout==CatalogLayout.LIST)listState else null,paused=opened!=null,railCandidates=if(showRails)({railViewport.values.toList()})else null)
     if(seamless && !showRails && active && opened==null && !restorePending)SeamlessAnchors(projection.orEmpty(),listState,gridState,choice.layout)
@@ -1051,7 +1053,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         CatalogSearchPanel(searchInput,{searchInput=it},"Zoeken",sources,effectiveSource,::selectSource,
             favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
-            additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,{mode->railMode=mode;vm.browsePreferences.setRailMode(kind,mode)},{editGenres=true})}) else null){
+            additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,{mode->railMode=mode;vm.browsePreferences.setRailMode(kind,mode)},{editGenres=true},{editChannels=true})}) else null){
             CatalogGroupSortControls(choice,onGroup={chooseGroup=true},onSort={update(choice.copy(sort=it))})
             AdvancedCatalogFilters(kind,choice,::update)
             if(kind==MediaKind.MOVIE || kind==MediaKind.SERIES) MetadataFilterControls(choice.metadata){update(choice.copy(metadata=it))}
@@ -1104,6 +1106,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     }
     }
+    if(active && editChannels)ChannelRailEditor(vm,kind,ids,channelRules,{channelRules=it;vm.browsePreferences.writeChannelRules(it)},{editChannels=false})
     if(active && editGenres)GenreRailEditor(genreRules,{genreRules=it;vm.browsePreferences.writeGenreRules(it)},{editGenres=false})
     if(active && chooseGroup) RegionGroupPicker(groups,choice,::update,{chooseGroup=false})
     opened?.let{(item,compact)->MediaDetailsDialog(item,vm,browseScope,compact,visibleDialog=active){opened=null;restorePending=returnAnchor!=null}}

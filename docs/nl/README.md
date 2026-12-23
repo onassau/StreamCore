@@ -43,7 +43,7 @@ Blader door een grote of kleine lijst of kies voor een groot of klein postergrid
 
 Zoek op jaartal of zet de nieuwste aanwinsten bovenaan. StreamCore onthoudt je filters.
 
-**In ontwikkeling (v0.6.10):** ontdek films en series per kanaal of genre in horizontale posterrijen, met een eigen genre-indeling. [Catalogusontdekking](../catalog-discovery.md).
+**In ontwikkeling (v0.6.12):** ontdek films en series per kanaal of genre in horizontale posterrijen, met eigen kanaalkoppelingen en genre-indeling. [Catalogusontdekking](../catalog-discovery.md).
 
 ## Eén film, drie versies
 

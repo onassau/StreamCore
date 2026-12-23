@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.12 — Foreground catalog discovery and channel editor (development · code 91)
+
+Fix category views indefinitely waiting on the optional background-read gate. Read eligible local locators on a separate cancellable WAL reader; reduce published bundle counts in memory and read poster payloads individually. Add profile-local channel mapping editor with category picker and explicit alias precedence; existing language normalization and genre editor retained. Timeout and retry for category and unavailable card states. v0.6.11 / code 90 is reserved for the separate knowledge-capability IPC increment. CI, signing and physical UAT pending.
+
 ## v0.6.10 — Catalog discovery rails (development · code 89)
 
 Movies and series: independently remembered flat, channel and genre views; horizontally scrollable bundled poster cards, normalized language/category labels, configurable local genre aliases and unknown-genre fallback. Retains search, physical eligibility and local metadata; works without add-ons. [Scope and validation](docs/catalog-discovery.md). CI, signed publication and physical performance acceptance pending.

@@ -45,6 +45,20 @@ class GroupedCatalogTest{
             assertEquals(2,discoveryRows.count{it.variantCount==2})
             assertEquals(85,discovery(false).map{it.presentationKey}.distinct().size)
             assertFalse(discovery(excluded=listOf("DE")).any{it.id=="b"})
+            val foregroundScope=CatalogBrowseScope(ids,MediaKind.SERIES,BrowseChoice(sort=BrowseSort.TITLE_ASC),"",null,Long.MAX_VALUE,null)
+            // Discovery is an explicit foreground operation, even when the background browse gate is closed.
+            val gate=Any()
+            IdentityBackground.setBrowseGate(gate,true)
+            try{
+                val foreground=kotlinx.coroutines.withTimeout(5000L){
+                    collapseRailProjection(db.readRailProjection(foregroundScope,IdentityPublication.session.value,scope,true))
+                }
+                assertEquals(discoveryRows,foreground)
+                val unbundled=collapseRailProjection(db.readRailProjection(foregroundScope,IdentityPublication.session.value,scope,false))
+                assertEquals(85,unbundled.map{it.presentationKey}.distinct().size)
+                assertEquals(85,collapseRailProjection(db.readRailProjection(foregroundScope,"stale",scope,true)).map{it.presentationKey}.distinct().size)
+                assertNotNull(db.readRailCard(foreground.first(),MediaKind.SERIES))
+            }finally{IdentityBackground.clearBrowseGate(gate)}
             val pager=dao.groupedPage(ids,"SERIES","","",false,session=IdentityPublication.session.value,sourceScope=scope)
             val rows=mutableListOf<GroupedCatalogRow>()
             var next:Int?=null
@@ -69,6 +83,7 @@ class GroupedCatalogTest{
             dao.setVisibility(VisibilityRule("two","SERIES","ITEM","b",true))
             assertEquals(84,count())
             assertNull(dao.playableRow("two","SERIES","b"))
+            assertFalse(collapseRailProjection(db.readRailProjection(foregroundScope,IdentityPublication.session.value,scope,true)).any{it.id=="b"})
         }finally{db.close();md.close()}
     }
     @Test fun reviewPersistsRejectsBridgeAndRevalidatesSourceVisibility()=runBlocking{
@@ -86,6 +101,17 @@ class GroupedCatalogTest{
             assertTrue(index.process(task,ids))
             suspend fun count()=db.catalog().groupedCount(ids,"MOVIE","","",false,session=IdentityPublication.session.value,sourceScope=identitySourceScope(ids)).first()
             assertEquals(1,count())
+            val foregroundScope=CatalogBrowseScope(ids,MediaKind.MOVIE,BrowseChoice(),"",null,Long.MAX_VALUE,null)
+            val gate=Any()
+            IdentityBackground.setBrowseGate(gate,true)
+            try{
+                val foreground=kotlinx.coroutines.withTimeout(5000L){
+                    collapseRailProjection(db.readRailProjection(foregroundScope,IdentityPublication.session.value,identitySourceScope(ids),true))
+                }
+                assertEquals(3,foreground.size)
+                assertEquals(1,foreground.map{it.presentationKey}.distinct().size)
+                assertNotNull(db.readRailCard(foreground.first(),MediaKind.MOVIE))
+            }finally{IdentityBackground.clearBrowseGate(gate)}
             suspend fun smartPick():String{
                 val versions=listOf(LocalStreamVersion(a,LocalVersionConfidence.CURRENT))+index.candidatesFor(a,ids)
                 return rankStreams(versions,listOf(Source("one","Home","https://example.test")),emptyMap(),

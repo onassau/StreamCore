@@ -44,7 +44,33 @@ internal fun parseGenreRules(text:String):List<GenreRailRule>?{
     return rules.takeIf{it.map{r->railWords(r.label)}.distinct().size==it.size}
 }
 internal fun formatGenreRules(rules:List<GenreRailRule>)=rules.joinToString("\n"){it.label+"|"+it.aliases.joinToString(",")}
+internal data class ChannelRailRule(val label:String,val aliases:List<String>)
 private val newReleaseAliases=setOf("new release","new releases","new released","new movies","bioscoop","cinema","cinemas","new arrivals","nieuw uitgebracht")
+internal val defaultChannelRules=listOf(ChannelRailRule("New Releases",newReleaseAliases.toList()))
+internal fun formatChannelRules(rules:List<ChannelRailRule>)=formatGenreRules(rules.map{GenreRailRule(it.label,it.aliases)})
+internal fun parseChannelRules(text:String):List<ChannelRailRule>?{
+    if(text.isBlank())return emptyList()
+    if(text.length>8192)return null
+    val lines=text.lines().filter{it.isNotBlank()}
+    if(lines.size>40)return null
+    val parsed=lines.map{line->
+        val label=line.substringBefore('|').trim()
+        val aliases=line.substringAfter('|',"").split(',').map{it.trim()}.filter{it.isNotBlank()}
+        if(label.length !in 1..60 || railWords(label).isBlank() || aliases.size>20 ||
+            aliases.any{it.length>120 || railWords(it).isBlank()})return null
+        ChannelRailRule(label,aliases)
+    }
+    if(parsed.map{railWords(it.label)}.distinct().size!=parsed.size)return null
+    val owners=mutableMapOf<String,String>()
+    for(rule in parsed){
+        for(alias in listOf(rule.label)+rule.aliases){
+            val normalized=railWords(alias)
+            val previous=owners.put(normalized,rule.label)
+            if(previous!=null && previous!=rule.label)return null
+        }
+    }
+    return parsed
+}
 private fun compactChannel(value:String):String{
     var words=railWords(value).split(' ').filter{it.isNotBlank()}
     // Only boundary tags; never strip language-like words inside a channel name.
@@ -54,19 +80,28 @@ private fun compactChannel(value:String):String{
     while(words.size>1 && tag(words.last()))words=words.dropLast(1)
     return words.joinToString(" ")
 }
-internal fun channelRail(value:String):String{
+internal fun channelRail(value:String,rules:List<ChannelRailRule> = defaultChannelRules):String{
+    val raw=railWords(value)
     val clean=compactChannel(value)
-    return when{
-        clean.isBlank()->"Overig"
-        newReleaseAliases.any{alias->" $clean ".contains(" $alias ")}->"New Releases"
-        else->clean.split(' ').joinToString(" "){it.replaceFirstChar{c->c.titlecase(Locale.ROOT)}}
-    }
+    // Exact provider group links win, then a language-neutral alias. Rule order breaks ties.
+    rules.firstOrNull{r->(listOf(r.label)+r.aliases).any{railWords(it)==raw}}?.let{return it.label}
+    rules.firstOrNull{r->(listOf(r.label)+r.aliases).any{compactChannel(it)==clean}}?.let{return it.label}
+    rules.firstOrNull{r->r.label=="New Releases" && r.aliases.any{alias->" $clean ".contains(" "+railWords(alias)+" ")}}?.let{return it.label}
+    return if(clean.isBlank())"Overig" else clean.split(' ').joinToString(" "){it.replaceFirstChar{c->c.titlecase(Locale.ROOT)}}
+}
+
+/** Preserve search-matched representatives; canonical non-searching peers contribute only to counts. */
+internal fun collapseRailProjection(rows:List<RailProjectionRow>):List<CatalogRailRow>{
+    val counts=rows.asSequence().filter{it.matched || it.presentationKey.startsWith("g:canonical:")}
+        .groupingBy{it.presentationKey}.eachCount()
+    return rows.filter{it.matched}.map{r->CatalogRailRow(r.source,r.generation,r.id,r.title,r.category,r.releaseDate,
+        r.presentationKey,counts[r.presentationKey] ?: 1)}
 }
 internal data class CatalogRail(val label:String,val cards:List<CatalogRailRow>)
 internal data class CatalogRailIndex(val channels:List<CatalogRail>,val genres:List<CatalogRail>)
 
 /** One card per confirmed presentation key per rail; membership can come from any eligible variant. */
-internal fun buildCatalogRails(rows:List<CatalogRailRow>,rules:List<GenreRailRule>,genres:Map<MetadataFilterIdentity,List<String>>,kind:String):CatalogRailIndex{
+internal fun buildCatalogRails(rows:List<CatalogRailRow>,rules:List<GenreRailRule>,genres:Map<MetadataFilterIdentity,List<String>>,kind:String,channelRules:List<ChannelRailRule> = defaultChannelRules):CatalogRailIndex{
     val channels=linkedMapOf<String,LinkedHashMap<String,CatalogRailRow>>()
     val genreRows=linkedMapOf<String,LinkedHashMap<String,CatalogRailRow>>()
     val genreMatchers=rules.map{r->r.label to (listOf(r.label)+r.aliases).map(::railWords).distinct()}
@@ -76,7 +111,7 @@ internal fun buildCatalogRails(rows:List<CatalogRailRow>,rules:List<GenreRailRul
         val genresForBundle=linkedSetOf<String>()
         val representative=variants.first()
         for(row in variants){
-            val channel=channelCache.getOrPut(row.category){channelRail(row.category)}
+            val channel=channelCache.getOrPut(row.category){channelRail(row.category,channelRules)}
             channels.getOrPut(channel){linkedMapOf()}.putIfAbsent(row.presentationKey,row)
             val known=genres[MetadataFilterIdentity(row.source,row.id,row.title,kind,row.releaseDate)].orEmpty().map(::railWords)
             val category=" "+railWords(row.category)+" "
@@ -88,6 +123,6 @@ internal fun buildCatalogRails(rows:List<CatalogRailRow>,rules:List<GenreRailRul
         else genresForBundle.forEach{label->genreRows.getOrPut(label){linkedMapOf()}[representative.presentationKey]=representative}
     }
     fun rail(label:String,values:Map<String,CatalogRailRow>)=CatalogRail(label,values.values.toList())
-    return CatalogRailIndex(channels.entries.sortedWith(compareBy({if(it.key=="New Releases")0 else if(it.key=="Overig")2 else 1},{it.key.lowercase(Locale.ROOT)})).map{rail(it.key,it.value)},
+    return CatalogRailIndex(channels.entries.sortedWith(compareBy({channelRules.indexOfFirst{rule->rule.label==it.key}.let{rank->if(rank>=0)rank else if(it.key=="Overig")Int.MAX_VALUE else channelRules.size}},{it.key.lowercase(Locale.ROOT)})).map{rail(it.key,it.value)},
         (rules.map{it.label}+"Overig / onbekend genre").distinct().mapNotNull{label->genreRows[label]?.let{rail(label,it)}})
 }
