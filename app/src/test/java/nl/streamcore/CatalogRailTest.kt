@@ -1,0 +1,41 @@
+package nl.streamcore
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class CatalogRailTest{
+    private fun row(id:String,category:String,key:String=id,count:Int=1)=CatalogRailRow("synthetic","g",id,"Film "+id,category,null,key,count)
+    @Test fun channelAliasesAndBoundaries(){
+        assertEquals("Studio Plus",channelRail("NL | Studio Plus"))
+        assertEquals("Studio Plus",channelRail("[EN] Studio Plus"))
+        assertEquals("Studio Plus",channelRail("MULTI - Studio Plus"))
+        assertEquals("New Releases",channelRail("NL | BIOSCOOP"))
+        assertEquals("New Releases",channelRail("EN New Released"))
+        assertEquals("New Releases",channelRail("MULTI Cinema"))
+        assertEquals("Overig",channelRail(""))
+    }
+    @Test fun bundleAppearsOncePerRailAndRetainsOtherCategoryMembership(){
+        val a=row("a","NL | Studio", "confirmed",2)
+        val b=row("b","EN | Studio","confirmed",2)
+        val c=row("c","MULTI Cinema","confirmed",3)
+        val d=row("d","NL | Studio", "unconfirmed")
+        val rails=buildCatalogRails(listOf(a,b,c,d),parseGenreRules(defaultGenreRulesText)!!,emptyMap(),"MOVIE")
+        assertEquals(listOf("New Releases","Studio"),rails.channels.map{it.label})
+        assertEquals(listOf("confirmed","unconfirmed"),rails.channels.last().cards.map{it.presentationKey})
+        assertEquals(2,rails.channels.last().cards.first().variantCount)
+        assertEquals(1,rails.channels.first().cards.size)
+        assertEquals(2,rails.genres.single().cards.size)
+    }
+    @Test fun localGenresAndCustomAliasesRespectExactTokens(){
+        val rules=parseGenreRules("Misdaad|crime\nKomedie|comedy\nActie|action")!!
+        val a=row("a","NL | Crime")
+        val b=row("b","EN | Transaction")
+        val c=row("c","Studio")
+        val info=mapOf(MetadataFilterIdentity(c.source,c.id,c.title,"SERIES",null) to listOf("Comedy","Action"))
+        val rails=buildCatalogRails(listOf(a,b,c),rules,info,"SERIES")
+        assertEquals(listOf("Misdaad","Komedie","Actie","Overig / onbekend genre"),rails.genres.map{it.label})
+        assertEquals("b",rails.genres.last().cards.single().id)
+        assertEquals(rules,parseGenreRules(formatGenreRules(rules)))
+        assertNull(parseGenreRules("Actie|action\nactie|other"))
+    }
+}

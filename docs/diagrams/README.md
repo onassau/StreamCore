@@ -1,5 +1,11 @@
 # StreamCore visual guide
 
+## v0.6.10 development
+
+![Catalog discovery](catalog-discovery.svg)
+
+[Specification and acceptance](../catalog-discovery.md)
+
 ## v0.6.7 development
 
 ![Priority execution](priority-execution.svg)

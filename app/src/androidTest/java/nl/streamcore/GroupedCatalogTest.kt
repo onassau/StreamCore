@@ -36,6 +36,15 @@ class GroupedCatalogTest{
                 dao.groupedCount(selected,"SERIES","","",onlyFavorites,excluded,metadataKeys=keys,session=session,sourceScope=sourceScope).first()
             assertEquals(85,dao.resultCount(ids,"SERIES","","",false).first())
             assertEquals(84,count())
+            suspend fun discovery(bundled:Boolean=true,excluded:List<String> = emptyList())=
+                dao.railRows(ids,"SERIES","","",false,excluded,session=IdentityPublication.session.value,
+                    sourceScope=scope,bundled=bundled,sort="TITLE_ASC").first()
+            val discoveryRows=discovery()
+            assertEquals(85,discoveryRows.size)
+            assertEquals(84,discoveryRows.map{it.presentationKey}.distinct().size)
+            assertEquals(2,discoveryRows.count{it.variantCount==2})
+            assertEquals(85,discovery(false).map{it.presentationKey}.distinct().size)
+            assertFalse(discovery(excluded=listOf("DE")).any{it.id=="b"})
             val pager=dao.groupedPage(ids,"SERIES","","",false,session=IdentityPublication.session.value,sourceScope=scope)
             val rows=mutableListOf<GroupedCatalogRow>()
             var next:Int?=null
