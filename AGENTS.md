@@ -41,3 +41,5 @@ Owner requires real-source validation and reviewed legacy duplicate reconciliati
 ## Owner-directed delivery simplification — 23 December 2026
 
 The owner explicitly approved the simplified flow: one branch per increment, fixes on the same branch, auto-merge only for reviewed and authorized scope after all mandatory checks, one authorization per work package. No repeated owner merge/GO prompts. Core and Metadata Companion auto-merge enabled and verified. Do not waive security, CI, branch or signing controls. One-action official release remains the goal; current protected release process is in force until safe replacement verified. See [roadmap](docs/roadmap.md) and [Mesh repository](https://github.com/onassau/StreamCore-SyncedDevicesMesh).
+
+Owner decision 23 December 2026: Android first, not Android-only. Preserve portable domain/capability semantics and isolate platform-specific UI, persistence, IPC, crypto and playback. See [platform architecture](docs/platform-architecture.md); iOS/iPadOS, webOS, Tizen and Windows are future adapters, not implemented.
