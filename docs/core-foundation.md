@@ -6,6 +6,8 @@ Owner decision: 20 December 2026. **Core stays in charge.** Synced Devices Mesh 
 
 [Roadmap](personal-library-roadmap.md) · [Ecosystem target](diagrams/personal-library-target.svg) · [Architecture](architecture.md)
 
+[Platform-neutral architecture](platform-architecture.md) is mandatory for all new Core/add-on work; Android-specific adapters must not define the shared protocol.
+
 ## Decisions and ownership
 
 | Boundary | Core authority | Extension boundary |
