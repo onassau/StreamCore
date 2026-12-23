@@ -16,3 +16,5 @@ The physical catalog identity index remains unchanged. Custom-rule based cross-b
 - Successful manual metadata match closes the parent popup. Failure/cancellation must not close it.
 
 Run Android and Catalog integration CI on exact feature head. Device acceptance remains open. No signed release is implied.
+
+Exact correction 932c455: Android CI #335 and integration #285 succeeded. Compact language rows retain one known language if none matches the preferences. Physical acceptance not performed; dynamic reindex and expanded confirmed-poster references remain open.

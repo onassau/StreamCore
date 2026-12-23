@@ -1,8 +1,13 @@
 # StreamCore — project plan and engineering roadmap
 
-**Baseline: 19 December 2026 — v0.5.15, versionCode 39, signed alpha published.** [Exact source and verification](releases/v0.5.15.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.5.15). Main and release were aligned to the signed source; later documentation-only commits do not change the APK. The earlier v0.5.12 [owner UAT 9/9](uat-v0512-2026-12-18.md) remains historical; full code 39 physical acceptance is open.
+**Baseline: 22 December 2026 — v0.6.7, versionCode 86, signed release published.** [Exact evidence](releases/v0.6.7.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.6.7). Main integration tracked in PR #30. Historical physical UAT stays separately documented; repeat UAT of build 86 explicitly waived.
 
-![Current architecture](diagrams/system-map-v0515.svg)
+## Product vision
+
+Product direction (owner decision, 22 December 2026): StreamCore is an IPTV Media Library, not a media downloader, Plex/Jellyfin/Silo-style server or content provider. Its selling point is a feature-rich IPTV streaming experience with automation, rich optional metadata, control over viewing and local-first, privacy-preserving multi-device optimization. Core stays generic and independently usable; F-Droid AntiFeatures motivate separately optional service integrations, not a guarantee of acceptance. No advertising, tracking or paid feature gates. Planned multi-device knowledge coordination must minimize duplicate provider/API calls and respect quotas. Earlier offline-media download/self-hosted server ideas are not current product scope; do not implement or advertise them without a new explicit owner decision. Roadmap features may be featured prominently as planned, never as released.
+
+
+![Historical v0.5.15 architecture](diagrams/system-map-v0515.svg)
 
 ## Baseline and technical scope
 
@@ -27,14 +32,14 @@ Development code 57: [automatic poster matching](automatic-poster-matching.md) a
 | 0.5.13 Smart Playback | [Smart Playback](smart-playback.md) on a separate feature branch, code 34. Seamless only, direct play, optional detail integration, local version recommendations and manual override. Requires its own device acceptance. |
 | 0.5.14 Catalogus tweaks | [Catalogus tweaks](catalogus-tweaks.md), code 35 verified; code 36 consolidates matching settings on a clean fix branch from code 45. Both code 36 CI workflows passed; device acceptance pending. |
 | 0.5.15 Automatic Poster Matching | [Scope](automatic-poster-matching.md), codes 37/38 CI verified; code 39 aligns banner variants and cross-checks existing groups. Signed code 39 CI, signing and emulator upgrade passed; full physical acceptance open. |
-| 0.6.x Personal Library | [Owner-directed incremental roadmap](personal-library-roadmap.md): Playback Continuity, Seamless Failover, Watch State, Series Intelligence, My Library, Time Machine, Profiles, Trailers/Extras & Companion Experience, Offline Cinema, Backup, Consolidation. Owner authorized 0.6.1 after corrected code 41 CI passed. Code 42 passed both applicable workflows on d0a9094; owner authorized proceeding without its physical UAT. v0.6.2 code 43 CI green on 0e7a58a; owner authorized proceeding without UAT; v0.6.3 code 44 CI green at 9d2baff; owner authorized Core foundation before 0.6.4 without physical UAT. [Pre-0.6.4 Core foundation](core-foundation.md) on `chore/v064-core-foundation`; CI green at 2558f26; owner authorized [v0.6.4 My Library](my-library.md) (code 45) without physical UAT. Code 45 CI green at cd3a56b; owner feedback correction code 48 on a clean fix branch from code 45; CI pending. No feature renumbering or add-on development. Later phases provisional. |
+| 0.6.x Personal Library | [Owner-directed incremental roadmap](personal-library-roadmap.md): Playback Continuity, Seamless Failover, Watch State, Series Intelligence, My Library, Time Machine, Profiles, Trailers/Extras & Companion Experience, Backup and Consolidation (older Offline Cinema download concept superseded by current IPTV streaming scope). Owner authorized 0.6.1 after corrected code 41 CI passed. Code 42 passed both applicable workflows on d0a9094; owner authorized proceeding without its physical UAT. v0.6.2 code 43 CI green on 0e7a58a; owner authorized proceeding without UAT; v0.6.3 code 44 CI green at 9d2baff; owner authorized Core foundation before 0.6.4 without physical UAT. [Pre-0.6.4 Core foundation](core-foundation.md) on `chore/v064-core-foundation`; CI green at 2558f26; owner authorized [v0.6.4 My Library](my-library.md) (code 45) without physical UAT. Code 45 CI green at cd3a56b; owner feedback correction code 48 on a clean fix branch from code 45; CI pending. No feature renumbering or add-on development. Later phases provisional. |
 | 0.7.0 Discovery | Local and optional integration-powered discovery, swipe-based individual/mutual selection, explicit consent and generic Core boundaries. |
 | 0.8.0 Voluntary support | Optional, unobtrusive support; no payment SDK, advertising, tracking or paid feature gates. [Core neutrality](core-neutrality-and-support.md). |
 | 0.9.0 Release preparation / Android TV | Adaptive navigation, accessibility, distribution readiness and reproducibility. |
 | 0.10.0 Player refinements and statistics | Playback robustness, import statistics and user control. |
 | 1.0.0 Stable | Compatibility/governance, repeatable signed releases and validated quality targets. |
 | 1.1.0 Advanced Live TV/EPG | Deferred DVR/timeshift/multiview evaluation as separately scoped optional functionality. |
-| 1.2.x Distributed Stream Intelligence & Knowledge Orchestration | [Dedicated release train](distributed-stream-intelligence-roadmap.md): local Deep Stream Inspection, optional Synced Device Knowledge, distributed deduplication and provider/account quota governance, generic companion lookup coordination and shared technical intelligence. Gated by real-source integrity acceptance; no v1.0 blocker. |
+| 1.2.x Distributed Stream Intelligence & Knowledge Orchestration | [Dedicated release train](distributed-stream-intelligence-roadmap.md): local Deep Stream Inspection, optional Synced Devices Mesh, distributed deduplication and provider/account quota governance, generic companion lookup coordination and shared technical intelligence. Gated by real-source integrity acceptance; no v1.0 blocker. |
 | 1.3.x Family Controls & Statistics | [Dedicated release train](family-controls-statistics-roadmap.md): profile authentication/PIN, centralized family eligibility, family management and profile-isolated statistics; optional authenticated policy distribution. Moved from v0.6.7 by owner. |
 
 Do not infer completion of planned work from this roadmap. Open: global unique title paging beyond bounded windows; further device/provider coverage; signed physical upgrade/data preservation; dependency and licensing/source provenance review; F-Droid recipe/AntiFeatures review, no guarantee of acceptance; periodic audit operational monitoring. The owner selected Seamless for v0.5.13.
@@ -70,7 +75,7 @@ Earlier plans, baseline measurements and detailed historical proposals remain re
 
 ## Stream import integrity gate — 20 December 2026
 
-Owner requires real-source validation and reviewed legacy duplicate reconciliation before Synced Device Knowledge or Community Companion implementation. See [stream import integrity](stream-import-integrity.md) for the initial movie gate, diagnosis and acceptance criteria. No synthetic green build alone closes the gate.
+Owner requires real-source validation and reviewed legacy duplicate reconciliation before Synced Devices Mesh or Community Companion implementation. See [stream import integrity](stream-import-integrity.md) for the initial movie gate, diagnosis and acceptance criteria. No synthetic green build alone closes the gate.
 
 Code 51 exact movie admission push CI green at 85acabd; code 52 owner-only local movie audit push CI green at c098cba, integrated via PR #17. The real-source and safe reconciliation gate remains open.
 

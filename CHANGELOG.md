@@ -2,11 +2,11 @@
 
 ## v0.6.8 — Title rule register and detail experience (development · code 87)
 
-Bounded user-defined title patterns with provider language claims, alternate title and year extraction, visual preview; preserve raw physical identity and review decisions. Default-collapsed stream cards, compact preferred languages, other-year catalog candidates, local related-title artwork, measured process queue layout and manual metadata dialog dismissal. Encrypted explicit poster choices for confirmed local versions. [Scope and acceptance](docs/title-rules-detail.md). Physical catalog reindex for custom rules and multi-reference poster matching remain follow-up work. CI and physical acceptance pending.
+Bounded user-defined title patterns with provider language claims, alternate title and year extraction, visual preview; preserve raw physical identity and review decisions. Default-collapsed stream cards, compact preferred languages, other-year catalog candidates, local related-title artwork, measured process queue layout and manual metadata dialog dismissal. Encrypted explicit poster choices for confirmed local versions. [Scope and acceptance](docs/title-rules-detail.md). Physical catalog reindex for custom rules and multi-reference poster matching remain follow-up work. Exact feature push 932c455 passed Android CI #335 and Catalog integration #285; physical acceptance not performed.
 
-## v0.6.7 — Detail MKV inspection and durable matching (development · code 86)
+## v0.6.7 — Detail MKV inspection and durable matching (signed release · code 86)
 
-Per-stream bounded range/prefix probe, P95 Auto/manual header budget, corrected negative-cache admission and shared search publication. Owner accepted code 85 / Companion code 10 and waived repeated physical UAT after exact green CI; real-provider probe outcome remains unverified. [Scope](docs/metadata-reliability.md).
+Per-stream bounded range/prefix probe, P95 Auto/manual header budget, corrected negative-cache admission and shared search publication. Owner accepted code 85 / Companion code 10 and waived repeated physical UAT after exact green CI; real-provider probe outcome remains unverified. [Scope](docs/metadata-reliability.md). [Signed APK and evidence](docs/releases/v0.6.7.md).
 
 ## v0.6.7 — Metadata reliability (development · code 85)
 

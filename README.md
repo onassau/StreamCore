@@ -1,19 +1,21 @@
 <img src="docs/branding/streamcore-logo.webp" alt="StreamCore" width="144">
 
-# StreamCore — v0.6.6
+# StreamCore
 
-**Personal / User Profiles · Development / Alpha**
+**IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-[![Android CI](docs/badges/build.svg)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
-[![Catalog integration](docs/badges/integration.svg)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
-![Core version](docs/badges/preview.svg)
-![Stage](docs/badges/stage.svg)
+[![Android CI (develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
+[![Catalog integration (develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
+[![Signed release v0.6.7](docs/badges/preview.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7)
+![Release status](docs/badges/stage.svg)
 
 [Lees in het Nederlands](docs/nl/README.md)
 
-**Live TV, movies and series in one Android app.** Check what’s on tonight, find a film everyone wants to watch or pick up the episode you paused yesterday.
+**The IPTV Media Library for Android.** Turn your IPTV subscriptions into a rich, intelligent streaming experience: discover live TV, movies and series, merge duplicate titles across providers, compare stream versions, automate metadata enrichment and resume viewing seamlessly. Fine-grained control and automation are built for the way you actually watch.
 
-[**Download StreamCore for Android**](https://github.com/onassau/StreamCore/releases/tag/v0.5.15) · [What’s new](CHANGELOG.md)
+StreamCore organizes and plays streams from authorized IPTV sources. It is not a content provider, media downloader, or self-hosted media server; the library catalogs access to streams, not ownership of media.
+
+[**Download StreamCore for Android**](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [What’s new](CHANGELOG.md)
 
 Android 10 or later. Free and open source. No ads or StreamCore account.
 
@@ -23,7 +25,7 @@ Android 10 or later. Free and open source. No ads or StreamCore account.
 2. Add your own provider account (Xtream), playlist (M3U or M3U8) or direct stream. StreamCore comes without channels or subscriptions.
 3. Choose what to sync. For programme times, sync your TV channels first, then the guide (EPG).
 
-The signed download remains v0.5.15 (19 December 2026). This branch develops v0.6.6, not yet signed or accepted. Automated upgrade verification passed; full physical acceptance of build 39 is not recorded. Illustrations use fictional media.
+**Latest signed release: v0.6.7 (build 86), 22 December 2026.** Signing, certificate pinning, emulator upgrade and security scans completed successfully. Physical re-acceptance was waived; real-provider MKV behavior remains unverified. [Release notes](docs/releases/v0.6.7.md) · [All releases](https://github.com/onassau/StreamCore/releases). Illustrations use fictional media.
 
 [Getting started and user guides](docs/README.md) · [Settings reference](docs/guide/settings.md) · [Troubleshooting](docs/guide/troubleshooting.md)
 
@@ -65,7 +67,7 @@ Prefer Dutch audio to a sharper picture? **Smart Play** learns which tracks are 
 
 ![A Dutch-language version ranks above a 4K version. Each has a play button.](docs/diagrams/tour/smart-play.svg)
 
-**Tap** a movie to play it. With a ready connected add-on, tapping opens details instead. **Hold** for direct playback or use **ⓘ** to compare versions. With bundling on and Smart Play off, choose the stream yourself. No extra streams are opened to test them.
+**Tap** a movie to play it. With a ready connected add-on, tapping opens details instead. **Hold** for direct playback or use **ⓘ** to compare versions. With bundling on and Smart Play off, choose the stream yourself. Smart Play uses known observations; optional detail inspection is a separate, explicitly enabled feature in v0.6.7.
 
 ## Pick up where you left off
 
@@ -76,12 +78,6 @@ Resume a film at the last saved position. Switch audio or subtitles while watchi
 ![Northbound paused at 42 minutes with English audio and Dutch subtitles](docs/diagrams/tour/player.svg)
 
 Watching a series? Choose a season and episode, or let the next episode start automatically.
-
----
-
-[Help with updates](docs/signing.md) · [Report a problem](https://github.com/onassau/StreamCore/issues) · [Developer guide](AGENTS.md) · [MIT license](LICENSE)
-
-Made by **oNassau**.
 
 Optional [Seamless Failover](docs/seamless-failover.md) attempts recovery from a connection interruption and checks an alternative film version before resuming.
 
@@ -103,8 +99,34 @@ Portion imports check exact movie endpoints within a source and group. Different
 
 Settings → Import diagnostics also offers a local read-only movie catalog audit with examples; no provider calls or changes.
 
-[20 December feedback — Core presentation and outstanding acceptance](docs/feedback-2026-12-20.md)
-
 Search films and series using title words in any order, including locally retained approved title translations. [Intelligent search](docs/intelligent-search.md).
 
 The Time Machine now opens in a compact day view; owner diagnostics separate technical changes and known provider-date-only churn from added, returned and removed physical records. [Time Machine](docs/catalog-time-machine.md).
+
+## Optional add-ons and what’s new in v0.6.7
+
+- **Metadata Companion:** install the separate [signed Metadata Companion v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) and connect it from a compatible Core build. It supplies optional posters, ratings and story information using your own service credentials; Core works independently. Full compatibility is tested against Core build 86, not promised for every older signed version.
+- **Search and matching:** title-word search and local, persistent matching use the same confirmed groups as browsing. Recent evaluations and unchanged artwork are reused; conflicting evidence still needs review.
+- **Stream details:** opt-in, bounded MKV header inspection can discover audio and subtitle tracks for individual versions without playing them; unsupported or incomplete reads remain unknown. Real-provider behavior still needs physical verification.
+- **Settings and background work:** export/import selected preferences as JSON (not credentials, viewing data or a full backup). Prioritized metadata work, shared rate-limit cooldown and independently controlled process visibility/execution reduce redundant work.
+- **Trailers:** local-file playback and optional provider foundations are present; online trailer discovery is not yet available. No external video app is required for local playback.
+
+[Metadata reliability](docs/metadata-reliability.md) · [Priority execution](docs/priority-execution.md) · [Release history](CHANGELOG.md)
+
+## Privacy and modularity by design
+
+Features first, without advertising, tracking, paid feature gates or a required account. Catalogs, matching decisions, viewing state and preferences are local-first. The generic Core remains independently useful; optional service-specific add-ons supply richer functionality through scoped interfaces. This separation is deliberately designed around F-Droid AntiFeatures: users can choose external integrations rather than inherit their dependencies. F-Droid acceptance/classification is not yet confirmed. Optional services have their own terms and privacy practices; only use authorized IPTV access.
+
+## Where StreamCore is going — roadmap
+
+The goal is an IPTV experience that goes well beyond a conventional channel list. Planned capabilities include richer discovery and recommendations, integrated trailer discovery and playback, Android TV optimization, advanced live TV and EPG, and family profiles with controls and viewing statistics.
+
+**Synced Devices Mesh and Distributed Stream Intelligence (v1.2.x)** aim to coordinate optional metadata lookups and stream analysis across paired devices. Reuse verified observations instead of repeating provider and metadata API requests; respect per-account limits, local consent, and privacy. Devices remain useful independently.
+
+These are planned capabilities, not claims about the released APK. [Core and add-on roadmap](docs/roadmap.md) · [Engineering project plan](docs/project-plan.md) · [Distributed intelligence](docs/distributed-stream-intelligence-roadmap.md) · [Family controls and statistics](docs/family-controls-statistics-roadmap.md).
+
+## Help
+
+[Getting started](docs/README.md) · [Help with updates](docs/signing.md) · [Report a problem](https://github.com/onassau/StreamCore/issues) · [Developer guide](AGENTS.md) · [MIT license](LICENSE)
+
+Made by **oNassau**.
