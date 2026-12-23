@@ -36,6 +36,8 @@ Core owns storage, policy, matching, playback, scheduling, provider scope, conse
 
 ## Implementation and acceptance (not yet complete)
 
+The 0.6.9 development increment adds tested-in-CI candidate primitives for domain/token/intersection and transactional revision storage; see [implementation boundaries](extension-foundation-implementation.md). Actual catalog publication, identity evidence snapshot, capability gateway and secure transport remain open. No peer observations are applied.
+
 - Core 0.6.9 proposed: exact domain normalization and local overlap gate; stable transactional bundle revisions/change feed, safe migration and generic capability validation. Do not infer completion from a design document.
 - Mesh 0.2.x/0.3.x: scope-aware protocol preparation; authenticated private provider/item intersection before any automatic transfer. Existing 0.2.0 manual pack prototype is unscoped lab data only, not authorized for provider catalog data.
 - Mesh 0.4.x/0.5.x: scope-bound task key/lease/result and host IPC; validate real-source catalog integrity and legacy duplicates before applying remote evidence.

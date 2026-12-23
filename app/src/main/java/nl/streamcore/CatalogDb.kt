@@ -253,13 +253,14 @@ interface CatalogDao {
     @Query("DELETE FROM migrated_sources WHERE source=:source") suspend fun deleteMigration(source:String)
 }
 
-@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class,LogicalMediaCheckpoint::class,LogicalMember::class,PendingIdentity::class,LogicalPublication::class,LogicalReview::class,PosterEvidenceRow::class,WatchProgressRow::class,LibraryEntryRow::class,LibraryMigrationRow::class,TimelineCommit::class,TimelineEvent::class,TimelineCursor::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=15,exportSchema=false)
+@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class,LogicalMediaCheckpoint::class,LogicalMember::class,PendingIdentity::class,LogicalPublication::class,LogicalReview::class,PosterEvidenceRow::class,WatchProgressRow::class,LibraryEntryRow::class,LibraryMigrationRow::class,TimelineCommit::class,TimelineEvent::class,TimelineCursor::class,BundleRevisionRow::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=16,exportSchema=false)
 abstract class CatalogDb:RoomDatabase() {
     abstract fun catalog():CatalogDao
     abstract fun identityIndex():ProgressiveIdentityDao
     abstract fun watchProgress():WatchProgressDao
     abstract fun personalLibrary():PersonalLibraryDao
     abstract fun timeline():CatalogTimelineDao
+    abstract fun bundleRevisions():BundleRevisionDao
     companion object {
         val MIGRATION_1_2=object:Migration(1,2){
             override fun migrate(db:SupportSQLiteDatabase) {
@@ -430,9 +431,14 @@ abstract class CatalogDb:RoomDatabase() {
                 db.execSQL("CREATE TABLE IF NOT EXISTS catalog_timeline_cursor (source TEXT NOT NULL,kind TEXT NOT NULL,fullAt INTEGER NOT NULL,PRIMARY KEY(source,kind))")
             }
         }
+        val MIGRATION_15_16=object:Migration(15,16){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("CREATE TABLE IF NOT EXISTS bundle_revisions (kind TEXT NOT NULL,logicalId TEXT NOT NULL,revision INTEGER NOT NULL,fingerprint TEXT,retired INTEGER NOT NULL,PRIMARY KEY(kind,logicalId))")
+            }
+        }
         @Volatile private var instance:CatalogDb?=null
         fun open(context:Context):CatalogDb=instance ?: synchronized(this) {
-            instance ?: run { IdentityPublication.initialize(context); Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9,MIGRATION_9_10,MIGRATION_10_11,MIGRATION_11_12,MIGRATION_12_13,MIGRATION_13_14,MIGRATION_14_15).build().also{instance=it} }
+            instance ?: run { IdentityPublication.initialize(context); Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9,MIGRATION_9_10,MIGRATION_10_11,MIGRATION_11_12,MIGRATION_12_13,MIGRATION_13_14,MIGRATION_14_15,MIGRATION_15_16).build().also{instance=it} }
         }
     }
 }

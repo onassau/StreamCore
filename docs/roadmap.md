@@ -2,7 +2,7 @@
 
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-Owner direction, 23 December 2026: simplify delivery first; then prioritize Synced Devices Mesh over other new feature trains. This is a living roadmap, not a release claim. Core v0.6.7 (build 86) and Metadata Companion v0.1.7-alpha (build 11) are published. Core v0.6.8 (build 87) is in development; Corrected feature SHA 932c455 passed Android CI #335 and catalog integration #285; universal rule reindex and multi-reference poster matching remain open.
+Owner direction, 23 December 2026: simplify delivery first; then prioritize Synced Devices Mesh over other new feature trains. This is a living roadmap, not a release claim. Core v0.6.7 (build 86) and Metadata Companion v0.1.7-alpha (build 11) are published. Core v0.6.9 (build 88) is the next development candidate, with generic scope/revision primitives; integration and CI pending. Core v0.6.8 (build 87): Corrected feature SHA 932c455 passed Android CI #335 and catalog integration #285; universal rule reindex and multi-reference poster matching remain open.
 
 ## 1. Immediate priorities
 
@@ -17,7 +17,7 @@ Owner direction, 23 December 2026: simplify delivery first; then prioritize Sync
 | --- | --- | --- |
 | v0.6.7 | Trailer & Companion Experience (local trailer foundation; online discovery not shipped) | Released |
 | v0.6.8 | Dynamic Title Rules, Universal Matching, Detailview | In development |
-| v0.6.9 | Synced Devices Mesh readiness: generic capability, provider/item intersection, durable logical bundle revisions, validated export/import and local metadata reuse | Proposed accelerated increment |
+| v0.6.9 | Synced Devices Mesh readiness: generic capability, provider/item intersection, durable logical bundle revisions, validated export/import and local metadata reuse | Development candidate; [foundation primitives](extension-foundation-implementation.md), no live integration yet |
 | v0.6.10 | Encrypted Backup & Restore | Planned, proposed shifted from v0.6.9 |
 | v0.6.11 | Personal Library Consolidation & add-on readiness validation | Planned, proposed shifted from v0.6.10 |
 | v0.7.x | Discovery Engine, Recommendations & Swipe to Watch | Planned |
