@@ -7,6 +7,8 @@ import androidx.paging.cachedIn
 import androidx.room.InvalidationTracker
 import androidx.sqlite.db.SimpleSQLiteQuery
 import android.database.Cursor
+import android.os.CancellationSignal
+import kotlinx.coroutines.suspendCancellableCoroutine
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteCursor
 import java.lang.ref.WeakReference
@@ -109,8 +111,56 @@ internal fun CatalogDb.readPhysicalWindow(scope:CatalogBrowseScope,navCountry:St
         "watchMode" to scope.watchMode,"watchTokens" to scope.watchTokens,"profile" to scope.profile.id,
         "queryTerms" to SearchNormalizer.encodedTerms(scope.search),"searchAliasKeys" to scope.searchAliasKeys,
         "limit" to limit,"offset" to offset)
+    return readCatalogQuery(if(c.sort==BrowseSort.MANUAL)MANUAL_WINDOW_SQL else PHYSICAL_WINDOW_SQL,args,null,::decodeCatalogRows)
+}
+
+private val railReadLane=Dispatchers.IO.limitedParallelism(1)
+
+internal suspend fun CatalogDb.readRailProjection(scope:CatalogBrowseScope,session:String,sourceScope:String,bundled:Boolean):List<RailProjectionRow> =
+    withContext(railReadLane){
+        val c=scope.choice
+        val args=mapOf<String,Any?>(
+            "sources" to scope.sources,"kind" to scope.kind.name,"groupName" to c.group,
+            "search" to scope.search,"onlyFavorites" to if(c.favorites)1 else 0,"sort" to c.sort.name,
+            "excludedRegions" to c.excludedRegions.sorted(),"groupRegion" to c.groupRegion,
+            "yearFrom" to c.yearFrom,"yearTo" to c.yearTo,"addedAfter" to scope.after,"addedBefore" to scope.before,
+            "normalizedSearch" to SearchNormalizer.normalize(scope.search),"metadataKeys" to scope.metadataKeys,
+            "watchMode" to scope.watchMode,"watchTokens" to scope.watchTokens,"profile" to scope.profile.id,
+            "queryTerms" to SearchNormalizer.encodedTerms(scope.search),"searchAliasKeys" to scope.searchAliasKeys,
+            "session" to session,"sourceScope" to sourceScope,"bundled" to if(bundled)1 else 0)
+        cancellableCatalogRead{signal->readCatalogQuery(RAIL_PROJECTION_SQL,args,signal){cursor->
+            buildList{
+                while(cursor.moveToNext())add(RailProjectionRow(cursor.getString(0),cursor.getString(1),cursor.getString(2),
+                    cursor.getString(3),cursor.getString(4),if(cursor.isNull(5))null else cursor.getLong(5),cursor.getString(6),cursor.getInt(7)!=0))
+            }
+        }}
+    }
+
+internal suspend fun CatalogDb.readRailCard(row:CatalogRailRow,kind:MediaKind):VisibleCatalog?=withContext(catalogReadLane){
+    cancellableCatalogRead{signal->
+        readCatalogQuery(RAIL_CARD_SQL,mapOf("source" to row.source,"kind" to kind.name,"generation" to row.generation,"id" to row.id),signal,::decodeCatalogRows).singleOrNull()
+    }
+}
+
+private suspend fun <T> cancellableCatalogRead(read:(CancellationSignal)->T):T=suspendCancellableCoroutine{continuation->
+    val signal=CancellationSignal()
+    continuation.invokeOnCancellation{signal.cancel()}
+    continuation.resumeWith(runCatching{read(signal)})
+}
+
+private fun decodeCatalogRows(cursor:Cursor):List<VisibleCatalog>{
+    fun str(i:Int)=cursor.getString(i)
+    fun long(i:Int)=if(cursor.isNull(i))null else cursor.getLong(i)
+    return buildList{
+        while(cursor.moveToNext())add(VisibleCatalog(str(0),str(1),str(2),str(3),str(4),str(5),str(6),str(7),
+            cursor.getInt(8),cursor.getInt(9),cursor.getInt(10)!=0,cursor.getBlob(11),long(12),long(13),long(14),long(15),
+            str(16),if(cursor.isNull(17))null else cursor.getInt(17),str(18),if(cursor.isNull(19))null else str(19)))
+    }
+}
+
+private fun <T> CatalogDb.readCatalogQuery(template:String,args:Map<String,Any?>,signal:CancellationSignal?,decode:(Cursor)->T):T{
     val bind=mutableListOf<Any?>()
-    val sql=Regex(":([A-Za-z][A-Za-z0-9_]*)").replace(if(c.sort==BrowseSort.MANUAL)MANUAL_WINDOW_SQL else PHYSICAL_WINDOW_SQL){match->
+    val sql=Regex(":([A-Za-z][A-Za-z0-9_]*)").replace(template){match->
         val name=match.groupValues[1]
         check(args.containsKey(name))
         val value=args[name]
@@ -120,18 +170,13 @@ internal fun CatalogDb.readPhysicalWindow(scope:CatalogBrowseScope,navCountry:St
             }
         }else{bind.add(value);"?"}
     }
-    fun decode(cursor:Cursor):List<VisibleCatalog>{
-        fun str(i:Int)=cursor.getString(i)
-        fun long(i:Int)=if(cursor.isNull(i))null else cursor.getLong(i)
-        return buildList{
-            while(cursor.moveToNext())add(VisibleCatalog(str(0),str(1),str(2),str(3),str(4),str(5),str(6),str(7),
-                cursor.getInt(8),cursor.getInt(9),cursor.getInt(10)!=0,cursor.getBlob(11),long(12),long(13),long(14),long(15),
-                str(16),if(cursor.isNull(17))null else cursor.getInt(17),str(18),if(cursor.isNull(19))null else str(19)))
-        }
-    }
     // In-memory databases are only used by test fixtures and cannot have a second file handle.
     val path=openHelper.readableDatabase.path.orEmpty()
-    if(path.isBlank() || path==":memory:")return openHelper.readableDatabase.query(SimpleSQLiteQuery(sql,bind.toTypedArray())).use(::decode)
+    if(path.isBlank() || path==":memory:"){
+        val query=SimpleSQLiteQuery(sql,bind.toTypedArray())
+        val db=openHelper.readableDatabase
+        return (if(signal==null)db.query(query) else db.query(query,signal)).use(decode)
+    }
     // An independent read-only connection avoids the Room/SupportSQLite primary connection pool,
     // including its transaction affinity on Android 10. Only the active committed snapshot is queried.
     return SQLiteDatabase.openDatabase(path,null,SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS).use{reader->
@@ -143,7 +188,7 @@ internal fun CatalogDb.readPhysicalWindow(scope:CatalogBrowseScope,navCountry:St
                 else->error("Unsupported catalog query parameter")
             }}
             SQLiteCursor(driver,table,query)
-        },sql,emptyArray<String>(),"").use(::decode)
+        },sql,emptyArray<String>(),"",signal).use(decode)
     }
 
 }

@@ -1,4 +1,4 @@
-# Owner-approved actual scoped knowledge pilot — v0.6.12 / Mesh v0.4.3-alpha
+# Owner-approved actual scoped knowledge pilot — v0.6.13 / Mesh v0.4.3-alpha
 
 ![One eligible item](diagrams/real-knowledge-pilot.svg)
 

@@ -1,8 +1,12 @@
 # StreamCore changelog
 
-## v0.6.12 — Actual scoped knowledge pilot (development · code 91)
+## v0.6.13 — Actual scoped knowledge pilot (development · code 92)
 
 Owner confirmed real-source import integrity checked and approved proceeding. One explicitly selected unique eligible movie/series; live pinned Binder scope challenge, exact provider and item token, signed metadata-ID observation, encrypted bounded local review candidate and explicitly approved local metadata retrieval using existing guarded cache. No automatic overwrite, catalog replication or credentials. [Pilot](docs/real-knowledge-pilot.md). CI and physical acceptance pending.
+
+## v0.6.12 — Foreground catalog discovery and channel editor (development · code 91)
+
+Fix category views indefinitely waiting on the optional background-read gate. Read eligible local locators on a separate cancellable WAL reader; reduce published bundle counts in memory and read poster payloads individually. Add profile-local channel mapping editor with category picker and explicit alias precedence; existing language normalization and genre editor retained. Timeout and retry for category and unavailable card states. CI, signing and physical UAT pending.
 
 ## v0.6.11 — Generic knowledge capability IPC pilot (development · code 90)
 
