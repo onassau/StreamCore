@@ -145,7 +145,7 @@ internal fun KnowledgeCapabilityPanel() {
         scope.launch {
             try {
                 val result = knowledgeCall(context, choice, op)
-                status = if (op == KnowledgeWire.STATUS) "IPC geverifieerd · echte catalogusdata geblokkeerd door integriteitsgate."
+                status = if (op == KnowledgeWire.STATUS) "IPC geverifieerd · automatische catalogussync nog niet actief."
                 else {
                     val records = KnowledgeWire.syntheticRecords(requireNotNull(result.getStringArrayList("records")))
                     val added = withContext(Dispatchers.IO) { SyntheticKnowledgeReceipts(context).accept(records) }
@@ -159,7 +159,7 @@ internal fun KnowledgeCapabilityPanel() {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Optionele lokale kennissynchronisatie. Pilot: beveiligde koppeling en synthetische overdracht; echte catalogusuitwisseling nog niet actief.")
+        Text("Optionele lokale kennissynchronisatie. Pilot: beveiligde koppeling, synthetische test en één expliciet geselecteerd echt item.")
         OutlinedButton(enabled = !busy, onClick = {
             choices = discoverKnowledgeCapabilities(context)
             selected = selection.read()
@@ -192,6 +192,8 @@ internal fun KnowledgeCapabilityPanel() {
             TextButton(enabled = !busy, onClick = {
                 selection.clear(); SyntheticKnowledgeReceipts(context).clear(); selected = null; status = "Lokale koppeling verwijderd."
             }) { Text("Verwijder koppeling") }
+            HorizontalDivider()
+            RealKnowledgePanel(choice)
         }
         if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodySmall)
     }

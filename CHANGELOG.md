@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.12 — Actual scoped knowledge pilot (development · code 91)
+
+Owner confirmed real-source import integrity checked and approved proceeding. One explicitly selected unique eligible movie/series; live pinned Binder scope challenge, exact provider and item token, signed metadata-ID observation, encrypted bounded local review candidate and explicitly approved local metadata retrieval using existing guarded cache. No automatic overwrite, catalog replication or credentials. [Pilot](docs/real-knowledge-pilot.md). CI and physical acceptance pending.
+
 ## v0.6.11 — Generic knowledge capability IPC pilot (development · code 90)
 
 Owner-only capability discovery, explicit current signer review and host authorization, bounded Messenger STATUS and isolated synthetic receipt delivery; production catalog application stays blocked pending real-source integrity evidence. No add-on is required. [Pilot](docs/knowledge-capability-ipc.md). CI and physical acceptance pending.
