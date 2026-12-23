@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.11 — Generic knowledge capability IPC pilot (development · code 90)
+
+Owner-only capability discovery, explicit current signer review and host authorization, bounded Messenger STATUS and isolated synthetic receipt delivery; production catalog application stays blocked pending real-source integrity evidence. No add-on is required. [Pilot](docs/knowledge-capability-ipc.md). CI and physical acceptance pending.
+
 ## v0.6.10 — Catalog discovery rails (development · code 89)
 
 Movies and series: independently remembered flat, channel and genre views; horizontally scrollable bundled poster cards, normalized language/category labels, configurable local genre aliases and unknown-genre fallback. Retains search, physical eligibility and local metadata; works without add-ons. [Scope and validation](docs/catalog-discovery.md). CI, signed publication and physical performance acceptance pending.
