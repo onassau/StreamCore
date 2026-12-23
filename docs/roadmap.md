@@ -17,7 +17,7 @@ Owner direction, 23 December 2026: simplify delivery first; then prioritize Sync
 | --- | --- | --- |
 | v0.6.7 | Trailer & Companion Experience (local trailer foundation; online discovery not shipped) | Released |
 | v0.6.8 | Dynamic Title Rules, Universal Matching, Detailview | In development |
-| v0.6.9 | Synced Devices Mesh readiness: generic capability, validated export/import, dedup and local metadata reuse | Proposed accelerated increment |
+| v0.6.9 | Synced Devices Mesh readiness: generic capability, provider/item intersection, durable logical bundle revisions, validated export/import and local metadata reuse | Proposed accelerated increment |
 | v0.6.10 | Encrypted Backup & Restore | Planned, proposed shifted from v0.6.9 |
 | v0.6.11 | Personal Library Consolidation & add-on readiness validation | Planned, proposed shifted from v0.6.10 |
 | v0.7.x | Discovery Engine, Recommendations & Swipe to Watch | Planned |
@@ -46,7 +46,7 @@ The precise accelerated Core patch numbers are proposals implementing the owner'
 | SemVer | Feature | State |
 | --- | --- | --- |
 | v0.1.0-alpha.1 | Android Keystore device identity, local membership and signed manual pairing | Integrated; green CI, no physical UAT |
-| v0.2.x | Durable signed knowledge, manual bounded pack exchange, QR pairing and reconciliation preparation | v0.2.0-alpha under CI |
+| v0.2.x | Durable signed knowledge, manual bounded pack exchange, QR pairing and reconciliation preparation | v0.2.0-alpha integrated; physical UAT pending |
 | v0.3.x | Authenticated encrypted LAN transport, discovery and incremental deltas | Planned |
 | v0.4.x | Distributed metadata lookup orchestration, quotas and request leases | Planned |
 | v0.5.x | Generic Core and Metadata Companion pilot, real-source integrity prerequisite | Planned |
@@ -56,7 +56,7 @@ The precise accelerated Core patch numbers are proposals implementing the owner'
 
 ### Pilot: enrich a household's authorized IPTV catalog faster
 
-Core remains authoritative. Each device retains its own IPTV provider access and local catalog; the add-on supplies optional scoped evidence/transport. No server, mandatory account, telemetry or shared IPTV/API credentials. Prefer explicitly paired local-network devices; no automatic public discovery or WAN exposure.
+Core remains authoritative. Only exact matching configured provider domains and locally authorized common items may exchange knowledge or claims. See [provider intersection and bundle revisions](provider-scope-revision.md). Each device retains its own IPTV provider access and local catalog; the add-on supplies optional scoped evidence/transport. No server, mandatory account, telemetry or shared IPTV/API credentials. Prefer explicitly paired local-network devices; no automatic public discovery or WAN exposure.
 
 - Establish a reviewed versioned capability and Android caller/signer authorization. Pair by explicit user consent, mutually authenticated keys, revocable grants, and encrypted transport using reviewed standard libraries/protocols (no custom cryptography).
 - Share only permitted metadata results and provenance, canonical external IDs/title/year/type, approved matching evidence and freshness/revision information. No raw stream URLs, provider credentials, account tokens, personal history or children data by default. Share data only where provider terms permit; do not replicate restricted artwork/content.
@@ -101,4 +101,4 @@ These are feasibility proposals, not development authorization or claims about A
 
 Current effective controls: both Core aggregate checks, protected PR integration and release refs, release immutability and protected signing remain in force. Auto-merge is enabled for Core, Metadata Companion and Mesh. Mesh main is protected by active required PR, Android CI aggregate gate, no force push/deletion and no bypass. See [branching](branches.md), [CI policy](ci-policy.md) and [release process](release-process.md).
 
-[Synced Devices Mesh repository](https://github.com/onassau/StreamCore-SyncedDevicesMesh) — v0.1.0-alpha.1 pairing foundation integrated; durable knowledge preview v0.2.0-alpha in [PR #2](https://github.com/onassau/StreamCore-SyncedDevicesMesh/pull/2). [Mesh IPC v1 contract](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/9c3cf95782c75b8d0ac4a87cb33a9ac9b02f0501/docs/mesh-ipc-v1.md) specifies proposed host operations; service binding, automatic encrypted transport and Core integration remain unimplemented. Transport proposal: optional BLE/mDNS/Wi-Fi/NFC/QR discovery, encrypted local peer sessions, optional user-managed overlay (Tailscale/Headscale/WireGuard), evaluate Iroh/QUIC; signed observations, content addressing, Merkle/delta sync, bounded leases, explicit revocation and local decisions first. No mandatory server/account.
+[Synced Devices Mesh repository](https://github.com/onassau/StreamCore-SyncedDevicesMesh) — v0.1.0-alpha.1 pairing foundation integrated; durable knowledge preview v0.2.0-alpha in [PR #2](https://github.com/onassau/StreamCore-SyncedDevicesMesh/pull/2). [Mesh IPC v1 contract](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/main/docs/mesh-ipc-v1.md) specifies proposed host operations; service binding, automatic encrypted transport and Core integration remain unimplemented. Transport proposal: optional BLE/mDNS/Wi-Fi/NFC/QR discovery, encrypted local peer sessions, optional user-managed overlay (Tailscale/Headscale/WireGuard), evaluate Iroh/QUIC; signed observations, content addressing, Merkle/delta sync, bounded leases, explicit revocation and local decisions first. No mandatory server/account.

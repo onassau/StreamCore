@@ -27,6 +27,8 @@ Owner decision: 20 December 2026. **Core stays in charge.** Synced Devices Mesh 
 
 ## Future contracts — design only
 
+Owner decision, 23 December: [provider intersection and generic bundle revisions](provider-scope-revision.md) defines exact-domain and local-item eligibility, independent bundle revisions, versioned capabilities and no-addon regression requirements.
+
 Define the envelope only when the first real transport is authorized: capability/version, bounded payload, opaque event identity, scope-specific origin/profile mapping, logical revision, provenance, tombstone, and type-specific validation. Accept a transaction once per origin + event ID; acknowledgements follow commit, duplicates have no effect. Never use a peer wall clock alone to resolve conflicts; preserve explicit local manual changes and tombstones; make conflicts reviewable. Inbox/outbox, stable cursor, consent and retention are scoped to a granted capability, not shared across add-ons. No current wire schema or API is promised.
 
 Core gateway checks explicit binding and pinned signer/OS caller identity, protocol compatibility, least-privilege scope, local opt-in, profile mapping, bounds, policy/current catalog, and revocation. No caller-supplied profile ID grants access. Missing, revoked, crashed, incompatible or uninstalled add-on means local Core continues; fail closed on external operations. Metadata lookup remains its existing independent capability.
