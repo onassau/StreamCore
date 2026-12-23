@@ -65,15 +65,31 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
     val language=remember(context,revision){MetadataPreferences(context).language()}
     var metadata by remember(scope.sources,scope.kind,language){mutableStateOf<Map<MetadataFilterIdentity,List<String>>>(emptyMap())}
     var index by remember(scope,session,sourceScope,bundled){mutableStateOf<CatalogRailIndex?>(null)}
-    LaunchedEffect(scope,session,sourceScope,bundled,enabled){
+    var eligibilityRevision by remember(scope){mutableLongStateOf(0L)}
+    // Do not display a retained index after a hard physical eligibility change, including while flat.
+    var observed by remember{mutableStateOf(false)}
+    LaunchedEffect(enabled){if(enabled)observed=true}
+    LaunchedEffect(scope,vm.engine.db,observed){
+        if(!observed)return@LaunchedEffect
+        val tables=buildList{
+            addAll(listOf("active_catalog","visibility_rules","group_regions","country_overrides"))
+            if(c.favorites)add("personal_library_entries")
+            if(c.sort==BrowseSort.MANUAL)add("manual_order")
+        }
+        vm.engine.db.invalidationTracker.createFlow(*tables.toTypedArray(),emitInitialState=false).collect{
+            rows=null;index=null;eligibilityRevision++
+        }
+    }
+    LaunchedEffect(scope,session,sourceScope,bundled,enabled,eligibilityRevision){
         if(!enabled)return@LaunchedEffect
+        val requestedRevision=eligibilityRevision
         if(scope.sources.isEmpty()){rows=emptyList();return@LaunchedEffect}
         try{
             vm.dao.railRows(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
                 c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
                 metadataKeys=scope.metadataKeys,session=session,sourceScope=sourceScope,bundled=bundled,sort=c.sort.name,
                 watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys)
-                .sampledCatalogSnapshot(15000L).collect{rows=it;error=false}
+                .sampledCatalogSnapshot(15000L).collect{if(requestedRevision==eligibilityRevision){rows=it;error=false}}
         }catch(e:CancellationException){throw e}catch(_:Exception){rows=null;index=null;error=true}
     }
     LaunchedEffect(scope.sources,scope.kind,language,enabled){
@@ -96,10 +112,12 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
             }
         }catch(e:CancellationException){throw e}catch(_:Exception){metadata=emptyMap()}
     }
-    LaunchedEffect(rows,rules,metadata,scope.kind,enabled){
+    LaunchedEffect(rows,rules,metadata,scope.kind,enabled,eligibilityRevision){
         if(!enabled)return@LaunchedEffect
         val snapshot=rows ?: return@LaunchedEffect
-        index=withContext(Dispatchers.Default){buildCatalogRails(snapshot,rules,metadata,scope.kind.name)}
+        val requestedRevision=eligibilityRevision
+        val result=withContext(Dispatchers.Default){buildCatalogRails(snapshot,rules,metadata,scope.kind.name)}
+        if(requestedRevision==eligibilityRevision)index=result
     }
     return RailLoad(index,error)
 }
