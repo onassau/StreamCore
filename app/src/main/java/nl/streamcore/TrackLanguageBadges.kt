@@ -33,7 +33,8 @@ internal fun orderTrackLanguages(values:List<String>,preferences:List<String>):L
     }else FlowRow(modifier=modifier,horizontalArrangement=Arrangement.spacedBy(4.dp),verticalArrangement=Arrangement.spacedBy(3.dp)){
         Text(label+if(provider)" (provider):" else ":",style=MaterialTheme.typography.labelSmall)
         val ordered=orderTrackLanguages(values,preferences)
-        val shown=if(expanded)ordered else ordered.filter{value->preferences.any{sameTrackLanguage(it,value)}}
+        // A compact row must still identify at least one known track when none matches the preferences.
+        val shown=if(expanded)ordered else ordered.filter{value->preferences.any{sameTrackLanguage(it,value)}}.ifEmpty{ordered.take(1)}
         shown.forEach{value->
             val preferred=preferences.any{sameTrackLanguage(value,it)}
             Surface(color=if(preferred)Color(0xFF355841) else Color(0xFFB4CCBB),
