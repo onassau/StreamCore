@@ -7,6 +7,8 @@ import android.os.*
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -170,6 +172,19 @@ internal fun KnowledgeCapabilityPanel() {
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Optionele lokale kennissynchronisatie met je eigen gekoppelde apparaten. Kies één keer de add-on en bevestig de toegang. Daarna synchroniseer je vanuit een film.")
+        if (selected != null) {
+            var automatic by remember { mutableStateOf(KnowledgeAutoSync.enabled(context)) }
+            val left by remember { MetadataCacheDb.get(context).knowledge().watchChangeCount() }.collectAsState(0)
+            Row(Modifier.fillMaxWidth().toggleable(automatic, role = androidx.compose.ui.semantics.Role.Switch) { automatic = it; KnowledgeAutoSync.set(context, it) }.testTag("knowledge-automatic"),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(androidx.compose.ui.res.stringResource(R.string.knowledge_automatic), style = MaterialTheme.typography.titleSmall)
+                    Text(if (automatic && left > 0) androidx.compose.ui.res.stringResource(R.string.knowledge_automatic_left, left)
+                        else androidx.compose.ui.res.stringResource(R.string.knowledge_automatic_help), style = MaterialTheme.typography.bodySmall)
+                }
+                Switch(checked = automatic, onCheckedChange = null)
+            }
+        }
         OutlinedButton(enabled = !busy, onClick = {
             choices = discoverKnowledgeCapabilities(context)
             selected = selection.read()

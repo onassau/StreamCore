@@ -50,6 +50,7 @@ class PlaybackHttpTest{
         assertTrue(playbackFailureHint(null,true)!!.contains("Sta HTTP toe"))
         assertTrue(playbackFailureHint(404,false)!!.contains("Synchroniseer"))
         assertTrue(playbackFailureHint(503,false)!!.contains("storing"))
-        for(status in listOf(302,400,401,403,404,410,429,458,500,503))assertFalse(playbackFailureHint(status,false)!!.contains("://"))
+        assertTrue(playbackFailureHint(456,false)!!.contains("VPN"))
+        for(status in listOf(302,400,401,403,404,410,429,456,458,500,503))assertFalse(playbackFailureHint(status,false)!!.contains("://"))
     }
 }

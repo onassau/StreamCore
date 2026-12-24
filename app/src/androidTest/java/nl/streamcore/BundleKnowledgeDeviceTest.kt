@@ -61,8 +61,8 @@ class BundleKnowledgeDeviceTest{
         assertEquals("PEER",b.stored(own[0])!!.origin);assertEquals("PEER_RELATED",b.stored(own[1])!!.origin)
         assertEquals("id-1",b.stored(own[2])!!.externalId)
         assertEquals(PeerApplied(0,3,0,0,0),b.knowledge.apply(entries,session))
-        // Received knowledge is never local manual evidence and cannot be forwarded as such.
-        assertEquals(BundleEvidenceState.NO_CONFIRMATION,b.knowledge.evidence("MOVIE",b.source,own[0].id).state);assertTrue(b.export(own[0]).isEmpty())
+        // Received knowledge is never local manual evidence and is not forwarded as such.
+        assertTrue(b.export(own[0]).isNotEmpty());assertTrue(b.export(own[0]).none{it.basis==KnowledgeEntry.CONFIRMED})
         val audit=b.md.knowledge().audits(20);assertEquals(3,audit.single{it.outcome=="APPLIED"}.amount);assertFalse(audit.toString().contains("Voorbeeld"))
         val members=ProgressiveIdentityIndex(b.db,b.md,b.crypto,{null}).candidatesFor(own[0],listOf(b.source))
         assertTrue(members.toString(),members.filter{it.confidence==LocalVersionConfidence.CONFIRMED}.map{it.media.id}.toSet().size>=2)
@@ -72,9 +72,10 @@ class BundleKnowledgeDeviceTest{
         for(secret in listOf("secret","invalid","oorbeeld","source-","s0"))assertFalse(secret,raw.contains(secret,true))
         assertNotEquals(raw,a.knowledge.export("MOVIE",a.source,films[0].id,ByteArray(32){8}).joinToString{it.encode()})
     }
-    @Test fun onlyManualConfirmationExportsFromAnyMemberOrLanguage()=runBlocking{
+    @Test fun everyMatchIsSharedButOnlyAManualOneAsConfirmation()=runBlocking{
         val n=Node(1,"https://provider-a.invalid",pinned);val films=titles.mapIndexed{i,t->n.film("s$i",t)};n.catalog(*films.toTypedArray())
-        for(origin in listOf("AUTO_TITLE","AUTO_VISUAL","DERIVED")){n.match(films[0],origin);assertEquals(origin,BundleEvidenceState.NO_CONFIRMATION,n.knowledge.evidence("MOVIE",n.source,"s0").state)}
+        assertEquals(BundleEvidenceState.NO_METADATA,n.knowledge.evidence("MOVIE",n.source,"s0").state)
+        for(origin in listOf("AUTO_TITLE","AUTO_VISUAL","DERIVED")){n.match(films[0],origin);assertEquals(origin,setOf(KnowledgeEntry.RELATED),n.export(films[0]).map{it.basis}.toSet())}
         n.match(films[1],"MANUAL",language="en-US")
         assertEquals(BundleEvidenceState.READY,n.knowledge.evidence("MOVIE",n.source,"s1").state)
         n.restart();assertEquals(BundleEvidenceState.READY,n.knowledge.evidence("MOVIE",n.source,"s1").state)
@@ -96,8 +97,9 @@ class BundleKnowledgeDeviceTest{
         val unknown=n.film("u","Voorbeeldfilm");val sequel=n.film("q","Voorbeeldfilm 2 (2014)");n.catalog(*films.toTypedArray(),unknown,sequel);n.match(films[0],"MANUAL")
         for(opened in films)assertEquals(listOf("CONFIRMED"),n.export(opened).map{it.basis})
         assertTrue(n.export(sequel).isEmpty())
+        // Two different choices in one bundle: the opened item is what the user shares.
         n.match(films[1],"MANUAL","id-2")
-        assertEquals(BundleEvidenceState.CONFLICT,n.knowledge.evidence("MOVIE",n.source,"s2").state);assertTrue(n.export(films[2]).isEmpty())
+        assertEquals(setOf("id-2"),n.export(films[1]).map{it.externalId}.toSet());assertEquals(setOf("id-1"),n.export(films[0]).map{it.externalId}.toSet())
     }
     @Test fun sameTitleFromAnotherYearIsNeverIncluded()=runBlocking{
         val a=Node(1,"https://provider-a.invalid",pinned);val film=a.film("new","Voorbeeldfilm (2014)");val old=a.film("old","Voorbeeldfilm (1972)")
@@ -137,7 +139,9 @@ class BundleKnowledgeDeviceTest{
         val n=Node(1,"https://provider-a.invalid",pinned);val m=n.film("s0",titles[0]);n.catalog(m)
         val record=MetadataRecord("fixture","id-1","Voorbeeldfilm","MOVIE",2014,"",null,null);val other=record.copy(externalId="id-2")
         suspend fun save(r:MetadataRecord,c:ExtensionChoice?=pinned,proof:Boolean)=saveChooserResult(context,n.cache,m,"nl-NL",r,c){_,_->proof}
-        assertEquals(ChooserSave.DESCRIPTION_ONLY,save(record,proof=false));assertNull(n.stored(m));assertEquals(BundleEvidenceState.NO_CONFIRMATION,n.knowledge.evidence("MOVIE",n.source,"s0").state)
+        assertEquals(ChooserSave.DESCRIPTION_ONLY,save(record,proof=false));assertNull(n.stored(m))
+        // A chosen description without proof is shown on this device, so it can be shared, but not as a confirmation.
+        assertEquals(listOf(KnowledgeEntry.RELATED),n.export(m).map{it.basis})
         assertEquals(ChooserSave.CONFIRMED,save(record,proof=true));assertEquals("MANUAL",n.stored(m)!!.origin)
         assertEquals(ChooserSave.DESCRIPTION_ONLY,save(record,null,false));assertEquals("MANUAL",n.stored(m)!!.origin)
         assertEquals(ChooserSave.KEPT,save(other,null,false));assertEquals("id-1",n.stored(m)!!.externalId)
@@ -157,9 +161,51 @@ class BundleKnowledgeDeviceTest{
                 }
                 sql.execSQL("INSERT INTO metadata_match VALUES('kept',1,x'0102')");sql.version=3
             }
-            val md=Room.databaseBuilder(context,MetadataCacheDb::class.java,name).addMigrations(MetadataCacheDb.MIGRATION_3_4).build()
+            val md=Room.databaseBuilder(context,MetadataCacheDb::class.java,name).addMigrations(MetadataCacheDb.MIGRATION_3_4,MetadataCacheDb.MIGRATION_4_5).build()
             try{assertEquals(1,md.cache().matchCount());md.knowledge().putRequest(KnowledgeRequestRow("r","MOVIE","s","i",1,1,"PLANNED"));assertEquals("r",md.knowledge().unsubmitted().single().ref)}finally{md.close()}
         }finally{context.deleteDatabase(name)}
+    }
+    /** The reported case: the provider lists the film without a year, several times, and the match is automatic. */
+    @Test fun filmWithoutYearAndWithEqualListingsArrivesCompletely()=runBlocking{
+        val a=Node(1,"https://provider-a.invalid",pinned);val film=a.film("s0","Voorbeeldfilm");val copy=a.film("s1","Voorbeeldfilm");a.catalog(film,copy)
+        assertNull(a.db.catalog().playableRow(a.source,"MOVIE","s0")!!.releaseYear)
+        val record=MetadataRecord("fixture","id-1","Voorbeeldfilm","MOVIE",2014,"Beschrijving",7.0,5,"AAAA");val l=MetadataFilterIdentity.from(film)
+        assertTrue(a.cache.save(l.key("nl-NL"),record,identity=l,language="nl-NL",match=RememberedMetadataMatch.from(pinned,record,null,"AUTO_TITLE")))
+        val entries=a.export(film);assertEquals(1,entries.size);val content=KnowledgeContent.decode(a.knowledge.content("MOVIE",a.source,"s0")!!.encode()!!)
+        val b=Node(50,"https://provider-a.invalid");val mine=b.film("r0","Voorbeeldfilm");val second=b.film("r1","Voorbeeldfilm");b.catalog(mine,second)
+        b.match(mine,"AUTO_TITLE","wrong") // an automatic match on the receiver gives way to the push
+        assertEquals(1,b.knowledge.overlap(entries.map{it.providerToken to it.itemToken}.toSet(),session).size)
+        assertEquals(PeerApplied(1,0,0,0,0),b.knowledge.apply(entries,session,true,content))
+        for(m in listOf(mine,second)){
+            assertEquals("id-1",b.stored(m)!!.externalId);assertEquals("PEER_RELATED",b.stored(m)!!.origin)
+            assertEquals("Beschrijving",b.cache.readState(MetadataFilterIdentity.from(m).key("nl-NL"))!!.record.overview)
+        }
+    }
+    @Test fun automaticBatchesCoverOldAndNewMatchesOnceAndKeepDifferentOnes()=runBlocking{
+        val a=Node(1,"https://provider-a.invalid",pinned);val films=List(70){a.film("s$it","Film nummer $it (2014)")};a.catalog(*films.toTypedArray())
+        films.forEachIndexed{i,m->a.match(m,"AUTO_TITLE","id-$i")}
+        val dao=a.md.knowledge();assertEquals(70,dao.watchChangeCount().first())
+        dao.removeChanges("MOVIE",a.source,films.map{it.id});KnowledgeAutoSync.collect(a.md,a.db,listOf(a.source));assertEquals(70,dao.watchChangeCount().first())
+        val one=KnowledgeAutoSync.plan(dao,2,1)!!;val two=KnowledgeAutoSync.plan(dao,2,2)!!;assertNull(KnowledgeAutoSync.plan(dao,2,3))
+        assertEquals(64,KnowledgeBatch.ids(one.id)!!.size);assertEquals(6,KnowledgeBatch.ids(two.id)!!.size);assertEquals(0,dao.watchChangeCount().first())
+        val entries=a.knowledge.export(one.kind,one.source,one.id,session);assertEquals(64,entries.size)
+        val b=Node(50,"https://provider-a.invalid",pinned);val own=List(70){b.film("r$it","Film nummer $it (2014)")};b.catalog(*own.toTypedArray());b.match(own[0],"AUTO_TITLE","different")
+        assertEquals(PeerApplied(63,0,0,1,0),b.knowledge.apply(entries,session,push=false));assertEquals("different",b.stored(own[0])!!.externalId)
+        assertEquals(1,b.md.knowledge().watchChangeCount().first()) // received matches are not sent back
+        dao.putPeers(listOf(KnowledgePeerRow(one.ref,"0123456789abcdef","B","APPLIED",5)));KnowledgeAutoSync.plan(dao,2,6)
+        assertNull(dao.request(one.ref));assertNotNull(dao.request(two.ref))
+    }
+    @Test fun batchReferenceIsBoundedAndNeverConfusedWithAnItem(){
+        val ids=listOf("1","a\"b","x,y");assertEquals(ids,KnowledgeBatch.ids(KnowledgeBatch.id(ids)))
+        for(raw in listOf("1","batch:","batch:[]","batch:x"))assertNull(raw,KnowledgeBatch.ids(raw))
+        assertTrue(runCatching{KnowledgeBatch.id(List(BundleWire.MAX_ITEMS+1){"$it"})}.isFailure)
+    }
+    @Test fun contentIsBoundedAndRoundTrips(){
+        val big="A".repeat(128*1024)
+        val record=MetadataRecord("fixture","id-1","Film","MOVIE",2014,"Tekst",7.5,10,big,MetadataDetails(genres=listOf("Drama"),backdropBase64=big))
+        val bytes=KnowledgeContent("nl-NL",record).encode()!!
+        assertTrue(bytes.size<=BundleWire.MAX_CONTENT);assertEquals(record,KnowledgeContent.decode(bytes)!!.record)
+        assertNull(KnowledgeContent.decode(ByteArray(BundleWire.MAX_CONTENT+1)));assertNull(KnowledgeContent.decode("{}".toByteArray()))
     }
     @Test fun withoutAddOnNothingIsOfferedAndNothingFails()=runBlocking{
         if(discoverKnowledgeCapabilities(context).isEmpty())assertEquals(KnowledgeDevices(KnowledgeAccess.ABSENT),KnowledgeSync.devices(context))

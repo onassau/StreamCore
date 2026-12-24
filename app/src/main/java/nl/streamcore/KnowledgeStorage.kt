@@ -21,9 +21,22 @@ internal data class KnowledgeDecisionRow(@PrimaryKey val key:String,val item:Str
 internal data class KnowledgeAuditRow(@PrimaryKey(autoGenerate=true) val id:Long=0,val at:Long,val action:String,
     val outcome:String,val amount:Int)
 
-internal data class PeerWrite(val identity:MetadataFilterIdentity,val language:String,val match:RememberedMetadataMatch)
+/** An own identity that has not been offered for automatic distribution yet; no metadata in here. */
+@Entity(tableName="knowledge_change",primaryKeys=["kind","source","id"])
+internal data class KnowledgeChangeRow(val kind:String,val source:String,val id:String,val at:Long)
+
+internal data class PeerWrite(val identity:MetadataFilterIdentity,val language:String,val match:RememberedMetadataMatch,
+    val replace:Boolean=false)
 
 @Dao internal interface KnowledgeDao{
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putChange(row:KnowledgeChangeRow)
+    @Insert(onConflict=OnConflictStrategy.IGNORE) suspend fun putChanges(rows:List<KnowledgeChangeRow>)
+    @Query("SELECT * FROM knowledge_change ORDER BY `at` LIMIT 1") suspend fun firstChange():KnowledgeChangeRow?
+    @Query("SELECT * FROM knowledge_change WHERE kind=:kind AND source=:source ORDER BY `at`,id LIMIT :limit") suspend fun changes(kind:String,source:String,limit:Int):List<KnowledgeChangeRow>
+    @Query("DELETE FROM knowledge_change WHERE kind=:kind AND source=:source AND id IN (:ids)") suspend fun removeChanges(kind:String,source:String,ids:List<String>)
+    @Query("SELECT COUNT(*) FROM knowledge_change") fun watchChangeCount():Flow<Int>
+    @Query("SELECT * FROM knowledge_request WHERE id LIKE 'batch:%'") suspend fun batches():List<KnowledgeRequestRow>
+    @Query("DELETE FROM knowledge_request WHERE `ref`=:ref") suspend fun removeRequest(ref:String)
     @Query("SELECT * FROM knowledge_request WHERE `ref`=:ref") suspend fun request(ref:String):KnowledgeRequestRow?
     @Query("SELECT * FROM knowledge_request WHERE kind=:kind AND source IN (:sources) AND id IN (:ids) ORDER BY updatedAt DESC LIMIT 64")
     suspend fun requests(kind:String,sources:List<String>,ids:List<String>):List<KnowledgeRequestRow>

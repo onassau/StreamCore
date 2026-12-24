@@ -27,6 +27,7 @@ internal fun playbackFailureHint(httpStatus:Int?,httpBlocked:Boolean):String?=wh
     httpStatus==null->null
     httpStatus==401 || httpStatus==403->"De provider weigert deze stream. Controleer je abonnement, het aantal gelijktijdige verbindingen en een eventuele VPN."
     httpStatus==404 || httpStatus==410->"De provider kent deze stream niet meer. Synchroniseer de bron opnieuw."
+    httpStatus==456->"De provider weigert deze verbinding. Dit gebeurt vaak als er een VPN actief is: zet die uit en probeer het opnieuw."
     httpStatus==429 || httpStatus==458->"De provider meldt te veel verbindingen of aanvragen. Sluit andere streams en probeer het straks opnieuw."
     httpStatus in 300..399->"De provider verwijst door zonder bruikbaar adres."
     httpStatus>=500->"De server van de provider heeft een storing."

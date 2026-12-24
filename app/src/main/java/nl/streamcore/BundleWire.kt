@@ -29,6 +29,12 @@ internal object BundleWire{
     const val OVERLAP=123
     const val APPLY=124
     const val PROGRESS=125
+    /** Whether the user pushed this reference, and the description that goes with it. */
+    const val CONTENT=126
+    const val APPLY_CONTENT=127
+    /** Leaves room for the other fields inside one Binder transaction. */
+    const val MAX_CONTENT=400*1024
+    const val MAX_WRITES=MAX_ITEMS*BundleKnowledge.MAX_COPIES*8
     const val HOST_RESPONSE=120
     private val peer=Regex("[0-9a-f]{16}")
     fun uuid(value:String?)=value!=null && value.length==36 && runCatching{UUID.fromString(value).toString()==value}.getOrDefault(false)
@@ -122,12 +128,24 @@ class KnowledgeHostService:Service(){
                 val items=list("items",BundleWire.MAX_ITEMS).map{raw->raw.split(':').let{require(it.size==2 && it.all(ProviderIntersection::validToken));it[0] to it[1]}}.toSet()
                 ok().apply{putStringArrayList("items",ArrayList(BundleKnowledge.open(this@KnowledgeHostService).overlap(items,key())))}
             }
-            BundleWire.APPLY->{
-                fields("key","entries")
+            BundleWire.CONTENT->{
+                fields("ref")
+                val ref=requireNotNull(data.getString("ref"));require(BundleWire.uuid(ref))
+                val row=dao.request(ref);val push=row!=null && KnowledgeBatch.ids(row.id)==null
+                ok().apply{
+                    putBoolean("push",push)
+                    if(push)BundleKnowledge.open(this@KnowledgeHostService).content(row!!.kind,row.source,row.id)?.encode()?.let{putByteArray("content",it)}
+                }
+            }
+            BundleWire.APPLY,BundleWire.APPLY_CONTENT->{
+                val extended=op==BundleWire.APPLY_CONTENT
+                if(!extended)fields("key","entries") else if(data.containsKey("content"))fields("key","entries","push","content") else fields("key","entries","push")
+                val push=!extended || data.getBoolean("push")
+                val content=if(extended && push)data.getByteArray("content")?.let(KnowledgeContent::decode) else null
                 val entries=list("entries",BundleWire.MAX_ITEMS).map(KnowledgeEntry::decode)
                 val result=ProcessTrace.run(TraceTask("knowledge-receive","P1",TraceType.SYNC,getString(R.string.knowledge_title)),
                     getString(R.string.knowledge_state_active),{r:PeerApplied->TraceResult.SUCCESS to "${r.applied} · ${r.same} · ${r.conflict}"}){
-                    BundleKnowledge.open(this).apply(entries,key())
+                    BundleKnowledge.open(this).apply(entries,key(),push,content)
                 }
                 ok().apply{putInt("applied",result.applied);putInt("same",result.same);putInt("conflict",result.conflict)
                     putInt("rejected",result.rejected);putInt("unavailable",result.unavailable)}

@@ -31,7 +31,9 @@ class KnowledgeE2eTest{
     private val args=InstrumentationRegistry.getArguments()
     private fun step(name:String)=assumeTrue(args.getString("e2eStep")==name)
     private val source="e2e-source"
-    private val titles=listOf("NL | Voorbeeldfilm (2014)","EN | Voorbeeldfilm (2014)","MULTI | Voorbeeldfilm [2014]")
+    /** Many providers list films without a year; that must work exactly the same. */
+    private val titles=if(args.getString("year")=="none")listOf("NL | Voorbeeldfilm","EN | Voorbeeldfilm","MULTI | Voorbeeldfilm")
+        else listOf("NL | Voorbeeldfilm (2014)","EN | Voorbeeldfilm (2014)","MULTI | Voorbeeldfilm [2014]")
     private fun films()=titles.mapIndexed{i,t->Media("film-$i",source,t,MediaKind.MOVIE,url="https://stream.invalid/fixture/$i")}
     private fun cache()=MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))
     private val language get()=MetadataPreferences(context).language()
@@ -68,7 +70,7 @@ class KnowledgeE2eTest{
         runBlocking{
             val store=Store(context);val crypto=store.catalogCrypto();val db=CatalogDb.open(context);val md=MetadataCacheDb.get(context)
             cache().clear()
-            md.openHelper.writableDatabase.let{sql->for(t in listOf("knowledge_request","knowledge_peer","knowledge_decision","knowledge_audit"))sql.execSQL("DELETE FROM $t")}
+            md.openHelper.writableDatabase.let{sql->for(t in listOf("knowledge_request","knowledge_peer","knowledge_decision","knowledge_audit","knowledge_change"))sql.execSQL("DELETE FROM $t")}
             store.saveSources(listOf(Source(source,"E2E","https://"+requireNotNull(args.getString("provider"))+".invalid",SourceKind.M3U)))
             db.catalog().insert(films().map{crypto.row(it,"e2e")});db.catalog().activate(ActiveCatalog(source,"MOVIE","e2e"));db.catalog().migrated(MigratedSource(source))
             // The receiving device is used with another local profile; profile data is not part of the exchange.
@@ -80,8 +82,9 @@ class KnowledgeE2eTest{
                 assertEquals(target,profiles.read().active)
             }
             args.getString("manual")?.let{id->
-                val m=films()[0];val l=MetadataFilterIdentity.from(m);val r=MetadataRecord("fixture",id,"Voorbeeldfilm","MOVIE",2014,"",null,null)
-                val match=RememberedMetadataMatch(RememberedMetadataMatch.PEER_COMPONENT,RememberedMetadataMatch.PEER_COMPONENT,"fixture",id,"Voorbeeldfilm","MOVIE",2014,2014,"MANUAL")
+                val m=films()[0];val l=MetadataFilterIdentity.from(m);val r=MetadataRecord("fixture",id,"Voorbeeldfilm","MOVIE",2014,"Beschrijving",null,null)
+                val origin=args.getString("origin") ?: "MANUAL";val owner=if(origin=="MANUAL")RememberedMetadataMatch.PEER_COMPONENT else "fixture"
+                val match=RememberedMetadataMatch(owner,owner,"fixture",id,"Voorbeeldfilm","MOVIE",2014,m.identity().year,origin)
                 assertTrue(cache().save(l.key(language),r,identity=l,language=language,match=match))
             }
             args.getString("trust")?.let{pkg->
@@ -128,6 +131,20 @@ class KnowledgeE2eTest{
             fail("Expected $expected, found $states")
         }
     }
+    /** Automatic distribution: no button at all, only the switch and an open StreamCore. */
+    @Test fun automatic(){
+        step("automatic")
+        val dao=MetadataCacheDb.get(context).knowledge();KnowledgeAutoSync.set(context,true)
+        try{app{
+            val end=System.currentTimeMillis()+150_000;var seen=emptyList<String>()
+            while(System.currentTimeMillis()<end){
+                seen=runBlocking{dao.batches().flatMap{dao.peers(it.ref)}.map{it.state}}
+                if(seen==listOf("APPLIED"))return
+                repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}
+            }
+            fail("Automatic batch not applied: $seen")
+        }}finally{KnowledgeAutoSync.set(context,false)}
+    }
     /** expect = identity on the confirmed item, or none. */
     @Test fun verify(){
         step("verify")
@@ -137,7 +154,11 @@ class KnowledgeE2eTest{
             val first=requireNotNull(all[0]);assertEquals(expected,first.externalId);assertEquals(args.getString("origin") ?: "PEER",first.origin)
             // Unconfirmed variants are not promoted, received knowledge is not manual evidence.
             assertTrue(all.drop(1).filterNotNull().none{it.origin in setOf("MANUAL","PEER")})
-            if(first.origin=="PEER")assertEquals(BundleEvidenceState.NO_CONFIRMATION,BundleKnowledge.open(context).evidence("MOVIE",source,"film-0").state)
+            if(first.origin=="PEER" || first.origin=="PEER_RELATED" && args.getString("content")!="none"){
+                assertTrue(BundleKnowledge.open(context).export("MOVIE",source,"film-0",ByteArray(32)).none{it.basis==KnowledgeEntry.CONFIRMED})
+                // The description travels too: this device has no metadata add-on.
+                assertEquals("Beschrijving",cache().readState(MetadataFilterIdentity.from(films()[0]).key(language))?.record?.overview)
+            }
             assertEquals(titles.size,CatalogDb.open(context).catalog().knowledgeRows(source,"MOVIE","",100).size)
             val audit=MetadataCacheDb.get(context).knowledge().audits(100)
             instrumentation.sendStatus(0,Bundle().apply{putString("e2eAudit",audit.joinToString(","){it.outcome+"="+it.amount})})

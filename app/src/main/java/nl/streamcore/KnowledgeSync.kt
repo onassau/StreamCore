@@ -10,7 +10,7 @@ import java.util.UUID
 
 internal enum class KnowledgeAccess{ABSENT,SETUP,CONSENT,INCOMPATIBLE,READY,UNREACHABLE}
 internal data class KnowledgeDevices(val access:KnowledgeAccess,val devices:List<SyncDevice> = emptyList())
-internal enum class SyncStart{PLANNED,NO_CONFIRMATION,CONFLICT,UNAVAILABLE,NO_DEVICE,SETUP,INCOMPATIBLE,DEFERRED}
+internal enum class SyncStart{PLANNED,NO_METADATA,UNAVAILABLE,NO_DEVICE,SETUP,INCOMPATIBLE,DEFERRED}
 
 /** One bounded call; the add-on is optional, so every failure is an ordinary outcome. */
 internal suspend fun bundleCall(context:Context,choice:KnowledgeChoice,operation:Int,extras:Bundle=Bundle(),timeout:Long=5_000L):Bundle=
@@ -70,8 +70,7 @@ internal object KnowledgeSync{
             require(targets.all(BundleWire::validPeer) && targets.size<=64)
             val knowledge=BundleKnowledge.open(context)
             when(knowledge.evidence(kind,source,id).state){
-                BundleEvidenceState.NO_CONFIRMATION->return@withContext SyncStart.NO_CONFIRMATION
-                BundleEvidenceState.CONFLICT->return@withContext SyncStart.CONFLICT
+                BundleEvidenceState.NO_METADATA->return@withContext SyncStart.NO_METADATA
                 BundleEvidenceState.UNAVAILABLE->return@withContext SyncStart.UNAVAILABLE
                 BundleEvidenceState.READY->Unit
             }
@@ -83,7 +82,7 @@ internal object KnowledgeSync{
             submit(context,row)
         }
     }
-    private suspend fun submit(context:Context,row:KnowledgeRequestRow):SyncStart{
+    internal suspend fun submit(context:Context,row:KnowledgeRequestRow):SyncStart{
         val dao=MetadataCacheDb.get(context).knowledge()
         val choice=KnowledgeSelection(context).read() ?: return SyncStart.SETUP
         val result=try{
@@ -126,6 +125,7 @@ internal class KnowledgePresence(context:Context){
     private val app=context.applicationContext
     private var connection:ServiceConnection?=null
     private var job:Job?=null
+    private var automatic:Job?=null
     fun start(scope:CoroutineScope){
         if(connection!=null || job?.isActive==true)return
         job=scope.launch{
@@ -138,7 +138,11 @@ internal class KnowledgePresence(context:Context){
                         replyTo=Messenger(Handler(Looper.getMainLooper()))
                         data=Bundle().apply{putInt("version",BundleWire.VERSION);putString("id",UUID.randomUUID().toString())}
                     })}
-                    scope.launch{try{KnowledgeSync.resubmit(app)}catch(e:CancellationException){throw e}catch(_:Exception){}}
+                    automatic?.cancel()
+                    automatic=scope.launch{
+                        try{KnowledgeSync.resubmit(app)}catch(e:CancellationException){throw e}catch(_:Exception){}
+                        KnowledgeAutoSync.run(app)
+                    }
                 }
                 override fun onServiceDisconnected(name:ComponentName)=Unit
             }
@@ -147,7 +151,7 @@ internal class KnowledgePresence(context:Context){
         }
     }
     fun stop(){
-        job?.cancel();job=null
+        job?.cancel();job=null;automatic?.cancel();automatic=null
         connection?.let{runCatching{app.unbindService(it)}};connection=null
     }
 }
