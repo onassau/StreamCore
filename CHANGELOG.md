@@ -2,7 +2,11 @@
 
 ## v0.6.16 — Cinematic interface (development · code 96)
 
-Artwork now runs full-bleed behind the root bars, search and title information. Movies and series open with a swipeable billboard above edge-to-edge poster rails; details, series and flat lists share the same stage. One near-black theme in every system mode, with the logo's cyan and violet. Page, scroll and parallax are read while drawing, not while composing; decoded posters, backdrops and resolved rail cards stay in bounded RAM, so returning cards appear without a new decode. Nothing new is fetched for a backdrop: only accepted local metadata is used, with the provider poster or brand light as fallback. Profiles that never chose a catalog view now start with channel rails; stored choices are kept. [Scope and checks](docs/cinematic-interface.md). Code 95 is reserved for v0.6.15. Physical performance acceptance pending.
+Artwork now runs full-bleed behind the root bars, search and title information. Movies and series open with a swipeable billboard above edge-to-edge poster rails; details, series and flat lists share the same stage. One near-black theme in every system mode, with the logo's cyan and violet. Page, scroll and parallax are read while drawing, not while composing; decoded posters, backdrops and resolved rail cards stay in bounded RAM, so returning cards appear without a new decode. Nothing new is fetched for a backdrop: only accepted local metadata is used, with the provider poster or brand light as fallback. Profiles that never chose a catalog view now start with channel rails; stored choices are kept. [Scope and checks](docs/cinematic-interface.md). Physical performance acceptance pending.
+
+## v0.6.15 — Private trailers through an extension (development · code 95)
+
+Films and series can show and play trailers supplied by a paired extension, in the embedded player. Core opens no connection to trailer sources: it receives a temporary content stream. Off by default, with separate consent. Source order is respected and failures are shown per source. No YouTube or Google endpoints. Requires Companion v0.1.8-alpha. [Privacy, IPC and coverage](docs/companion-trailers.md). Physical UAT pending.
 
 ## v0.6.14 — Synchronize movie bundles with paired devices (development · code 94)
 

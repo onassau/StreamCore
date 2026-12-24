@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Synthetic extension stream in the separate test package. -->
+        <provider android:name="nl.streamcore.SyntheticTrailerProvider" android:authorities="nl.streamcore.test.trailers" android:exported="true"/>
+    </application>
+</manifest>

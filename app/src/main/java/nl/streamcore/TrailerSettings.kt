@@ -63,7 +63,7 @@ internal class TrailerPreferences(private val context:Context,profile:ProfileCon
     AlertDialog(onDismissRequest=close,title={SettingsHeader("Trailers & extra's",back ?: close,close)},text={
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             SettingsToggle("Externe trailerbronnen",enabled){enabled=it;prefs.enable(it)}
-            Text("Lokale trailerbestanden blijven beschikbaar. Externe zoekopdrachten zijn in deze versie nog niet actief.",style=MaterialTheme.typography.bodySmall)
+            Text("Bij het openen van een film of serie zoekt de gekozen uitbreiding naar trailers. StreamCore maakt zelf geen verbinding met trailerbronnen. Bronnen en IP-bescherming stel je in de uitbreiding in.",style=MaterialTheme.typography.bodySmall)
             if(owner)services.forEach{item->
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
                     Text(item.label,Modifier.weight(1f))
