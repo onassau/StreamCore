@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.15 — Trailers via een uitbreiding, met privacy (ontwikkeling · build 95)
+
+Films en series tonen trailers van een gekoppelde uitbreiding en spelen ze af in de ingebouwde speler. Core maakt zelf geen verbinding met trailerbronnen, maar krijgt een tijdelijke stream van de uitbreiding. Standaard uit, met aparte toestemming. Geen YouTube of Google. Vereist Companion v0.1.8-alpha. Fysieke UAT staat nog open.
+
 ## v0.6.9 — Generieke uitbreidingsbasis (ontwikkeling · build 88)
 
 Exact provider-domein, sessiegebonden HMAC-tokenhulpmiddelen en doorsnedecontrole. Duurzame lokale bundelrevisieopslag met transacties, versieconflicten, ongewijzigde data en tombstones. Room-migratie 15→16 en regressietests. Nog geen koppeling aan cataloguspublicatie, echte peers of IPC. CI en fysieke acceptatie open.

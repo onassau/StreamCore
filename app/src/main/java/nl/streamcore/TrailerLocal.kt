@@ -21,11 +21,14 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.datasource.ContentDataSource
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.ui.PlayerView
 
-/** Local-only pilot. A persisted document URI is never sent over IPC or added to watch history. */
+/** A persisted document URI is never sent over IPC or added to watch history. */
 internal fun trailerLocalKey(media:Media,confirmedLogicalId:String?,record:MetadataRecord?):String =
     if(confirmedLogicalId!=null)stableId("extras-local",media.kind.name,confirmedLogicalId,record?.provider.orEmpty(),record?.externalId.orEmpty())
     else stableId("extras-local-physical",media.kind.name,media.source,media.id,media.title,media.identity().year.toString(),record?.provider.orEmpty(),record?.externalId.orEmpty())
@@ -72,7 +75,14 @@ internal class TrailerLocalPreferences(context:Context,profile:ProfileContext){
         }
         pickerKey=null
     }
+    val remote=rememberRemoteTrailers(media,record,vm.profile)
+    remote.best?.let{best->
+        OutlinedButton(onClick={remote.play(best)},enabled=remote.opening==null,modifier=Modifier.fillMaxWidth()){
+            Text(if(remote.opening==best.ref)"Trailer laden…" else "Trailer bekijken")
+        }
+    }
     DetailSection("Trailers & extra's",initiallyOpen=false){
+        RemoteTrailerList(remote)
         if(selected!=null){
             Button(onClick={playing=selected},modifier=Modifier.fillMaxWidth()){Text("Trailer afspelen")}
             TextButton(onClick={if(prefs.clear(key)){selected=null;message=null}}){Text("Lokale koppeling verwijderen")}
@@ -80,18 +90,30 @@ internal class TrailerLocalPreferences(context:Context,profile:ProfileContext){
         OutlinedButton(onClick={pickerKey=key;picker.launch(arrayOf("video/*"))},modifier=Modifier.fillMaxWidth()){
             Text(if(selected==null)"Lokaal trailerbestand koppelen" else "Ander trailerbestand kiezen")
         }
-        if(record?.extended?.trailers?.isNotEmpty()==true)Text("Trailerbeschrijvingen beschikbaar; externe playback nog niet beschikbaar.",style=MaterialTheme.typography.bodySmall)
         message?.let{Text(it,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.error)}
     }
-    playing?.let{uri->LocalTrailerPlayer(uri){playing=null}}
+    playing?.let{uri->TrailerPlayer(TrailerStream(uri)){playing=null}}
+    remote.playing?.let{stream->TrailerPlayer(stream){remote.stop()}}
 }
 
+/** Content of this one owner only: no HTTP data source and no external intent. */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-@Composable private fun LocalTrailerPlayer(uri:Uri,close:()->Unit){
+internal fun trailerMediaSource(context:Context,stream:TrailerStream):MediaSource{
+    require(stream.uri.scheme=="content")
+    val data=DataSource.Factory{ResolvingDataSource(ContentDataSource(context)){spec->
+        if(spec.uri.scheme!="content" || spec.uri.authority!=stream.uri.authority)throw java.io.IOException("Unexpected origin")
+        spec
+    }}
+    val factory:MediaSource.Factory=if(stream.segmented)HlsMediaSource.Factory(data) else ProgressiveMediaSource.Factory(data)
+    return factory.createMediaSource(MediaItem.fromUri(stream.uri))
+}
+/** One embedded player for local files and extension streams; both are content URIs. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+@Composable private fun TrailerPlayer(stream:TrailerStream,close:()->Unit){
     val app=LocalContext.current.applicationContext
     val lifecycle=LocalLifecycleOwner.current.lifecycle
-    var error by remember(uri){mutableStateOf(false)}
-    val player=remember(uri){ExoPlayer.Builder(app).build()}
+    var error by remember(stream){mutableStateOf(false)}
+    val player=remember(stream){ExoPlayer.Builder(app).build()}
     DisposableEffect(player,lifecycle){
         val listener=object:Player.Listener{
             override fun onPlayerError(errorValue:PlaybackException){error=true}
@@ -99,16 +121,14 @@ internal class TrailerLocalPreferences(context:Context,profile:ProfileContext){
         val observer=LifecycleEventObserver{_,event->if(event==Lifecycle.Event.ON_STOP)player.pause()}
         player.addListener(listener);lifecycle.addObserver(observer)
         player.setAudioAttributes(AudioAttributes.DEFAULT,true)
-        // No HTTP data source, adaptive manifest resolution, or external intent.
         runCatching{
-            require(uri.scheme=="content")
-            player.setMediaSource(ProgressiveMediaSource.Factory(DataSource.Factory{ContentDataSource(app)}).createMediaSource(MediaItem.fromUri(uri)))
+            player.setMediaSource(trailerMediaSource(app,stream))
             player.prepare();player.playWhenReady=true
         }.onFailure{error=true}
         onDispose{lifecycle.removeObserver(observer);player.removeListener(listener);player.release()}
     }
     AlertDialog(onDismissRequest=close,title={Text("Trailer")},text={
-        if(error)Text("Het lokale videobestand kan niet worden afgespeeld. Controleer het bestand en de toegang.")
-        else AndroidView(factory={PlayerView(it).apply{this.player=player;useController=true}},modifier=Modifier.fillMaxWidth().aspectRatio(16f/9f))
+        if(error)Text("Deze trailer kan niet worden afgespeeld. Controleer het bestand of de verbinding.")
+        else AndroidView(factory={PlayerView(it).apply{this.player=player;useController=true;setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)}},modifier=Modifier.fillMaxWidth().aspectRatio(16f/9f))
     },confirmButton={TextButton(onClick=close){Text("Sluiten")}})
 }

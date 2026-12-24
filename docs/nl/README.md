@@ -109,7 +109,7 @@ De Time Machine opent met een compacte dagweergave. Eigenaardiagnostiek scheidt 
 - **Zoeken en bundelen:** zoeken op titelwoorden gebruikt dezelfde bevestigde bundels als de catalogus. Recente beoordelingen en ongewijzigd beeldmateriaal worden hergebruikt; bij tegenstrijdig bewijs blijft handmatige beoordeling mogelijk.
 - **Streamdetails:** optionele, begrensde MKV-inspectie kan per versie audio- en ondertitelsporen vinden zonder de film af te spelen. Onvolledige of niet-ondersteunde gegevens blijven onbekend. Gedrag bij echte providers moet nog fysiek worden geverifieerd.
 - **Instellingen en achtergrondwerk:** exporteer/importeer geselecteerde voorkeuren als JSON, zonder inloggegevens, kijkhistorie of volledige back-up. Prioriteiten, gezamenlijke afkoeltijd bij API-limieten en aparte pauzeknoppen voor weergave en uitvoering beperken dubbel werk.
-- **Trailers:** lokale trailers afspelen en de basis voor optionele bronnen zijn aanwezig. Online trailers zoeken is nog niet beschikbaar.
+- **Trailers:** speel lokale bestanden af, of laat een optionele gekoppelde uitbreiding trailers zoeken. StreamCore maakt zelf geen verbinding met trailerbronnen en gebruikt geen YouTube of Google. Online trailers zijn in ontwikkeling en zitten nog niet in de huidige ondertekende release.
 
 [Metadata-betrouwbaarheid](../metadata-reliability.md) · [Procesprioriteiten](../priority-execution.md) · [Changelog](../../CHANGELOG.md)
 
