@@ -7,7 +7,7 @@
 Product direction (owner decision, 22 December 2026): StreamCore is an IPTV Media Library, not a media downloader, Plex/Jellyfin/Silo-style server or content provider. Its selling point is a feature-rich IPTV streaming experience with automation, rich optional metadata, control over viewing and local-first, privacy-preserving multi-device optimization. Core stays generic and independently usable; F-Droid AntiFeatures motivate separately optional service integrations, not a guarantee of acceptance. No advertising, tracking or paid feature gates. Planned multi-device knowledge coordination must minimize duplicate provider/API calls and respect quotas. Earlier offline-media download/self-hosted server ideas are not current product scope; do not implement or advertise them without a new explicit owner decision. Roadmap features may be featured prominently as planned, never as released.
 
 
-![Historical v0.5.15 architecture](diagrams/system-map-v0515.svg)
+![Released v0.6.7 architecture](diagrams/system-map-v067.svg)
 
 ## Baseline and technical scope
 

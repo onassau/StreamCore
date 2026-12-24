@@ -1,12 +1,17 @@
-# StreamCore architecture · v0.5.15
+# StreamCore architecture
 
-**Pre-v0.6.4 foundation:** [Core authority, identity, profiles and capability contracts](core-foundation.md). Catalog schema 14 adds profile-scoped library entries and a one-time migration marker; future IPC is design only. See exact CI evidence before use.
+**Released version v0.6.7 (build 86).** [User documentation](README.md) · [Release evidence](releases/v0.6.7.md) · [Development architecture](https://github.com/onassau/StreamCore/blob/develop/docs/architecture.md).
 
-**v0.6.0 development delta:** [Playback Continuity](playback-continuity.md) adds encrypted checkpoint rows in schema 13; this page otherwise describes the signed v0.5.15 baseline. [Future target](personal-library-roadmap.md).
+![StreamCore, your sources and the optional Companion](diagrams/system-map-v067.svg)
 
-The signed code 39 release retains the local-first service boundary, adding optional poster evidence and independent feature controls. [User documentation](README.md) · [Release evidence](releases/v0.5.15.md).
+| Part | Owns | Does not do |
+| --- | --- | --- |
+| StreamCore Core | Sources, encrypted catalog, bundles, matching, library, profiles, playback and every decision | Contact metadata services |
+| Metadata Companion (optional) | Your API token, metadata and artwork requests | See stream addresses, provider accounts or viewing history |
 
-![v0.5.15 system and trust boundaries](diagrams/system-map-v0515.svg)
+Online trailers and synchronization between devices are not part of this release.
+
+Foundations: [Core authority, identity, profiles and capability contracts](core-foundation.md) · [Playback Continuity](playback-continuity.md) · [Priority execution](priority-execution.md) · [v0.5.15 system map](diagrams/system-map-v0515.svg).
 
 ## Implementation map
 
@@ -15,7 +20,7 @@ Start in [Core](../app/src/main/java/nl/streamcore/). The accepted build targets
 | Change area | Entry points and invariants | First regression checks |
 | --- | --- | --- |
 | Source and import | `Provider`, `M3u`, `CatalogWorker`, `CatalogEngine`, `Store`, `CatalogCrypto`. Keep sensitive fields encrypted, batch imports and switch active generations only on success. Never probe playback to test an account. | CatalogIntegrationTest, CatalogMigrationTest, XmltvIntegrationTest |
-| Persistence | `CatalogDb` schema 12 holds catalog, guide, visibility, favorites, reviews and derived identity relations. `MetadataCacheDb` schema 2 separates retained encrypted payloads from remembered matches. Playback observations use backward-compatible encrypted files. Migration 11→12 adds encrypted derived poster evidence; original physical records and reviews remain. | CatalogMigrationTest, MetadataFoundationTest, ResourceManagementDeviceTest |
+| Persistence | `CatalogDb` schema 15 holds catalog, guide, visibility, favorites, library, history, change log, reviews and derived identity relations. `MetadataCacheDb` schema 3 separates retained encrypted payloads from remembered matches. Playback observations use backward-compatible encrypted files. Migration 11→12 adds encrypted derived poster evidence; original physical records and reviews remain. | CatalogMigrationTest, MetadataFoundationTest, ResourceManagementDeviceTest |
 | Identity | `ProgressiveIdentityDb`, `ProgressiveIdentityIndex`, `ProgressiveIdentityRunner` and `IdentityPublication`. Invalidate the affected title bucket before changing evidence. Unknown locators or a full clear invalidate the session. | ProgressiveIdentityIndexTest, GroupedCatalogTest, MatchReviewTest |
 | Browsing | `CatalogBrowseScope`, `GroupingPresentation`, `SeamlessCatalog`, `CatalogGrid` and `MediaDetailsDialog`. Preserve stable keys and pixel offset. Revalidate physical visibility and generation for each chosen stream. | CatalogReturnAnchorTest, SeamlessCatalogTest, SeamlessCatalogDeviceTest, CatalogLayoutUiTest |
 | Metadata | `MetadataServiceClient`, `IntelligentMatching`, `RememberedMetadataMatch` and `VisibleCardEnrichment`. Keep optional service data separate from local grouping decisions. | MetadataContractTest, IntelligentMatchingTest, MetadataHeadlessTest |

@@ -1,12 +1,12 @@
 # StreamCore documentation
 
-**Current release: [v0.5.15 — Automatic Poster Matching](releases/v0.5.15.md)** · Android 10+ · Alpha/Early Access.
+**Current signed release: [v0.6.7 (build 86)](releases/v0.6.7.md)** · Android 10+ · Alpha/Early Access.
 
-[Download](https://github.com/onassau/StreamCore/releases/tag/v0.5.15) · [What's new](../CHANGELOG.md) · [Nederlandse handleiding](nl/handleiding.md)
+[Download](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [What's new](../CHANGELOG.md) · [Nederlandse handleiding](nl/handleiding.md) · [Development documentation](https://github.com/onassau/StreamCore/blob/develop/docs/README.md)
+
+![StreamCore and the optional Companion in v0.6.7](diagrams/system-map-v067.svg)
 
 StreamCore plays your own authorized sources. Start without integrations; add optional features when you need them.
-
-**Development branch:** [v0.6.0 Playback Continuity](playback-continuity.md), pending acceptance.
 
 ## Getting started
 - [Install and update](guide/installation.md) — APK, compatibility, first launch and updates.
@@ -19,7 +19,7 @@ StreamCore plays your own authorized sources. Start without integrations; add op
 - [Settings reference](guide/settings.md) — what each switch does, defaults and dependencies.
 - [Troubleshooting](guide/troubleshooting.md) — diagnose import, matching, metadata, playback and updates.
 - [Privacy, trust and support](core-neutrality-and-support.md) — boundaries and distribution.
-- [Release notes and verification](releases/v0.5.15.md) — known limits and exact build evidence.
+- [Release notes and verification](releases/v0.6.7.md) — known limits and exact build evidence.
 
 ## Developer documentation
 - [Title and language recognition](title-language-recognition.md) — interpretation, grouped labels, reversible rules and schema boundaries.
