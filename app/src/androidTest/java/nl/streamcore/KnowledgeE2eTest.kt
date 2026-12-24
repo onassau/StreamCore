@@ -1,6 +1,9 @@
 package nl.streamcore
 
 import android.os.Bundle
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -28,6 +31,26 @@ class KnowledgeE2eTest{
     private fun cache()=MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))
     private val language get()=MetadataPreferences(context).language()
     private suspend fun stored(m:Media)=metadataLanguages.keys.mapNotNull{cache().match(MetadataFilterIdentity.from(m).key(it))}.singleOrNull()
+
+    /** Synthetic screens only. On a timeout the visible texts explain what was on screen. */
+    private fun until(ms:Long,condition:()->Boolean){
+        try{compose.waitUntil(ms){condition()}}
+        catch(e:ComposeTimeoutException){
+            shot("failure")
+            val texts=compose.onAllNodes(isRoot()).fetchSemanticsNodes().flatMap{root->
+                fun walk(n:SemanticsNode):List<String> = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map{it.text}+
+                    n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()+n.children.flatMap(::walk)
+                walk(root)
+            }
+            throw AssertionError("Not reached. On screen: "+texts.joinToString(" | "),e)
+        }
+    }
+    private fun shot(name:String){runCatching{
+        val file=java.io.File(context.getExternalFilesDir(null),(args.getString("shot") ?: "step")+"-"+name+".png")
+        file.outputStream().use{instrumentation.uiAutomation.takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)}
+    }}
+    /** The source card repeats the category name; the last node is the navigation item. */
+    private fun openMovies()=compose.onAllNodesWithText("Movies").onLast().performClick()
 
     /** provider, optional manual identity; explicitly trusts the installed capability once. */
     @Test fun seed(){
@@ -62,19 +85,21 @@ class KnowledgeE2eTest{
         step("sync")
         val expected=context.getString(peerStateText(PeerSyncState.valueOf(requireNotNull(args.getString("expect")))))
         ActivityScenario.launch(MainActivity::class.java).use{
-            compose.waitUntil(30_000){compose.onAllNodesWithText("Movies").fetchSemanticsNodes().isNotEmpty()}
-            compose.onAllNodesWithText("Movies").onFirst().performClick()
-            compose.waitUntil(30_000){compose.onAllNodesWithContentDescription("Media-opties").fetchSemanticsNodes().isNotEmpty()}
+            until(30_000){compose.onAllNodesWithText("Movies").fetchSemanticsNodes().isNotEmpty()}
+            openMovies()
+            until(30_000){compose.onAllNodesWithContentDescription("Media-opties").fetchSemanticsNodes().isNotEmpty()}
             compose.onAllNodesWithContentDescription("Media-opties").onFirst().performClick()
             val action=context.getString(R.string.knowledge_action)
-            compose.waitUntil(10_000){compose.onAllNodesWithText(action).fetchSemanticsNodes().isNotEmpty()}
+            until(10_000){compose.onAllNodesWithText(action).fetchSemanticsNodes().isNotEmpty()}
             compose.onNodeWithText(action).performClick()
-            compose.waitUntil(20_000){compose.onAllNodesWithTag("knowledge-sync-panel").fetchSemanticsNodes().isNotEmpty()}
-            compose.waitUntil(120_000){compose.onAllNodesWithText(expected).fetchSemanticsNodes().isNotEmpty()}
+            until(20_000){compose.onAllNodesWithTag("knowledge-sync-panel").fetchSemanticsNodes().isNotEmpty()}
+            until(120_000){compose.onAllNodesWithText(expected).fetchSemanticsNodes().isNotEmpty()}
+            shot("result")
             args.getString("label")?.let{compose.onNodeWithText(it).assertExists()}
             // Browsing stays available while a delivery is waiting.
             compose.onAllNodesWithText(context.getString(R.string.knowledge_close)).onFirst().performClick()
-            compose.onNodeWithTag("knowledge-sync").assertExists()
+            compose.onNodeWithTag("knowledge-sync").performScrollTo()
+            compose.waitForIdle();shot("detail")
         }
     }
     /** Without a new user action: the stored request completes once the other device is back. */
@@ -112,9 +137,9 @@ class KnowledgeE2eTest{
         step("standalone")
         runBlocking{assertEquals(KnowledgeAccess.ABSENT,KnowledgeSync.devices(context).access)}
         ActivityScenario.launch(MainActivity::class.java).use{
-            compose.waitUntil(30_000){compose.onAllNodesWithText("Movies").fetchSemanticsNodes().isNotEmpty()}
-            compose.onAllNodesWithText("Movies").onFirst().performClick()
-            compose.waitUntil(30_000){compose.onAllNodesWithContentDescription("Media-opties").fetchSemanticsNodes().isNotEmpty()}
+            until(30_000){compose.onAllNodesWithText("Movies").fetchSemanticsNodes().isNotEmpty()}
+            openMovies()
+            until(30_000){compose.onAllNodesWithContentDescription("Media-opties").fetchSemanticsNodes().isNotEmpty()}
             compose.onAllNodesWithContentDescription("Media-opties").onFirst().performClick()
             compose.waitForIdle()
             compose.onAllNodesWithText(context.getString(R.string.knowledge_action)).assertCountEquals(0)

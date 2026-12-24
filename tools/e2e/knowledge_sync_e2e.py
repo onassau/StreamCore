@@ -15,6 +15,7 @@ RUNNER = "androidx.test.runner.AndroidJUnitRunner"
 A, B = "emulator-5554", "emulator-5556"
 LISTEN, HOST_A, HOST_B = 47110, 47111, 47112
 results = []
+shot = "setup"
 
 def sh(*cmd, timeout=300, check=True):
     p = subprocess.run(cmd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
@@ -26,7 +27,7 @@ def adb(device, *cmd, **kw):
     return sh("adb", "-s", device, *cmd, **kw)
 
 def instrument(device, package, test, step, **args):
-    extra = [x for k, v in {"e2eStep": step, "class": test, **args}.items() for x in ("-e", k, shlex.quote(str(v)))]
+    extra = [x for k, v in {"e2eStep": step, "class": test, "shot": shot, **args}.items() for x in ("-e", k, shlex.quote(str(v)))]
     out = adb(device, "shell", "am", "instrument", "-w", "-r", *extra, f"{package}.test/{RUNNER}", timeout=400)
     # An assumption failure (-4) means the step did not run and must never count as a pass.
     if not re.search(r"^OK \(1 test\)", out, re.M) or "INSTRUMENTATION_STATUS_CODE: -4" in out or "INSTRUMENTATION_STATUS_CODE: -3" in out:
@@ -49,6 +50,8 @@ def start_mesh(device):
     adb(device, "shell", "input", "keyevent", "KEYCODE_HOME")
 
 def scenario(name, numbers, action):
+    global shot
+    shot = "-".join(name.lower().split()[:5])
     started = time.time()
     try:
         action(); status, detail = "PASS", ""
@@ -132,6 +135,8 @@ def main():
         f"Mesh `{report['mesh_version']}` at `{o.mesh_commit}`  ", f"Transport: {report['transport']}", "", "| Scenario | Spec | Result |", "|---|---|---|"]
     lines += [f"| {r['scenario']} | {', '.join(map(str, r['spec']))} | {r['status']} |" for r in results]
     (out / "summary.md").write_text("\n".join(lines) + "\n")
+    for d in (A, B):
+        adb(d, "pull", f"/sdcard/Android/data/{CORE}/files", str(out / f"screens-{d}"), check=False)
     if failed:
         for d in (A, B):
             log = adb(d, "logcat", "-d", "-v", "time", "AndroidRuntime:E", "ActivityManager:W", "*:S", check=False)
