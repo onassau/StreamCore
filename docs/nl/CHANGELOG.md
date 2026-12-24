@@ -8,6 +8,26 @@ Grote achtergronden lopen door achter balken, zoekveld en titelinformatie. Films
 
 Films en series tonen trailers van een gekoppelde uitbreiding en spelen ze af in de ingebouwde speler. Core maakt zelf geen verbinding met trailerbronnen, maar krijgt een tijdelijke stream van de uitbreiding. Standaard uit, met aparte toestemming. Geen YouTube of Google. Vereist Companion v0.1.8-alpha. Fysieke UAT staat nog open.
 
+## v0.6.14 — Filmbundels synchroniseren met gekoppelde apparaten (ontwikkeling · build 94)
+
+Eén actie, "Synchroniseren met apparaten", deelt bevestigde filmherkenning via een compatibele kennisuitbreiding. Core controleert ontvangen kennis tegen de eigen catalogus en beschermt lokale bevestigingen en afwijzingen. Aanvragen overleven een herstart; succes verschijnt pas nadat de ontvangende Core heeft opgeslagen. Handmatige bevestigingen worden nu ook via het externe keuzescherm herkend. Metadatacache-migratie 3→4. [Scope, beleid en tests](../bundle-knowledge-sync.md). Fysieke test over wifi staat nog open.
+
+## v0.6.13 — Proef met echte kennisuitwisseling (ontwikkeling · build 92 en 93)
+
+Eén zelf gekozen film of serie, met controle op provider en item en alleen na uitdrukkelijke goedkeuring. Build 93 herstelt dat een handmatige metadatabevestiging niet als zodanig werd herkend. [Proef](../real-knowledge-pilot.md).
+
+## v0.6.12 — Kanaaleditor en betrouwbare posterrijen (ontwikkeling · build 91)
+
+Categorieweergaven wachten niet meer op de optionele achtergrondtaak. Eigen kanaalkoppelingen per profiel, met categoriekeuze en vaste voorrang. [Catalogusontdekking](../catalog-discovery.md).
+
+## v0.6.11 — Proef met een algemene kenniskoppeling (ontwikkeling · build 90)
+
+Ontdekken en toestaan van een kennisuitbreiding, met uitsluitend fictieve gegevens. Geen uitbreiding vereist. [Proef](../knowledge-capability-ipc.md).
+
+## v0.6.10 — Films en series ontdekken (ontwikkeling · build 89)
+
+Posterrijen per kanaal of genre naast de bestaande lijsten en grids, met aanpasbare genres. [Catalogusontdekking](../catalog-discovery.md).
+
 ## v0.6.9 — Generieke uitbreidingsbasis (ontwikkeling · build 88)
 
 Exact provider-domein, sessiegebonden HMAC-tokenhulpmiddelen en doorsnedecontrole. Duurzame lokale bundelrevisieopslag met transacties, versieconflicten, ongewijzigde data en tombstones. Room-migratie 15→16 en regressietests. Nog geen koppeling aan cataloguspublicatie, echte peers of IPC. CI en fysieke acceptatie open.

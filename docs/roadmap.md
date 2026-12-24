@@ -2,13 +2,23 @@
 
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-Owner direction, 23 December 2026: simplify delivery first; then prioritize Synced Devices Mesh over other new feature trains. This is a living roadmap, not a release claim. Core v0.6.7 (build 86) and Metadata Companion v0.1.7-alpha (build 11) are published. Core v0.6.9 (build 88) is the next development candidate, with generic scope/revision primitives; integration and CI pending. Core v0.6.8 (build 87): Corrected feature SHA 932c455 passed Android CI #335 and catalog integration #285; universal rule reindex and multi-reference poster matching remain open.
+Living roadmap, not a release claim. Updated 24 December 2026.
+
+| App | Published | On `develop` |
+| --- | --- | --- |
+| StreamCore Core | v0.6.7 (build 86) | v0.6.16 (build 96) |
+| Metadata Companion | v0.1.7-alpha (build 11) | v0.1.8-alpha |
+| Synced Devices Mesh | Not published | v0.5.0-alpha (build 16) |
+
+![How the apps work together](diagrams/system-map-v0616.svg)
+
+"Integrated" means: on `develop`, with green automated checks. It does not mean tested on a physical phone.
 
 ## 1. Immediate priorities
 
 1. **Delivery simplification (Core and all add-ons):** one working branch per increment, no separate branches for corrections/docs, one authorized integration PR, automatic merge after required checks where explicitly approved and configured. No repeated owner GO for already authorized development; report only genuine blockers and release decisions. Keep existing protected release flow until an alternative has been implemented and verified.
-2. Finish v0.6.8 title-rule reconciliation, multi-reference poster matching and regression fixes. Preserve manually confirmed/rejected evidence and original physical stream identity.
-3. **Synced Devices Mesh v0.1.0 pilot and generic Core readiness** immediately thereafter, before backup/discovery and other new product milestones. Validate real-source import integrity and legacy duplicates locally; do not treat green synthetic tests as physical acceptance.
+2. **Test the development version on physical phones:** the new interface with a large catalog, trailers with a real source, and device sync over Wi-Fi. This comes before a release.
+3. Finish v0.6.8 title-rule reconciliation, multi-reference poster matching and regression fixes. Preserve manually confirmed/rejected evidence and original physical stream identity.
 4. Continue remaining Core and add-on roadmap. Separate independent add-on versions; increase each Android versionCode monotonically.
 
 ## 2. Core
@@ -16,12 +26,17 @@ Owner direction, 23 December 2026: simplify delivery first; then prioritize Sync
 | SemVer | Feature / milestone | State |
 | --- | --- | --- |
 | v0.6.7 | Trailer & Companion Experience (local trailer foundation; online discovery not shipped) | Released |
-| v0.6.8 | Dynamic Title Rules, Universal Matching, Detailview | In development |
-| v0.6.9 | Synced Devices Mesh readiness: generic capability, provider/item intersection, durable logical bundle revisions, validated export/import and local metadata reuse | Development candidate; [foundation primitives](extension-foundation-implementation.md), no live integration yet |
-| v0.6.10 | Encrypted Backup & Restore | Planned, proposed shifted from v0.6.9 |
-| v0.6.11 | Generic local knowledge capability IPC pilot (status + isolated synthetic delivery, integrity gate retained) | Development candidate |
-| v0.6.14 | Synchronize confirmed movie bundles with paired devices from the bundle menu; protected local decisions; two-device end-to-end workflow | Development candidate; [scope](bundle-knowledge-sync.md), physical acceptance pending |
+| v0.6.8 | Dynamic Title Rules, Universal Matching, Detailview | Integrated; universal reindex and multi-reference posters open |
+| v0.6.9 | Synced Devices Mesh readiness: generic capability, provider/item intersection, durable logical bundle revisions, validated export/import and local metadata reuse | Integrated; [foundation](extension-foundation-implementation.md) |
+| v0.6.10 | Catalog discovery: rows by channel and genre | Integrated; [scope](catalog-discovery.md) |
+| v0.6.11 | Generic knowledge capability pilot | Integrated; [scope](knowledge-capability-ipc.md) |
+| v0.6.12 | Channel editor and dependable rows | Integrated; [scope](catalog-discovery.md) |
+| v0.6.13 | Single-item knowledge pilot | Integrated; [scope](real-knowledge-pilot.md) |
+| v0.6.14 | Synchronize confirmed movie bundles with paired devices | Integrated; [scope](bundle-knowledge-sync.md), physical test open |
+| v0.6.15 | Trailers through an extension | Integrated; [scope](companion-trailers.md), physical test open |
+| v0.6.16 | Cinematic interface | Integrated; [scope](cinematic-interface.md), physical test open |
 | Next | Distribute newly confirmed knowledge automatically, without the button; series bundles | Planned |
+| Later in v0.6.x | Encrypted Backup & Restore (number not assigned) | Planned |
 | v0.7.x | Discovery Engine, Recommendations & Swipe to Watch | Planned |
 | v0.8.x | Voluntary Support (no payment SDM, ads or paid gates) | Planned |
 | v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned |
@@ -38,20 +53,21 @@ The precise accelerated Core patch numbers are proposals implementing the owner'
 | SemVer | Feature | State |
 | --- | --- | --- |
 | v0.1.7-alpha | Metadata, artwork, secure pairing, adaptive API pacing | Released |
+| v0.1.8-alpha | Trailers from Digital Digest and Internet Archive, optional proxy | Integrated; physical test open |
 | v0.2.x | Metadata enrichment & discovery | Planned |
-| v0.3.x | Trailer integration | Planned |
+| v0.3.x | Further trailer integration, to be scoped | Planned |
 | v0.4.x | Distributed API lookups & shared knowledge | Planned; minimal generic integration may be pulled forward for SDM pilot |
 | v1.0.0 | Stable Release | Planned |
 
-## 4. Synced Devices Mesh (SDM) — next add-on
+## 4. Synced Devices Mesh (SDM)
 
 | SemVer | Feature | State |
 | --- | --- | --- |
 | v0.1.0-alpha.1 | Android Keystore device identity, local membership and signed manual pairing | Integrated; green CI, no physical UAT |
 | v0.2.x | Durable signed knowledge, manual bounded pack exchange, QR pairing and reconciliation preparation | v0.2.0-alpha integrated; physical UAT pending |
-| v0.3.x | Authenticated encrypted LAN transport, discovery and incremental deltas | Planned |
-| v0.4.x | BLE discovery, authenticated IPC, scoped knowledge exchange and reconnect (real-source integrity gate) | Development / planned |
-| v0.5.0-alpha | Bundle knowledge delivery between Core apps: durable queue, scoped session, commit confirmation | Development candidate; physical acceptance pending |
+| v0.3.x | Authenticated encrypted LAN transport, discovery and incremental deltas | Integrated; physical test open |
+| v0.4.x | BLE discovery, authenticated IPC, scoped knowledge exchange and reconnect (real-source integrity gate) | Integrated; physical test open |
+| v0.5.0-alpha | Bundle knowledge delivery between Core apps: durable queue, scoped session, commit confirmation | Integrated; physical test open |
 | v0.5.x | Distributed capability selection, metadata orchestration, quotas and task takeover | Planned |
 | v0.6.x–v0.7.x | Optional off-LAN connectivity, store-and-forward, collective trust/conflict review | Planned |
 | Later | Optional profile continuity and distributed stream inspection, separately scoped | Planned |
@@ -104,7 +120,7 @@ These are feasibility proposals, not development authorization or claims about A
 
 Current effective controls: both Core aggregate checks, protected PR integration and release refs, release immutability and protected signing remain in force. Auto-merge is enabled for Core, Metadata Companion and Mesh. Mesh main is protected by active required PR, Android CI aggregate gate, no force push/deletion and no bypass. See [branching](branches.md), [CI policy](ci-policy.md) and [release process](release-process.md).
 
-[Synced Devices Mesh repository](https://github.com/onassau/StreamCore-SyncedDevicesMesh) — v0.1.0-alpha.1 pairing foundation integrated; durable knowledge preview v0.2.0-alpha in [PR #2](https://github.com/onassau/StreamCore-SyncedDevicesMesh/pull/2). [Mesh IPC v1 contract](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/main/docs/mesh-ipc-v1.md) specifies proposed host operations; service binding, automatic encrypted transport and Core integration remain unimplemented. Transport proposal: optional BLE/mDNS/Wi-Fi/NFC/QR discovery, encrypted local peer sessions, optional user-managed overlay (Tailscale/Headscale/WireGuard), evaluate Iroh/QUIC; signed observations, content addressing, Merkle/delta sync, bounded leases, explicit revocation and local decisions first. No mandatory server/account.
+[Synced Devices Mesh repository](https://github.com/onassau/StreamCore-SyncedDevicesMesh) — pairing, encrypted local transport and Core integration work in v0.5.0-alpha; see [bundle sync](bundle-knowledge-sync.md). The [Mesh IPC v1 contract](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/main/docs/mesh-ipc-v1.md) records the original proposal. Later transport options: optional BLE/mDNS/Wi-Fi/NFC/QR discovery, encrypted local peer sessions, optional user-managed overlay (Tailscale/Headscale/WireGuard), evaluate Iroh/QUIC; signed observations, content addressing, Merkle/delta sync, bounded leases, explicit revocation and local decisions first. No mandatory server/account.
 
 ## Cross-platform direction
 

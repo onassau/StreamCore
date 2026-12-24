@@ -1,15 +1,31 @@
-# Handleiding StreamCore v0.5.15
+# Handleiding StreamCore
+
+Uitgebrachte versie: v0.6.7. Onderdelen met "ontwikkelversie" zitten daar nog niet in.
 
 [Terug naar de rondleiding](README.md) · [Documentatie (Engels)](../README.md) · [Wijzigingen](CHANGELOG.md)
 
 ## Installeren en starten
 
-1. Download [de officiële release](https://github.com/onassau/StreamCore/releases/tag/v0.5.15) en open het APK-bestand onder Assets (Android 10+).
+1. Download [de officiële release](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) en open het APK-bestand onder Assets (Android 10+).
 2. Wil je aanvullende filmposters en beschrijvingen? Installeer afzonderlijk een compatibele metadata-add-on, kies deze in de bestaande metadataconfiguratie en controleer de koppeling/status. Dit kan vóór de providerimport.
 3. Voeg bij Connectie je eigen geautoriseerde Xtream-account, M3U/M3U8-afspeellijst of directe stream toe. StreamCore levert zelf geen zenders of abonnementen.
 4. Synchroniseer gewenste mediatypen. Haal voor EPG eerst de tv-zenders op en daarna de gids.
 
 Werk een bestaande officiële installatie bij zonder te verwijderen. Dezelfde ondertekenaar en pakketnaam zijn vereist. Bij een fout: controleer [ondertekening](../signing.md) en wis geen appgegevens.
+
+## Ontdekken (ontwikkelversie v0.6.16)
+
+Films en series openen met een uitgelicht blok en posterrijen. Met de ronde weergaveknop naast de filters kies je **Alles onder elkaar**, **Gegroepeerd per kanaal** of **Genres**. Films en series onthouden elk hun eigen keuze.
+
+<table><tr>
+<td align="center"><img src="../images/movies.webp" alt="Uitgelicht blok boven een posterrij" width="230"><br><sub>Uitgelicht</sub></td>
+<td align="center"><img src="../images/rails.webp" alt="Posterrijen per kanaal" width="230"><br><sub>Rijen</sub></td>
+</tr></table>
+
+## Trailers en synchroniseren (ontwikkelversie)
+
+- **Trailers:** ga naar Instellingen → **Trailers & extra’s**, zet externe trailerbronnen aan en koppel de Companion. Dat staat los van de metadatakoppeling. Kies daarna een bron in de Companion.
+- **Synchroniseren met apparaten:** koppel je apparaten in Synced Devices Mesh, kies die uitbreiding onder Instellingen → **Kennissynchronisatie** en sta StreamCore toe. Daarna staat de actie in het menu van een filmbundel.
 
 ## Bladeren en kijken
 

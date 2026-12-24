@@ -25,7 +25,9 @@ Android 10 or later. Free and open source. No ads or StreamCore account.
 2. Add your own provider account (Xtream), playlist (M3U or M3U8) or direct stream. StreamCore comes without channels or subscriptions.
 3. Choose what to sync. For programme times, sync your TV channels first, then the guide (EPG).
 
-**Latest signed release: v0.6.7 (build 86), 22 December 2026.** Signing, certificate pinning, emulator upgrade and security scans completed successfully. Physical re-acceptance was waived; real-provider MKV behavior remains unverified. [Release notes](docs/releases/v0.6.7.md) · [All releases](https://github.com/onassau/StreamCore/releases). Illustrations use fictional media.
+**Latest signed release: v0.6.7 (build 86), 22 December 2026.** Signing, certificate pinning, emulator upgrade and security scans completed successfully. Physical re-acceptance was waived; real-provider MKV behavior remains unverified. [Release notes](docs/releases/v0.6.7.md) · [All releases](https://github.com/onassau/StreamCore/releases).
+
+> **You are reading the development documentation (v0.6.16).** The screens below show the development version, with fictional titles; the drawn pictures are illustrations. The new look, trailers and device sync are not in the signed download yet and still need testing on a physical phone. For the released app, see the [main branch](https://github.com/onassau/StreamCore/blob/main/README.md). The app interface is currently mostly in Dutch.
 
 [Getting started and user guides](docs/README.md) · [Settings reference](docs/guide/settings.md) · [Troubleshooting](docs/guide/troubleshooting.md)
 
@@ -33,19 +35,24 @@ Android 10 or later. Free and open source. No ads or StreamCore account.
 
 Search for a team, show or channel. See what’s on now and what starts next, then open the channel from the guide. Star the channels you watch most and hide groups you never use.
 
-![A TV guide showing the cup final on Arena, followed by highlights](docs/diagrams/tour/guide.svg)
+<table><tr>
+<td align="center"><img src="docs/images/guide.webp" alt="TV guide with channels and programme times" width="230"><br><sub>TV guide</sub></td>
+<td align="center"><img src="docs/images/tv.webp" alt="List of TV channels with the current programme" width="230"><br><sub>Live TV</sub></td>
+</tr></table>
 
 ## Browse your way
 
-Use a list to scan titles quickly, or switch to posters. The large list also shows a short summary when available.
+Movies and series open with a **billboard**: up to five titles from your own catalog, large on screen. Swipe through them, play, or open the details. Below it, posters are arranged in rows by channel or by genre.
 
-![Large list, small list, large grid and small grid](docs/diagrams/tour/grid.svg)
+<table><tr>
+<td align="center"><img src="docs/images/movies.webp" alt="Billboard with the film Northbound above a poster row" width="230"><br><sub>Billboard</sub></td>
+<td align="center"><img src="docs/images/rails.webp" alt="Poster rows New Releases and Drama" width="230"><br><sub>Rows by channel or genre</sub></td>
+<td align="center"><img src="docs/images/series.webp" alt="Billboard with the series Harborline" width="230"><br><sub>Series</sub></td>
+</tr></table>
 
-Choose large list, small list, large grid or small grid directly using four icons. [Catalogus tweaks](docs/catalogus-tweaks.md).
+Create your own rows by linking channels and genres. Prefer a plain catalog? Switch to a large list, small list, large grid or small grid. StreamCore remembers your choice, and you can narrow the list by year or show recent additions first.
 
-Narrow the list by year or show recent additions first. StreamCore remembers your filters.
-
-**In development (v0.6.12):** discover movies and series by channel or genre in horizontal poster rows, with customizable channel and genre mappings. [Catalog discovery](docs/catalog-discovery.md).
+[Cinematic interface](docs/cinematic-interface.md) · [Catalog discovery](docs/catalog-discovery.md) · [Display modes](docs/catalogus-tweaks.md)
 
 ## One film, three versions
 
@@ -59,7 +66,10 @@ Turn bundling on or off in catalog settings. Optional **Automatic Poster Matchin
 
 Want English audio with Dutch subtitles? Open the film to compare versions. StreamCore remembers the languages it found when you played each one. If it hasn’t seen a track yet, it says so.
 
-![Two versions of Northbound with different audio and subtitle options](docs/diagrams/tour/details.svg)
+<table><tr>
+<td align="center"><img src="docs/images/details.webp" alt="Details of the film Northbound with a large picture" width="230"><br><sub>Details</sub></td>
+<td align="center"><img src="docs/images/streams.webp" alt="Three versions of Northbound with a recommended one" width="230"><br><sub>Choose a version</sub></td>
+</tr></table>
 
 An optional add-on can fill in posters, ratings and story details. You can browse, choose a stream and watch with StreamCore alone.
 
@@ -77,6 +87,11 @@ Open **My Library** for Continue Watching, Watchlist, Favorites, Recently Watche
 
 Resume a film at the last saved position. Switch audio or subtitles while watching. Swipe up or down on the left to adjust brightness, or on the right to change the volume.
 
+<table><tr>
+<td align="center"><img src="docs/images/library.webp" alt="Continue watching list with progress bars" width="230"><br><sub>Continue watching</sub></td>
+<td align="center"><img src="docs/images/episodes.webp" alt="Episodes of Harborline with season progress" width="230"><br><sub>Episodes and progress</sub></td>
+</tr></table>
+
 ![Northbound paused at 42 minutes with English audio and Dutch subtitles](docs/diagrams/tour/player.svg)
 
 Watching a series? Choose a season and episode, or let the next episode start automatically.
@@ -86,6 +101,20 @@ Optional [Seamless Failover](docs/seamless-failover.md) attempts recovery from a
 Open Watch History to see recent physical versions, mark a film watched or unwatched, and remove local watch state. The Movies catalog can be filtered by watched status. [Watch State & History](docs/watch-state-history.md).
 
 Series Intelligence shows episode, season and series progress, recommends the next unambiguous unwatched episode, and highlights newly observed available episodes. [Series Intelligence](docs/series-intelligence.md).
+
+## Watch the trailer first
+
+Open a film or series and play its trailer inside StreamCore. The optional Metadata Companion looks it up **on your device**, so the trailer source does not see what you search for. StreamCore itself never connects to that source, and YouTube or Google are not used.
+
+<table><tr>
+<td align="center"><img src="docs/images/settings-trailers.webp" alt="Trailer settings with external sources switched off" width="230"><br><sub>Off until you turn it on</sub></td>
+</tr></table>
+
+Trailers need StreamCore v0.6.15 and Companion v0.1.8-alpha, both in development. Coverage differs per title. [How it works and who sees what](docs/companion-trailers.md).
+
+## Confirm once, use it on all your devices
+
+Confirmed which film a bundle is? Choose **Synchroniseren met apparaten** in its menu. With the optional Synced Devices Mesh add-on, your paired devices apply it to the same film from the same provider. Your own choices on a device always win. No titles, stream addresses, passwords or viewing history are sent. [Device sync](docs/bundle-knowledge-sync.md) · [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh).
 
 ## Personal profiles
 
@@ -105,13 +134,25 @@ Search films and series using title words in any order, including locally retain
 
 The Time Machine now opens in a compact day view; owner diagnostics separate technical changes and known provider-date-only churn from added, returned and removed physical records. [Time Machine](docs/catalog-time-machine.md).
 
+## New since v0.6.7, in development
+
+| Version | What changes for you |
+| --- | --- |
+| v0.6.16 | Cinematic interface: billboard, large pictures and one dark theme |
+| v0.6.15 | Trailers inside StreamCore through the optional Companion |
+| v0.6.14 | Share confirmed film recognition with your paired devices |
+| v0.6.10–v0.6.12 | Poster rows by channel and genre, with your own links |
+| v0.6.8 | Title rules, clearer details and local poster choice |
+
+[All changes](CHANGELOG.md) · [How the apps work together](docs/architecture.md)
+
 ## Optional add-ons and what’s new in v0.6.7
 
 - **Metadata Companion:** install the separate [signed Metadata Companion v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) and connect it from a compatible Core build. It supplies optional posters, ratings and story information using your own service credentials; Core works independently. Full compatibility is tested against Core build 86, not promised for every older signed version.
 - **Search and matching:** title-word search and local, persistent matching use the same confirmed groups as browsing. Recent evaluations and unchanged artwork are reused; conflicting evidence still needs review.
 - **Stream details:** opt-in, bounded MKV header inspection can discover audio and subtitle tracks for individual versions without playing them; unsupported or incomplete reads remain unknown. Real-provider behavior still needs physical verification.
 - **Settings and background work:** export/import selected preferences as JSON (not credentials, viewing data or a full backup). Prioritized metadata work, shared rate-limit cooldown and independently controlled process visibility/execution reduce redundant work.
-- **Trailers:** play local files, or let an optional paired extension find trailers. StreamCore itself never connects to trailer sources, and YouTube or Google are not used. Online trailers are in development and not in the current signed release. [How it works](docs/companion-trailers.md).
+- **Trailers:** v0.6.7 plays local trailer files only. Online trailers are part of the development version.
 
 [Metadata reliability](docs/metadata-reliability.md) · [Priority execution](docs/priority-execution.md) · [Release history](CHANGELOG.md)
 
@@ -121,9 +162,9 @@ Features first, without advertising, tracking, paid feature gates or a required 
 
 ## Where StreamCore is going — roadmap
 
-The goal is an IPTV experience that goes well beyond a conventional channel list. Planned capabilities include richer discovery and recommendations, integrated trailer discovery and playback, Android TV optimization, advanced live TV and EPG, and family profiles with controls and viewing statistics.
+The goal is an IPTV experience that goes well beyond a conventional channel list. Planned capabilities include richer discovery and recommendations, Android TV optimization, advanced live TV and EPG, and family profiles with controls and viewing statistics.
 
-**Synced Devices Mesh and Distributed Stream Intelligence (v1.2.x)** aim to coordinate optional metadata lookups and stream analysis across paired devices. Reuse verified observations instead of repeating provider and metadata API requests; respect per-account limits, local consent, and privacy. Devices remain useful independently.
+**Synced Devices Mesh** already shares confirmed films in the development version. Next: automatic distribution without the button, and series. **Distributed Stream Intelligence (v1.2.x)** aims to divide metadata lookups and stream analysis across paired devices, with respect for account limits, local consent and privacy. Each device stays useful on its own.
 
 These are planned capabilities, not claims about the released APK. [Core and add-on roadmap](docs/roadmap.md) · [Engineering project plan](docs/project-plan.md) · [Distributed intelligence](docs/distributed-stream-intelligence-roadmap.md) · [Family controls and statistics](docs/family-controls-statistics-roadmap.md).
 
