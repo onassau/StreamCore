@@ -37,6 +37,11 @@ class KnowledgeE2eTest{
     private val language get()=MetadataPreferences(context).language()
     private suspend fun stored(m:Media)=metadataLanguages.keys.mapNotNull{cache().match(MetadataFilterIdentity.from(m).key(it))}.singleOrNull()
 
+    /** Closes the app and finishes its cancelled work on the main thread, before the rule cleans up on the test thread. */
+    private inline fun app(block:()->Unit){
+        try{ActivityScenario.launch(MainActivity::class.java).use{block()}}finally{compose.mainClock.advanceTimeBy(1_000)}
+    }
+
     /** Synthetic screens only. On a timeout the visible texts explain what was on screen. */
     private fun until(ms:Long,condition:()->Boolean){
         try{compose.waitUntil(ms){condition()}}
@@ -89,7 +94,7 @@ class KnowledgeE2eTest{
     @Test fun sync(){
         step("sync")
         val expected=context.getString(peerStateText(PeerSyncState.valueOf(requireNotNull(args.getString("expect")))))
-        ActivityScenario.launch(MainActivity::class.java).use{
+        app{
             until(30_000){compose.onAllNodesWithText("Movies").fetchSemanticsNodes().isNotEmpty()}
             openMovies()
             until(30_000){compose.onAllNodesWithContentDescription("Media-opties").fetchSemanticsNodes().isNotEmpty()}
@@ -111,7 +116,7 @@ class KnowledgeE2eTest{
     @Test fun await(){
         step("await")
         val expected=requireNotNull(args.getString("expect"));val dao=MetadataCacheDb.get(context).knowledge()
-        ActivityScenario.launch(MainActivity::class.java).use{
+        app{
             val end=System.currentTimeMillis()+150_000
             var states=emptyList<String>()
             while(System.currentTimeMillis()<end){
@@ -142,7 +147,7 @@ class KnowledgeE2eTest{
     @Test fun standalone(){
         step("standalone")
         runBlocking{assertEquals(KnowledgeAccess.ABSENT,KnowledgeSync.devices(context).access)}
-        ActivityScenario.launch(MainActivity::class.java).use{
+        app{
             until(30_000){compose.onAllNodesWithText("Movies").fetchSemanticsNodes().isNotEmpty()}
             openMovies()
             until(30_000){compose.onAllNodesWithContentDescription("Media-opties").fetchSemanticsNodes().isNotEmpty()}
