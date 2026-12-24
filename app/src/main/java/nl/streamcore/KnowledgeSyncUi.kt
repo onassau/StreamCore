@@ -100,7 +100,6 @@ private fun startText(result:SyncStart):Int?=when(result){
         }
         Icon(Icons.Default.KeyboardArrowRight,null)
     }
-    HorizontalDivider()
     if(open)KnowledgeSyncDialog(media,starts,known,peers,conflicts,knowledge){open=false}
 }
 

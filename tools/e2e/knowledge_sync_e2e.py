@@ -66,7 +66,7 @@ def seed(device, provider="provider-a", **extra):
 
 def main():
     p = argparse.ArgumentParser()
-    for n in ("core-apk", "core-test-apk", "mesh-apk", "mesh-test-apk", "core-commit", "mesh-commit", "out"):
+    for n in ("core-apk", "core-test-apk", "mesh-apk", "mesh-test-apk", "companion-apk", "companion-package", "core-commit", "mesh-commit", "out"):
         p.add_argument("--" + n, required=True)
     o = p.parse_args()
     out = Path(o.out); out.mkdir(parents=True, exist_ok=True)
@@ -79,6 +79,9 @@ def main():
         for d in (A, B):
             for apk in (o.core_apk, o.core_test_apk, o.mesh_apk, o.mesh_test_apk):
                 adb(d, "install", "-r", "-t", "-g", apk)
+        # Only the sender has the metadata companion: both combinations exist in one exchange.
+        adb(A, "install", "-r", "-t", "-g", o.companion_apk)
+        assert o.companion_package not in adb(B, "shell", "pm", "list", "packages")
         adb(A, "forward", f"tcp:{HOST_A}", f"tcp:{LISTEN}"); adb(B, "forward", f"tcp:{HOST_B}", f"tcp:{LISTEN}")
 
     def pair():
@@ -89,10 +92,10 @@ def main():
         seed(A, manual="id-1"); seed(B, profile="Kelly")
         start_mesh(B)
 
-    ready = scenario("Install real APKs on two isolated devices", [4], install) and \
+    ready = scenario("Install real APKs on two isolated devices", [], install) and \
         scenario("One-time pairing and host authorization", [5], pair)
     if ready:
-        scenario("One action in the Core bundle menu applies knowledge on the other device", [5, 8, 9, 11, 14, 15, 25, 27],
+        scenario("One action in the Core bundle menu applies knowledge on the other device", [3, 4, 5, 8, 9, 11, 14, 15, 25, 27],
             lambda: (core(A, "sync", expect="APPLIED", label="Tablet Kelly"), core(B, "verify", expect="id-1")))
         scenario("Repeating the action processes nothing again", [17],
             lambda: (core(A, "sync", expect="SAME"), core(B, "verify", expect="id-1")))
@@ -120,9 +123,12 @@ def main():
             seed(B); mesh(B, "revoke"); start_mesh(B)
             core(A, "sync", expect="WAITING"); time.sleep(20); core(B, "verify", expect="none")
         scenario("Revoked trust blocks delivery", [24], revoked)
-        def alone():
+        def companion_only():
             adb(A, "uninstall", MESH); core(A, "standalone")
-        scenario("Core works after the add-on is removed", [1], alone)
+        scenario("Core works with only the metadata companion", [2], companion_only)
+        def alone():
+            adb(A, "uninstall", o.companion_package); core(A, "standalone")
+        scenario("Core works without any add-on", [1], alone)
 
     failed = [r for r in results if r["status"] != "PASS"]
     report = {"core_commit": o.core_commit, "mesh_commit": o.mesh_commit, "ipc": {"core_host": 1, "capability": 1, "session": "SCB1/1"},
@@ -135,6 +141,7 @@ def main():
         f"Mesh `{report['mesh_version']}` at `{o.mesh_commit}`  ", f"Transport: {report['transport']}", "", "| Scenario | Spec | Result |", "|---|---|---|"]
     lines += [f"| {r['scenario']} | {', '.join(map(str, r['spec']))} | {r['status']} |" for r in results]
     (out / "summary.md").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines), flush=True)
     for d in (A, B):
         adb(d, "pull", f"/sdcard/Android/data/{CORE}/files", str(out / f"screens-{d}"), check=False)
     if failed:

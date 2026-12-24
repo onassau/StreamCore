@@ -10,7 +10,7 @@ on:
       core_ref: {required: true, type: string}
       mesh_ref: {required: true, type: string}
   pull_request:
-    paths: ['app/**', 'tools/e2e/**', '.github/workflows/knowledge-mesh-e2e.yml', 'build.gradle.kts']
+    paths: ['app/**', 'addons/**', 'tools/e2e/**', '.github/workflows/knowledge-mesh-e2e.yml', 'build.gradle.kts']
 permissions:
   contents: read
 jobs:
@@ -59,9 +59,9 @@ jobs:
         run: |
           set -euo pipefail
           # Only a rate-limited dependency download is retried; every other failure stops at once.
-          for app in core mesh; do
+          for app in core mesh core/addons/tmdb; do
             for attempt in 1 2 3 4; do
-              if gradle -p "$app" :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee build.log; then break; fi
+              if gradle -p "$app" $([[ "$app" == */* ]] && echo :app:assembleDebug || echo :app:assembleDebug :app:assembleDebugAndroidTest) 2>&1 | tee build.log; then break; fi
               test "$attempt" -lt 4
               grep -q 'status code 429' build.log
               sleep $((attempt * 60))
@@ -83,6 +83,7 @@ jobs:
             --core-test-apk core/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk \
             --mesh-apk mesh/app/build/outputs/apk/debug/app-debug.apk \
             --mesh-test-apk mesh/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk \
+            --companion-apk core/addons/tmdb/app/build/outputs/apk/debug/app-debug.apk --companion-package nl.streamcore.metadata.tmdb \
             --core-commit "$(git -C core rev-parse HEAD)" --mesh-commit "$(git -C mesh rev-parse HEAD)" --out e2e-report
       - name: Publish result
         if: always()
