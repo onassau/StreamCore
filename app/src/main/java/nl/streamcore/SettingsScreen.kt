@@ -127,8 +127,9 @@ internal class SettingsNavigator{
     open:(SettingsPageId)->Unit,resetFilters:()->Unit,profileChanged:()->Unit,back:()->Unit,close:()->Unit){
     val context=LocalContext.current
     // Recomputed on every return to this page; reads local choices and pinned signers only.
-    val configured by produceState(emptySet<SettingsPageId>(),vm.profile){
-        value=withContext(Dispatchers.IO){buildSet{
+    var configured by remember{mutableStateOf(emptySet<SettingsPageId>())}
+    LaunchedEffect(vm.profile){
+        configured=withContext(Dispatchers.IO){buildSet{
             if(runCatching{ExtensionPreference(context).read()!=null}.getOrDefault(false))add(SettingsPageId.ADDON_METADATA)
             if(runCatching{TrailerPreferences(context,vm.profile).let{it.enabled() && it.choice()!=null}}.getOrDefault(false))add(SettingsPageId.ADDON_TRAILERS)
             if(runCatching{KnowledgeSelection(context).read()!=null}.getOrDefault(false))add(SettingsPageId.ADDON_DEVICES)
