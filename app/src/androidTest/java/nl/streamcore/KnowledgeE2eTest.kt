@@ -60,7 +60,7 @@ class KnowledgeE2eTest{
             cache().clear()
             md.openHelper.writableDatabase.let{sql->for(t in listOf("knowledge_request","knowledge_peer","knowledge_decision","knowledge_audit"))sql.execSQL("DELETE FROM $t")}
             store.saveSources(listOf(Source(source,"E2E","https://"+requireNotNull(args.getString("provider"))+".invalid",SourceKind.M3U)))
-            db.catalog().insert(films().map{crypto.row(it,"e2e")});db.catalog().activate(ActiveCatalog(source,"MOVIE","e2e"))
+            db.catalog().insert(films().map{crypto.row(it,"e2e")});db.catalog().activate(ActiveCatalog(source,"MOVIE","e2e"));db.catalog().migrated(MigratedSource(source))
             // The receiving device is used with another local profile; profile data is not part of the exchange.
             args.getString("profile")?.let{name->
                 val profiles=LocalProfiles(context)

@@ -20,6 +20,7 @@
     <string name="knowledge_local_conflict">The streams in this bundle have different confirmed matches. Review them first.</string>
     <string name="knowledge_unavailable">This movie is no longer available in your catalog.</string>
     <string name="knowledge_setup_needed">One-time setup</string>
+    <string name="knowledge_setup_message">Your request is saved. Choose the add-on and allow access once; it then synchronizes by itself.</string>
     <string name="knowledge_setup">One-time setup</string>
     <string name="knowledge_incompatible">The installed add-on does not support this yet. Update the add-on.</string>
     <string name="knowledge_deferred">Planned. Synchronization starts automatically once the add-on is reachable.</string>

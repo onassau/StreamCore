@@ -58,7 +58,7 @@ private fun startText(result:SyncStart):Int?=when(result){
     SyncStart.CONFLICT->R.string.knowledge_local_conflict
     SyncStart.UNAVAILABLE->R.string.knowledge_unavailable
     SyncStart.NO_DEVICE->R.string.knowledge_no_device
-    SyncStart.SETUP->R.string.knowledge_setup_needed
+    SyncStart.SETUP->R.string.knowledge_setup_message
     SyncStart.INCOMPATIBLE->R.string.knowledge_incompatible
     SyncStart.DEFERRED->R.string.knowledge_deferred
 }

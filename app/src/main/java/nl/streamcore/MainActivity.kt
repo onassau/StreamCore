@@ -593,6 +593,13 @@ class MainModel(app:Application):AndroidViewModel(app) {
     }
     fun closeSeries(){selectedSeries=null;episodes=emptyList()}
     private val catalogPagers=CatalogPagerCache(viewModelScope)
+    /** The screen-level detail dialog consumes this once; a list card may be regrouped at any time. */
+    private var knowledgeSyncTarget:PhysicalCatalogKey?=null
+    internal fun requestKnowledgeSync(m:Media){knowledgeSyncTarget=PhysicalCatalogKey(m.source,m.id)}
+    internal fun takeKnowledgeSync(m:Media):Boolean{
+        val requested=knowledgeSyncTarget==PhysicalCatalogKey(m.source,m.id);knowledgeSyncTarget=null
+        return requested
+    }
     internal fun catalogPage(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?):Flow<PagingData<Media>> =
         catalogPagers.get(scope,navCountry,navCategory){ requested ->
             Pager(PagingConfig(pageSize=40,initialLoadSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)){

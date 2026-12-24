@@ -250,7 +250,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
 }
 
 /** Playback and local candidate discovery never require an external match. */
-@Composable internal fun MediaDetailsDialog(media:Media,vm:MainModel,scope:CatalogBrowseScope?=null,chooserOnly:Boolean=false,visibleDialog:Boolean=true,depth:Int=0,syncOnOpen:Boolean=false,onClose:()->Unit):Unit{
+@Composable internal fun MediaDetailsDialog(media:Media,vm:MainModel,scope:CatalogBrowseScope?=null,chooserOnly:Boolean=false,visibleDialog:Boolean=true,depth:Int=0,onClose:()->Unit):Unit{
     val context=LocalContext.current.applicationContext
     val visual=rememberMetadataVisual(media)
     val record=visual?.record
@@ -262,7 +262,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     var edit by rememberSaveable(media.source,media.id){mutableStateOf(false)}
     var manualOpened by remember(media.source,media.id){mutableStateOf(false)}
     var menu by remember{mutableStateOf(false)}
-    var knowledgeRequest by remember(media.source,media.id){mutableIntStateOf(if(syncOnOpen)1 else 0)}
+    var knowledgeRequest by remember(media.source,media.id){mutableIntStateOf(if(vm.takeKnowledgeSync(media))1 else 0)}
     var matchingInfo by remember(media.source,media.id){mutableStateOf(false)}
     var matchingReasons by remember(media.source,media.id){mutableStateOf<List<String>>(emptyList())}
     var metadataReason by remember(media.source,media.id){mutableStateOf("")}

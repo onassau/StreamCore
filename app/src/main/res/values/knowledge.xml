@@ -20,6 +20,7 @@
     <string name="knowledge_local_conflict">De streams in deze bundel hebben verschillende bevestigde matches. Controleer deze eerst.</string>
     <string name="knowledge_unavailable">Deze film is niet meer beschikbaar in je catalogus.</string>
     <string name="knowledge_setup_needed">Eenmalig instellen</string>
+    <string name="knowledge_setup_message">Je verzoek is bewaard. Kies één keer de add-on en geef toegang; daarna synchroniseert dit vanzelf.</string>
     <string name="knowledge_setup">Eenmalig instellen</string>
     <string name="knowledge_incompatible">De geïnstalleerde add-on ondersteunt dit nog niet. Werk de add-on bij.</string>
     <string name="knowledge_deferred">Gepland. Synchronisatie start automatisch zodra de add-on bereikbaar is.</string>
