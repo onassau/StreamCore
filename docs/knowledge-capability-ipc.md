@@ -1,5 +1,7 @@
 # Generic local knowledge capability IPC pilot
 
+> This page describes the original diagnostic pilot, which remains available under "Diagnose". Real movie knowledge uses [bundle knowledge sync](bundle-knowledge-sync.md).
+
 ![IPC pilot](diagrams/knowledge-capability-ipc.svg)
 
 Core discovers the generic MESH_SERVICE action (not any add-on package name). Owner explicitly reviews current signer set, then launches an explicit setup activity for result. The host independently confirms the calling APK. One local Messenger request at a time with five-second timeout, exact correlation, current component/signer and unique UID checks. No discovery or binding unless owner opens settings and chooses a capability. Core's normal behavior is independent.

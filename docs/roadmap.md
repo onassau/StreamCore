@@ -20,6 +20,8 @@ Owner direction, 23 December 2026: simplify delivery first; then prioritize Sync
 | v0.6.9 | Synced Devices Mesh readiness: generic capability, provider/item intersection, durable logical bundle revisions, validated export/import and local metadata reuse | Development candidate; [foundation primitives](extension-foundation-implementation.md), no live integration yet |
 | v0.6.10 | Encrypted Backup & Restore | Planned, proposed shifted from v0.6.9 |
 | v0.6.11 | Generic local knowledge capability IPC pilot (status + isolated synthetic delivery, integrity gate retained) | Development candidate |
+| v0.6.14 | Synchronize confirmed movie bundles with paired devices from the bundle menu; protected local decisions; two-device end-to-end workflow | Development candidate; [scope](bundle-knowledge-sync.md), physical acceptance pending |
+| Next | Distribute newly confirmed knowledge automatically, without the button; series bundles | Planned |
 | v0.7.x | Discovery Engine, Recommendations & Swipe to Watch | Planned |
 | v0.8.x | Voluntary Support (no payment SDM, ads or paid gates) | Planned |
 | v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned |
@@ -49,6 +51,7 @@ The precise accelerated Core patch numbers are proposals implementing the owner'
 | v0.2.x | Durable signed knowledge, manual bounded pack exchange, QR pairing and reconciliation preparation | v0.2.0-alpha integrated; physical UAT pending |
 | v0.3.x | Authenticated encrypted LAN transport, discovery and incremental deltas | Planned |
 | v0.4.x | BLE discovery, authenticated IPC, scoped knowledge exchange and reconnect (real-source integrity gate) | Development / planned |
+| v0.5.0-alpha | Bundle knowledge delivery between Core apps: durable queue, scoped session, commit confirmation | Development candidate; physical acceptance pending |
 | v0.5.x | Distributed capability selection, metadata orchestration, quotas and task takeover | Planned |
 | v0.6.x–v0.7.x | Optional off-LAN connectivity, store-and-forward, collective trust/conflict review | Planned |
 | Later | Optional profile continuity and distributed stream inspection, separately scoped | Planned |
