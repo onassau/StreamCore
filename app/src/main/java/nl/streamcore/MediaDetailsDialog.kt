@@ -1,10 +1,19 @@
 package nl.streamcore
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -32,9 +41,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,32 +63,45 @@ import kotlinx.coroutines.sync.withLock
     details.certification?.let{Text("Classificatie: "+it+(details.certificationRegion?.let{region->" ($region)"} ?: ""))}
     details.seasons?.let{Text("Seizoenen volgens metadata: $it")}
 }
-@Composable internal fun ImmersiveDetailsHeader(media:Media,source:Source?,visual:MetadataVisual?,compact:Boolean){
+/** Full mode: the picture runs behind the back button, the title and the poster, and drifts slower than the text. */
+@Composable internal fun ImmersiveDetailsHeader(media:Media,source:Source?,visual:MetadataVisual?,compact:Boolean,topSpace:Dp=0.dp,scroll:()->Int={0}){
     val record=visual?.record
-    val encoded=record?.details?.backdropBase64
     var viewer by remember(media.source,media.id){mutableStateOf<Int?>(null)}
-    var backdrop by remember(media.source,media.id,encoded){mutableStateOf<ImageBitmap?>(null)}
-    LaunchedEffect(media.source,media.id,encoded){
-        backdrop=withContext(Dispatchers.IO){decodeMetadataPoster(encoded,landscape=true)?.asImageBitmap()}
-    }
+    val backdrop=rememberBackdrop(record?.details?.backdropBase64)
     val surface=MaterialTheme.colorScheme.surface
-    Column(Modifier.fillMaxWidth()){
-        if(!compact && backdrop!=null){
-            Box(Modifier.fillMaxWidth().aspectRatio(16f/9f).clip(MaterialTheme.shapes.medium).clickable{viewer=1}){
-                Image(backdrop!!,contentDescription="Achtergrondillustratie",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent,Color.Transparent,surface))))
+    BoxWithConstraints(Modifier.fillMaxWidth()){
+        val wide=maxWidth>600.dp
+        val stageHeight=if(wide)minOf(380f,LocalConfiguration.current.screenHeightDp*.6f).dp else maxWidth*.98f
+        if(!compact)Box(Modifier.fillMaxWidth().height(stageHeight).clipToBounds()
+            .then(if(backdrop!=null)Modifier.clickable(onClickLabel="Achtergrond vergroten"){viewer=1} else Modifier)){
+            Crossfade(backdrop,Modifier.fillMaxSize().graphicsLayer{
+                translationY=scroll()*.4f
+                alpha=stageVisibility(scroll().toFloat(),size.height)
+            },tween(320),label="detail backdrop"){image->
+                if(image!=null)Image(image,contentDescription="Achtergrondillustratie",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+                // No backdrop known: the title's own poster keeps the same composition, clearly dimmed.
+                else{
+                    val glow=stageGlow()
+                    Box(Modifier.fillMaxSize().drawBehind{drawRect(glow(size))}){
+                        if(visual?.poster!=null || artworkUrl(media,source)!=null)MetadataCardArtwork(media,source,visual,Modifier.fillMaxSize().alpha(.42f),ContentScale.Crop)
+                    }
+                }
             }
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to surface.copy(alpha=.6f),.24f to Color.Transparent,
+                .46f to surface.copy(alpha=.08f),.76f to surface.copy(alpha=.8f),1f to surface)))
         }
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically){
-            MetadataCardArtwork(media,source,visual,Modifier.width(90.dp).height(135.dp).clickable{viewer=0})
+        Row(Modifier.fillMaxWidth().padding(start=16.dp,end=16.dp,top=if(compact)topSpace else stageHeight-124.dp),
+            horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.Bottom){
+            MetadataCardArtwork(media,source,visual,Modifier.width(104.dp).height(156.dp).clickable{viewer=0},ContentScale.Crop)
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
                 val text=rememberMetadataCardText(media,record,full=true)
-                Text(text.title,style=MaterialTheme.typography.headlineSmall)
-                Text(text.detail,style=MaterialTheme.typography.bodySmall)
+                Text(text.title,maxLines=4,overflow=TextOverflow.Ellipsis,
+                    style=if(text.title.length>28)MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium)
+                Text(text.detail,style=MaterialTheme.typography.labelLarge)
                 if(visual?.stale==true)Text("Laatst bekende metadata · verouderd",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.tertiary)
                 record?.details?.runtime?.let{Text("$it min",style=MaterialTheme.typography.bodySmall)}
                 record?.details?.genres?.takeIf{it.isNotEmpty()}?.let{
-                    Text(it.take(4).joinToString(" · "),style=MaterialTheme.typography.bodySmall)
+                    Text(it.take(4).joinToString(" · "),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -101,7 +122,9 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
             Icon(if(open)Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                 if(open)"Inklappen" else "Uitklappen")
         }
-        if(open)content()
+        AnimatedVisibility(open,enter=fadeIn(tween(160))+expandVertically(tween(200)),exit=fadeOut(tween(90))+shrinkVertically(tween(160))){
+            Column(verticalArrangement=Arrangement.spacedBy(6.dp)){content()}
+        }
     }
 }
 @Composable internal fun StreamVersionCard(version:LocalStreamVersion,sourceName:String,
@@ -379,10 +402,19 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     BackScreenChrome()
     detailState.SaveableStateProvider("detail"){
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=true)){
-        Surface(modifier=Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){
-            Column(Modifier.fillMaxSize().safeDrawingPadding().navigationBarsPadding()){
-            Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal=16.dp)){
-                Row(verticalAlignment=Alignment.CenterVertically){
+        val enter=remember{Animatable(0f)}
+        LaunchedEffect(Unit){enter.animateTo(1f,tween(240,easing=FastOutSlowInEasing))}
+        Surface(modifier=Modifier.fillMaxSize().graphicsLayer{
+            alpha=(enter.value*1.6f).coerceAtMost(1f)
+            translationY=(1f-enter.value)*56.dp.toPx()
+        },color=MaterialTheme.colorScheme.surface){
+            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal+WindowInsetsSides.Bottom))){
+            Box(Modifier.weight(1f).fillMaxWidth()){
+                val barColor=MaterialTheme.colorScheme.surface
+                Row(Modifier.zIndex(1f).fillMaxWidth().drawBehind{
+                    // Transparent over the picture, solid as soon as text scrolls underneath.
+                    drawRect(barColor,alpha=if(compact)1f else (detailScroll.value/(size.width*.55f)).coerceIn(0f,1f))
+                }.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
                     IconButton(onClick=onClose){Icon(Icons.Default.ArrowBack,"Terug")}
                     Text(if(compact)"Stream kiezen" else "Details",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
                     LibraryBookmark(media,vm)
@@ -401,9 +433,10 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                         }
                     }
                 }
-                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(detailScroll),
-                    verticalArrangement=Arrangement.spacedBy(10.dp)){
-                    ImmersiveDetailsHeader(media,source,visual,compact)
+                Column(Modifier.fillMaxSize().verticalScroll(detailScroll)){
+                    ImmersiveDetailsHeader(media,source,visual,compact,
+                        topSpace=WindowInsets.statusBars.asPaddingValues().calculateTopPadding()+56.dp){detailScroll.value}
+                    Column(Modifier.fillMaxWidth().padding(start=16.dp,end=16.dp,top=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                     if(compact)TextButton(onClick={compact=false}){Text("Volledige details")}
                     if(media.kind==MediaKind.SERIES)vm.seriesSummary(media)?.let{SeriesProgressLabel(it,lastObserved=true)}
                     val selected=best?.media ?: versions.firstOrNull{it.confidence==LocalVersionConfidence.CURRENT}?.media ?: media
@@ -526,6 +559,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     }
                     }
                     Spacer(Modifier.height(8.dp))
+                    }
                 }
             }
             ProcessQueueBar(vm.progress,vm.importing){processSettings=true}

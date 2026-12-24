@@ -13,7 +13,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -35,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -42,6 +42,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.Lifecycle
@@ -93,7 +94,8 @@ class MainActivity : ComponentActivity() {
     override fun onStop(){knowledgePresence.stop();super.onStop()}
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        val bars=androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(bars,bars)
         val directoryReadable=runCatching{LocalProfiles(application).read()}.isSuccess
         setContent {
             StreamTheme {
@@ -701,11 +703,6 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
     }
 }
-@Composable fun StreamTheme(content: @Composable ()->Unit) {
-    val dark=isSystemInDarkTheme()
-    val colors=if(dark) darkColorScheme(primary=Color(0xFFA6D8B5),onPrimary=Color(0xFF173B25),secondaryContainer=Color(0xFF304E39),background=Color(0xFF101714),surface=Color(0xFF101714),surfaceVariant=Color(0xFF26362C),surfaceContainer=Color(0xFF1D2621)) else lightColorScheme(primary=Color(0xFF306743),secondaryContainer=Color(0xFFD4EADB),background=Color(0xFFF6FAF6),surface=Color(0xFFF6FAF6))
-    MaterialTheme(colorScheme=colors,content=content)
-}
 private val tabs=listOf("Connecties","Movies","Series","TV","EPG","My Library")
 private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default.VideoLibrary,Icons.Default.LiveTv,Icons.Default.CalendarToday,Icons.Default.VideoLibrary)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -768,8 +765,10 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val backScreens=remember{mutableStateListOf<Any>()}
     val registerBackScreen=remember{ {token:Any,show:Boolean->if(show){backScreens.add(token)}else{backScreens.remove(token)};Unit} }
     val showRootBars=!playbackActive && series==null && !timeline && !(tab==5 && libraryReturnTab in 1..2) && backScreens.isEmpty()
-    CompositionLocalProvider(LocalBackScreenRegistry provides registerBackScreen){
-    Box(Modifier.fillMaxSize()){
+    val stage=remember{CinematicStage()}
+    CompositionLocalProvider(LocalBackScreenRegistry provides registerBackScreen,LocalCinematicStage provides stage){
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)){
+    if(!playbackActive && (series!=null || !timeline))CinematicBackdrop(stage)
     LaunchedEffect(tab,timeline,series,playbackActive,settings,profiles,metadataSettings,trailerSettings,titleRules,importDiagnostics,resourceSettings,timelineSettings,add,editing){lastExitBack=0L}
     BackHandler(!playbackActive && series==null && !timeline && !settings){
         if(tab==5 && libraryReturnTab in 1..2)returnFromLibrary()
@@ -780,14 +779,16 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
     }
     BackHandler(series!=null && !playbackActive) { vm.closeSeries() }
-    Scaffold(modifier=if(playbackActive)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,topBar={ TopAppBar(title={ Column { Text(if(series!=null) series.displayTitle() else "StreamCore",maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Row(verticalAlignment=Alignment.CenterVertically){
+    Scaffold(modifier=if(playbackActive)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,containerColor=Color.Transparent,contentColor=MaterialTheme.colorScheme.onBackground,topBar={ TopAppBar(colors=TopAppBarDefaults.topAppBarColors(containerColor=Color.Transparent,scrolledContainerColor=Color.Transparent),title={ Column { Text(if(series!=null) series.displayTitle() else "StreamCore",style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Row(verticalAlignment=Alignment.CenterVertically){
         Text(if(timeline)"Catalog Time Machine" else tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
         if(vm.profileDirectory.profiles.size>1){Icon(Icons.Default.Person,null,Modifier.padding(start=5.dp).size(12.dp));Text(vm.profileName,style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis)}
-    } } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } else if(timeline) IconButton(onClick={timeline=false}){Icon(Icons.Default.ArrowBack,"Terug")} else if(tab==5 && libraryReturnTab in 1..2)IconButton(onClick={returnFromLibrary()}){Icon(Icons.Default.ArrowBack,"Terug")} },actions={ if(series==null && !timeline && tab in listOf(0,5))IconButton(onClick={profiles=true},enabled=vm.canSwitchProfile){Icon(Icons.Default.Person,"Profielen")}; if(series==null && tab in listOf(0,5) && !timeline)IconButton(onClick={timeline=true},enabled=vm.initialized){Icon(Icons.Default.History,"Catalog Time Machine")}; if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.RECENT.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,"Kijkgeschiedenis")}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.CONTINUE.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.History,"Verder kijken")}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy && vm.canManageSources) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings=true}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(vm.canManageSources && tab==0 && series==null && !timeline && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ if(showRootBars)NavigationBar { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={timeline=false;libraryReturnTab=-1;tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(if(index==5)"Library" else title,style=MaterialTheme.typography.labelSmall,maxLines=1)}) } } }) { padding ->
+    } } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } else if(timeline) IconButton(onClick={timeline=false}){Icon(Icons.Default.ArrowBack,"Terug")} else if(tab==5 && libraryReturnTab in 1..2)IconButton(onClick={returnFromLibrary()}){Icon(Icons.Default.ArrowBack,"Terug")} },actions={ if(series==null && !timeline && tab in listOf(0,5))IconButton(onClick={profiles=true},enabled=vm.canSwitchProfile){Icon(Icons.Default.Person,"Profielen")}; if(series==null && tab in listOf(0,5) && !timeline)IconButton(onClick={timeline=true},enabled=vm.initialized){Icon(Icons.Default.History,"Catalog Time Machine")}; if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.RECENT.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,"Kijkgeschiedenis")}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.CONTINUE.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.History,"Verder kijken")}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy && vm.canManageSources) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings=true}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(vm.canManageSources && tab==0 && series==null && !timeline && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ if(showRootBars)NavigationBar(containerColor=MaterialTheme.colorScheme.background.copy(alpha=.94f),tonalElevation=0.dp) { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={timeline=false;libraryReturnTab=-1;tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(if(index==5)"Library" else title,style=MaterialTheme.typography.labelSmall,letterSpacing=(-.2).sp,maxLines=1,softWrap=false)}) } } }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if(vm.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); vm.syncStage?.let { Text(it,Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.labelMedium) } }
             Box(Modifier.weight(1f).fillMaxWidth()){
-                Box(if(series!=null)Modifier.fillMaxSize().alpha(0f).clearAndSetSemantics{} else Modifier.fillMaxSize()){
+                val enter=remember(tab){androidx.compose.animation.core.Animatable(0f)}
+                LaunchedEffect(enter){enter.animateTo(1f,androidx.compose.animation.core.tween(200))}
+                Box(if(series!=null)Modifier.fillMaxSize().alpha(0f).clearAndSetSemantics{} else Modifier.fillMaxSize().graphicsLayer{alpha=enter.value;translationY=(1f-enter.value)*10.dp.toPx()}){
                 stateHolder.SaveableStateProvider("$browseReset:$tab") { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null && !timeline); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null && !timeline); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null); 4 -> Guide(vm); 5 -> MyLibraryScreen(vm,librarySection,{librarySection=it},!playbackActive && series==null) } }
                 }
                 if(timeline){
@@ -796,10 +797,11 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                         CatalogTimelineScreen(vm,!playbackActive && series==null,{if(vm.ownsDevice)timelineSettings=true})
                     }
                 }
-                if(series!=null) key(series.source,series.id){Surface(Modifier.fillMaxSize()){
+                if(series!=null) key(series.source,series.id){Surface(Modifier.fillMaxSize(),color=if(timeline)MaterialTheme.colorScheme.background else Color.Transparent,contentColor=MaterialTheme.colorScheme.onBackground){
                     var choice by remember{mutableStateOf(vm.browsePreferences.readDisplay("episodes"))}
                     var detail by remember{mutableStateOf<Media?>(null)}
                     val visual=rememberMetadataVisual(series)
+                    TitleStage(visual)
                     SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy,summary=vm.liveSeriesSummary(vm.episodes),
                         seasonSummary=vm::liveSeriesSummary,next=vm.recommendedEpisode(),onNext={vm.play(it)},
                         onAcknowledge=vm::acknowledgeNewEpisodes,choice=choice,onDisplay={choice=it;vm.browsePreferences.writeDisplay("episodes",it)}){
@@ -1061,7 +1063,14 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
         restorePending=false;returnAnchor=null
     }
-    Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+    if(canShowRails && !showRails)AmbientStage(active,first={
+        val index=if(choice.layout==CatalogLayout.GRID)gridState.firstVisibleItemIndex else listState.firstVisibleItemIndex
+        peekPresented(media,projection,index)
+    },scrolling={listState.isScrollInProgress || gridState.isScrollInProgress})
+    // Rails run edge to edge; everything else keeps the regular margin.
+    val margin=Modifier.padding(horizontal=16.dp)
+    Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        Column(margin,verticalArrangement=Arrangement.spacedBy(8.dp)){
         CatalogSearchPanel(searchInput,{searchInput=it},"Zoeken",sources,effectiveSource,::selectSource,
             favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
             additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,{mode->railMode=mode;vm.browsePreferences.setRailMode(kind,mode)},{editGenres=true},{editChannels=true})}) else null){
@@ -1078,7 +1087,8 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }else null
         if(!showRails)CatalogDisplayControls(choice,if(watchLoading || filterState.loading || filterState.failed)0 else count,menuOpen=menuOpen,onMenu=if(tv)({menuOpen=!menuOpen}) else null,countLabel=countLabel,update=::update)
         if(tv && navCountry!=null)Text(countryLabel(navCountry)+(navCategory?.let{" · "+tvGroupLabel(it)} ?: ""),style=MaterialTheme.typography.labelSmall)
-        Row(Modifier.weight(1f).fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(if(tv&&menuOpen)8.dp else 0.dp)){
+        }
+        Row(Modifier.weight(1f).fillMaxWidth().then(if(showRails)Modifier else margin),horizontalArrangement=Arrangement.spacedBy(if(tv&&menuOpen)8.dp else 0.dp)){
             if(tv && menuOpen && loadedGroups==null)Box(Modifier.weight(0.43f).fillMaxHeight()){LinearProgressIndicator(Modifier.fillMaxWidth())}
             if(tv && menuOpen && loadedGroups!=null)TvNavigationMenu(eligibleMenu,currentNav,::updateNav,{key,index,offset->
                 updateNav(nav.copy(anchorKey=key,anchorIndex=index,anchorOffset=offset))
@@ -1087,7 +1097,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         when {
             watchLoading || filterState.loading -> CatalogLoadingSkeleton(choice.layout,if(tv&&menuOpen)CardDensity.LARGE else choice.density,kind)
             filterState.failed -> TextButton(onClick={filterRetry++}){Text("Metadatafilters laden mislukt · opnieuw proberen")}
-            showRails -> CatalogRailContent(railLoad,railMode,vm,browseScope,::openDetails,{railRetry++},railHolder,railViewport)
+            showRails -> CatalogRailContent(railLoad,railMode,vm,browseScope,::openDetails,{railRetry++},railHolder,railViewport,active,paused=opened!=null)
             else -> CatalogRefreshFrame(media.itemCount,if(firstPageLoading && media.itemCount==0 && media.loadState.refresh !is LoadState.Error)LoadState.Loading else media.loadState.refresh,true,{media.retry()},empty={Empty("Geen resultaten",if(filters.active())"Alleen bekende, goedgekeurde metadata in de gekozen taal telt mee. Wijzig of wis de metadatafilters." else "Synchroniseer je bronnen of wijzig de filters.")},loading={CatalogLoadingSkeleton(choice.layout,if(tv&&menuOpen)CardDensity.LARGE else choice.density,kind)}){
                 if(choice.layout==CatalogLayout.GRID)CatalogGrid(media,if(tv&&menuOpen)CardDensity.LARGE else choice.density,vm,browseScope,::openDetails,gridState,projection)
                 else {
@@ -1144,7 +1154,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
         return
     }
-    Card(Modifier.fillMaxWidth().animateContentSize()){
+    Card(Modifier.fillMaxWidth().animateContentSize(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer.copy(alpha=.78f))){
         Row(Modifier.padding(6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
             Row(Modifier.weight(1f).then(action),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
             if(showArtwork)PosterWithProgress(Modifier.width(if(large)100.dp else 52.dp).height(if(m.kind==MediaKind.TV)if(large)60.dp else 42.dp else if(large)150.dp else 78.dp),vm.progressFraction(m)){art->

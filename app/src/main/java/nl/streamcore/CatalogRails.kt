@@ -1,6 +1,19 @@
 package nl.streamcore
 
+import android.util.LruCache
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -198,22 +211,54 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
     return RailLoad(index,error)
 }
 
+/** Every read revalidates the exact physical row; the caller may only retain it for the current index. */
+internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Media?=try{
+    withTimeoutOrNull(8000L){withContext(Dispatchers.IO){
+        engine.db.readRailCard(row,kind)?.takeIf{
+            it.generation==row.generation && it.title==row.title && it.category==row.category && it.releaseDate==row.releaseDate
+        }?.let{physical->engine.crypto.media(physical).copy(presentationKey=row.presentationKey,variantCount=row.variantCount)}
+    }}
+}catch(e:CancellationException){throw e}catch(_:Exception){null}
+
 @Composable internal fun CatalogRailContent(load:RailLoad,mode:CatalogRailMode,vm:MainModel,scope:CatalogBrowseScope,
-    openDetails:(Media,Boolean)->Unit,retry:()->Unit,holder:SaveableStateHolder,viewport:MutableMap<String,Media>){
+    openDetails:(Media,Boolean)->Unit,retry:()->Unit,holder:SaveableStateHolder,viewport:MutableMap<String,Media>,active:Boolean=true,paused:Boolean=false){
     holder.SaveableStateProvider(mode.name){
         val rails=when(mode){CatalogRailMode.CHANNEL->load.index?.channels;CatalogRailMode.GENRE->load.index?.genres;else->null}
+        // While searching, results come first and the billboard makes way.
+        val billboard=scope.search.isBlank() && !load.failed
+        val heroes=rememberHeroes(vm,scope,mode,rails.takeIf{billboard},active)
+        val list=rememberLazyListState()
+        val pager=rememberPagerState{heroes.size}
+        val resolved=remember(load.index){LruCache<CatalogRailRow,Media>(400)}
+        BillboardStage(heroes,pager,list,active && billboard)
         when{
-            load.failed->TextButton(onClick=retry){Text("Categorieën laden mislukt · opnieuw proberen")}
-            rails==null->Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){CircularProgressIndicator()}
+            load.failed->TextButton(onClick=retry,modifier=Modifier.padding(horizontal=16.dp)){Text("Categorieën laden mislukt · opnieuw proberen")}
+            rails==null->RailSkeleton()
             rails.isEmpty()->Empty("Geen resultaten","Synchroniseer je bronnen of wijzig de filters.")
-            else->LazyColumn(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(16.dp),contentPadding=PaddingValues(bottom=16.dp)){
-                items(rails,key={it.label}){rail->
-                    Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
-                        Text(rail.label,style=MaterialTheme.typography.titleMedium)
-                        LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                            items(rail.cards,key={it.presentationKey}){row->
-                                Box(Modifier.width(136.dp)){
-                                    RailMediaCard(row,vm,scope,openDetails,viewport,rail.label+":"+row.presentationKey)
+            else->LazyColumn(Modifier.fillMaxSize(),list,verticalArrangement=Arrangement.spacedBy(22.dp),contentPadding=PaddingValues(bottom=24.dp)){
+                // The height is reserved from the first frame, so rails never jump when artwork arrives.
+                if(billboard)item(key="billboard",contentType="billboard"){
+                    if(heroes.isEmpty())Spacer(Modifier.fillMaxWidth().height(billboardHeight()))
+                    else{
+                        val coroutine=rememberCoroutineScope()
+                        val lifecycle=LocalLifecycleOwner.current.lifecycle
+                        val enter=remember{Animatable(0f)}
+                        LaunchedEffect(Unit){enter.animateTo(1f,tween(320))}
+                        Billboard(heroes,pager,running=active && !paused,play={m->
+                            vm.entryActions.start(coroutine){
+                                vm.playChecked(m,scope,smart=m.kind==MediaKind.MOVIE && m.variantCount>1,
+                                    stillHere={lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)})
+                            }
+                        },details={m->vm.entryActions.cancel();openDetails(m,false)},modifier=Modifier.graphicsLayer{alpha=enter.value})
+                    }
+                }
+                items(rails,key={"rail:"+it.label},contentType={"rail"}){rail->
+                    Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+                        Text(rail.label,Modifier.padding(horizontal=16.dp).semantics{heading()},style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
+                        LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(horizontal=16.dp)){
+                            items(rail.cards,key={it.presentationKey},contentType={"poster"}){row->
+                                Box(Modifier.width(124.dp)){
+                                    RailMediaCard(row,vm,scope,openDetails,viewport,rail.label+":"+row.presentationKey,resolved)
                                 }
                             }
                         }
@@ -224,25 +269,35 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
     }
 }
 
-@Composable private fun RailMediaCard(row:CatalogRailRow,vm:MainModel,scope:CatalogBrowseScope,openDetails:(Media,Boolean)->Unit,viewport:MutableMap<String,Media>,viewportKey:String){
-    var media by remember(row,scope){mutableStateOf<Media?>(null)}
-    var resolved by remember(row,scope){mutableStateOf(false)}
-    LaunchedEffect(row,scope){
-        media=try{
-            withTimeoutOrNull(8000L){withContext(Dispatchers.IO){
-                vm.engine.db.readRailCard(row,scope.kind)?.takeIf{
-                    it.generation==row.generation && it.title==row.title && it.category==row.category && it.releaseDate==row.releaseDate
-                }?.let{physical->vm.engine.crypto.media(physical).copy(presentationKey=row.presentationKey,variantCount=row.variantCount)}
-            }}
-        }catch(e:CancellationException){throw e}catch(_:Exception){null}
+@Composable private fun RailSkeleton(){
+    val transition=rememberInfiniteTransition(label="rails loading")
+    val pulse=transition.animateFloat(.25f,.6f,infiniteRepeatable(tween(900),RepeatMode.Reverse),label="pulse")
+    val fill=MaterialTheme.colorScheme.surfaceVariant
+    Column(Modifier.fillMaxSize().clipToBounds().graphicsLayer{alpha=pulse.value}.semantics{contentDescription="Catalogus laden"}
+        .wrapContentHeight(Alignment.Top,unbounded=true),verticalArrangement=Arrangement.spacedBy(22.dp)){
+        Spacer(Modifier.height(billboardHeight()))
+        repeat(2){Column(Modifier.padding(start=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+            Box(Modifier.size(150.dp,20.dp).background(fill,MaterialTheme.shapes.small))
+            Row(Modifier.wrapContentWidth(Alignment.Start,unbounded=true),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                repeat(6){Box(Modifier.width(124.dp).aspectRatio(2f/3f).background(fill,MaterialTheme.shapes.small))}
+            }
+        }}
+    }
+}
+
+@Composable private fun RailMediaCard(row:CatalogRailRow,vm:MainModel,scope:CatalogBrowseScope,openDetails:(Media,Boolean)->Unit,viewport:MutableMap<String,Media>,viewportKey:String,known:LruCache<CatalogRailRow,Media>){
+    var media by remember(row,scope,known){mutableStateOf(known.get(row))}
+    var resolved by remember(row,scope,known){mutableStateOf(false)}
+    LaunchedEffect(row,scope,known){
+        if(media==null)media=vm.railMedia(row,scope.kind)?.also{known.put(row,it)}
         resolved=true
     }
     val m=media
-    if(m==null)Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.medium,color=MaterialTheme.colorScheme.surfaceVariant){if(resolved)Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("Niet beschikbaar",style=MaterialTheme.typography.labelSmall)}}
+    if(m==null)Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){if(resolved)Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("Niet beschikbaar",style=MaterialTheme.typography.labelSmall)}}
     else{
         DisposableEffect(m,viewport,viewportKey){viewport[viewportKey]=m;onDispose{viewport.remove(viewportKey)}}
         LaunchedEffect(m,vm.identityEnabled){if(vm.identityEnabled)vm.identityRunner.offer(listOf(m))}
         MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),
-            play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails)
+            play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails,poster=true)
     }
 }

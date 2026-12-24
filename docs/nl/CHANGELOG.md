@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.16 — Filmische interface (ontwikkeling · build 96)
+
+Grote achtergronden lopen door achter balken, zoekveld en titelinformatie. Films en series openen met een uitgelicht blok boven horizontale posterrijen; details, series en gewone lijsten delen dezelfde stijl. Eén donker thema in cyaan en violet. Afbeeldingen blijven begrensd in het geheugen, zodat ze bij terugscrollen direct staan. Geen extra opzoekingen voor achtergronden. Wie nog geen weergave koos, begint met kanaalrijen. Fysieke prestatietest volgt.
+
 ## v0.6.9 — Generieke uitbreidingsbasis (ontwikkeling · build 88)
 
 Exact provider-domein, sessiegebonden HMAC-tokenhulpmiddelen en doorsnedecontrole. Duurzame lokale bundelrevisieopslag met transacties, versieconflicten, ongewijzigde data en tombstones. Room-migratie 15→16 en regressietests. Nog geen koppeling aan cataloguspublicatie, echte peers of IPC. CI en fysieke acceptatie open.

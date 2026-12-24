@@ -53,7 +53,8 @@ internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boo
             SeriesProgressLabel(summary)
             if(summary.fresh>0)TextButton(onClick=onAcknowledge,enabled=!loading){Text("Nieuw-markeringen wissen")}
         }
-        if(next!=null)Button(onClick={onNext(next)},enabled=!loading,modifier=Modifier.fillMaxWidth()){
+        if(next!=null)Button(onClick={onNext(next)},enabled=!loading,modifier=Modifier.fillMaxWidth().heightIn(min=50.dp),shape=MaterialTheme.shapes.small,
+            colors=ButtonDefaults.buttonColors(containerColor=androidx.compose.ui.graphics.Color.White,contentColor=androidx.compose.ui.graphics.Color.Black)){
             Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(6.dp))
             Text("Volgende onbekeken · "+next.displayTitle(),maxLines=2)
         }
