@@ -1,6 +1,9 @@
 package nl.streamcore
 
 import android.os.Bundle
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.platform.WindowRecomposerFactory
+import androidx.compose.ui.platform.WindowRecomposerPolicy
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -9,9 +12,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -20,12 +21,9 @@ import org.junit.runner.RunWith
 
 /** Steps of the two-device workflow in tools/e2e. Each step runs in a new process, so every
  * assertion also proves durability. Skipped in ordinary device runs. Fixtures are synthetic. */
-@OptIn(ExperimentalTestApi::class,ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class KnowledgeE2eTest{
-    /** The default unconfined test dispatcher resumes the recomposer on whichever thread finishes background work,
-     * so it can compose while the main thread disposes the Activity. This one only runs on the main thread, like the app. */
-    @get:Rule val compose=createEmptyComposeRule(StandardTestDispatcher())
+    @get:Rule val compose=createEmptyComposeRule()
     private val instrumentation=InstrumentationRegistry.getInstrumentation()
     private val context=instrumentation.targetContext
     private val args=InstrumentationRegistry.getArguments()
@@ -37,9 +35,12 @@ class KnowledgeE2eTest{
     private val language get()=MetadataPreferences(context).language()
     private suspend fun stored(m:Media)=metadataLanguages.keys.mapNotNull{cache().match(MetadataFilterIdentity.from(m).key(it))}.singleOrNull()
 
-    /** Closes the app and finishes its cancelled work on the main thread, before the rule cleans up on the test thread. */
+    /** Runs the screen on the recomposer of the real app, on the main thread. The recomposer of the test rule resumes on
+     * whichever thread finishes background work, so it can compose while the main thread disposes the Activity. */
+    @OptIn(InternalComposeUiApi::class)
     private inline fun app(block:()->Unit){
-        try{ActivityScenario.launch(MainActivity::class.java).use{block()}}finally{compose.mainClock.advanceTimeBy(1_000)}
+        WindowRecomposerPolicy.setFactory(WindowRecomposerFactory.LifecycleAware)
+        ActivityScenario.launch(MainActivity::class.java).use{block()}
     }
 
     /** Synthetic screens only. On a timeout the visible texts explain what was on screen. */
@@ -122,8 +123,7 @@ class KnowledgeE2eTest{
             while(System.currentTimeMillis()<end){
                 states=runBlocking{dao.requests("MOVIE",listOf(source),films().map{it.id}).flatMap{dao.peers(it.ref)}.map{it.state}}
                 if(states==listOf(expected))return
-                // Effects of the visible screen only run while the test clock advances.
-                repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}
+                Thread.sleep(500)
             }
             fail("Expected $expected, found $states")
         }
