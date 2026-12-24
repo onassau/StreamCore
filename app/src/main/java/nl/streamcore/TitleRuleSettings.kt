@@ -45,7 +45,7 @@ internal class TitleRulePreferences(context:Context,storage:String="title_rules_
     val revision by TitleRulePreferences.changes.collectAsState()
     return remember(context,revision){TitleRulePreferences(context).read()}
 }
-@Composable internal fun TitleRuleDialog(vm:MainModel,back:(()->Unit)?=null,onClose:()->Unit){
+@Composable internal fun TitleRulePage(vm:MainModel,back:()->Unit,close:()->Unit){
     if(!vm.ownsDevice)return
     val context=LocalContext.current.applicationContext
     val rules=rememberTitleRules()
@@ -68,40 +68,38 @@ internal class TitleRulePreferences(context:Context,storage:String="title_rules_
         catch(_:Exception){error=true;emptyList()}
         suggestions=next
     }
-    AlertDialog(onDismissRequest=back ?: onClose,title={SettingsHeader("Titelregels",back ?: onClose,onClose,enabled=true)} ,text={
-        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text("Pas lokale titelpatronen toe voor zoek- en metadatavoorbereiding. Originele brongegevens en bestaande matchbeslissingen blijven intact.")
-            OutlinedTextField(pattern,{pattern=it.take(96)},label={Text("Zoekterm")},singleLine=true,modifier=Modifier.fillMaxWidth())
-            Text("Letterlijke tekst, *[*]*, *(*)*, * 19##* of * 20##*",style=MaterialTheme.typography.bodySmall)
-            for(option in TitleRuleAction.entries){
-                Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
-                    RadioButton(selected=action==option,onClick={action=option})
-                    Text(when(option){TitleRuleAction.NONE->"Geen extractie";TitleRuleAction.AUDIO->"Audio (providerclaim)";TitleRuleAction.SUBTITLE->"Ondertiteling (providerclaim)";TitleRuleAction.ALTERNATIVE->"Mogelijke alternatieve titel";TitleRuleAction.YEAR->"Zoekjaar"})
-                }
+    SettingsPage("Titelregels",back,close){
+        Text("Pas lokale titelpatronen toe voor zoek- en metadatavoorbereiding. Originele brongegevens en bestaande matchbeslissingen blijven intact.")
+        OutlinedTextField(pattern,{pattern=it.take(96)},label={Text("Zoekterm")},singleLine=true,modifier=Modifier.fillMaxWidth())
+        Text("Letterlijke tekst, *[*]*, *(*)*, * 19##* of * 20##*",style=MaterialTheme.typography.bodySmall)
+        for(option in TitleRuleAction.entries){
+            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+                RadioButton(selected=action==option,onClick={action=option})
+                Text(when(option){TitleRuleAction.NONE->"Geen extractie";TitleRuleAction.AUDIO->"Audio (providerclaim)";TitleRuleAction.SUBTITLE->"Ondertiteling (providerclaim)";TitleRuleAction.ALTERNATIVE->"Mogelijke alternatieve titel";TitleRuleAction.YEAR->"Zoekjaar"})
             }
-            if(action in setOf(TitleRuleAction.AUDIO,TitleRuleAction.SUBTITLE))OutlinedTextField(lang,{lang=it.uppercase(Locale.ROOT).take(3)},label={Text("Taalcode")},singleLine=true)
-            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){Checkbox(strip,{strip=it});Text("Wegfilteren bij titelvoorbereiding")}
-            OutlinedTextField(sample,{sample=it.take(1024)},label={Text("Testtitel")},modifier=Modifier.fillMaxWidth())
-            Text(buildAnnotatedString{
-                sample.forEachIndexed{i,ch->withStyle(SpanStyle(color=if(preview.removed.any{i in it})MaterialTheme.colorScheme.error else Color(0xFF2E7D32),textDecoration=if(preview.removed.any{i in it})TextDecoration.LineThrough else TextDecoration.None)){append(ch)}}
-            })
-            Text("Zoektitel: "+preview.cleaned)
-            if(preview.alternatives.isNotEmpty())Text("Alternatief: "+preview.alternatives.joinToString())
-            if(preview.years.isNotEmpty())Text("Zoekjaar: "+preview.years.joinToString())
-            if(preview.claims.isNotEmpty())Text(preview.claims.joinToString{it.label()})
-            Button(enabled=draft.valid() && rules.size<32,onClick={error=!prefs.set(draft.encode(),true);if(!error)pattern=""}){Text("Regel toevoegen")}
-            if(error)Text("Wijziging of lokale analyse mislukt.",color=MaterialTheme.colorScheme.error)
-            Text("Actieve regels",style=MaterialTheme.typography.titleSmall)
-            if(rules.isEmpty())Text("Geen aangepaste regels")
-            rules.sorted().forEach{marker->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-                Text(TitlePatternRule.decode(marker)?.let{it.pattern+" · "+it.action.name+if(it.strip)" · filter" else ""} ?: marker,Modifier.weight(1f));TextButton(onClick={error=!prefs.set(marker,false)}){Text("Ongedaan maken")}
-            }}
-            Text("Voorstellen",style=MaterialTheme.typography.titleSmall)
-            if(suggestions.isEmpty())Text("Geen terugkerende markeringen aangetroffen in de lokale steekproef.")
-            suggestions.forEach{item->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-                Text(item.marker+" · "+item.titles+" titels",Modifier.weight(1f))
-                TextButton(enabled=rules.size<32,onClick={error=!prefs.set(item.marker,true)}){Text("Goedkeuren")}
-            }}
         }
-    },confirmButton={})
+        if(action in setOf(TitleRuleAction.AUDIO,TitleRuleAction.SUBTITLE))OutlinedTextField(lang,{lang=it.uppercase(Locale.ROOT).take(3)},label={Text("Taalcode")},singleLine=true)
+        Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){Checkbox(strip,{strip=it});Text("Wegfilteren bij titelvoorbereiding")}
+        OutlinedTextField(sample,{sample=it.take(1024)},label={Text("Testtitel")},modifier=Modifier.fillMaxWidth())
+        Text(buildAnnotatedString{
+            sample.forEachIndexed{i,ch->withStyle(SpanStyle(color=if(preview.removed.any{i in it})MaterialTheme.colorScheme.error else Color(0xFF2E7D32),textDecoration=if(preview.removed.any{i in it})TextDecoration.LineThrough else TextDecoration.None)){append(ch)}}
+        })
+        Text("Zoektitel: "+preview.cleaned)
+        if(preview.alternatives.isNotEmpty())Text("Alternatief: "+preview.alternatives.joinToString())
+        if(preview.years.isNotEmpty())Text("Zoekjaar: "+preview.years.joinToString())
+        if(preview.claims.isNotEmpty())Text(preview.claims.joinToString{it.label()})
+        Button(enabled=draft.valid() && rules.size<32,onClick={error=!prefs.set(draft.encode(),true);if(!error)pattern=""}){Text("Regel toevoegen")}
+        if(error)Text("Wijziging of lokale analyse mislukt.",color=MaterialTheme.colorScheme.error)
+        Text("Actieve regels",style=MaterialTheme.typography.titleSmall)
+        if(rules.isEmpty())Text("Geen aangepaste regels")
+        rules.sorted().forEach{marker->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+            Text(TitlePatternRule.decode(marker)?.let{it.pattern+" · "+it.action.name+if(it.strip)" · filter" else ""} ?: marker,Modifier.weight(1f));TextButton(onClick={error=!prefs.set(marker,false)}){Text("Ongedaan maken")}
+        }}
+        Text("Voorstellen",style=MaterialTheme.typography.titleSmall)
+        if(suggestions.isEmpty())Text("Geen terugkerende markeringen aangetroffen in de lokale steekproef.")
+        suggestions.forEach{item->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+            Text(item.marker+" · "+item.titles+" titels",Modifier.weight(1f))
+            TextButton(enabled=rules.size<32,onClick={error=!prefs.set(item.marker,true)}){Text("Goedkeuren")}
+        }}
+    }
 }

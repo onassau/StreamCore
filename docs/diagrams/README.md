@@ -1,6 +1,12 @@
 # StreamCore visual guide
 
-## Current system · v0.6.16 development
+## v0.6.17 development
+
+![Settings groups, pages and add-ons](settings-navigation.svg)
+
+[Settings navigation](../settings-navigation.md)
+
+## Current system · v0.6.16 development (unchanged in v0.6.17)
 
 ![StreamCore, your sources and the two optional add-ons](system-map-v0616.svg)
 
@@ -8,7 +14,7 @@
 
 ## App screens
 
-The screens in [images](../images/) come from the app's own code at v0.6.16, rendered at phone size on a simulated Android 14 device with fictional sources, titles and artwork. They are not photos of a physical phone and prove no performance or device behavior. Replace them when the interface changes. Never use a real source, title or account.
+The screens in [images](../images/) come from the app's own code at v0.6.16 (settings: v0.6.17), rendered at phone size on a simulated Android 14 device with fictional sources, titles and artwork. They are not photos of a physical phone and prove no performance or device behavior. Replace them when the interface changes. Never use a real source, title or account.
 
 ## v0.6.15 development
 

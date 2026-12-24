@@ -707,25 +707,16 @@ private val tabs=listOf("Connecties","Movies","Series","TV","EPG","My Library")
 private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default.VideoLibrary,Icons.Default.LiveTv,Icons.Default.CalendarToday,Icons.Default.VideoLibrary)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun StreamCore(vm: MainModel=viewModel(),onProfileChanged:()->Unit={}) {
-    var tab by rememberSaveable { mutableIntStateOf(0) }; var editing by remember { mutableStateOf<Source?>(null) }; var add by remember { mutableStateOf(false) }; var settings by remember { mutableStateOf(false) }
-    var profiles by remember{mutableStateOf(false)}
+    var tab by rememberSaveable { mutableIntStateOf(0) }; var editing by remember { mutableStateOf<Source?>(null) }; var add by remember { mutableStateOf(false) }
+    val settings=remember{SettingsNavigator()}
     var libraryReturnTab by rememberSaveable{mutableIntStateOf(-1)}
     var lastExitBack by remember{mutableStateOf(0L)}
-    var settingsChild by remember{mutableStateOf(false)}
     val stateHolder=rememberSaveableStateHolder()
     val activity=generateSequence(LocalContext.current){(it as? android.content.ContextWrapper)?.baseContext?.takeIf{base->base!==it}}.filterIsInstance<android.app.Activity>().firstOrNull()
     fun returnFromLibrary(){tab=libraryReturnTab;libraryReturnTab=-1}
-    val settingsBack: (()->Unit)?=if(settingsChild)({settings=true;settingsChild=false}) else null
     var browseReset by remember{mutableIntStateOf(0)}
     var confirmBrowseReset by remember{mutableStateOf(false)}
-    var metadataSettings by remember{mutableStateOf(false)}
-    var trailerSettings by remember{mutableStateOf(false)}
-    var titleRules by remember{mutableStateOf(false)}
-    var importDiagnostics by remember{mutableStateOf(false)}
-    var resourceSettings by remember{mutableStateOf(false)}
-    var processSettings by remember{mutableStateOf(false)}
     var timeline by rememberSaveable{mutableStateOf(false)}
-    var timelineSettings by remember{mutableStateOf(false)}
     var librarySection by rememberSaveable{mutableStateOf(LibrarySection.CONTINUE.name)}
     val playing=vm.playing; val series=vm.selectedSeries
     val pending=vm.pendingFailover
@@ -769,8 +760,8 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     CompositionLocalProvider(LocalBackScreenRegistry provides registerBackScreen,LocalCinematicStage provides stage){
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)){
     if(!playbackActive && (series!=null || !timeline))CinematicBackdrop(stage)
-    LaunchedEffect(tab,timeline,series,playbackActive,settings,profiles,metadataSettings,trailerSettings,titleRules,importDiagnostics,resourceSettings,timelineSettings,add,editing){lastExitBack=0L}
-    BackHandler(!playbackActive && series==null && !timeline && !settings){
+    LaunchedEffect(tab,timeline,series,playbackActive,settings.open,add,editing){lastExitBack=0L}
+    BackHandler(!playbackActive && series==null && !timeline && !settings.open){
         if(tab==5 && libraryReturnTab in 1..2)returnFromLibrary()
         else{
             val now=android.os.SystemClock.elapsedRealtime()
@@ -779,10 +770,10 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
     }
     BackHandler(series!=null && !playbackActive) { vm.closeSeries() }
-    Scaffold(modifier=if(playbackActive)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,containerColor=Color.Transparent,contentColor=MaterialTheme.colorScheme.onBackground,topBar={ TopAppBar(colors=TopAppBarDefaults.topAppBarColors(containerColor=Color.Transparent,scrolledContainerColor=Color.Transparent),title={ Column { Text(if(series!=null) series.displayTitle() else "StreamCore",style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Row(verticalAlignment=Alignment.CenterVertically){
+    Scaffold(modifier=if(playbackActive || settings.open)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,containerColor=Color.Transparent,contentColor=MaterialTheme.colorScheme.onBackground,topBar={ TopAppBar(colors=TopAppBarDefaults.topAppBarColors(containerColor=Color.Transparent,scrolledContainerColor=Color.Transparent),title={ Column { Text(if(series!=null) series.displayTitle() else "StreamCore",style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Row(verticalAlignment=Alignment.CenterVertically){
         Text(if(timeline)"Catalog Time Machine" else tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
         if(vm.profileDirectory.profiles.size>1){Icon(Icons.Default.Person,null,Modifier.padding(start=5.dp).size(12.dp));Text(vm.profileName,style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis)}
-    } } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } else if(timeline) IconButton(onClick={timeline=false}){Icon(Icons.Default.ArrowBack,"Terug")} else if(tab==5 && libraryReturnTab in 1..2)IconButton(onClick={returnFromLibrary()}){Icon(Icons.Default.ArrowBack,"Terug")} },actions={ if(series==null && !timeline && tab in listOf(0,5))IconButton(onClick={profiles=true},enabled=vm.canSwitchProfile){Icon(Icons.Default.Person,"Profielen")}; if(series==null && tab in listOf(0,5) && !timeline)IconButton(onClick={timeline=true},enabled=vm.initialized){Icon(Icons.Default.History,"Catalog Time Machine")}; if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.RECENT.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,"Kijkgeschiedenis")}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.CONTINUE.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.History,"Verder kijken")}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy && vm.canManageSources) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings=true}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(vm.canManageSources && tab==0 && series==null && !timeline && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ if(showRootBars)NavigationBar(containerColor=MaterialTheme.colorScheme.background.copy(alpha=.94f),tonalElevation=0.dp) { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={timeline=false;libraryReturnTab=-1;tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(if(index==5)"Library" else title,style=MaterialTheme.typography.labelSmall,letterSpacing=(-.2).sp,maxLines=1,softWrap=false)}) } } }) { padding ->
+    } } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } else if(timeline) IconButton(onClick={timeline=false}){Icon(Icons.Default.ArrowBack,"Terug")} else if(tab==5 && libraryReturnTab in 1..2)IconButton(onClick={returnFromLibrary()}){Icon(Icons.Default.ArrowBack,"Terug")} },actions={ if(series==null && !timeline && tab in listOf(0,5))IconButton(onClick={settings.start(SettingsPageId.PROFILES)},enabled=vm.canSwitchProfile){Icon(Icons.Default.Person,"Profielen")}; if(series==null && tab in listOf(0,5) && !timeline)IconButton(onClick={timeline=true},enabled=vm.initialized){Icon(Icons.Default.History,"Catalog Time Machine")}; if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.RECENT.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,"Kijkgeschiedenis")}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.CONTINUE.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.History,"Verder kijken")}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy && vm.canManageSources) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings.start()}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(vm.canManageSources && tab==0 && series==null && !timeline && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ if(showRootBars)NavigationBar(containerColor=MaterialTheme.colorScheme.background.copy(alpha=.94f),tonalElevation=0.dp) { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={timeline=false;libraryReturnTab=-1;tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(if(index==5)"Library" else title,style=MaterialTheme.typography.labelSmall,letterSpacing=(-.2).sp,maxLines=1,softWrap=false)}) } } }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if(vm.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); vm.syncStage?.let { Text(it,Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.labelMedium) } }
             Box(Modifier.weight(1f).fillMaxWidth()){
@@ -794,7 +785,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                 if(timeline){
                     BackHandler(!playbackActive && series==null){timeline=false}
                     Surface(Modifier.fillMaxSize()){
-                        CatalogTimelineScreen(vm,!playbackActive && series==null,{if(vm.ownsDevice)timelineSettings=true})
+                        CatalogTimelineScreen(vm,!playbackActive && series==null,{if(vm.ownsDevice)settings.start(SettingsPageId.TIMELINE)})
                     }
                 }
                 if(series!=null) key(series.source,series.id){Surface(Modifier.fillMaxSize(),color=if(timeline)MaterialTheme.colorScheme.background else Color.Transparent,contentColor=MaterialTheme.colorScheme.onBackground){
@@ -809,27 +800,18 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                     }
                     detail?.let{m->EpisodeDetailDialog(m,series,vm,!playbackActive){detail=null}}
                 }}
-                if(!playbackActive)ProcessQueueBar(vm.progress,vm.importing,Modifier.align(Alignment.BottomCenter)){settingsChild=false;processSettings=true}
+                if(!playbackActive)ProcessQueueBar(vm.progress,vm.importing,Modifier.align(Alignment.BottomCenter)){settings.start(SettingsPageId.PROCESSES)}
             }
         }
     }
     if(add || editing!=null) SourceDialog(editing,nextProviderName(vm.sources.map{it.name}),{add=false;editing=null},{source,portion->vm.saveSource(source,portion);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
-    if(profiles)ProfileDialog(vm,{profiles=false;settingsChild=false},onProfileChanged,back=settingsBack?.let{b->{profiles=false;b()}})
-    if(settings) AlertDialog(onDismissRequest={settings=false},title={SettingsHeader("Instellingen",{settings=false},{settings=false})},text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){Text(vm.getApplication<Application>().let{app->app.packageManager.getPackageInfo(app.packageName,0).let{"StreamCore · "+it.versionName+" (build "+it.longVersionCode+")"}},style=MaterialTheme.typography.labelMedium);Text("Local-first • geen advertenties • geen tracking\n\nAccountstatus wordt bij starten opgehaald. Catalogus en EPG worden afzonderlijk op de achtergrond gesynchroniseerd. Open EPG en tik op vernieuwen voor de programmagids. HTTP is alleen per bron met toestemming mogelijk.\n\nGebruik alleen bronnen waarvoor je toegang hebt.");SettingsLink("Profielen",{settings=false;settingsChild=true;profiles=true},enabled=vm.canSwitchProfile);DetailSection("Afspelen & continuïteit"){SettingsToggle("Verder kijken",vm.continuityEnabled,vm::setContinuityEnabled);Text("Bewaart afspeelvoortgang lokaal. Uit: geen automatische opslag of hervatten; bestaande gegevens blijven behouden.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Kijkgeschiedenis",vm.historyEnabled,vm::setHistoryEnabled);Text("Bewaart bekekenstatus en recente afspeelmomenten lokaal. Uitschakelen verbergt geschiedenis en stopt nieuwe registratie.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Series Intelligence",vm.seriesIntelligenceEnabled,vm::setSeriesIntelligenceEnabled);Text("Volgende onbekeken aflevering, serievoortgang en nieuw waargenomen afleveringen. Uit: bestaande gegevens blijven behouden.",style=MaterialTheme.typography.bodySmall);SettingsToggle("Seamless Failover",vm.failoverEnabled,vm::setFailoverEnabled);Text("Bij verbindingsverlies: begrensd herstel en maximaal één bevestigde filmversie. Bij een onzekere tijdlijn kies je zelf.",style=MaterialTheme.typography.bodySmall)};HorizontalDivider();if(vm.ownsDevice){CapturePolicySettings();PortableSettingsPanel(onProfileChanged)};if(vm.ownsDevice)DetailSection("Kennissynchronisatie (pilot)"){KnowledgeCapabilityPanel()};if(vm.ownsDevice)SettingsLink("Metadata-instellingen",{settings=false;settingsChild=true;metadataSettings=true});SettingsLink("Trailers & extra’s",{settings=false;settingsChild=true;trailerSettings=true});if(vm.ownsDevice)SettingsLink("Titelregels",{settings=false;settingsChild=true;titleRules=true});if(vm.ownsDevice)SettingsLink("Importdiagnostiek",{settings=false;settingsChild=true;importDiagnostics=true});SettingsLink("Processen & resources queue",{settings=false;settingsChild=true;processSettings=true});SettingsLink("Catalogus & resources",{settings=false;settingsChild=true;resourceSettings=true});if(vm.ownsDevice)SettingsLink("Catalog Time Machine",{settings=false;settingsChild=true;timelineSettings=true});if(tab in 1..4 && series==null)SettingsLink("Zoekfilters herstellen",{settings=false;settingsChild=true;confirmBrowseReset=true})}},confirmButton={})
-    if(trailerSettings)TrailerSettingsDialog(vm.profile,vm.ownsDevice,settingsBack?.let{b->{trailerSettings=false;b()}}){trailerSettings=false;settingsChild=false}
-    if(metadataSettings)MetadataSettingsDialog(back=settingsBack?.let{b->{metadataSettings=false;b()}}){metadataSettings=false;settingsChild=false}
-    if(titleRules && vm.ownsDevice)TitleRuleDialog(vm,back=settingsBack?.let{b->{titleRules=false;b()}}){titleRules=false;settingsChild=false}
-    if(importDiagnostics && vm.ownsDevice)ImportDiagnosticsDialog(vm.sources,back=settingsBack?.let{b->{importDiagnostics=false;b()}}){importDiagnostics=false;settingsChild=false}
-    if(processSettings)AlertDialog(onDismissRequest={processSettings=false;settingsChild=false},title={SettingsHeader("Processen & resources queue",{processSettings=false;settingsBack?.invoke()},{processSettings=false;settingsChild=false})},text={Column(Modifier.verticalScroll(rememberScrollState())){ProcessQueueSettings(vm.progress,vm.importing)}},confirmButton={})
-    if(resourceSettings)ResourceSettingsDialog(vm,back=settingsBack?.let{b->{resourceSettings=false;b()}}){resourceSettings=false;settingsChild=false}
-    if(timelineSettings && vm.ownsDevice)TimelineSettingsDialog(vm,back=settingsBack?.let{b->{timelineSettings=false;b()}}){timelineSettings=false;settingsChild=false}
-
-    if(confirmBrowseReset)AlertDialog(onDismissRequest={confirmBrowseReset=false;settingsBack?.invoke()},title={Text("Zoekfilters herstellen?")},text={Text("Herstel de zoekfilters en sortering van de huidige bron en tab. Providerzichtbaarheid en weergave blijven behouden.")},confirmButton={TextButton(onClick={
+    if(settings.open && !playbackActive)SettingsScreen(vm,settings,canResetFilters=tab in 1..4 && series==null,resetFilters={confirmBrowseReset=true}){settings.close();onProfileChanged()}
+    if(confirmBrowseReset)AlertDialog(onDismissRequest={confirmBrowseReset=false},title={Text("Zoekfilters herstellen?")},text={Text("Herstel de zoekfilters en sortering van de huidige bron en tab. Providerzichtbaarheid en weergave blijven behouden.")},confirmButton={TextButton(onClick={
         if(tab==4){val source=vm.browsePreferences.guideSource().takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.writeGuide(source,vm.browsePreferences.readGuide(source).resetFilters())}
         else if(tab in 1..3){val kind=listOf(MediaKind.MOVIE,MediaKind.SERIES,MediaKind.TV)[tab-1];val source=vm.browsePreferences.source(kind).takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.write(kind,source,vm.browsePreferences.read(kind,source).resetFilters())}
-        stateHolder.removeState("$browseReset:$tab");browseReset++;confirmBrowseReset=false;settingsBack?.invoke()
-    }){Text("Herstellen")}},dismissButton={TextButton(onClick={confirmBrowseReset=false;settingsBack?.invoke()}){Text("Annuleren")}})
+        stateHolder.removeState("$browseReset:$tab");browseReset++;confirmBrowseReset=false
+    }){Text("Herstellen")}},dismissButton={TextButton(onClick={confirmBrowseReset=false}){Text("Annuleren")}})
     if(pending!=null){
         BackHandler{vm.cancelFailover()}
         Surface(Modifier.fillMaxSize()){Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){

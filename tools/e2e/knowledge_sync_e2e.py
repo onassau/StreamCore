@@ -17,6 +17,13 @@ LISTEN, HOST_A, HOST_B = 47110, 47111, 47112
 results = []
 shot = "setup"
 
+def failure(text):
+    """The exception itself is at the start of the trace; the end alone does not name it."""
+    at = text.find("INSTRUMENTATION_STATUS: stack=")
+    head = text[at:at + 2500] if at >= 0 else text[:2500]
+    return head + "\n...\n" + text[-1500:]
+
+
 def sh(*cmd, timeout=300, check=True):
     p = subprocess.run(cmd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
     if check and p.returncode:
@@ -32,7 +39,7 @@ def instrument(device, package, test, step, **args):
     # An assumption failure (-4) means the step did not run and must never count as a pass.
     if not re.search(r"^OK \(1 test\)", out, re.M) or "INSTRUMENTATION_STATUS_CODE: -4" in out or "INSTRUMENTATION_STATUS_CODE: -3" in out:
         safe = re.sub(r"e2eInvitation=\S+", "e2eInvitation=<redacted>", out)
-        raise RuntimeError(f"{package}#{step} failed:\n{safe[-3500:]}")
+        raise RuntimeError(f"{package}#{step} failed:\n{failure(safe)}")
     return out
 
 def core(device, step, **args):

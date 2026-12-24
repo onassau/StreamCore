@@ -72,12 +72,13 @@ internal object ProcessQueuePreference{
     fun transparency(context:Context,value:Float){prefs(context).edit().putFloat("terminal_opacity",value.coerceIn(0f,1f)).apply();revision.update{it+1}}
     fun write(context:Context,value:Int){prefs(context).edit().putInt("priority_level",value.coerceIn(0,5)).apply();revision.update{it+1}}
 }
-@Composable internal fun ProcessQueueSettings(progress:List<ImportProgress> = emptyList(),importing:Boolean=false){
+private val processLabels=listOf("Uit","P0 · Details","P1 · In beeld","P2 · Vooruit","P3 · Categorie","P4 · Alles")
+/** Presentation only: which work the process bar shows and how strongly it covers the screen. */
+@Composable internal fun ProcessDisplaySettings(progress:List<ImportProgress> = emptyList(),importing:Boolean=false){
     val context=LocalContext.current
     val revision by ProcessQueuePreference.revision.collectAsState()
     val level=remember(revision){ProcessQueuePreference.read(context)}
-    val labels=listOf("Uit","P0 · Details","P1 · In beeld","P2 · Vooruit","P3 · Categorie","P4 · Alles")
-    Text(labels[level],style=MaterialTheme.typography.titleSmall)
+    Text(processLabels[level],style=MaterialTheme.typography.titleSmall)
     Slider(value=level.toFloat(),onValueChange={v->val next=v.roundToInt();if(next!=level)ProcessQueuePreference.write(context,next)},
         valueRange=0f..5f,steps=4)
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){(0..5).forEach{Text(if(it==0)"Uit" else "P"+(it-1),style=MaterialTheme.typography.labelSmall)}}
@@ -101,6 +102,11 @@ internal object ProcessQueuePreference{
     FilterChip(selected="sync" in selected,onClick={ProcessQueuePreference.priorities(context,if("sync" in selected)selected-"sync" else selected+"sync")},label={Text("Sync")})
     Text("Terminaldekking",style=MaterialTheme.typography.titleSmall)
     Slider(value=ProcessQueuePreference.transparency(context),onValueChange={ProcessQueuePreference.transparency(context,it)})
+    ProcessQueueBar(progress,importing,preview=true)
+}
+/** Execution controls: request pace, global pause and per-priority work. */
+@Composable internal fun ProcessExecutionSettings(){
+    val context=LocalContext.current
     MetadataRateSettings()
     val traffic by MetadataApiTraffic.state.collectAsState()
     Text(traffic?.let{"API-pogingen sinds Companion-start: "+it.attempts+" · Restbudget: "+(it.remaining?.toString() ?: "Onbekend")+ (it.lastStatus?.let{code->" · HTTP $code"} ?: "")+(if(it.cooldownSeconds>0)" · Afkoeling bij laatste antwoord: "+it.cooldownSeconds+" s" else "")} ?: "API-verbruik: nog geen gegevens van Companion",style=MaterialTheme.typography.bodySmall)
@@ -113,14 +119,13 @@ internal object ProcessQueuePreference{
         val stopped=priority in pausedLevels
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             Column(Modifier.weight(1f)){
-                Text(labels[priority+1],style=MaterialTheme.typography.bodyMedium)
+                Text(processLabels[priority+1],style=MaterialTheme.typography.bodyMedium)
                 Text(if(stopped)"Gepauzeerd" else if(paused)"Globaal gepauzeerd" else "Ingeschakeld",style=MaterialTheme.typography.labelSmall)
             }
             TextButton(onClick={PriorityExecution.set(context,priority,!stopped)}){Text(if(stopped)"Play" else "Pauze")}
             TextButton(enabled=!stopped,onClick={PriorityExecution.set(context,priority,true)}){Text("Stop")}
         }
     }
-    ProcessQueueBar(progress,importing,preview=true)
 }
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable internal fun ProcessQueueBar(progress:List<ImportProgress>,importing:Boolean,modifier:Modifier=Modifier,preview:Boolean=false,onSettings:(()->Unit)?=null){

@@ -9,7 +9,9 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -18,9 +20,12 @@ import org.junit.runner.RunWith
 
 /** Steps of the two-device workflow in tools/e2e. Each step runs in a new process, so every
  * assertion also proves durability. Skipped in ordinary device runs. Fixtures are synthetic. */
+@OptIn(ExperimentalTestApi::class,ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class KnowledgeE2eTest{
-    @get:Rule val compose=createEmptyComposeRule()
+    /** The default unconfined test dispatcher resumes the recomposer on whichever thread finishes background work,
+     * so it can compose while the main thread disposes the Activity. This one only runs on the main thread, like the app. */
+    @get:Rule val compose=createEmptyComposeRule(StandardTestDispatcher())
     private val instrumentation=InstrumentationRegistry.getInstrumentation()
     private val context=instrumentation.targetContext
     private val args=InstrumentationRegistry.getArguments()
@@ -31,6 +36,11 @@ class KnowledgeE2eTest{
     private fun cache()=MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))
     private val language get()=MetadataPreferences(context).language()
     private suspend fun stored(m:Media)=metadataLanguages.keys.mapNotNull{cache().match(MetadataFilterIdentity.from(m).key(it))}.singleOrNull()
+
+    /** Closes the app and finishes its cancelled work on the main thread, before the rule cleans up on the test thread. */
+    private inline fun app(block:()->Unit){
+        try{ActivityScenario.launch(MainActivity::class.java).use{block()}}finally{compose.mainClock.advanceTimeBy(1_000)}
+    }
 
     /** Synthetic screens only. On a timeout the visible texts explain what was on screen. */
     private fun until(ms:Long,condition:()->Boolean){
@@ -84,7 +94,7 @@ class KnowledgeE2eTest{
     @Test fun sync(){
         step("sync")
         val expected=context.getString(peerStateText(PeerSyncState.valueOf(requireNotNull(args.getString("expect")))))
-        ActivityScenario.launch(MainActivity::class.java).use{
+        app{
             until(30_000){compose.onAllNodesWithText("Movies").fetchSemanticsNodes().isNotEmpty()}
             openMovies()
             until(30_000){compose.onAllNodesWithContentDescription("Media-opties").fetchSemanticsNodes().isNotEmpty()}
@@ -106,13 +116,14 @@ class KnowledgeE2eTest{
     @Test fun await(){
         step("await")
         val expected=requireNotNull(args.getString("expect"));val dao=MetadataCacheDb.get(context).knowledge()
-        ActivityScenario.launch(MainActivity::class.java).use{
+        app{
             val end=System.currentTimeMillis()+150_000
             var states=emptyList<String>()
             while(System.currentTimeMillis()<end){
                 states=runBlocking{dao.requests("MOVIE",listOf(source),films().map{it.id}).flatMap{dao.peers(it.ref)}.map{it.state}}
                 if(states==listOf(expected))return
-                Thread.sleep(500)
+                // Effects of the visible screen only run while the test clock advances.
+                repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}
             }
             fail("Expected $expected, found $states")
         }
@@ -136,7 +147,7 @@ class KnowledgeE2eTest{
     @Test fun standalone(){
         step("standalone")
         runBlocking{assertEquals(KnowledgeAccess.ABSENT,KnowledgeSync.devices(context).access)}
-        ActivityScenario.launch(MainActivity::class.java).use{
+        app{
             until(30_000){compose.onAllNodesWithText("Movies").fetchSemanticsNodes().isNotEmpty()}
             openMovies()
             until(30_000){compose.onAllNodesWithContentDescription("Media-opties").fetchSemanticsNodes().isNotEmpty()}

@@ -6,7 +6,7 @@ Living roadmap, not a release claim. Updated 24 December 2026.
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.6.7 (build 86) | v0.6.16 (build 96) |
+| StreamCore Core | v0.6.7 (build 86) | v0.6.17 (build 97) |
 | Metadata Companion | v0.1.7-alpha (build 11) | v0.1.8-alpha |
 | Synced Devices Mesh | Not published | v0.5.0-alpha (build 16) |
 
@@ -35,6 +35,7 @@ Living roadmap, not a release claim. Updated 24 December 2026.
 | v0.6.14 | Synchronize confirmed movie bundles with paired devices | Integrated; [scope](bundle-knowledge-sync.md), physical test open |
 | v0.6.15 | Trailers through an extension | Integrated; [scope](companion-trailers.md), physical test open |
 | v0.6.16 | Cinematic interface | Integrated; [scope](cinematic-interface.md), physical test open |
+| v0.6.17 | Settings in groups, add-ons in one place | Integrated; [scope](settings-navigation.md), physical test open. Later: install add-ons from this place |
 | Next | Distribute newly confirmed knowledge automatically, without the button; series bundles | Planned |
 | Later in v0.6.x | Encrypted Backup & Restore (number not assigned) | Planned |
 | v0.7.x | Discovery Engine, Recommendations & Swipe to Watch | Planned |

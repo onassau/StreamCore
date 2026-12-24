@@ -4,7 +4,7 @@
 
 ![Local watch state](diagrams/watch-state-history.svg)
 
-- Settings → Afspelen & continuïteit → Kijkgeschiedenis, independently persistent and on by default. Off hides history and watched filter and stops new history observations without deleting previous entries. Continuity remains separately configurable.
+- Settings → Profiel en privacy → Verder kijken en geschiedenis → Kijkgeschiedenis, independently persistent and on by default. Off hides history and watched filter and stops new history observations without deleting previous entries. Continuity remains separately configurable.
 - Actual player end after observed playback marks the physical stream watched. No percentage or elapsed-position heuristic. Manual watched/unwatched and removal are available in movie details/history; marking unwatched resets the checkpoint.
 - Recent is actual observed playback, sorted by last played. Watched and unwatched history lists sort by local revision. The movie catalog has All / Watched / Unwatched filters, before grouped presentation and pagination; a group can therefore contain only matching physical versions. Counts and eligible stream selection use the same predicates. Episode entries are physical; series-wide history is v0.6.3.
 - Encrypted payload schema 2 extends existing Room v13 rows; schema 1 defaults to not marked watched, retains checkpoint and last played. Revision, explicit status, recorded flag and deletion tombstone are local, profile-scoped, physical locator-bound. A deleted checkpoint blocks old legacy fallback for that physical ID; new playback can recreate history. No IPC, external identifiers, raw URLs, or companion dependency. No database migration is required.

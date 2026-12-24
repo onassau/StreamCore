@@ -2,7 +2,7 @@
 
 **Baseline: 22 December 2026 — v0.6.7, versionCode 86, signed release published.** [Exact evidence](releases/v0.6.7.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.6.7). Main integration tracked in PR #30. Historical physical UAT stays separately documented; repeat UAT of build 86 explicitly waived.
 
-**Development line: 24 December 2026 — v0.6.16, versionCode 96, on `develop`.** Trailers through the Companion and the cinematic interface are integrated with all required checks green. Physical phone acceptance is open for v0.6.14 to v0.6.16. No release has been made from it. [Current roadmap](roadmap.md).
+**Development line: 24 December 2026 — v0.6.17, versionCode 97, on `develop`.** Trailers through the Companion, the cinematic interface and grouped settings are integrated with all required checks green. Physical phone acceptance is open for v0.6.14 to v0.6.17. No release has been made from it. [Current roadmap](roadmap.md).
 
 ## Product vision
 

@@ -6,8 +6,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 import org.json.JSONObject
 import org.json.JSONArray
@@ -122,32 +126,35 @@ internal object PortableSettings{
         out.toString("UTF-8")
     }
 }
-@Composable internal fun PortableSettingsPanel(onApplied:()->Unit){
+@Composable internal fun PortableSettingsMenu(onApplied:()->Unit){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
-    var message by remember{mutableStateOf("")}
+    var menu by remember{mutableStateOf(false)}
+    fun notice(text:String)=android.widget.Toast.makeText(context,text,android.widget.Toast.LENGTH_LONG).show()
     var pending by remember{mutableStateOf<String?>(null)}
     val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri->
         if(uri!=null)scope.launch{
-            try{withContext(Dispatchers.IO){context.contentResolver.openOutputStream(uri)!!.use{it.write(PortableSettings.export(context).toByteArray(Charsets.UTF_8))}};message="Instellingen geëxporteerd."}
-            catch(e:CancellationException){throw e}catch(_:Exception){message="Exporteren mislukt."}
+            try{withContext(Dispatchers.IO){context.contentResolver.openOutputStream(uri)!!.use{it.write(PortableSettings.export(context).toByteArray(Charsets.UTF_8))}};notice("Instellingen geëxporteerd.")}
+            catch(e:CancellationException){throw e}catch(_:Exception){notice("Exporteren mislukt.")}
         }
     }
     val import=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
-        if(uri!=null)scope.launch{try{pending=withContext(Dispatchers.IO){PortableSettings.read(context,uri)}}catch(e:CancellationException){throw e}catch(_:Exception){message="Bestand kon niet worden gelezen."}}
+        if(uri!=null)scope.launch{try{pending=withContext(Dispatchers.IO){PortableSettings.read(context,uri)}}catch(e:CancellationException){throw e}catch(_:Exception){notice("Bestand kon niet worden gelezen.")}}
     }
-    DetailSection("Instellingen exporteren / importeren"){
-        Text("JSON zonder accounts, sleutels, provider-URL’s, koppelingen of persoonlijke catalogusdata.",style=MaterialTheme.typography.bodySmall)
-        TextButton(onClick={export.launch("StreamCore-settings.json")}){Text("Exporteren naar JSON")}
-        TextButton(onClick={import.launch(arrayOf("application/json","text/plain","application/octet-stream"))}){Text("Importeren uit JSON")}
-        if(message.isNotEmpty())Text(message,style=MaterialTheme.typography.bodySmall)
+    Box{
+        IconButton(onClick={menu=true}){Icon(Icons.Default.Save,"Instellingen importeren of exporteren")}
+        DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
+            DropdownMenuItem(text={Text("Exporteren naar JSON")},onClick={menu=false;export.launch("StreamCore-settings.json")})
+            DropdownMenuItem(text={Text("Importeren uit JSON")},onClick={menu=false;import.launch(arrayOf("application/json","text/plain","application/octet-stream"))})
+            Text("Zonder accounts, sleutels, provider-URL’s, koppelingen of catalogusdata.",Modifier.widthIn(max=260.dp).padding(horizontal=12.dp,vertical=8.dp),style=MaterialTheme.typography.bodySmall)
+        }
     }
     pending?.let{data->
         AlertDialog(onDismissRequest={pending=null},title={Text("Instellingen toepassen?")},
             text={Text("Dit kan metadata-aanvragen, achtergrondwerk, MKV-inspectie en schermopnames inschakelen. Vertrouw alleen bestanden die je zelf hebt gecontroleerd. De app wordt opnieuw geopend.")},
             confirmButton={TextButton(onClick={pending=null;scope.launch{
                 try{withContext(Dispatchers.IO){PortableSettings.import(context,data)};MetadataPreferences.connectionChanged();CapturePolicy.revision.value++;PriorityExecution.load(context);IdentityBackground.schedule(context);onApplied()}
-                catch(e:CancellationException){throw e}catch(_:Exception){message="Ongeldig of niet-ondersteund instellingenbestand."}
+                catch(e:CancellationException){throw e}catch(_:Exception){notice("Ongeldig of niet-ondersteund instellingenbestand.")}
             }}){Text("Toepassen")}},dismissButton={TextButton(onClick={pending=null}){Text("Annuleren")}})
     }
 }

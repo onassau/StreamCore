@@ -210,16 +210,11 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
 
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun TimelineSettingsDialog(vm:MainModel,back:(()->Unit)?=null,close:()->Unit){
+@Composable internal fun TimelineSettingsPage(vm:MainModel,back:()->Unit,close:()->Unit){
     val prefs=vm.timelinePrefs
     val scope=rememberCoroutineScope()
     var recording by remember{mutableStateOf(prefs.recording())}
     var days by remember{mutableIntStateOf(prefs.days())}
-    var interval by remember{mutableIntStateOf(prefs.interval())}
-    var unmetered by remember{mutableStateOf(prefs.unmetered())}
-    var charging by remember{mutableStateOf(prefs.charging())}
-    var masks by remember(vm.sources){mutableStateOf(vm.sources.associate{it.id to prefs.startupMask(it.id)})}
     var confirm by remember{mutableStateOf(false)}
     var working by remember{mutableStateOf(false)}
     var status by remember{mutableStateOf("")}
@@ -231,39 +226,19 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
             finally{working=false}
         }
     }
-    AlertDialog(onDismissRequest={if(!working)(back ?: close)()},title={SettingsHeader("Catalog Time Machine",back ?: close,close,enabled=!working)} ,text={
-        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            SettingsToggle("Wijzigingen bijhouden",recording){recording=it;prefs.setRecording(it)}
-            Text("Uit: geen nieuwe wijzigingen. Bestaande geschiedenis blijft tot de bewaartermijn of handmatig wissen; volledige-sync-cursors blijven actief.",style=MaterialTheme.typography.bodySmall)
-            HorizontalDivider()
-            Text("Synchroniseren bij opstarten",style=MaterialTheme.typography.titleMedium)
-            Text("Standaard uit. Kies per bron en mediatype; Android plant op een geschikte verbinding. Handmatige synchronisatie blijft onafhankelijk.")
-            for(s in vm.sources){
-                Text(s.name,style=MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                    for((bit,label) in listOf(SyncSelection.TV to "TV",SyncSelection.MOVIES to "Films",SyncSelection.SERIES to "Series",SyncSelection.EPG to "EPG")){
-                        val mask=masks[s.id]?:0
-                        FilterChip(mask and bit!=0,{val next=mask xor bit;prefs.setStartupMask(s.id,next);masks=masks+(s.id to next)},enabled=s.enabled,label={Text(label)})
-                    }
-                }
-            }
-            Text("Minimaal interval tussen volledige syncs",style=MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                for(h in listOf(3,6,12,24))FilterChip(interval==h,{interval=h;prefs.setInterval(h)},label={Text("$h uur")})
-            }
-            SettingsToggle("Alleen ongemeten netwerk (bijv. wifi)",unmetered){unmetered=it;prefs.setUnmetered(it)}
-            SettingsToggle("Alleen tijdens opladen",charging){charging=it;prefs.setCharging(it)}
-            HorizontalDivider()
-            Text("Bewaartermijn",style=MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                for(d in listOf(7,30,90))FilterChip(days==d,{days=d;prefs.setDays(d);prune()},enabled=!working,label={Text("$d dagen")})
-            }
-            Text("Maximaal 50.000 wijzigingsregels en 1.000 activaties. Oudere details kunnen vervallen; de catalogus, kijkstatus en laatst geslaagde volledige sync blijven intact.",style=MaterialTheme.typography.bodySmall)
-            TextButton(onClick={confirm=true},enabled=!working){Text("Wijzigingsgeschiedenis wissen")}
-            if(working)LinearProgressIndicator(Modifier.fillMaxWidth())
-            if(status.isNotBlank())Text(status)
+    SettingsPage("Catalog Time Machine",back,close,enabled=!working){
+        SettingsToggle("Wijzigingen bijhouden",recording){recording=it;prefs.setRecording(it)}
+        Text("Uit: geen nieuwe wijzigingen. Bestaande geschiedenis blijft tot de bewaartermijn of handmatig wissen; volledige-sync-cursors blijven actief.",style=MaterialTheme.typography.bodySmall)
+        HorizontalDivider()
+        Text("Bewaartermijn",style=MaterialTheme.typography.titleSmall)
+        Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+            for(d in listOf(7,30,90))FilterChip(days==d,{days=d;prefs.setDays(d);prune()},enabled=!working,label={Text("$d dagen")})
         }
-    },confirmButton={})
+        Text("Maximaal 50.000 wijzigingsregels en 1.000 activaties. Oudere details kunnen vervallen; de catalogus, kijkstatus en laatst geslaagde volledige sync blijven intact.",style=MaterialTheme.typography.bodySmall)
+        TextButton(onClick={confirm=true},enabled=!working){Text("Wijzigingsgeschiedenis wissen")}
+        if(working)LinearProgressIndicator(Modifier.fillMaxWidth())
+        if(status.isNotBlank())Text(status)
+    }
     if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text("Geschiedenis wissen?")},text={Text("Alleen Time Machine-wijzigingen en activatieoverzichten worden gewist. Je bronnen, volledige sync-cursors, kijkstatus en bibliotheek blijven behouden.")},confirmButton={
         TextButton(onClick={confirm=false;working=true;scope.launch{
             try{withContext(Dispatchers.IO){CatalogEngine.gate.withLock{vm.engine.db.withTransaction{vm.engine.db.timeline().clearEvents();vm.engine.db.timeline().clearCommits()}}};status="Wijzigingsgeschiedenis gewist."}
@@ -271,4 +246,29 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->"Films";"SERIES"->"Series
             finally{working=false}
         }}){Text("Wissen")}
     },dismissButton={TextButton(onClick={confirm=false}){Text("Annuleren")}})
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable internal fun StartupSyncSettings(vm:MainModel){
+    val prefs=vm.timelinePrefs
+    var interval by remember{mutableIntStateOf(prefs.interval())}
+    var unmetered by remember{mutableStateOf(prefs.unmetered())}
+    var charging by remember{mutableStateOf(prefs.charging())}
+    var masks by remember(vm.sources){mutableStateOf(vm.sources.associate{it.id to prefs.startupMask(it.id)})}
+    Text("Standaard uit. Kies per bron en mediatype; Android plant op een geschikte verbinding. Handmatige synchronisatie blijft onafhankelijk.")
+    for(s in vm.sources){
+        Text(s.name,style=MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+            for((bit,label) in listOf(SyncSelection.TV to "TV",SyncSelection.MOVIES to "Films",SyncSelection.SERIES to "Series",SyncSelection.EPG to "EPG")){
+                val mask=masks[s.id]?:0
+                FilterChip(mask and bit!=0,{val next=mask xor bit;prefs.setStartupMask(s.id,next);masks=masks+(s.id to next)},enabled=s.enabled,label={Text(label)})
+            }
+        }
+    }
+    Text("Minimaal interval tussen volledige syncs",style=MaterialTheme.typography.titleSmall)
+    FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        for(h in listOf(3,6,12,24))FilterChip(interval==h,{interval=h;prefs.setInterval(h)},label={Text("$h uur")})
+    }
+    SettingsToggle("Alleen ongemeten netwerk (bijv. wifi)",unmetered){unmetered=it;prefs.setUnmetered(it)}
+    SettingsToggle("Alleen tijdens opladen",charging){charging=it;prefs.setCharging(it)}
 }

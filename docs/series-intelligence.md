@@ -4,7 +4,7 @@
 
 ![Series Intelligence](diagrams/series-intelligence.svg)
 
-- Settings → Afspelen & continuïteit → Series Intelligence, independent persistent switch (default on). Disable without losing data. Watch History still controls seen state; Continuity still controls position and partial progress.
+- Settings → Profiel en privacy → Verder kijken en geschiedenis → Series Intelligence, independent persistent switch (default on). Disable without losing data. Watch History still controls seen state; Continuity still controls position and partial progress.
 - Physical parent source+ID+locator and exact physical episode locator, not title/season-number equivalence. No automatic transfer to another source, version, edition or provider. Conflicting duplicate physical IDs are excluded. Explicit episode numbering is used before title parsing; unknown numbers/specials remain manually playable, not automatic recommendations.
 - On opening a series or resuming an episode via history, use current eligible local episodes, or the provider series listing only when no local episode rows exist. Revalidate physical parent, exclude locally hidden episodes, never fetch a provider list to circumvent local visibility. No extra background provider probes.
 - Show live episode watch state, aggregate seen count and partial progress (when duration is known) per season/series. Catalog cards and details show last observed local list after it has been opened; they do not promise live provider completeness. A group represents the particular physical series displayed.

@@ -2,7 +2,28 @@
 
 [Documentation home](../README.md)
 
-Most catalog controls live in **Catalog & resources** (Dutch: Catalogus & resources). Changes are independent unless noted. The selected view and preferences are retained; opening the PMII advanced section is a UI action, not an activation.
+*Development version (v0.6.17).* Settings open as one full screen. From top to bottom: back, import/export and close; the installed version; and groups you can fold open. Tap a line to go one level deeper; back always returns to where you were. The released v0.6.7 has the same options in an older, ungrouped list.
+
+<table><tr>
+<td align="center"><img src="../images/settings.webp" alt="Settings with seven closed groups" width="200"><br><sub>Groups</sub></td>
+<td align="center"><img src="../images/settings-groups.webp" alt="Two groups folded open with their pages" width="200"><br><sub>Folded open</sub></td>
+<td align="center"><img src="../images/settings-trailers.webp" alt="The trailers page with a back button" width="200"><br><sub>One level deeper</sub></td>
+<td align="center"><img src="../images/settings-addons.webp" alt="The add-ons group" width="200"><br><sub>Add-ons</sub></td>
+</tr></table>
+
+| Group | Pages |
+| --- | --- |
+| Profiel en privacy | Profiles · continue watching, history, series progress and connection recovery · screenshots |
+| Voorkeuren | Audio, subtitle and metadata language · Smart Play and scores |
+| Uiterlijk | Combine versions of a title · process bar · reset search filters (from a catalog tab) |
+| Metadata, trailers en processen | Automatic metadata and cache · stream information (MKV) · trailers · pace, pause and priorities |
+| Catalogus en herkenning | Title and poster recognition (PMII) · title rules · import diagnostics |
+| Synchronisatie | Sources at startup · Catalog Time Machine · between devices |
+| Add-ons | Choose and pair an add-on for metadata, trailers or device sync, or search for one on GitHub |
+
+A configured add-on shows a small "ingesteld ✅". Pages that change the whole device are visible to the owner profile only. The GitHub link opens your browser; StreamCore itself contacts nothing. Export contains no accounts, keys, provider addresses or catalog data.
+
+Changes are independent unless noted.
 
 | Setting | Enabled | Disabled / other choices |
 | --- | --- | --- |
@@ -25,7 +46,7 @@ Reset match decisions only when necessary. Clearing metadata removes cached enri
 
 ## Catalog Time Machine
 
-Open Settings → Catalog Time Machine or the clock in Connections/My Library. Configure startup types per provider, minimum interval, unmetered network, charging and retention. Clear history independently of your catalog and watch state. [Details](../catalog-time-machine.md).
+Open Settings → Synchronisatie → Catalog Time Machine or the clock in Connections/My Library to configure recording and retention. **Bronnen bij opstarten** in the same group sets startup types per provider, minimum interval, unmetered network and charging. Clear history independently of your catalog and watch state. [Details](../catalog-time-machine.md).
 
 ## Local profiles
 
