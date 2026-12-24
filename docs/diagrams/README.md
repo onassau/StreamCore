@@ -1,5 +1,11 @@
 # StreamCore visual guide
 
+## v0.6.14 development
+
+![Bundle knowledge sync](bundle-knowledge-sync.svg)
+
+[Contract, policy and tests](../bundle-knowledge-sync.md)
+
 ## v0.6.10 development
 
 ![Catalog discovery](catalog-discovery.svg)

@@ -262,6 +262,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     var edit by rememberSaveable(media.source,media.id){mutableStateOf(false)}
     var manualOpened by remember(media.source,media.id){mutableStateOf(false)}
     var menu by remember{mutableStateOf(false)}
+    var knowledgeRequest by remember(media.source,media.id){mutableIntStateOf(if(vm.takeKnowledgeSync(media))1 else 0)}
     var matchingInfo by remember(media.source,media.id){mutableStateOf(false)}
     var matchingReasons by remember(media.source,media.id){mutableStateOf<List<String>>(emptyList())}
     var metadataReason by remember(media.source,media.id){mutableStateOf("")}
@@ -276,6 +277,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     var posterChoiceError by remember{mutableStateOf(false)}
     var otherDetail by remember(media.source,media.id){mutableStateOf<Media?>(null)}
     val coroutine=rememberCoroutineScope()
+    val knowledgeCapability=rememberKnowledgeCapability()
     val publication by IdentityPublication.session.collectAsState()
     val posterRevision by PosterEvidence.changes.collectAsState()
     val visibleKeys by remember(media.kind,media.identity().key,ids,publication){vm.dao.observeCanonicalDetailKeys(media.kind.name,media.identity().key,ids,media.source,media.id,publication,identitySourceScope(ids))}.collectAsState(initial=emptyList())
@@ -391,6 +393,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     Box{
                         IconButton(onClick={menu=true}){Icon(Icons.Default.MoreVert,"Metadata-opties")}
                         DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
+                            if(knowledgeCapability)DropdownMenuItem(text={Text(androidx.compose.ui.res.stringResource(R.string.knowledge_action))},onClick={menu=false;compact=false;knowledgeRequest++})
                             DropdownMenuItem(text={Text("Matchingblokkade uitleggen")},onClick={menu=false;matchingInfo=true})
                             DropdownMenuItem(text={Text("Metadata zoeken, wijzigen of verwijderen")},onClick={
                                 menu=false;manualOpened=true;edit=true
@@ -451,6 +454,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                             Text("Details");Icon(if(streamDetails)Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,if(streamDetails)"Inklappen" else "Uitklappen")
                         }
                     }
+                    if(!chooserOnly && media.kind in setOf(MediaKind.MOVIE,MediaKind.SERIES))KnowledgeSyncRow(media,versions.map{it.media},knowledgeRequest)
                     if(streamsOpen){
                     if(posterProgress)Text("Originele posters vergelijken…",style=MaterialTheme.typography.bodySmall)
                     if(scope!=null && allVersions.any{it.outsideFilters})Text("${allVersions.count{!it.outsideFilters && it.confidence !in setOf(LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED)}} binnen filters · ${allVersions.count{it.outsideFilters && it.confidence !in setOf(LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED)}} extra",style=MaterialTheme.typography.labelSmall)
