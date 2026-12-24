@@ -6,18 +6,29 @@ import org.junit.Test
 class BundleKnowledgePolicyTest{
     private val entry=KnowledgeEntry("a".repeat(64),"b".repeat(64),"MOVIE",2014,KnowledgeEntry.CONFIRMED,"fixture","id-1")
     private fun match(origin:String,id:String="id-1",year:Int=2014)=RememberedMetadataMatch("c/.S","pin","fixture",id,"Film","MOVIE",year,year,origin)
-    private fun decide(vararg local:RememberedMetadataMatch,e:KnowledgeEntry=entry,payloads:List<Pair<String,String>> = emptyList(),rejected:Boolean=false,stream:Boolean=false)=
-        decidePeerKnowledge(e,local.toList(),payloads,rejected,stream)
+    private fun decide(vararg local:RememberedMetadataMatch,e:KnowledgeEntry=entry,payloads:List<Pair<String,String>> = emptyList(),rejected:Boolean=false,stream:Boolean=false,push:Boolean=true)=
+        decidePeerKnowledge(e,local.toList(),payloads,rejected,stream,push)
     @Test fun absentKnowledgeIsAppliedAndEqualKnowledgeIsNotRepeated(){
         assertEquals(PeerDecision.APPLY,decide())
         for(o in listOf("MANUAL","LEGACY","PEER"))assertEquals(o,PeerDecision.SAME,decide(match(o)))
         assertEquals(PeerDecision.UPGRADE,decide(match("AUTO_TITLE")))
         assertEquals(PeerDecision.SAME,decide(match("AUTO_TITLE"),e=entry.copy(basis=KnowledgeEntry.RELATED)))
     }
-    @Test fun localDecisionsAlwaysWin(){
-        for(o in listOf("MANUAL","LEGACY","AUTO_VISUAL","PEER"))assertEquals(o,PeerDecision.CONFLICT,decide(match(o,"other")))
-        assertEquals(PeerDecision.CONFLICT,decide(match("MANUAL",year=2013)))
-        assertEquals(PeerDecision.CONFLICT,decide(payloads=listOf("fixture" to "other")))
+    @Test fun aPushReplacesEverythingExceptAnExplicitLocalChoice(){
+        assertEquals(PeerDecision.CONFLICT,decide(match("MANUAL","other")))
+        assertEquals(PeerDecision.CONFLICT,decide(match("MANUAL","other"),match("AUTO_TITLE")))
+        for(o in listOf("LEGACY","AUTO_VISUAL","AUTO_TITLE","DERIVED","PEER","PEER_RELATED"))for(basis in listOf(KnowledgeEntry.CONFIRMED,KnowledgeEntry.RELATED))
+            assertEquals(o,PeerDecision.REPLACE,decide(match(o,"other"),e=entry.copy(basis=basis)))
+        assertEquals(PeerDecision.REPLACE,decide(payloads=listOf("fixture" to "other")))
+        // The external identity decides; sources may disagree about the release year of one film.
+        assertEquals(PeerDecision.SAME,decide(match("MANUAL",year=2013)))
+    }
+    @Test fun automaticDistributionOnlyFillsGaps(){
+        for(o in listOf("MANUAL","LEGACY","AUTO_TITLE","PEER"))assertEquals(o,PeerDecision.REJECTED,decide(match(o,"other"),push=false))
+        assertEquals(PeerDecision.APPLY,decide(push=false));assertEquals(PeerDecision.UPGRADE,decide(match("AUTO_TITLE"),push=false))
+        assertEquals(PeerDecision.REJECTED,decide(stream=true,push=false))
+    }
+    @Test fun refusalsStayRefused(){
         assertEquals(PeerDecision.REJECTED,decide(rejected=true)); assertEquals(PeerDecision.REJECTED,decide(match("PEER"),rejected=true))
         assertEquals(PeerDecision.CONFLICT,decide(stream=true))
     }

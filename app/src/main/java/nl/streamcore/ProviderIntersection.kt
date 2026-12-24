@@ -40,6 +40,17 @@ internal object ProviderIntersection {
         return token(sessionKey, "SC-SCOPE-ITEM-1", providerToken, canonicalItem)
     }
 
+    /** Same result as [itemToken], for a scan over a complete catalog: one Mac and no formatter. */
+    class ItemTokens(providerToken: String, sessionKey: ByteArray) {
+        private val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(sessionKey, "HmacSHA256")) }
+        private val prefix = framed("SC-SCOPE-ITEM-1", providerToken)
+        init { require(sessionKey.size == 32 && validToken(providerToken)) }
+        fun token(canonicalItem: String): String {
+            mac.update(prefix); mac.update(framed(canonicalItem))
+            return hex(mac.doFinal())
+        }
+    }
+
     fun validToken(value: String) = value.length == 64 && value.all { it in '0'..'9' || it in 'a'..'f' }
 
     /** Exact intersection of already eligibility-filtered, opaque tokens. No remote catalog rows. */
@@ -49,7 +60,13 @@ internal object ProviderIntersection {
         return local.intersect(remote)
     }
 
-    private fun token(key: ByteArray, vararg fields: String): String {
+    private const val DIGITS = "0123456789abcdef"
+    private fun hex(bytes: ByteArray): String {
+        val out = CharArray(bytes.size * 2)
+        for (i in bytes.indices) { val b = bytes[i].toInt(); out[2 * i] = DIGITS[b shr 4 and 15]; out[2 * i + 1] = DIGITS[b and 15] }
+        return String(out)
+    }
+    private fun framed(vararg fields: String): ByteArray {
         val bytes = ByteArrayOutputStream()
         DataOutputStream(bytes).use { out ->
             fields.forEach { field ->
@@ -58,7 +75,8 @@ internal object ProviderIntersection {
                 out.write(data)
             }
         }
-        val digest = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(key, "HmacSHA256")) }.doFinal(bytes.toByteArray())
-        return digest.joinToString("") { "%02x".format(it.toInt() and 255) }
+        return bytes.toByteArray()
     }
+    private fun token(key: ByteArray, vararg fields: String): String =
+        hex(Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(key, "HmacSHA256")) }.doFinal(framed(*fields)))
 }

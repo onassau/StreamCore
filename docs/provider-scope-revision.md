@@ -2,6 +2,8 @@
 
 Owner decision, 23 December 2026. **Core is the product; add-ons are optional capabilities.** This is a normative design and acceptance contract for subsequent implementation, not a released feature or wire API.
 
+Amended by the owner on 24 December 2026: paired devices are trusted, so a user may push the metadata a device has, with description and artwork, without a manual confirmation. The provider and item intersection below stays mandatory. See [bundle knowledge sync](bundle-knowledge-sync.md).
+
 ![Provider overlap and bundle revision](diagrams/provider-scope-revision.svg)
 
 ## Provider intersection — deny by default

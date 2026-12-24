@@ -30,4 +30,18 @@ class ProviderIntersectionTest {
         assertTrue(runCatching { ProviderIntersection.common(setOf("not-a-token"), setOf(x)) }.isFailure)
         assertTrue(runCatching { ProviderIntersection.providerToken("https://provider.example", ByteArray(1)) }.isFailure)
     }
+    /** The receiver scans its whole catalog inside one bounded call. */
+    @Test fun catalogScanGivesTheSameTokensAndIsFast() {
+        val key = ByteArray(32) { it.toByte() }
+        val provider = ProviderIntersection.providerToken("https://provider-a.invalid", key)!!
+        val maker = ProviderIntersection.ItemTokens(provider, key)
+        for (title in listOf("MOVIE|0|film", "MOVIE|2014|één film", "x")) org.junit.Assert.assertEquals(ProviderIntersection.itemToken(provider, title, key), maker.token(title))
+        val started = System.nanoTime()
+        val distinct = HashSet<String>()
+        repeat(200_000) { distinct.add(maker.token(portableItem("MOVIE", 2014, "NL | Voorbeeldfilm nummer $it (2014)")!!)) }
+        org.junit.Assert.assertEquals(200_000, distinct.size)
+        val seconds = (System.nanoTime() - started) / 1e9
+        println("200000 items in $seconds s")
+        org.junit.Assert.assertTrue("$seconds s", seconds < 10)
+    }
 }

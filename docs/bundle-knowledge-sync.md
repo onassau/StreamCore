@@ -2,9 +2,11 @@
 
 ![Bundle knowledge sync](diagrams/bundle-knowledge-sync.svg)
 
-Open a movie bundle and choose **Synchroniseren met apparaten**. StreamCore finds the confirmed identity in that bundle, and a compatible installed add-on delivers it to your paired devices. The receiving StreamCore applies it automatically when it has the same item from the same provider and no local decision contradicts it.
+Open a movie bundle and choose **Synchroniseren met apparaten**. StreamCore takes the metadata it shows for that movie, and a compatible installed add-on delivers it to your paired devices. The receiving StreamCore applies it when it has the same item from the same provider. Nothing has to be confirmed first.
 
-First use needs three explicit steps: pair the devices in the add-on, choose the add-on in StreamCore, and allow StreamCore in the add-on. After that the add-on does not have to be opened. The button is the way to start a sync in this version; automatic distribution after every new confirmation is on the [roadmap](roadmap.md).
+Owner decision, 24 December 2026: paired devices are trusted. Pressing synchronize is the decision; earlier versions required a manual confirmation per film.
+
+First use needs three explicit steps: pair the devices in the add-on, choose the add-on in StreamCore, and allow StreamCore in the add-on. After that the add-on does not have to be opened. With **Automatisch synchroniseren** (off by default) no button is needed either.
 
 ## Responsibilities
 
@@ -32,16 +34,19 @@ All calls use a bound `Messenger`, version 1 and a UUID per request. Both sides 
 | | 123 overlap | Opaque item tokens; returns the locally accessible ones |
 | | 124 apply | Verified entries; returns counts after the commit |
 | | 125 progress | Device states for one reference |
+| | 126 content | Whether the user pushed this reference, and its description and artwork (at most 400 KB) |
+| | 127 apply with content | As 124, plus the push flag and the content |
 
 The earlier STATUS, synthetic and single-item operations are unchanged. An older add-on answers the new operations with an error, which StreamCore shows as "update the add-on".
 
-An entry holds two session-bound tokens, kind, year, basis (`CONFIRMED` or `RELATED`) and the external identity. It never holds a title, provider address, stream URL, credential, profile, favorite or viewing history. Tokens are keyed with a fresh key per session and bundle, so they cannot be compared across sessions.
+An entry holds two session-bound tokens, kind, year, basis (`CONFIRMED` or `RELATED`) and the external identity. Content is the stored metadata record: official title, text, rating and images. Neither holds a provider title, provider address, stream URL, credential, profile, favorite or viewing history. Tokens are keyed with a fresh key per session and bundle, so they cannot be compared across sessions.
 
 ## Which knowledge is shared
 
-- Only an identity that was confirmed manually on this device. Automatic, derived, legacy and received matches are never exported as a confirmation.
-- The confirmation may be on any stream of the bundle and in any metadata language. Two different confirmations in one bundle stop the export until you review them.
-- `CONFIRMED` is the stream you confirmed. `RELATED` is a stream that local evidence already ties to the same identity. Streams that are only possibly the same are left out, so a receiver never becomes more certain than the sender.
+- The identity that this device has now: confirmed, automatic, received earlier, or only a chosen description. The surest one in the bundle wins; at equal certainty the opened stream.
+- `CONFIRMED` is a stream you confirmed yourself. Everything else is `RELATED`, so a receiver always knows how sure the sender was. Streams that are only possibly the same are left out.
+- A provider title without a year is fine. Equal listings of one film count as one item and are updated together.
+- Description and artwork follow the identity when both devices use the same metadata language, also without a metadata add-on on the receiver.
 - Rejected matches are not transmitted. They stay local and block incoming knowledge on the device where they were made.
 - Movies are the supported scope. The storage and contract also accept series.
 
@@ -51,15 +56,23 @@ An exchange needs an exactly equal provider hostname on both devices, and then a
 
 ## Receive policy
 
-| Local situation | Result |
-| --- | --- |
-| No identity | Applied |
-| Equal automatic match | Upgraded by a direct confirmation, otherwise unchanged |
-| Equal confirmation or equal received knowledge | Already synchronized |
-| Different identity, or a rejected stream relation | Kept; shown as "Aandacht vereist" |
-| You chose to keep your own match earlier | Refused silently |
+| Local situation | You pressed synchronize | Automatic mode |
+| --- | --- | --- |
+| No identity | Applied | Applied |
+| Equal identity | Already synchronized, or upgraded by a confirmation | The same |
+| Different automatic or received identity | Replaced | Kept |
+| Different identity confirmed here by hand, or a rejected stream relation | Kept; shown as "Aandacht vereist" | Kept |
+| You chose to keep your own match earlier | Refused silently | Refused silently |
 
 The policy is a pure function. All writes for one bundle are committed in one transaction, after a compare with the evidence that was read and a new check of catalog and scope. Affected bundles are regrouped after the commit. Received identities have their own origin (`PEER`, `PEER_RELATED`): stronger than automatic matching, weaker than your own confirmation. An audit table stores only time, outcome and count.
+
+The receiver compares tokens with its whole catalog in one pass and reuses the result for the final step. 200,000 titles take less than a second on a desktop JVM; the time on a phone has not been measured.
+
+## Automatic mode
+
+Settings, Add-ons, **Synchronisatie tussen apparaten**, **Automatisch synchroniseren**. While StreamCore is open it shares every own match in batches of 64, first the existing ones, then new ones as they are found. At most four batches wait, so an absent device cannot fill the queue. Received matches are not passed on. Batches carry identities only; the receiver gets the description through its own metadata add-on.
+
+Dividing metadata lookups between devices and announcing a provider refresh are not built yet; see the [roadmap](roadmap.md).
 
 ## Status
 
@@ -80,7 +93,7 @@ The emulators cannot see each other on a network. A debug-only adapter in the Me
 ## Physical check
 
 1. Install both APKs on two devices on the same Wi-Fi, with the same provider.
-2. Pair the devices in the add-on. On both, open StreamCore, Settings, Kennissynchronisatie, choose the add-on and allow access.
-3. On device 1, confirm a movie match through **Zoeken binnen StreamCore**, then choose **Synchroniseren met apparaten**.
-4. Open StreamCore on device 2. Device 1 should show "Kennis toegepast" and device 2 the matched movie.
+2. Pair the devices in the add-on: hold them together, or scan one code. On both, open StreamCore, Settings, Add-ons, Synchronisatie tussen apparaten, choose the add-on and allow access.
+3. On device 1, open a movie with metadata and choose **Synchroniseren met apparaten**.
+4. Keep StreamCore open on device 2. Device 1 should show "Kennis toegepast" and device 2 the description of the movie.
 5. Repeat with device 2 in flight mode, then reconnect it.

@@ -1,6 +1,6 @@
 # StreamCore architecture
 
-**Development version v0.6.17 (build 97).** The signed release is [v0.6.7](releases/v0.6.7.md). [User documentation](README.md) · [All diagrams](diagrams/README.md).
+**Development version v0.6.19 (build 99).** The signed release is [v0.6.7](releases/v0.6.7.md). [User documentation](README.md) · [All diagrams](diagrams/README.md).
 
 ![StreamCore, your sources and the two optional add-ons](diagrams/system-map-v0616.svg)
 
@@ -24,6 +24,8 @@ Core finds add-ons by capability and pins the reviewed signer. Each capability h
 | v0.6.15 | Trailers as a temporary content stream from the extension | [Trailers](companion-trailers.md) |
 | v0.6.16 | Billboard, full-width artwork and bounded image memory | [Cinematic interface](cinematic-interface.md) |
 | v0.6.17 | Settings in groups and pages; no stored value changed | [Settings navigation](settings-navigation.md) |
+| v0.6.19 | Push of current metadata to paired devices, one-scan token resolver, optional batches | [Knowledge sync](bundle-knowledge-sync.md) |
+| v0.6.18 | Rail index read in one query pass; playback redirects under the source policy; full-screen trailer window | [Catalog discovery](catalog-discovery.md#v0618-correction) |
 
 Earlier foundations: [Core authority and capability contracts](core-foundation.md) · [Playback Continuity](playback-continuity.md) · [v0.5.15 system map](diagrams/system-map-v0515.svg).
 

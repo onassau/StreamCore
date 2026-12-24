@@ -33,7 +33,7 @@ internal fun peerStateText(state:PeerSyncState):Int=when(state){
     PeerSyncState.NO_MATCH->R.string.knowledge_state_no_match
     PeerSyncState.NO_KNOWLEDGE->R.string.knowledge_state_none
     PeerSyncState.CONFLICT->R.string.knowledge_state_attention
-    PeerSyncState.FAILED->R.string.knowledge_state_attention
+    PeerSyncState.FAILED->R.string.knowledge_state_failed
 }
 /** The bundle summary is only "synchronized" when every device durably applied the knowledge. */
 internal fun bundleSyncText(states:List<PeerSyncState>):Int?=when{
@@ -54,8 +54,7 @@ internal fun bundleSyncText(states:List<PeerSyncState>):Int?=when{
 }
 private fun startText(result:SyncStart):Int?=when(result){
     SyncStart.PLANNED->null
-    SyncStart.NO_CONFIRMATION->R.string.knowledge_no_confirmation
-    SyncStart.CONFLICT->R.string.knowledge_local_conflict
+    SyncStart.NO_METADATA->R.string.knowledge_no_metadata
     SyncStart.UNAVAILABLE->R.string.knowledge_unavailable
     SyncStart.NO_DEVICE->R.string.knowledge_no_device
     SyncStart.SETUP->R.string.knowledge_setup_message
@@ -146,6 +145,7 @@ private fun startText(result:SyncStart):Int?=when(result){
                     Column{Text(p.label,style=MaterialTheme.typography.titleSmall);Text(stringResource(peerStateText(state)),style=MaterialTheme.typography.bodySmall)}
                 }
             }
+            if(peers.any{it.state==PeerSyncState.WAITING.name})Text(stringResource(R.string.knowledge_waiting_help),style=MaterialTheme.typography.bodySmall)
             if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
             message?.let{Text(stringResource(it))}
             if(choosing)known?.devices.orEmpty().forEach{d->

@@ -2,16 +2,34 @@ package nl.streamcore
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.net.Uri
+import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -107,11 +125,14 @@ internal fun trailerMediaSource(context:Context,stream:TrailerStream):MediaSourc
     val factory:MediaSource.Factory=if(stream.segmented)HlsMediaSource.Factory(data) else ProgressiveMediaSource.Factory(data)
     return factory.createMediaSource(MediaItem.fromUri(stream.uri))
 }
-/** One embedded player for local files and extension streams; both are content URIs. */
+/** One embedded player for local files and extension streams; both are content URIs. Rotation keeps playing. */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable private fun TrailerPlayer(stream:TrailerStream,close:()->Unit){
-    val app=LocalContext.current.applicationContext
+    val context=LocalContext.current
+    val app=context.applicationContext
+    val activity=context.activity()
     val lifecycle=LocalLifecycleOwner.current.lifecycle
+    val landscape=LocalConfiguration.current.orientation==Configuration.ORIENTATION_LANDSCAPE
     var error by remember(stream){mutableStateOf(false)}
     val player=remember(stream){ExoPlayer.Builder(app).build()}
     DisposableEffect(player,lifecycle){
@@ -127,8 +148,34 @@ internal fun trailerMediaSource(context:Context,stream:TrailerStream):MediaSourc
         }.onFailure{error=true}
         onDispose{lifecycle.removeObserver(observer);player.removeListener(listener);player.release()}
     }
-    AlertDialog(onDismissRequest=close,title={Text("Trailer")},text={
-        if(error)Text("Deze trailer kan niet worden afgespeeld. Controleer het bestand of de verbinding.")
-        else AndroidView(factory={PlayerView(it).apply{this.player=player;useController=true;setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)}},modifier=Modifier.fillMaxWidth().aspectRatio(16f/9f))
-    },confirmButton={TextButton(onClick=close){Text("Sluiten")}})
+    DisposableEffect(activity){
+        val previous=activity?.requestedOrientation
+        onDispose{if(previous!=null)activity.requestedOrientation=previous}
+    }
+    Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=false)){
+        val window=(LocalView.current.parent as? DialogWindowProvider)?.window
+        DisposableEffect(window){
+            window?.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT)
+            window?.let{it.attributes=it.attributes.apply{layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES}}
+            onDispose{}
+        }
+        LaunchedEffect(window,landscape){
+            window?.let{
+                val bars=WindowCompat.getInsetsController(it,it.decorView)
+                bars.systemBarsBehavior=WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                if(landscape)bars.hide(WindowInsetsCompat.Type.systemBars()) else bars.show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+        Box(Modifier.fillMaxSize().background(Color.Black)){
+            if(error)Text("Deze trailer kan niet worden afgespeeld. Controleer het bestand of de verbinding.",Modifier.align(Alignment.Center).padding(32.dp),color=Color.White)
+            else AndroidView(factory={PlayerView(it).apply{useController=true;keepScreenOn=true;setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)}},
+                update={it.player=player},modifier=Modifier.fillMaxSize().then(if(landscape)Modifier else Modifier.safeDrawingPadding()))
+            Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().safeDrawingPadding(),horizontalArrangement=Arrangement.SpaceBetween){
+                IconButton(onClick=close){Icon(Icons.Default.Close,"Trailer sluiten",tint=Color.White)}
+                if(!error && activity!=null)IconButton(onClick={
+                    activity.requestedOrientation=if(landscape)ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                }){Icon(if(landscape)Icons.Default.FullscreenExit else Icons.Default.Fullscreen,if(landscape)"Volledig scherm verlaten" else "Volledig scherm",tint=Color.White)}
+            }
+        }
+    }
 }

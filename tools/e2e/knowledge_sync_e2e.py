@@ -122,6 +122,15 @@ def main():
             seed(B, manual="own-choice"); start_mesh(B)
             core(A, "sync", expect="CONFLICT"); core(B, "verify", expect="own-choice", origin="MANUAL")
         scenario("Local confirmation on the receiver is protected", [13], protect)
+        def plain():
+            seed(A, manual="id-7", origin="AUTO_TITLE", year="none"); seed(B, manual="wrong", origin="AUTO_TITLE", year="none"); start_mesh(B)
+            core(A, "sync", expect="APPLIED", year="none"); core(B, "verify", expect="id-7", origin="PEER_RELATED", year="none")
+        scenario("Automatic match of a film without a year replaces an automatic match", [3, 4, 8], plain)
+        def automatic():
+            seed(A, manual="id-8", origin="AUTO_TITLE", year="none"); seed(B, year="none"); start_mesh(B)
+            core(A, "automatic", year="none"); core(B, "verify", expect="id-8", origin="PEER_RELATED", year="none", content="none")
+            seed(A, manual="id-1")
+        scenario("Automatic mode delivers without pressing anything", [3, 4], automatic)
         def provider():
             seed(B, provider="provider-b"); start_mesh(B)
             core(A, "sync", expect="NO_MATCH"); core(B, "verify", expect="none")
@@ -138,7 +147,7 @@ def main():
         scenario("Core works without any add-on", [1], alone)
 
     failed = [r for r in results if r["status"] != "PASS"]
-    report = {"core_commit": o.core_commit, "mesh_commit": o.mesh_commit, "ipc": {"core_host": 1, "capability": 1, "session": "SCB1/1"},
+    report = {"core_commit": o.core_commit, "mesh_commit": o.mesh_commit, "ipc": {"core_host": 1, "capability": 1, "session": "SCB1/2"},
         "core_version": version(CORE), "devices": [adb(d, "shell", "getprop", "ro.build.fingerprint").strip() for d in (A, B)],
         "transport": "debug loopback adapter; Wi-Fi discovery and Bluetooth not exercised", "fixtures": "synthetic", "results": results,
         "compatible": not failed}

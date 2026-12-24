@@ -126,6 +126,11 @@ import kotlinx.coroutines.withTimeoutOrNull
     }
 }
 
+/** Generous for a very large catalog on a slow phone, but never an endless spinner. */
+private const val RAIL_READ_MS=45_000L
+private const val RAIL_WATCHDOG_MS=60_000L
+/** A refresh may use only a small share of the time; the read itself can take seconds. */
+internal fun railRefreshDelay(readMillis:Long):Long=(readMillis*20).coerceIn(15_000L,300_000L)
 internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean=false)
 
 @Composable internal fun rememberCatalogRails(vm:MainModel,scope:CatalogBrowseScope,session:String,sourceScope:String,
@@ -160,7 +165,8 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
         try{
             while(isActive){
                 // This is a foreground browse, not optional work. No shared gate/mutex.
-                val next=withTimeoutOrNull(12_000L){
+                val started=android.os.SystemClock.elapsedRealtime()
+                val next=withTimeoutOrNull(RAIL_READ_MS){
                     val projection=vm.engine.db.readRailProjection(scope,session,sourceScope,bundled)
                     withContext(Dispatchers.Default){collapseRailProjection(projection)}
                 }
@@ -168,14 +174,14 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
                     if(next!=null){rows=next;error=false}
                     else if(rows==null)error=true
                 }
-                delay(15000L)
+                delay(railRefreshDelay(android.os.SystemClock.elapsedRealtime()-started))
             }
         }catch(e:CancellationException){throw e}catch(_:Exception){if(requestedRevision==eligibilityRevision){rows=null;index=null;error=true}}
     }
     // A native reader waiting for a saturated IO lane must not leave the UI spinning forever.
     LaunchedEffect(enabled,eligibilityRevision,index==null){
         if(enabled && index==null){
-            delay(15000L)
+            delay(RAIL_WATCHDOG_MS)
             if(index==null)error=true
         }
     }
