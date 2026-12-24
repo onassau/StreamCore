@@ -2,7 +2,9 @@
 
 **Baseline: 22 December 2026 — v0.6.7, versionCode 86, signed release published.** [Exact evidence](releases/v0.6.7.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.6.7). Main integration tracked in PR #30. Historical physical UAT stays separately documented; repeat UAT of build 86 explicitly waived.
 
-**In progress: v0.6.18, versionCode 98.** Corrections from the owner's phone test of v0.6.17: rails failed to load, playback stopped with error 2004 and trailers had no full screen. Physical retest is open.
+**In progress: v0.6.19, versionCode 99.** Synchronizing from the detail view never worked on the owner's phone and tablet. It now shares the metadata a device has, without manual confirmation; pairing by touch or one scan is in Mesh v0.6.0-alpha. Physical retest is open.
+
+**v0.6.18, versionCode 98.** Corrections from the owner's phone test of v0.6.17: rails failed to load, playback stopped with error 2004 and trailers had no full screen. Physical retest is open.
 
 **Development line: 24 December 2026 — v0.6.17, versionCode 97, on `develop`.** Trailers through the Companion, the cinematic interface and grouped settings are integrated with all required checks green. Physical phone acceptance is open for v0.6.14 to v0.6.17. No release has been made from it. [Current roadmap](roadmap.md).
 

@@ -25,7 +25,7 @@ Films en series openen met een uitgelicht blok en posterrijen. Met de ronde weer
 ## Trailers en synchroniseren (ontwikkelversie)
 
 - **Trailers:** ga naar Instellingen → **Add-ons** → **Trailers**, zet externe trailerbronnen aan en koppel de Companion. Dat staat los van de metadatakoppeling. Kies daarna een bron in de Companion.
-- **Synchroniseren met apparaten:** koppel je apparaten in Synced Devices Mesh, kies die onder Instellingen → **Add-ons** → **Synchronisatie tussen apparaten** en sta StreamCore toe. Daarna staat de actie in het menu van een filmbundel.
+- **Synchroniseren met apparaten:** koppel je apparaten in Synced Devices Mesh, kies die onder Instellingen → **Add-ons** → **Synchronisatie tussen apparaten** en sta StreamCore toe. Daarna staat de actie bij een film. Eén druk stuurt de metadata naar je andere apparaten; je hoeft niets te bevestigen. Koppelen doe je door beide apparaten met Synced Devices Mesh open tegen elkaar te houden, of door één code te scannen. Bij **Synchronisatie tussen apparaten** kun je **Automatisch synchroniseren** aanzetten.
 
 ## Bladeren en kijken
 

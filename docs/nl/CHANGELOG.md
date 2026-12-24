@@ -1,8 +1,12 @@
 # Wijzigingen StreamCore
 
+## v0.6.19 — Druk op synchroniseren, klaar (ontwikkeling · build 99)
+
+Synchroniseren vanuit een film deelt nu de metadata die het apparaat heeft, automatisch gevonden of bevestigd. Eerst telde alleen een handmatige bevestiging. Een film die de provider zonder jaartal aanlevert, kon daardoor nooit worden gedeeld, wat je ook deed. Gekoppelde apparaten krijgen de herkenning, beschrijving en afbeeldingen. Automatische matches worden vervangen; een match die je daar zelf hebt bevestigd, blijft staan. Dubbele vermeldingen van dezelfde film gaan samen mee. Een grote catalogus loopt niet meer tegen de tijdslimiet aan. Nieuwe keuze, standaard uit: **Automatisch synchroniseren** deelt alle gevonden matches in groepen van 64 zolang StreamCore open is. Afspeelfout HTTP 456 wijst nu op een actieve VPN, de bevestigde oorzaak van de gemelde foutcode 2004. Vereist Synced Devices Mesh v0.6.0-alpha op beide apparaten. Fysieke test staat nog open.
+
 ## v0.6.18 — Afspelen, rijen en trailers op volledig scherm (ontwikkeling · build 98)
 
-Correcties na de telefoontest. Kanaal- en genrerijen laadden niet bij grote catalogi: Android herhaalde de hele zoekopdracht voor elke 2 MB aan resultaten. Dat gebeurt nu in één keer. Afspelen volgt nu ook een provider die de stream doorverwijst tussen HTTPS en HTTP; zonder HTTP-toestemming bij de bron wordt niets via HTTP opgevraagd. Een afspeelfout toont de HTTP-status en wat je kunt doen, nooit een adres. De oorzaak van de gemelde foutcode 2004 is nog niet op de telefoon bevestigd. Trailers openen op volledig scherm en draaien mee. Fysieke test staat nog open.
+Correcties na de telefoontest. Kanaal- en genrerijen laadden niet bij grote catalogi: Android herhaalde de hele zoekopdracht voor elke 2 MB aan resultaten. Dat gebeurt nu in één keer. Afspelen volgt nu ook een provider die de stream doorverwijst tussen HTTPS en HTTP; zonder HTTP-toestemming bij de bron wordt niets via HTTP opgevraagd. Een afspeelfout toont de HTTP-status en wat je kunt doen, nooit een adres. De gemelde foutcode 2004 kwam door een actieve VPN (bevestigd na de test). Trailers openen op volledig scherm en draaien mee. Fysieke test staat nog open.
 
 ## v0.6.17 — Instellingen in groepen (ontwikkeling · build 97)
 

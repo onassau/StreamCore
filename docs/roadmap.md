@@ -6,9 +6,9 @@ Living roadmap, not a release claim. Updated 24 December 2026.
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.6.7 (build 86) | v0.6.18 (build 98) |
+| StreamCore Core | v0.6.7 (build 86) | v0.6.19 (build 99) |
 | Metadata Companion | v0.1.7-alpha (build 11) | v0.1.8-alpha |
-| Synced Devices Mesh | Not published | v0.5.0-alpha (build 16) |
+| Synced Devices Mesh | Not published | v0.6.0-alpha (build 18) |
 
 ![How the apps work together](diagrams/system-map-v0616.svg)
 
@@ -36,6 +36,8 @@ Living roadmap, not a release claim. Updated 24 December 2026.
 | v0.6.15 | Trailers through an extension | Integrated; [scope](companion-trailers.md), physical test open |
 | v0.6.16 | Cinematic interface | Integrated; [scope](cinematic-interface.md), physical test open |
 | v0.6.17 | Settings in groups, add-ons in one place | Integrated; [scope](settings-navigation.md), physical test open. Later: install add-ons from this place |
+| v0.6.19 | Metadata push without manual confirmation, films without a year, optional automatic batches | On its feature branch; [sync](bundle-knowledge-sync.md), physical test open |
+| Next | Divide metadata lookups between devices; announce provider refreshes to the other devices | Planned after the physical sync test, in the owner's order |
 | v0.6.18 | Corrections from the phone test: rails, playback redirects and errors, full-screen trailers | On its feature branch; [rails](catalog-discovery.md#v0618-correction), physical test open |
 | Next | Distribute newly confirmed knowledge automatically, without the button; series bundles | Planned |
 | Later in v0.6.x | Encrypted Backup & Restore (number not assigned) | Planned |
@@ -122,7 +124,7 @@ These are feasibility proposals, not development authorization or claims about A
 
 Current effective controls: both Core aggregate checks, protected PR integration and release refs, release immutability and protected signing remain in force. Auto-merge is enabled for Core, Metadata Companion and Mesh. Mesh main is protected by active required PR, Android CI aggregate gate, no force push/deletion and no bypass. See [branching](branches.md), [CI policy](ci-policy.md) and [release process](release-process.md).
 
-[Synced Devices Mesh repository](https://github.com/onassau/StreamCore-SyncedDevicesMesh) — pairing, encrypted local transport and Core integration work in v0.5.0-alpha; see [bundle sync](bundle-knowledge-sync.md). The [Mesh IPC v1 contract](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/main/docs/mesh-ipc-v1.md) records the original proposal. Later transport options: optional BLE/mDNS/Wi-Fi/NFC/QR discovery, encrypted local peer sessions, optional user-managed overlay (Tailscale/Headscale/WireGuard), evaluate Iroh/QUIC; signed observations, content addressing, Merkle/delta sync, bounded leases, explicit revocation and local decisions first. No mandatory server/account.
+[Synced Devices Mesh repository](https://github.com/onassau/StreamCore-SyncedDevicesMesh) — pairing, encrypted local transport and Core integration work in v0.6.0-alpha; see [bundle sync](bundle-knowledge-sync.md). The [Mesh IPC v1 contract](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/main/docs/mesh-ipc-v1.md) records the original proposal. Later transport options: optional BLE/mDNS/Wi-Fi/NFC/QR discovery, encrypted local peer sessions, optional user-managed overlay (Tailscale/Headscale/WireGuard), evaluate Iroh/QUIC; signed observations, content addressing, Merkle/delta sync, bounded leases, explicit revocation and local decisions first. No mandatory server/account.
 
 ## Cross-platform direction
 

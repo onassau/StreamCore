@@ -4,7 +4,7 @@
 
 [Download](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [What's new](../CHANGELOG.md) · [Nederlandse handleiding](nl/handleiding.md)
 
-**This branch documents the development version, v0.6.18 (build 98).** It adds the [cinematic interface](cinematic-interface.md), [trailers through an extension](companion-trailers.md) and [device sync](bundle-knowledge-sync.md). None of these are in the signed release yet.
+**This branch documents the development version, v0.6.19 (build 99).** It adds the [cinematic interface](cinematic-interface.md), [trailers through an extension](companion-trailers.md) and [device sync](bundle-knowledge-sync.md). None of these are in the signed release yet.
 
 ![How StreamCore, the Companion and Mesh work together](diagrams/system-map-v0616.svg)
 
