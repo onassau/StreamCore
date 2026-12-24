@@ -2,12 +2,14 @@
 
 **Baseline: 22 December 2026 — v0.6.7, versionCode 86, signed release published.** [Exact evidence](releases/v0.6.7.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.6.7). Main integration tracked in PR #30. Historical physical UAT stays separately documented; repeat UAT of build 86 explicitly waived.
 
+**Development line: 24 December 2026 — v0.6.16, versionCode 96, on `develop`.** Trailers through the Companion and the cinematic interface are integrated with all required checks green. Physical phone acceptance is open for v0.6.14 to v0.6.16. No release has been made from it. [Current roadmap](roadmap.md).
+
 ## Product vision
 
 Product direction (owner decision, 22 December 2026): StreamCore is an IPTV Media Library, not a media downloader, Plex/Jellyfin/Silo-style server or content provider. Its selling point is a feature-rich IPTV streaming experience with automation, rich optional metadata, control over viewing and local-first, privacy-preserving multi-device optimization. Core stays generic and independently usable; F-Droid AntiFeatures motivate separately optional service integrations, not a guarantee of acceptance. No advertising, tracking or paid feature gates. Planned multi-device knowledge coordination must minimize duplicate provider/API calls and respect quotas. Earlier offline-media download/self-hosted server ideas are not current product scope; do not implement or advertise them without a new explicit owner decision. Roadmap features may be featured prominently as planned, never as released.
 
 
-![Historical v0.5.15 architecture](diagrams/system-map-v0515.svg)
+![Current architecture, v0.6.16 development](diagrams/system-map-v0616.svg)
 
 ## Baseline and technical scope
 

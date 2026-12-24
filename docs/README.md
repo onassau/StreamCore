@@ -1,12 +1,14 @@
 # StreamCore documentation
 
-**Current release: [v0.5.15 — Automatic Poster Matching](releases/v0.5.15.md)** · Android 10+ · Alpha/Early Access.
+**Current signed release: [v0.6.7 (build 86)](releases/v0.6.7.md)** · Android 10+ · Alpha/Early Access.
 
-[Download](https://github.com/onassau/StreamCore/releases/tag/v0.5.15) · [What's new](../CHANGELOG.md) · [Nederlandse handleiding](nl/handleiding.md)
+[Download](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [What's new](../CHANGELOG.md) · [Nederlandse handleiding](nl/handleiding.md)
+
+**This branch documents the development version, v0.6.16 (build 96).** It adds the [cinematic interface](cinematic-interface.md), [trailers through an extension](companion-trailers.md) and [device sync](bundle-knowledge-sync.md). None of these are in the signed release yet.
+
+![How StreamCore, the Companion and Mesh work together](diagrams/system-map-v0616.svg)
 
 StreamCore plays your own authorized sources. Start without integrations; add optional features when you need them.
-
-**Development branch:** [v0.6.0 Playback Continuity](playback-continuity.md), pending acceptance.
 
 ## Getting started
 - [Install and update](guide/installation.md) — APK, compatibility, first launch and updates.
@@ -19,17 +21,18 @@ StreamCore plays your own authorized sources. Start without integrations; add op
 - [Settings reference](guide/settings.md) — what each switch does, defaults and dependencies.
 - [Troubleshooting](guide/troubleshooting.md) — diagnose import, matching, metadata, playback and updates.
 - [Privacy, trust and support](core-neutrality-and-support.md) — boundaries and distribution.
-- [Release notes and verification](releases/v0.5.15.md) — known limits and exact build evidence.
+- [Release notes and verification](releases/v0.6.7.md) — known limits and exact build evidence.
 
 ## Developer documentation
 - [Title and language recognition](title-language-recognition.md) — interpretation, grouped labels, reversible rules and schema boundaries.
 - [Architecture](architecture.md) · [Visual system map and diagrams](diagrams/README.md)
 - [Seamless browsing](seamless-catalog.md) · [PMII](progressive-identity-index.md) · [Poster matching](automatic-poster-matching.md)
 - [Smart playback](smart-playback.md) · [Catalog settings](catalogus-tweaks.md) · [IPC contract](headless-ipc.md)
+- [Cinematic interface](cinematic-interface.md) · [Catalog discovery](catalog-discovery.md)
 - [Bundle knowledge sync between devices](bundle-knowledge-sync.md) — contract, receive policy, tests
 - [Cinematic interface](cinematic-interface.md) — stage, billboard, motion and limits
 - [Resource management](resource-management.md) · [Catalog continuity](catalog-continuity.md)
 - [Contributor instructions](../AGENTS.md) · [CI policy](ci-policy.md) · [Release process](release-process.md) · [Signing](signing.md)
-- [Personal Library & extension roadmap](personal-library-roadmap.md) · [Trailers & Companion UX](trailers-extras-companion.md) · [Private trailers via an extension](companion-trailers.md) · [Family Controls & Statistics v1.3.x](family-controls-statistics-roadmap.md) · [Roadmap](project-plan.md) · [Backlog](product-backlog.md) · [Versioning](versioning.md) · [Branch history](branches.md)
+- [Personal Library & extension roadmap](personal-library-roadmap.md) · [Trailers & Companion UX](trailers-extras-companion.md) · [Private trailers via an extension](companion-trailers.md) · [Family Controls & Statistics v1.3.x](family-controls-statistics-roadmap.md) · [Roadmap](roadmap.md) · [Project plan](project-plan.md) · [Backlog](product-backlog.md) · [Versioning](versioning.md) · [Branch history](branches.md)
 
 Technical specifications for previous versions remain available as historical design records; the current release guide takes precedence for everyday behavior.

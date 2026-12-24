@@ -1,12 +1,30 @@
-# StreamCore architecture · v0.5.15
+# StreamCore architecture
 
-**Pre-v0.6.4 foundation:** [Core authority, identity, profiles and capability contracts](core-foundation.md). Catalog schema 14 adds profile-scoped library entries and a one-time migration marker; future IPC is design only. See exact CI evidence before use.
+**Development version v0.6.16 (build 96).** The signed release is [v0.6.7](releases/v0.6.7.md). [User documentation](README.md) · [All diagrams](diagrams/README.md).
 
-**v0.6.0 development delta:** [Playback Continuity](playback-continuity.md) adds encrypted checkpoint rows in schema 13; this page otherwise describes the signed v0.5.15 baseline. [Future target](personal-library-roadmap.md).
+![StreamCore, your sources and the two optional add-ons](diagrams/system-map-v0616.svg)
 
-The signed code 39 release retains the local-first service boundary, adding optional poster evidence and independent feature controls. [User documentation](README.md) · [Release evidence](releases/v0.5.15.md).
+| Part | Owns | Does not do |
+| --- | --- | --- |
+| StreamCore Core | Sources, encrypted catalog, bundles, matching, library, profiles, playback and every decision | Contact metadata services, trailer sources or other devices |
+| Metadata Companion (optional) | Your API token, metadata and artwork requests, trailer search and streaming | See stream addresses, provider accounts or viewing history |
+| Synced Devices Mesh (optional) | Pairing, encrypted local transport, delivery queue, signatures | Keep a catalog, or decide what Core applies |
 
-![v0.5.15 system and trust boundaries](diagrams/system-map-v0515.svg)
+Core finds add-ons by capability and pins the reviewed signer. Each capability has its own consent. Without add-ons, browsing and playback work unchanged.
+
+## What changed since v0.6.7
+
+| Version | Change | Specification |
+| --- | --- | --- |
+| v0.6.8 | Reversible title rules, clearer details, local poster choice | [Title rules](title-rules-detail.md) |
+| v0.6.9 | Provider scope and durable bundle revisions; catalog schema 16 | [Scope and revisions](provider-scope-revision.md) |
+| v0.6.10–v0.6.12 | Poster rails by channel and genre, with own mappings | [Discovery](catalog-discovery.md) |
+| v0.6.11–v0.6.13 | Generic knowledge capability and single-item pilot | [Capability](knowledge-capability-ipc.md) · [Pilot](real-knowledge-pilot.md) |
+| v0.6.14 | Movie bundle sync with protected local decisions; metadata cache schema 4 | [Bundle sync](bundle-knowledge-sync.md) |
+| v0.6.15 | Trailers as a temporary content stream from the extension | [Trailers](companion-trailers.md) |
+| v0.6.16 | Billboard, full-width artwork and bounded image memory | [Cinematic interface](cinematic-interface.md) |
+
+Earlier foundations: [Core authority and capability contracts](core-foundation.md) · [Playback Continuity](playback-continuity.md) · [v0.5.15 system map](diagrams/system-map-v0515.svg).
 
 ## Implementation map
 
@@ -15,10 +33,12 @@ Start in [Core](../app/src/main/java/nl/streamcore/). The accepted build targets
 | Change area | Entry points and invariants | First regression checks |
 | --- | --- | --- |
 | Source and import | `Provider`, `M3u`, `CatalogWorker`, `CatalogEngine`, `Store`, `CatalogCrypto`. Keep sensitive fields encrypted, batch imports and switch active generations only on success. Never probe playback to test an account. | CatalogIntegrationTest, CatalogMigrationTest, XmltvIntegrationTest |
-| Persistence | `CatalogDb` schema 12 holds catalog, guide, visibility, favorites, reviews and derived identity relations. `MetadataCacheDb` schema 2 separates retained encrypted payloads from remembered matches. Playback observations use backward-compatible encrypted files. Migration 11→12 adds encrypted derived poster evidence; original physical records and reviews remain. | CatalogMigrationTest, MetadataFoundationTest, ResourceManagementDeviceTest |
+| Persistence | `CatalogDb` schema 16 holds catalog, guide, visibility, favorites, library, history, change log, reviews, bundle revisions and derived identity relations. `MetadataCacheDb` schema 4 separates retained encrypted payloads from remembered matches and holds the knowledge requests and decisions. Playback observations use backward-compatible encrypted files. Migration 11→12 adds encrypted derived poster evidence; original physical records and reviews remain. | CatalogMigrationTest, MetadataFoundationTest, ResourceManagementDeviceTest |
 | Identity | `ProgressiveIdentityDb`, `ProgressiveIdentityIndex`, `ProgressiveIdentityRunner` and `IdentityPublication`. Invalidate the affected title bucket before changing evidence. Unknown locators or a full clear invalidate the session. | ProgressiveIdentityIndexTest, GroupedCatalogTest, MatchReviewTest |
-| Browsing | `CatalogBrowseScope`, `GroupingPresentation`, `SeamlessCatalog`, `CatalogGrid` and `MediaDetailsDialog`. Preserve stable keys and pixel offset. Revalidate physical visibility and generation for each chosen stream. | CatalogReturnAnchorTest, SeamlessCatalogTest, SeamlessCatalogDeviceTest, CatalogLayoutUiTest |
+| Browsing | `CatalogRails`, `CinematicBillboard`, `CinematicStage`, `CatalogBrowseScope`, `GroupingPresentation`, `SeamlessCatalog`, `CatalogGrid` and `MediaDetailsDialog`. Preserve stable keys and pixel offset. Revalidate physical visibility and generation for each chosen stream. | CatalogReturnAnchorTest, SeamlessCatalogTest, SeamlessCatalogDeviceTest, CatalogLayoutUiTest |
 | Metadata | `MetadataServiceClient`, `IntelligentMatching`, `RememberedMetadataMatch` and `VisibleCardEnrichment`. Keep optional service data separate from local grouping decisions. | MetadataContractTest, IntelligentMatchingTest, MetadataHeadlessTest |
+| Trailers | `TrailerRemote`, `TrailerSettings`, `ipc/ExtrasWire`. Accept only content URIs from the pinned package; never open a trailer source from Core. | TrailerPreferencesTest, TrailerRankingTest |
+| Device knowledge | `KnowledgeSync`, `BundleKnowledge`, `BundleWire`, `KnowledgeStorage`. Local confirmations and refusals win; received knowledge is never exported as a confirmation. | BundleKnowledgePolicyTest, KnowledgeWireTest, two-device workflow |
 | Playback | `CatalogActions` and `StreamResolver` select a physical source. `AdvancedPlayback`, `PlaybackSession`, `StreamTrackSnapshot` and `Store` record bounded observations from that player. | StreamResolverTest, SmartPlaybackDeviceTest, GroupedCatalogTest, PlaybackLogicTest |
 
 [JVM tests](../app/src/test/java/nl/streamcore/) · [Device tests](../app/src/androidTest/java/nl/streamcore/) · [Maintainer guide](../AGENTS.md)

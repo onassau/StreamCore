@@ -2,6 +2,24 @@
 
 [Documentation home](../README.md)
 
+## Discover movies and series
+*Development version (v0.6.16).* Movies and series open with a billboard of up to five of your own titles that have a picture, followed by rows of posters.
+
+<table><tr>
+<td align="center"><img src="../images/movies.webp" alt="Billboard above a poster row" width="230"><br><sub>Billboard</sub></td>
+<td align="center"><img src="../images/rails.webp" alt="Poster rows by channel" width="230"><br><sub>Rows</sub></td>
+</tr></table>
+
+Use the round view button next to the filters to choose:
+
+| Choice | Result |
+| --- | --- |
+| Alles onder elkaar | One catalog with the four views below |
+| Gegroepeerd per kanaal | A row per channel; group similar names with **Kanalen beheren** |
+| Genres | A row per genre; edit the list yourself |
+
+Movies and series remember their own choice. [More about discovery](../catalog-discovery.md).
+
 ## Choose a view
 Use the four adjacent icons in the catalog header, from left to right:
 

@@ -1,5 +1,21 @@
 # StreamCore visual guide
 
+## Current system · v0.6.16 development
+
+![StreamCore, your sources and the two optional add-ons](system-map-v0616.svg)
+
+[Architecture](../architecture.md) · [Released v0.6.7 map](system-map-v067.svg)
+
+## App screens
+
+The screens in [images](../images/) come from the app's own code at v0.6.16, rendered at phone size on a simulated Android 14 device with fictional sources, titles and artwork. They are not photos of a physical phone and prove no performance or device behavior. Replace them when the interface changes. Never use a real source, title or account.
+
+## v0.6.15 development
+
+![Trailer lookup and playback](companion-trailers.svg)
+
+[Privacy, IPC and coverage](../companion-trailers.md)
+
 ## v0.6.14 development
 
 ![Bundle knowledge sync](bundle-knowledge-sync.svg)
@@ -71,13 +87,13 @@
 
 [Specification](../playback-continuity.md) · [Future target architecture](personal-library-target.svg)
 
-Start with the v0.5.15 system map and current flows. The [architecture](../architecture.md), [plan](../project-plan.md) and [owner test record](../uat-v0512-2026-12-18.md) distinguish behavior, future scope and verified results.
+Start with the current system map above; the v0.5.15 map and flows below describe earlier versions. The [architecture](../architecture.md), [plan](../project-plan.md) and [owner test record](../uat-v0512-2026-12-18.md) distinguish behavior, future scope and verified results.
 
 ## User illustrations
 
 The [English tour](../../README.md) and [Dutch tour](../nl/README.md) use [local illustrations](tour/) with fictional titles. Keep the guide, poster sizes, grouping example, version choice and player close to their descriptions. Keep internal diagrams, CI reports and release checks in the technical documentation. Distinguish upcoming features from the current signed download.
 
-## Current system · v0.5.15
+## Earlier system · v0.5.15
 
 ![Current system map](system-map-v0515.svg)
 

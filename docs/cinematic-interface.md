@@ -2,6 +2,15 @@
 
 Artwork is the interface: large pictures run behind the information, chrome stays quiet, and movement follows the finger.
 
+<table><tr>
+<td align="center"><img src="images/movies.webp" alt="Billboard above a poster row" width="200"><br><sub>Movies</sub></td>
+<td align="center"><img src="images/rails.webp" alt="Poster rows by channel" width="200"><br><sub>Rows</sub></td>
+<td align="center"><img src="images/details.webp" alt="Details with a full-width picture" width="200"><br><sub>Details</sub></td>
+<td align="center"><img src="images/episodes.webp" alt="Series page with episodes" width="200"><br><sub>Series</sub></td>
+</tr></table>
+
+Real app screens with fictional titles.
+
 ## What the viewer sees
 
 - **Stage.** One picture behind the status bar, title bar, search field and content. It fades into the background, drifts slower than the content and disappears while scrolling.

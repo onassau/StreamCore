@@ -2,6 +2,8 @@
 
 Implements discovery and embedded playback on top of the [local foundation](uat-v067-foundation.md). Development build; physical UAT is pending. No YouTube, Google video endpoint, web view, tracker or P2P is used anywhere in this path.
 
+![A trailer without exposing your search](diagrams/companion-trailers.svg)
+
 ## Who sees what
 
 | Party | Receives |

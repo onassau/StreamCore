@@ -21,4 +21,11 @@ Approved cached information stays visible when stale and can refresh after seven
 
 Search sends title, kind, year and language to the selected companion; not stream URLs, credentials or viewing history. The companion may contact its own external service under its own policy.
 
+## Trailers
+*Development version (StreamCore v0.6.15 and Companion v0.1.8-alpha).* Open Settings → **Trailers & extra's**, turn on external trailer sources, pair the Companion separately from metadata and enable a source there. Trailers then appear in the details of a film or series.
+
+![A trailer without exposing your search](../diagrams/companion-trailers.svg)
+
+The search runs on your device. When fetching its list or playing a trailer, the source sees your IP address unless you set a proxy in the Companion. [Privacy and coverage](../companion-trailers.md).
+
 [Local matching](catalog.md) · [Troubleshooting](troubleshooting.md) · [IPC protocol](../headless-ipc.md).
