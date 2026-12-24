@@ -181,11 +181,13 @@ internal object DetailLookupGate{
                 val proofRevision=IdentityPublication.scopedChanges.value
                 if(proof!=null && confirmedPosterReferences(context,CatalogDb.open(context),Store(context).catalogCrypto(),media,sources)!=proof)
                     throw IllegalStateException("Visual evidence changed")
-                cache.save(key,record,identity=MetadataFilterIdentity.from(media),language=language,
-                    match=RememberedMetadataMatch.from(choice,record,media.identity().year,selectedOrigin),refreshOf=cached.first,expectedMatch=cached.second,requireUnchanged=true,
+                val approved=RememberedMetadataMatch.from(choice,record,media.identity().year,selectedOrigin)
+                val committed=cache.save(key,record,identity=MetadataFilterIdentity.from(media),language=language,
+                    match=approved,refreshOf=cached.first,expectedMatch=cached.second,requireUnchanged=true,
                     guard={proof==null || (IdentityPublication.scopedChanges.value==proofRevision &&
                         ResourcePreferences(context).posterMode()==PosterMatching.AUTO && MetadataPreferences(context).automatic() &&
                         choice==ExtensionPreference(context).read())})
+                check(committed && cache.match(key)==approved) { "Metadata confirmation not persisted" }
             }
             DetailLookupGate.clear(gateKey)
             outcome=TraceResult.SUCCESS;reason="Metadata verwerkt · "+selectedOrigin

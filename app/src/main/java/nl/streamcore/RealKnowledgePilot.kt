@@ -3,6 +3,8 @@ package nl.streamcore
 import android.content.*
 import android.os.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -30,6 +32,26 @@ internal data class RealLocalItem(val selection: RealSelection, val row: Visible
 internal data class RealMetadataCandidate(val namespace: String, val externalId: String) {
     init { require(namespace.matches(Regex("[A-Za-z0-9._-]{1,64}")) && externalId.matches(Regex("[A-Za-z0-9._-]{1,64}"))) }
 }
+/** One decision for both the validation UI and the live IPC export. No derived or legacy
+ * match becomes human-confirmed merely because the displayed artwork is the same. */
+internal enum class RealMatchStatus(val description: String) {
+    READY("bevestigde match beschikbaar voor delen"),
+    MISSING("geen opgeslagen bevestiging voor deze fysieke stream en taal"),
+    NOT_MANUAL("lokale match is automatisch, afgeleid of zonder bevestigde herkomst"),
+    YEAR_OR_KIND("bevestiging wijkt af in type of releasejaar"),
+    UNTRUSTED("metadata-app of ondertekening niet meer vertrouwd"),
+    INVALID_ID("metadata-ID niet geschikt voor het kennisprotocol")
+}
+internal fun realMatchStatus(item: RealLocalItem, trusted: Boolean): RealMatchStatus {
+    val match = item.match ?: return RealMatchStatus.MISSING
+    if (match.origin != "MANUAL") return RealMatchStatus.NOT_MANUAL
+    if (match.kind != item.row.kind || match.year != item.selection.year ||
+        match.sourceYear != item.selection.year) return RealMatchStatus.YEAR_OR_KIND
+    if (!trusted) return RealMatchStatus.UNTRUSTED
+    if (runCatching { RealMetadataCandidate(match.provider,match.externalId) }.isFailure)
+        return RealMatchStatus.INVALID_ID
+    return RealMatchStatus.READY
+}
 internal class RealKnowledgeCatalog(private val context: Context) {
     private val store = Store(context)
     private val db = CatalogDb.open(context)
@@ -56,15 +78,16 @@ internal class RealKnowledgeCatalog(private val context: Context) {
         val match = cache.match(identity.key(language))
         RealLocalItem(selection,row,domain,canonical,language,match)
     }
+    fun status(item: RealLocalItem): RealMatchStatus = realMatchStatus(item,
+        item.match?.let { match -> ExtensionPreference(context).read()?.let(match::trusted) } == true)
+    fun media(item: RealLocalItem): Media = crypto.media(item.row)
+
     suspend fun tokens(initial: RealLocalItem, key: ByteArray): Bundle {
         val current = resolve(initial.selection)
         require(initial.sameRevision(current))
         val providerToken = requireNotNull(ProviderIntersection.providerToken("https://" + current.domain, key))
         val itemToken = ProviderIntersection.itemToken(providerToken,current.canonical,key)
-        val local = current.match?.takeIf { it.origin == "MANUAL" && it.year == current.selection.year &&
-            it.kind == current.row.kind && it.sourceYear == current.selection.year &&
-            ExtensionPreference(context).read()?.let(it::trusted) == true &&
-            runCatching { RealMetadataCandidate(it.provider,it.externalId) }.isSuccess }
+        val local = current.match?.takeIf { status(current) == RealMatchStatus.READY }
         return Bundle().apply {
             putString("providerToken",providerToken); putString("itemToken",itemToken)
             putString("kind",current.row.kind); putInt("year",current.selection.year)
@@ -105,11 +128,11 @@ internal class RealKnowledgeCatalog(private val context: Context) {
         } finally { client.close() }
         require(metadataMatches(query,record) && record.provider==candidate.namespace && record.externalId==candidate.externalId)
         val approved = RememberedMetadataMatch.from(choice,record,item.selection.year,"MANUAL")
-        cache.save(item.cacheKey,record,identity=item.identity,language=item.language,match=approved,
+        val committed=cache.save(item.cacheKey,record,identity=item.identity,language=item.language,match=approved,
             expectedMatch=null,requireUnchanged=true,guard={
                 item.sameRevision(resolve(item.selection)) && choice.trusted(context) && recalled(item)==candidate
             })
-        require(cache.match(item.cacheKey)==approved)
+        require(committed && cache.match(item.cacheKey)==approved)
         prefs.edit().clear().commit()
     }
 }
@@ -215,6 +238,7 @@ internal fun RealKnowledgePanel(choice: KnowledgeChoice) {
     var candidate by remember { mutableStateOf<RealMetadataCandidate?>(null) }
     var status by remember { mutableStateOf("") }
     var job by remember { mutableStateOf<Job?>(null) }
+    var confirmItem by remember { mutableStateOf<RealLocalItem?>(null) }
     val busy=job!=null
     Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
         Text("Echte kennissynchronisatie · één expliciet gekozen film of serie",style=MaterialTheme.typography.titleSmall)
@@ -233,13 +257,19 @@ internal fun RealKnowledgePanel(choice: KnowledgeChoice) {
                 try {
                     val item=catalog.resolve(RealSelection(requireNotNull(source),kind,SearchNormalizer.normalize(title),requireNotNull(year.toIntOrNull())))
                     selected=item;candidate=catalog.recalled(item)
-                    status="Lokaal gevalideerd: ${item.row.title} · ${item.selection.year}" + if(item.match?.origin=="MANUAL") " · bevestigde match beschikbaar" else " · geen handmatig bevestigde match"
+                    status="Lokaal gevalideerd: ${item.row.title} · ${item.selection.year} · ${item.language} · ${catalog.status(item).description}"
                 } catch(e:CancellationException){throw e}
                 catch(_:Exception){selected=null;candidate=null;status="Geen uniek, zichtbaar item met bekend jaar binnen dit provider-domein."}
                 finally{job=null}
             }
         }){Text("Valideer lokaal item")}
         selected?.let { item ->
+            // Reconfirm the exact validated physical row, not whichever representative a
+            // grouped detail card happens to show. The existing pinned metadata service
+            // and explicit candidate review are required; nothing is promoted from cache.
+            if (catalog.status(item) != RealMatchStatus.READY) {
+                TextButton(enabled=!busy,onClick={confirmItem=item}) { Text("Bevestig metadata voor dit exacte item") }
+            }
             Button(enabled=!busy,onClick={
                 job=scope.launch {
                     try {
@@ -270,5 +300,27 @@ internal fun RealKnowledgePanel(choice: KnowledgeChoice) {
         }
         if(busy)TextButton(onClick={job?.cancel();job=null;status="Sessie geannuleerd."}){Text("Annuleren")}
         if(status.isNotBlank())Text(status,style=MaterialTheme.typography.bodySmall)
+    }
+    confirmItem?.let { item ->
+        val media=remember(item){catalog.media(item)}
+        AlertDialog(onDismissRequest={confirmItem=null},title={Text("Bevestig metadata voor dit item")},text={
+            Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                Text(item.row.title+" · "+item.selection.year+" · "+item.language)
+                HeadlessLookupPanel(media,metadataQuery(media,item.language),guard={
+                    item.sameRevision(catalog.resolve(item.selection))
+                }) {
+                    confirmItem=null
+                    job=scope.launch {
+                        try {
+                            val refreshed=catalog.resolve(item.selection)
+                            selected=refreshed;candidate=catalog.recalled(refreshed)
+                            status="Lokaal gevalideerd: ${refreshed.row.title} · ${refreshed.selection.year} · ${refreshed.language} · ${catalog.status(refreshed).description}"
+                        }catch(e:CancellationException){throw e}
+                        catch(_:Exception){selected=null;candidate=null;status="Item gewijzigd. Valideer opnieuw."}
+                        finally{job=null}
+                    }
+                }
+            }
+        },confirmButton={TextButton(onClick={confirmItem=null}){Text("Sluiten")}})
     }
 }
