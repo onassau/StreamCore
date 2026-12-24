@@ -7,7 +7,7 @@ Mesh adapter connects through adb-forwarded loopback ports. Pairing, trust, mutu
 signatures, host grants, Core policy and storage are production code. This proves no Wi-Fi
 discovery and no Bluetooth behaviour.
 """
-import argparse, json, os, re, subprocess, sys, time
+import argparse, json, re, shlex, subprocess, sys, time
 from pathlib import Path
 
 CORE, MESH = "nl.streamcore.uat", "nl.streamcore.mesh"
@@ -26,7 +26,7 @@ def adb(device, *cmd, **kw):
     return sh("adb", "-s", device, *cmd, **kw)
 
 def instrument(device, package, test, step, **args):
-    extra = [x for k, v in {"e2eStep": step, "class": test, **args}.items() for x in ("-e", k, str(v))]
+    extra = [x for k, v in {"e2eStep": step, "class": test, **args}.items() for x in ("-e", k, shlex.quote(str(v)))]
     out = adb(device, "shell", "am", "instrument", "-w", "-r", *extra, f"{package}.test/{RUNNER}", timeout=400)
     # An assumption failure (-4) means the step did not run and must never count as a pass.
     if not re.search(r"^OK \(1 test\)", out, re.M) or "INSTRUMENTATION_STATUS_CODE: -4" in out or "INSTRUMENTATION_STATUS_CODE: -3" in out:
