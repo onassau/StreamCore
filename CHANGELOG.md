@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.17 — Settings in groups (development · code 97)
+
+Settings are one full screen with seven groups that fold open: profile and privacy, preferences, appearance, metadata/trailers/processes, catalog and recognition, synchronization, and add-ons. Pages slide in horizontally and always have a back button; import/export moved to an icon at the top. The introduction is reduced to the logo and version. Add-on setup is in one place, by function, with a small configured mark and a link to find add-ons on GitHub. All options, defaults and stored values are unchanged. [Rules and checks](docs/settings-navigation.md). Physical acceptance pending.
+
 ## v0.6.16 — Cinematic interface (development · code 96)
 
 Artwork now runs full-bleed behind the root bars, search and title information. Movies and series open with a swipeable billboard above edge-to-edge poster rails; details, series and flat lists share the same stage. One near-black theme in every system mode, with the logo's cyan and violet. Page, scroll and parallax are read while drawing, not while composing; decoded posters, backdrops and resolved rail cards stay in bounded RAM, so returning cards appear without a new decode. Nothing new is fetched for a backdrop: only accepted local metadata is used, with the provider poster or brand light as fallback. Profiles that never chose a catalog view now start with channel rails; stored choices are kept. [Scope and checks](docs/cinematic-interface.md). Physical performance acceptance pending.

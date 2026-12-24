@@ -27,7 +27,7 @@ Android 10 or later. Free and open source. No ads or StreamCore account.
 
 **Latest signed release: v0.6.7 (build 86), 22 December 2026.** Signing, certificate pinning, emulator upgrade and security scans completed successfully. Physical re-acceptance was waived; real-provider MKV behavior remains unverified. [Release notes](docs/releases/v0.6.7.md) · [All releases](https://github.com/onassau/StreamCore/releases).
 
-> **You are reading the development documentation (v0.6.16).** The screens below show the development version, with fictional titles; the drawn pictures are illustrations. The new look, trailers and device sync are not in the signed download yet and still need testing on a physical phone. For the released app, see the [main branch](https://github.com/onassau/StreamCore/blob/main/README.md). The app interface is currently mostly in Dutch.
+> **You are reading the development documentation (v0.6.17).** The screens below show the development version, with fictional titles; the drawn pictures are illustrations. The new look, trailers and device sync are not in the signed download yet and still need testing on a physical phone. For the released app, see the [main branch](https://github.com/onassau/StreamCore/blob/main/README.md). The app interface is currently mostly in Dutch.
 
 [Getting started and user guides](docs/README.md) · [Settings reference](docs/guide/settings.md) · [Troubleshooting](docs/guide/troubleshooting.md)
 
@@ -138,6 +138,7 @@ The Time Machine now opens in a compact day view; owner diagnostics separate tec
 
 | Version | What changes for you |
 | --- | --- |
+| v0.6.17 | Settings in clear groups, with all add-on setup in one place |
 | v0.6.16 | Cinematic interface: billboard, large pictures and one dark theme |
 | v0.6.15 | Trailers inside StreamCore through the optional Companion |
 | v0.6.14 | Share confirmed film recognition with your paired devices |

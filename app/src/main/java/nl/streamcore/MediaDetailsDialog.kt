@@ -610,7 +610,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
         }
     }
     otherDetail?.let{other->MediaDetailsDialog(other,vm,depth=depth+1){otherDetail=null}}
-    if(processSettings)AlertDialog(onDismissRequest={processSettings=false},title={Text("Processen & resources queue")},text={Column(Modifier.verticalScroll(rememberScrollState())){ProcessQueueSettings(vm.progress,vm.importing)}},confirmButton={TextButton(onClick={processSettings=false}){Text("Sluiten")}})
+    if(processSettings)AlertDialog(onDismissRequest={processSettings=false},title={Text("Processen & resources queue")},text={Column(Modifier.verticalScroll(rememberScrollState())){ProcessDisplaySettings(vm.progress,vm.importing);ProcessExecutionSettings()}},confirmButton={TextButton(onClick={processSettings=false}){Text("Sluiten")}})
     if(matchingInfo)AlertDialog(onDismissRequest={matchingInfo=false},title={Text("Matchingblokkade uitleggen")},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text("Streamgroepering",style=MaterialTheme.typography.titleSmall)

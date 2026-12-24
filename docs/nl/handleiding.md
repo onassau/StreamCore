@@ -24,8 +24,8 @@ Films en series openen met een uitgelicht blok en posterrijen. Met de ronde weer
 
 ## Trailers en synchroniseren (ontwikkelversie)
 
-- **Trailers:** ga naar Instellingen → **Trailers & extra’s**, zet externe trailerbronnen aan en koppel de Companion. Dat staat los van de metadatakoppeling. Kies daarna een bron in de Companion.
-- **Synchroniseren met apparaten:** koppel je apparaten in Synced Devices Mesh, kies die uitbreiding onder Instellingen → **Kennissynchronisatie** en sta StreamCore toe. Daarna staat de actie in het menu van een filmbundel.
+- **Trailers:** ga naar Instellingen → **Add-ons** → **Trailers**, zet externe trailerbronnen aan en koppel de Companion. Dat staat los van de metadatakoppeling. Kies daarna een bron in de Companion.
+- **Synchroniseren met apparaten:** koppel je apparaten in Synced Devices Mesh, kies die onder Instellingen → **Add-ons** → **Synchronisatie tussen apparaten** en sta StreamCore toe. Daarna staat de actie in het menu van een filmbundel.
 
 ## Bladeren en kijken
 
@@ -34,6 +34,24 @@ De vier weergaveknoppen zijn grote lijst (2 regels), kleine lijst (4 regels), gr
 Terug vanuit de speler gaat naar het vorige scherm inclusief scrollanker zolang het app-proces beschikbaar blijft. Handmatig wisselen van audio en ondertiteling blijft mogelijk; hervatten gebruikt de opgeslagen afspeelpositie voor zover beschikbaar.
 
 ## Instellingen
+
+In de ontwikkelversie (v0.6.17) staan de instellingen in groepen. Klap een groep uit, tik op een onderdeel en ga met **←** altijd weer terug.
+
+<table><tr>
+<td align="center"><img src="../images/settings.webp" alt="Instellingen met zeven ingeklapte groepen" width="200"><br><sub>Groepen</sub></td>
+<td align="center"><img src="../images/settings-groups.webp" alt="Twee uitgeklapte groepen" width="200"><br><sub>Uitgeklapt</sub></td>
+<td align="center"><img src="../images/settings-addons.webp" alt="De groep Add-ons" width="200"><br><sub>Add-ons</sub></td>
+</tr></table>
+
+| Groep | Wat je er vindt |
+| --- | --- |
+| Profiel en privacy | Profielen, verder kijken en geschiedenis, schermopnames |
+| Voorkeuren | Talen en ondertiteling, Slim afspelen en scores |
+| Uiterlijk | Films en series bundelen, procesbalk, zoekfilters herstellen |
+| Metadata, trailers en processen | Metadata ophalen, streaminformatie, trailers, processen en tempo |
+| Catalogus en herkenning | Titels en posters herkennen, titelregels, importdiagnostiek |
+| Synchronisatie | Bronnen bij opstarten, Catalog Time Machine, tussen apparaten |
+| Add-ons | Een add-on kiezen en koppelen, of zoeken op GitHub |
 
 | Instelling | Functie |
 | --- | --- |

@@ -54,7 +54,6 @@ internal suspend fun originalLanguage(context:Context,media:Media):String? {
     var profile by remember{mutableStateOf(playbackPreferences(app,owner).profile)}
     var message by remember{mutableStateOf("")}
     val scope=rememberCoroutineScope()
-    HorizontalDivider()
     SettingsToggle("Slim afspelen",enabled){enabled=it;prefs.edit().putBoolean("smart-enabled",it).apply()}
     Text("Kies wat bij meerdere bevestigde versies telt. Uit: je kiest zelf een stream.",style=MaterialTheme.typography.bodySmall)
     for(p in PlaybackProfile.entries)Row(verticalAlignment=Alignment.CenterVertically){
@@ -70,7 +69,11 @@ internal suspend fun originalLanguage(context:Context,media:Media):String? {
         }
     }){Text("Lokale afspeelmetingen wissen")}
     if(message.isNotEmpty())Text(message,style=MaterialTheme.typography.bodySmall)
-    HorizontalDivider()
+}
+/** Profile-scoped audio and subtitle order; also read by smart playback. */
+@Composable internal fun LanguageSettings(owner:ProfileContext=ProfileContext.LOCAL){
+    val app=LocalContext.current.applicationContext
+    val prefs=remember(app,owner){profilePrefs(app,"player-preferences",owner)}
     var languages by remember{mutableStateOf(languagePreferencesEnabled(app,owner))}
     var audio by remember{mutableStateOf(prefs.getString("audio","").orEmpty())}
     var audio2 by remember{mutableStateOf(prefs.getString("audio2","").orEmpty())}

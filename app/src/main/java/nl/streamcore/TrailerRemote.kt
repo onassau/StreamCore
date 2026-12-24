@@ -98,7 +98,7 @@ internal fun trailerTitles(media:Media,record:MetadataRecord?):List<String> =
         catch(e:CancellationException){throw e}
         catch(e:Exception){
             state.message=when((e as? MetadataServiceError)?.status){
-                MetadataWire.UNPAIRED->"Trailers zijn nog niet gekoppeld. Open Instellingen › Trailers & extra's."
+                MetadataWire.UNPAIRED->"Trailers zijn nog niet gekoppeld. Open Instellingen › Add-ons › Trailers."
                 MetadataWire.INCOMPATIBLE,MetadataWire.INVALID->"Werk de uitbreiding bij om trailers te gebruiken."
                 else->"Trailers zijn nu niet beschikbaar."
             }

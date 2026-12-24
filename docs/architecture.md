@@ -1,6 +1,6 @@
 # StreamCore architecture
 
-**Development version v0.6.16 (build 96).** The signed release is [v0.6.7](releases/v0.6.7.md). [User documentation](README.md) · [All diagrams](diagrams/README.md).
+**Development version v0.6.17 (build 97).** The signed release is [v0.6.7](releases/v0.6.7.md). [User documentation](README.md) · [All diagrams](diagrams/README.md).
 
 ![StreamCore, your sources and the two optional add-ons](diagrams/system-map-v0616.svg)
 
@@ -23,6 +23,7 @@ Core finds add-ons by capability and pins the reviewed signer. Each capability h
 | v0.6.14 | Movie bundle sync with protected local decisions; metadata cache schema 4 | [Bundle sync](bundle-knowledge-sync.md) |
 | v0.6.15 | Trailers as a temporary content stream from the extension | [Trailers](companion-trailers.md) |
 | v0.6.16 | Billboard, full-width artwork and bounded image memory | [Cinematic interface](cinematic-interface.md) |
+| v0.6.17 | Settings in groups and pages; no stored value changed | [Settings navigation](settings-navigation.md) |
 
 Earlier foundations: [Core authority and capability contracts](core-foundation.md) · [Playback Continuity](playback-continuity.md) · [v0.5.15 system map](diagrams/system-map-v0515.svg).
 
@@ -37,6 +38,7 @@ Start in [Core](../app/src/main/java/nl/streamcore/). The accepted build targets
 | Identity | `ProgressiveIdentityDb`, `ProgressiveIdentityIndex`, `ProgressiveIdentityRunner` and `IdentityPublication`. Invalidate the affected title bucket before changing evidence. Unknown locators or a full clear invalidate the session. | ProgressiveIdentityIndexTest, GroupedCatalogTest, MatchReviewTest |
 | Browsing | `CatalogRails`, `CinematicBillboard`, `CinematicStage`, `CatalogBrowseScope`, `GroupingPresentation`, `SeamlessCatalog`, `CatalogGrid` and `MediaDetailsDialog`. Preserve stable keys and pixel offset. Revalidate physical visibility and generation for each chosen stream. | CatalogReturnAnchorTest, SeamlessCatalogTest, SeamlessCatalogDeviceTest, CatalogLayoutUiTest |
 | Metadata | `MetadataServiceClient`, `IntelligentMatching`, `RememberedMetadataMatch` and `VisibleCardEnrichment`. Keep optional service data separate from local grouping decisions. | MetadataContractTest, IntelligentMatchingTest, MetadataHeadlessTest |
+| Settings | `SettingsScreen` (groups, pages, navigator), `SettingsNavigation`. Keep one list of pages; hide device settings from other profiles. | SettingsNavigationTest, CatalogSettingsUiTest |
 | Trailers | `TrailerRemote`, `TrailerSettings`, `ipc/ExtrasWire`. Accept only content URIs from the pinned package; never open a trailer source from Core. | TrailerPreferencesTest, TrailerRankingTest |
 | Device knowledge | `KnowledgeSync`, `BundleKnowledge`, `BundleWire`, `KnowledgeStorage`. Local confirmations and refusals win; received knowledge is never exported as a confirmation. | BundleKnowledgePolicyTest, KnowledgeWireTest, two-device workflow |
 | Playback | `CatalogActions` and `StreamResolver` select a physical source. `AdvancedPlayback`, `PlaybackSession`, `StreamTrackSnapshot` and `Store` record bounded observations from that player. | StreamResolverTest, SmartPlaybackDeviceTest, GroupedCatalogTest, PlaybackLogicTest |

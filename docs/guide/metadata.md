@@ -8,7 +8,7 @@ Core works without a metadata add-on. An optional compatible companion can provi
 
 ## Pair before importing
 1. Install a compatible companion from its own trusted distribution.
-2. Open Settings → the metadata configuration section, before or after adding sources.
+2. Open Settings → **Add-ons** → **Metadata** (v0.6.7: **Metadata-instellingen**), before or after adding sources.
 3. Select the discovered service and use its pairing/setup action. Authorize Core in the companion.
 4. Use the connection/status action to check the protocol and authorization. If a signer changes, pair again after verifying the new app.
 
@@ -22,7 +22,7 @@ Approved cached information stays visible when stale and can refresh after seven
 Search sends title, kind, year and language to the selected companion; not stream URLs, credentials or viewing history. The companion may contact its own external service under its own policy.
 
 ## Trailers
-*Development version (StreamCore v0.6.15 and Companion v0.1.8-alpha).* Open Settings → **Trailers & extra's**, turn on external trailer sources, pair the Companion separately from metadata and enable a source there. Trailers then appear in the details of a film or series.
+*Development version (StreamCore v0.6.15 and Companion v0.1.8-alpha).* Open Settings → **Add-ons** → **Trailers**, turn on external trailer sources, pair the Companion separately from metadata and enable a source there. Trailers then appear in the details of a film or series.
 
 ![A trailer without exposing your search](../diagrams/companion-trailers.svg)
 

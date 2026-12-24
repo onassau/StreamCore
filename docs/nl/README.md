@@ -27,7 +27,7 @@ Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen Stre
 
 **Laatste ondertekende release: v0.6.7 (build 86), 22 december 2026.** Signing, certificaatcontrole, emulator-upgrade en beveiligingsscans zijn geslaagd. Herhaalde fysieke acceptatie is overgeslagen met akkoord van de eigenaar; MKV-gedrag bij echte providers moet nog worden geverifieerd. [Release-informatie](../releases/v0.6.7.md) · [Alle releases](https://github.com/onassau/StreamCore/releases).
 
-> **Dit is de documentatie van de ontwikkelversie (v0.6.16).** De schermen hieronder komen uit de ontwikkelversie en tonen verzonnen titels; de getekende plaatjes zijn illustraties. Het nieuwe uiterlijk, de trailers en het synchroniseren tussen apparaten zitten nog niet in de ondertekende download en moeten nog op een echte telefoon worden getest. Voor de uitgebrachte app: zie de [main-branch](https://github.com/onassau/StreamCore/blob/main/docs/nl/README.md).
+> **Dit is de documentatie van de ontwikkelversie (v0.6.17).** De schermen hieronder komen uit de ontwikkelversie en tonen verzonnen titels; de getekende plaatjes zijn illustraties. Het nieuwe uiterlijk, de trailers en het synchroniseren tussen apparaten zitten nog niet in de ondertekende download en moeten nog op een echte telefoon worden getest. Voor de uitgebrachte app: zie de [main-branch](https://github.com/onassau/StreamCore/blob/main/docs/nl/README.md).
 
 [Handleiding en instellingen](handleiding.md) · [Nederlandse changelog](CHANGELOG.md) · [Alle documentatie](../README.md)
 
@@ -138,6 +138,7 @@ De Time Machine opent met een compacte dagweergave. Eigenaardiagnostiek scheidt 
 
 | Versie | Wat je ervan merkt |
 | --- | --- |
+| v0.6.17 | Instellingen in duidelijke groepen, met alles voor add-ons bij elkaar |
 | v0.6.16 | Filmische interface: uitgelicht blok, grote afbeeldingen en één donker thema |
 | v0.6.15 | Trailers binnen StreamCore via de optionele Companion |
 | v0.6.14 | Bevestigde filmherkenning delen met je gekoppelde apparaten |

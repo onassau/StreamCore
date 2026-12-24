@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.17 — Instellingen in groepen (ontwikkeling · build 97)
+
+De instellingen zijn één scherm met zeven uitklapbare groepen. Een onderdeel schuift horizontaal in beeld en heeft altijd een terugknop. Import/export staat als pictogram bovenaan; de introductie is alleen nog logo en versie. Alles voor add-ons staat bij elkaar, met een kleine vermelding "ingesteld ✅" en een link om add-ons op GitHub te zoeken. Opties, standaardwaarden en bewaarde keuzes zijn niet veranderd. [Regels en controles](../settings-navigation.md). Fysieke test staat nog open.
+
 ## v0.6.16 — Filmische interface (ontwikkeling · build 96)
 
 Grote achtergronden lopen door achter balken, zoekveld en titelinformatie. Films en series openen met een uitgelicht blok boven horizontale posterrijen; details, series en gewone lijsten delen dezelfde stijl. Eén donker thema in cyaan en violet. Afbeeldingen blijven begrensd in het geheugen, zodat ze bij terugscrollen direct staan. Geen extra opzoekingen voor achtergronden. Wie nog geen weergave koos, begint met kanaalrijen. Fysieke prestatietest volgt.
