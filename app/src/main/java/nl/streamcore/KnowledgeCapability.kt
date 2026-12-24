@@ -18,7 +18,7 @@ import nl.streamcore.ipc.SigningIdentity
 import java.util.UUID
 
 /** Generic optional local knowledge capability, independent of all add-on package names.
- * No catalog data is read or written by this first IPC pilot. */
+ * Diagnostic operations only; bundle knowledge uses the separate BundleWire operations. */
 internal object KnowledgeWire {
     const val SERVICE = "nl.streamcore.action.MESH_SERVICE"
     const val SETUP = "nl.streamcore.action.MESH_SETUP"
@@ -136,16 +136,26 @@ internal fun KnowledgeCapabilityPanel() {
     var status by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val setup = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        status = if (it.resultCode == Activity.RESULT_OK) "Hosttoegang bevestigd. Controleer de IPC-verbinding."
-            else "Hosttoegang niet bevestigd."
+        status = if (it.resultCode == Activity.RESULT_OK) "Klaar. Synchroniseer voortaan vanuit een film."
+            else "Toegang is nog niet bevestigd."
     }
+    fun confirmHost(choice: KnowledgeChoice) {
+        val intent = Intent(KnowledgeWire.SETUP).setPackage(choice.component.packageName)
+        val target = context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            .mapNotNull { it.activityInfo }.singleOrNull { it.exported && it.packageName == choice.component.packageName }
+        if (choice.trusted(context) && target != null) {
+            runCatching { setup.launch(intent.setComponent(ComponentName(target.packageName, target.name))) }
+                .onFailure { status = "Instellen mislukt." }
+        } else status = "Setup niet beschikbaar."
+    }
+    var diagnostics by remember { mutableStateOf(false) }
     fun request(op: Int) {
         val choice = selected ?: return
         busy = true
         scope.launch {
             try {
                 val result = knowledgeCall(context, choice, op)
-                status = if (op == KnowledgeWire.STATUS) "IPC geverifieerd · automatische catalogussync nog niet actief."
+                status = if (op == KnowledgeWire.STATUS) "Verbinding gecontroleerd."
                 else {
                     val records = KnowledgeWire.syntheticRecords(requireNotNull(result.getStringArrayList("records")))
                     val added = withContext(Dispatchers.IO) { SyntheticKnowledgeReceipts(context).accept(records) }
@@ -159,7 +169,7 @@ internal fun KnowledgeCapabilityPanel() {
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Optionele lokale kennissynchronisatie. Pilot: beveiligde koppeling, synthetische test en één expliciet geselecteerd echt item.")
+        Text("Optionele lokale kennissynchronisatie met je eigen gekoppelde apparaten. Kies één keer de add-on en bevestig de toegang. Daarna synchroniseer je vanuit een film.")
         OutlinedButton(enabled = !busy, onClick = {
             choices = discoverKnowledgeCapabilities(context)
             selected = selection.read()
@@ -173,27 +183,21 @@ internal fun KnowledgeCapabilityPanel() {
             AlertDialog(onDismissRequest = { review = null }, title = { Text("Vertrouw deze capability?") },
                 text = { Column { Text(choice.component.packageName); SelectionContainer { Text(choice.fingerprint.chunked(8).joinToString(" ")) } } },
                 confirmButton = { TextButton(onClick = {
-                    if (selection.choose(choice)) { selected = choice; status = "Add-on lokaal vertrouwd." }
+                    if (selection.choose(choice)) { selected = choice; confirmHost(choice) }
                     review = null
                 }) { Text("Vertrouw") } }, dismissButton = { TextButton(onClick = { review = null }) { Text("Annuleren") } })
         }
         selected?.let { choice ->
-            Button(enabled = !busy, onClick = {
-                val intent = Intent(KnowledgeWire.SETUP).setPackage(choice.component.packageName)
-                val target = context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
-                    .mapNotNull { it.activityInfo }.singleOrNull { it.exported && it.packageName == choice.component.packageName }
-                if (choice.trusted(context) && target != null) {
-                    runCatching { setup.launch(intent.setComponent(ComponentName(target.packageName, target.name))) }
-                        .onFailure { status = "Instellen mislukt." }
-                } else status = "Setup niet beschikbaar."
-            }) { Text("Hosttoegang bevestigen") }
+            Button(enabled = !busy, onClick = { confirmHost(choice) }) { Text("Toegang bevestigen") }
+            TextButton(onClick = { diagnostics = !diagnostics }) { Text(if (diagnostics) "Diagnose verbergen" else "Diagnose") }
+            if (diagnostics) {
             OutlinedButton(enabled = !busy, onClick = { request(KnowledgeWire.STATUS) }) { Text("Controleer IPC") }
             OutlinedButton(enabled = !busy, onClick = { request(KnowledgeWire.SYNTHETIC_DELIVERY) }) { Text("Ontvang synthetische kennis") }
+            }
             TextButton(enabled = !busy, onClick = {
                 selection.clear(); SyntheticKnowledgeReceipts(context).clear(); selected = null; status = "Lokale koppeling verwijderd."
             }) { Text("Verwijder koppeling") }
-            HorizontalDivider()
-            RealKnowledgePanel(choice)
+            if (diagnostics) { HorizontalDivider(); RealKnowledgePanel(choice) }
         }
         if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodySmall)
     }

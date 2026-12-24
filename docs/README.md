@@ -26,6 +26,7 @@ StreamCore plays your own authorized sources. Start without integrations; add op
 - [Architecture](architecture.md) · [Visual system map and diagrams](diagrams/README.md)
 - [Seamless browsing](seamless-catalog.md) · [PMII](progressive-identity-index.md) · [Poster matching](automatic-poster-matching.md)
 - [Smart playback](smart-playback.md) · [Catalog settings](catalogus-tweaks.md) · [IPC contract](headless-ipc.md)
+- [Bundle knowledge sync between devices](bundle-knowledge-sync.md) — contract, receive policy, tests
 - [Resource management](resource-management.md) · [Catalog continuity](catalog-continuity.md)
 - [Contributor instructions](../AGENTS.md) · [CI policy](ci-policy.md) · [Release process](release-process.md) · [Signing](signing.md)
 - [Personal Library & extension roadmap](personal-library-roadmap.md) · [Trailers & Companion UX](trailers-extras-companion.md) · [Private trailers via an extension](companion-trailers.md) · [Family Controls & Statistics v1.3.x](family-controls-statistics-roadmap.md) · [Roadmap](project-plan.md) · [Backlog](product-backlog.md) · [Versioning](versioning.md) · [Branch history](branches.md)

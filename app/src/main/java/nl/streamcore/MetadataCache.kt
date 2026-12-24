@@ -53,9 +53,11 @@ internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:M
     @Query("DELETE FROM metadata_match") suspend fun clearMatches()
     @Query("SELECT COUNT(*) FROM metadata_match") suspend fun matchCount():Int
 }
-@Database(entities=[MetadataCacheRow::class,MetadataMatchRow::class,MetadataCheckRow::class],version=3,exportSchema=false)
+@Database(entities=[MetadataCacheRow::class,MetadataMatchRow::class,MetadataCheckRow::class,
+    KnowledgeRequestRow::class,KnowledgePeerRow::class,KnowledgeDecisionRow::class,KnowledgeAuditRow::class],version=4,exportSchema=false)
 internal abstract class MetadataCacheDb:RoomDatabase(){
     abstract fun cache():MetadataCacheDao
+    abstract fun knowledge():KnowledgeDao
     companion object {
         val MIGRATION_1_2=object:Migration(1,2){
             override fun migrate(db:SupportSQLiteDatabase){db.execSQL("CREATE TABLE IF NOT EXISTS metadata_match (`key` TEXT NOT NULL PRIMARY KEY, savedAt INTEGER NOT NULL, sealed BLOB NOT NULL)")}
@@ -66,9 +68,19 @@ internal abstract class MetadataCacheDb:RoomDatabase(){
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_metadata_check_expiresAt ON metadata_check(expiresAt)")
             }
         }
+        val MIGRATION_3_4=object:Migration(3,4){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("CREATE TABLE IF NOT EXISTS knowledge_request (`ref` TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL, source TEXT NOT NULL, id TEXT NOT NULL, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, state TEXT NOT NULL, targets TEXT NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_knowledge_request_kind_source_id ON knowledge_request(kind,source,id)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS knowledge_peer (`ref` TEXT NOT NULL, peer TEXT NOT NULL, label TEXT NOT NULL, state TEXT NOT NULL, updatedAt INTEGER NOT NULL, PRIMARY KEY(`ref`,peer))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS knowledge_decision (`key` TEXT NOT NULL PRIMARY KEY, item TEXT NOT NULL, status TEXT NOT NULL, updatedAt INTEGER NOT NULL, sealed BLOB NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_knowledge_decision_item ON knowledge_decision(item)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS knowledge_audit (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `at` INTEGER NOT NULL, `action` TEXT NOT NULL, outcome TEXT NOT NULL, amount INTEGER NOT NULL)")
+            }
+        }
         @Volatile private var instance:MetadataCacheDb?=null
         fun get(context:Context):MetadataCacheDb=instance ?: synchronized(this){
-            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3).build().also{instance=it}
+            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4).build().also{instance=it}
         }
     }
 }
@@ -176,6 +188,45 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
     suspend fun match(key:String):RememberedMetadataMatch?=db.cache().match(key)?.let{row->
         runCatching{RememberedMetadataMatch.decode(crypto.open("metadata-match:"+key,row.sealed))}.getOrNull()
     }
+    /** All-or-nothing commit of received identities. Payloads are untouched: received knowledge has
+     * no description or artwork. False means local evidence changed; the caller must re-evaluate. */
+    suspend fun commitPeers(writes:List<PeerWrite>,observed:Map<String,RememberedMetadataMatch?>,
+        decisions:List<KnowledgeDecisionRow>,audit:List<KnowledgeAuditRow>,guard:suspend ()->Boolean):Boolean{
+        require(writes.size<=BundleWire.MAX_ITEMS && decisions.size<=BundleWire.MAX_ITEMS)
+        require(writes.all{it.match.valid() && it.match.peer && it.match.kind==it.identity.kind})
+        var committed=false
+        IdentityPublication.mutateScoped{invalidateAll->
+            if(!guard() || observed.any{(key,value)->match(key)!=value})return@mutateScoped
+            for(w in writes)invalidateLocator(w.identity,invalidateAll)
+            val now=System.currentTimeMillis()
+            db.withTransaction{
+                require(db.cache().matchCount()+writes.size<=100_000){"Limiet opgeslagen matches bereikt"}
+                for(w in writes){
+                    val key=w.identity.key(w.language)
+                    db.cache().putMatch(MetadataMatchRow(key,now,crypto.seal("metadata-match:"+key,w.match.json())))
+                }
+                decisions.forEach{db.knowledge().putDecision(it)}
+                audit.forEach{db.knowledge().audit(it)}
+                db.knowledge().trimDecisions();db.knowledge().trimAudit()
+            }
+            committed=true
+        }
+        return committed
+    }
+    /** Explicit local decision over a received conflict: old identities and their descriptions are
+     * replaced in every language, so no contradicting evidence remains for this physical item. */
+    suspend fun replaceByUser(identity:MetadataFilterIdentity,language:String,match:RememberedMetadataMatch,decision:KnowledgeDecisionRow)=
+        IdentityPublication.mutateScoped{invalidateAll->
+            require(match.valid() && match.origin=="MANUAL" && match.kind==identity.kind && language in metadataLanguages)
+            invalidateLocator(identity,invalidateAll)
+            val key=identity.key(language)
+            db.withTransaction{
+                for(l in metadataLanguages.keys){db.cache().remove(identity.key(l));db.cache().removeMatch(identity.key(l))}
+                db.cache().putMatch(MetadataMatchRow(key,System.currentTimeMillis(),crypto.seal("metadata-match:"+key,match.json())))
+                db.knowledge().putDecision(decision)
+                db.knowledge().audit(KnowledgeAuditRow(at=System.currentTimeMillis(),action="REVIEW",outcome="ACCEPTED",amount=1))
+            }
+        }
     suspend fun remove(key:String,identity:MetadataFilterIdentity?=null,language:String?=null)=IdentityPublication.mutateScoped{invalidateAll->
         require(identity==null || language!=null && identity.key(language)==key)
         invalidateLocator(identity,invalidateAll)
