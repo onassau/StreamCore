@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.15 — Private trailers through an extension (development · code 95)
+
+Films and series can show and play trailers supplied by a paired extension, in the embedded player. Core opens no connection to trailer sources: it receives a temporary content stream. Off by default, with separate consent. Source order is respected and failures are shown per source. No YouTube or Google endpoints. Requires Companion v0.1.8-alpha. [Privacy, IPC and coverage](docs/companion-trailers.md). Physical UAT pending.
+
 ## v0.6.13 — Actual scoped knowledge pilot UAT correction (development · code 93)
 
 Physical paired-device UAT reported successful synthetic exchange, persistent epochs, equal Merkle roots, scoped isolation and task reservation/release; real-item overlap also reported success, but the Core did not expose a manual metadata ID. Align the local validation and IPC eligibility predicate; permit explicit pinned-service metadata confirmation directly on the selected physical item (not its bundle representative); verify durable confirmation after guarded cache writes. Legacy chooser payloads, automatic/derived matches, changed or untrusted evidence remain ineligible. No wire or synthetic protocol changes; physical metadata transfer and CI pending.

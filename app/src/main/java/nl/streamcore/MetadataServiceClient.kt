@@ -3,6 +3,7 @@ package nl.streamcore
 import android.content.*
 import android.content.pm.PackageManager
 import android.os.*
+import nl.streamcore.ipc.ExtrasWire as X
 import nl.streamcore.ipc.MetadataWire as W
 import nl.streamcore.ipc.SigningIdentity
 import kotlinx.coroutines.CompletableDeferred
@@ -156,7 +157,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
                     traceId?.let{ProcessTrace.retryFailure(it,e)}
                     traceId?.let{ProcessTrace.phase(it,"Rate limit · nieuwe poging over $wait s")}
                     delay(wait*1000)
-                }else if(e.status==W.BUSY && busyRetries++<8 && (metered || op==W.STATUS)){
+                }else if(e.status==W.BUSY && busyRetries++<8 && (metered || op==W.STATUS || op==X.SEARCH || op==X.OPEN)){
                     delay(250)
                 }else throw e
             }
@@ -172,7 +173,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         try{
             send(op,Bundle(fields).apply{putInt("version",W.VERSION);putString("id",id);putInt(W.API_INTERVAL,MetadataPreferences(context).manualInterval())})
             val result=withTimeout(timeout){p.result.await()}
-            if(op!=W.EXTRAS_STATUS){MetadataApiTraffic.accept(choice,result);MetadataRateControl.observed(context,result.getInt(W.API_INTERVAL,0),result.getString("status")==W.RATE_LIMIT,op in setOf(W.SEARCH,W.DETAILS,W.REFRESH) && result.getString("status") in setOf(W.OK,W.RATE_LIMIT))}
+            if(op !in extrasOps){MetadataApiTraffic.accept(choice,result);MetadataRateControl.observed(context,result.getInt(W.API_INTERVAL,0),result.getString("status")==W.RATE_LIMIT,op in setOf(W.SEARCH,W.DETAILS,W.REFRESH) && result.getString("status") in setOf(W.OK,W.RATE_LIMIT))}
             val status=result.getString("status") ?: W.INVALID
             if(status!=W.OK)throw MetadataServiceError(status,result.getLong("retrySeconds").coerceIn(0,3600))
             result
@@ -181,15 +182,40 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
             throw e
         }finally{
             if(!p.result.isCompleted)runCatching{
-                send(W.CANCEL,Bundle().apply{putInt("version",W.VERSION);putString("id",UUID.randomUUID().toString());putString("target",id)})
+                send(if(op in extrasOps)X.RELEASE else W.CANCEL,Bundle().apply{putInt("version",W.VERSION);putString("id",UUID.randomUUID().toString());putString("target",id)})
             }
             pending=null
         }
     }
+    private val extrasOps=setOf(W.EXTRAS_STATUS,X.SEARCH,X.OPEN,X.RELEASE)
+    private var extrasUsed=false
+    private var extrasStreaming=false
     suspend fun extrasProviders():List<nl.streamcore.ipc.ExtrasProviderDescriptor>{
         val response=call(W.EXTRAS_STATUS,timeout=5000L)
         require(response.getString("extrasVersion")=="1")
+        extrasStreaming=X.FEATURE_STREAM in response.getString(X.FEATURES).orEmpty().split(",")
         return nl.streamcore.ipc.ExtrasProviderCodec.decode(requireNotNull(response.getString("providers")))
+    }
+    /** [externalId] only for the extension that issued it. The first request can fetch a source list. */
+    suspend fun extrasSearch(titles:List<String>,kind:String,year:Int?,language:String,externalId:String?):nl.streamcore.ipc.ExtrasResult{
+        if(!extrasStreaming)throw MetadataServiceError(W.INCOMPATIBLE)
+        extrasUsed=true
+        val response=call(X.SEARCH,Bundle().apply{
+            putStringArrayList("titles",ArrayList(titles.take(X.MAX_TITLES)));putString("kind",kind);putInt("year",year ?: 0)
+            putString("language",language);externalId?.let{putString("externalId",it)}
+        },timeout=120_000L)
+        return nl.streamcore.ipc.ExtrasResultCodec.decode(requireNotNull(response.getString("result")))
+    }
+    /** A stream is accepted only from the pinned package itself; valid until this client closes. */
+    suspend fun extrasOpen(ref:String):TrailerStream{
+        require(W.validId(ref) && extrasUsed)
+        val response=call(X.OPEN,Bundle().apply{putString("ref",ref)},timeout=60_000L)
+        val uri=android.net.Uri.parse(requireNotNull(response.getString("uri")))
+        val mime=response.getString("mime")
+        require(uri.scheme=="content" && uri.toString().length<=512 && mime in setOf("video/mp4","application/x-mpegURL"))
+        val owner=context.packageManager.resolveContentProvider(requireNotNull(uri.authority),0)?.packageName
+        if(owner!=choice.component.packageName || !choice.trusted(context))throw MetadataServiceError(W.UNPAIRED)
+        return TrailerStream(uri,mime=="application/x-mpegURL")
     }
     suspend fun status(){
         val response=call(W.STATUS,timeout=5000L)
@@ -245,7 +271,8 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         if(closed)return
         closed=true
         posterSession=null;posterReceiver=null
-        pending?.let{p->runCatching{send(W.CANCEL,Bundle().apply{
+        if(extrasUsed)runCatching{send(X.RELEASE,Bundle().apply{putInt("version",W.VERSION);putString("id",UUID.randomUUID().toString())})}
+        pending?.let{p->if(p.op !in extrasOps)runCatching{send(W.CANCEL,Bundle().apply{
             putInt("version",W.VERSION);putString("id",UUID.randomUUID().toString());putString("target",p.id)
         })};p.result.cancel()}
         pending=null

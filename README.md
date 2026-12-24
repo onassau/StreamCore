@@ -111,7 +111,7 @@ The Time Machine now opens in a compact day view; owner diagnostics separate tec
 - **Search and matching:** title-word search and local, persistent matching use the same confirmed groups as browsing. Recent evaluations and unchanged artwork are reused; conflicting evidence still needs review.
 - **Stream details:** opt-in, bounded MKV header inspection can discover audio and subtitle tracks for individual versions without playing them; unsupported or incomplete reads remain unknown. Real-provider behavior still needs physical verification.
 - **Settings and background work:** export/import selected preferences as JSON (not credentials, viewing data or a full backup). Prioritized metadata work, shared rate-limit cooldown and independently controlled process visibility/execution reduce redundant work.
-- **Trailers:** local-file playback and optional provider foundations are present; online trailer discovery is not yet available. No external video app is required for local playback.
+- **Trailers:** play local files, or let an optional paired extension find trailers. StreamCore itself never connects to trailer sources, and YouTube or Google are not used. Online trailers are in development and not in the current signed release. [How it works](docs/companion-trailers.md).
 
 [Metadata reliability](docs/metadata-reliability.md) · [Priority execution](docs/priority-execution.md) · [Release history](CHANGELOG.md)
 
