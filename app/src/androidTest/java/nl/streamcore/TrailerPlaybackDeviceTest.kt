@@ -40,8 +40,10 @@ class TrailerPlaybackDeviceTest {
         return error to duration
     }
     @Test fun segmentedStreamHasFullDurationAndSeeks(){
+        val resolver=InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
+        assertTrue(resolver.openInputStream(Uri.parse(base+"index.m3u8"))!!.use{it.readBytes()}.decodeToString().startsWith("#EXTM3U"))
         val (error,duration)=play(TrailerStream(Uri.parse(base+"index.m3u8"),true),9_000)
-        assertNull(error?.toString(),error)
+        assertNull(generateSequence<Throwable>(error){it.cause}.joinToString(" <- "){it.toString()+" at "+it.stackTrace.firstOrNull()},error)
         assertEquals(12_000.0,duration.toDouble(),500.0)
     }
     @Test fun unavailableStreamReportsAnErrorInsteadOfHanging(){
