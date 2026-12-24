@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="knowledge_title">Kennissynchronisatie</string>
+    <string name="knowledge_action">Synchroniseren met apparaten</string>
+    <string name="knowledge_state_idle">Nog niet gesynchroniseerd</string>
+    <string name="knowledge_state_planned">Synchronisatie gepland</string>
+    <string name="knowledge_state_waiting">Wordt gesynchroniseerd zodra online</string>
+    <string name="knowledge_state_active">Synchronisatie bezig</string>
+    <string name="knowledge_state_sent">Verzonden, wacht op bevestiging</string>
+    <string name="knowledge_state_applied">Kennis toegepast</string>
+    <string name="knowledge_state_same">Reeds gesynchroniseerd</string>
+    <string name="knowledge_state_no_match">Geen overeenkomende stream bij dezelfde aanbieder</string>
+    <string name="knowledge_state_none">Geen nieuwe kennis beschikbaar</string>
+    <string name="knowledge_state_attention">Aandacht vereist</string>
+    <string name="knowledge_synchronized">Gesynchroniseerd</string>
+    <string name="knowledge_partly">Gesynchroniseerd waar beschikbaar</string>
+    <string name="knowledge_waiting_device">Wacht op gekoppeld apparaat</string>
+    <string name="knowledge_no_device">Geen geschikt gekoppeld apparaat</string>
+    <string name="knowledge_no_confirmation">Er is nog geen handmatig bevestigde match om te delen. Bevestig eerst de juiste film via Metadata zoeken.</string>
+    <string name="knowledge_local_conflict">De streams in deze bundel hebben verschillende bevestigde matches. Controleer deze eerst.</string>
+    <string name="knowledge_unavailable">Deze film is niet meer beschikbaar in je catalogus.</string>
+    <string name="knowledge_setup_needed">Eenmalig instellen</string>
+    <string name="knowledge_setup">Eenmalig instellen</string>
+    <string name="knowledge_incompatible">De geïnstalleerde add-on ondersteunt dit nog niet. Werk de add-on bij.</string>
+    <string name="knowledge_deferred">Gepland. Synchronisatie start automatisch zodra de add-on bereikbaar is.</string>
+    <string name="knowledge_conflict">Een gekoppeld apparaat herkent deze film anders dan dit apparaat.</string>
+    <string name="knowledge_keep">Mijn keuze behouden</string>
+    <string name="knowledge_use">Ontvangen kennis gebruiken</string>
+    <string name="knowledge_again">Opnieuw synchroniseren</string>
+    <string name="knowledge_choose">Apparaten kiezen</string>
+    <string name="knowledge_scope">Alleen kennis binnen geautoriseerde providerscope wordt gedeeld.</string>
+    <string name="knowledge_owner">De eigenaar van dit apparaat kan synchronisatie instellen.</string>
+    <string name="knowledge_close">Sluiten</string>
+    <plurals name="knowledge_devices">
+        <item quantity="one">%d gekoppeld apparaat</item>
+        <item quantity="other">%d gekoppelde apparaten</item>
+    </plurals>
+</resources>

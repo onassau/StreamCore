@@ -129,6 +129,8 @@ internal suspend fun MainModel.resolveMovie(m:Media,scope:CatalogBrowseScope?,sm
 /** Shared card action menu. It is a sibling of the card's tap/hold target, not a nested gesture. */
 @Composable internal fun MediaOverflow(m:Media,vm:MainModel,modifier:Modifier=Modifier,play:()->Unit,details:()->Unit){
     var menu by remember(m.source,m.kind,m.id){mutableStateOf(false)}
+    var sync by remember(m.source,m.kind,m.id){mutableStateOf(false)}
+    val shareable=m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES
     Box(modifier){
         IconButton(onClick={vm.entryActions.cancel();menu=true},modifier=Modifier.size(48.dp)){
             Surface(shape=CircleShape,color=MaterialTheme.colorScheme.surface.copy(alpha=.88f)){
@@ -141,6 +143,8 @@ internal suspend fun MainModel.resolveMovie(m:Media,scope:CatalogBrowseScope?,sm
             DropdownMenuItem(text={Text(if(vm.isWatchlisted(m))"Van watchlist verwijderen" else "Op watchlist zetten")},onClick={menu=false;vm.watchlist(m)})
             DropdownMenuItem(text={Text(if(vm.isFavorite(m))"Favoriet verwijderen" else "Favoriet toevoegen")},onClick={menu=false;vm.favorite(m)})
             WatchMenuItems(vm,m){menu=false}
+            if(shareable && menu && rememberKnowledgeCapability())DropdownMenuItem(text={Text(androidx.compose.ui.res.stringResource(R.string.knowledge_action))},onClick={menu=false;sync=true})
         }
     }
+    if(sync)MediaDetailsDialog(m,vm,syncOnOpen=true){sync=false}
 }

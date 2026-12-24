@@ -48,6 +48,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.media3.common.MediaItem
@@ -87,6 +88,9 @@ private object WatchWriter {
     val lock=Mutex()
 }
 class MainActivity : ComponentActivity() {
+    private val knowledgePresence by lazy{KnowledgePresence(this)}
+    override fun onStart(){super.onStart();knowledgePresence.start(lifecycleScope)}
+    override fun onStop(){knowledgePresence.stop();super.onStop()}
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

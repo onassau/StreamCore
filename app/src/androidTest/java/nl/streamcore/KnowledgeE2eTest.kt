@@ -1,0 +1,123 @@
+package nl.streamcore
+
+import android.os.Bundle
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Steps of the two-device workflow in tools/e2e. Each step runs in a new process, so every
+ * assertion also proves durability. Skipped in ordinary device runs. Fixtures are synthetic. */
+@RunWith(AndroidJUnit4::class)
+class KnowledgeE2eTest{
+    @get:Rule val compose=createEmptyComposeRule()
+    private val instrumentation=InstrumentationRegistry.getInstrumentation()
+    private val context=instrumentation.targetContext
+    private val args=InstrumentationRegistry.getArguments()
+    private fun step(name:String)=assumeTrue(args.getString("e2eStep")==name)
+    private val source="e2e-source"
+    private val titles=listOf("NL | Voorbeeldfilm (2014)","EN | Voorbeeldfilm (2014)","MULTI | Voorbeeldfilm [2014]")
+    private fun films()=titles.mapIndexed{i,t->Media("film-$i",source,t,MediaKind.MOVIE,url="https://stream.invalid/fixture/$i")}
+    private fun cache()=MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))
+    private val language get()=MetadataPreferences(context).language()
+    private suspend fun stored(m:Media)=metadataLanguages.keys.mapNotNull{cache().match(MetadataFilterIdentity.from(m).key(it))}.singleOrNull()
+
+    /** provider, optional manual identity; explicitly trusts the installed capability once. */
+    @Test fun seed(){
+        step("seed")
+        runBlocking{
+            val store=Store(context);val crypto=store.catalogCrypto();val db=CatalogDb.open(context);val md=MetadataCacheDb.get(context)
+            cache().clear()
+            md.openHelper.writableDatabase.let{sql->for(t in listOf("knowledge_request","knowledge_peer","knowledge_decision","knowledge_audit"))sql.execSQL("DELETE FROM $t")}
+            store.saveSources(listOf(Source(source,"E2E","https://"+requireNotNull(args.getString("provider"))+".invalid",SourceKind.M3U)))
+            db.catalog().insert(films().map{crypto.row(it,"e2e")});db.catalog().activate(ActiveCatalog(source,"MOVIE","e2e"))
+            // The receiving device is used with another local profile; profile data is not part of the exchange.
+            args.getString("profile")?.let{name->
+                val profiles=LocalProfiles(context)
+                if(profiles.read().profiles.none{it.name==name})profiles.save(ProfileContext.LOCAL,null,name,false)
+                val target=profiles.read().profiles.single{it.name==name}.context
+                if(profiles.read().active!=target)profiles.select(profiles.read().active,target)
+                assertEquals(target,profiles.read().active)
+            }
+            args.getString("manual")?.let{id->
+                val m=films()[0];val l=MetadataFilterIdentity.from(m);val r=MetadataRecord("fixture",id,"Voorbeeldfilm","MOVIE",2014,"",null,null)
+                val match=RememberedMetadataMatch(RememberedMetadataMatch.PEER_COMPONENT,RememberedMetadataMatch.PEER_COMPONENT,"fixture",id,"Voorbeeldfilm","MOVIE",2014,2014,"MANUAL")
+                assertTrue(cache().save(l.key(language),r,identity=l,language=language,match=match))
+            }
+            args.getString("trust")?.let{pkg->
+                val choice=discoverKnowledgeCapabilities(context).single{it.component.packageName==pkg}
+                assertTrue(KnowledgeSelection(context).choose(choice))
+            }
+        }
+    }
+    /** The complete user action: open the bundle in Core and press synchronize. Mesh is never opened. */
+    @Test fun sync(){
+        step("sync")
+        val expected=context.getString(peerStateText(PeerSyncState.valueOf(requireNotNull(args.getString("expect")))))
+        ActivityScenario.launch(MainActivity::class.java).use{
+            compose.waitUntil(30_000){compose.onAllNodesWithText("Movies").fetchSemanticsNodes().isNotEmpty()}
+            compose.onAllNodesWithText("Movies").onFirst().performClick()
+            compose.waitUntil(30_000){compose.onAllNodesWithContentDescription("Media-opties").fetchSemanticsNodes().isNotEmpty()}
+            compose.onAllNodesWithContentDescription("Media-opties").onFirst().performClick()
+            val action=context.getString(R.string.knowledge_action)
+            compose.waitUntil(10_000){compose.onAllNodesWithText(action).fetchSemanticsNodes().isNotEmpty()}
+            compose.onNodeWithText(action).performClick()
+            compose.waitUntil(20_000){compose.onAllNodesWithTag("knowledge-sync-panel").fetchSemanticsNodes().isNotEmpty()}
+            compose.waitUntil(120_000){compose.onAllNodesWithText(expected).fetchSemanticsNodes().isNotEmpty()}
+            args.getString("label")?.let{compose.onNodeWithText(it).assertExists()}
+            // Browsing stays available while a delivery is waiting.
+            compose.onAllNodesWithText(context.getString(R.string.knowledge_close)).onFirst().performClick()
+            compose.onNodeWithTag("knowledge-sync").assertExists()
+        }
+    }
+    /** Without a new user action: the stored request completes once the other device is back. */
+    @Test fun await(){
+        step("await")
+        val expected=requireNotNull(args.getString("expect"));val dao=MetadataCacheDb.get(context).knowledge()
+        ActivityScenario.launch(MainActivity::class.java).use{
+            val end=System.currentTimeMillis()+150_000
+            var states=emptyList<String>()
+            while(System.currentTimeMillis()<end){
+                states=runBlocking{dao.requests("MOVIE",listOf(source),films().map{it.id}).flatMap{dao.peers(it.ref)}.map{it.state}}
+                if(states==listOf(expected))return
+                Thread.sleep(500)
+            }
+            fail("Expected $expected, found $states")
+        }
+    }
+    /** expect = identity on the confirmed item, or none. */
+    @Test fun verify(){
+        step("verify")
+        runBlocking{
+            val expected=requireNotNull(args.getString("expect"));val all=films().map{stored(it)}
+            if(expected=="none"){assertTrue(all.all{it==null});return@runBlocking}
+            val first=requireNotNull(all[0]);assertEquals(expected,first.externalId);assertEquals(args.getString("origin") ?: "PEER",first.origin)
+            // Unconfirmed variants are not promoted, received knowledge is not manual evidence.
+            assertTrue(all.drop(1).filterNotNull().none{it.origin in setOf("MANUAL","PEER")})
+            if(first.origin=="PEER")assertEquals(BundleEvidenceState.NO_CONFIRMATION,BundleKnowledge.open(context).evidence("MOVIE",source,"film-0").state)
+            assertEquals(titles.size,CatalogDb.open(context).catalog().knowledgeRows(source,"MOVIE","",100).size)
+            val audit=MetadataCacheDb.get(context).knowledge().audits(100)
+            instrumentation.sendStatus(0,Bundle().apply{putString("e2eAudit",audit.joinToString(","){it.outcome+"="+it.amount})})
+        }
+    }
+    /** Core stays complete when the optional add-on has been removed. */
+    @Test fun standalone(){
+        step("standalone")
+        runBlocking{assertEquals(KnowledgeAccess.ABSENT,KnowledgeSync.devices(context).access)}
+        ActivityScenario.launch(MainActivity::class.java).use{
+            compose.waitUntil(30_000){compose.onAllNodesWithText("Movies").fetchSemanticsNodes().isNotEmpty()}
+            compose.onAllNodesWithText("Movies").onFirst().performClick()
+            compose.waitUntil(30_000){compose.onAllNodesWithContentDescription("Media-opties").fetchSemanticsNodes().isNotEmpty()}
+            compose.onAllNodesWithContentDescription("Media-opties").onFirst().performClick()
+            compose.waitForIdle()
+            compose.onAllNodesWithText(context.getString(R.string.knowledge_action)).assertCountEquals(0)
+        }
+    }
+}

@@ -39,6 +39,33 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
         .takeIf{it.valid() && it.kind==kind}
 }.getOrNull()
 
+internal enum class ChooserSave{CONFIRMED,DESCRIPTION_ONLY,KEPT}
+/** The chooser result itself has no authenticated sender. Only the already pinned metadata service
+ * can turn the user's explicit choice into a manual confirmation. A result without that proof is a
+ * description only and may never erase existing confirmed or received identity evidence. */
+internal suspend fun saveChooserResult(context:android.content.Context,cache:MetadataCache,media:Media,language:String,record:MetadataRecord,
+    choice:ExtensionChoice?=ExtensionPreference(context).read(),
+    verify:suspend (ExtensionChoice,RememberedMetadataMatch)->Boolean={c,m->
+        val client=MetadataServiceClient(context,c)
+        try{client.connect();client.status();client.refresh(m,language);true}
+        catch(e:kotlinx.coroutines.TimeoutCancellationException){false}
+        catch(e:kotlinx.coroutines.CancellationException){throw e}
+        catch(_:Exception){false}
+        finally{client.close()}
+    }):ChooserSave{
+    val identity=MetadataFilterIdentity.from(media);val key=identity.key(language)
+    val before=cache.readState(key);val prior=cache.match(key)
+    val approved=choice?.let{RememberedMetadataMatch.from(it,record,media.identity().year,"MANUAL")}?.takeIf{it.valid() && verify(choice,it)}
+    if(approved==null && prior!=null){
+        if(prior.provider!=record.provider || prior.externalId!=record.externalId || prior.kind!=record.kind)return ChooserSave.KEPT
+        check(cache.save(key,record,identity=identity,language=language,match=prior,refreshOf=before,expectedMatch=prior,requireUnchanged=true)){"Metadata gewijzigd"}
+        return ChooserSave.DESCRIPTION_ONLY
+    }
+    check(cache.save(key,record,identity=identity,language=language,match=approved,refreshOf=before,expectedMatch=prior,requireUnchanged=true)){"Metadata gewijzigd"}
+    check(cache.match(key)==approved){"Manual confirmation not persisted"}
+    return if(approved!=null)ChooserSave.CONFIRMED else ChooserSave.DESCRIPTION_ONLY
+}
+
 @Composable internal fun MetadataDialog(media:Media,onClose:()->Unit){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
@@ -108,7 +135,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
                 androidx.compose.runtime.key(edited){HeadlessLookupPanel(media,edited){record->saved=record;candidate=null;onClose()}}
             }
             TextButton(onClick={manual=!manual}){Text(if(manual)"Handmatige route verbergen" else "Handmatige metadata-app (oude route)")}
-            if(manual)Text("De oude route slaat alleen lokale metadata op. Voor het delen van een bevestigde ID gebruik je Zoeken binnen StreamCore.",style=MaterialTheme.typography.bodySmall)
+            if(manual)Text("Je keuze telt als bevestigd wanneer de gekoppelde metadata-app hetzelfde resultaat herkent. Anders wordt alleen de beschrijving lokaal opgeslagen.",style=MaterialTheme.typography.bodySmall)
             if(manual)TextButton(enabled=title.isNotBlank() && validYear && pending.isEmpty(),onClick={
                 val q=query.copy(title=title.trim(),year=year.toIntOrNull())
                 if(!q.valid()){message="Ongeldige zoektitel.";return@TextButton}
@@ -134,9 +161,13 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
                 Row{
                     TextButton(onClick={candidate=null}){Text("Negeren")}
                     TextButton(enabled=!loading,onClick={scope.launch{
-                        try{val c=cache();withContext(Dispatchers.IO){c.save(key,record,identity=MetadataFilterIdentity.from(media),language=language)};saved=record;candidate=null;onClose()}
+                        loading=true
+                        try{val c=cache();val outcome=withContext(Dispatchers.IO){saveChooserResult(context,c,media,language,record)}
+                            if(outcome==ChooserSave.KEPT)message="Je eerdere bevestigde match is behouden. Gebruik Zoeken binnen StreamCore om die te wijzigen."
+                            else{saved=record;candidate=null;onClose()}}
                         catch(e:kotlinx.coroutines.CancellationException){throw e}
                         catch(_:Exception){message="Opslaan mislukt."}
+                        finally{loading=false}
                     }}){Text(if(saved==null)"Match opslaan" else "Match vervangen")}
                 }
             }

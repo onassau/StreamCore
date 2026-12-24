@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Boots two isolated devices. API 34 also exercises package visibility and foreground-service types.
+set -euo pipefail
+image='system-images;android-34;default;x86_64'
+bin="$ANDROID_HOME/cmdline-tools/latest/bin"
+yes 2>/dev/null | "$bin/sdkmanager" --sdk_root="$ANDROID_HOME" 'emulator' 'platform-tools' "$image" >/dev/null || true
+test -d "$ANDROID_HOME/system-images/android-34/default/x86_64"
+for port in 5554 5556; do
+  echo no | "$bin/avdmanager" create avd --force -n "e2e$port" -k "$image" -d pixel_4 >/dev/null
+  nohup "$ANDROID_HOME/emulator/emulator" -avd "e2e$port" -port "$port" -no-window -no-audio -no-boot-anim \
+    -no-snapshot -gpu swiftshader_indirect -camera-back none -memory 3072 -cores 2 >"/tmp/emulator-$port.log" 2>&1 &
+done
+for port in 5554 5556; do
+  device="emulator-$port"
+  timeout 420 bash -c "until [[ \"\$(adb -s $device shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')\" == 1 ]]; do sleep 3; done" \
+    || { tail -40 "/tmp/emulator-$port.log"; exit 1; }
+  for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb -s "$device" shell settings put global "$s" 0; done
+  adb -s "$device" shell input keyevent 82
+done
+adb devices
