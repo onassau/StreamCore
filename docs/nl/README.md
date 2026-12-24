@@ -25,7 +25,9 @@ Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen Stre
 2. Voeg je eigen provideraccount (Xtream), afspeellijst (M3U of M3U8) of losse stream toe. StreamCore levert zelf geen zenders of abonnementen.
 3. Kies wat je wilt ophalen. Voor de programmatijden synchroniseer je eerst je tv-zenders en daarna de tv-gids (EPG).
 
-**Laatste ondertekende release: v0.6.7 (build 86), 22 december 2026.** Signing, certificaatcontrole, emulator-upgrade en beveiligingsscans zijn geslaagd. Herhaalde fysieke acceptatie is overgeslagen met akkoord van de eigenaar; MKV-gedrag bij echte providers moet nog worden geverifieerd. [Release-informatie](../releases/v0.6.7.md) · [Alle releases](https://github.com/onassau/StreamCore/releases). Illustraties tonen verzonnen media.
+**Laatste ondertekende release: v0.6.7 (build 86), 22 december 2026.** Signing, certificaatcontrole, emulator-upgrade en beveiligingsscans zijn geslaagd. Herhaalde fysieke acceptatie is overgeslagen met akkoord van de eigenaar; MKV-gedrag bij echte providers moet nog worden geverifieerd. [Release-informatie](../releases/v0.6.7.md) · [Alle releases](https://github.com/onassau/StreamCore/releases). De schermen hieronder komen uit v0.6.7 en tonen verzonnen titels; de getekende plaatjes zijn illustraties.
+
+Benieuwd wat eraan komt? Bekijk de [ontwikkelversie](https://github.com/onassau/StreamCore/blob/develop/docs/nl/README.md), met een nieuw uiterlijk, trailers en synchroniseren tussen apparaten. Die onderdelen zitten niet in deze download.
 
 [Handleiding en instellingen](handleiding.md) · [Nederlandse changelog](CHANGELOG.md) · [Alle documentatie](../README.md)
 
@@ -33,13 +35,20 @@ Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen Stre
 
 Zoek op club, programma of zender. In de gids zie je wat er nu en straks te zien is. Open de zender meteen vanuit de gids. Geef je favoriete zenders een ster en verberg de groepen waar je nooit naar kijkt.
 
-![De bekerfinale is nu op Arena. Straks volgt de samenvatting.](../diagrams/tour/guide-nl.svg)
+<table><tr>
+<td align="center"><img src="../images/guide.webp" alt="Tv-gids met zenders en programmatijden" width="230"><br><sub>Tv-gids</sub></td>
+<td align="center"><img src="../images/tv.webp" alt="Lijst met tv-zenders en het huidige programma" width="230"><br><sub>Live-tv</sub></td>
+</tr></table>
 
 ## Snel bladeren of eerst even lezen?
 
 Blader door een grote of kleine lijst of kies voor een groot of klein postergrid. In de grote lijst zie je een korte samenvatting als die beschikbaar is.
 
-![Grote lijst, kleine lijst, groot grid en klein grid](../diagrams/tour/grid-nl.svg)
+<table><tr>
+<td align="center"><img src="../images/movies.webp" alt="Filmlijst met beoordelingen en versies" width="230"><br><sub>Kleine lijst</sub></td>
+<td align="center"><img src="../images/grid.webp" alt="Filmposters in een klein grid" width="230"><br><sub>Klein grid</sub></td>
+<td align="center"><img src="../images/series.webp" alt="Lijst met series" width="230"><br><sub>Series</sub></td>
+</tr></table>
 
 Zoek op jaartal of zet de nieuwste aanwinsten bovenaan. StreamCore onthoudt je filters.
 
@@ -55,7 +64,9 @@ Bundeling kan aan of uit. Kies direct een grote/kleine lijst of grid. Optionele 
 
 Open de film en vergelijk de versies. Zo zie je bijvoorbeeld welke versie Nederlands gesproken is en welke Nederlandse ondertitels heeft. StreamCore onthoudt welke talen tijdens het afspelen beschikbaar waren. Weet de app het nog niet, dan staat er ‘Onbekend’.
 
-![Noordwaarts met Engels geluid en Nederlandse ondertitels of met Nederlands geluid](../diagrams/tour/details-nl.svg)
+<table><tr>
+<td align="center"><img src="../images/details.webp" alt="Details van de film Northbound met een aanbevolen versie" width="230"><br><sub>Details en versies</sub></td>
+</tr></table>
 
 Een losse add-on kan posters, beoordelingen en extra informatie over het verhaal toevoegen. Ook zonder die add-on kun je bladeren, een versie kiezen en kijken.
 
@@ -74,6 +85,11 @@ Hervat een film op het laatst bewaarde moment. Wissel tijdens het kijken van taa
 ![Noordwaarts staat op 42 minuten, met Engels geluid en Nederlandse ondertitels](../diagrams/tour/player-nl.svg)
 
 Kijk je een serie? Kies zelf een seizoen en aflevering of laat de volgende aflevering automatisch starten.
+
+<table><tr>
+<td align="center"><img src="../images/library.webp" alt="Verder kijken met voortgangsbalken" width="230"><br><sub>Verder kijken</sub></td>
+<td align="center"><img src="../images/episodes.webp" alt="Afleveringen van Harborline met voortgang per seizoen" width="230"><br><sub>Afleveringen en voortgang</sub></td>
+</tr></table>
 
 Open **My Library** voor Verder kijken, Watchlist, Favorieten, Recent bekeken en Bekeken. Bewaar films en series terwijl je bladert en ga later verder. Je lijsten en kijkvoortgang blijven op je toestel. [My Library](../my-library.md).
 

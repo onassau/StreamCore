@@ -25,7 +25,9 @@ Android 10 or later. Free and open source. No ads or StreamCore account.
 2. Add your own provider account (Xtream), playlist (M3U or M3U8) or direct stream. StreamCore comes without channels or subscriptions.
 3. Choose what to sync. For programme times, sync your TV channels first, then the guide (EPG).
 
-**Latest signed release: v0.6.7 (build 86), 22 December 2026.** Signing, certificate pinning, emulator upgrade and security scans completed successfully. Physical re-acceptance was waived; real-provider MKV behavior remains unverified. [Release notes](docs/releases/v0.6.7.md) · [All releases](https://github.com/onassau/StreamCore/releases). Illustrations use fictional media.
+**Latest signed release: v0.6.7 (build 86), 22 December 2026.** Signing, certificate pinning, emulator upgrade and security scans completed successfully. Physical re-acceptance was waived; real-provider MKV behavior remains unverified. [Release notes](docs/releases/v0.6.7.md) · [All releases](https://github.com/onassau/StreamCore/releases). The screens below come from v0.6.7 and show fictional titles; the drawn pictures are illustrations. The app interface is mostly in Dutch.
+
+Curious what is coming? See the [development version](https://github.com/onassau/StreamCore/blob/develop/README.md), with a new look, trailers and device sync. It is not in this download.
 
 [Getting started and user guides](docs/README.md) · [Settings reference](docs/guide/settings.md) · [Troubleshooting](docs/guide/troubleshooting.md)
 
@@ -33,13 +35,20 @@ Android 10 or later. Free and open source. No ads or StreamCore account.
 
 Search for a team, show or channel. See what’s on now and what starts next, then open the channel from the guide. Star the channels you watch most and hide groups you never use.
 
-![A TV guide showing the cup final on Arena, followed by highlights](docs/diagrams/tour/guide.svg)
+<table><tr>
+<td align="center"><img src="docs/images/guide.webp" alt="TV guide with channels and programme times" width="230"><br><sub>TV guide</sub></td>
+<td align="center"><img src="docs/images/tv.webp" alt="List of TV channels with the current programme" width="230"><br><sub>Live TV</sub></td>
+</tr></table>
 
 ## Browse your way
 
 Use a list to scan titles quickly, or switch to posters. The large list also shows a short summary when available.
 
-![Large list, small list, large grid and small grid](docs/diagrams/tour/grid.svg)
+<table><tr>
+<td align="center"><img src="docs/images/movies.webp" alt="Film list with ratings and versions" width="230"><br><sub>Small list</sub></td>
+<td align="center"><img src="docs/images/grid.webp" alt="Film posters in a small grid" width="230"><br><sub>Small grid</sub></td>
+<td align="center"><img src="docs/images/series.webp" alt="Series list" width="230"><br><sub>Series</sub></td>
+</tr></table>
 
 Choose large list, small list, large grid or small grid directly using four icons. [Catalogus tweaks](docs/catalogus-tweaks.md).
 
@@ -57,7 +66,9 @@ Turn bundling on or off in catalog settings. Optional **Automatic Poster Matchin
 
 Want English audio with Dutch subtitles? Open the film to compare versions. StreamCore remembers the languages it found when you played each one. If it hasn’t seen a track yet, it says so.
 
-![Two versions of Northbound with different audio and subtitle options](docs/diagrams/tour/details.svg)
+<table><tr>
+<td align="center"><img src="docs/images/details.webp" alt="Details of the film Northbound with a recommended version" width="230"><br><sub>Details and versions</sub></td>
+</tr></table>
 
 An optional add-on can fill in posters, ratings and story details. You can browse, choose a stream and watch with StreamCore alone.
 
@@ -74,6 +85,11 @@ Prefer Dutch audio to a sharper picture? **Smart Play** learns which tracks are 
 Open **My Library** for Continue Watching, Watchlist, Favorites, Recently Watched and Watched. Bookmark a film or series while browsing, then return to it later. Your lists and playback progress stay on your device. [My Library](docs/my-library.md).
 
 Resume a film at the last saved position. Switch audio or subtitles while watching. Swipe up or down on the left to adjust brightness, or on the right to change the volume.
+
+<table><tr>
+<td align="center"><img src="docs/images/library.webp" alt="Continue watching list with progress bars" width="230"><br><sub>Continue watching</sub></td>
+<td align="center"><img src="docs/images/episodes.webp" alt="Episodes of Harborline with season progress" width="230"><br><sub>Episodes and progress</sub></td>
+</tr></table>
 
 ![Northbound paused at 42 minutes with English audio and Dutch subtitles](docs/diagrams/tour/player.svg)
 
