@@ -1,5 +1,13 @@
 # StreamCore changelog
 
+## v0.6.13 — Actual scoped knowledge pilot UAT correction (development · code 93)
+
+Physical paired-device UAT reported successful synthetic exchange, persistent epochs, equal Merkle roots, scoped isolation and task reservation/release; real-item overlap also reported success, but the Core did not expose a manual metadata ID. Align the local validation and IPC eligibility predicate; permit explicit pinned-service metadata confirmation directly on the selected physical item (not its bundle representative); verify durable confirmation after guarded cache writes. Legacy chooser payloads, automatic/derived matches, changed or untrusted evidence remain ineligible. No wire or synthetic protocol changes; physical metadata transfer and CI pending.
+
+## v0.6.13 — Actual scoped knowledge pilot (development · code 92)
+
+Owner confirmed real-source import integrity checked and approved proceeding. One explicitly selected unique eligible movie/series; live pinned Binder scope challenge, exact provider and item token, signed metadata-ID observation, encrypted bounded local review candidate and explicitly approved local metadata retrieval using existing guarded cache. No automatic overwrite, catalog replication or credentials. [Pilot](docs/real-knowledge-pilot.md). CI and physical acceptance pending.
+
 ## v0.6.12 — Foreground catalog discovery and channel editor (development · code 91)
 
 Fix category views indefinitely waiting on the optional background-read gate. Read eligible local locators on a separate cancellable WAL reader; reduce published bundle counts in memory and read poster payloads individually. Add profile-local channel mapping editor with category picker and explicit alias precedence; existing language normalization and genre editor retained. Timeout and retry for category and unavailable card states. CI, signing and physical UAT pending.

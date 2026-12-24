@@ -108,6 +108,7 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
                 androidx.compose.runtime.key(edited){HeadlessLookupPanel(media,edited){record->saved=record;candidate=null;onClose()}}
             }
             TextButton(onClick={manual=!manual}){Text(if(manual)"Handmatige route verbergen" else "Handmatige metadata-app (oude route)")}
+            if(manual)Text("De oude route slaat alleen lokale metadata op. Voor het delen van een bevestigde ID gebruik je Zoeken binnen StreamCore.",style=MaterialTheme.typography.bodySmall)
             if(manual)TextButton(enabled=title.isNotBlank() && validYear && pending.isEmpty(),onClick={
                 val q=query.copy(title=title.trim(),year=year.toIntOrNull())
                 if(!q.valid()){message="Ongeldige zoektitel.";return@TextButton}

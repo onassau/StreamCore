@@ -34,7 +34,7 @@ internal fun extensionError(e:Exception):String=when{
     else->"Metadata ophalen mislukt."
 }
 
-@Composable internal fun HeadlessLookupPanel(media:Media,query:MetadataQuery,onSaved:(MetadataRecord)->Unit){
+@Composable internal fun HeadlessLookupPanel(media:Media,query:MetadataQuery,guard:(suspend ()->Boolean)?=null,onSaved:(MetadataRecord)->Unit){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
     val prefs=remember(context){ExtensionPreference(context)}
@@ -153,9 +153,15 @@ internal fun extensionError(e:Exception):String=when{
                             val record=DetailLookupGate.mutex.withLock{connection.details(s,c)}
                             withContext(Dispatchers.IO){
                                 val cache=MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))
-                                cache.save(metadataCacheKey(media,query.language),record,
-                                    identity=MetadataFilterIdentity.from(media),language=query.language,
-                                    match=RememberedMetadataMatch.from(item,record,media.identity().year))
+                                val key=metadataCacheKey(media,query.language)
+                                val approved=RememberedMetadataMatch.from(item,record,media.identity().year)
+                                val current=cache.readState(key)
+                                val prior=cache.match(key)
+                                val committed=cache.save(key,record,identity=MetadataFilterIdentity.from(media),language=query.language,
+                                    match=approved,refreshOf=current,expectedMatch=prior,requireUnchanged=true,
+                                    guard={ExtensionPreference(context).read()==item && item.trusted(context) &&
+                                        (guard?.invoke() ?: true)})
+                                check(committed && cache.match(key)==approved) { "Manual confirmation not persisted" }
                             }
                             outcome=TraceResult.SUCCESS;traceReason="Handmatig bevestigd"
                             if(client===connection){onSaved(record);message="Match opgeslagen."}
