@@ -21,7 +21,7 @@ public class SyntheticTrailerProvider extends ContentProvider {
         if (!"index.m3u8".equals(name) && !"video.mp4".equals(name)) throw new FileNotFoundException();
         try {
             File copy = File.createTempFile("trailer", null, getContext().getCacheDir());
-            try (InputStream in = getContext().getAssets().open("trailer/" + name); OutputStream out = new FileOutputStream(copy)) {
+            try (InputStream in = getContext().getAssets().open("index.m3u8".equals(name) ? "trailer/index.txt" : "trailer/" + name); OutputStream out = new FileOutputStream(copy)) {
                 byte[] buffer = new byte[8192];
                 for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
             }
