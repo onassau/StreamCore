@@ -1,6 +1,11 @@
 package nl.streamcore
 
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -122,18 +127,23 @@ private fun mKindSupportsExpanded(scope:CatalogBrowseScope?)=scope?.kind in setO
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Long,play:()->Unit,favorite:()->Unit,vm:MainModel?=null,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null,expanded:Boolean=false,badge:@Composable (Modifier)->Unit={}){
+internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Long,play:()->Unit,favorite:()->Unit,vm:MainModel?=null,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null,expanded:Boolean=false,poster:Boolean=false,badge:@Composable (Modifier)->Unit={}){
     var metadata by remember(m.id,m.source){mutableStateOf(false)}
     var chooserOnly by remember(m.id,m.source){mutableStateOf(false)}
     val visual=rememberMetadataVisual(m)
     val cardText=rememberMetadataCardText(m,visual?.record)
     fun details(compact:Boolean){vm?.entryActions?.cancel();if(openDetails!=null)openDetails(m,compact) else {chooserOnly=compact;metadata=true}}
-    val action=Modifier.catalogEntryAction(m,vm,scope,{details(false)},play)
+    val interaction=remember{MutableInteractionSource()}
+    val pressed by interaction.collectIsPressedAsState()
+    val press by animateFloatAsState(if(pressed).95f else 1f,spring(dampingRatio=.7f,stiffness=Spring.StiffnessMediumLow),label="press")
+    val action=Modifier.catalogEntryAction(m,vm,scope,{details(false)},play,interaction=interaction)
     if(metadata){if(vm!=null)MediaDetailsDialog(m,vm,scope,chooserOnly){metadata=false} else MetadataDialog(m){metadata=false}}
-    Card(Modifier.fillMaxWidth().animateContentSize()){
+    // Posters stand on their own; only the wide row keeps a card surface.
+    Card(Modifier.fillMaxWidth().graphicsLayer{scaleX=press;scaleY=press},
+        colors=if(expanded)CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer.copy(alpha=.82f)) else CardDefaults.cardColors(containerColor=Color.Transparent)){
         if(expanded)Row(Modifier.fillMaxWidth().padding(8.dp),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.Top){
             Row(Modifier.weight(1f).then(action),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            PosterWithProgress(Modifier.width(100.dp).aspectRatio(2f/3f),vm?.progressFraction(m)){MetadataCardArtwork(m,source,visual,it)}
+            PosterWithProgress(Modifier.width(100.dp).aspectRatio(2f/3f),vm?.progressFraction(m)){MetadataCardArtwork(m,source,visual,it,ContentScale.Crop)}
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
                 Text(cardText.title,style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
                 MetadataCardDetails(cardText)
@@ -150,9 +160,9 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
                 IconButton(onClick=favorite){Icon(if(isFavorite)Icons.Default.Star else Icons.Default.StarBorder,if(isFavorite)"Favoriet verwijderen" else "Favoriet toevoegen")}
                 if(m.hasDetails())DetailsButton{details(false)}
             }
-        }else Column(Modifier.padding(6.dp)){
+        }else Column{
             Box{
-                PosterWithProgress(Modifier.fillMaxWidth().aspectRatio(if(m.kind==MediaKind.TV)16f/9f else 2f/3f).then(action),vm?.progressFraction(m)){MetadataCardArtwork(m,source,visual,it)}
+                PosterWithProgress(Modifier.fillMaxWidth().aspectRatio(if(m.kind==MediaKind.TV)16f/9f else 2f/3f).then(action),vm?.progressFraction(m)){MetadataCardArtwork(m,source,visual,it,if(m.kind==MediaKind.TV)ContentScale.Fit else ContentScale.Crop)}
                 badge(Modifier.align(Alignment.TopStart).fillMaxWidth(.56f).padding(3.dp))
                 if(vm!=null)MediaOverflow(m,vm,Modifier.align(Alignment.TopEnd),play,{details(false)})
                 else{
@@ -160,7 +170,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
                     IconButton(onClick=favorite,modifier=Modifier.align(Alignment.TopEnd)){Icon(if(isFavorite)Icons.Default.Star else Icons.Default.StarBorder,if(isFavorite)"Favoriet verwijderen" else "Favoriet toevoegen")}
                 }
             }
-            Text(cardText.title,Modifier.fillMaxWidth().then(action).padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=2,minLines=2,overflow=TextOverflow.Ellipsis)
+            Text(cardText.title,Modifier.fillMaxWidth().then(action).padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=if(poster)1 else 2,overflow=TextOverflow.Ellipsis)
             MetadataCardDetails(cardText)
             if(m.variantCount>1)Text("${m.variantCount} versies",style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
             if(vm?.seen(m)==true)Text("Bekeken",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)

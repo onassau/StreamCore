@@ -1,5 +1,7 @@
 # Catalog discovery · v0.6.10
 
+Since v0.6.16 a profile without a stored choice starts in channel mode, with a [billboard](cinematic-interface.md) above the rails.
+
 ![Catalog discovery modes](diagrams/catalog-discovery.svg)
 
 Movies and series each remember a separate display mode. The circular view button to the right of filters opens: **Alles onder elkaar**, **Gegroepeerd per kanaal**, **Genres**. Flat mode preserves the four existing card sizes. Other modes use horizontal poster rails with standard actions, details and stream selection. Channel mode merges language-tagged category names and the new-release/cinema aliases. Genre mode combines provider category labels and exact local retained metadata genres; unknown titles remain reachable. Edit genre labels, aliases, and ordering via the mode menu. Rules are local to the active profile; no external service required.

@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.16 — Filmische interface (ontwikkeling · build 96)
+
+Grote achtergronden lopen door achter balken, zoekveld en titelinformatie. Films en series openen met een uitgelicht blok boven horizontale posterrijen; details, series en gewone lijsten delen dezelfde stijl. Eén donker thema in cyaan en violet. Afbeeldingen blijven begrensd in het geheugen, zodat ze bij terugscrollen direct staan. Geen extra opzoekingen voor achtergronden. Wie nog geen weergave koos, begint met kanaalrijen. Fysieke prestatietest volgt.
+
 ## v0.6.15 — Trailers via een uitbreiding, met privacy (ontwikkeling · build 95)
 
 Films en series tonen trailers van een gekoppelde uitbreiding en spelen ze af in de ingebouwde speler. Core maakt zelf geen verbinding met trailerbronnen, maar krijgt een tijdelijke stream van de uitbreiding. Standaard uit, met aparte toestemming. Geen YouTube of Google. Vereist Companion v0.1.8-alpha. Fysieke UAT staat nog open.

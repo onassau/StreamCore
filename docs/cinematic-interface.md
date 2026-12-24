@@ -1,0 +1,31 @@
+# Cinematic interface · v0.6.16
+
+Artwork is the interface: large pictures run behind the information, chrome stays quiet, and movement follows the finger.
+
+## What the viewer sees
+
+- **Stage.** One picture behind the status bar, title bar, search field and content. It fades into the background, drifts slower than the content and disappears while scrolling.
+- **Billboard.** Up to five titles from the first four rails that already have a local backdrop. Swipe, play or open details. It advances every seven seconds for one round, stops at the first swipe, and stays still when Android's animations are off. It makes way while searching.
+- **Details.** Picture behind the back button, title and poster; the bar becomes solid when text scrolls underneath. Landscape keeps title and actions visible on a phone.
+- **Flat lists and series.** A softer picture of the first title in view, or of the opened series.
+- **Theme.** Near-black in every system mode. The former light palette is no longer used.
+
+## Rules
+
+- No extra lookup, IPC or network request for a backdrop. Only accepted, locally retained metadata counts.
+- Without metadata, the first title uses the same authorized provider poster as its card. Without any artwork the stage shows brand light. No add-on is required.
+- The billboard is built from the published rail index. When eligibility changes, both disappear together; every title is read back through the same physical row check as a card. Playing uses the normal checked route.
+
+## Speed
+
+- Scroll, page and parallax are read in the draw phase and do not recompose the catalog.
+- Bounded RAM caches hold card visuals, backdrops and at most 400 resolved rail cards per rail index. Nothing decoded is written to disk. The observed metadata row still corrects or removes a remembered card.
+- The billboard height is reserved from the first frame, so rails do not jump when artwork arrives.
+
+## Known limit
+
+The metadata contract accepts backdrops up to 768×512 and 96 KB. On a high-density phone that is visibly softer than a native-resolution picture. Larger artwork needs a separate contract change in Core and the add-on.
+
+## Acceptance
+
+Unit tests cover crop, fade, billboard selection and landscape height; a device test covers the billboard actions. Frame times and first-picture latency on a physical phone with a large catalog have not been measured.
