@@ -21,7 +21,7 @@ With a SOCKS proxy configured in the extension (for example Tor through Orbot), 
 2. Opening a film or series sends up to four titles, kind, year and language to the paired extension. It searches a list stored on the device.
 3. A trailer needs the complete title and a matching year. Sequels, remakes, music-only uploads and entries without year evidence are rejected. A missing trailer is preferred over a wrong one.
 4. On tap, the extension resolves one file, checks size and length, and grants the paired app read access to an unguessable URI. Bytes are streamed through a proxy file descriptor and are not stored. Closing the details withdraws access.
-5. Core plays it in its own embedded player, outside watch history and provider connection counts.
+5. Core plays it in its own embedded player, outside watch history and provider connection counts. Since v0.6.18 it opens full screen, follows rotation and has a full-screen button.
 
 ## IPC
 

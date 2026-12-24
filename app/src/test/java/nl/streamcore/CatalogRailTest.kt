@@ -42,6 +42,18 @@ class CatalogRailTest{
         assertEquals(1,rails.channels.first().cards.size)
         assertEquals(2,rails.genres.single().cards.size)
     }
+    @Test fun genresFollowBothCategoryAndMetadataForEveryTitleInACategory(){
+        val rules=parseGenreRules("Actie|action\nKomedie|comedy")!!
+        val rows=(1..3).map{row("r$it","EN | Action")}
+        val info=mapOf(MetadataFilterIdentity("synthetic","r2","Film r2","MOVIE",null) to listOf("Comedy"))
+        val rails=buildCatalogRails(rows,rules,info,"MOVIE").genres
+        assertEquals(listOf("Actie" to listOf("r1","r2","r3"),"Komedie" to listOf("r2")),rails.map{r->r.label to r.cards.map{it.id}})
+    }
+    @Test fun refreshStaysASmallShareOfTheReadTime(){
+        assertEquals(15_000L,railRefreshDelay(200))
+        assertEquals(80_000L,railRefreshDelay(4_000))
+        assertEquals(300_000L,railRefreshDelay(45_000))
+    }
     @Test fun localGenresAndCustomAliasesRespectExactTokens(){
         val rules=parseGenreRules("Misdaad|crime\nKomedie|comedy\nActie|action")!!
         val a=row("a","NL | Crime")

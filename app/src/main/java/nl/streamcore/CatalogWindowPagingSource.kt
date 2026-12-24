@@ -7,6 +7,7 @@ import androidx.paging.cachedIn
 import androidx.room.InvalidationTracker
 import androidx.sqlite.db.SimpleSQLiteQuery
 import android.database.Cursor
+import android.database.CursorWindow
 import android.os.CancellationSignal
 import kotlinx.coroutines.suspendCancellableCoroutine
 import android.database.sqlite.SQLiteDatabase
@@ -111,9 +112,14 @@ internal fun CatalogDb.readPhysicalWindow(scope:CatalogBrowseScope,navCountry:St
         "watchMode" to scope.watchMode,"watchTokens" to scope.watchTokens,"profile" to scope.profile.id,
         "queryTerms" to SearchNormalizer.encodedTerms(scope.search),"searchAliasKeys" to scope.searchAliasKeys,
         "limit" to limit,"offset" to offset)
-    return readCatalogQuery(if(c.sort==BrowseSort.MANUAL)MANUAL_WINDOW_SQL else PHYSICAL_WINDOW_SQL,args,null,::decodeCatalogRows)
+    return readCatalogQuery(if(c.sort==BrowseSort.MANUAL)MANUAL_WINDOW_SQL else PHYSICAL_WINDOW_SQL,args,null,decode=::decodeCatalogRows)
 }
 
+/**
+ * SQLiteCursor runs the complete query again for every window it fills. The default window of 2 MB
+ * meant some twenty full sorts for 100,000 titles. Pages of this larger window are only used as needed.
+ */
+private val RAIL_WINDOW_BYTES=(if(android.os.Process.is64Bit())128L else 32L)*1024*1024
 private val railReadLane=Dispatchers.IO.limitedParallelism(1)
 
 internal suspend fun CatalogDb.readRailProjection(scope:CatalogBrowseScope,session:String,sourceScope:String,bundled:Boolean):List<RailProjectionRow> =
@@ -128,17 +134,20 @@ internal suspend fun CatalogDb.readRailProjection(scope:CatalogBrowseScope,sessi
             "watchMode" to scope.watchMode,"watchTokens" to scope.watchTokens,"profile" to scope.profile.id,
             "queryTerms" to SearchNormalizer.encodedTerms(scope.search),"searchAliasKeys" to scope.searchAliasKeys,
             "session" to session,"sourceScope" to sourceScope,"bundled" to if(bundled)1 else 0)
-        cancellableCatalogRead{signal->readCatalogQuery(RAIL_PROJECTION_SQL,args,signal){cursor->
+        cancellableCatalogRead{signal->readCatalogQuery(RAIL_PROJECTION_SQL,args,signal,RAIL_WINDOW_BYTES){cursor->
+            // Sources, generations and categories repeat for every title; keep one copy of each.
+            val shared=HashMap<String,String>()
+            fun common(i:Int)=cursor.getString(i).let{value->shared.getOrPut(value){value}}
             buildList{
-                while(cursor.moveToNext())add(RailProjectionRow(cursor.getString(0),cursor.getString(1),cursor.getString(2),
-                    cursor.getString(3),cursor.getString(4),if(cursor.isNull(5))null else cursor.getLong(5),cursor.getString(6),cursor.getInt(7)!=0))
+                while(cursor.moveToNext())add(RailProjectionRow(common(0),common(1),cursor.getString(2),
+                    cursor.getString(3),common(4),if(cursor.isNull(5))null else cursor.getLong(5),cursor.getString(6),cursor.getInt(7)!=0))
             }
         }}
     }
 
 internal suspend fun CatalogDb.readRailCard(row:CatalogRailRow,kind:MediaKind):VisibleCatalog?=withContext(catalogReadLane){
     cancellableCatalogRead{signal->
-        readCatalogQuery(RAIL_CARD_SQL,mapOf("source" to row.source,"kind" to kind.name,"generation" to row.generation,"id" to row.id),signal,::decodeCatalogRows).singleOrNull()
+        readCatalogQuery(RAIL_CARD_SQL,mapOf("source" to row.source,"kind" to kind.name,"generation" to row.generation,"id" to row.id),signal,decode=::decodeCatalogRows).singleOrNull()
     }
 }
 
@@ -158,7 +167,7 @@ private fun decodeCatalogRows(cursor:Cursor):List<VisibleCatalog>{
     }
 }
 
-private fun <T> CatalogDb.readCatalogQuery(template:String,args:Map<String,Any?>,signal:CancellationSignal?,decode:(Cursor)->T):T{
+private fun <T> CatalogDb.readCatalogQuery(template:String,args:Map<String,Any?>,signal:CancellationSignal?,windowBytes:Long=0L,decode:(Cursor)->T):T{
     val bind=mutableListOf<Any?>()
     val sql=Regex(":([A-Za-z][A-Za-z0-9_]*)").replace(template){match->
         val name=match.groupValues[1]
@@ -187,7 +196,7 @@ private fun <T> CatalogDb.readCatalogQuery(template:String,args:Map<String,Any?>
                 is String->query.bindString(i+1,v)
                 else->error("Unsupported catalog query parameter")
             }}
-            SQLiteCursor(driver,table,query)
+            SQLiteCursor(driver,table,query).apply{if(windowBytes>0)window=CursorWindow("catalog",windowBytes)}
         },sql,emptyArray<String>(),"",signal).use(decode)
     }
 

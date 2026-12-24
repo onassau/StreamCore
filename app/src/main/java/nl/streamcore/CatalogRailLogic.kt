@@ -106,6 +106,8 @@ internal fun buildCatalogRails(rows:List<CatalogRailRow>,rules:List<GenreRailRul
     val genreRows=linkedMapOf<String,LinkedHashMap<String,CatalogRailRow>>()
     val genreMatchers=rules.map{r->r.label to (listOf(r.label)+r.aliases).map(::railWords).distinct()}
     val channelCache=mutableMapOf<String,String>()
+    // Thousands of titles share one provider category: evaluate its words once.
+    val categoryGenres=mutableMapOf<String,List<String>>()
     val grouped=rows.groupBy{it.presentationKey}
     for(variants in grouped.values){
         val genresForBundle=linkedSetOf<String>()
@@ -114,10 +116,11 @@ internal fun buildCatalogRails(rows:List<CatalogRailRow>,rules:List<GenreRailRul
             val channel=channelCache.getOrPut(row.category){channelRail(row.category,channelRules)}
             channels.getOrPut(channel){linkedMapOf()}.putIfAbsent(row.presentationKey,row)
             val known=genres[MetadataFilterIdentity(row.source,row.id,row.title,kind,row.releaseDate)].orEmpty().map(::railWords)
-            val category=" "+railWords(row.category)+" "
-            genreMatchers.forEach{(label,aliases)->
-                if(aliases.any{it in known || category.contains(" $it ")})genresForBundle.add(label)
+            genresForBundle+=categoryGenres.getOrPut(row.category){
+                val category=" "+railWords(row.category)+" "
+                genreMatchers.filter{(_,aliases)->aliases.any{category.contains(" $it ")}}.map{it.first}
             }
+            if(known.isNotEmpty())genreMatchers.forEach{(label,aliases)->if(aliases.any{it in known})genresForBundle.add(label)}
         }
         if(genresForBundle.isEmpty())genreRows.getOrPut("Overig / onbekend genre"){linkedMapOf()}[representative.presentationKey]=representative
         else genresForBundle.forEach{label->genreRows.getOrPut(label){linkedMapOf()}[representative.presentationKey]=representative}

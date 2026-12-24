@@ -63,7 +63,7 @@ import kotlinx.coroutines.CancellationException
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private tailrec fun Context.activity():Activity? = when(this) {
+internal tailrec fun Context.activity():Activity? = when(this) {
     is Activity -> this
     is ContextWrapper -> if(baseContext===this) null else baseContext.activity()
     else -> null
@@ -125,13 +125,9 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
     val latestSave by rememberUpdatedState(save)
     val latestCompleted by rememberUpdatedState(onCompleted)
     val latestNext by rememberUpdatedState(next)
-    val httpClient=remember(m.source,m.id,allowHttp){
-        okhttp3.OkHttpClient.Builder().followSslRedirects(false)
-            .addInterceptor { chain -> if(!allowHttp && !chain.request().url.isHttps) throw StreamPolicyException(); chain.proceed(chain.request()) }
-            .addNetworkInterceptor { chain -> if(!allowHttp && !chain.request().url.isHttps) throw StreamPolicyException(); chain.proceed(chain.request()) }.build()
-    }
+    val httpClient=remember(m.source,m.id,allowHttp){playbackHttpClient(allowHttp)}
     val player=remember(m.source,m.id,allowHttp) {
-        ExoPlayer.Builder(context).setBandwidthMeter(DefaultBandwidthMeter.Builder(context).build()).setMediaSourceFactory(DefaultMediaSourceFactory(OkHttpDataSource.Factory(httpClient)).apply{
+        ExoPlayer.Builder(context).setBandwidthMeter(DefaultBandwidthMeter.Builder(context).build()).setMediaSourceFactory(DefaultMediaSourceFactory(OkHttpDataSource.Factory(httpClient).setUserAgent(PROVIDER_USER_AGENT)).apply{
             if(failoverEnabled && m.kind in setOf(MediaKind.MOVIE,MediaKind.EPISODE))setLoadErrorHandlingPolicy(object:DefaultLoadErrorHandlingPolicy(0){
                 override fun getRetryDelayMsFor(loadErrorInfo:LoadErrorHandlingPolicy.LoadErrorInfo):Long=C.TIME_UNSET
             })
@@ -168,9 +164,11 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
             latestSave(lastValidPosition,lastValidDuration)
         }
     }
+    fun causes(e:PlaybackException)=generateSequence<Throwable>(e){it.cause?.takeUnless{cause->cause===it}}.take(12).toList()
+    fun httpStatus(e:PlaybackException)=causes(e).filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
     fun recoverable(e:PlaybackException):Boolean {
-        val causes=generateSequence<Throwable>(e){it.cause?.takeUnless{cause->cause===it}}.take(12).toList()
-        val http=causes.filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
+        val causes=causes(e)
+        val http=httpStatus(e)
         val security=causes.any{it is javax.net.ssl.SSLException || it is java.security.cert.CertificateException || it is SecurityException || it is StreamPolicyException}
         return recoverableStreamFailure(e.errorCode,http,security)
     }
@@ -493,7 +491,11 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
         if(error!=null)Card(Modifier.align(Alignment.Center).padding(20.dp)){
             Column(Modifier.padding(16.dp)){
                 Text("Afspelen onderbroken",style=MaterialTheme.typography.titleMedium)
-                Text("Foutcode ${error?.errorCode ?: 0}.",style=MaterialTheme.typography.bodySmall)
+                error?.let{failure->
+                    val status=httpStatus(failure)
+                    Text(playbackFailureCode(failure.errorCode,status),style=MaterialTheme.typography.bodySmall)
+                    playbackFailureHint(status,causes(failure).any{it is StreamPolicyException})?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
+                }
                 if(error?.let(::recoverable)==true && retryDelayMillis(retryCount)!=null && foreground && !recoveryCancelled && handoff==null)Text("Automatisch herstel ${retryCount+1}/3")
                 offer?.let{candidate->
                     Text("Bevestigde versie · "+candidate.sourceName)

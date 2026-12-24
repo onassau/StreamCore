@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.6.18 — Playback, rails and full-screen trailers (development · code 98)
+
+Corrections from the owner's phone test. Channel and genre rails failed on large catalogs: Android repeated the complete query for every 2 MB of results, about twenty times for 100,000 titles, and the 12-second limit was never met. The index is now read in one pass, refreshes adapt to the read time and genre words are evaluated once per category. Playback now follows a provider that hands a stream over between HTTPS and HTTP; without the source's HTTP permission no request is sent over HTTP. Playback identifies itself to the provider like catalog import. A playback error names the HTTP status and a next step, never an address. The cause of the reported error 2004 is not yet confirmed on the phone. Trailers open full screen, rotate to landscape and have a full-screen button. Physical acceptance pending.
+
 ## v0.6.17 — Settings in groups (development · code 97)
 
 Settings are one full screen with seven groups that fold open: profile and privacy, preferences, appearance, metadata/trailers/processes, catalog and recognition, synchronization, and add-ons. Pages slide in horizontally and always have a back button; import/export moved to an icon at the top. The introduction is reduced to the logo and version. Add-on setup is in one place, by function, with a small configured mark and a link to find add-ons on GitHub. All options, defaults and stored values are unchanged. [Rules and checks](docs/settings-navigation.md). Physical acceptance pending.

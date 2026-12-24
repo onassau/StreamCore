@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.6.18 — Afspelen, rijen en trailers op volledig scherm (ontwikkeling · build 98)
+
+Correcties na de telefoontest. Kanaal- en genrerijen laadden niet bij grote catalogi: Android herhaalde de hele zoekopdracht voor elke 2 MB aan resultaten. Dat gebeurt nu in één keer. Afspelen volgt nu ook een provider die de stream doorverwijst tussen HTTPS en HTTP; zonder HTTP-toestemming bij de bron wordt niets via HTTP opgevraagd. Een afspeelfout toont de HTTP-status en wat je kunt doen, nooit een adres. De oorzaak van de gemelde foutcode 2004 is nog niet op de telefoon bevestigd. Trailers openen op volledig scherm en draaien mee. Fysieke test staat nog open.
+
 ## v0.6.17 — Instellingen in groepen (ontwikkeling · build 97)
 
 De instellingen zijn één scherm met zeven uitklapbare groepen. Een onderdeel schuift horizontaal in beeld en heeft altijd een terugknop. Import/export staat als pictogram bovenaan; de introductie is alleen nog logo en versie. Alles voor add-ons staat bij elkaar, met een kleine vermelding "ingesteld ✅" en een link om add-ons op GitHub te zoeken. Opties, standaardwaarden en bewaarde keuzes zijn niet veranderd. [Regels en controles](../settings-navigation.md). Fysieke test staat nog open.

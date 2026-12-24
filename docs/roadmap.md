@@ -6,7 +6,7 @@ Living roadmap, not a release claim. Updated 24 December 2026.
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.6.7 (build 86) | v0.6.17 (build 97) |
+| StreamCore Core | v0.6.7 (build 86) | v0.6.18 (build 98) |
 | Metadata Companion | v0.1.7-alpha (build 11) | v0.1.8-alpha |
 | Synced Devices Mesh | Not published | v0.5.0-alpha (build 16) |
 
@@ -36,6 +36,7 @@ Living roadmap, not a release claim. Updated 24 December 2026.
 | v0.6.15 | Trailers through an extension | Integrated; [scope](companion-trailers.md), physical test open |
 | v0.6.16 | Cinematic interface | Integrated; [scope](cinematic-interface.md), physical test open |
 | v0.6.17 | Settings in groups, add-ons in one place | Integrated; [scope](settings-navigation.md), physical test open. Later: install add-ons from this place |
+| v0.6.18 | Corrections from the phone test: rails, playback redirects and errors, full-screen trailers | On its feature branch; [rails](catalog-discovery.md#v0618-correction), physical test open |
 | Next | Distribute newly confirmed knowledge automatically, without the button; series bundles | Planned |
 | Later in v0.6.x | Encrypted Backup & Restore (number not assigned) | Planned |
 | v0.7.x | Discovery Engine, Recommendations & Swipe to Watch | Planned |
