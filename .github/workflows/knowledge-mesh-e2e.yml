@@ -58,8 +58,15 @@ jobs:
       - name: Build both apps with one ephemeral debug signer
         run: |
           set -euo pipefail
-          gradle -p core :app:assembleDebug :app:assembleDebugAndroidTest
-          gradle -p mesh :app:assembleDebug :app:assembleDebugAndroidTest
+          # Only a rate-limited dependency download is retried; every other failure stops at once.
+          for app in core mesh; do
+            for attempt in 1 2 3 4; do
+              if gradle -p "$app" :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee build.log; then break; fi
+              test "$attempt" -lt 4
+              grep -q 'status code 429' build.log
+              sleep $((attempt * 60))
+            done
+          done
           gradle --stop
       - name: Enable KVM
         run: |
