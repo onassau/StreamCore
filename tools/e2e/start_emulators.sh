@@ -3,6 +3,9 @@
 set -euo pipefail
 image='system-images;android-34;default;x86_64'
 bin="$ANDROID_HOME/cmdline-tools/latest/bin"
+# Both tools must agree on the location; their defaults differ between runner images.
+export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
+mkdir -p "$ANDROID_AVD_HOME"
 yes 2>/dev/null | "$bin/sdkmanager" --sdk_root="$ANDROID_HOME" 'emulator' 'platform-tools' "$image" >/dev/null || true
 test -d "$ANDROID_HOME/system-images/android-34/default/x86_64"
 for port in 5554 5556; do
