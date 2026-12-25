@@ -592,8 +592,10 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
         reloadMetadata()
     }
+    internal var seriesOpened by mutableIntStateOf(0);private set
     fun openSeries(m:Media) {
         if(busy) return
+        seriesOpened++
         selectedSeries=m; episodes=emptyList()
         task {
             val s=sources.firstOrNull{it.id==m.source && it.enabled} ?: return@task
@@ -786,7 +788,9 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
     }
     BackHandler(series!=null && !playbackActive) { vm.closeSeries() }
-    Scaffold(modifier=if(playbackActive || settings.open || discovery.isOpen && series==null)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,containerColor=Color.Transparent,contentColor=MaterialTheme.colorScheme.onBackground,topBar={ TopAppBar(colors=TopAppBarDefaults.topAppBarColors(containerColor=Color.Transparent,scrolledContainerColor=Color.Transparent),title={ Column { Text(if(series!=null) series.displayTitle() else "StreamCore",style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Row(verticalAlignment=Alignment.CenterVertically){
+    // The page carries its own large title; the bar takes over once that has scrolled away.
+    var seriesScrolled by remember(series?.source,series?.id){mutableStateOf(false)}
+    Scaffold(modifier=if(playbackActive || settings.open || discovery.isOpen && series==null)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,containerColor=Color.Transparent,contentColor=MaterialTheme.colorScheme.onBackground,topBar={ TopAppBar(colors=TopAppBarDefaults.topAppBarColors(containerColor=Color.Transparent,scrolledContainerColor=Color.Transparent),title={ Column { Text(if(series!=null)(if(seriesScrolled)series.displayTitle() else "") else "StreamCore",style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Row(verticalAlignment=Alignment.CenterVertically){
         Text(if(timeline)"Catalog Time Machine" else tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
         if(vm.profileDirectory.profiles.size>1){Icon(Icons.Default.Person,null,Modifier.padding(start=5.dp).size(12.dp));Text(vm.profileName,style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis)}
     } } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } else if(timeline) IconButton(onClick={timeline=false}){Icon(Icons.Default.ArrowBack,"Terug")} else if(tab==5 && libraryReturnTab in 1..2)IconButton(onClick={returnFromLibrary()}){Icon(Icons.Default.ArrowBack,"Terug")} },actions={ if(series==null && !timeline && tab in listOf(0,5))IconButton(onClick={settings.start(SettingsPageId.PROFILES)},enabled=vm.canSwitchProfile){Icon(Icons.Default.Person,"Profielen")}; if(series==null && tab in listOf(0,5) && !timeline)IconButton(onClick={timeline=true},enabled=vm.initialized){Icon(Icons.Default.History,"Catalog Time Machine")}; if(series==null && !timeline && tab in listOf(1,2,5))IconButton(onClick={discovery.open(if(tab==2)MediaKind.SERIES else MediaKind.MOVIE,DiscoveryRoute.Home)},enabled=vm.initialized){Icon(Icons.Default.Explore,"Ontdekken")}; if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.RECENT.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,"Kijkgeschiedenis")}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.CONTINUE.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.History,"Verder kijken")}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy && vm.canManageSources) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings.start()}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(vm.canManageSources && tab==0 && series==null && !timeline && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ if(showRootBars)NavigationBar(containerColor=MaterialTheme.colorScheme.background.copy(alpha=.94f),tonalElevation=0.dp) { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={timeline=false;libraryReturnTab=-1;tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(if(index==5)"Library" else title,style=MaterialTheme.typography.labelSmall,letterSpacing=(-.2).sp,maxLines=1,softWrap=false)}) } } }) { padding ->
@@ -808,12 +812,18 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                     var choice by remember{mutableStateOf(vm.browsePreferences.readDisplay("episodes"))}
                     var detail by remember{mutableStateOf<Media?>(null)}
                     val visual=rememberMetadataVisual(series)
-                    TitleStage(visual)
-                    SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy,summary=vm.liveSeriesSummary(vm.episodes),
-                        seasonSummary=vm::liveSeriesSummary,next=vm.recommendedEpisode(),onNext={vm.play(it)},
-                        onAcknowledge=vm::acknowledgeNewEpisodes,choice=choice,onDisplay={choice=it;vm.browsePreferences.writeDisplay("episodes",it)},extra={SeriesCompleteness(series,vm)}){
-                        EpisodeCard(it,vm,choice,episodeMetadata(visual?.record?.details?.episodes.orEmpty(),it)){detail=it}
+                    val list=androidx.compose.foundation.lazy.rememberLazyListState()
+                    TitleStage(visual){if(list.firstVisibleItemIndex==0)list.firstVisibleItemScrollOffset.toFloat() else Float.MAX_VALUE/4}
+                    var info by remember{mutableStateOf(false)}
+                    val next=vm.recommendedEpisode()
+                    val known=visual?.record?.details?.episodes.orEmpty()
+                    SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy,seasonSummary=vm::liveSeriesSummary,next=next,choice=choice,list=list,onScrolled={seriesScrolled=it},
+                        controls={EpisodeDisplayMenu(choice,(vm.liveSeriesSummary(vm.episodes)?.fresh ?: 0)>0,vm::acknowledgeNewEpisodes){choice=it;vm.browsePreferences.writeDisplay("episodes",it)}},
+                        header={SeriesHero(series,vm,visual?.record,next){info=true}}){
+                        EpisodeCard(it,vm,choice,episodeMetadata(known,it),it.source==next?.source && it.id==next?.id){detail=it}
                     }
+                    LaunchedEffect(vm.seriesOpened){info=false}
+                    if(info)MediaDetailsDialog(series,vm,visibleDialog=!playbackActive){info=false}
                     detail?.let{m->EpisodeDetailDialog(m,series,vm,!playbackActive){detail=null}}
                 }}
                 if(!playbackActive)ProcessQueueBar(vm.progress,vm.importing,Modifier.align(Alignment.BottomCenter)){settings.start(SettingsPageId.PROCESSES)}
@@ -823,7 +833,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     if(add || editing!=null) SourceDialog(editing,nextProviderName(vm.sources.map{it.name}),{add=false;editing=null},{source,portion->vm.saveSource(source,portion);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
     if(discovery.isOpen && !playbackActive && series==null && !settings.open)stateHolder.SaveableStateProvider("discovery"){
-        DiscoveryScreen(vm,discovery){settings.start(SettingsPageId.ADDON_METADATA)}
+        DiscoveryScreen(vm,discovery){settings.start(it)}
     }
     if(settings.open && !playbackActive)SettingsScreen(vm,settings,canResetFilters=tab in 1..4 && series==null,resetFilters={confirmBrowseReset=true}){settings.close();onProfileChanged()}
     if(confirmBrowseReset)AlertDialog(onDismissRequest={confirmBrowseReset=false},title={Text("Zoekfilters herstellen?")},text={Text("Herstel de zoekfilters en sortering van de huidige bron en tab. Providerzichtbaarheid en weergave blijven behouden.")},confirmButton={TextButton(onClick={

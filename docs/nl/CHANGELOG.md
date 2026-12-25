@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.7.3 — Series op het podium, swipen met alles op de kaart (ontwikkeling · build 103)
+
+Een serie is nu één pagina: beeld, titel en feiten, één knop die de aflevering afspeelt waar je bent, en de seizoenen als tabs die in beeld blijven. Je ziet alleen het gekozen seizoen, te beginnen met dat waar je bent. Afleveringen tonen nummer, titel, lengte, samenvatting en voortgang, en openen met hetzelfde beeld. De swipepagina vraagt alleen wat, wie en start; alle andere keuzes staan bij **Instellingen → Voorkeuren → Swipen**, waar het tandwiel in de swipe direct naartoe gaat. De kaart toont jaar, lengte, seizoenen, leeftijd, genres, score, samenvatting en mensen. Met een schuif zet je trailers op elk moment op afspelen of pauze; hij staat standaard uit, en trailers hebben alleen geluid als je dat kiest. De stapel volgt je vinger zonder schermopbouw, houdt de volgende kaarten klaar en herkent een snelle veeg; beoordelingen worden op de achtergrond opgeslagen. Hele series swipe je net als films. Geen databasewijziging. Fysieke test open.
+
 ## v0.7.2 — Voor jou, met de reden erbij (ontwikkeling · build 102)
 
 De nieuwe pagina **Voor jou** stelt titels uit je eigen catalogus voor en zegt waarom: aanbevolen bij een titel die je goed vindt, dezelfde maker, dezelfde acteur of een genre dat je duidelijk graag kijkt. Dit gebeurt op basis van je watchlist, favorieten en bewaarde filmgegevens. Wat je hebt bekeken telt pas mee als je dat aanzet; swipes tellen nooit mee. Alles wordt op het apparaat berekend, zonder netwerkverzoeken. Je kunt de pagina als categorie toevoegen, erdoor swipen of haar in een collectie gebruiken. Test op een telefoon staat nog open.

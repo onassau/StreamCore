@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.7.3 — Series on stage, swiping with everything on the card (development · code 103)
+
+A series is now one page: the picture, title and facts, one button that plays the episode you are at, and the seasons as tabs that stay in view. Only the chosen season is listed, starting with the one you are in. Episodes show their number, title, length, summary and progress, and open with the same picture. The swipe page asks only what, who and start; all other choices moved to **Instellingen → Voorkeuren → Swipen**, which the gear in the swipe opens directly. The card shows year, length, seasons, classification, genres, rating, summary and people. A slider sets trailers to play or pause at any moment; it is off by default and trailers have no sound unless you choose it. The pile follows the finger while drawing only, keeps the next cards ready and accepts a quick flick; ratings are saved in the background. Whole series can be swiped the same way as films. No schema change. Physical test open.
+
 ## v0.7.2 — For you, with the reason (development · code 102)
 
 A new page, **Voor jou**, suggests titles from your own catalog and says why: suggested by the source of a title you like, the same maker, the same actor or a genre you clearly prefer. It uses the watchlist, favorites and saved metadata. Watched titles count only after you turn that on; swipe ratings never count. Everything is calculated on the device, without network requests. The page can be added as a category and used as a swipe pile or as part of a collection. Physical test open.

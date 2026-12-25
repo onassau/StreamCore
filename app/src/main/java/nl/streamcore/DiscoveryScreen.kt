@@ -35,13 +35,15 @@ import nl.streamcore.ipc.*
 
 /** Everything a discovery page needs from the current catalog. One index serves all collections and lists. */
 internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val kind:MediaKind,val scope:CatalogBrowseScope,val index:CatalogRailIndex?,val failed:Boolean,
-    val collections:List<CatalogRail>,val known:LruCache<CatalogRailRow,Media>,val openMedia:(Media,Boolean)->Unit,val openExternal:(String)->Unit){
+    val collections:List<CatalogRail>,val known:LruCache<CatalogRailRow,Media>,val openMedia:(Media,Boolean)->Unit,val openExternal:(String)->Unit,
+    /** Another window lies over the page; nothing here plays meanwhile. */
+    val covered:Boolean=false,val openSettings:(SettingsPageId)->Unit={}){
     val series get()=kind==MediaKind.SERIES
     val rails:List<CatalogRail> get()=collections+index?.channels.orEmpty()+index?.genres.orEmpty()
     fun rail(key:String)=rails.firstOrNull{it.key==key}
 }
 
-@Composable internal fun DiscoveryScreen(vm:MainModel,nav:DiscoveryNavigator,openAddon:()->Unit){
+@Composable internal fun DiscoveryScreen(vm:MainModel,nav:DiscoveryNavigator,openSettings:(SettingsPageId)->Unit){
     val route=nav.route ?: return
     val kind=nav.kind
     BackHandler{nav.back()}
@@ -56,7 +58,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     val known=remember(load.index){LruCache<CatalogRailRow,Media>(400)}
     var opened by remember{mutableStateOf<Pair<Media,Boolean>?>(null)}
     var external by rememberSaveable{mutableStateOf<String?>(null)}
-    val context=DiscoveryContext(vm,nav,kind,scope,load.index,load.failed,collections,known,{m,compact->opened=m to compact},{external=it})
+    val context=DiscoveryContext(vm,nav,kind,scope,load.index,load.failed,collections,known,{m,compact->opened=m to compact},{external=it},opened!=null || external!=null,openSettings)
     val pages=rememberSaveableStateHolder()
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
         Box(Modifier.fillMaxSize().safeDrawingPadding(),contentAlignment=Alignment.TopCenter){
@@ -64,7 +66,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
                 when(route){
                     DiscoveryRoute.Home->DiscoveryHome(context)
                     is DiscoveryRoute.Rail->RailPage(context,route.key)
-                    DiscoveryRoute.Lists->ListBrowser(context,openAddon)
+                    DiscoveryRoute.Lists->ListBrowser(context){openSettings(SettingsPageId.ADDON_METADATA)}
                     is DiscoveryRoute.ListPreview->ListPreviewPage(context,route.key)
                     is DiscoveryRoute.Edit->CollectionEditor(context,route.id,route.list)
                     DiscoveryRoute.Watchlist->ExternalWatchlist(context)

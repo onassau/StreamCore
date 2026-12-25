@@ -1,13 +1,10 @@
 package nl.streamcore
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -18,19 +15,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.*
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -45,12 +38,7 @@ import kotlinx.coroutines.*
     var people by rememberSaveable{mutableStateOf(listOf("p:"+me.context.id))}
     var guests by rememberSaveable{mutableStateOf(emptyList<String>())}
     var guest by rememberSaveable{mutableStateOf("")}
-    var filter by rememberSaveable{mutableStateOf(AvailabilityFilter.AVAILABLE)}
-    var hideSeen by rememberSaveable{mutableStateOf(true)}
-    var hideRated by rememberSaveable{mutableStateOf(true)}
-    var maximum by rememberSaveable{mutableIntStateOf(30)}
-    var random by rememberSaveable{mutableStateOf(true)}
-    var age by rememberSaveable{mutableStateOf<Int?>(null)}
+    val options=remember{SwipePreferences(context,vm.profile).options()}
     var picker by remember{mutableStateOf(false)}
     var busy by remember{mutableStateOf(false)}
     var problem by remember{mutableStateOf<String?>(null)}
@@ -67,19 +55,19 @@ import kotlinx.coroutines.*
                     val sources=if(selected.isEmpty())listOf(c.index?.rows.orEmpty().distinctBy{it.presentationKey}.map{CollectionEntry(it,null)}) else selected.map{r->
                         if(r.collection==null || rows==null)r.entries else Collections.engine(context).data(vm.profile.id,listOf(r.collection)).flatMap{collectionEntries(it,rows,AvailabilityFilter.ALL)}}
                     val cache=MetadataCache(MetadataCacheDb.get(context),vm.engine.crypto);val language=MetadataPreferences(context).language()
-                    val rated=if(hideRated)store.rated(vm.profile.id,participants.map{it.id}) else emptySet()
-                    val candidates=swipeCandidates(sources,c.kind.name,SwipeOptions(filter,hideSeen,hideRated,maximum,random,age),rows?.seenKeys.orEmpty(),rated,vm.engine.crypto){e->
+                    val rated=if(options.hideRated)store.rated(vm.profile.id,participants.map{it.id}) else emptySet()
+                    val candidates=swipeCandidates(sources,c.kind.name,options,rows?.seenKeys.orEmpty(),rated,vm.engine.crypto){e->
                         e.row?.let{r->certificationAge(cache.filterEntry(MetadataFilterIdentity(r.source,r.id,r.title,c.kind.name,r.releaseDate).key(language),System.currentTimeMillis())?.record?.details?.certification)}
                     }
                     if(candidates.isEmpty())null else store.create(vm.profile.id,selected.joinToString(" + "){it.label}.ifBlank{if(c.series)"Alle series" else "Alle films"},participants,candidates)
                 }
-                if(session==null)problem=if(age!=null)"Geen titels waarvan de leeftijd bekend en geschikt is. Koppel eerst metadata of kies geen leeftijdsgrens." else "Geen titels voor deze keuze."
+                if(session==null)problem=if(options.maxAge!=null)"Geen titels waarvan de leeftijd bekend en geschikt is. Koppel eerst metadata of haal de leeftijdsgrens weg bij de instellingen." else "Geen titels voor deze keuze."
                 else c.nav.replace(DiscoveryRoute.Swipe(session.id))
             }catch(e:CancellationException){throw e}catch(_:Exception){problem="De swipe kon niet worden gestart."}finally{busy=false}
         }
     }
     Column(Modifier.widthIn(max=720.dp).fillMaxSize()){
-        SettingsBar("Swipe en kies",c.nav::back,c.nav::close)
+        SettingsBar("Swipe en kies",c.nav::back,c.nav::close){SwipeSettingsButton(c)}
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
             KindSwitch(c.kind,c.nav::select)
             Text("Waaruit kiezen jullie?",Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)
@@ -100,15 +88,9 @@ import kotlinx.coroutines.*
                 IconButton(enabled=SearchNormalizer.normalize(name).isNotBlank() && participants.size<12 && guests.none{SearchNormalizer.normalize(it)==SearchNormalizer.normalize(name)},onClick={guests=guests+name;guest=""}){Icon(Icons.Default.PersonAdd,"Gast toevoegen")}
             }
             if(participants.size>1)SettingsNote("Ieder swipet zelf op dit toestel, om de beurt. Pas daarna zien jullie elkaars keuzes.")
-            ChoiceRow("Toon",AvailabilityFilter.entries,filter,{it.label}){filter=it}
-            ChoiceRow("Aantal titels",SwipeOptions.SIZES,maximum,{it.toString()}){maximum=it}
-            ChoiceRow("Geschikt voor",listOf<Int?>(null)+SwipeOptions.AGES,age,{it?.let{a->"$a jaar"} ?: "Geen grens"}){age=it}
-            if(age!=null)SettingsNote("Titels zonder bekende leeftijdsclassificatie doen dan niet mee.")
-            ToggleRow("Willekeurige volgorde",random){random=it}
-            ToggleRow("Bekeken films weglaten",hideSeen){hideSeen=it}
-            ToggleRow("Eerder beoordeelde titels weglaten",hideRated){hideRated=it}
             problem?.let{Text(it,color=MaterialTheme.colorScheme.error)}
             Button(onClick=::start,enabled=!busy && participants.isNotEmpty() && c.index!=null && selected.size==chosen.size,modifier=Modifier.fillMaxWidth().testTag("start-swipe")){Text(if(busy || c.index==null)"Even geduld…" else "Start")}
+            Text(options.summary(),Modifier.fillMaxWidth(),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,textAlign=TextAlign.Center)
             Spacer(Modifier.height(20.dp))
         }
     }
@@ -132,7 +114,7 @@ import kotlinx.coroutines.*
 }
 
 /** A candidate as it is now: the availability may have changed since the session started. */
-private data class CandidateView(val media:Media?,val info:ExternalTitleInfo?)
+internal data class CandidateView(val media:Media?,val info:ExternalTitleInfo?)
 @Composable private fun rememberCandidate(vm:MainModel,candidate:SwipeCandidate):CandidateView?{
     val context=LocalContext.current.applicationContext
     var view by remember(candidate){mutableStateOf<CandidateView?>(null)}
@@ -157,6 +139,7 @@ private suspend fun resolveCandidate(vm:MainModel,context:android.content.Contex
     var missing by remember(id){mutableStateOf(false)}
     var ready by rememberSaveable(id){mutableStateOf("")}
     var results by rememberSaveable(id){mutableStateOf(false)}
+    val prefs=remember(context){SwipePreferences(context,vm.profile)}
     LaunchedEffect(id){session=withContext(Dispatchers.IO){store.session(vm.profile.id,id)};missing=session==null}
     fun vote(participant:String,subject:String,value:Int?){
         val now=session ?: return
@@ -166,6 +149,7 @@ private suspend fun resolveCandidate(vm:MainModel,context:android.content.Contex
     Column(Modifier.widthIn(max=720.dp).fillMaxSize()){
         SettingsBar(session?.name ?: "Swipe",c.nav::back,c.nav::close){
             if(session?.votes?.isNotEmpty()==true && session?.finished==false && session?.participants?.size==1)TextButton(onClick={results=!results}){Text(if(results)"Verder" else "Klaar")}
+            SwipeSettingsButton(c)
         }
         val s=session
         if(s==null){if(missing)Empty("Niet gevonden","Deze swipe bestaat niet meer.") else LinearProgressIndicator(Modifier.fillMaxWidth());return@Column}
@@ -179,73 +163,62 @@ private suspend fun resolveCandidate(vm:MainModel,context:android.content.Contex
                 Button(onClick={ready=person.id}){Text(if(s.rated(person.id)>0)"Verdergaan" else "Beginnen")}
             }
             else->{
-                val candidate=s.next(person.id)!!
-                val upcoming=s.candidates.dropWhile{it!=candidate}.drop(1).firstOrNull{s.vote(person.id,it.subject)==null}
-                // Load the next card in advance; it appears without a wait.
-                if(upcoming!=null)key(upcoming.subject){val next=rememberCandidate(vm,upcoming);if(next?.media==null)rememberExternalArt(upcoming.ref,large=true)}
-                key(candidate.subject){SwipeCard(c,candidate,Modifier.weight(1f)){vote(person.id,candidate.subject,it)}}
-                Row(Modifier.fillMaxWidth().padding(horizontal=20.dp,vertical=6.dp),verticalAlignment=Alignment.CenterVertically){
-                    Text((if(s.participants.size>1)person.name+" · " else "")+"${s.rated(person.id)} van ${s.candidates.size} beoordeeld",Modifier.weight(1f),style=MaterialTheme.typography.labelMedium)
-                    val last=s.votes.lastOrNull{it.participant==person.id}
-                    if(last!=null)TextButton(onClick={vote(person.id,last.subject,null)}){Text("Vorige herstellen")}
-                    Text(s.likes(person.id).let{if(it==1)"1 like" else "$it likes"},style=MaterialTheme.typography.labelMedium)
-                }
+                SwipeStage(c,s,person,prefs){subject,value->vote(person.id,subject,value)}
             }
         }
     }
 }
-@Composable private fun SwipeCard(c:DiscoveryContext,candidate:SwipeCandidate,modifier:Modifier,vote:(Int)->Unit){
-    val view=rememberCandidate(c.vm,candidate)
-    val visual=view?.media?.let{rememberMetadataVisual(it)}
-    val offset=remember{Animatable(0f)}
-    val coroutine=rememberCoroutineScope()
-    var decided by remember{mutableStateOf(false)}
-    val motion=motionEnabled()
-    BoxWithConstraints(modifier.fillMaxWidth()){
-        val width=constraints.maxWidth.toFloat()
-        fun decide(value:Int){
-            if(decided)return
-            decided=true
-            coroutine.launch{if(motion && value!=SwipeSession.SKIP)offset.animateTo(value*width*1.2f,tween(180));vote(value)}
-        }
-        Column(Modifier.fillMaxSize().padding(horizontal=20.dp),horizontalAlignment=Alignment.CenterHorizontally){
-            Box(Modifier.weight(1f).fillMaxWidth().graphicsLayer{translationX=offset.value;rotationZ=offset.value/width*9f}.clip(MaterialTheme.shapes.extraLarge).background(MaterialTheme.colorScheme.surfaceContainer)
-                .pointerInput(candidate.subject){
-                    detectHorizontalDragGestures(onDragEnd={
-                        if(kotlin.math.abs(offset.value)>width*.28f)decide(if(offset.value>0)SwipeSession.LIKE else SwipeSession.NOPE) else coroutine.launch{offset.animateTo(0f,spring())}
-                    },onDragCancel={coroutine.launch{offset.animateTo(0f,spring())}}){change,amount->change.consume();if(!decided)coroutine.launch{offset.snapTo(offset.value+amount)}}
-                }.clickable(onClickLabel="Details"){view?.media?.let{c.openMedia(it,false)} ?: candidate.ref?.let(c.openExternal)}.testTag("swipe-card")
-                .semantics{customActions=listOf(CustomAccessibilityAction("Leuk"){decide(1);true},CustomAccessibilityAction("Niet leuk"){decide(-1);true},CustomAccessibilityAction("Overslaan"){decide(0);true})}){
-                val media=view?.media
-                // The picture of the bundle comes first; without one the list may still know it.
-                val listed=media!=null && candidate.ref!=null && visual?.poster==null && media.logo.isBlank()
-                if(media!=null && !listed)MetadataCardArtwork(media,c.vm.sources.find{it.id==media.source},visual,Modifier.fillMaxSize(),ContentScale.Crop)
-                else if(view!=null)ExternalPoster(candidate.ref,candidate.title,Modifier.fillMaxSize(),large=true)
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.45f to Color.Transparent,1f to Color.Black.copy(alpha=.94f))))
-                Icon(Icons.Default.Favorite,null,Modifier.align(Alignment.CenterStart).padding(28.dp).size(72.dp).graphicsLayer{alpha=(offset.value/width*2.4f).coerceIn(0f,1f)},tint=AvailableGreen)
-                Icon(Icons.Default.Close,null,Modifier.align(Alignment.CenterEnd).padding(28.dp).size(72.dp).graphicsLayer{alpha=(-offset.value/width*2.4f).coerceIn(0f,1f)},tint=MaterialTheme.colorScheme.error)
-                Column(Modifier.align(Alignment.BottomStart).padding(20.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-                    if(view!=null)AvailabilityBadge(if(media!=null)Availability.AVAILABLE else view.info?.state?.takeIf{it!=Availability.AVAILABLE} ?: Availability.MISSING)
-                    Text(candidate.title,style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Bold,color=Color.White,maxLines=3,overflow=TextOverflow.Ellipsis)
-                    val record=visual?.record;val item=view?.info?.item
-                    val runtime=record?.details?.runtime?.let{if(it>=60)"${it/60}u ${it%60}m" else "${it}m"}
-                    val facts=listOfNotNull((record?.year ?: item?.year ?: media?.identity()?.year)?.toString(),(record?.details?.genres?.takeIf{it.isNotEmpty()} ?: item?.genres)?.take(2)?.joinToString(" · ")?.takeIf{it.isNotBlank()},runtime)
-                    if(facts.isNotEmpty())Text(facts.joinToString(" · "),style=MaterialTheme.typography.bodyMedium,color=Color.White.copy(alpha=.86f))
-                    (record?.rating ?: item?.rating)?.let{Text("★ %.1f".format(it),style=MaterialTheme.typography.titleMedium,color=Color(0xFFFFD166))}
-                    (record?.overview ?: item?.overview)?.takeIf{it.isNotBlank()}?.let{Text(it,maxLines=3,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall,color=Color.White.copy(alpha=.8f))}
-                }
-            }
-            Row(Modifier.fillMaxWidth().padding(vertical=14.dp),horizontalArrangement=Arrangement.spacedBy(12.dp,Alignment.CenterHorizontally)){
-                SwipeButton(Icons.Default.Close,"Niet leuk",MaterialTheme.colorScheme.error){decide(SwipeSession.NOPE)}
-                SwipeButton(Icons.Default.SkipNext,"Overslaan",MaterialTheme.colorScheme.onSurfaceVariant){decide(SwipeSession.SKIP)}
-                SwipeButton(Icons.Default.FavoriteBorder,"Leuk",AvailableGreen){decide(SwipeSession.LIKE)}
-            }
-        }
+/** The pile of one person with its progress; everything here answers from memory first. */
+@Composable private fun ColumnScope.SwipeStage(c:DiscoveryContext,s:SwipeSession,person:SwipeParticipant,prefs:SwipePreferences,vote:(String,Int?)->Unit){
+    val vm=c.vm
+    val context=LocalContext.current.applicationContext
+    val window=remember(s,person.id){s.candidates.filter{s.vote(person.id,it.subject)==null}.take(4)}
+    val top=window.firstOrNull() ?: return
+    val views=remember(s.id){mutableStateMapOf<String,CandidateView>()}
+    // Known before they are needed; one block of titles at a time keeps running lookups alive while swiping.
+    val block=s.candidates.indexOf(top)/4*4
+    LaunchedEffect(s.id,block){
+        for(card in s.candidates.drop(block).take(12))if(card.subject !in views)
+            views[card.subject]=try{withContext(Dispatchers.IO){resolveCandidate(vm,context,card)}}catch(e:CancellationException){throw e}catch(_:Exception){CandidateView(null,null)}
+    }
+    LaunchedEffect(top.subject){for(card in window)if(card.subject !in views)
+        views[card.subject]=try{withContext(Dispatchers.IO){resolveCandidate(vm,context,card)}}catch(e:CancellationException){throw e}catch(_:Exception){CandidateView(null,null)}}
+    VisibleCardEnrichment(active=!c.covered && !vm.busy && !vm.importing,media=null,projection=null,grid=rememberLazyGridState(),
+        sources=vm.sources.filter{it.enabled}.map{it.id},railCandidates={s.candidates.drop(block).take(8).mapNotNull{views[it.subject]?.media}})
+    val trailers=remember(s.id){SwipeTrailers(context,vm.profile,prefs.sound())}
+    DisposableEffect(trailers){onDispose{trailers.close()}}
+    var autoplay by remember{mutableStateOf(prefs.autoplay())}
+    val resumed=LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState().value.isAtLeast(Lifecycle.State.RESUMED)
+    val playing=autoplay && resumed && !c.covered
+    val view=views[top.subject]
+    val record by rememberUpdatedState(view?.media?.let{rememberMetadataVisual(it)}?.record)
+    LaunchedEffect(top.subject){trailers.clear()}
+    LaunchedEffect(top.subject,playing,view!=null){
+        trailers.playing(playing)
+        if(!playing || view==null || trailers.loaded==top.subject)return@LaunchedEffect
+        // Only a card that stays gets a trailer; the picture and the text never wait for it.
+        delay(700)
+        try{
+            trailers.play(vm,top,view,record)
+            window.getOrNull(1)?.let{next->views[next.subject]?.let{delay(1500);trailers.prepare(next,it,null)}}
+        }catch(e:TimeoutCancellationException){}catch(e:CancellationException){throw e}catch(_:Exception){}
+    }
+    LinearProgressIndicator(progress={s.rated(person.id)/s.candidates.size.toFloat()},modifier=Modifier.fillMaxWidth().padding(horizontal=20.dp).height(3.dp),drawStopIndicator={},gapSize=0.dp)
+    Row(Modifier.fillMaxWidth().padding(horizontal=20.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+        Text((if(s.participants.size>1)person.name+" · " else "")+"${s.rated(person.id)+1} van ${s.candidates.size}",Modifier.weight(1f),style=MaterialTheme.typography.labelLarge)
+        if(autoplay && trailers.unavailable)TextButton(onClick={c.openSettings(SettingsPageId.TRAILERS)}){Text("Trailerbron kiezen")}
+        else Text("Trailers",style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        TrailerSlider(autoplay){autoplay=it;prefs.autoplay(it)}
+    }
+    SwipeDeck(c,window,views,trailers,Modifier.weight(1f)){card,value->vote(card.subject,value)}
+    Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=20.dp),verticalAlignment=Alignment.CenterVertically){
+        val last=s.votes.lastOrNull{it.participant==person.id}
+        if(last!=null)TextButton(onClick={vote(last.subject,null)}){Icon(Icons.Default.Undo,null,Modifier.size(18.dp));Spacer(Modifier.width(6.dp));Text("Vorige herstellen")}
+        Spacer(Modifier.weight(1f))
+        Text(s.likes(person.id).let{if(it==1)"1 like" else "$it likes"},style=MaterialTheme.typography.labelLarge)
     }
 }
-@Composable private fun SwipeButton(icon:ImageVector,label:String,tint:Color,click:()->Unit){
-    FilledTonalButton(onClick=click,modifier=Modifier.width(96.dp).height(56.dp),colors=ButtonDefaults.filledTonalButtonColors(containerColor=MaterialTheme.colorScheme.surfaceContainerHigh)){Icon(icon,label,Modifier.size(28.dp),tint=tint)}
-}
+@Composable internal fun SwipeSettingsButton(c:DiscoveryContext){IconButton(onClick={c.openSettings(SettingsPageId.SWIPE)},modifier=Modifier.testTag("swipe-settings")){Icon(Icons.Default.Settings,"Swipe-instellingen")}}
 @Composable private fun SwipeResults(c:DiscoveryContext,s:SwipeSession){
     val coroutine=rememberCoroutineScope()
     val group=s.participants.size>1

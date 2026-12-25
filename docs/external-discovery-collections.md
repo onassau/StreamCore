@@ -6,7 +6,7 @@ An external list is a way of looking at the library you already have. It is neve
 
 ![From sources to one experience](diagrams/external-collections.svg)
 
-Status: v0.7.2 (code 102) with Metadata Companion v0.3.0-alpha (code 14), on a feature branch. Automated checks use synthetic lists and extensions. A real list service, a physical phone and a real catalog are not tested yet.
+Status: v0.7.3 (code 103) with Metadata Companion v0.3.0-alpha (code 14), on a feature branch. Automated checks use synthetic lists and extensions. A real list service, a physical phone and a real catalog are not tested yet.
 
 ## What the user gets
 
@@ -17,7 +17,8 @@ Status: v0.7.2 (code 102) with Metadata Companion v0.3.0-alpha (code 14), on a f
 - **Completeness** (v0.7.1): a series shows how many released episodes are available, what is missing per season, and which other source has it.
 - **Release calendar** (v0.7.1): films and episodes from the watchlist, own lists and followed series, as a list or a month.
 - **Voor jou** (v0.7.2): suggestions from the own catalog, each with its reason. Also a rail, a swipe pile and a source in the editor.
-- **Swipe**: every rail or combination of rails can be the pile, for one person or several people who take turns on one device.
+- **Swipe**: every rail or combination of rails can be the pile, films or whole series, for one person or several people who take turns on one device. The page asks only what, who and start. All other choices are on **Instellingen → Voorkeuren → Swipen**, which the gear opens directly; going back continues the same pile.
+- **Swipe card** (v0.7.3): title, year, length, seasons, classification, genres, rating, summary and people, from saved metadata. A slider that is always visible sets trailers to play or pause. Trailers start after a card has rested for 0.7 seconds, without sound by default, from a trailer you linked or the chosen extension. The pile uses one player, which stops with the card.
 
 | State | Meaning |
 | --- | --- |
@@ -56,6 +57,7 @@ A title that is available but falls outside the current catalog filters is left 
 | `CollectionEngine.kt` | Definitions, list contents, links, availability, watchlist, refresh schedule, notifications |
 | `CollectionLogic.kt` | Pure rules: link, state, combine, deduplicate, filter, sort, count, rail order |
 | `SwipeLogic.kt` | Candidates, sessions, matches, age classifications |
+| `SwipeDeck.kt`, `SwipePreferences.kt` | Moving pile, card, shared trailer player; settings per profile |
 | `CollectionRails.kt`, `CollectionCards.kt`, `DiscoveryScreen.kt`, `SwipeScreen.kt` | Screens, on top of the existing cards, details and playback |
 
 ### Contract `lists.v1`

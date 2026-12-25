@@ -41,4 +41,21 @@ class SwipeLogicTest{
         mapOf("AL" to 0,"6" to 6,"12" to 12,"16+" to 16,"FSK 18" to 18,"PG-13" to 13,"R" to 17,"12A" to 12,"TV-MA" to 17,"" to null,"NR" to null,"unknown" to null,"99" to null).forEach{(v,age)->assertEquals(v,age,certificationAge(v))}
         assertNull(certificationAge(null))
     }
+    @Test fun aCardFollowsDistanceOrADeliberateFling(){
+        assertEquals(1,swipeDecision(400f,0f,1000f));assertEquals(-1,swipeDecision(-400f,0f,1000f))
+        assertEquals(0,swipeDecision(200f,0f,1000f));assertEquals(1,swipeDecision(100f,2500f,1000f))
+        // Thrown back towards the middle means no, and a nervous touch is not a choice.
+        assertEquals(0,swipeDecision(400f,-2500f,1000f));assertEquals(0,swipeDecision(10f,2500f,1000f));assertEquals(0,swipeDecision(10f,10f,0f))
+    }
+    @Test fun factsLeaveUnknownValuesOut(){
+        assertEquals(listOf("2001"),swipeFacts("MOVIE",null,2001,null))
+        val r=MetadataRecord("SYNTHETIC","1","Voorbeeld","SERIES",2003,"",8.0,1,details=MetadataDetails(listOf("Drama","Actie"),65,certification="12",seasons=1))
+        assertEquals(listOf("2003","1 seizoen","1u 5m per aflevering","12","Drama, Actie"),swipeFacts("SERIES",r,2001,listOf("Anders")))
+    }
+    @Test fun aSeriesOpensWhereTheUserIs(){
+        fun e(id:String,season:Int)=Media(id,"s","Deel",MediaKind.EPISODE,season=season,episode=1)
+        val sections=seasonSections(listOf(e("0",0),e("1",1),e("2",2)))
+        assertEquals("1",startSeason(sections,null)!!.key);assertEquals("2",startSeason(sections,e("2",2))!!.key);assertEquals("1",startSeason(sections,e("9",2))!!.key)
+        assertNull(startSeason(emptyList(),null))
+    }
 }

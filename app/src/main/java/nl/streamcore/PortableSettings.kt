@@ -40,6 +40,8 @@ internal object PortableSettings{
         "player-preferences" to mapOf("smart-enabled" to flag(true),"language-enabled" to flag(true),"smart-profile" to choice("BALANCED",PlaybackProfile.entries.map{it.name}.toSet()),
             "audio" to choice("",languages),"audio2" to choice("",languages),"text" to choice("",languages-"original"),"text2" to choice("",languages-"original"),"textOff" to flag(false),"autoNext" to flag(true)),
         "catalog_timeline" to mapOf("recording" to flag(true),"days" to selected(30,setOf(7,30,90)),"interval" to selected(12,setOf(3,6,12,24)),"unmetered" to flag(true),"charging" to flag(false)),
+        "swipe" to mapOf("filter" to choice("AVAILABLE",AvailabilityFilter.entries.map{it.name}.toSet()),"hide_seen" to flag(true),"hide_rated" to flag(true),
+            "maximum" to selected(30,SwipeOptions.SIZES.toSet()),"random" to flag(true),"age" to selected(0,SwipeOptions.AGES.toSet()+0),"autoplay" to flag(false),"sound" to flag(false)),
         "extras_preferences" to mapOf("enabled" to flag(false)),
         "device-policy" to mapOf("allow-protected-capture" to flag(false))
     )
