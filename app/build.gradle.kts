@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "nl.streamcore"
     compileSdk = 35
-    defaultConfig { applicationId = "nl.streamcore"; minSdk = 29; targetSdk = 35; versionCode = 100; versionName = "0.7.0"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+    defaultConfig { applicationId = "nl.streamcore"; minSdk = 29; targetSdk = 35; versionCode = 101; versionName = "0.7.1"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
     buildTypes {
         // Ephemeral CI debug signers must never compete with the user's installed Core.
         debug { applicationIdSuffix = ".uat" }

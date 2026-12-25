@@ -288,7 +288,20 @@ class MainModel(app:Application):AndroidViewModel(app) {
         val raw=dao.episodes(source.id,parent.id)
         val entries=if(raw.isNotEmpty())dao.playableEpisodes(source.id,parent.id).map{engine.crypto.media(it)}
             else provider.episodes(source,parent,Snapshot())
-        return physicalEpisodes(parent,entries)
+        return physicalEpisodes(parent,entries).also{readEpisodes[watchKey(parent)]=watchLocator(parent) to numberedEpisodes(it)}
+    }
+    /** Episode numbers per series as last read from its source: in this session, or remembered with the series. */
+    private val readEpisodes=androidx.compose.runtime.mutableStateMapOf<String,Pair<String,Set<EpisodeKey>>>()
+    private fun numberedEpisodes(items:List<Media>)=items.mapNotNull{val n=episodeNumber(it);if((n.season ?: 0)>0 && (n.episode ?: 0)>0)EpisodeKey(n.season!!,n.episode!!) else null}.toSet()
+    internal val episodeRevision get()=readEpisodes.toMap()
+    internal fun observedEpisodes(m:Media):Set<EpisodeKey>?=readEpisodes[watchKey(m)]?.takeIf{it.first==watchLocator(m)}?.second
+        ?: seriesObservation(m)?.current?.mapNotNull{e->if((e.season ?: 0)>0 && (e.number ?: 0)>0)EpisodeKey(e.season!!,e.number!!) else null}?.toSet()
+    /** Reads the episode list of one other source, only when the user asks for it. */
+    internal suspend fun checkEpisodes(m:Media):Boolean{
+        val source=sources.firstOrNull{it.id==m.source && it.enabled} ?: return false
+        val list=try{withContext(Dispatchers.IO){checkedRow(m)?.let{loadPlayableEpisodes(source,it)}}}catch(e:CancellationException){throw e}catch(_:Exception){null} ?: return false
+        saveObservedSeries(m,list)
+        return true
     }
     private var playingScope:CatalogBrowseScope?=null
     private var failoverUsed=false
@@ -798,7 +811,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                     TitleStage(visual)
                     SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy,summary=vm.liveSeriesSummary(vm.episodes),
                         seasonSummary=vm::liveSeriesSummary,next=vm.recommendedEpisode(),onNext={vm.play(it)},
-                        onAcknowledge=vm::acknowledgeNewEpisodes,choice=choice,onDisplay={choice=it;vm.browsePreferences.writeDisplay("episodes",it)}){
+                        onAcknowledge=vm::acknowledgeNewEpisodes,choice=choice,onDisplay={choice=it;vm.browsePreferences.writeDisplay("episodes",it)},extra={SeriesCompleteness(series,vm)}){
                         EpisodeCard(it,vm,choice,episodeMetadata(visual?.record?.details?.episodes.orEmpty(),it)){detail=it}
                     }
                     detail?.let{m->EpisodeDetailDialog(m,series,vm,!playbackActive){detail=null}}

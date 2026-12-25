@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boolean,summary:SeriesSummary?=null,seasonSummary:(List<Media>)->SeriesSummary?={null},
-    next:Media?=null,onNext:(Media)->Unit={},onAcknowledge:()->Unit={},choice:BrowseChoice=BrowseChoice(),onDisplay:(BrowseChoice)->Unit={},episodeContent:@Composable (Media)->Unit){
+    next:Media?=null,onNext:(Media)->Unit={},onAcknowledge:()->Unit={},choice:BrowseChoice=BrowseChoice(),onDisplay:(BrowseChoice)->Unit={},extra:@Composable ()->Unit={},episodeContent:@Composable (Media)->Unit){
     val sections=remember(episodes){seasonSections(episodes)}
     var expanded by rememberSaveable(seriesKey){mutableStateOf(arrayListOf<String>())}
     var initialized by rememberSaveable(seriesKey){mutableStateOf(false)}
@@ -58,6 +58,7 @@ internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boo
             Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(6.dp))
             Text("Volgende onbekeken · "+next.displayTitle(),maxLines=2)
         }
+        extra()
         if(sections.isEmpty()&&!loading)Text("Geen afleveringen beschikbaar")
         LazyVerticalGrid(columns=libraryGridCells(choice),modifier=Modifier.weight(1f),state=listState,contentPadding=PaddingValues(bottom=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
             sections.forEach{section->

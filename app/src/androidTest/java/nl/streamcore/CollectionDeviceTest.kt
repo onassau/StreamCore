@@ -140,6 +140,34 @@ class CollectionDeviceTest{
         assertEquals(1500,db.collections().entries(source.value).count{it.state=="AVAILABLE"});assertTrue("$elapsed ms",elapsed<20_000)
     }
 
+    @Test fun scheduleIsComparedWithEverySourceAndFollowsTheWatchlist()=runBlocking{
+        val schedules=ScheduleEngine(db,md,crypto,engine){now}
+        fun series(source:String)=Media("s1",source,"Synthetic Voyage (2020)",MediaKind.SERIES,seriesId="1",group="NL | Series")
+        fun episode(n:Int)=Media("e$n","s","Deel $n",MediaKind.EPISODE,url="https://stream.invalid/secret/$n",seriesId="s1",season=1,episode=n)
+        val dao=db.catalog()
+        dao.insert((listOf(series("s"))+listOf(1,3).map(::episode)).map{crypto.row(it,"g1")}+crypto.row(series("t"),"g1"))
+        dao.activate(ActiveCatalog("s","SERIES","g1"));dao.activate(ActiveCatalog("s","EPISODE","g1"));dao.activate(ActiveCatalog("t","SERIES","g1"))
+        val item=ExternalListItem("synthetic","7","SERIES","Synthetic Voyage",year=2020,released="2020-01-01")
+        val ref=engine.keep(item);engine.resolve(listOf(ref));engine.watch("local",ref,true)
+        assertEquals(Availability.AVAILABLE,state(item))
+        assertEquals(listOf(ref),schedules.followed("local"));assertTrue(schedules.followed("other").isEmpty())
+        assertEquals(listOf(ref),schedules.due(listOf(ref)))
+        schedules.publish(ref,ExternalSchedule(false,true,(1..4).map{ExternalEpisode(1,it,"Deel $it","2020-01-0$it")}+ExternalEpisode(2,1,"","2021-06-01")))
+        assertTrue(schedules.due(listOf(ref)).isEmpty())
+        val today=java.time.LocalDate.of(2021,1,1)
+        val stock=schedules.inventory(ref){null}
+        assertEquals(setOf("t"),stock.unchecked.map{it.source}.toSet())
+        val status=seriesStatus(schedules.plan(ref)!!.episodes,stock.found.keys,today)
+        assertEquals(listOf(2,4),status.seasons.first().missing);assertEquals(EpisodeKey(2,1),status.next!!.key)
+        assertEquals(setOf(EpisodeKey(1,1),EpisodeKey(1,2),EpisodeKey(1,3)),schedules.inventory(ref){setOf(EpisodeKey(1,2))}.found.keys)
+        val june=schedules.calendar("local",java.time.LocalDate.of(2021,6,1),java.time.LocalDate.of(2021,7,1),today,listOf(ref)){null}
+        assertEquals("S2 A1" to CalendarState.UPCOMING,june.single().let{it.detail to it.state})
+        // An incomplete answer keeps the seasons it does not mention; a failure keeps everything.
+        schedules.publish(ref,ExternalSchedule(false,false,listOf(ExternalEpisode(2,1,"Start","2021-06-02"))));schedules.failed(ref,"weg")
+        assertEquals(5,schedules.plan(ref)!!.episodes.size);assertEquals("weg",schedules.plan(ref)!!.row.problem)
+        engine.watch("local",ref,false);engine.prune()
+        assertNotNull("A known schedule keeps its title",engine.title(ref))
+    }
     private fun extension(state:String)=context.contentResolver.call(android.net.Uri.parse("content://nl.streamcore.test.trailers"),"lists",state,null)
     @Test fun syntheticExtensionSpeaksTheVersionedContract()=runBlocking{
         assertNotNull(extension("on"))
@@ -157,6 +185,8 @@ class CollectionDeviceTest{
                     assertTrue(runCatching{withTimeout(1500){client.list("lists","slow","nl-NL")}}.exceptionOrNull() is TimeoutCancellationException)
                     // The connection is usable again after a timeout.
                     assertEquals("one",client.list("lists","one","nl-NL").id)
+                    val schedule=client.episodes("synthetic","7","nl-NL");assertEquals(listOf(1 to 1,1 to 2,2 to 1),schedule.episodes.map{it.season to it.number});assertFalse(schedule.ended)
+                    assertEquals("A number of another source is never guessed",W.INVALID,(runCatching{client.episodes("other","7","nl-NL")}.exceptionOrNull() as MetadataServiceError).status)
                 }finally{client.close()}
             }
         }finally{extension("off")}

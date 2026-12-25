@@ -51,7 +51,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     val scope=if(nav.filtered && shelf!=null)shelf.scope else plain
     val session by IdentityPublication.session.collectAsState()
     val load=rememberCatalogRails(vm,scope,session,remember(sources){identitySourceScope(sources)},vm.bundleEnabled,remember{vm.browsePreferences.genreRules()},remember{vm.browsePreferences.channelRules()},
-        enabled=route !is DiscoveryRoute.Swipe && route!=DiscoveryRoute.Lists,initial=shelf?.takeIf{it.scope==scope}?.index)
+        enabled=route !is DiscoveryRoute.Swipe && route!=DiscoveryRoute.Lists && route!=DiscoveryRoute.Calendar,initial=shelf?.takeIf{it.scope==scope}?.index)
     val collections=rememberCollectionRails(vm,load.index,kind,includeEmpty=true)
     val known=remember(load.index){LruCache<CatalogRailRow,Media>(400)}
     var opened by remember{mutableStateOf<Pair<Media,Boolean>?>(null)}
@@ -68,6 +68,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
                     is DiscoveryRoute.ListPreview->ListPreviewPage(context,route.key)
                     is DiscoveryRoute.Edit->CollectionEditor(context,route.id,route.list)
                     DiscoveryRoute.Watchlist->ExternalWatchlist(context)
+                    DiscoveryRoute.Calendar->CalendarPage(context)
                     is DiscoveryRoute.SwipeSetup->SwipeSetupPage(context,route.rails)
                     is DiscoveryRoute.Swipe->SwipePage(context,route.session)
                 }
@@ -131,6 +132,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
                 Column(Modifier.padding(horizontal=16.dp)){
                     DiscoveryLink(Icons.Default.Explore,"Lijsten ontdekken","Openbare lijsten, filmreeksen en wisselende selecties"){c.nav.push(DiscoveryRoute.Lists)}
                     DiscoveryLink(Icons.Default.Bookmark,"Watchlist: nog te vinden","Titels die je wilt zien, met hun beschikbaarheid"){c.nav.push(DiscoveryRoute.Watchlist)}
+                    DiscoveryLink(Icons.Default.CalendarMonth,"Releasekalender","Films en afleveringen van wat je volgt"){c.nav.push(DiscoveryRoute.Calendar)}
                     DiscoveryLink(Icons.Default.Add,"Eigen collectie maken","Combineer kanalen, genres en lijsten"){c.nav.push(DiscoveryRoute.Edit(null))}
                 }
             }

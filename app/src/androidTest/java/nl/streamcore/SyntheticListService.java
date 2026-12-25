@@ -47,7 +47,7 @@ public class SyntheticListService extends Service {
         switch (op) {
             case 12:
                 if (!only(in)) return "invalid";
-                out.putString("features", "lists.v1");
+                out.putString("features", "lists.v1,episodes.v1");
                 out.putString("sources", "[{\"id\":\"lists\",\"label\":\"Testlijsten\",\"kind\":\"LIST\",\"search\":true,\"reference\":true,\"hint\":\"Synthetisch\",\"attribution\":\"Synthetische bron\",\"params\":[]}]");
                 return "ok";
             case 13:
@@ -73,6 +73,10 @@ public class SyntheticListService extends Service {
                 out.putString("page", "{\"items\":[" + rows + "],\"page\":" + page + ",\"pages\":" + PAGES + ",\"total\":" + PAGES * 100 + "}");
                 return "ok";
             }
+            case 19:
+                if (!only(in, "namespace", "list") || !"synthetic".equals(in.getString("namespace"))) return "invalid";
+                out.putString("schedule", "{\"ended\":false,\"complete\":true,\"seasons\":[{\"season\":1,\"episodes\":[[1,\"2020-01-01\",\"Een\"],[2,\"2020-01-08\",\"Twee\"]]},{\"season\":2,\"episodes\":[[1,\"2099-01-01\",\"\"]]}]}");
+                return "ok";
             default: return "invalid";
         }
     }

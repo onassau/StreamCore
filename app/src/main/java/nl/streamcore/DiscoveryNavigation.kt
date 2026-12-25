@@ -14,18 +14,20 @@ internal sealed interface DiscoveryRoute{
     data class ListPreview(val key:String):DiscoveryRoute
     data class Edit(val id:String?,val list:String?=null):DiscoveryRoute
     data object Watchlist:DiscoveryRoute
+    /** Release dates of what the user follows. */
+    data object Calendar:DiscoveryRoute
     /** [filtered]: with the filters of the catalog view it was opened from. */
     data class SwipeSetup(val rails:List<String>,val filtered:Boolean=false):DiscoveryRoute
     data class Swipe(val session:String):DiscoveryRoute
     fun encode():String=when(this){
         Home->"home";is Rail->"rail\n$key";Lists->"lists";is ListPreview->"list\n$key";is Edit->"edit\n${id.orEmpty()}\n${list.orEmpty()}"
-        Watchlist->"watch";is SwipeSetup->"setup\n$filtered\n"+rails.joinToString("\n");is Swipe->"swipe\n$session"
+        Watchlist->"watch";Calendar->"calendar";is SwipeSetup->"setup\n$filtered\n"+rails.joinToString("\n");is Swipe->"swipe\n$session"
     }
     companion object{
         fun decode(raw:String):DiscoveryRoute{
             val p=raw.split('\n')
             return when(p[0]){"rail"->Rail(p[1]);"lists"->Lists;"list"->ListPreview(p[1]);"edit"->Edit(p[1].ifBlank{null},p[2].ifBlank{null})
-                "watch"->Watchlist;"setup"->SwipeSetup(p.drop(2).filter{it.isNotBlank()},p[1]=="true");"swipe"->Swipe(p[1]);else->Home}
+                "watch"->Watchlist;"calendar"->Calendar;"setup"->SwipeSetup(p.drop(2).filter{it.isNotBlank()},p[1]=="true");"swipe"->Swipe(p[1]);else->Home}
         }
     }
 }

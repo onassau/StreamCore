@@ -225,6 +225,7 @@ private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
                                 }
                             }
                         }
+                        if(item.kind=="SERIES")DetailSection("Seizoenen en afleveringen"){EpisodeOverview(ref,vm,null,openMedia)}
                         LocalTrailerSection(media,record,vm,emptyList(),true)
                         DetailSection("Te zien bij streamingdiensten"){
                             val now=services
