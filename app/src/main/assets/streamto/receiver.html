@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- Opened by a TV browser. Plain ES5: a 2018 TV runs Chromium 53. Nothing here is stored. -->
+<html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><title>StreamCore</title><style>
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:sans-serif;overflow:hidden;cursor:none}
+video{position:absolute;top:0;left:0;width:100%;height:100%;background:#000}
+#cue{position:absolute;left:8%;right:8%;bottom:7%;text-align:center;white-space:pre-line;font-size:4.4vh;line-height:1.3;text-shadow:0 0 6px #000,0 0 3px #000,2px 2px 2px #000}
+#info{position:absolute;left:5%;top:6%;font-size:3.4vh;text-shadow:0 0 6px #000}
+#wait{position:absolute;left:0;right:0;top:46%;text-align:center;font-size:3.2vh;color:#a6d8b5;text-shadow:0 0 6px #000}
+</style></head><body tabindex="0"><video id="v"></video><div id="cue"></div><div id="info"></div><div id="wait">Verbinden met je telefoon…</div><script>
+(function(){
+var v=document.getElementById('v'),cueBox=document.getElementById('cue'),info=document.getElementById('info'),wait=document.getElementById('wait');
+var base=location.pathname.replace(/\/$/,''),ws=null,item=null,index=0,round=0,status='idle',code=0,cues=[],delay=0,shown='',wakeUntil=0,infoTimer=0,retryTimer=0,started=false,blocked=false,text=-1;
+function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
+function list(t){var r=[],i;if(!t)return r;for(i=0;i<t.length&&i<40;i++)r.push({l:String(t[i].language||'').slice(0,20),n:String(t[i].label||'').slice(0,80),on:t[i].enabled===true||t[i].mode==='showing'});return r}
+function finite(x){return typeof x==='number'&&isFinite(x)?x:-1}
+function report(){send({e:'state',id:item?item.id:0,s:status,t:finite(v.currentTime),d:finite(v.duration),p:v.paused,c:code,a:list(v.audioTracks),x:list(v.textTracks),f:!!(document.fullscreenElement||document.webkitFullscreenElement),b:blocked})}
+function set(s){status=s;wait.textContent=s==='loading'||s==='buffering'?'Laden…':s==='error'?'Deze stream speelt niet op deze TV':s==='idle'?'Klaar om te streamen':'';report()}
+function show(t){info.textContent=t;clearTimeout(infoTimer);infoTimer=setTimeout(function(){info.textContent=''},5000)}
+function clock(s){s=Math.max(0,Math.floor(s));var h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=s%60;return(h?h+':'+(m<10?'0':''):'')+m+':'+(x<10?'0':'')+x}
+function play(){blocked=false;var p=v.play();if(p&&p['catch'])p['catch'](function(e){if(e&&e.name==='NotAllowedError'){blocked=true;wait.textContent='Druk op OK om af te spelen';report()}})}
+function open(at){clearTimeout(retryTimer);started=false;code=0;v.src=item.urls[index];v._at=at;set('loading');v.load();play()}
+function load(m){item=m;index=0;round=0;cues=[];delay=0;text=-1;cueBox.textContent=shown='';show(m.title||'');open(m.at||0)}
+function clear(){clearTimeout(retryTimer);item=null;cues=[];v.pause();v.removeAttribute('src');v.load();cueBox.textContent=shown='';set('idle')}
+function seek(t){if(!item||item.live)return;if(finite(v.duration)>0)t=Math.min(t,v.duration-1);try{v.currentTime=Math.max(0,t);show(clock(t))}catch(e){}}
+function toggle(){if(!item)return;if(v.paused)play();else v.pause()}
+function full(){var d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f&&!(document.fullscreenElement||document.webkitFullscreenElement))try{var p=f.call(d);if(p&&p['catch'])p['catch'](function(){})}catch(e){}}
+v.addEventListener('loadedmetadata',function(){if(!item)return;if(!item.live&&v._at>0&&(finite(v.duration)<0||v._at<v.duration-5))try{v.currentTime=v._at}catch(e){}v._at=0;report()});
+v.addEventListener('playing',function(){started=true;round=0;set('playing')});
+v.addEventListener('waiting',function(){if(item&&status!=='error')set('buffering')});
+v.addEventListener('pause',function(){if(item&&!v.ended&&status!=='error')set('paused')});
+v.addEventListener('seeked',report);v.addEventListener('ended',function(){if(item)set('ended')});
+v.addEventListener('error',function(){if(!item||!v.getAttribute('src'))return;code=v.error?v.error.code:0;var at=started&&!item.live?v.currentTime:(v._at||item.at||0);
+ if(started){started=false}else index++;
+ if(index>=item.urls.length){index=0;round++}
+ // One provider connection per account: the previous one may need a moment to be released.
+ if(round<3){wait.textContent='Opnieuw proberen…';retryTimer=setTimeout(function(){if(item)open(at)},index?200:2500)}else set('error')});
+setInterval(function(){var t=v.currentTime-delay,s='',i;for(i=0;i<cues.length;i++){if(cues[i][0]>t)break;if(cues[i][1]>t)s+=(s?'\n':'')+cues[i][2]}if(s!==shown)cueBox.textContent=shown=s},100);
+setInterval(function(){if(item)report()},1000);
+function handle(m){var i,t;switch(m.c){
+case'load':load(m);break;case'play':play();break;case'pause':v.pause();break;case'seek':seek(m.t);break;case'stop':clear();break;case'ask':report();break;
+case'audio':t=v.audioTracks;if(t){for(i=0;i<t.length;i++)if(i===m.i)t[i].enabled=true;for(i=0;i<t.length;i++)if(i!==m.i)t[i].enabled=false}report();break;
+case'text':text=m.i;t=v.textTracks;for(i=0;t&&i<t.length;i++)t[i].mode=i===m.i?'showing':'disabled';cues=[];cueBox.textContent=shown='';report();break;
+case'cues':cues=m.list;for(i=0;v.textTracks&&i<v.textTracks.length;i++)v.textTracks[i].mode='disabled';report();break;
+case'delay':delay=m.t;show('Ondertitels '+(m.t>0?'+':'')+m.t.toFixed(1)+' s');break;case'size':cueBox.style.fontSize=m.v+'vh';break;
+case'wake':wakeUntil=Date.now()+4000;break;case'ping':send({e:'pong'});break}}
+document.addEventListener('keydown',function(e){var k=e.keyCode;
+ if(k===13){full();if(Date.now()<wakeUntil){wakeUntil=0;if(blocked)play()}else toggle();e.preventDefault()}
+ else if(k===415)play();else if(k===19)v.pause();else if(k===37||k===412){seek(v.currentTime-10);e.preventDefault()}else if(k===39||k===417){seek(v.currentTime+10);e.preventDefault()}});
+document.addEventListener('click',function(){full();if(blocked)play()});
+function connect(){var last=Date.now(),mine=ws=new WebSocket('ws://'+location.host+base+'/ws');
+ mine.onopen=function(){send({e:'hello',v:1,app:window.StreamCoreApp===true,id:item?item.id:0});if(!item)set('idle');else report()};
+ mine.onmessage=function(e){last=Date.now();try{handle(JSON.parse(e.data))}catch(x){send({e:'fault'})}};
+ // Playback goes on without the phone; the remote returns as soon as it is reachable.
+ var watch=setInterval(function(){if(Date.now()-last>20000)mine.close()},5000);
+ mine.onclose=function(){clearInterval(watch);if(!item)wait.textContent='Geen verbinding met je telefoon';setTimeout(connect,2000)}}
+document.body.focus();connect();
+})();
+</script></body></html>

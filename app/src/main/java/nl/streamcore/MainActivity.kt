@@ -120,7 +120,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal val profileDirectory:ProfileDirectory get()=directory
     internal val ownsDevice:Boolean get()=profile==ProfileContext.LOCAL
     internal val canManageSources:Boolean get()=directory.profiles.first{it.context==profile}.manageSources
-    internal val canSwitchProfile:Boolean get()=initialized && !busy && !importing && playing==null && pendingFailover==null && selectedSeries==null
+    internal val canSwitchProfile:Boolean get()=initialized && !busy && !importing && playing==null && pendingFailover==null && selectedSeries==null && tv==null
     private val libraryWrites=mutableListOf<kotlinx.coroutines.Job>()
     private var switchingProfile=false
     internal fun saveProfile(target:ProfileContext?,name:String,manageSources:Boolean){
@@ -443,6 +443,12 @@ class MainModel(app:Application):AndroidViewModel(app) {
     var episodes by mutableStateOf<List<Media>>(emptyList()); private set
     var selectedSeries by mutableStateOf<Media?>(null); private set
     var playing by mutableStateOf<Media?>(null); private set
+    internal var tv by mutableStateOf(StreamTo.session.value); private set
+    internal var tvPick by mutableStateOf<TvRequest?>(null)
+    internal var tvChoice by mutableStateOf<TvRequest?>(null)
+    internal var tvRemoteOpen by mutableStateOf(false)
+    private var tvSeries:Pair<Media,List<Media>>?=null
+    private var lastPosition:Pair<Media,Long>?=null
     var initialized by mutableStateOf(false); private set
     var counts by mutableStateOf<List<CatalogCount>>(emptyList()); private set
     var guideCounts by mutableStateOf<List<GuideCount>>(emptyList()); private set
@@ -461,6 +467,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             try{IdentityPublication.session.collect{invalidateIdentityIndex()}}
             catch(e:CancellationException){throw e}catch(_:Exception){/* Optional index */}
         }
+        viewModelScope.launch { followTv() }
         viewModelScope.launch { IdentityPublication.scopedChanges.collect{identityRunner.wake()} }
         viewModelScope.launch { library.observe(LibraryCollection.FAVORITE).collect{rows->favorites=rows.map{it.ref()}.toSet()} }
         viewModelScope.launch { library.observe(LibraryCollection.WATCHLIST).collect{rows->watchlist=rows.map{it.ref()}.toSet()} }
@@ -659,7 +666,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
         Pager(PagingConfig(pageSize=25,prefetchDistance=5,enablePlaceholders=false,maxSize=100)) {
             dao.guidePage(ids,search,start,end,choice.excludedRegions.sorted(),choice.group,choice.groupRegion)
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
-    fun play(m:Media,restart:Boolean=false,scope:CatalogBrowseScope?=null) {
+    fun play(m:Media,restart:Boolean=false,scope:CatalogBrowseScope?=null)=play(m,restart,scope,null)
+    /** [ready] takes the checked title somewhere else than the player on this device. */
+    private fun play(m:Media,restart:Boolean,scope:CatalogBrowseScope?,ready:((Media)->Unit)?) {
         if(switchingProfile)return
         val request=++playbackRequest
         if(m.kind==MediaKind.SERIES){openSeries(m);return}
@@ -677,14 +686,82 @@ class MainModel(app:Application):AndroidViewModel(app) {
             if(request!=playbackRequest)return@launch
             if(current==null){problem="Deze stream is gewijzigd of niet meer beschikbaar.";return@launch}
             if(current.kind==MediaKind.EPISODE && (selectedSeries!=parent || episodes.none{watchLocator(it)==watchLocator(current)}))return@launch
-            startPlayback(current,restart,scope)
+            if(ready!=null)ready(current) else startPlayback(current,restart,scope)
         }
     }
     private fun startPlayback(m:Media,restart:Boolean,scope:CatalogBrowseScope?){
         if(m.kind==MediaKind.SERIES){openSeries(m);return}
         corePlaybackBlock(m,sources.find{it.id==m.source},snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
+        tv?.let{s->
+            tvChoice=TvRequest(m,restart,scope,device=s.device.name,sameSource=s.item.media.source==m.source)
+            return
+        }
+        playLocal(m,restart,scope)
+    }
+    private fun playLocal(m:Media,restart:Boolean,scope:CatalogBrowseScope?){
         cancelFailover();failoverUsed=false;playingScope=scope
         startAtZero=restart;playing=m
+    }
+    /** Opens the list of TVs for a title that may be played now. */
+    internal fun pickTv(m:Media)=play(m,false,null){tvPick=TvRequest(it,false,null)}
+    internal fun pickTvFromPlayer(m:Media){tvPick=TvRequest(m,false,null,fromPlayer=true)}
+    internal fun streamTo(device:StreamToDevice){
+        val request=tvPick ?: return
+        tvPick=null
+        viewModelScope.launch{
+            // One connection per account: the player here lets go before the TV starts.
+            if(request.fromPlayer && playing!=null){stop();kotlinx.coroutines.delay(700)}
+            sendToTv(device,request.media,request.restart)
+        }
+    }
+    private fun sendToTv(device:StreamToDevice,m:Media,restart:Boolean){
+        corePlaybackBlock(m,sources.find{it.id==m.source},snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
+        val at=if(restart || m.kind==MediaKind.TV)0L else lastPosition?.takeIf{it.first==m}?.second ?: resumePosition(m)
+        val parent=selectedSeries
+        if(m.kind!=MediaKind.EPISODE)tvSeries=null
+        else if(parent!=null && parent.source==m.source && parent.id==m.seriesId)tvSeries=parent to episodes
+        val item=StreamToItem(m,m.displayTitle(),receiverUrls(m,snapshots[m.source]?.account?.formats.orEmpty()),at,profile)
+        val now=tv
+        if(now!=null && now.device.id==device.id && now.stage==StreamToStage.ACTIVE && now.online)StreamTo.play(item)
+        else StreamTo.start(getApplication(),device,item)
+        tvRemoteOpen=true
+    }
+    internal fun playOnTv(choice:TvRequest){tvChoice=null;val s=tv;if(s==null)playLocal(choice.media,choice.restart,choice.scope) else sendToTv(s.device,choice.media,choice.restart)}
+    internal fun playHere(choice:TvRequest){
+        tvChoice=null
+        viewModelScope.launch{
+            if(choice.sameSource && tv!=null){StreamTo.stop();kotlinx.coroutines.delay(1_200)}
+            playLocal(choice.media,choice.restart,choice.scope)
+        }
+    }
+    internal fun reopenOnTv(s:StreamToSession){
+        val i=s.item
+        StreamTo.start(getApplication(),s.device,StreamToItem(i.media,i.title,i.urls,if(i.live)0L else s.position,i.profile))
+    }
+    internal fun continueHere(s:StreamToSession){
+        if(!s.item.live && s.duration>0)position(s.item.media,s.position,s.duration)
+        playHere(TvRequest(s.item.media,false,null,sameSource=true))
+    }
+    internal fun nextOnTv(current:Media):Media?{
+        val (parent,items)=tvSeries?.takeIf{current.kind==MediaKind.EPISODE && it.first.id==current.seriesId && it.first.source==current.source} ?: return null
+        return if(seriesIntelligenceEnabled && historyEnabled)nextUnseenEpisode(parent,items,watchProgress,current) else followingEpisode(current,items)
+    }
+    internal fun playNextOnTv(current:Media){val s=tv ?: return;if(s.item.media==current)nextOnTv(current)?.let{sendToTv(s.device,it,false)}}
+    /** Watching on a TV counts as watching here: same checkpoints, same next episode. */
+    private suspend fun followTv(){
+        var saved=0L;var phase:ReceiverPhase?=null;var ended:StreamToItem?=null
+        StreamTo.session.collect{s->
+            tv=s
+            if(s==null){tvRemoteOpen=false;phase=null;return@collect}
+            val r=s.receiver ?: return@collect
+            if(s.item.live || s.item.profile!=profile || r.duration<=0 || r.phase in setOf(ReceiverPhase.LOADING,ReceiverPhase.IDLE,ReceiverPhase.ERROR))return@collect
+            val now=android.os.SystemClock.elapsedRealtime()
+            if(r.phase!=phase || now-saved>=5_000L){saved=now;phase=r.phase;position(s.item.media,r.position,r.duration)}
+            if(r.phase==ReceiverPhase.ENDED && ended!==s.item){
+                ended=s.item;completed(s.item.media)
+                if(profilePrefs(getApplication(),"player-preferences",profile).getBoolean("autoNext",true))playNextOnTv(s.item.media)
+            }
+        }
     }
     fun stop(){playbackRequest++;playing=null;cancelFailover()}
     fun nextEpisode(current:Media):Media? {
@@ -698,6 +775,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         if(selectedSeries?.let{it.source==current.source && it.id==current.seriesId}==true)play(next)
     }
     fun position(m:Media,pos:Long,duration:Long){
+        lastPosition=m to pos
         if(!continuityEnabled && !historyEnabled)return
         val key=watchKey(m)
         val old=watchProgress[key]
@@ -828,6 +906,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                 }}
                 if(!playbackActive)ProcessQueueBar(vm.progress,vm.importing,Modifier.align(Alignment.BottomCenter)){settings.start(SettingsPageId.PROCESSES)}
             }
+            vm.tv?.let{StreamToBar(vm,it)}
         }
     }
     if(add || editing!=null) SourceDialog(editing,nextProviderName(vm.sources.map{it.name}),{add=false;editing=null},{source,portion->vm.saveSource(source,portion);add=false;editing=null})
@@ -856,9 +935,10 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             Playback(playing,vm.sources.find { it.id==playing.source }?.allowHttp ?: false,vm.playerResume(playing),{ pos,dur -> vm.position(playing,pos,dur) },{ vm.stop() },vm.nextEpisode(playing)?.displayTitle(), { vm.playNext(playing) },series ?: playing,
                 failoverEnabled=vm.failoverEnabled,handoff=vm.activeHandoff,
                 findAlternative={pos,dur->vm.findFailover(playing,pos,dur)},
-                switchAlternative={offer->vm.beginFailover(playing,offer)},onReleased={vm.playbackReleased(playing)},onCompleted={vm.completed(playing)},originSource=vm.sources.find{it.id==playing.source},profile=vm.profile)
+                switchAlternative={offer->vm.beginFailover(playing,offer)},onReleased={vm.playbackReleased(playing)},onCompleted={vm.completed(playing)},originSource=vm.sources.find{it.id==playing.source},profile=vm.profile,streamTo={vm.pickTvFromPlayer(playing)})
         }
     }
+    StreamToLayer(vm)
     }
     }
 }
@@ -1213,7 +1293,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
     }
 }
-private fun dateTime(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd-MM HH:mm"))
+internal fun dateTime(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd-MM HH:mm"))
 private fun time(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
 @Composable fun Guide(vm:MainModel) {
     var day by rememberSaveable{mutableIntStateOf(0)}

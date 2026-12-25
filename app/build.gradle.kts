@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "nl.streamcore"
     compileSdk = 35
-    defaultConfig { applicationId = "nl.streamcore"; minSdk = 29; targetSdk = 35; versionCode = 104; versionName = "0.7.4"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+    defaultConfig { applicationId = "nl.streamcore"; minSdk = 29; targetSdk = 35; versionCode = 105; versionName = "0.7.5"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
     buildTypes {
         // Ephemeral CI debug signers must never compete with the user's installed Core.
         debug { applicationIdSuffix = ".uat" }
@@ -55,5 +55,6 @@ dependencies {
     androidTestImplementation("androidx.test:runner:1.6.2")
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
+    testImplementation("org.json:json:20240303")
     testImplementation("com.squareup.okhttp3:okhttp-tls:4.12.0")
 }

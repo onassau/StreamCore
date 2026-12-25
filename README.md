@@ -7,7 +7,7 @@
 [![Android CI (develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalog integration (develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
 [![Signed release v0.6.7](docs/badges/preview.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7)
-[![Development version v0.7.4](docs/badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
+[![Development version v0.7.5](docs/badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
 
 [Lees in het Nederlands](docs/nl/README.md)
 
@@ -15,7 +15,7 @@
 
 StreamCore organizes and plays streams from authorized IPTV sources. It is not a content provider, media downloader, or self-hosted media server; the library catalogs access to streams, not ownership of media.
 
-[**Try the development version v0.7.4 (build 104)**](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) · [Released version v0.6.7](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [What’s new](CHANGELOG.md)
+[**Try the development version v0.7.5 (build 105)**](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) · [Released version v0.6.7](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [What’s new](CHANGELOG.md)
 
 Android 10 or later. Free and open source. No ads or StreamCore account.
 
@@ -23,7 +23,7 @@ Android 10 or later. Free and open source. No ads or StreamCore account.
 
 | App | Signed release | Development version | Test build |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.6.7 (build 86)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) | **v0.7.4 (build 104)** | [latest from develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.6.7 (build 86)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) | **v0.7.5 (build 105)** | [latest from develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) | **v0.4.0-alpha (build 15)** | [latest from develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | none yet | **v0.5.0-alpha (build 17)** | [latest from develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 
@@ -37,7 +37,7 @@ A test build is a debug build, not a release. Open the newest successful run and
 
 **Latest signed release: v0.6.7 (build 86), 22 December 2026.** Signing, certificate pinning, emulator upgrade and security scans completed successfully. Physical re-acceptance was waived; real-provider MKV behavior remains unverified. [Release notes](docs/releases/v0.6.7.md) · [All releases](https://github.com/onassau/StreamCore/releases).
 
-> **You are reading the development documentation (v0.7.4).** The screens below show the development version, with fictional titles; the drawn pictures are illustrations. The new look, trailers and device sync are not in the signed download yet and still need testing on a physical phone. For the released app, see the [main branch](https://github.com/onassau/StreamCore/blob/main/README.md). The app interface is currently mostly in Dutch.
+> **You are reading the development documentation (v0.7.5).** The screens below show the development version, with fictional titles; the drawn pictures are illustrations. The new look, trailers and device sync are not in the signed download yet and still need testing on a physical phone. For the released app, see the [main branch](https://github.com/onassau/StreamCore/blob/main/README.md). The app interface is currently mostly in Dutch.
 
 [Getting started and user guides](docs/README.md) · [Settings reference](docs/guide/settings.md) · [Troubleshooting](docs/guide/troubleshooting.md)
 
@@ -153,6 +153,7 @@ The Time Machine now opens in a compact day view; owner diagnostics separate tec
 | v0.7.2 | "Voor jou": suggestions from your own catalog, with the reason, calculated on the device |
 | v0.7.3 | A cinematic series page with seasons as tabs, and swiping with full details and trailers you slide on or off |
 | v0.7.4 | Swipe together, each on your own device: live progress and an instant match, directly between your devices |
+| v0.7.5 | Stream to an LG TV and use your phone as the remote; first test version |
 | v0.6.17 | Settings in clear groups, with all add-on setup in one place |
 | v0.6.19 | Press synchronize and paired devices receive the metadata; automatic sharing as an option |
 | v0.6.18 | Rails for very large catalogs, streams that move to another server, and full-screen trailers |

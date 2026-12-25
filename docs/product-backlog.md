@@ -64,7 +64,7 @@ v0.7.0 covers the list browser with presets, genre, period, sort and streaming s
 - [ ] Configurable buffer presets and hardware/software decoder preferences.
 - [ ] Extended diagnostics (dropped frames, connection timing and measured throughput).
 - [ ] Intro/recap/credit skipping with reliable markers; configurable seek interval and additional aspect-ratio modes.
-- [ ] Optional external player, casting and sleep timer after privacy and compatibility review.
+- [ ] Optional external player, casting to other brands than [LG](stream-to-device.md) and sleep timer after privacy and compatibility review.
 
 **Exit:** agreed refinements validated, full release-candidate regression and security checks repeated. Optional items may be deferred further by the owner.
 
