@@ -3,9 +3,10 @@ package nl.streamcore
 import android.content.*
 import android.content.pm.PackageManager
 import android.os.*
+import nl.streamcore.ipc.*
 import nl.streamcore.ipc.ExtrasWire as X
+import nl.streamcore.ipc.ListsWire as L
 import nl.streamcore.ipc.MetadataWire as W
-import nl.streamcore.ipc.SigningIdentity
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -157,7 +158,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
                     traceId?.let{ProcessTrace.retryFailure(it,e)}
                     traceId?.let{ProcessTrace.phase(it,"Rate limit · nieuwe poging over $wait s")}
                     delay(wait*1000)
-                }else if(e.status==W.BUSY && busyRetries++<8 && (metered || op==W.STATUS || op==X.SEARCH || op==X.OPEN)){
+                }else if(e.status==W.BUSY && busyRetries++<8 && (metered || op==W.STATUS || op in listOps || op==X.SEARCH || op==X.OPEN)){
                     delay(250)
                 }else throw e
             }
@@ -169,7 +170,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         val id=UUID.randomUUID().toString()
         val p=Pending(id,op,CompletableDeferred())
         pending=p
-        traceId?.let{ProcessTrace.phase(it,when(op){W.STATUS->"Companion status";W.SEARCH->"Companion zoeken";W.ARTWORK->"Companion poster ophalen";W.DETAILS->"Companion details ophalen";W.REFRESH->"Companion vernieuwen";else->"Companion IPC"})}
+        traceId?.let{ProcessTrace.phase(it,when(op){W.STATUS->"Companion status";W.SEARCH->"Companion zoeken";W.ARTWORK->"Companion poster ophalen";W.DETAILS->"Companion details ophalen";W.REFRESH->"Companion vernieuwen";in listOps->"Lijst ophalen";else->"Companion IPC"})}
         try{
             send(op,Bundle(fields).apply{putInt("version",W.VERSION);putString("id",id);putInt(W.API_INTERVAL,MetadataPreferences(context).manualInterval())})
             val result=withTimeout(timeout){p.result.await()}
@@ -182,7 +183,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
             throw e
         }finally{
             if(!p.result.isCompleted)runCatching{
-                send(if(op in extrasOps)X.RELEASE else W.CANCEL,Bundle().apply{putInt("version",W.VERSION);putString("id",UUID.randomUUID().toString());putString("target",id)})
+                send(if(op in extrasOps)X.RELEASE else if(op in listOps)L.CANCEL else W.CANCEL,Bundle().apply{putInt("version",W.VERSION);putString("id",UUID.randomUUID().toString());putString("target",id)})
             }
             pending=null
         }
@@ -216,6 +217,36 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         val owner=context.packageManager.resolveContentProvider(requireNotNull(uri.authority),0)?.packageName
         if(owner!=choice.component.packageName || !choice.trusted(context))throw MetadataServiceError(W.UNPAIRED)
         return TrailerStream(uri,mime=="application/x-mpegURL")
+    }
+    private val listOps=L.STATUS..L.SERVICES
+    /** Every reference goes back only to the extension that issued it; the answer is data, never an address to open. */
+    suspend fun listSources(language:String):List<ListSourceInfo>{
+        val data=try{call(L.STATUS,Bundle().apply{putString("language",language)},timeout=60_000L)}
+            // An older extension does not know this operation.
+            catch(e:MetadataServiceError){throw if(e.status==W.INVALID)MetadataServiceError(W.INCOMPATIBLE) else e}
+        if(L.FEATURE !in data.getString(L.FEATURES).orEmpty().split(","))throw MetadataServiceError(W.INCOMPATIBLE)
+        return ListsCodec.sources(requireNotNull(data.getString("sources")))
+    }
+    suspend fun browseLists(source:String,query:String,options:Map<String,String>,language:String):List<ExternalListInfo>{
+        val data=call(L.BROWSE,Bundle().apply{putString("source",source);putString("query",query.take(L.MAX_QUERY));putString("options",ListsCodec.options(options));putString("language",language)},timeout=60_000L)
+        return ListsCodec.lists(requireNotNull(data.getString("lists"))).onEach{require(it.source==source)}
+    }
+    suspend fun list(source:String,id:String,language:String):ExternalListInfo{
+        val data=call(L.GET,Bundle().apply{putString("source",source);putString("list",id);putString("language",language)},timeout=60_000L)
+        return ListsCodec.lists(requireNotNull(data.getString("lists"))).single().also{require(it.source==source && it.id==id)}
+    }
+    suspend fun listItems(source:String,id:String,page:Int,language:String):ExternalListPage{
+        val data=call(L.ITEMS,Bundle().apply{putString("source",source);putString("list",id);putInt("page",page);putString("language",language)},timeout=60_000L)
+        return ListsCodec.page(requireNotNull(data.getString("page"))).also{require(it.page==page)}
+    }
+    suspend fun listArtwork(refs:List<String>,landscape:Boolean,large:Boolean):Map<String,ByteArray>{
+        require(refs.size in 1..L.MAX_ARTWORK && refs.all{L.validRef(it)})
+        val data=call(L.ARTWORK,Bundle().apply{putStringArrayList("artwork",ArrayList(refs));putBoolean("landscape",landscape);putBoolean("large",large)},timeout=40_000L)
+        return withContext(Dispatchers.Default){refs.withIndex().mapNotNull{(i,ref)->safePosterBytes(data.getByteArray("image$i"),landscape)?.let{ref to it}}.toMap()}
+    }
+    suspend fun titleServices(kind:String,id:String,language:String):Pair<List<String>,String>{
+        val data=call(L.SERVICES,Bundle().apply{putString("kind",kind);putString("list",id);putString("language",language)},timeout=30_000L)
+        return ListsCodec.names(requireNotNull(data.getString("services"))) to data.getString("attribution").orEmpty().also{require(L.validText(it,300))}
     }
     suspend fun status(){
         val response=call(W.STATUS,timeout=5000L)
@@ -272,7 +303,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         closed=true
         posterSession=null;posterReceiver=null
         if(extrasUsed)runCatching{send(X.RELEASE,Bundle().apply{putInt("version",W.VERSION);putString("id",UUID.randomUUID().toString())})}
-        pending?.let{p->if(p.op !in extrasOps)runCatching{send(W.CANCEL,Bundle().apply{
+        pending?.let{p->if(p.op !in extrasOps)runCatching{send(if(p.op in listOps)L.CANCEL else W.CANCEL,Bundle().apply{
             putInt("version",W.VERSION);putString("id",UUID.randomUUID().toString());putString("target",p.id)
         })};p.result.cancel()}
         pending=null

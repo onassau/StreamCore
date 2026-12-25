@@ -97,8 +97,10 @@ internal fun collapseRailProjection(rows:List<RailProjectionRow>):List<CatalogRa
     return rows.filter{it.matched}.map{r->CatalogRailRow(r.source,r.generation,r.id,r.title,r.category,r.releaseDate,
         r.presentationKey,counts[r.presentationKey] ?: 1)}
 }
-internal data class CatalogRail(val label:String,val cards:List<CatalogRailRow>)
-internal data class CatalogRailIndex(val channels:List<CatalogRail>,val genres:List<CatalogRail>)
+/** [entries] may also contain titles that are not in the catalog; [cards] never does. */
+internal data class CatalogRail(val label:String,val cards:List<CatalogRailRow>,val key:String="l:"+label,val collection:MediaCollection?=null,
+    val entries:List<CollectionEntry> = cards.map{CollectionEntry(it,null)},val count:CollectionCount?=null,val note:String?=null)
+internal data class CatalogRailIndex(val channels:List<CatalogRail>,val genres:List<CatalogRail>,val rows:List<CatalogRailRow> = emptyList())
 
 /** One card per confirmed presentation key per rail; membership can come from any eligible variant. */
 internal fun buildCatalogRails(rows:List<CatalogRailRow>,rules:List<GenreRailRule>,genres:Map<MetadataFilterIdentity,List<String>>,kind:String,channelRules:List<ChannelRailRule> = defaultChannelRules):CatalogRailIndex{
@@ -125,7 +127,7 @@ internal fun buildCatalogRails(rows:List<CatalogRailRow>,rules:List<GenreRailRul
         if(genresForBundle.isEmpty())genreRows.getOrPut("Overig / onbekend genre"){linkedMapOf()}[representative.presentationKey]=representative
         else genresForBundle.forEach{label->genreRows.getOrPut(label){linkedMapOf()}[representative.presentationKey]=representative}
     }
-    fun rail(label:String,values:Map<String,CatalogRailRow>)=CatalogRail(label,values.values.toList())
-    return CatalogRailIndex(channels.entries.sortedWith(compareBy({channelRules.indexOfFirst{rule->rule.label==it.key}.let{rank->if(rank>=0)rank else if(it.key=="Overig")Int.MAX_VALUE else channelRules.size}},{it.key.lowercase(Locale.ROOT)})).map{rail(it.key,it.value)},
-        (rules.map{it.label}+"Overig / onbekend genre").distinct().mapNotNull{label->genreRows[label]?.let{rail(label,it)}})
+    fun rail(label:String,values:Map<String,CatalogRailRow>,prefix:String)=CatalogRail(label,values.values.toList(),prefix+label)
+    return CatalogRailIndex(channels.entries.sortedWith(compareBy({channelRules.indexOfFirst{rule->rule.label==it.key}.let{rank->if(rank>=0)rank else if(it.key=="Overig")Int.MAX_VALUE else channelRules.size}},{it.key.lowercase(Locale.ROOT)})).map{rail(it.key,it.value,"c:")},
+        (rules.map{it.label}+"Overig / onbekend genre").distinct().mapNotNull{label->genreRows[label]?.let{rail(label,it,"g:")}},rows)
 }

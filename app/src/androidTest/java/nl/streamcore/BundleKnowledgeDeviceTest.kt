@@ -161,8 +161,8 @@ class BundleKnowledgeDeviceTest{
                 }
                 sql.execSQL("INSERT INTO metadata_match VALUES('kept',1,x'0102')");sql.version=3
             }
-            val md=Room.databaseBuilder(context,MetadataCacheDb::class.java,name).addMigrations(MetadataCacheDb.MIGRATION_3_4,MetadataCacheDb.MIGRATION_4_5).build()
-            try{assertEquals(1,md.cache().matchCount());md.knowledge().putRequest(KnowledgeRequestRow("r","MOVIE","s","i",1,1,"PLANNED"));assertEquals("r",md.knowledge().unsubmitted().single().ref)}finally{md.close()}
+            val md=Room.databaseBuilder(context,MetadataCacheDb::class.java,name).addMigrations(MetadataCacheDb.MIGRATION_3_4,MetadataCacheDb.MIGRATION_4_5,MetadataCacheDb.MIGRATION_5_6).build()
+            try{assertEquals(1,md.cache().matchCount());assertEquals(listOf("kept"),md.links().unlinked());md.knowledge().putRequest(KnowledgeRequestRow("r","MOVIE","s","i",1,1,"PLANNED"));assertEquals("r",md.knowledge().unsubmitted().single().ref)}finally{md.close()}
         }finally{context.deleteDatabase(name)}
     }
     /** The reported case: the provider lists the film without a year, several times, and the match is automatic. */

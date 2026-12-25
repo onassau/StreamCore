@@ -36,7 +36,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withTimeoutOrNull
 
-@Composable internal fun CatalogRailToggle(mode:CatalogRailMode,select:(CatalogRailMode)->Unit,edit:()->Unit,editChannels:()->Unit){
+@Composable internal fun CatalogRailToggle(mode:CatalogRailMode,select:(CatalogRailMode)->Unit,edit:()->Unit,editChannels:()->Unit,manage:(()->Unit)?=null){
     var menu by remember{mutableStateOf(false)}
     Box{
         FilledTonalIconButton(onClick={menu=true},modifier=Modifier.size(48.dp),
@@ -51,6 +51,7 @@ import kotlinx.coroutines.withTimeoutOrNull
                     trailingIcon={if(mode==option)Icon(Icons.Default.Check,"Geselecteerd")})
             }
             HorizontalDivider()
+            if(manage!=null)DropdownMenuItem(text={Text("Categorieën beheren")},onClick={menu=false;manage()},leadingIcon={Icon(Icons.Default.Tune,null)})
             DropdownMenuItem(text={Text("Kanalen beheren")},onClick={menu=false;editChannels()},leadingIcon={Icon(Icons.Default.Edit,null)})
             DropdownMenuItem(text={Text("Genres beheren")},onClick={menu=false;edit()},leadingIcon={Icon(Icons.Default.Edit,null)})
         }
@@ -134,7 +135,7 @@ internal fun railRefreshDelay(readMillis:Long):Long=(readMillis*20).coerceIn(15_
 internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean=false)
 
 @Composable internal fun rememberCatalogRails(vm:MainModel,scope:CatalogBrowseScope,session:String,sourceScope:String,
-    bundled:Boolean,rules:List<GenreRailRule>,channelRules:List<ChannelRailRule>,enabled:Boolean):RailLoad{
+    bundled:Boolean,rules:List<GenreRailRule>,channelRules:List<ChannelRailRule>,enabled:Boolean,initial:CatalogRailIndex?=null):RailLoad{
     val c=scope.choice
     var rows by remember(scope,session,sourceScope,bundled){mutableStateOf<List<CatalogRailRow>?>(null)}
     var error by remember(scope,session,sourceScope,bundled){mutableStateOf(false)}
@@ -142,7 +143,7 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
     val revision by MetadataPreferences.changes.collectAsState()
     val language=remember(context,revision){MetadataPreferences(context).language()}
     var metadata by remember(scope.sources,scope.kind,language){mutableStateOf<Map<MetadataFilterIdentity,List<String>>>(emptyMap())}
-    var index by remember(scope,session,sourceScope,bundled){mutableStateOf<CatalogRailIndex?>(null)}
+    var index by remember(scope,session,sourceScope,bundled){mutableStateOf(initial)}
     var eligibilityRevision by remember(scope){mutableLongStateOf(0L)}
     // Do not display a retained index after a hard physical eligibility change, including while flat.
     var observed by remember{mutableStateOf(false)}
@@ -227,12 +228,14 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
 }catch(e:CancellationException){throw e}catch(_:Exception){null}
 
 @Composable internal fun CatalogRailContent(load:RailLoad,mode:CatalogRailMode,vm:MainModel,scope:CatalogBrowseScope,
-    openDetails:(Media,Boolean)->Unit,retry:()->Unit,holder:SaveableStateHolder,viewport:MutableMap<String,Media>,active:Boolean=true,paused:Boolean=false){
+    openDetails:(Media,Boolean)->Unit,retry:()->Unit,holder:SaveableStateHolder,viewport:MutableMap<String,Media>,active:Boolean=true,paused:Boolean=false,
+    collections:List<CatalogRail> = emptyList(),layout:RailLayout=RailLayout(),openRail:((CatalogRail)->Unit)?=null,swipeRail:((CatalogRail)->Unit)?=null,openExternal:(String)->Unit={}){
     holder.SaveableStateProvider(mode.name){
-        val rails=when(mode){CatalogRailMode.CHANNEL->load.index?.channels;CatalogRailMode.GENRE->load.index?.genres;else->null}
+        val local=when(mode){CatalogRailMode.CHANNEL->load.index?.channels;CatalogRailMode.GENRE->load.index?.genres;else->null}
+        val rails=remember(local,collections,layout){local?.let{arrangeRails(it+collections,layout)}}
         // While searching, results come first and the billboard makes way.
         val billboard=scope.search.isBlank() && !load.failed
-        val heroes=rememberHeroes(vm,scope,mode,rails.takeIf{billboard},active)
+        val heroes=rememberHeroes(vm,scope,mode,remember(rails){rails?.filter{it.cards.isNotEmpty()}}.takeIf{billboard},active)
         val list=rememberLazyListState()
         val pager=rememberPagerState{heroes.size}
         val resolved=remember(load.index){LruCache<CatalogRailRow,Media>(400)}
@@ -258,15 +261,20 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
                         },details={m->vm.entryActions.cancel();openDetails(m,false)},modifier=Modifier.graphicsLayer{alpha=enter.value})
                     }
                 }
-                items(rails,key={"rail:"+it.label},contentType={"rail"}){rail->
+                items(rails,key={"rail:"+it.key},contentType={"rail"}){rail->
                     Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-                        Text(rail.label,Modifier.padding(horizontal=16.dp).semantics{heading()},style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
+                        RailHeader(rail,scope.kind==MediaKind.SERIES,openRail?.let{{it(rail)}},swipeRail?.takeIf{rail.entries.size>1}?.let{{it(rail)}})
+                        val entries=remember(rail){railEntries(rail)}
                         LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(horizontal=16.dp)){
-                            items(rail.cards,key={it.presentationKey},contentType={"poster"}){row->
+                            items(entries,key={it.key},contentType={if(it.row!=null)"poster" else "external"}){entry->
                                 Box(Modifier.width(124.dp)){
-                                    RailMediaCard(row,vm,scope,openDetails,viewport,rail.label+":"+row.presentationKey,resolved)
+                                    val row=entry.row
+                                    if(row!=null)RailMediaCard(row,vm,scope,openDetails,viewport,rail.key+":"+row.presentationKey,resolved)
+                                    else ExternalTitleCard(entry.title!!,false){openExternal(entry.title.ref)}
                                 }
                             }
+                            val rest=rail.entries.size-entries.size
+                            if(rest>0 && openRail!=null)item(key="more",contentType="more"){Box(Modifier.width(124.dp)){MoreCard(rest){openRail(rail)}}}
                         }
                     }
                 }
