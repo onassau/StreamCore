@@ -53,12 +53,13 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     val scope=if(nav.filtered && shelf!=null)shelf.scope else plain
     val session by IdentityPublication.session.collectAsState()
     val load=rememberCatalogRails(vm,scope,session,remember(sources){identitySourceScope(sources)},vm.bundleEnabled,remember{vm.browsePreferences.genreRules()},remember{vm.browsePreferences.channelRules()},
-        enabled=route !is DiscoveryRoute.Swipe && route!=DiscoveryRoute.Lists && route!=DiscoveryRoute.Calendar,initial=shelf?.takeIf{it.scope==scope}?.index)
+        enabled=route !is DiscoveryRoute.Swipe && route!=DiscoveryRoute.Live && route!=DiscoveryRoute.Lists && route!=DiscoveryRoute.Calendar,initial=shelf?.takeIf{it.scope==scope}?.index)
     val collections=rememberCollectionRails(vm,load.index,kind,includeEmpty=true)
     val known=remember(load.index){LruCache<CatalogRailRow,Media>(400)}
     var opened by remember{mutableStateOf<Pair<Media,Boolean>?>(null)}
     var external by rememberSaveable{mutableStateOf<String?>(null)}
     val context=DiscoveryContext(vm,nav,kind,scope,load.index,load.failed,collections,known,{m,compact->opened=m to compact},{external=it},opened!=null || external!=null,openSettings)
+    LaunchedEffect(route==DiscoveryRoute.Live){if(route==DiscoveryRoute.Live){opened=null;external=null}}
     val pages=rememberSaveableStateHolder()
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
         Box(Modifier.fillMaxSize().safeDrawingPadding(),contentAlignment=Alignment.TopCenter){
@@ -74,6 +75,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
                     DiscoveryRoute.ForYou->ForYouPage(context)
                     is DiscoveryRoute.SwipeSetup->SwipeSetupPage(context,route.rails)
                     is DiscoveryRoute.Swipe->SwipePage(context,route.session)
+                    DiscoveryRoute.Live->LiveLobbyPage(context)
                 }
             }
         }
@@ -107,7 +109,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
                         Icon(Icons.Default.Style,null,Modifier.size(40.dp),tint=MaterialTheme.colorScheme.primary)
                         Column(Modifier.weight(1f)){
                             Text("Swipe en kies",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.SemiBold)
-                            Text("Alleen of om de beurt met anderen. StreamCore laat zien wat iedereen wil kijken.",style=MaterialTheme.typography.bodyMedium)
+                            Text("Alleen, om de beurt of ieder op een eigen toestel. StreamCore laat zien wat iedereen wil kijken.",style=MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }

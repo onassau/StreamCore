@@ -835,6 +835,10 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     if(discovery.isOpen && !playbackActive && series==null && !settings.open)stateHolder.SaveableStateProvider("discovery"){
         DiscoveryScreen(vm,discovery){settings.start(it)}
     }
+    LaunchedEffect(vm.profile){LiveSwipe.use(vm.getApplication(),vm.profile)}
+    if(!playbackActive && vm.initialized)LiveInvitationDialog{series->
+        settings.close();timeline=false;vm.closeSeries();discovery.open(if(series)MediaKind.SERIES else MediaKind.MOVIE,DiscoveryRoute.Live)
+    }
     if(settings.open && !playbackActive)SettingsScreen(vm,settings,canResetFilters=tab in 1..4 && series==null,resetFilters={confirmBrowseReset=true}){settings.close();onProfileChanged()}
     if(confirmBrowseReset)AlertDialog(onDismissRequest={confirmBrowseReset=false},title={Text("Zoekfilters herstellen?")},text={Text("Herstel de zoekfilters en sortering van de huidige bron en tab. Providerzichtbaarheid en weergave blijven behouden.")},confirmButton={TextButton(onClick={
         if(tab==4){val source=vm.browsePreferences.guideSource().takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.writeGuide(source,vm.browsePreferences.readGuide(source).resetFilters())}

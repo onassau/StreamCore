@@ -1,6 +1,6 @@
 # StreamCore architecture
 
-**Development version v0.7.3 (build 103).** The signed release is [v0.6.7](releases/v0.6.7.md). [User documentation](README.md) · [All diagrams](diagrams/README.md).
+**Development version v0.7.4 (build 104).** The signed release is [v0.6.7](releases/v0.6.7.md). [User documentation](README.md) · [All diagrams](diagrams/README.md).
 
 ![StreamCore, your sources and the two optional add-ons](diagrams/system-map-v0616.svg)
 
@@ -28,6 +28,7 @@ Core finds add-ons by capability and pins the reviewed signer. Each capability h
 | v0.7.1 | Season schedules `episodes.v1`, episode comparison and calendar; catalog schema 18 | [External collections](external-discovery-collections.md) |
 | v0.7.2 | Rule-based local suggestions as a collection source; no schema change | [External collections](external-discovery-collections.md) |
 | v0.7.3 | Series page with season tabs; one shared player for the swipe pile; swipe settings per profile | [External collections](external-discovery-collections.md) |
+| v0.7.4 | Live rooms: Core owns the session, Mesh carries opaque frames; operations 115–118 and event 130; no schema change | [Swiping together](live-swipe.md) |
 | v0.6.19 | Push of current metadata to paired devices, one-scan token resolver, optional batches | [Knowledge sync](bundle-knowledge-sync.md) |
 | v0.6.18 | Rail index read in one query pass; playback redirects under the source policy; full-screen trailer window | [Catalog discovery](catalog-discovery.md#v0618-correction) |
 

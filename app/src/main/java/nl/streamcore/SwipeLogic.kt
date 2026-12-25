@@ -17,7 +17,9 @@ internal data class SwipeOptions(val filter:AvailabilityFilter=AvailabilityFilte
 /** One canonical title. [ref] and [source]/[id] only help to show and play it; the rating belongs to [subject]. */
 internal data class SwipeCandidate(val subject:String,val kind:String,val title:String,val ref:String?,val row:PhysicalCatalogKey?)
 internal data class SwipeVote(val participant:String,val subject:String,val value:Int)
-internal data class SwipeSession(val id:String,val name:String,val participants:List<SwipeParticipant>,val candidates:List<SwipeCandidate>,val votes:List<SwipeVote>,val updatedAt:Long){
+internal data class SwipeSession(val id:String,val name:String,val participants:List<SwipeParticipant>,val candidates:List<SwipeCandidate>,val votes:List<SwipeVote>,val updatedAt:Long,
+    /** Set when every participant swipes on their own device. */
+    val live:LiveInfo?=null){
     private val byPerson=votes.groupBy{it.participant}.mapValues{(_,v)->v.associate{it.subject to it.value}}
     fun vote(participant:String,subject:String)=byPerson[participant]?.get(subject)
     fun rated(participant:String)=candidates.count{vote(participant,it.subject)!=null}
@@ -84,30 +86,36 @@ internal fun certificationAge(value:String?):Int?{
 }
 
 /** Ratings are stored per session and only on this device. */
-internal class SwipeStore(private val db:CatalogDb,private val crypto:CatalogCrypto,private val clock:()->Long=System::currentTimeMillis){
+internal class SwipeStore(private val db:CatalogDb,private val crypto:CatalogCrypto,private val clock:()->Long=System::currentTimeMillis):LiveSessions{
     private val dao=db.collections()
-    suspend fun create(profile:String,name:String,participants:List<SwipeParticipant>,candidates:List<SwipeCandidate>):SwipeSession{
+    suspend fun create(profile:String,name:String,participants:List<SwipeParticipant>,candidates:List<SwipeCandidate>)=make(profile,name,participants,candidates,null)
+    private suspend fun make(profile:String,name:String,participants:List<SwipeParticipant>,candidates:List<SwipeCandidate>,live:LiveInfo?):SwipeSession{
         require(participants.size in 1..12 && participants.distinctBy{it.id}.size==participants.size && candidates.isNotEmpty() && candidates.size<=200)
         val id=UUID.randomUUID().toString();val now=clock()
-        val sealed=JSONObject().put("name",name.take(120)).put("participants",JSONArray(participants.map{JSONObject().put("id",it.id).put("name",it.name.take(40))})).toString()
+        val sealed=JSONObject().put("name",name.take(120)).put("participants",JSONArray(participants.map{JSONObject().put("id",it.id).put("name",it.name.take(60))})).apply{
+            live?.let{put("live",JSONObject().put("room",it.room).put("host",it.host).put("me",it.me).put("peers",JSONArray(it.peers)))}
+        }.toString()
         db.withTransaction{
             dao.putSession(SwipeSessionRow(id,profile,now,now,crypto.seal("swipe:$id",sealed)))
             dao.putCandidates(candidates.mapIndexed{i,c->SwipeCandidateRow(id,i,c.subject,c.kind,c.title,c.ref,c.row?.source,c.row?.id)})
             dao.trimSessions();dao.pruneCandidates();dao.pruneVotes()
         }
-        return SwipeSession(id,name,participants,candidates,emptyList(),now)
+        return SwipeSession(id,name,participants,candidates,emptyList(),now,live)
     }
     private suspend fun load(row:SwipeSessionRow):SwipeSession?=runCatching{
         val j=JSONObject(crypto.open("swipe:${row.id}",row.sealed));val people=j.getJSONArray("participants")
         SwipeSession(row.id,j.getString("name"),(0 until people.length()).map{people.getJSONObject(it).let{p->SwipeParticipant(p.getString("id"),p.getString("name"))}},
             dao.candidates(row.id).map{SwipeCandidate(it.subject,it.kind,it.title,it.ref,if(it.source!=null && it.id!=null)PhysicalCatalogKey(it.source,it.id) else null)},
-            dao.votes(row.id).map{SwipeVote(it.participant,it.subject,it.value)},row.updatedAt)
+            dao.votes(row.id).map{SwipeVote(it.participant,it.subject,it.value)},row.updatedAt,
+            j.optJSONObject("live")?.let{l->val p=l.getJSONArray("peers");LiveInfo(l.getString("room"),l.getBoolean("host"),l.getInt("me"),(0 until p.length()).map(p::getString))})
     }.getOrNull()
     suspend fun sessions(profile:String)=dao.sessions(profile).mapNotNull{load(it)}
     suspend fun session(profile:String,id:String)=dao.sessions(profile).firstOrNull{it.id==id}?.let{load(it)}
-    suspend fun vote(session:String,participant:String,subject:String,value:Int?){
+    override suspend fun create(profile:String,name:String,people:List<SwipeParticipant>,candidates:List<SwipeCandidate>,live:LiveInfo)=make(profile,name,people,candidates,live)
+    override suspend fun byRoom(profile:String,room:String)=sessions(profile).firstOrNull{it.live?.room==room}
+    override suspend fun vote(session:String,person:String,subject:String,value:Int?){
         require(value==null || value in -1..1)
-        if(value==null)dao.unvote(session,participant,subject) else dao.vote(SwipeVoteRow(session,participant,subject,value,clock()))
+        if(value==null)dao.unvote(session,person,subject) else dao.vote(SwipeVoteRow(session,person,subject,value,clock()))
     }
     /** Skipped titles may return; a yes or no of any of these people does not. */
     suspend fun rated(profile:String,participants:List<String>)=if(participants.isEmpty())emptySet() else dao.rated(profile,participants).toSet()

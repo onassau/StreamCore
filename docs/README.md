@@ -4,7 +4,7 @@
 
 [Download](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [What's new](../CHANGELOG.md) · [Nederlandse handleiding](nl/handleiding.md)
 
-**This branch documents the development version, v0.7.3 (build 103).** It adds [external collections and swipe](external-discovery-collections.md), the [cinematic interface](cinematic-interface.md), [trailers through an extension](companion-trailers.md) and [device sync](bundle-knowledge-sync.md). None of these are in the signed release yet.
+**This branch documents the development version, v0.7.4 (build 104).** It adds [external collections and swipe](external-discovery-collections.md), the [cinematic interface](cinematic-interface.md), [trailers through an extension](companion-trailers.md) and [device sync](bundle-knowledge-sync.md). None of these are in the signed release yet.
 
 ![How StreamCore, the Companion and Mesh work together](diagrams/system-map-v0616.svg)
 
@@ -29,6 +29,7 @@ StreamCore plays your own authorized sources. Start without integrations; add op
 - [Seamless browsing](seamless-catalog.md) · [PMII](progressive-identity-index.md) · [Poster matching](automatic-poster-matching.md)
 - [Smart playback](smart-playback.md) · [Catalog settings](catalogus-tweaks.md) · [IPC contract](headless-ipc.md)
 - [Settings navigation](settings-navigation.md) · [Cinematic interface](cinematic-interface.md) · [Catalog discovery](catalog-discovery.md)
+- [Swiping together on your own devices](live-swipe.md) — room, messages, privacy, tests
 - [Bundle knowledge sync between devices](bundle-knowledge-sync.md) — contract, receive policy, tests
 - [Cinematic interface](cinematic-interface.md) — stage, billboard, motion and limits
 - [Resource management](resource-management.md) · [Catalog continuity](catalog-continuity.md)

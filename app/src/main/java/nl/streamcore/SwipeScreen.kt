@@ -42,26 +42,46 @@ import kotlinx.coroutines.*
     var picker by remember{mutableStateOf(false)}
     var busy by remember{mutableStateOf(false)}
     var problem by remember{mutableStateOf<String?>(null)}
+    // Devices of the household that swipe along, each on its own screen; one person per device.
+    val access by LiveSwipe.access.collectAsState()
+    var devices by remember{mutableStateOf(emptyList<SyncDevice>())}
+    var joining by rememberSaveable{mutableStateOf(emptyList<String>())}
+    LaunchedEffect(access){devices=if(access==LiveAccess.READY)KnowledgeSync.devices(context).devices else emptyList()}
+    val invited=devices.filter{it.id in joining};val live=invited.isNotEmpty()
     val rails=c.rails
     val selected=chosen.mapNotNull{key->rails.firstOrNull{it.key==key}}
     val participants=profiles.map{SwipeParticipant("p:"+it.context.id,it.name)}.filter{it.id in people}+guests.map{SwipeParticipant("g:"+SearchNormalizer.normalize(it),it)}
+    val none=if(options.maxAge!=null)"Geen titels waarvan de leeftijd bekend en geschikt is. Koppel eerst metadata of haal de leeftijdsgrens weg bij de instellingen." else "Geen titels voor deze keuze."
     fun start(){
         busy=true;problem=null
         coroutine.launch{
             try{
-                val session=withContext(Dispatchers.IO){
+                suspend fun pile(options:SwipeOptions,raters:List<String>):List<SwipeCandidate>{
                     val rows=c.index?.let{collectionRows(it,c.kind,vm.watchProgress,vm.historyEnabled)}
                     // Without a choice: everything in the current view, spread over the rails by the shuffle.
                     val sources=if(selected.isEmpty())listOf(c.index?.rows.orEmpty().distinctBy{it.presentationKey}.map{CollectionEntry(it,null)}) else selected.map{r->
                         if(r.collection==null || rows==null)r.entries else Collections.engine(context).data(vm.profile.id,listOf(r.collection)).flatMap{collectionEntries(it,rows,AvailabilityFilter.ALL)}}
                     val cache=MetadataCache(MetadataCacheDb.get(context),vm.engine.crypto);val language=MetadataPreferences(context).language()
-                    val rated=if(options.hideRated)store.rated(vm.profile.id,participants.map{it.id}) else emptySet()
-                    val candidates=swipeCandidates(sources,c.kind.name,options,rows?.seenKeys.orEmpty(),rated,vm.engine.crypto){e->
+                    val rated=if(options.hideRated)store.rated(vm.profile.id,raters) else emptySet()
+                    return swipeCandidates(sources,c.kind.name,options,rows?.seenKeys.orEmpty(),rated,vm.engine.crypto){e->
                         e.row?.let{r->certificationAge(cache.filterEntry(MetadataFilterIdentity(r.source,r.id,r.title,c.kind.name,r.releaseDate).key(language),System.currentTimeMillis())?.record?.details?.certification)}
                     }
-                    if(candidates.isEmpty())null else store.create(vm.profile.id,selected.joinToString(" + "){it.label}.ifBlank{if(c.series)"Alle series" else "Alle films"},participants,candidates)
                 }
-                if(session==null)problem=if(options.maxAge!=null)"Geen titels waarvan de leeftijd bekend en geschikt is. Koppel eerst metadata of haal de leeftijdsgrens weg bij de instellingen." else "Geen titels voor deze keuze."
+                val name=selected.joinToString(" + "){it.label}.ifBlank{if(c.series)"Alle series" else "Alle films"}
+                if(live){
+                    // More than fits in the pile: only what everybody can play remains.
+                    val made=withContext(Dispatchers.IO){
+                        val pool=pile(options.copy(filter=AvailabilityFilter.AVAILABLE,maximum=LiveSwipeWire.MAX_POOL),listOf("p:"+vm.profile.id)+invited.map{"d:"+it.id})
+                        val bundles=c.index?.rows.orEmpty().groupBy({it.presentationKey},{PhysicalCatalogKey(it.source,it.id)});val keys=HashMap<PhysicalCatalogKey,String>();bundles.forEach{(k,v)->v.forEach{keys[it]=k}}
+                        if(pool.isEmpty())null else pool to LiveCatalog.open(context).offer(c.kind.name,pool.map{p->p.row?.let{r->(listOf(r)+bundles[keys[r]].orEmpty()).distinct()}.orEmpty()})
+                    }
+                    if(made==null)problem=none
+                    else if(made.second.codes.isEmpty())problem="Samen swipen werkt alleen met titels van een provider met een webadres."
+                    else{LiveSwipe.engine(context).host(name,c.series,made.first,made.second,options.maximum,invited.map{it.id to it.label});c.nav.replace(DiscoveryRoute.Live)}
+                    return@launch
+                }
+                val session=withContext(Dispatchers.IO){pile(options,participants.map{it.id}).takeIf{it.isNotEmpty()}?.let{store.create(vm.profile.id,name,participants,it)}}
+                if(session==null)problem=none
                 else c.nav.replace(DiscoveryRoute.Swipe(session.id))
             }catch(e:CancellationException){throw e}catch(_:Exception){problem="De swipe kon niet worden gestart."}finally{busy=false}
         }
@@ -78,18 +98,25 @@ import kotlinx.coroutines.*
                 AssistChip(onClick={picker=true},label={Text("Kiezen")},leadingIcon={Icon(Icons.Default.Add,null,Modifier.size(18.dp))})
             }
             Text("Wie doen er mee?",Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)
-            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+            if(devices.isNotEmpty())FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                devices.forEach{d->FilterChip(d.id in joining,{joining=if(d.id in joining)joining-d.id else joining+d.id},label={Text(d.label)},leadingIcon={Icon(Icons.Default.PhoneAndroid,null,Modifier.size(18.dp))},
+                    enabled=d.id in joining || invited.size<LiveSwipeWire.MAX_PEOPLE-1,modifier=Modifier.testTag("live-device"))}
+            }
+            else if(vm.ownsDevice && (access==LiveAccess.CONSENT || access==LiveAccess.UPDATE))AssistChip(onClick={c.openSettings(SettingsPageId.ADDON_DEVICES)},leadingIcon={Icon(Icons.Default.PhoneAndroid,null,Modifier.size(18.dp))},
+                label={Text(if(access==LiveAccess.CONSENT)"Op eigen toestellen: toegang bevestigen" else "Op eigen toestellen: Synced Devices bijwerken")})
+            if(!live)FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
                 profiles.forEach{p->val id="p:"+p.context.id;FilterChip(id in people,{people=if(id in people)people-id else people+id},label={Text(p.name)})}
                 guests.forEach{g->InputChip(true,{guests=guests-g},label={Text(g)},trailingIcon={Icon(Icons.Default.Close,"$g verwijderen",Modifier.size(16.dp))})}
             }
-            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            if(!live)Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
                 OutlinedTextField(guest,{guest=it.take(24)},Modifier.weight(1f),label={Text("Gast toevoegen")},singleLine=true)
                 val name=guest.trim()
                 IconButton(enabled=SearchNormalizer.normalize(name).isNotBlank() && participants.size<12 && guests.none{SearchNormalizer.normalize(it)==SearchNormalizer.normalize(name)},onClick={guests=guests+name;guest=""}){Icon(Icons.Default.PersonAdd,"Gast toevoegen")}
             }
-            if(participants.size>1)SettingsNote("Ieder swipet zelf op dit toestel, om de beurt. Pas daarna zien jullie elkaars keuzes.")
+            if(live)SettingsNote("Jij en ${invited.joinToString(" en "){it.label}} swipen tegelijk, ieder op een eigen toestel. De stapel bevat alleen titels die jullie allemaal kunnen afspelen.")
+            else if(participants.size>1)SettingsNote("Ieder swipet zelf op dit toestel, om de beurt. Pas daarna zien jullie elkaars keuzes.")
             problem?.let{Text(it,color=MaterialTheme.colorScheme.error)}
-            Button(onClick=::start,enabled=!busy && participants.isNotEmpty() && c.index!=null && selected.size==chosen.size,modifier=Modifier.fillMaxWidth().testTag("start-swipe")){Text(if(busy || c.index==null)"Even geduld…" else "Start")}
+            Button(onClick=::start,enabled=!busy && (live || participants.isNotEmpty()) && c.index!=null && selected.size==chosen.size,modifier=Modifier.fillMaxWidth().testTag("start-swipe")){Text(if(busy || c.index==null)"Even geduld…" else if(live)"Uitnodigen" else "Start")}
             Text(options.summary(),Modifier.fillMaxWidth(),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,textAlign=TextAlign.Center)
             Spacer(Modifier.height(20.dp))
         }
@@ -140,19 +167,40 @@ private suspend fun resolveCandidate(vm:MainModel,context:android.content.Contex
     var ready by rememberSaveable(id){mutableStateOf("")}
     var results by rememberSaveable(id){mutableStateOf(false)}
     val prefs=remember(context){SwipePreferences(context,vm.profile)}
-    LaunchedEffect(id){session=withContext(Dispatchers.IO){store.session(vm.profile.id,id)};missing=session==null}
+    val engine=remember(context){LiveSwipe.engine(context)};val room by engine.state.collectAsState()
+    LaunchedEffect(id){
+        if(engine.state.value.session?.id==id)return@LaunchedEffect
+        session=withContext(Dispatchers.IO){store.session(vm.profile.id,id)};missing=session==null
+        session?.takeIf{it.live!=null && !it.finished}?.let(engine::resume)
+    }
+    // The room has done its work once everybody has seen the result.
+    DisposableEffect(id){onDispose{engine.state.value.session?.takeIf{it.id==id && it.finished}?.let{engine.leave()}}}
+    val shared=room.session?.takeIf{it.id==id}?.also{SideEffect{session=it}}
     fun vote(participant:String,subject:String,value:Int?){
         val now=session ?: return
         session=now.copy(votes=now.votes.filterNot{it.participant==participant && it.subject==subject}+listOfNotNull(value?.let{SwipeVote(participant,subject,it)}))
         coroutine.launch(Dispatchers.IO){withContext(NonCancellable){store.vote(id,participant,subject,value)}}
     }
     Column(Modifier.widthIn(max=720.dp).fillMaxSize()){
-        SettingsBar(session?.name ?: "Swipe",c.nav::back,c.nav::close){
-            if(session?.votes?.isNotEmpty()==true && session?.finished==false && session?.participants?.size==1)TextButton(onClick={results=!results}){Text(if(results)"Verder" else "Klaar")}
+        SettingsBar(if(shared!=null && !shared.finished)"Samen" else (shared ?: session)?.name ?: "Swipe",c.nav::back,c.nav::close){
+            if(shared!=null && !shared.finished)TextButton(onClick={engine.leave();c.nav.back()}){Text("Stoppen")}
+            else if(session?.votes?.isNotEmpty()==true && session?.finished==false && session?.participants?.size==1)TextButton(onClick={results=!results}){Text(if(results)"Verder" else "Klaar")}
             SwipeSettingsButton(c)
         }
-        val s=session
+        val s=shared ?: session
         if(s==null){if(missing)Empty("Niet gevonden","Deze swipe bestaat niet meer.") else LinearProgressIndicator(Modifier.fillMaxWidth());return@Column}
+        if(s.live!=null){
+            val me=s.participants[s.live.me];val send=remember(engine){{subject:String,value:Int?->engine.vote(subject,value)}}
+            LiveStrip(s,room.online,room.ended && shared!=null)
+            Box(Modifier.weight(1f)){
+                // Without the room, for example in the list of earlier swipes, there is nothing left to wait for.
+                if(s.done(me.id) || shared==null)SwipeResults(c,s,!s.finished) else{
+                    Column(Modifier.fillMaxSize()){SwipeStage(c,s,me,prefs,send)}
+                    LiveMatch(s,Modifier.align(Alignment.TopCenter).padding(top=64.dp))
+                }
+            }
+            return@Column
+        }
         val person=s.participants.firstOrNull{!s.done(it.id)}
         when{
             person==null || results->SwipeResults(c,s)
@@ -172,7 +220,9 @@ private suspend fun resolveCandidate(vm:MainModel,context:android.content.Contex
 @Composable private fun ColumnScope.SwipeStage(c:DiscoveryContext,s:SwipeSession,person:SwipeParticipant,prefs:SwipePreferences,vote:(String,Int?)->Unit){
     val vm=c.vm
     val context=LocalContext.current.applicationContext
-    val window=remember(s,person.id){s.candidates.filter{s.vote(person.id,it.subject)==null}.take(4)}
+    // Choices of the others arrive while a card is moving; only the own ones change the pile.
+    val own=s.votes.filter{it.participant==person.id}
+    val window=remember(s.id,own){s.candidates.filter{s.vote(person.id,it.subject)==null}.take(4)}
     val top=window.firstOrNull() ?: return
     val views=remember(s.id){mutableStateMapOf<String,CandidateView>()}
     // Known before they are needed; one block of titles at a time keeps running lookups alive while swiping.
@@ -205,38 +255,40 @@ private suspend fun resolveCandidate(vm:MainModel,context:android.content.Contex
     }
     LinearProgressIndicator(progress={s.rated(person.id)/s.candidates.size.toFloat()},modifier=Modifier.fillMaxWidth().padding(horizontal=20.dp).height(3.dp),drawStopIndicator={},gapSize=0.dp)
     Row(Modifier.fillMaxWidth().padding(horizontal=20.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-        Text((if(s.participants.size>1)person.name+" · " else "")+"${s.rated(person.id)+1} van ${s.candidates.size}",Modifier.weight(1f),style=MaterialTheme.typography.labelLarge)
+        Text((if(s.participants.size>1 && s.live==null)person.name+" · " else "")+"${s.rated(person.id)+1} van ${s.candidates.size}",Modifier.weight(1f),style=MaterialTheme.typography.labelLarge)
         if(autoplay && trailers.unavailable)TextButton(onClick={c.openSettings(SettingsPageId.TRAILERS)}){Text("Trailerbron kiezen")}
         else Text("Trailers",style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
         TrailerSlider(autoplay){autoplay=it;prefs.autoplay(it)}
     }
     SwipeDeck(c,window,views,trailers,Modifier.weight(1f)){card,value->vote(card.subject,value)}
     Row(Modifier.fillMaxWidth().heightIn(min=48.dp).padding(horizontal=20.dp),verticalAlignment=Alignment.CenterVertically){
-        val last=s.votes.lastOrNull{it.participant==person.id}
+        val last=own.lastOrNull()
         if(last!=null)TextButton(onClick={vote(last.subject,null)}){Icon(Icons.Default.Undo,null,Modifier.size(18.dp));Spacer(Modifier.width(6.dp));Text("Vorige herstellen")}
         Spacer(Modifier.weight(1f))
         Text(s.likes(person.id).let{if(it==1)"1 like" else "$it likes"},style=MaterialTheme.typography.labelLarge)
     }
 }
 @Composable internal fun SwipeSettingsButton(c:DiscoveryContext){IconButton(onClick={c.openSettings(SettingsPageId.SWIPE)},modifier=Modifier.testTag("swipe-settings")){Icon(Icons.Default.Settings,"Swipe-instellingen")}}
-@Composable private fun SwipeResults(c:DiscoveryContext,s:SwipeSession){
+@Composable private fun SwipeResults(c:DiscoveryContext,s:SwipeSession,open:Boolean=false){
     val coroutine=rememberCoroutineScope()
     val group=s.participants.size>1
-    val matches=s.matches();val almost=if(group)s.almost() else emptyList()
+    val matches=s.matches();val almost=if(group && !open)s.almost() else emptyList()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         Icon(if(matches.isEmpty())Icons.Default.SentimentNeutral else Icons.Default.Favorite,null,Modifier.size(48.dp).align(Alignment.CenterHorizontally),tint=if(matches.isEmpty())MaterialTheme.colorScheme.onSurfaceVariant else AvailableGreen)
         Text(when{
+            open && matches.isEmpty()->"Nog geen match"
             matches.isEmpty()->if(group)"Geen titel die iedereen wil" else "Geen likes"
             group->if(matches.size==1)"1 gezamenlijke match" else "${matches.size} gezamenlijke matches"
             else->if(matches.size==1)"1 like" else "${matches.size} likes"
         },Modifier.fillMaxWidth().semantics{heading()},style=MaterialTheme.typography.headlineSmall,textAlign=TextAlign.Center)
+        if(open)Text("Nog bezig: "+s.participants.filter{!s.done(it.id)}.joinToString(" en "){it.name}+". Nieuwe matches verschijnen hier vanzelf.",Modifier.fillMaxWidth(),textAlign=TextAlign.Center,color=MaterialTheme.colorScheme.onSurfaceVariant)
         if(matches.isNotEmpty())Button(onClick={c.openPick(matches.random(),coroutine)},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Casino,null);Spacer(Modifier.width(8.dp));Text("Kies er een voor ons".takeIf{group} ?: "Kies er een voor mij")}
         matches.forEach{ResultRow(c,s,it,if(group)"${s.participants.size} van ${s.participants.size} · unaniem" else null)}
         if(almost.isNotEmpty()){
             Text("Bijna",Modifier.semantics{heading()},style=MaterialTheme.typography.titleMedium)
             almost.take(10).forEach{ResultRow(c,s,it,"${s.likesFor(it.subject)} van ${s.participants.size}, niemand tegen")}
         }
-        if(group)DetailSection("Alle beoordelingen"){
+        if(group && !open)DetailSection("Alle beoordelingen"){
             Column(Modifier.horizontalScroll(rememberScrollState())){
                 Row{Spacer(Modifier.width(170.dp));s.participants.forEach{Text(it.name,Modifier.width(72.dp),style=MaterialTheme.typography.labelMedium,textAlign=TextAlign.Center,maxLines=1,overflow=TextOverflow.Ellipsis)}}
                 s.candidates.forEach{t->Row(Modifier.heightIn(min=36.dp),verticalAlignment=Alignment.CenterVertically){
@@ -250,7 +302,7 @@ private suspend fun resolveCandidate(vm:MainModel,context:android.content.Contex
             }
         }
         OutlinedButton(onClick={c.nav.replace(DiscoveryRoute.SwipeSetup(emptyList()))},modifier=Modifier.fillMaxWidth()){Text("Nieuwe swipe")}
-        SettingsNote("Beoordelingen horen bij deze swipe en blijven op dit toestel.")
+        SettingsNote(if(s.live==null)"Beoordelingen horen bij deze swipe en blijven op dit toestel." else "Beoordelingen horen bij deze swipe en staan alleen op de toestellen die meededen.")
         Spacer(Modifier.height(20.dp))
     }
 }

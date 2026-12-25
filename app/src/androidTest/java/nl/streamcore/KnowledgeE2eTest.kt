@@ -145,6 +145,46 @@ class KnowledgeE2eTest{
             fail("Automatic batch not applied: $seen")
         }}finally{KnowledgeAutoSync.set(context,false)}
     }
+    /** Both devices list the same provider, but not the same titles: only the common ones may be offered. */
+    private fun liveCatalog(){runBlocking{
+        val crypto=Store(context).catalogCrypto();val db=CatalogDb.open(context);val amount=requireNotNull(args.getString("titles")).toInt()
+        val extra=(1..amount).map{Media("live-$it",source,"NL | Avondfilm $it (${2000+it})",MediaKind.MOVIE,url="https://stream.invalid/live/$it")}
+        db.catalog().insert((films()+extra).map{crypto.row(it,"live")});db.catalog().activate(ActiveCatalog(source,"MOVIE","live"))
+    }}
+    private fun shown(m:SemanticsMatcher)=compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
+    /** Every card with a like, or the first one with a no. Common: the example bundle and four films. */
+    private fun swipeAll(refuseFirst:Boolean){
+        for(i in 1..5){
+            until(60_000){shown(hasText("$i van 5"))}
+            if(i==2)shot("swipe")
+            compose.onNodeWithContentDescription(if(i==1 && refuseFirst)"Niet leuk" else "Leuk").performClick()
+        }
+        // The last choices of the other device arrive by themselves.
+        until(90_000){shown(hasText("4 gezamenlijke matches")) && shown(hasText("Alle beoordelingen"))}
+        shot("result")
+    }
+    @Test fun liveHost(){
+        step("liveHost");liveCatalog()
+        app{
+            until(30_000){compose.onAllNodesWithText("Movies").fetchSemanticsNodes().isNotEmpty()};openMovies()
+            until(30_000){shown(hasContentDescription("Ontdekken"))};compose.onNodeWithContentDescription("Ontdekken").performClick()
+            until(30_000){shown(hasTestTag("discover-swipe"))};compose.onNodeWithTag("discover-swipe").performClick()
+            until(60_000){shown(hasTestTag("live-device")) && shown(hasTestTag("start-swipe") and isEnabled())}
+            compose.onNodeWithTag("live-device").performScrollTo().performClick()
+            compose.onNodeWithTag("start-swipe").performScrollTo().assertTextEquals("Uitnodigen").performClick()
+            until(120_000){shown(hasTestTag("live-start") and isEnabled())}
+            compose.onNodeWithTag("live-common").assertTextContains("5 films",substring=true);shot("lobby")
+            compose.onNodeWithTag("live-start").performClick()
+            swipeAll(false)
+        }
+    }
+    @Test fun liveGuest(){
+        step("liveGuest");liveCatalog()
+        app{
+            until(150_000){shown(hasTestTag("live-join"))};shot("invitation");compose.onNodeWithTag("live-join").performClick()
+            swipeAll(true)
+        }
+    }
     /** expect = identity on the confirmed item, or none. */
     @Test fun verify(){
         step("verify")

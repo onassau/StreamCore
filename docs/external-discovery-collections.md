@@ -6,7 +6,7 @@ An external list is a way of looking at the library you already have. It is neve
 
 ![From sources to one experience](diagrams/external-collections.svg)
 
-Status: v0.7.3 (code 103) with Metadata Companion v0.3.0-alpha (code 14), on a feature branch. Automated checks use synthetic lists and extensions. A real list service, a physical phone and a real catalog are not tested yet.
+Status: v0.7.4 (code 104) with Metadata Companion v0.3.0-alpha (code 14), on a feature branch. Automated checks use synthetic lists and extensions. A real list service, a physical phone and a real catalog are not tested yet.
 
 ## What the user gets
 
@@ -17,7 +17,7 @@ Status: v0.7.3 (code 103) with Metadata Companion v0.3.0-alpha (code 14), on a f
 - **Completeness** (v0.7.1): a series shows how many released episodes are available, what is missing per season, and which other source has it.
 - **Release calendar** (v0.7.1): films and episodes from the watchlist, own lists and followed series, as a list or a month.
 - **Voor jou** (v0.7.2): suggestions from the own catalog, each with its reason. Also a rail, a swipe pile and a source in the editor.
-- **Swipe**: every rail or combination of rails can be the pile, films or whole series, for one person or several people who take turns on one device. The page asks only what, who and start. All other choices are on **Instellingen → Voorkeuren → Swipen**, which the gear opens directly; going back continues the same pile.
+- **Swipe**: every rail or combination of rails can be the pile, films or whole series, for one person, for several people who take turns on one device, or for people who each use their own device ([v0.7.4](live-swipe.md)). The page asks only what, who and start. All other choices are on **Instellingen → Voorkeuren → Swipen**, which the gear opens directly; going back continues the same pile.
 - **Swipe card** (v0.7.3): title, year, length, seasons, classification, genres, rating, summary and people, from saved metadata. A slider that is always visible sets trailers to play or pause. Trailers start after a card has rested for 0.7 seconds, without sound by default, from a trailer you linked or the chosen extension. The pile uses one player, which stops with the card.
 
 | State | Meaning |
@@ -40,7 +40,7 @@ A title that is available but falls outside the current catalog filters is left 
 | ADR-4 | List refresh and availability are separate. Import, match and visibility changes only recompute local links | An import needs no network; a list refresh needs no import |
 | ADR-5 | Core has a generic, versioned contract (`lists.v1`). Services, endpoints, sign-in, genre numbers and attribution belong to the extension | Core stays neutral and works alone |
 | ADR-6 | Identifiers are namespaced and stored as local keyed tokens. The readable reference is encrypted | A second source can be added without collisions |
-| ADR-7 | Swipe sessions belong to Core and stay on the device. Ratings belong to a session and never change a profile, library or recommendation | Mesh can later carry the same session without owning it |
+| ADR-7 | Swipe sessions belong to Core and stay on the device. Ratings belong to a session and never change a profile, library or recommendation | Mesh carries the same session without owning it since [v0.7.4](live-swipe.md) |
 | ADR-8 | With an age limit, a title without a known classification is left out | Unknown cannot be called suitable |
 | ADR-9 | Episodes are compared by season and episode number only. Specials are left out; a source that was not read is *unknown*, never *missing* | Titles of episodes differ too much per provider to decide anything |
 | ADR-10 | Suggestions are fixed rules over local data, not a model. Every suggestion has one named reason. History is a separate opt-in | It can be explained, tested and repeated, and nothing leaves the device |
@@ -93,7 +93,8 @@ The extension never receives provider details, stream addresses, the catalog, wa
 | 5 | Seasons and episodes available per series; release calendar; more discover filters | Built, v0.7.1 |
 | 6 | Local, explainable recommendations | Built, v0.7.2 |
 | 7 | Personal lists with an account at the source | Planned; needs sign-in in the extension and separate consent |
-| 8 | Swipe with other devices (Mesh) and with friends (Community) | Planned; depends on Mesh and on a consent design |
+| 8 | Swipe with other devices of the household (Mesh) | Built, [v0.7.4](live-swipe.md) |
+| 9 | Swipe with friends outside the household (Community) | Planned; needs its own consent design |
 
 Dependencies: phase 2 builds on the [catalog rails](catalog-discovery.md), phase 1 on [matching](intelligent-matching.md) and the [identity index](progressive-identity-index.md), phase 8 on [device sync](bundle-knowledge-sync.md).
 

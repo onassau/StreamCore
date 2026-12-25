@@ -6,7 +6,7 @@ Living roadmap, not a release claim. Updated 24 December 2026.
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.6.7 (build 86) | v0.7.3 (build 103) |
+| StreamCore Core | v0.6.7 (build 86) | v0.7.4 (build 104) |
 | Metadata Companion | v0.1.7-alpha (build 11) | v0.1.8-alpha |
 | Synced Devices Mesh | Not published | v0.6.0-alpha (build 18) |
 
@@ -45,7 +45,8 @@ Living roadmap, not a release claim. Updated 24 December 2026.
 | v0.7.1 | Completeness per season and episode, release calendar, more discover filters | On its feature branch; physical test open |
 | v0.7.2 | Local suggestions with a reason, as a page, rail and swipe pile | On its feature branch; physical test open |
 | v0.7.3 | Cinematic series page; swipe card with metadata and trailers; swipe settings in one place | On its feature branch; physical test open |
-| v0.7.x | Availability per season and episode, release calendar, local recommendations, personal lists, swipe with other devices | Planned; [phases](external-discovery-collections.md#phases) |
+| v0.7.4 | Swipe together on own devices, live through Mesh v0.7.0-alpha | On its feature branch; [design and rules](live-swipe.md), physical test open |
+| v0.7.x | Personal lists with an account; swiping with friends outside the household | Planned; [phases](external-discovery-collections.md#phases) |
 | v0.8.x | Voluntary Support (no payment SDM, ads or paid gates) | Planned |
 | v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned |
 | v0.10.x | Advanced Playback & Performance | Planned |

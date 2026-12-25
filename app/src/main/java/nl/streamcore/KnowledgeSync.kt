@@ -138,13 +138,19 @@ internal class KnowledgePresence(context:Context){
                         replyTo=Messenger(Handler(Looper.getMainLooper()))
                         data=Bundle().apply{putInt("version",BundleWire.VERSION);putString("id",UUID.randomUUID().toString())}
                     })}
+                    LiveSwipe.connected(app,Messenger(binder),choice)
                     automatic?.cancel()
                     automatic=scope.launch{
                         try{KnowledgeSync.resubmit(app)}catch(e:CancellationException){throw e}catch(_:Exception){}
                         KnowledgeAutoSync.run(app)
                     }
                 }
-                override fun onServiceDisconnected(name:ComponentName)=Unit
+                override fun onServiceDisconnected(name:ComponentName)=LiveSwipe.disconnected()
+                /** After an update or a forced stop the old binding never returns by itself. */
+                override fun onBindingDied(name:ComponentName){
+                    if(connection!==this)return
+                    stop();job=scope.launch{delay(2_000);job=null;start(scope)}
+                }
             }
             if(runCatching{app.bindService(Intent(KnowledgeWire.SERVICE).setComponent(choice.component),link,Context.BIND_AUTO_CREATE)}.getOrDefault(false))connection=link
             else runCatching{app.unbindService(link)}
@@ -152,6 +158,6 @@ internal class KnowledgePresence(context:Context){
     }
     fun stop(){
         job?.cancel();job=null;automatic?.cancel();automatic=null
-        connection?.let{runCatching{app.unbindService(it)}};connection=null
+        connection?.let{runCatching{app.unbindService(it)};LiveSwipe.disconnected()};connection=null
     }
 }
