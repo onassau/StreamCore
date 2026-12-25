@@ -53,13 +53,14 @@ import kotlinx.coroutines.withContext
     var failed by remember{mutableStateOf(false)}
     var round by remember{mutableIntStateOf(0)}
     var manual by remember{mutableStateOf<String?>(null)}
+    var sharingMissing by remember{mutableStateOf(false)}
     val ask=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){}
     LaunchedEffect(round){
         searching=true
         remembered=withContext(Dispatchers.IO){store.read()}
         try{
             val home=withContext(Dispatchers.IO){HomeNetwork.current(context)};noNetwork=home==null
-            if(home!=null){val result=findTvs(home);found=result.devices;own=result.own};failed=false
+            if(home!=null){val result=findScreens(context,home);found=result.devices;own=result.own};failed=false
         }catch(e:CancellationException){throw e}catch(_:Exception){failed=true}
         searching=false
     }
@@ -70,45 +71,52 @@ import kotlinx.coroutines.withContext
     AlertDialog(onDismissRequest={vm.tvPick=null},icon={Icon(Icons.Default.Cast,null)},title={Text("Streamen naar")},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(4.dp)){
             val online=found.map{it.id}.toSet()
-            for(device in mergeDevices(remembered,found)){
+            for(device in mergeDevices(remembered,found).filter{it.id.startsWith("ip:") || it.routes().isNotEmpty()}){
                 val known=device.lastUsed>0
                 Row(Modifier.fillMaxWidth().clickable{choose(device)}.heightIn(min=56.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                     Icon(Icons.Default.Tv,null,tint=if(device.id in online)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     Column(Modifier.weight(1f)){
                         Text(device.name,maxLines=1,overflow=TextOverflow.Ellipsis)
-                        Text(listOfNotNull(if(device.streamCore)"StreamCore" else null,if(known)"Laatst gebruikt ${dateTime(device.lastUsed)}" else "Nieuw",
+                        Text(listOfNotNull(device.routes().firstOrNull()?.let{when(it){StreamToRoute.DLNA,StreamToRoute.DLNA_RELAY->"DLNA";StreamToRoute.FCAST->"FCast";StreamToRoute.PAGE->"TV-browser"}},if(device.streamCore)"StreamCore" else null,if(known)"Laatst gebruikt ${dateTime(device.lastUsed)}" else "Nieuw",
                             if(!searching && device.id !in online)"niet gevonden" else null).joinToString(" · "),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if(known)IconButton(onClick={scope.launch{withContext(Dispatchers.IO){store.forget(device.id)};remembered=remembered.filter{it.id!=device.id}}}){Icon(Icons.Default.Close,"Apparaat vergeten")}
                 }
             }
             when{
-                searching->Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp);Text("TV's zoeken…")}
+                searching->Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp);Text("Schermen zoeken…")}
                 noNetwork->Text("Verbind dit apparaat met hetzelfde wifi-netwerk als de TV.")
                 failed->Text("Zoeken op het netwerk is mislukt. Vul het IP-adres van de TV in.",style=MaterialTheme.typography.bodySmall)
-                found.isEmpty()->Text("Geen TV gevonden. Nu werken alleen LG-TV's met webOS.\n\nDit apparaat heeft adres $own. Vergelijk dat met het adres van de TV: de eerste drie getallen horen gelijk te zijn. Zet op de TV bij de netwerkinstellingen ook LG Connect Apps aan, als die keuze er is.",style=MaterialTheme.typography.bodySmall)
+                found.isEmpty()->Text("Geen scherm gevonden. Zet de TV aan en zet daar het delen van media (DLNA, SmartShare of DMR) aan.\n\nDit apparaat heeft adres $own. Meestal beginnen beide adressen met dezelfde drie getallen.",style=MaterialTheme.typography.bodySmall)
             }
             manual?.let{value->
                 OutlinedTextField(value,{manual=it.take(15)},label={Text("IP-adres van de TV")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),modifier=Modifier.fillMaxWidth())
                 Button(onClick={choose(StreamToDevice("ip:"+value.trim(),"TV "+value.trim(),value.trim()))},enabled=privateIpv4(value.trim())){Text("Verbinden")}
             }
             if(manual==null)TextButton(onClick={manual=""}){Text("IP-adres invullen")}
-            Text("De TV haalt de stream zelf op. Het adres, soms met je accountgegevens, gaat onversleuteld over je eigen netwerk.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick={if(!openScreenSharing(context))sharingMissing=true}){Icon(Icons.Default.ScreenShare,null);Spacer(Modifier.width(8.dp));Text("Heel scherm delen (Miracast/WiDi)")}
+            if(sharingMissing)Text("Dit apparaat heeft geen instelling voor schermdelen.",style=MaterialTheme.typography.bodySmall)
+            Text("Bij DLNA en FCast haalt het scherm de stream meestal zelf op. Het adres, soms met je accountgegevens, gaat dan onversleuteld over je eigen netwerk.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
     },confirmButton={TextButton(onClick={round++},enabled=!searching){Text("Opnieuw zoeken")}},dismissButton={TextButton(onClick={vm.tvPick=null}){Text("Annuleren")}})
+}
+
+/** Mirroring is Android's own function; apps can only open it. */
+private fun openScreenSharing(context:android.content.Context)=listOf("android.settings.CAST_SETTINGS","android.settings.WIFI_DISPLAY_SETTINGS").any{
+    runCatching{context.startActivity(android.content.Intent(it).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))}.isSuccess
 }
 
 private fun stageText(s:StreamToSession)=when(s.stage){
     StreamToStage.CONNECTING->"Verbinden met ${s.device.name}…"
     StreamToStage.ASKING->"Kies op de TV voor toestaan"
-    StreamToStage.OPENING->"StreamCore openen op de TV…"
+    StreamToStage.OPENING->"Starten op ${s.device.name}…"
     StreamToStage.ACTIVE->when{
         !s.online->"Geen verbinding; de TV speelt zelf verder"
         s.receiver?.blocked==true->"Druk op OK op de afstandsbediening van de TV"
         else->when(s.receiver?.phase){
             ReceiverPhase.PLAYING->"Speelt op ${s.device.name}";ReceiverPhase.PAUSED->"Gepauzeerd op ${s.device.name}"
             ReceiverPhase.ENDED->"Afgelopen";ReceiverPhase.ERROR->"Deze stream speelt niet op deze TV"
-            ReceiverPhase.IDLE->"Gestopt";else->"Laden op ${s.device.name}…"
+            ReceiverPhase.IDLE->"Gestopt op ${s.device.name}";else->"Laden op ${s.device.name}…"
         }
     }
 }
@@ -149,11 +157,12 @@ private fun trackName(t:StreamToTrack,index:Int)=trackTitle(t.language.ifBlank{n
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
                 IconButton(onClick={vm.tvRemoteOpen=false}){Icon(Icons.Default.KeyboardArrowDown,"Afstandsbediening sluiten")}
                 Text(s.device.name,Modifier.weight(1f),textAlign=TextAlign.Center,style=MaterialTheme.typography.titleMedium,maxLines=1,overflow=TextOverflow.Ellipsis)
-                IconButton(onClick=StreamTo::fullscreen,enabled=ready){Icon(Icons.Default.Fullscreen,"Volledig scherm op de TV")}
+                if(StreamToFeature.FULLSCREEN in s.features)IconButton(onClick=StreamTo::fullscreen,enabled=ready){Icon(Icons.Default.Fullscreen,"Volledig scherm op de TV")} else Spacer(Modifier.size(48.dp))
             }
             Icon(Icons.Default.Tv,null,Modifier.size(96.dp),tint=MaterialTheme.colorScheme.primary)
             Text(s.item.title,style=MaterialTheme.typography.headlineSmall,textAlign=TextAlign.Center)
             Text(stageText(s),color=MaterialTheme.colorScheme.onSurfaceVariant,textAlign=TextAlign.Center)
+            s.route?.let{Text(it.label,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)}
             if(s.stage!=StreamToStage.ACTIVE)LinearProgressIndicator(Modifier.fillMaxWidth())
             if(s.stage==StreamToStage.ACTIVE && !s.item.live){
                 val total=s.duration.coerceAtLeast(1L).toFloat()
@@ -174,10 +183,11 @@ private fun trackName(t:StreamToTrack,index:Int)=trackTitle(t.language.ifBlank{n
             }
             Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
                 OutlinedButton(onClick={sheet="text"},enabled=ready){Icon(Icons.Default.Subtitles,null);Spacer(Modifier.width(8.dp));Text("Ondertitels")}
-                OutlinedButton(onClick={sheet="audio"},enabled=ready){Icon(Icons.Default.Audiotrack,null);Spacer(Modifier.width(8.dp));Text("Audio")}
+                if(StreamToFeature.TRACKS in s.features || s.device.webOs)OutlinedButton(onClick={sheet="audio"},enabled=ready){Icon(Icons.Default.Audiotrack,null);Spacer(Modifier.width(8.dp));Text("Audio")}
             }
             vm.nextOnTv(s.item.media)?.let{next->TextButton(onClick={vm.playNextOnTv(s.item.media)},enabled=ready){Icon(Icons.Default.SkipNext,null);Text("Volgende: ${next.displayTitle()}",maxLines=1,overflow=TextOverflow.Ellipsis)}}
             if(s.receiver?.phase==ReceiverPhase.ERROR)Button(onClick=StreamTo::retry,enabled=ready){Text("Opnieuw proberen")}
+            if(s.otherRoute && s.receiver?.phase in setOf(ReceiverPhase.ERROR,ReceiverPhase.IDLE))OutlinedButton(onClick={StreamTo.otherRoute(context)}){Text("Andere manier proberen")}
             if(s.stage==StreamToStage.ACTIVE && !s.online)Button(onClick={vm.reopenOnTv(s)}){Text("Opnieuw openen op de TV")}
             Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
                 TextButton(onClick={vm.continueHere(s)}){Text("Verder op dit apparaat")}
@@ -190,7 +200,8 @@ private fun trackName(t:StreamToTrack,index:Int)=trackTitle(t.language.ifBlank{n
             if(sheet=="audio"){
                 Text("Audio op de TV",style=MaterialTheme.typography.titleMedium)
                 val tracks=s.receiver?.audio.orEmpty()
-                if(tracks.size<2)Text("De TV meldt geen andere audiosporen voor deze stream.")
+                if(StreamToFeature.TRACKS !in s.features)TvKeys(ready)
+                else if(tracks.size<2)Text("De TV meldt geen andere audiosporen voor deze stream.")
                 tracks.forEachIndexed{i,t->Choice(trackName(t,i),t.active){StreamTo.audio(i)}}
             }else{
                 Text("Ondertitels op de TV",style=MaterialTheme.typography.titleMedium)
@@ -198,14 +209,17 @@ private fun trackName(t:StreamToTrack,index:Int)=trackTitle(t.language.ifBlank{n
                 Choice("Uit",s.subtitle==null && tracks.none{it.active}){StreamTo.text(-1)}
                 tracks.forEachIndexed{i,t->Choice(trackName(t,i),t.active){StreamTo.text(i)}}
                 s.subtitle?.let{Choice(it,true){}}
-                TextButton(onClick={file.launch(arrayOf("*/*"))}){Icon(Icons.Default.FileOpen,null);Spacer(Modifier.width(8.dp));Text("SRT- of WebVTT-bestand kiezen")}
-                if(tracks.isEmpty())Text("De TV meldt geen ondertitels in deze stream. Ondertitels die in een MKV zitten geeft een TV-browser vaak niet door.",style=MaterialTheme.typography.bodySmall)
+                if(s.route!=StreamToRoute.FCAST)TextButton(onClick={file.launch(arrayOf("*/*"))}){Icon(Icons.Default.FileOpen,null);Spacer(Modifier.width(8.dp));Text("SRT- of WebVTT-bestand kiezen")}
+                if(StreamToFeature.TRACKS !in s.features){
+                    Text(if(s.route==StreamToRoute.FCAST)"FCast kan geen los ondertitelbestand tonen." else "Een ander bestand of een andere timing start de stream kort opnieuw op dezelfde plek.",style=MaterialTheme.typography.bodySmall)
+                    if(s.device.webOs){Text("Ondertitels in de film zelf",style=MaterialTheme.typography.titleSmall);TvKeys(ready)}
+                }else if(tracks.isEmpty())Text("De TV meldt geen ondertitels in deze stream.",style=MaterialTheme.typography.bodySmall)
                 if(s.subtitle!=null){
                     Row(verticalAlignment=Alignment.CenterVertically){
                         Text("Timing ${"%+.1f".format(java.util.Locale.ROOT,s.delay/1000.0)} s",Modifier.weight(1f))
                         TextButton(onClick={StreamTo.shiftSubtitles(-500)}){Text("Eerder")};TextButton(onClick={StreamTo.shiftSubtitles(500)}){Text("Later")}
                     }
-                    Row(verticalAlignment=Alignment.CenterVertically){
+                    if(StreamToFeature.INSTANT_SUBTITLES in s.features)Row(verticalAlignment=Alignment.CenterVertically){
                         Text("Grootte",Modifier.weight(1f))
                         for((label,size) in listOf("Klein" to 3.4,"Normaal" to 4.4,"Groot" to 5.8))FilterChip(s.size==size,{StreamTo.subtitleSize(size)},{Text(label)},Modifier.padding(start=6.dp))
                     }
@@ -214,6 +228,17 @@ private fun trackName(t:StreamToTrack,index:Int)=trackTitle(t.language.ifBlank{n
         }
     }
     fileProblem?.let{AlertDialog(onDismissRequest={fileProblem=null},text={Text(it)},confirmButton={TextButton(onClick={fileProblem=null}){Text("OK")}})}
+}
+/** The keys of the TV's own remote: only its player knows the tracks inside a file. */
+@Composable private fun TvKeys(enabled:Boolean){
+    val context=LocalContext.current
+    Column(Modifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally){
+        Text("Sporen in het bestand kies je in het menu van de TV-speler. De TV vraagt hiervoor één keer om toestemming.",style=MaterialTheme.typography.bodySmall)
+        @Composable fun key(name:String,icon:androidx.compose.ui.graphics.vector.ImageVector,label:String)=FilledTonalIconButton(onClick={StreamTo.key(context,name)},enabled=enabled,modifier=Modifier.padding(4.dp).size(56.dp)){Icon(icon,label)}
+        key("UP",Icons.Default.KeyboardArrowUp,"Omhoog")
+        Row{key("LEFT",Icons.Default.KeyboardArrowLeft,"Links");key("ENTER",Icons.Default.Check,"OK");key("RIGHT",Icons.Default.KeyboardArrowRight,"Rechts")}
+        Row{key("DOWN",Icons.Default.KeyboardArrowDown,"Omlaag");key("BACK",Icons.Default.ArrowBack,"Terug op de TV")}
+    }
 }
 @Composable private fun Choice(label:String,selected:Boolean,choose:()->Unit){
     Row(Modifier.fillMaxWidth().clickable(onClick=choose).heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically){RadioButton(selected,choose);Text(label)}

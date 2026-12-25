@@ -21,9 +21,16 @@ import kotlinx.coroutines.launch
 class StreamToService:Service(){
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main)
     private var latest=0
+    private val locks=ArrayList<()->Unit>()
+    /** With the screen off, following and passing on a stream must not fall asleep. Bounded, and gone with the session. */
+    @Suppress("DEPRECATION") private fun stayAwake(){
+        runCatching{getSystemService(android.os.PowerManager::class.java).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK,"StreamCore:stream-to").apply{setReferenceCounted(false);acquire(8L*60*60*1000)}.let{l->locks+={if(l.isHeld)l.release()}}}
+        runCatching{applicationContext.getSystemService(android.net.wifi.WifiManager::class.java).createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF,"StreamCore:stream-to").apply{setReferenceCounted(false);acquire()}.let{l->locks+={if(l.isHeld)l.release()}}}
+    }
     override fun onBind(intent:Intent?):IBinder?=null
     override fun onCreate(){
         super.onCreate()
+        stayAwake()
         getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL,"Streamen naar TV",NotificationManager.IMPORTANCE_LOW))
         scope.launch{
             StreamTo.session.map{it?.let{s->listOf(s.item.title,s.device.name,s.stage,s.playing)}}.distinctUntilChanged().collect{
@@ -41,7 +48,7 @@ class StreamToService:Service(){
         if(StreamTo.session.value==null){stopForeground(STOP_FOREGROUND_REMOVE);stopSelf(startId)}
         return START_NOT_STICKY
     }
-    override fun onDestroy(){scope.cancel();super.onDestroy()}
+    override fun onDestroy(){locks.forEach{runCatching(it)};scope.cancel();super.onDestroy()}
     private fun action(name:String,label:String)=Notification.Action.Builder(null,label,PendingIntent.getService(this,name.hashCode(),Intent(this,StreamToService::class.java).setAction(name),PendingIntent.FLAG_IMMUTABLE)).build()
     private fun notification(s:StreamToSession?):Notification=Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_media_play)
         .setContentTitle(s?.item?.title ?: "StreamCore").setContentText(s?.let{if(it.stage==StreamToStage.ACTIVE)"Speelt op ${it.device.name}" else "Verbinden met ${it.device.name}"} ?: "Streamen naar TV")

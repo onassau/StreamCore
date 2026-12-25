@@ -720,7 +720,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         val parent=selectedSeries
         if(m.kind!=MediaKind.EPISODE)tvSeries=null
         else if(parent!=null && parent.source==m.source && parent.id==m.seriesId)tvSeries=parent to episodes
-        val item=StreamToItem(m,m.displayTitle(),receiverUrls(m,snapshots[m.source]?.account?.formats.orEmpty()),at,profile)
+        val item=StreamToItem(m,m.displayTitle(),receiverUrls(m,snapshots[m.source]?.account?.formats.orEmpty()),at,profile,sources.find{it.id==m.source}?.allowHttp==true)
         val now=tv
         if(now!=null && now.device.id==device.id && now.stage==StreamToStage.ACTIVE && now.online)StreamTo.play(item)
         else StreamTo.start(getApplication(),device,item)
@@ -735,8 +735,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
     }
     internal fun reopenOnTv(s:StreamToSession){
-        val i=s.item
-        StreamTo.start(getApplication(),s.device,StreamToItem(i.media,i.title,i.urls,if(i.live)0L else s.position,i.profile))
+        StreamTo.start(getApplication(),s.device,s.item.from(if(s.item.live)0L else s.position),s.route)
     }
     internal fun continueHere(s:StreamToSession){
         if(!s.item.live && s.duration>0)position(s.item.media,s.position,s.duration)

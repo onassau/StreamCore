@@ -1,5 +1,11 @@
 # Wijzigingen StreamCore
 
+## v0.7.7 — Streamen via open standaarden (ontwikkeling · build 107)
+
+Streamen gaat nu via DLNA, de speler die de meeste TV's al hebben, in plaats van via een pagina in de TV-browser. De lijst toont daarom meer dan alleen LG-TV's. FCast-ontvangers werken ook, en één knop opent het schermdelen van Android zelf (Miracast/WiDi). Kan een TV een stream niet zelf ophalen, dan geeft je telefoon hem door; de app probeert dat vanzelf en onthoudt wat werkte. Pauze, spoelen, volume, ondertitelbestanden en je kijkpositie werken zoals eerst. Een webOS-TV krijgt ook pijltjestoetsen in de afstandsbediening, voor de audiosporen en ondertitels in het bestand zelf.
+
+Google Cast zit er niet in: die ontvangers laden hun speler bij Google, en dat past niet bij Core. Getest met een echte DLNA-speler in software, nog niet op een echte TV.
+
 ## v0.7.6 — De TV vinden (ontwikkeling · build 106)
 
 De eerste test op een echt netwerk vond geen TV. De app zoekt nu op twee manieren tegelijk: met de oproep aan het hele netwerk, die veel routers tegenhouden, en met een korte groet aan elk adres naast je telefoon. Antwoordt er niets, dan toont de lijst het adres van je telefoon en wat je op de TV kunt nakijken.

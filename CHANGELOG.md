@@ -1,5 +1,11 @@
 # StreamCore changelog
 
+## v0.7.7 — Streaming over open standards (development · code 107)
+
+Streaming now uses DLNA, the player that most TVs already have, instead of a page in the TV browser. The list therefore shows more than LG TVs. FCast receivers work too, and one button opens Android's own screen sharing (Miracast/WiDi). When a TV cannot fetch a stream itself, your phone passes it on; the app tries this by itself and remembers what worked. Pause, seek, volume, subtitle files and progress work as before. A webOS TV also gets arrow keys in the remote, for the audio tracks and subtitles inside a file.
+
+Google Cast is not included: its receivers load their player from Google, which does not fit Core. Tested with a real DLNA player in software, not yet on a real TV.
+
 ## v0.7.6 — Finding the TV (development · code 106)
 
 The first test on a real network found no TV. The app now searches in two ways at once: the question to the whole network, which many routers hold back, and a short greeting to each address next to your phone. When nothing answers, the list shows your phone's address and what to check on the TV.

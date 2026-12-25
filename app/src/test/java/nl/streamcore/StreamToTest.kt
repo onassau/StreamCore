@@ -28,17 +28,28 @@ class StreamToTest{
     }
     @Test fun discoveryOnlyTrustsTheAnsweringDevice(){
         val host="192.168.1.20"
-        val raw="HTTP/1.1 200 OK\r\nLocation: http://$host:1234/x.xml\r\nST: ${StreamToDiscovery.TARGET}\r\nUSN: uuid:abc::${StreamToDiscovery.TARGET}\r\n\r\n"
-        assertEquals(StreamToDiscovery.Answer("uuid:abc","http://$host:1234/x.xml"),StreamToDiscovery.answer(raw,"192.168.1.20"))
+        val raw="HTTP/1.1 200 OK\r\nLocation: http://$host:1234/x.xml\r\nST: ${StreamToDiscovery.RENDERER}\r\nUSN: uuid:abc::${StreamToDiscovery.RENDERER}\r\n\r\n"
+        assertEquals(StreamToDiscovery.Answer(StreamToDiscovery.RENDERER,"uuid:abc","http://$host:1234/x.xml"),StreamToDiscovery.answer(raw,"192.168.1.20"))
         assertNull(StreamToDiscovery.answer(raw,"192.168.1.21")!!.location)
         assertNull(StreamToDiscovery.answer(raw,"8.8.8.8"))
-        assertNull(StreamToDiscovery.answer(raw.replace(StreamToDiscovery.TARGET,"upnp:rootdevice"),"192.168.1.20"))
-        assertEquals("TV & kamer",StreamToDiscovery.name("<device><friendlyName>TV &amp; kamer</friendlyName></device>"))
+        assertNull(StreamToDiscovery.answer(raw.replace(StreamToDiscovery.RENDERER,"upnp:rootdevice"),"192.168.1.20"))
+        assertEquals(StreamToDiscovery.WEBOS,StreamToDiscovery.answer(raw.replace(StreamToDiscovery.RENDERER,StreamToDiscovery.WEBOS),"192.168.1.20")!!.target)
     }
-    @Test fun webOsAnswersWithoutTheServiceNameStillCount(){
-        val raw="HTTP/1.1 200 OK\r\nST: upnp:rootdevice\r\nSERVER: WebOS/4.0.0 UPnP/1.0\r\nUSN: uuid:other::upnp:rootdevice\r\n\r\n"
-        assertEquals(StreamToDiscovery.Answer("ip:192.168.1.20",null,false),StreamToDiscovery.answer(raw,"192.168.1.20"))
-        assertNull(StreamToDiscovery.answer(raw.replace("WebOS","Linux"),"192.168.1.20"))
+    @Test fun routesPutTheStandardFirstAndRememberWhatWorked(){
+        val d=StreamToDevice("uuid:a","TV","192.168.1.20",dlna="x",webOs=true)
+        assertEquals(listOf(StreamToRoute.DLNA,StreamToRoute.DLNA_RELAY,StreamToRoute.PAGE),d.routes())
+        assertEquals(StreamToRoute.DLNA_RELAY,d.copy(worked=StreamToRoute.DLNA_RELAY).routes().first())
+        assertEquals(StreamToRoute.DLNA,d.copy(worked=StreamToRoute.FCAST).routes().first())
+    }
+    @Test fun oneDnsAnswerGivesNameAndPort(){
+        fun name(vararg p:String)=p.fold(ByteArray(0)){a,x->a+x.length.toByte()+x.toByteArray()}+0
+        val question=MulticastDns.question(MulticastDns.FCAST);val type=byteArrayOf(0xC0.toByte(),12)
+        fun record(owner:ByteArray,kind:Int,data:ByteArray)=owner+byteArrayOf(0,kind.toByte(),0,1,0,0,0,9,0,data.size.toByte())+data
+        val instance=byteArrayOf(3)+"abc".toByteArray()+type
+        val text=("fn=Keuken".let{byteArrayOf(it.length.toByte())+it.toByteArray()})+("id=0a1b".let{byteArrayOf(it.length.toByte())+it.toByteArray()})
+        val packet=question.copyOf().also{it[2]=0x84.toByte();it[7]=3}+record(type,12,instance)+record(instance,33,byteArrayOf(0,0,0,0,0x1F,0x49)+name("host","local"))+record(instance,16,text)
+        assertEquals(listOf(MulticastDns.Service("abc",8009)),MulticastDns.answers(packet))
+        for(cut in listOf(5,20,packet.size-3))assertTrue(runCatching{MulticastDns.answers(packet.copyOf(cut))}.isFailure)
     }
     @Test fun neighboursStayInTheOwnBlock(){
         val all=StreamToDiscovery.neighbours("192.168.1.20",24)
@@ -69,6 +80,8 @@ class StreamToTest{
         val srt="\uFEFF1\r\n00:00:01,500 --> 00:00:03,000\r\n<i>Hallo</i>\r\n{\\an8}wereld\r\n\r\n2\r\n00:01:00,000 --> 00:01:02,250\r\nTwee\r\n"
         assertEquals(listOf(SubtitleCue(1500,3000,"Hallo\nwereld"),SubtitleCue(60000,62250,"Twee")),SubtitleFile.parse(SubtitleFile.text(srt.toByteArray())))
         assertEquals(listOf(SubtitleCue(1500,3000,"a & b")),SubtitleFile.parse("WEBVTT\n\nx\n00:01.500 --> 00:03.000 line:90%\na &amp; b\n"))
+        assertEquals(listOf(SubtitleCue(0,1000,"a"),SubtitleCue(3000,4000,"b & c")),SubtitleFile.parse(SubtitleFile.srt(SubtitleFile.shifted(listOf(SubtitleCue(0,1000,"weg"),SubtitleCue(1500,3000,"a"),SubtitleCue(5000,6000,"b & c")),-2000))))
+        assertEquals(listOf(SubtitleCue(3_600_000,3_600_500,"x\ny")),SubtitleFile.parse(SubtitleFile.srt(listOf(SubtitleCue(3_600_000,3_600_500,"x\ny")))))
         assertEquals("één",SubtitleFile.text("één".toByteArray(charset("windows-1252"))))
         assertEquals(emptyList<SubtitleCue>(),SubtitleFile.parse("geen ondertitels"))
     }
@@ -88,7 +101,7 @@ class StreamToTest{
     }
     @Test fun pageAndSocketNeedTheRandomPath(){
         val got=LinkedBlockingQueue<String>();val http=OkHttpClient.Builder().proxy(java.net.Proxy.NO_PROXY).build()
-        StreamToServer(InetAddress.getLoopbackAddress(),"pagina".toByteArray()){got+=it}.use{server->
+        StreamToServer(InetAddress.getLoopbackAddress(),"pagina".toByteArray()).apply{received={got+=it}}.use{server->
             server.start()
             fun get(url:String)=http.newCall(Request.Builder().url(url).build()).execute().use{it.code to it.body!!.string()}
             assertEquals(200 to "pagina",get(server.url))
@@ -160,5 +173,98 @@ class StreamToTest{
         val other=Tv();val stranger=server(other,other,tls=certificate())
         try{TvControl.connect(SocketFactory.getDefault(),known,stranger.port,1){};fail()}catch(_:TvChanged){}
         assertTrue("the key never leaves",other.requests.isEmpty());stranger.shutdown()
+    }
+
+    private val lo=InetAddress.getByName("127.0.0.1")
+    private fun fetch(url:String,vararg h:Pair<String,String>,method:String="GET")=OkHttpClient.Builder().proxy(java.net.Proxy.NO_PROXY).build().newCall(Request.Builder().url(url).method(method,null).apply{h.forEach{header(it.first,it.second)}}.build()).execute().use{Triple(it.code,it.headers,it.body!!.string())}
+
+    @Test fun passingOnKeepsRangesAndHidesTheProvider(){
+        val provider=MockWebServer().apply{
+            dispatcher=object:okhttp3.mockwebserver.Dispatcher(){override fun dispatch(request:okhttp3.mockwebserver.RecordedRequest)=when(request.path){
+                "/f.mkv"->if(request.getHeader("Range")!=null)MockResponse().setResponseCode(206).setHeader("Content-Range","bytes 2-4/10").setBody("cde") else MockResponse().setBody("abcdefghij")
+                "/list.m3u8"->MockResponse().setBody("#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"k.key\"\n#EXTINF:4,\nsub/1.ts?x=1\n")
+                "/sub/1.ts?x=1"->MockResponse().setBody("segment");"/k.key"->MockResponse().setBody("k");else->MockResponse().setResponseCode(403)}}
+            start(lo,0)}
+        StreamToServer(lo).use{server->
+            server.start();val base=provider.url("/").toString()
+            val file=server.relay(base+"f.mkv","video/x-matroska",true,false)
+            assertFalse(file.contains(provider.port.toString()))
+            val part=fetch(file,"Range" to "bytes=2-4");assertEquals(206,part.first);assertEquals("cde",part.third);assertEquals("bytes 2-4/10",part.second["Content-Range"]);assertEquals("video/x-matroska",part.second["Content-Type"])
+            assertEquals("10",fetch(file,method="HEAD").second["Content-Length"])
+            assertEquals(PROVIDER_USER_AGENT,provider.takeRequest().getHeader("User-Agent"))
+            val list=fetch(server.relay(base+"list.m3u8",HLS_TYPE,true,false)).third
+            assertFalse(list,list.contains("sub/1.ts") || list.contains(provider.port.toString()))
+            assertEquals("segment",fetch(list.lines().last{it.startsWith("http")}).third)
+            assertEquals("k",fetch(Regex("URI=\"([^\"]+)").find(list)!!.groupValues[1]).third)
+            assertEquals(403,fetch(server.relay(base+"other","video/mp4",true,false)).first)
+            assertEquals(502,fetch(server.relay(base+"f.mkv?2","video/mp4",false,false)).first)
+            server.clear();assertEquals(404,fetch(file).first)
+        }
+        provider.shutdown()
+    }
+
+    /** A DLNA player with the habits that were reported for TVs: it accepts a jump only while playing. */
+    private class Renderer(val refuse:Boolean=false):okhttp3.mockwebserver.Dispatcher(){
+        val calls=java.util.Collections.synchronizedList(ArrayList<Pair<String,org.w3c.dom.Element>>());@Volatile var state="STOPPED";@Volatile var at="0:00:00"
+        fun values(action:String,name:String)=calls.filter{it.first==action}.map{DlnaXml.text(it.second,name)}
+        override fun dispatch(request:okhttp3.mockwebserver.RecordedRequest):MockResponse{
+            if(request.path=="/d.xml")return MockResponse().setBody("""<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0"><device><friendlyName>TV &amp; kamer</friendlyName><UDN>uuid:tv</UDN><serviceList><service><serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType><controlURL>/av</controlURL></service><service><serviceType>urn:schemas-upnp-org:service:RenderingControl:1</serviceType><controlURL>rc</controlURL></service></serviceList></device></root>""")
+            val action=request.getHeader("SOAPACTION")!!.trim('"').substringAfter('#');calls+=action to DlnaXml.parse(request.body.readUtf8())
+            fun fault(code:Int)=MockResponse().setResponseCode(500).setBody("<e><errorCode>$code</errorCode></e>")
+            val answer=when(action){
+                "SetAVTransportURI"->if(refuse)return fault(716) else ""
+                "Play"->{state="PLAYING";""};"Pause"->{state="PAUSED_PLAYBACK";""};"Stop"->{state="STOPPED";""}
+                "Seek"->if(state!="PLAYING")return fault(701) else {at=values("Seek","Target").last()!!;""}
+                "GetTransportInfo"->"<CurrentTransportState>$state</CurrentTransportState><CurrentTransportStatus>OK</CurrentTransportStatus>"
+                "GetPositionInfo"->"<TrackDuration>1:00:00</TrackDuration><RelTime>$at</RelTime>"
+                "GetVolume"->"<CurrentVolume>10</CurrentVolume>";"GetMute"->"<CurrentMute>1</CurrentMute>";"SetVolume"->"";else->return fault(401)}
+            return MockResponse().setBody("<s:Envelope xmlns:s=\"x\"><s:Body><r>$answer</r></s:Body></s:Envelope>")
+        }
+    }
+    private fun renderer(r:Renderer)=MockWebServer().apply{dispatcher=r;start(lo,0)}
+    private fun item(at:Long)=StreamToItem(movie,"Film & <vervolg>",listOf(movie.url),at,ProfileContext.LOCAL)
+    @Test fun dlnaStartsJumpsShowsSubtitlesAndEnds()=runBlocking{
+        val tv=Renderer();val web=renderer(tv);val sockets=SocketFactory.getDefault()
+        val d=DlnaDescription.fetch(sockets,"http://127.0.0.1:${web.port}/d.xml")!!
+        assertEquals("TV & kamer",d.name);assertEquals("uuid:tv",d.id)
+        StreamToServer(lo).use{server->
+            server.start();val link=DlnaLink(sockets,d,server,false)
+            link.load(item(1_200_000),1_200_000,listOf(SubtitleCue(0,1000,"Hallo")))
+            assertEquals(movie.url,tv.values("SetAVTransportURI","CurrentURI").single())
+            val didl=DlnaXml.parse(tv.values("SetAVTransportURI","CurrentURIMetaData").single()!!)
+            assertEquals("Film & <vervolg>",DlnaXml.text(didl,"title"));assertTrue(fetch(DlnaXml.text(didl,"CaptionInfoEx")!!).third.contains("Hallo"))
+            link.poll();val playing=link.poll()!!
+            assertEquals(listOf("00:20:00"),tv.values("Seek","Target"));assertEquals(ReceiverPhase.PLAYING,playing.phase);assertEquals(1_200_000L,playing.position);assertEquals(3_600_000L,playing.duration)
+            link.pause();assertEquals(ReceiverPhase.PAUSED,link.poll()!!.phase)
+            assertEquals(10 to true,link.volume());link.volumeStep(true);assertEquals("12",tv.values("SetVolume","DesiredVolume").last())
+            tv.state="STOPPED";link.poll();assertEquals(ReceiverPhase.IDLE,link.poll()!!.phase);assertEquals(1_200_000L,link.poll()!!.position)
+            tv.state="PLAYING";tv.at="0:59:55";link.play();Thread.sleep(4_100);link.poll();tv.state="STOPPED";link.poll();assertEquals(ReceiverPhase.ENDED,link.poll()!!.phase)
+            link.close()
+        }
+        web.shutdown();val bad=renderer(Renderer(true))
+        StreamToServer(lo).use{server->try{DlnaLink(sockets,DlnaDescription.fetch(sockets,"http://127.0.0.1:${bad.port}/d.xml")!!,server,false).load(item(0),0,emptyList());fail()}catch(_:NotPlayable){}}
+        bad.shutdown()
+    }
+    @Test fun commandsNeverLeaveTheFoundDevice(){
+        val xml="<root><device><UDN>uuid:x</UDN><service><serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType><controlURL>http://elsewhere.test/a</controlURL></service></device></root>"
+        assertNull(DlnaDescription.parse(xml,"http://127.0.0.1:1/d.xml"))
+        assertNull(DlnaDescription.parse("<!DOCTYPE x [<!ENTITY a SYSTEM 'file:///etc/hosts'>]>"+xml.replace("elsewhere.test","127.0.0.1"),"http://127.0.0.1:1/d.xml"))
+        assertNotNull(DlnaDescription.parse(xml.replace("elsewhere.test","127.0.0.1"),"http://127.0.0.1:1/d.xml"))
+    }
+    @Test fun fcastPlaysAndReports()=runBlocking{
+        val screen=java.net.ServerSocket(0,5,lo);val got=LinkedBlockingQueue<Pair<Int,String>>()
+        val t=kotlin.concurrent.thread{runCatching{screen.accept().use{s->
+            val i=java.io.DataInputStream(s.getInputStream())
+            while(true){val n=Integer.reverseBytes(i.readInt());val op=i.readUnsignedByte();val body=String(ByteArray(n-1).also(i::readFully));got+=op to body
+                if(op==1){val b="""{"generationTime":1,"time":12.5,"duration":60,"speed":1,"state":1}""".toByteArray();s.getOutputStream().write(java.nio.ByteBuffer.allocate(5+b.size).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(b.size+1).put(6).put(b).array())}}
+        }}}
+        StreamToServer(lo).use{server->
+            val link=FcastLink.open(SocketFactory.getDefault(),"127.0.0.1",screen.localPort,server);link.load(item(12_000),12_000,emptyList())
+            assertEquals(11,got.poll(5,TimeUnit.SECONDS)!!.first)
+            val play=got.poll(5,TimeUnit.SECONDS)!!;assertEquals(1,play.first);assertEquals(movie.url,JSONObject(play.second).getString("url"))
+            for(n in 1..20){if(link.poll()?.phase==ReceiverPhase.PLAYING)break;Thread.sleep(50)}
+            assertEquals(12_500L,link.poll()!!.position);link.close()
+        }
+        screen.close();t.join(2000)
     }
 }

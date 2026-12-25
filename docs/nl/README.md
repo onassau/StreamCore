@@ -7,7 +7,7 @@
 [![Android CI (develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalogusintegratie (develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
 [![Ondertekende release v0.6.7](../badges/preview.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7)
-[![Ontwikkelversie v0.7.6](../badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
+[![Ontwikkelversie v0.7.7](../badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
 
 [Read in English](../../README.md)
 
@@ -15,7 +15,7 @@
 
 StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het is geen contentaanbieder, mediadownloader of zelfgehost mediacenter; de bibliotheek catalogiseert toegang tot streams, geen eigendom van media.
 
-[**Test de ontwikkelversie v0.7.6 (build 106)**](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) · [Uitgebrachte versie v0.6.7](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [Wat is er nieuw?](../../CHANGELOG.md)
+[**Test de ontwikkelversie v0.7.7 (build 107)**](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) · [Uitgebrachte versie v0.6.7](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [Wat is er nieuw?](../../CHANGELOG.md)
 
 Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen StreamCore-account nodig.
 
@@ -23,7 +23,7 @@ Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen Stre
 
 | App | Ondertekende release | Ontwikkelversie | Testbuild |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.6.7 (build 86)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) | **v0.7.6 (build 106)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.6.7 (build 86)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) | **v0.7.7 (build 107)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) | **v0.4.0-alpha (build 15)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | nog geen | **v0.5.0-alpha (build 17)** | [nieuwste van develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 
@@ -37,7 +37,7 @@ Een testbuild is een debugversie en geen release. Open de nieuwste geslaagde run
 
 **Laatste ondertekende release: v0.6.7 (build 86), 22 december 2026.** Signing, certificaatcontrole, emulator-upgrade en beveiligingsscans zijn geslaagd. Herhaalde fysieke acceptatie is overgeslagen met akkoord van de eigenaar; MKV-gedrag bij echte providers moet nog worden geverifieerd. [Release-informatie](../releases/v0.6.7.md) · [Alle releases](https://github.com/onassau/StreamCore/releases).
 
-> **Dit is de documentatie van de ontwikkelversie (v0.7.6).** De schermen hieronder komen uit de ontwikkelversie en tonen verzonnen titels; de getekende plaatjes zijn illustraties. Het nieuwe uiterlijk, de trailers en het synchroniseren tussen apparaten zitten nog niet in de ondertekende download en moeten nog op een echte telefoon worden getest. Voor de uitgebrachte app: zie de [main-branch](https://github.com/onassau/StreamCore/blob/main/docs/nl/README.md).
+> **Dit is de documentatie van de ontwikkelversie (v0.7.7).** De schermen hieronder komen uit de ontwikkelversie en tonen verzonnen titels; de getekende plaatjes zijn illustraties. Het nieuwe uiterlijk, de trailers en het synchroniseren tussen apparaten zitten nog niet in de ondertekende download en moeten nog op een echte telefoon worden getest. Voor de uitgebrachte app: zie de [main-branch](https://github.com/onassau/StreamCore/blob/main/docs/nl/README.md).
 
 [Handleiding en instellingen](handleiding.md) · [Nederlandse changelog](CHANGELOG.md) · [Alle documentatie](../README.md)
 
@@ -153,7 +153,7 @@ De Time Machine opent met een compacte dagweergave. Eigenaardiagnostiek scheidt 
 | v0.7.2 | "Voor jou": suggesties uit je eigen catalogus, met de reden, berekend op het apparaat |
 | v0.7.3 | Een cinematische seriepagina met seizoenen als tabs, en swipen met alle informatie en trailers die je aan- of uitschuift |
 | v0.7.4 | Samen swipen, ieder op een eigen toestel: live voortgang en direct een match, rechtstreeks tussen je apparaten |
-| v0.7.5 | Streamen naar een LG-TV, met je telefoon als afstandsbediening; eerste testversie |
+| v0.7.5 | Streamen naar een TV via DLNA of FCast, met je telefoon als afstandsbediening; testversie |
 | v0.6.17 | Instellingen in duidelijke groepen, met alles voor add-ons bij elkaar |
 | v0.6.19 | Druk op synchroniseren en gekoppelde apparaten krijgen de metadata; automatisch delen als keuze |
 | v0.6.18 | Rijen voor zeer grote catalogi, streams die naar een andere server verwijzen en trailers op volledig scherm |

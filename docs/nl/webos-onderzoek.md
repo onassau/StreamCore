@@ -14,7 +14,7 @@ Onderzocht op 25 december 2026. De functietabellen gaan uit van Core v0.7.3 en M
 
 ## Eerste stap: Streamen naar
 
-**Gebouwd als testversie in v0.7.5**, nog niet op een echte TV getest: [werking en grenzen](../stream-to-device.md) (Engels).
+**Gebouwd als testversie; sinds v0.7.7 via DLNA**, nog niet op een echte TV getest: [werking en grenzen](../stream-to-device.md) (Engels).
 
 Voorstel van de eigenaar, 25 december 2026: begin klein. De telefoon stuurt een stream met ondertitels naar de TV en is daarna de afstandsbediening. De volledige TV-app volgt later en gebruikt dezelfde bediening.
 

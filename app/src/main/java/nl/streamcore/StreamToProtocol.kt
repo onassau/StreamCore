@@ -7,15 +7,33 @@ import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
 
+/** How a screen can be asked to play. Open standards first; the last one is only for a TV without them. */
+internal enum class StreamToRoute(val label:String){
+    DLNA("DLNA"),DLNA_RELAY("DLNA via dit apparaat"),FCAST("FCast"),PAGE("Browser van de TV")
+}
 /** A screen on the home network that this device used or found. [key] is the TV's own permission. */
 internal data class StreamToDevice(val id:String,val name:String,val host:String,val key:String="",val certificate:String="",
-    val secure:Boolean?=null,val lastUsed:Long=0L,val streamCore:Boolean=false){
+    val secure:Boolean?=null,val lastUsed:Long=0L,val streamCore:Boolean=false,
+    /** Address of the UPnP description, port of an FCast receiver, and whether it is a webOS TV. */
+    val dlna:String="",val fcast:Int=0,val webOs:Boolean=false,val worked:StreamToRoute?=null){
     override fun toString()="StreamToDevice($id)"
+    fun routes():List<StreamToRoute>{
+        val all=buildList{
+            if(dlna.isNotEmpty()){add(StreamToRoute.DLNA);add(StreamToRoute.DLNA_RELAY)}
+            if(fcast>0)add(StreamToRoute.FCAST)
+            if(webOs)add(StreamToRoute.PAGE)
+        }
+        return listOfNotNull(worked?.takeIf{it in all})+all.filter{it!=worked}
+    }
+    /** What was found now replaces what was known; the permission and the history stay. */
+    fun seenAs(now:StreamToDevice)=copy(id=if(now.id.startsWith("ip:"))id else now.id,name=now.name,host=now.host,dlna=now.dlna,fcast=now.fcast,webOs=now.webOs)
     fun json():JSONObject=JSONObject().put("id",id).put("name",name).put("host",host).put("key",key).put("certificate",certificate)
         .put("secure",secure ?: JSONObject.NULL).put("used",lastUsed).put("streamcore",streamCore)
+        .put("dlna",dlna).put("fcast",fcast).put("webos",webOs).put("worked",worked?.name ?: "")
     companion object{
         fun from(j:JSONObject)=StreamToDevice(j.getString("id"),j.getString("name"),j.getString("host"),j.optString("key"),j.optString("certificate"),
-            if(j.isNull("secure"))null else j.getBoolean("secure"),j.optLong("used"),j.optBoolean("streamcore")).also{require(privateIpv4(it.host))}
+            if(j.isNull("secure"))null else j.getBoolean("secure"),j.optLong("used"),j.optBoolean("streamcore"),
+            j.optString("dlna"),j.optInt("fcast"),j.optBoolean("webos",true),StreamToRoute.entries.firstOrNull{it.name==j.optString("worked")}).also{require(privateIpv4(it.host))}
     }
 }
 /** Remembered devices first, most recent on top. A new address on the network never makes a second entry. */
@@ -23,10 +41,9 @@ internal fun mergeDevices(remembered:List<StreamToDevice>,found:List<StreamToDev
     val fresh=found.associateBy{it.id}
     val known=remembered.map{old->
         val now=fresh[old.id] ?: found.firstOrNull{it.host==old.host && (old.id.startsWith("ip:") || it.id.startsWith("ip:"))}
-        if(now==null)old else old.copy(id=if(now.id.startsWith("ip:"))old.id else now.id,name=now.name,host=now.host)
+        if(now==null)old else old.seenAs(now)
     }.distinctBy{it.id}.sortedByDescending{it.lastUsed}
-    val ids=known.map{it.id}.toSet()
-    val hosts=known.map{it.host}.toSet()
+    val ids=known.map{it.id}.toSet();val hosts=known.map{it.host}.toSet()
     return known+found.filter{it.id !in ids && !(it.id.startsWith("ip:") && it.host in hosts)}.distinctBy{it.id}.sortedBy{it.name.lowercase()}
 }
 /** Only addresses inside a home network are ever contacted. */
@@ -36,22 +53,21 @@ internal fun privateIpv4(host:String):Boolean{
 }
 
 internal object StreamToDiscovery{
-    const val TARGET="urn:lge-com:service:webos-second-screen:1"
-    const val ANY="upnp:rootdevice"
+    const val WEBOS="urn:lge-com:service:webos-second-screen:1"
+    const val RENDERER="urn:schemas-upnp-org:device:MediaRenderer:1"
+    /** The group stays in HOST when one device is asked directly: common UPnP software ignores any other value. */
     fun question(target:String)=("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: $target\r\n\r\n").toByteArray(Charsets.US_ASCII)
-    /** [exact] answers name the remote-control service; the others only show that it is a webOS device. */
-    data class Answer(val id:String,val location:String?,val exact:Boolean=true)
-    /** [location] is only used when it points to the device that answered. */
+    data class Answer(val target:String,val id:String,val location:String?)
+    /** [location][Answer.location] is only used when it points to the device that answered. */
     fun answer(raw:String,sender:String):Answer?{
         val lines=raw.take(8192).split("\r\n","\n")
-        if(!lines.first().startsWith("HTTP/1.1 200"))return null
+        if(!lines.first().startsWith("HTTP/1.1 200") || !privateIpv4(sender))return null
         val fields=lines.drop(1).mapNotNull{val i=it.indexOf(':');if(i<1)null else it.substring(0,i).trim().lowercase() to it.substring(i+1).trim()}.toMap()
-        val exact=fields["st"]==TARGET
-        if(!exact && fields["server"]?.contains("webos",true)!=true || !privateIpv4(sender))return null
-        val id=fields["usn"]?.takeIf{exact}?.substringBefore("::")?.takeIf{it.startsWith("uuid:") && it.length<=100} ?: "ip:$sender"
-        val location=fields["location"]?.takeIf{runCatching{java.net.URI(it)}.getOrNull()?.let{u->u.scheme=="http" && u.host==sender}==true}
-        return Answer(id,location,exact)
+        val target=when(val st=fields["st"].orEmpty()){WEBOS->WEBOS;else->if(st.startsWith(RENDERER.dropLast(1)))RENDERER else return null}
+        val id=fields["usn"]?.substringBefore("::")?.takeIf{it.startsWith("uuid:") && it.length<=100} ?: "ip:$sender"
+        return Answer(target,id,fields["location"]?.takeIf{sameHost(it,sender)})
     }
+    fun sameHost(url:String,host:String)=runCatching{java.net.URI(url)}.getOrNull()?.let{it.scheme=="http" && it.host==host}==true
     /** Every address next to this device, at most one block of 254. */
     fun neighbours(own:String,prefix:Int):List<String>{
         fun number(host:String)=host.split('.').fold(0L){n,part->n*256+part.toLong()}
@@ -64,17 +80,23 @@ internal object StreamToDiscovery{
         if(!payload.optString("deviceOS").contains("webos",true))null
         else payload.optString("deviceUUID").takeIf{it.length in 8..80}?.let{"uuid:"+it.removePrefix("uuid:")} ?: "ip:$host"
     }.getOrNull()
-    private val nameField=Regex("<friendlyName>([^<]{1,200})</friendlyName>")
-    fun name(xml:String)=nameField.find(xml)?.groupValues?.get(1)?.let{it.replace("&lt;","<").replace("&gt;",">").replace("&quot;","\"").replace("&apos;","'").replace("&amp;","&")}
-        ?.filterNot(Char::isISOControl)?.trim()?.take(60)?.ifBlank{null}
 }
 
 /** Everything the receiver needs for one title. The addresses can hold account details: never log this. */
-internal class StreamToItem(val media:Media,val title:String,val urls:List<String>,val at:Long,val profile:ProfileContext){
+internal class StreamToItem(val media:Media,val title:String,val urls:List<String>,val at:Long,val profile:ProfileContext,val allowHttp:Boolean=false){
+    /** The address of the source itself; [urls] can offer a playlist first. */
+    val direct get()=urls.last()
     val live get()=media.kind==MediaKind.TV
+    fun from(at:Long)=StreamToItem(media,title,urls,at,profile,allowHttp)
     override fun toString()="StreamToItem(redacted)"
 }
 private val liveTs=Regex("(/live/[^/?#]+/[^/?#]+/[^/?#]+)\\.ts$")
+/** Told to a player that cannot see the file itself. */
+internal fun mediaType(url:String,live:Boolean):String=when(url.substringBefore('?').substringBefore('#').substringAfterLast('/').substringAfterLast('.',"").lowercase(java.util.Locale.ROOT)){
+    "mkv"->"video/x-matroska";"mp4","m4v"->"video/mp4";"avi"->"video/x-msvideo";"mov"->"video/quicktime";"webm"->"video/webm"
+    "mpg","mpeg"->"video/mpeg";"ts"->"video/mp2t";"m3u8"->HLS_TYPE;else->if(live)"video/mp2t" else "video/mp4"
+}
+internal const val HLS_TYPE="application/vnd.apple.mpegurl"
 /** A TV browser plays HLS better than an endless TS file; the original address stays as second choice. */
 internal fun receiverUrls(m:Media,formats:List<String>):List<String> =
     if(m.kind==MediaKind.TV && !m.hls && liveTs.containsMatchIn(m.url) && (formats.isEmpty() || formats.any{it.equals("m3u8",true)}))
@@ -144,4 +166,7 @@ internal object SubtitleFile{
         }
         return cues.sortedBy{it.start}
     }
+    private fun clock(ms:Long,mark:Char)=String.format(java.util.Locale.ROOT,"%02d:%02d:%02d%c%03d",ms/3_600_000,ms/60_000%60,ms/1000%60,mark,ms%1000)
+    fun shifted(cues:List<SubtitleCue>,by:Long)=cues.mapNotNull{c->if(c.end+by<=0)null else SubtitleCue((c.start+by).coerceAtLeast(0),c.end+by,c.text)}
+    fun srt(cues:List<SubtitleCue>)=cues.withIndex().joinToString(""){(i,c)->"${i+1}\r\n${clock(c.start,',')} --> ${clock(c.end,',')}\r\n${c.text.replace("\n","\r\n")}\r\n\r\n"}
 }
