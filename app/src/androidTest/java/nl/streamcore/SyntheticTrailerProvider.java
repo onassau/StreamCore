@@ -28,10 +28,11 @@ public class SyntheticTrailerProvider extends ContentProvider {
     @Override public String getType(Uri uri) { return null; }
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         String name = uri.getLastPathSegment();
-        if (!"index.m3u8".equals(name) && !"video.mp4".equals(name)) throw new FileNotFoundException();
+        boolean separate = "separate".equals(uri.getPathSegments().get(0));
+        if (!"index.m3u8".equals(name) && !"video.mp4".equals(name) && !(separate && ("video.m3u8".equals(name) || "audio.m3u8".equals(name) || "audio.mp4".equals(name)))) throw new FileNotFoundException();
         try {
             File copy = File.createTempFile("trailer", null, getContext().getCacheDir());
-            try (InputStream in = getContext().getAssets().open("index.m3u8".equals(name) ? "trailer/index.txt" : "trailer/" + name); OutputStream out = new FileOutputStream(copy)) {
+            try (InputStream in = getContext().getAssets().open((separate ? "trailer/separate/" : "trailer/") + name.replace(".m3u8", ".txt")); OutputStream out = new FileOutputStream(copy)) {
                 byte[] buffer = new byte[8192];
                 for (int n; (n = in.read(buffer)) > 0; ) out.write(buffer, 0, n);
             }

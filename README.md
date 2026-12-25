@@ -24,7 +24,7 @@ Android 10 or later. Free and open source. No ads or StreamCore account.
 | App | Signed release | Development version | Test build |
 | --- | --- | --- | --- |
 | [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.6.7 (build 86)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) | **v0.7.4 (build 104)** | [latest from develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) | **v0.3.0-alpha (build 14)** | [latest from develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) | **v0.4.0-alpha (build 15)** | [latest from develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | none yet | **v0.5.0-alpha (build 17)** | [latest from develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 
 A test build is a debug build, not a release. Open the newest successful run and download the APK under **Artifacts**; this needs a GitHub login. Every test build has its own temporary signature, so Android will not install it over the release or over another test build. Removing the installed app also deletes its local data.
@@ -114,7 +114,7 @@ Series Intelligence shows episode, season and series progress, recommends the ne
 
 ## Watch the trailer first
 
-Open a film or series and play its trailer inside StreamCore. The optional Metadata Companion looks it up **on your device**, so the trailer source does not see what you search for. StreamCore itself never connects to that source, and YouTube or Google are not used.
+Open a film or series and play its trailer inside StreamCore. The optional Metadata Companion finds it and passes only the picture and sound to StreamCore, which never connects to a trailer source itself. Each source is your choice and off by default. Two sources are searched **on your device**. YouTube has the largest choice and is used without its player, an account, cookies, ads or scripts, but it does see your IP address and which trailer you play. [What each source sees](docs/companion-trailers.md#youtube).
 
 <table><tr>
 <td align="center"><img src="docs/images/settings-trailers.webp" alt="Trailer settings with external sources switched off" width="230"><br><sub>Off until you turn it on</sub></td>

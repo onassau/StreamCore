@@ -46,6 +46,12 @@ class TrailerPlaybackDeviceTest {
         assertNull(generateSequence<Throwable>(error){it.cause}.joinToString(" <- "){it.toString()+" at "+it.stackTrace.firstOrNull()},error)
         assertEquals(12_000.0,duration.toDouble(),500.0)
     }
+    /** Playlists made by the extension for a source that keeps picture and sound apart. */
+    @Test fun separatePictureAndSoundPlayTogetherAndSeek(){
+        val (error,duration)=play(TrailerStream(Uri.parse("content://nl.streamcore.test.trailers/separate/index.m3u8"),true),7_000)
+        assertNull(generateSequence<Throwable>(error){it.cause}.joinToString(" <- "){it.toString()+" at "+it.stackTrace.firstOrNull()},error)
+        assertEquals(10_000.0,duration.toDouble(),500.0)
+    }
     @Test fun unavailableStreamReportsAnErrorInsteadOfHanging(){
         assertNotNull(play(TrailerStream(Uri.parse(base+"missing.mp4")),0).first)
         assertTrue(runCatching{trailerMediaSource(InstrumentationRegistry.getInstrumentation().targetContext,TrailerStream(Uri.parse("https://example.test/v.mp4")))}.isFailure)

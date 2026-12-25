@@ -6,7 +6,7 @@ An external list is a way of looking at the library you already have. It is neve
 
 ![From sources to one experience](diagrams/external-collections.svg)
 
-Status: v0.7.4 (code 104) with Metadata Companion v0.3.0-alpha (code 14), on a feature branch. Automated checks use synthetic lists and extensions. A real list service, a physical phone and a real catalog are not tested yet.
+Status: v0.7.4 (code 104) with Metadata Companion v0.4.0-alpha (code 15), on a feature branch. Automated checks use synthetic lists and extensions. A real list service, a physical phone and a real catalog are not tested yet.
 
 ## What the user gets
 

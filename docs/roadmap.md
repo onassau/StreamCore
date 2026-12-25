@@ -7,8 +7,8 @@ Living roadmap, not a release claim. Updated 24 December 2026.
 | App | Published | On `develop` |
 | --- | --- | --- |
 | StreamCore Core | v0.6.7 (build 86) | v0.7.4 (build 104) |
-| Metadata Companion | v0.1.7-alpha (build 11) | v0.1.8-alpha |
-| Synced Devices Mesh | Not published | v0.6.0-alpha (build 18) |
+| Metadata Companion | v0.1.7-alpha (build 11) | v0.4.0-alpha (build 15) |
+| Synced Devices Mesh | Not published | v0.7.0-alpha (build 19) |
 
 ![How the apps work together](diagrams/system-map-v0616.svg)
 
@@ -110,7 +110,7 @@ All planned, after SDM readiness and separate authorization. Consent, revocation
 
 | Add-on | Scope |
 | --- | --- |
-| Trailer Companion | Privacy-conscious authorized trailer discovery/playback; no mandatory YouTube/Google |
+| Trailer Companion | Privacy-conscious authorized trailer discovery/playback; no player, account or tracking; YouTube optional and off by default |
 | TVDB Companion | Optional series metadata |
 | IMDb Companion | Optional movie metadata and ratings |
 | Trakt Companion | Optional watch history and discovery |

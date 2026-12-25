@@ -24,7 +24,7 @@ Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen Stre
 | App | Ondertekende release | Ontwikkelversie | Testbuild |
 | --- | --- | --- | --- |
 | [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.6.7 (build 86)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) | **v0.7.4 (build 104)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) | **v0.3.0-alpha (build 14)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) | **v0.4.0-alpha (build 15)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | nog geen | **v0.5.0-alpha (build 17)** | [nieuwste van develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 
 Een testbuild is een debugversie en geen release. Open de nieuwste geslaagde run en download de APK onder **Artifacts**; daarvoor moet je bij GitHub zijn ingelogd. Elke testbuild heeft een eigen tijdelijke handtekening, dus Android installeert hem niet over de release of over een andere testbuild. Verwijder je de geïnstalleerde app, dan verdwijnen ook de lokale gegevens.
@@ -114,7 +114,7 @@ Series Intelligence toont voortgang per aflevering, seizoen en serie, adviseert 
 
 ## Eerst de trailer bekijken
 
-Open een film of serie en speel de trailer af binnen StreamCore. De optionele Metadata Companion zoekt **op je toestel**, dus de trailerbron ziet niet waarnaar je zoekt. StreamCore maakt zelf nooit verbinding met die bron. YouTube en Google worden niet gebruikt.
+Open een film of serie en speel de trailer af binnen StreamCore. De optionele Metadata Companion zoekt hem op en geeft alleen beeld en geluid door aan StreamCore, dat zelf nooit verbinding maakt met een trailerbron. Je kiest elke bron zelf; ze staan standaard uit. Twee bronnen worden **op je toestel** doorzocht. YouTube heeft het grootste aanbod en wordt gebruikt zonder speler, account, cookies, advertenties of scripts, maar ziet wel je IP-adres en welke trailer je afspeelt. [Wat elke bron ziet](../companion-trailers.md#youtube).
 
 <table><tr>
 <td align="center"><img src="../images/settings-trailers.webp" alt="Trailerinstellingen met externe bronnen uitgeschakeld" width="230"><br><sub>Uit tot je het zelf aanzet</sub></td>
