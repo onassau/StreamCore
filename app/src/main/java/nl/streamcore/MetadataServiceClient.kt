@@ -193,20 +193,20 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
     private var extrasUsed=false
     private var extrasStreaming=false
     suspend fun extrasProviders():List<nl.streamcore.ipc.ExtrasProviderDescriptor>{
-        val response=call(W.EXTRAS_STATUS,timeout=5000L)
+        val response=call(W.EXTRAS_STATUS,Bundle().apply{putString(X.FEATURES,X.FEATURE_LINK)},timeout=5000L)
         require(response.getString("extrasVersion")=="1")
         extrasStreaming=X.FEATURE_STREAM in response.getString(X.FEATURES).orEmpty().split(",")
         return nl.streamcore.ipc.ExtrasProviderCodec.decode(requireNotNull(response.getString("providers")))
     }
-    /** [externalId] only for the extension that issued it. The first request can fetch a source list. */
-    suspend fun extrasSearch(titles:List<String>,kind:String,year:Int?,language:String,externalId:String?):nl.streamcore.ipc.ExtrasResult{
+    /** [externalId] only for the extension that issued it. The first request can fetch a source list. [links]: also videos that open in another app. */
+    suspend fun extrasSearch(titles:List<String>,kind:String,year:Int?,language:String,externalId:String?,links:Boolean=false):nl.streamcore.ipc.ExtrasResult{
         if(!extrasStreaming)throw MetadataServiceError(W.INCOMPATIBLE)
         extrasUsed=true
         val response=call(X.SEARCH,Bundle().apply{
             putStringArrayList("titles",ArrayList(titles.take(X.MAX_TITLES)));putString("kind",kind);putInt("year",year ?: 0)
-            putString("language",language);externalId?.let{putString("externalId",it)}
+            putString("language",language);externalId?.let{putString("externalId",it)};if(links)putString(X.FEATURES,X.FEATURE_LINK)
         },timeout=120_000L)
-        return nl.streamcore.ipc.ExtrasResultCodec.decode(requireNotNull(response.getString("result")))
+        return nl.streamcore.ipc.ExtrasResultCodec.decode(requireNotNull(response.getString("result"))).also{require(links || it.videos.none{v->v.external})}
     }
     /** A stream is accepted only from the pinned package itself; valid until this client closes. */
     suspend fun extrasOpen(ref:String):TrailerStream{
@@ -218,6 +218,15 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         val owner=context.packageManager.resolveContentProvider(requireNotNull(uri.authority),0)?.packageName
         if(owner!=choice.component.packageName || !choice.trusted(context))throw MetadataServiceError(W.UNPAIRED)
         return TrailerStream(uri,mime=="application/x-mpegURL")
+    }
+    /** An opaque handover of the extension itself. Core can start it, but does not know what it opens. */
+    suspend fun extrasLink(ref:String):android.app.PendingIntent{
+        require(W.validId(ref) && extrasUsed)
+        val response=call(X.OPEN,Bundle().apply{putString("ref",ref)},timeout=60_000L)
+        @Suppress("DEPRECATION") val link=requireNotNull(response.getParcelable<android.app.PendingIntent>(X.LINK))
+        if(link.creatorPackage!=choice.component.packageName || !choice.trusted(context))throw MetadataServiceError(W.UNPAIRED)
+        require(Build.VERSION.SDK_INT<31 || link.isActivity && link.isImmutable)
+        return link
     }
     private val listOps=L.STATUS..L.EPISODES
     /** Every reference goes back only to the extension that issued it; the answer is data, never an address to open. */

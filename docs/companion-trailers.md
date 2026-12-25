@@ -1,6 +1,6 @@
 # Private trailers through an extension — Core v0.6.15 / Companion v0.1.8-alpha
 
-Implements discovery and embedded playback on top of the [local foundation](uat-v067-foundation.md). Development build; physical UAT is pending. No web view, tracker, advertising or P2P is used anywhere in this path. Since Companion v0.4.0-alpha, [YouTube](#youtube) is an optional source for video data only.
+Implements discovery and embedded playback on top of the [local foundation](uat-v067-foundation.md). Development build; physical UAT is pending. No web view, tracker, advertising or P2P is used anywhere in this path. Since Core v0.7.8 and Companion v0.5.0-alpha, [YouTube](#youtube) trailers can open outside StreamCore when the user chooses that.
 
 ![A trailer without exposing your search](diagrams/companion-trailers.svg)
 
@@ -29,9 +29,9 @@ Additive to v2; `MetadataWire` is unchanged. `ExtrasWire.kt` is identical in bot
 
 | what | Operation | Request | Response |
 | --- | --- | --- | --- |
-| 8 | EXTRAS_STATUS | — | descriptors, `features=stream.v1` |
-| 9 | SEARCH | titles (1–4), kind, year, language, optional opaque externalId of the same extension | at most 12 results and an outcome per source |
-| 10 | OPEN | result reference (UUID) | content URI, `video/mp4` or `application/x-mpegURL` |
+| 8 | EXTRAS_STATUS | optional `features=link.v1` | descriptors of enabled sources only, `features=stream.v1,link.v1` |
+| 9 | SEARCH | titles (1–4), kind, year, language, optional opaque externalId of the same extension, optional `features=link.v1` | at most 12 results and an outcome per source |
+| 10 | OPEN | result reference (UUID) | content URI, `video/mp4` or `application/x-mpegURL`; for a result marked `external`: an immutable PendingIntent in `link` |
 | 11 | RELEASE | — | cancels work and withdraws streams of this client |
 
 Core accepts a URI only if its authority belongs to the pinned package. The player refuses any other origin, including inside a playlist. The playlist is rebuilt by the extension from byte ranges; it never contains a source link. Older combinations report that an update is needed.
@@ -51,28 +51,25 @@ Rights differ per upload and are often not stated by the source. Trailers are th
 
 ## YouTube
 
-**Owner decision, 25 December 2026.** The two list sources cover too few titles, so YouTube is added to the Companion, on the condition that no analytics or tracking comes with it. This replaces the earlier decision to exclude YouTube and Google video servers. Everything else stays: Core receives the source name and a temporary local stream, and never connects to a source.
+**Owner decision, 25 December 2026.** YouTube trailers are no longer played by our apps. The user can choose in the Companion to open them outside StreamCore: in the YouTube app when it is installed, otherwise in the browser. This replaces the in-app playback of Companion v0.4.0-alpha. It follows the [separation principle](../AGENTS.md#non-negotiable-architecture).
 
-What the Companion does:
+1. The choice is off by default and is part of the Companion's onboarding, pairing screen and dashboard. An earlier choice for in-app playback does not count as this choice.
+2. When it is off, the Companion tells Core nothing about it. Core shows no YouTube row, source or hint.
+3. When it is on, the metadata service that already recognized the title names its trailers: a name, a language and a video key. Without paired metadata there are no YouTube trailers. YouTube itself is not contacted.
+4. Core shows such a row with "opent buiten StreamCore". After a tap the Companion makes the link and gives Core an opaque handover. Android decides which app opens it. Core never receives the address.
 
-1. If the title is recognized and metadata is paired, the metadata service already lists its trailers. YouTube is then not searched.
-2. Otherwise it searches once with the title and year. Only short videos of verified channels whose name contains the complete title and "trailer" or "teaser" are accepted. Reactions, concept and fan videos, game trailers and other parts are rejected.
-3. It asks for the video data, and passes picture (at most 1080p) and sound to StreamCore as a local stream.
+**Where the link comes from.** Neither app contains a YouTube address. The metadata service only gives a video key, so the Companion reads the way a link is written from [Wikidata](https://www.wikidata.org/wiki/Property:P1651), the public catalog, on first use and then once a month. Wikidata sees the IP address (or that of the proxy) and a fixed client name, never a title or video. The last good format is kept when Wikidata does not answer. Because anyone can edit Wikidata, a format is accepted only when it is the single preferred one, uses HTTPS and points to a domain named after the service.
 
-| Not present | How this is kept |
+| Party | Learns |
 | --- | --- |
-| YouTube player, web view, JavaScript, Google library | Own small client; no new dependency |
-| Account, cookies, visitor identifier, device or advertising identifier | Not sent, not stored; every device sends the same fixed values. Tested |
-| Viewing reports, advertisements, thumbnails | Their addresses in a response are never read. Tested |
-| Other Google servers | Only `www.youtube.com` and `*.googlevideo.com` are reachable. Tested |
-
-What cannot be avoided: YouTube sees the IP address and the video that is played, and the title when a search is needed. The SOCKS route hides the IP address, but YouTube refuses many proxy, VPN and Tor addresses. The source is off by default and the choice screen says this. With trailers set to play while swiping, this applies to every card that stays in view.
+| StreamCore Core | Trailer name, language, source label, and that it opens elsewhere |
+| Metadata service | The recognized title, as before |
+| Wikidata | That a client reads one public property |
+| YouTube | Nothing until you tap. Then what its own app or site collects, including your IP address |
 
 Known limits:
 
-- This is not an official YouTube interface. The client requests video data the way YouTube's own headset app does, because the public web interface only supports its own player. YouTube's terms may not allow this, and a change at YouTube can stop it without notice. The person who turns it on decides.
-- When YouTube refuses, the source reports a failure. The Companion does not try to get around a refusal.
-- An F-Droid listing would need the *NonFreeNet* mark for the Companion. Core is not affected.
-- Playing a real video is **not proven** yet: YouTube refused the test server's address. Tests use synthetic responses; the source test in the Companion shows whether it works on a phone.
-
-Rejected alternatives: the official embedded player (web view, scripts, viewing reports), the official Data API (a key per user and no video data), and NewPipeExtractor (GPL-3.0 in an MIT project).
+- YouTube's own terms, advertisements and tracking apply after opening. The Companion says this at the switch. The SOCKS proxy does not cover it.
+- These trailers do not play inside StreamCore or while swiping. Digital Digest, Internet Archive and your own files still do; the main trailer button prefers them.
+- An older Core does not ask for links and does not get them. An older Companion does not offer them.
+- Opening on a physical phone is **not proven** yet. Tests use synthetic services. The Wikidata format was read once on 25 December 2026.

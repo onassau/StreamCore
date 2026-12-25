@@ -14,4 +14,10 @@ class TrailerRankingTest {
         assertEquals(listOf("a","new"),rankedTrailers(listOf(video("new"),video("a")),listOf("a"),"en-US").map{it.source})
         assertEquals("Trailer · Seizoen 2 · 1:05 · EN · Source",trailerSummary(video("a",language="en").copy(season=2,seconds=65),"Source"))
     }
+    @Test fun anotherAppIsOnlyTheFallback(){
+        val outside=video("a",language="nl").copy(external=true);val inside=video("b","teaser","en")
+        assertEquals(inside,bestTrailer(listOf(outside,inside)));assertEquals(outside,bestTrailer(listOf(outside,video("b","clip"))))
+        assertNull(bestTrailer(listOf(video("b","clip"))))
+        assertEquals("Trailer · NL · Source · opent buiten StreamCore",trailerSummary(outside,"Source"))
+    }
 }

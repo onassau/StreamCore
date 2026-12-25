@@ -1,5 +1,11 @@
 # Wijzigingen StreamCore
 
+## v0.7.8 — YouTube-trailers openen waar jij wilt (ontwikkeling · build 108)
+
+YouTube-trailers spelen niet meer binnen StreamCore. In Metadata Companion v0.5.0-alpha kies je, ook bij de eerste installatie, of ze mogen openen in de YouTube-app of je browser. Standaard staat dit uit. Laat je het uit, dan toont StreamCore ze helemaal niet. Gebruikte je al YouTube-trailers, zet de nieuwe keuze dan één keer aan. Trailers van de andere bronnen en je eigen bestanden spelen nog steeds binnen StreamCore, ook tijdens het swipen.
+
+StreamCore bevat geen YouTube-adres en ziet de link nooit. De strikte scheiding tussen StreamCore en de add-ons is nu een vastgelegd [ontwerpprincipe](../../AGENTS.md#non-negotiable-architecture). Beide updates zijn nodig. [Hoe het werkt en wat nog niet bewezen is](../companion-trailers.md#youtube).
+
 ## v0.7.7 — Streamen via open standaarden (ontwikkeling · build 107)
 
 Streamen gaat nu via DLNA, de speler die de meeste TV's al hebben, in plaats van via een pagina in de TV-browser. De lijst toont daarom meer dan alleen LG-TV's. FCast-ontvangers werken ook, en één knop opent het schermdelen van Android zelf (Miracast/WiDi). Kan een TV een stream niet zelf ophalen, dan geeft je telefoon hem door; de app probeert dat vanzelf en onthoudt wat werkte. Pauze, spoelen, volume, ondertitelbestanden en je kijkpositie werken zoals eerst. Een webOS-TV krijgt ook pijltjestoetsen in de afstandsbediening, voor de audiosporen en ondertitels in het bestand zelf.

@@ -1,7 +1,9 @@
 package nl.streamcore;
 
+import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -19,10 +21,11 @@ import java.util.Set;
  */
 public class SyntheticListService extends Service {
     private static final int PAGES = 3;
+    private static final String REF = "00000000-0000-4000-8000-000000000001";
     private static final Set<String> COMMON = new HashSet<>(Arrays.asList("version", "id", "apiIntervalMs", "language"));
     private final Messenger messenger = new Messenger(new Handler(Looper.getMainLooper()) {
         @Override public void handleMessage(Message msg) {
-            if (msg.what == 17 || msg.replyTo == null) return;
+            if (msg.what == 11 || msg.what == 17 || msg.replyTo == null) return;
             Bundle in = msg.getData(), out = new Bundle();
             out.putInt("version", 2);
             out.putString("id", in.getString("id"));
@@ -43,8 +46,24 @@ public class SyntheticListService extends Service {
         extra.removeAll(Arrays.asList(keys));
         return extra.isEmpty();
     }
-    private static String answer(int op, Bundle in, Bundle out) {
+    private String answer(int op, Bundle in, Bundle out) {
         switch (op) {
+            case 8:
+                if (!only(in, "features")) return "invalid";
+                out.putString("extrasVersion", "1");
+                out.putString("features", "stream.v1,link.v1");
+                out.putString("providers", "[]");
+                return "ok";
+            case 9:
+                if (!only(in, "titles", "kind", "year", "features")) return "invalid";
+                boolean links = "link.v1".equals(in.getString("features"));
+                out.putString("result", "{\"videos\":[" + (links ? "{\"ref\":\"" + REF + "\",\"source\":\"outside\",\"title\":\"Synthetic trailer\",\"type\":\"trailer\",\"language\":\"nl\",\"season\":null,\"seconds\":null,\"external\":true}" : "")
+                    + "],\"outcomes\":{" + (links ? "\"outside\":\"ok\"" : "") + "}}");
+                return "ok";
+            case 10:
+                if (!only(in, "ref") || !REF.equals(in.getString("ref"))) return "invalid";
+                out.putParcelable("link", PendingIntent.getActivity(this, 0, new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.example.test/video")), PendingIntent.FLAG_IMMUTABLE));
+                return "ok";
             case 12:
                 if (!only(in)) return "invalid";
                 out.putString("features", "lists.v1,episodes.v1");

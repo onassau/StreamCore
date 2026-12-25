@@ -1,5 +1,11 @@
 # StreamCore changelog
 
+## v0.7.8 — YouTube trailers open where you choose (development · code 108)
+
+YouTube trailers no longer play inside StreamCore. In Metadata Companion v0.5.0-alpha you choose, also during its first setup, whether they may open in the YouTube app or your browser. It is off by default. Leave it off and StreamCore does not show them at all. If you used YouTube trailers before, turn the new choice on once. Trailers from the other sources and your own files still play inside StreamCore, also while swiping.
+
+StreamCore contains no YouTube address and never sees the link. The strict separation between StreamCore and its add-ons is now a written [design principle](AGENTS.md#non-negotiable-architecture). Requires both updates. [How it works and what is not proven](docs/companion-trailers.md#youtube).
+
 ## v0.7.7 — Streaming over open standards (development · code 107)
 
 Streaming now uses DLNA, the player that most TVs already have, instead of a page in the TV browser. The list therefore shows more than LG TVs. FCast receivers work too, and one button opens Android's own screen sharing (Miracast/WiDi). When a TV cannot fetch a stream itself, your phone passes it on; the app tries this by itself and remembers what worked. Pause, seek, volume, subtitle files and progress work as before. A webOS TV also gets arrow keys in the remote, for the audio tracks and subtitles inside a file.

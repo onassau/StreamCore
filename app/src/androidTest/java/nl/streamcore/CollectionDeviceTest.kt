@@ -201,6 +201,11 @@ class CollectionDeviceTest{
                     assertTrue(runCatching{withTimeout(1500){client.list("lists","slow","nl-NL")}}.exceptionOrNull() is TimeoutCancellationException)
                     // The connection is usable again after a timeout.
                     assertEquals("one",client.list("lists","one","nl-NL").id)
+                    client.extrasProviders()
+                    assertTrue("Not asked for, so not offered",client.extrasSearch(listOf("Synthetic"),"MOVIE",2001,"nl-NL",null).videos.isEmpty())
+                    val outside=client.extrasSearch(listOf("Synthetic"),"MOVIE",2001,"nl-NL",null,links=true).videos.single();assertTrue(outside.external)
+                    assertEquals(option.component.packageName,client.extrasLink(outside.ref).creatorPackage)
+                    assertTrue("A handover is never played",runCatching{client.extrasOpen(outside.ref)}.isFailure)
                     val schedule=client.episodes("synthetic","7","nl-NL");assertEquals(listOf(1 to 1,1 to 2,2 to 1),schedule.episodes.map{it.season to it.number});assertFalse(schedule.ended)
                     assertEquals("A number of another source is never guessed",W.INVALID,(runCatching{client.episodes("other","7","nl-NL")}.exceptionOrNull() as MetadataServiceError).status)
                 }finally{client.close()}

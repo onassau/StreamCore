@@ -7,7 +7,7 @@
 [![Android CI (develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalogusintegratie (develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
 [![Ondertekende release v0.6.7](../badges/preview.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7)
-[![Ontwikkelversie v0.7.7](../badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
+[![Ontwikkelversie v0.7.8](../badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
 
 [Read in English](../../README.md)
 
@@ -15,7 +15,7 @@
 
 StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het is geen contentaanbieder, mediadownloader of zelfgehost mediacenter; de bibliotheek catalogiseert toegang tot streams, geen eigendom van media.
 
-[**Test de ontwikkelversie v0.7.7 (build 107)**](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) · [Uitgebrachte versie v0.6.7](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [Wat is er nieuw?](../../CHANGELOG.md)
+[**Test de ontwikkelversie v0.7.8 (build 108)**](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) · [Uitgebrachte versie v0.6.7](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [Wat is er nieuw?](../../CHANGELOG.md)
 
 Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen StreamCore-account nodig.
 
@@ -23,7 +23,7 @@ Voor Android 10 en hoger. Gratis en open source. Geen reclame. Je hebt geen Stre
 
 | App | Ondertekende release | Ontwikkelversie | Testbuild |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.6.7 (build 86)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) | **v0.7.7 (build 107)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.6.7 (build 86)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) | **v0.7.8 (build 108)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) | **v0.4.0-alpha (build 15)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | nog geen | **v0.5.0-alpha (build 17)** | [nieuwste van develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 
@@ -37,7 +37,7 @@ Een testbuild is een debugversie en geen release. Open de nieuwste geslaagde run
 
 **Laatste ondertekende release: v0.6.7 (build 86), 22 december 2026.** Signing, certificaatcontrole, emulator-upgrade en beveiligingsscans zijn geslaagd. Herhaalde fysieke acceptatie is overgeslagen met akkoord van de eigenaar; MKV-gedrag bij echte providers moet nog worden geverifieerd. [Release-informatie](../releases/v0.6.7.md) · [Alle releases](https://github.com/onassau/StreamCore/releases).
 
-> **Dit is de documentatie van de ontwikkelversie (v0.7.7).** De schermen hieronder komen uit de ontwikkelversie en tonen verzonnen titels; de getekende plaatjes zijn illustraties. Het nieuwe uiterlijk, de trailers en het synchroniseren tussen apparaten zitten nog niet in de ondertekende download en moeten nog op een echte telefoon worden getest. Voor de uitgebrachte app: zie de [main-branch](https://github.com/onassau/StreamCore/blob/main/docs/nl/README.md).
+> **Dit is de documentatie van de ontwikkelversie (v0.7.8).** De schermen hieronder komen uit de ontwikkelversie en tonen verzonnen titels; de getekende plaatjes zijn illustraties. Het nieuwe uiterlijk, de trailers en het synchroniseren tussen apparaten zitten nog niet in de ondertekende download en moeten nog op een echte telefoon worden getest. Voor de uitgebrachte app: zie de [main-branch](https://github.com/onassau/StreamCore/blob/main/docs/nl/README.md).
 
 [Handleiding en instellingen](handleiding.md) · [Nederlandse changelog](CHANGELOG.md) · [Alle documentatie](../README.md)
 
@@ -114,7 +114,7 @@ Series Intelligence toont voortgang per aflevering, seizoen en serie, adviseert 
 
 ## Eerst de trailer bekijken
 
-Open een film of serie en speel de trailer af binnen StreamCore. De optionele Metadata Companion zoekt hem op en geeft alleen beeld en geluid door aan StreamCore, dat zelf nooit verbinding maakt met een trailerbron. Je kiest elke bron zelf; ze staan standaard uit. Twee bronnen worden **op je toestel** doorzocht. YouTube heeft het grootste aanbod en wordt gebruikt zonder speler, account, cookies, advertenties of scripts, maar ziet wel je IP-adres en welke trailer je afspeelt. [Wat elke bron ziet](../companion-trailers.md#youtube).
+Open een film of serie en speel de trailer af binnen StreamCore. De optionele Metadata Companion zoekt hem op en geeft alleen beeld en geluid door aan StreamCore, dat zelf nooit verbinding maakt met een trailerbron. Je kiest elke bron zelf; ze staan standaard uit. Twee bronnen worden **op je toestel** doorzocht. Je kunt er ook voor kiezen YouTube-trailers buiten StreamCore te openen, in de YouTube-app of je browser. Laat je dat uit, dan toont StreamCore ze niet. [Wat elke bron ziet](../companion-trailers.md#youtube).
 
 <table><tr>
 <td align="center"><img src="../images/settings-trailers.webp" alt="Trailerinstellingen met externe bronnen uitgeschakeld" width="230"><br><sub>Uit tot je het zelf aanzet</sub></td>
@@ -177,7 +177,11 @@ De Time Machine opent met een compacte dagweergave. Eigenaardiagnostiek scheidt 
 
 ## Privacy en modulariteit als ontwerpprincipes
 
-Pure functionaliteit, zonder reclame, tracking, betaalmuren voor functies of verplicht account. Catalogi, matchingbeslissingen, kijkgegevens en voorkeuren worden local-first verwerkt. De generieke Core blijft zelfstandig bruikbaar; optionele dienstspecifieke add-ons leveren rijkere functies via afgebakende interfaces. Deze scheiding is bewust ontworpen met F-Droid AntiFeatures in gedachten: gebruikers kiezen externe integraties zelf. F-Droid-toelating/classificatie is nog niet bevestigd. Externe diensten hebben eigen voorwaarden en privacybeleid; gebruik alleen geautoriseerde IPTV-toegang.
+Pure functionaliteit, zonder reclame, tracking, betaalmuren voor functies of verplicht account. Catalogi, matchingbeslissingen, kijkgegevens en voorkeuren worden local-first verwerkt. De generieke Core blijft zelfstandig bruikbaar; optionele dienstspecifieke add-ons leveren rijkere functies via afgebakende interfaces. Deze scheiding is bewust ontworpen met F-Droid AntiFeatures in gedachten: gebruikers kiezen externe integraties zelf. F-Droid-toelating/classificatie is nog niet bevestigd.
+
+**StreamCore en de add-ons blijven strikt gescheiden.** StreamCore zelf kent geen enkele externe dienst. In de add-on kies je welke diensten je gebruikt; alles staat standaard uit. Wat je uit laat, wordt niet aan StreamCore doorgegeven, dus daar zie je het ook niet. Een andere app of website openen is je eigen keuze, en onze apps volgen je nooit en tonen geen reclame. [Het volledige principe](../../AGENTS.md#non-negotiable-architecture).
+
+Externe diensten hebben eigen voorwaarden en privacybeleid; gebruik alleen geautoriseerde IPTV-toegang.
 
 ## Waar StreamCore naartoe gaat — roadmap
 
