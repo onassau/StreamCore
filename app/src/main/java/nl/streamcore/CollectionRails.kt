@@ -44,18 +44,20 @@ internal fun collectionRails(data:List<CollectionData>,rows:CollectionRows,searc
 }
 @Composable internal fun rememberCollectionRails(vm:MainModel,index:CatalogRailIndex?,kind:MediaKind,search:String="",includeEmpty:Boolean=false):List<CatalogRail>{
     val data=rememberCollectionData(vm)
-    val progress=vm.watchProgress;val history=vm.historyEnabled
+    // Playback stores its position every few seconds; only a changed set of watched films matters here.
+    val seen=seenItems(kind,vm.watchProgress,vm.historyEnabled)
     var rails by remember(kind){mutableStateOf<List<CatalogRail>>(emptyList())}
-    LaunchedEffect(index,data,kind,search,progress,history){
+    LaunchedEffect(index,data,kind,search,seen){
         val current=index ?: return@LaunchedEffect;val collections=data ?: return@LaunchedEffect
         rails=withContext(Dispatchers.Default){
-            if(collections.isEmpty())emptyList() else collectionRails(collections,collectionRows(current,kind,progress,history),search,includeEmpty)
+            if(collections.isEmpty())emptyList() else collectionRails(collections,CollectionRows(current.rows,current,kind.name,seen),search,includeEmpty)
         }
     }
     return rails
 }
-internal fun collectionRows(index:CatalogRailIndex,kind:MediaKind,progress:Map<String,WatchProgress>,history:Boolean)=CollectionRows(index.rows,index,kind.name,
-    if(!history || kind!=MediaKind.MOVIE)emptySet() else progress.values.filter{it.seen && !it.deleted && it.kind==kind}.mapTo(HashSet()){PhysicalCatalogKey(it.source,it.id)})
+internal fun collectionRows(index:CatalogRailIndex,kind:MediaKind,progress:Map<String,WatchProgress>,history:Boolean)=CollectionRows(index.rows,index,kind.name,seenItems(kind,progress,history))
+private fun seenItems(kind:MediaKind,progress:Map<String,WatchProgress>,history:Boolean):Set<PhysicalCatalogKey> =
+    if(!history || kind!=MediaKind.MOVIE)emptySet() else progress.values.filter{it.seen && !it.deleted && it.kind==kind}.mapTo(HashSet()){PhysicalCatalogKey(it.source,it.id)}
 
 /** Every rail opens in full and can be swiped, whatever its origin. */
 @Composable internal fun RailHeader(rail:CatalogRail,series:Boolean,open:(()->Unit)?,swipe:(()->Unit)?){

@@ -145,6 +145,7 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
     var metadata by remember(scope.sources,scope.kind,language){mutableStateOf<Map<MetadataFilterIdentity,List<String>>>(emptyMap())}
     var index by remember(scope,session,sourceScope,bundled){mutableStateOf(initial)}
     var eligibilityRevision by remember(scope){mutableLongStateOf(0L)}
+    val firstSession=remember{session}
     // Do not display a retained index after a hard physical eligibility change, including while flat.
     var observed by remember{mutableStateOf(false)}
     LaunchedEffect(enabled){if(enabled)observed=true}
@@ -162,6 +163,8 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
     LaunchedEffect(scope,session,sourceScope,bundled,enabled,eligibilityRevision){
         if(!enabled)return@LaunchedEffect
         val requestedRevision=eligibilityRevision
+        // An index handed over by another screen is current until the catalog or the identities change.
+        if(initial!=null && index===initial && requestedRevision==0L && session==firstSession)return@LaunchedEffect
         if(scope.sources.isEmpty()){rows=emptyList();return@LaunchedEffect}
         try{
             while(isActive){

@@ -1000,7 +1000,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     // One snapshot for the rails and for managing them: the order is never saved without the collections in it.
     val managedCollections=if(canShowRails && showRails)rememberCollectionRails(vm,railLoad.index,kind,search,includeEmpty=true).filter{it.collection?.visible==true} else emptyList()
     val collectionRails=remember(managedCollections){managedCollections.filter{it.entries.isNotEmpty()}}
-    LaunchedEffect(railLoad.index,browseScope){if(active)railLoad.index?.let{vm.shelves[kind]=CatalogShelf(browseScope,it)}}
+    LaunchedEffect(railLoad.index,browseScope){if(active)railLoad.index?.let{vm.shelves.keys.retainAll(setOf(kind));vm.shelves[kind]=CatalogShelf(browseScope,it)}}
     var opened by remember(kind){mutableStateOf<Pair<Media,Boolean>?>(null)}
     var returnAnchor by remember(browseScope){mutableStateOf<CatalogReturnAnchor?>(null)}
     var restorePending by remember(browseScope){mutableStateOf(false)}
