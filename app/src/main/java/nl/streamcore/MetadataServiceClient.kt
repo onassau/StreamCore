@@ -22,7 +22,8 @@ internal data class ExtensionChoice(val component:ComponentName,val fingerprint:
 internal fun discoverMetadataServices(context:Context):List<ExtensionChoice>{
     return context.packageManager.queryIntentServices(Intent(W.SERVICE),0).mapNotNull{info->
         val s=info.serviceInfo ?: return@mapNotNull null
-        if(!s.exported || !s.enabled || s.packageName==context.packageName)return@mapNotNull null
+        // The query already leaves out disabled components. ServiceInfo.enabled is only the manifest default.
+        if(!s.exported || s.packageName==context.packageName)return@mapNotNull null
         val fingerprint=SigningIdentity.fingerprint(context,s.packageName) ?: return@mapNotNull null
         val uid=SigningIdentity.uid(context,s.packageName) ?: return@mapNotNull null
         if(!SigningIdentity.ownsUid(context,s.packageName,uid))return@mapNotNull null
