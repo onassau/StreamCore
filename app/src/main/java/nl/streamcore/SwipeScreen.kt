@@ -217,7 +217,9 @@ private suspend fun resolveCandidate(vm:MainModel,context:android.content.Contex
                 }.clickable(onClickLabel="Details"){view?.media?.let{c.openMedia(it,false)} ?: candidate.ref?.let(c.openExternal)}.testTag("swipe-card")
                 .semantics{customActions=listOf(CustomAccessibilityAction("Leuk"){decide(1);true},CustomAccessibilityAction("Niet leuk"){decide(-1);true},CustomAccessibilityAction("Overslaan"){decide(0);true})}){
                 val media=view?.media
-                if(media!=null)MetadataCardArtwork(media,c.vm.sources.find{it.id==media.source},visual,Modifier.fillMaxSize(),ContentScale.Crop)
+                // The picture of the bundle comes first; without one the list may still know it.
+                val listed=media!=null && candidate.ref!=null && visual?.poster==null && media.logo.isBlank()
+                if(media!=null && !listed)MetadataCardArtwork(media,c.vm.sources.find{it.id==media.source},visual,Modifier.fillMaxSize(),ContentScale.Crop)
                 else if(view!=null)ExternalPoster(candidate.ref,candidate.title,Modifier.fillMaxSize(),large=true)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(.45f to Color.Transparent,1f to Color.Black.copy(alpha=.94f))))
                 Icon(Icons.Default.Favorite,null,Modifier.align(Alignment.CenterStart).padding(28.dp).size(72.dp).graphicsLayer{alpha=(offset.value/width*2.4f).coerceIn(0f,1f)},tint=AvailableGreen)
@@ -291,7 +293,7 @@ private fun DiscoveryContext.openPick(candidate:SwipeCandidate,coroutine:Corouti
     val view=rememberCandidate(c.vm,candidate);val media=view?.media
     val visual=media?.let{rememberMetadataVisual(it)}
     Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainer).clickable{c.openPick(candidate,coroutine)}.padding(10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-        if(media!=null)MetadataCardArtwork(media,c.vm.sources.find{it.id==media.source},visual,Modifier.width(52.dp).height(78.dp),ContentScale.Crop)
+        if(media!=null && (candidate.ref==null || visual?.poster!=null || media.logo.isNotBlank()))MetadataCardArtwork(media,c.vm.sources.find{it.id==media.source},visual,Modifier.width(52.dp).height(78.dp),ContentScale.Crop)
         else ExternalPoster(candidate.ref,candidate.title,Modifier.width(52.dp).height(78.dp))
         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
             Text(candidate.title,style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=TextOverflow.Ellipsis)

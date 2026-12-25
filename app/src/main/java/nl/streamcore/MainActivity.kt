@@ -997,7 +997,9 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val browseScope=remember(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens,vm.profile,aliases){CatalogBrowseScope(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens,vm.profile,aliases)}
     val railLoad=if(canShowRails)key(railRetry){rememberCatalogRails(vm,browseScope,session,sourceScope,seamless,genreRules,channelRules,
         active && showRails && !watchLoading && !filterState.loading && !filterState.failed)} else RailLoad()
-    val collectionRails=if(canShowRails && showRails)rememberCollectionRails(vm,railLoad.index,kind,search) else emptyList()
+    // One snapshot for the rails and for managing them: the order is never saved without the collections in it.
+    val managedCollections=if(canShowRails && showRails)rememberCollectionRails(vm,railLoad.index,kind,search,includeEmpty=true).filter{it.collection?.visible==true} else emptyList()
+    val collectionRails=remember(managedCollections){managedCollections.filter{it.entries.isNotEmpty()}}
     LaunchedEffect(railLoad.index,browseScope){if(active)railLoad.index?.let{vm.shelves[kind]=CatalogShelf(browseScope,it)}}
     var opened by remember(kind){mutableStateOf<Pair<Media,Boolean>?>(null)}
     var returnAnchor by remember(browseScope){mutableStateOf<CatalogReturnAnchor?>(null)}
@@ -1126,7 +1128,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     if(active && editGenres)GenreRailEditor(genreRules,{genreRules=it;vm.browsePreferences.writeGenreRules(it)},{editGenres=false})
     if(active && chooseGroup) RegionGroupPicker(groups,choice,::update,{chooseGroup=false})
     external?.let{ref->ExternalTitleDialog(ref,vm,active,{external=null;opened=it to false}){external=null}}
-    if(active && manageRails && discovery!=null)RailManager(vm,kind,railMode,(if(railMode==CatalogRailMode.GENRE)railLoad.index?.genres else railLoad.index?.channels).orEmpty()+rememberCollectionRails(vm,railLoad.index,kind,includeEmpty=true).filter{it.collection?.visible==true},
+    if(active && manageRails && discovery!=null)RailManager(vm,kind,railMode,(if(railMode==CatalogRailMode.GENRE)railLoad.index?.genres else railLoad.index?.channels).orEmpty()+managedCollections,
         railLayout,{railLayout=it;vm.browsePreferences.writeRailLayout(kind,railMode,it)},addList={manageRails=false;discovery.open(kind,DiscoveryRoute.Lists)},
         addOwn={manageRails=false;discovery.open(kind,DiscoveryRoute.Edit(null))},edit={manageRails=false;discovery.open(kind,DiscoveryRoute.Edit(it.id))},
         editLocal={manageRails=false;if(railMode==CatalogRailMode.GENRE)editGenres=true else editChannels=true}){manageRails=false}

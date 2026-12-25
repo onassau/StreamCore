@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.*
@@ -120,10 +121,10 @@ internal fun Availability.icon()=when(this){
 /** Colour is never the only signal: every state has its own symbol and text. */
 @Composable internal fun AvailabilityBadge(state:Availability,modifier:Modifier=Modifier,filled:Boolean=true){
     val color=state.color()
-    Row(modifier.then(if(filled)Modifier.background(Color.Black.copy(alpha=.72f),MaterialTheme.shapes.small).padding(horizontal=6.dp,vertical=3.dp) else Modifier),
-        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
-        Icon(state.icon(),null,Modifier.size(12.dp),tint=color)
-        Text(state.label,style=MaterialTheme.typography.labelSmall,color=if(filled)Color.White else color,maxLines=1,overflow=TextOverflow.Ellipsis)
+    Row(modifier.then(if(filled)Modifier.background(Color.Black.copy(alpha=.72f),MaterialTheme.shapes.small).padding(horizontal=5.dp,vertical=3.dp) else Modifier),
+        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
+        Icon(state.icon(),null,Modifier.size(11.dp),tint=color)
+        Text(state.label,style=MaterialTheme.typography.labelSmall.copy(letterSpacing=0.sp),color=if(filled)Color.White else color,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
 }
 @Composable internal fun ExternalPoster(ref:String?,title:String,modifier:Modifier=Modifier,large:Boolean=false){
@@ -138,7 +139,7 @@ internal fun Availability.icon()=when(this){
     Column(modifier.fillMaxWidth().clickable(onClickLabel="Details",onClick=open).semantics(mergeDescendants=true){}.testTag("external:"+title.ref)){
         Box{
             ExternalPoster(title.ref,title.title,Modifier.fillMaxWidth().aspectRatio(2f/3f).alpha(if(title.state==Availability.POSSIBLE)1f else .55f))
-            AvailabilityBadge(title.state,Modifier.align(Alignment.BottomStart).padding(4.dp))
+            AvailabilityBadge(title.state,Modifier.align(Alignment.BottomStart).padding(3.dp))
             if(watched)Icon(Icons.Default.Bookmark,"Op watchlist",Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp),tint=MaterialTheme.colorScheme.primary)
         }
         Text(title.title,Modifier.padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
@@ -210,7 +211,6 @@ private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
                         else FilledTonalButton(onClick={coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,true)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.BookmarkBorder,null);Spacer(Modifier.width(8.dp));Text("Op watchlist zetten")}
                         if(saved && title.state!=Availability.AVAILABLE)WatchlistNotice(vm.profile)
                         if(item.overview.isNotBlank())Text(item.overview,style=MaterialTheme.typography.bodyMedium)
-                        item.rating?.let{Text("★ %.1f".format(it)+(item.votes?.let{v->" · "+compactVotes(v)+" stemmen"} ?: ""),style=MaterialTheme.typography.labelLarge)}
                         if(links.isNotEmpty())DetailSection("Gevonden bij je bronnen · "+links.size,initiallyOpen=title.state==Availability.POSSIBLE){
                             links.forEach{link->
                                 val m=remember(link.row){vm.engine.crypto.media(link.row)}

@@ -170,7 +170,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
 }
 
 /** Search, sort and filter inside one collection. Works on what is already on the device. */
-@Composable internal fun EntryGrid(entries:List<CollectionEntry>,c:DiscoveryContext,external:Boolean,sort:CollectionSort,filter:AvailabilityFilter,header:@Composable ColumnScope.()->Unit){
+@Composable internal fun EntryGrid(entries:List<CollectionEntry>,c:DiscoveryContext,external:Boolean,sort:CollectionSort,filter:AvailabilityFilter,loading:Boolean=false,header:@Composable ColumnScope.()->Unit){
     val engine=Collections.engine(LocalContext.current)
     val watched by remember(engine,c.vm.profile){engine.dao.observeWatch(c.vm.profile.id)}.collectAsState(initial=emptyList())
     val saved=remember(watched){watched.toSet()}
@@ -199,7 +199,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
                 }
             }
         }
-        if(shown.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Text("Geen titels voor deze keuze.",Modifier.padding(vertical=24.dp),color=MaterialTheme.colorScheme.onSurfaceVariant)}
+        if(shown.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Text(if(loading && entries.isEmpty())"Titels worden opgehaald…" else "Geen titels voor deze keuze.",Modifier.padding(vertical=24.dp),color=MaterialTheme.colorScheme.onSurfaceVariant)}
         items(shown,key={it.key},contentType={if(it.row!=null)"poster" else "external"}){entry->EntryCard(entry,c,entry.title?.ref in saved)}
     }
 }
@@ -230,7 +230,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
             val d=data?.firstOrNull{it.definition.id==collection?.id};val index=c.index
             if(d==null || index==null)rail.entries else collectionEntries(d,collectionRows(index,c.kind,c.vm.watchProgress,c.vm.historyEnabled),AvailabilityFilter.ALL)
         }
-        EntryGrid(whole,c,collection!=null,collection?.sort ?: CollectionSort.SOURCE,collection?.filter ?: AvailabilityFilter.ALL){
+        EntryGrid(whole,c,collection!=null,collection?.sort ?: CollectionSort.SOURCE,collection?.filter ?: AvailabilityFilter.ALL,loading=busy || rail.note!=null){
             if(collection!=null)KindSwitch(c.kind,c.nav::select)
             Text((rail.count ?: CollectionCount(whole.size,whole.size,0,false)).label(c.series)+(rail.count?.possible?.takeIf{it>0}?.let{" · $it mogelijk"} ?: ""),style=MaterialTheme.typography.titleMedium)
             (problem ?: data?.firstOrNull{it.definition.id==collection?.id}?.problem)?.let{Text(it+" Je ziet de laatst bekende inhoud.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.error)}
@@ -392,7 +392,7 @@ internal fun ListKind.label()=when(this){ListKind.LIST->"Vaste lijst";ListKind.F
     Column(Modifier.widthIn(max=1100.dp).fillMaxSize()){
         SettingsBar(list?.title ?: "Lijst",c.nav::back,c.nav::close)
         if(key in active || entries==null)LinearProgressIndicator(Modifier.fillMaxWidth())
-        EntryGrid(entries.orEmpty(),c,true,CollectionSort.SOURCE,AvailabilityFilter.ALL){
+        EntryGrid(entries.orEmpty(),c,true,CollectionSort.SOURCE,AvailabilityFilter.ALL,loading=entries==null || key in active){
             KindSwitch(c.kind,c.nav::select)
             list?.description?.takeIf{it.isNotBlank()}?.let{Text(it,style=MaterialTheme.typography.bodyMedium)}
             if(entries!=null)Text(collectionCount(entries,true).label(c.series)+(if(others>0)" · $others "+(if(c.series)"films" else "series") else ""),style=MaterialTheme.typography.titleMedium)
@@ -462,7 +462,7 @@ internal fun ListKind.label()=when(this){ListKind.LIST->"Vaste lijst";ListKind.F
                     }
                 }
             }
-            SettingsNote("Een nieuwe externe lijst voeg je toe via Lijsten ontdekken: open de lijst en kies Bij….")
+            SettingsNote("Een nieuwe externe lijst voeg je toe via Lijsten ontdekken: open daar de lijst en voeg hem toe aan deze collectie.")
             HorizontalDivider()
             ChoiceRow("Toon",AvailabilityFilter.entries,value.filter,{it.label}){draft=value.copy(filter=it)}
             ChoiceRow("Sortering",CollectionSort.entries,value.sort,{it.label}){draft=value.copy(sort=it)}
