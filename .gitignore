@@ -27,3 +27,4 @@ local.properties
 *.har
 *.log
 private-audit/
+__pycache__/
