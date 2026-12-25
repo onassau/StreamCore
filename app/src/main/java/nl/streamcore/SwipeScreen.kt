@@ -46,7 +46,12 @@ import kotlinx.coroutines.*
     val access by LiveSwipe.access.collectAsState()
     var devices by remember{mutableStateOf(emptyList<SyncDevice>())}
     var joining by rememberSaveable{mutableStateOf(emptyList<String>())}
-    LaunchedEffect(access){devices=if(access==LiveAccess.READY)KnowledgeSync.devices(context).devices else emptyList()}
+    // With the demo provider switched on, its simulated household members can join too.
+    val demo=vm.sources.any{it.enabled && DemoProvider.matches(it)}
+    LaunchedEffect(access,demo){
+        val shown=if(demo)withContext(Dispatchers.IO){DemoProvider.companions}.map{SyncDevice(it.id,PeerSyncState.IDLE,0L,it.label+" (demo)")} else emptyList()
+        devices=shown;if(access==LiveAccess.READY)devices=KnowledgeSync.devices(context).devices+shown
+    }
     val invited=devices.filter{it.id in joining};val live=invited.isNotEmpty()
     val rails=c.rails
     val selected=chosen.mapNotNull{key->rails.firstOrNull{it.key==key}}

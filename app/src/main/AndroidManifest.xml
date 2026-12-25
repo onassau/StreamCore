@@ -10,7 +10,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <queries><intent><action android:name="nl.streamcore.action.METADATA_LOOKUP" /></intent><intent><action android:name="nl.streamcore.action.METADATA_TRAILER" /></intent><intent><action android:name="nl.streamcore.action.METADATA_SERVICE"/></intent><intent><action android:name="nl.streamcore.action.METADATA_SETUP"/></intent><intent><action android:name="nl.streamcore.action.MESH_SERVICE"/></intent><intent><action android:name="nl.streamcore.action.MESH_SETUP"/></intent></queries>
-    <application android:label="StreamCore" android:theme="@style/AppTheme" android:allowBackup="false" android:usesCleartextTraffic="true" android:supportsRtl="true" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">
+    <application android:name=".StreamCoreApp" android:label="StreamCore" android:theme="@style/AppTheme" android:allowBackup="false" android:usesCleartextTraffic="true" android:supportsRtl="true" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">
         <service android:name="androidx.work.impl.foreground.SystemForegroundService" android:foregroundServiceType="dataSync" tools:node="merge" />
         <!-- Answers only the owner-selected add-on with its pinned current signer; see KnowledgeHostService. -->
         <service android:name=".KnowledgeHostService" android:exported="true"><intent-filter><action android:name="nl.streamcore.action.KNOWLEDGE_HOST"/></intent-filter></service>

@@ -18,6 +18,8 @@ internal object LiveSwipe:LivePort{
     private var target:Messenger?=null
     private var reply:Messenger?=null
     private var profile:ProfileContext?=null
+    /** The devices of the demonstration live in this app; every other device is reached through the add-on. */
+    private val demo by lazy{DemoSwipePartners(CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate),{DemoProvider.companions},{current?.event(it)})}
     fun engine(context:Context):LiveSwipeEngine=current ?: run{
         val app=context.applicationContext;val store=SwipeStore(CatalogDb.open(app),Store(app).catalogCrypto())
         fun active()=LocalProfiles(app).read().active
@@ -60,9 +62,15 @@ internal object LiveSwipe:LivePort{
         val to=target ?: return
         runCatching{to.send(Message.obtain(null,operation).apply{replyTo=reply;data=Bundle().apply{putInt("version",BundleWire.VERSION);putString("id",UUID.randomUUID().toString());extras()}})}
     }
-    override fun open(room:String,targets:List<String>)=call(BundleWire.LIVE_OPEN){putString("room",room);putStringArrayList("targets",ArrayList(targets))}
-    override fun send(room:String,peer:String,data:ByteArray)=call(BundleWire.LIVE_SEND){putString("room",room);putString("peer",peer);putByteArray("data",data)}
-    override fun close(room:String)=call(BundleWire.LIVE_CLOSE){putString("room",room)}
+    override fun open(room:String,targets:List<String>){
+        val (here,elsewhere)=targets.partition(demo::knows)
+        if(here.isNotEmpty())demo.open(room,here)
+        if(elsewhere.isNotEmpty())call(BundleWire.LIVE_OPEN){putString("room",room);putStringArrayList("targets",ArrayList(elsewhere))}
+    }
+    override fun send(room:String,peer:String,data:ByteArray){
+        if(demo.knows(peer))demo.send(room,peer,data) else call(BundleWire.LIVE_SEND){putString("room",room);putString("peer",peer);putByteArray("data",data)}
+    }
+    override fun close(room:String){demo.close(room);call(BundleWire.LIVE_CLOSE){putString("room",room)}}
 }
 
 /** Which titles two devices have in common. Codes exist only for providers with the same configured address,
