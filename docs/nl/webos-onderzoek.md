@@ -10,7 +10,74 @@ Onderzocht op 25 december 2026. De functietabellen gaan uit van Core v0.7.3 en M
 - **Doelplatform: webOS 4.0.** De TV van de eigenaar is een LG OLED55E8PLA uit 2018, met Chromium 53 en Node 0.12.2. Dat is krap, maar de proeven slagen ook op die versies.
 - **De TV verbindt met Mesh via TLS 1.2.** Mesh eist nu TLS 1.3 en dat kan deze TV niet. De eigenaar heeft TLS 1.2 toegestaan, alleen voor eindapparaten.
 - **Verder kijken werkt straks op alle apparaten en voor alle profielen**, en apparaten houden rekening met één stream per account.
-- **De speler is het grootste risico.** Begin daarom met een kleine meet-app op de echte TV.
+- **Begin met Streamen naar.** De telefoon stuurt een stream naar de TV en wordt de afstandsbediening. Dat is het snelst bruikbaar en test meteen de speler, het grootste risico.
+
+## Eerste stap: Streamen naar
+
+Voorstel van de eigenaar, 25 december 2026: begin klein. De telefoon stuurt een stream met ondertitels naar de TV en is daarna de afstandsbediening. De volledige TV-app volgt later en gebruikt dezelfde bediening.
+
+### Wat de gebruiker ziet
+
+1. Tik in de speler of bij een titel op het icoon **Streamen naar**.
+2. Kies een apparaat. Eerder gebruikte apparaten staan bovenaan, met een StreamCore-teken bij apparaten waarop StreamCore draait.
+3. De stream op de telefoon sluit, de positie wordt bewaard en de TV gaat op dat punt verder.
+4. De telefoon toont de afstandsbediening: pauze, spoelen, geluid, ondertitels, audiospoor, volgende aflevering en stoppen. Een kleine balk blijft zichtbaar in de app en in de meldingen.
+
+De positie komt terug naar de telefoon, dus verder kijken werkt meteen.
+
+### Twee manieren om op de TV te komen
+
+| | A. Zonder installatie | B. StreamCore op de TV |
+| --- | --- | --- |
+| Hoe | De telefoon laat de TV-browser een pagina openen die op de telefoon staat | Dezelfde pagina, als geïnstalleerde app |
+| Installeren | Niets; één keer toestemming op de TV | Developer Mode, met verlenging |
+| Verbinding | Onversleuteld op het thuisnetwerk | Versleuteld via Mesh |
+| Beeld | Mogelijk een browserbalk in beeld | Altijd volledig scherm |
+| Zonder telefoon te gebruiken | Nee | Later wel |
+
+LG-TV's laten apps op het netwerk na toestemming een webadres openen, een app starten, pauzeren en het volume regelen (`system.launcher/open` en `media.controls`, zoals beschreven bij [lgtv2](https://www.npmjs.com/package/lgtv2)). **Probeer A eerst.** De pagina is voor B grotendeels opnieuw te gebruiken.
+
+DLNA is een mogelijke terugval voor andere merken. Van ondertitels en audiosporen kiezen via DLNA vond ik op LG geen betrouwbare beschrijving.
+
+### Proef
+
+Een kleine server speelde de telefoon en Chromium 53 (Electron 1.4) speelde de TV-browser. De video kwam van een ander adres zonder CORS-header, zoals bij een provider.
+
+| Test | Uitkomst |
+| --- | --- |
+| Starten op 20 seconden | Gelukt |
+| Pauze, spoelen en hervatten vanaf de telefoon | Gelukt |
+| Ondertitels wisselen tussen Nederlands en Engels tijdens het afspelen | Gelukt |
+| Positie terugmelden | Gelukt |
+| Verbinden met een verkeerde sleutel | Geweigerd |
+
+Niet getest: de browser van de TV zelf, MKV, live TV en audiosporen.
+
+### Grenzen
+
+| Onderdeel | Verwachting |
+| --- | --- |
+| Losse ondertitels (SRT, WebVTT) | Goed: de telefoon zet ze om en biedt ze aan |
+| Ondertitels in een MKV | Lastig. De browser geeft ze waarschijnlijk niet door, en zelf uitlezen op de telefoon kost een tweede verbinding |
+| Audiospoor wisselen | Ondersteund vanaf webOS 3 volgens het [LG-forum](https://forum.webostv.developer.lge.com/t/video-multi-audio/24156), maar andere apps melden problemen met MKV. Meten |
+| Telefoon uit of buiten bereik | De TV speelt door, want hij haalt de stream zelf op. De bediening komt terug zodra de telefoon er weer is |
+
+**Doorgeven via de telefoon** kan de oplossing zijn voor MKV-ondertitels en audiosporen: de telefoon haalt de stream op, kiest de sporen en geeft het beeld door. Dat is één verbinding met de provider en de TV ziet geen accountgegevens. Het kost wel batterij, en de telefoon moet in huis blijven. Dit wordt een latere, losse keuze.
+
+**Accountgegevens:** een streamadres bevat vaak je inlognaam en wachtwoord. Bij A gaat dat onversleuteld over je eigen wifi. Het adres komt niet in de browsergeschiedenis, omdat het pas na het openen van de pagina wordt verstuurd. De app legt dit één keer uit.
+
+### Onthouden apparaten
+
+| Gegeven | Gebruik |
+| --- | --- |
+| Naam, soort en laatst gebruikt | Volgorde in de lijst |
+| StreamCore aanwezig of niet | Teken in de lijst en keuze tussen A en B |
+| Wat er werkte (formaten, audiosporen) | Een versie kiezen die deze TV aankan |
+| Toestemmingssleutel van de TV | Versleuteld bewaard, zodat de TV niet steeds vraagt |
+
+Vergeten kan per apparaat. Een ander adres op het netwerk maakt niet uit: de TV wordt herkend aan zijn eigen kenmerk.
+
+De ontvanger is een los onderdeel in Core. Voor A is Mesh niet nodig.
 
 ## De TV als eindapparaat
 
@@ -367,7 +434,8 @@ Vragen 1, 2 en 5 bepalen of we doorgaan.
 
 | Fase | Inhoud | Klaar als |
 | --- | --- | --- |
-| 0 | Meet-app | Alle tien vragen zijn op de OLED55E8PLA beantwoord |
+| 0a | **Streamen naar**, zonder installatie: apparaten zoeken en onthouden, ontvangerpagina, afstandsbediening | Een film start vanaf de telefoon op de OLED55E8PLA, met losse ondertitels, en de positie komt terug |
+| 0b | Meet-app | Alle tien vragen zijn op de OLED55E8PLA beantwoord |
 | 1 | Gedeelde regels losmaken in Core | Android ongewijzigd en dezelfde tests groen op JVM én JavaScript |
 | 2 | TV-app zelfstandig: bronnen, live TV, films, series, EPG, hervatten | Een avond kijken met een eigen bron |
 | 3 | TV als eindapparaat: rol, TV-verbinding, koppelen, eigen sleutel, metadata en verdeelde opzoektaken | Telefoon koppelt met één scan, en telefoon en TV verdelen een lijst zonder dubbel werk |
@@ -390,10 +458,12 @@ Genomen op 25 december 2026:
 | Providergegevens | Op de TV zelf in te voeren, of via de telefoon |
 | Kijkpositie delen | Ja, alle profielen en alle apparaten |
 | Doel-TV | LG OLED55E8PLA, webOS 4.0 |
+| Eerste stap | Streamen naar, met de telefoon als afstandsbediening |
 
 Deze besluiten wijken af van teksten in `distributed-stream-intelligence-roadmap.md` (Core), `bundle-knowledge-sync.md` (Core) en `AGENTS.md` (Mesh). Die moeten worden aangepast voordat het bouwen begint.
 
 Nog open:
 
 1. Akkoord met één app met interne modules, en Kotlin/JS voor de regels met TypeScript voor de interface?
-2. Gaat webOS vóór of na de geplande Android TV-versie (v0.9.x)? De bediening op afstand kan één ontwerp delen.
+2. Mag Streamen naar beginnen met de onversleutelde manier A op het thuisnetwerk?
+3. Gaat webOS vóór of na de geplande Android TV-versie (v0.9.x)? De bediening op afstand kan één ontwerp delen.
