@@ -1,4 +1,4 @@
-# External collections, discovery and swipe · v0.7.0
+# External collections, discovery and swipe · v0.7.x
 
 **One canonical media identity. One movie bundle. Multiple collections. Multiple discovery experiences.**
 
@@ -6,7 +6,7 @@ An external list is a way of looking at the library you already have. It is neve
 
 ![From sources to one experience](diagrams/external-collections.svg)
 
-Status: v0.7.0 (code 100) with Metadata Companion v0.2.0-alpha (code 13), on a feature branch. Automated checks use synthetic lists and extensions. A real list service, a physical phone and a real catalog are not tested yet.
+Status: v0.7.2 (code 102) with Metadata Companion v0.3.0-alpha (code 14), on a feature branch. Automated checks use synthetic lists and extensions. A real list service, a physical phone and a real catalog are not tested yet.
 
 ## What the user gets
 
@@ -14,6 +14,9 @@ Status: v0.7.0 (code 100) with Metadata Companion v0.2.0-alpha (code 13), on a f
 - **List browser**: the sources that the extension offers, with their own search, address or number, and filters. A list can be viewed before it is added.
 - **Rails**: collections stand between provider channels and genres. **Categorieën beheren** orders, hides and edits all of them in one place, for films and series and per display mode.
 - **Collection editor**: combines external lists, channels, genres, provider categories, watchlist and favorites. Availability filter, order, hide watched films, refresh interval, visibility.
+- **Completeness** (v0.7.1): a series shows how many released episodes are available, what is missing per season, and which other source has it.
+- **Release calendar** (v0.7.1): films and episodes from the watchlist, own lists and followed series, as a list or a month.
+- **Voor jou** (v0.7.2): suggestions from the own catalog, each with its reason. Also a rail, a swipe pile and a source in the editor.
 - **Swipe**: every rail or combination of rails can be the pile, for one person or several people who take turns on one device.
 
 | State | Meaning |
@@ -38,12 +41,17 @@ A title that is available but falls outside the current catalog filters is left 
 | ADR-6 | Identifiers are namespaced and stored as local keyed tokens. The readable reference is encrypted | A second source can be added without collisions |
 | ADR-7 | Swipe sessions belong to Core and stay on the device. Ratings belong to a session and never change a profile, library or recommendation | Mesh can later carry the same session without owning it |
 | ADR-8 | With an age limit, a title without a known classification is left out | Unknown cannot be called suitable |
+| ADR-9 | Episodes are compared by season and episode number only. Specials are left out; a source that was not read is *unknown*, never *missing* | Titles of episodes differ too much per provider to decide anything |
+| ADR-10 | Suggestions are fixed rules over local data, not a model. Every suggestion has one named reason. History is a separate opt-in | It can be explained, tested and repeated, and nothing leaves the device |
 
 ## Architecture
 
 | Part | Responsibility |
 | --- | --- |
 | `ipc/ListsWire.kt` | Contract, limits and strict codec. Identical in both apps |
+| `EpisodeLogic.kt`, `SeriesSchedule.kt` | Season schedules, comparison with the sources, calendar, refresh of followed series. Catalog schema 18 adds two tables |
+| `SeriesCompletenessUi.kt`, `CalendarScreen.kt` | Completeness panel and release calendar |
+| `Recommendations.kt` | Rules and local input for suggestions. Stores nothing |
 | `CollectionDb.kt` | Catalog schema 17 and metadata cache schema 6. Both migrations only add tables |
 | `CollectionEngine.kt` | Definitions, list contents, links, availability, watchlist, refresh schedule, notifications |
 | `CollectionLogic.kt` | Pure rules: link, state, combine, deduplicate, filter, sort, count, rail order |
@@ -54,17 +62,23 @@ A title that is available but falls outside the current catalog filters is left 
 
 Operations 12–18 on the existing paired service: status and sources, browse, list, items, artwork, cancel and streaming services. Core sends a search text, chosen options, a list reference, artwork keys and the language. Limits: 100 titles per page, 50 pages, 200 KB per answer, six images per request. Core keeps at most 2,000 titles per list. An unknown field, a duplicate or an oversized value rejects the whole answer. An older extension is reported as incompatible; everything local keeps working.
 
+### Contract `episodes.v1`
+
+Operation 19: Core sends the namespace and identifier of one series and the language, and receives season, number, title and release date per episode, plus whether the series has ended and whether the answer is complete. Limits: 60 seasons and 2,000 episodes. An incomplete answer keeps the seasons it does not mention; a failure keeps everything. An older extension is reported as incompatible.
+
 ### Performance
 
 - One catalog projection serves all rails and collections. There is no catalog scan per list and no request per card.
 - Links are computed in batches of 200 titles through indexes, and only differences are written.
 - Images are fetched in batches for visible cards and kept in bounded memory and disk caches.
 - At most one list that is due is refreshed at a time, at P2, while StreamCore is open; a failure waits 30 minutes. A refresh the user asks for runs at P0. Both are visible in the process overview, and the extension controls the pace towards its service.
+- Followed series are updated one at a time at P2, only after the user turns that on. The calendar and the comparison read local tables.
+- Suggestions are recalculated when the watchlist, favorites or history change, and at most every ten minutes when only metadata was added.
 - A complete refresh replaces the old contents in one transaction. A failed one keeps them.
 
 ### Privacy
 
-The extension never receives provider details, stream addresses, the catalog, watch history or profile data. Comparing happens on the device. Which streaming services offer a title is requested only when the user asks for it. Without the extension, collections, contents, links, watchlist and swipe sessions remain. Notifications are off until the user turns them on and are created on the device.
+The extension never receives provider details, stream addresses, the catalog, watch history or profile data. For a season schedule it receives the identifier of that series. Following automatically sends the identifiers of recognized series on the watchlist and in favorites, and is off by default. Suggestions send nothing. Comparing happens on the device. Which streaming services offer a title is requested only when the user asks for it. Without the extension, collections, contents, links, watchlist and swipe sessions remain. Notifications are off until the user turns them on and are created on the device.
 
 ## Phases
 
@@ -74,8 +88,8 @@ The extension never receives provider details, stream addresses, the catalog, wa
 | 2 | List browser, collections in rails, editor, full view | Built, v0.7.0 |
 | 3 | Swipe for one person or several people on one device | Built, v0.7.0 |
 | 4 | Watchlist for titles outside the catalog, local notification | Built, v0.7.0 |
-| 5 | Seasons and episodes available per series; release calendar; more discover filters | Planned, v0.7.x |
-| 6 | Local, explainable recommendations | Planned, v0.7.x |
+| 5 | Seasons and episodes available per series; release calendar; more discover filters | Built, v0.7.1 |
+| 6 | Local, explainable recommendations | Built, v0.7.2 |
 | 7 | Personal lists with an account at the source | Planned; needs sign-in in the extension and separate consent |
 | 8 | Swipe with other devices (Mesh) and with friends (Community) | Planned; depends on Mesh and on a consent design |
 
@@ -97,6 +111,9 @@ Dependencies: phase 2 builds on the [catalog rails](catalog-discovery.md), phase
 | 13 | No hang when the extension is unreachable | Synthetic extension that never answers |
 | 14 | Manual decisions are protected | `CollectionDeviceTest`: refresh, import and reused provider number |
 | 15 | No noticeable performance loss | Synthetic: 40 lists of 500 over 40,000 titles; 2,000 titles linked. Phone measurement: open |
+| 16 | Missing, unknown and upcoming episodes are told apart | `EpisodeLogicTest`, `CollectionDeviceTest` |
+| 17 | The calendar works from local data | `EpisodeLogicTest`, `CollectionDeviceTest` |
+| 18 | Suggestions name their reason and use history only after consent | `RecommendationTest`, `CollectionDeviceTest`. Usefulness with a real library: open |
 
 ## Physical test
 
@@ -105,4 +122,6 @@ Dependencies: phase 2 builds on the [catalog rails](catalog-discovery.md), phase
 3. Synchronize a source and check that availability changes without a list refresh.
 4. Reject one link and confirm a possible one. Refresh the list and check both choices.
 5. Swipe with two people; play a match.
-6. Turn off the network, and then remove the Companion. Everything known must stay usable.
+6. Open a series with gaps, request its episodes, check another source, and look at the calendar.
+7. Open **Voor jou** with and without history; judge whether the reasons are right.
+8. Turn off the network, and then remove the Companion. Everything known must stay usable.

@@ -1,5 +1,13 @@
 # StreamCore changelog
 
+## v0.7.2 — For you, with the reason (development · code 102)
+
+A new page, **Voor jou**, suggests titles from your own catalog and says why: suggested by the source of a title you like, the same maker, the same actor or a genre you clearly prefer. It uses the watchlist, favorites and saved metadata. Watched titles count only after you turn that on; swipe ratings never count. Everything is calculated on the device, without network requests. The page can be added as a category and used as a swipe pile or as part of a collection. Physical test open.
+
+## v0.7.1 — Complete seasons and a release calendar (development · code 101)
+
+A series shows how many released episodes your sources have, what is missing per season, when the next one is due and whether another source has the gap. Only a request by you fetches a schedule or reads another source. The release calendar shows films and episodes of what you follow, by day or month. Following series automatically is off by default. Lists can also be filtered by score, length and spoken language. Catalog schema 18 adds two tables. Requires Companion v0.3.0-alpha for schedules. Physical test open.
+
 ## v0.7.0 — Discover, collect and swipe (development · code 100)
 
 Lists from outside become a way to look at your own library. Browse public lists, film series and changing selections, add them as a category, and see at once how many titles you can watch: "84 van 120 beschikbaar". Collections stand between your channels and genres; one page orders, hides and edits all of them. The editor combines lists with channels, genres, provider categories, watchlist and favorites, without duplicates. Each rail opens in full and can be swiped, alone or with others who take turns on the same device; StreamCore shows what everybody wants to watch. A title that you cannot play yet can go on the watchlist, with an optional local notification. Available titles are the existing bundles with the same card, details and playback. An import updates availability without fetching lists again, and links you confirm or reject are kept. Lists need Metadata Companion v0.2.0-alpha; own collections and swipe work without it. The extension receives no provider details, streams, catalog, watch history or profile data. Catalog schema 17 and metadata cache schema 6 only add tables. [Design, decisions and acceptance](docs/external-discovery-collections.md). Physical test open.

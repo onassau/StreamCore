@@ -1,5 +1,13 @@
 # Wijzigingen StreamCore
 
+## v0.7.2 — Voor jou, met de reden erbij (ontwikkeling · build 102)
+
+De nieuwe pagina **Voor jou** stelt titels uit je eigen catalogus voor en zegt waarom: aanbevolen bij een titel die je goed vindt, dezelfde maker, dezelfde acteur of een genre dat je duidelijk graag kijkt. Dit gebeurt op basis van je watchlist, favorieten en bewaarde filmgegevens. Wat je hebt bekeken telt pas mee als je dat aanzet; swipes tellen nooit mee. Alles wordt op het apparaat berekend, zonder netwerkverzoeken. Je kunt de pagina als categorie toevoegen, erdoor swipen of haar in een collectie gebruiken. Test op een telefoon staat nog open.
+
+## v0.7.1 — Complete seizoenen en een releasekalender (ontwikkeling · build 101)
+
+Bij een serie zie je hoeveel uitgebrachte afleveringen je bronnen hebben, wat er per seizoen ontbreekt, wanneer de volgende komt en of een andere bron het gat vult. Een schema ophalen of een andere bron lezen gebeurt alleen als je erom vraagt. De releasekalender toont films en afleveringen van wat je volgt, per dag of maand. Series automatisch bijhouden staat standaard uit. Lijsten zijn ook te filteren op score, lengte en gesproken taal. Catalogusschema 18 voegt twee tabellen toe. Voor schema's is Companion v0.3.0-alpha nodig. Test op een telefoon staat nog open.
+
 ## v0.7.0 — Ontdekken, verzamelen en swipen (ontwikkeling · build 100)
 
 Lijsten van buiten worden een manier om naar je eigen bibliotheek te kijken. Blader door openbare lijsten, filmreeksen en wisselende selecties, voeg ze toe als categorie en zie meteen wat je kunt kijken: "84 van 120 beschikbaar". Collecties staan tussen je kanalen en genres; op één pagina bepaal je volgorde en zichtbaarheid van allemaal. De editor combineert lijsten met kanalen, genres, providercategorieën, watchlist en favorieten, zonder dubbele titels. Elke rij opent volledig en is te swipen, alleen of om de beurt met anderen op hetzelfde toestel; StreamCore toont wat iedereen wil kijken. Een titel die je nog niet kunt afspelen kan op de watchlist, met een lokale melding als je die aanzet. Beschikbare titels zijn de bestaande bundels, met dezelfde kaart, details en weergave. Een import werkt de beschikbaarheid bij zonder lijsten opnieuw op te halen, en koppelingen die je bevestigt of afwijst blijven staan. Voor lijsten is Metadata Companion v0.2.0-alpha nodig; eigen collecties en swipen werken zonder. De add-on krijgt geen providergegevens, streams, catalogus, kijkgeschiedenis of profielgegevens. [Ontwerp, besluiten en acceptatie](../external-discovery-collections.md). Fysieke test staat nog open.

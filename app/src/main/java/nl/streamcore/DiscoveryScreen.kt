@@ -69,6 +69,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
                     is DiscoveryRoute.Edit->CollectionEditor(context,route.id,route.list)
                     DiscoveryRoute.Watchlist->ExternalWatchlist(context)
                     DiscoveryRoute.Calendar->CalendarPage(context)
+                    DiscoveryRoute.ForYou->ForYouPage(context)
                     is DiscoveryRoute.SwipeSetup->SwipeSetupPage(context,route.rails)
                     is DiscoveryRoute.Swipe->SwipePage(context,route.session)
                 }
@@ -130,6 +131,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
             }
             item{
                 Column(Modifier.padding(horizontal=16.dp)){
+                    DiscoveryLink(Icons.Default.AutoAwesome,"Voor jou","Suggesties uit je eigen catalogus, met de reden erbij"){c.nav.push(DiscoveryRoute.ForYou)}
                     DiscoveryLink(Icons.Default.Explore,"Lijsten ontdekken","Openbare lijsten, filmreeksen en wisselende selecties"){c.nav.push(DiscoveryRoute.Lists)}
                     DiscoveryLink(Icons.Default.Bookmark,"Watchlist: nog te vinden","Titels die je wilt zien, met hun beschikbaarheid"){c.nav.push(DiscoveryRoute.Watchlist)}
                     DiscoveryLink(Icons.Default.CalendarMonth,"Releasekalender","Films en afleveringen van wat je volgt"){c.nav.push(DiscoveryRoute.Calendar)}
@@ -165,14 +167,17 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
         Icon(Icons.Default.ChevronRight,null)
     }
 }
-@Composable internal fun EntryCard(entry:CollectionEntry,c:DiscoveryContext,watched:Boolean=false){
+@Composable internal fun EntryCard(entry:CollectionEntry,c:DiscoveryContext,watched:Boolean=false,reason:String?=null){
     val row=entry.row
-    if(row!=null)CatalogRowCard(row,c.kind,c.vm,c.scope,c.known,c.openMedia)
+    if(row!=null)Column{
+        CatalogRowCard(row,c.kind,c.vm,c.scope,c.known,c.openMedia)
+        if(reason!=null)Text(reason,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary,maxLines=3,overflow=TextOverflow.Ellipsis)
+    }
     else ExternalTitleCard(entry.title!!,watched){c.openExternal(entry.title.ref)}
 }
 
 /** Search, sort and filter inside one collection. Works on what is already on the device. */
-@Composable internal fun EntryGrid(entries:List<CollectionEntry>,c:DiscoveryContext,external:Boolean,sort:CollectionSort,filter:AvailabilityFilter,loading:Boolean=false,header:@Composable ColumnScope.()->Unit){
+@Composable internal fun EntryGrid(entries:List<CollectionEntry>,c:DiscoveryContext,external:Boolean,sort:CollectionSort,filter:AvailabilityFilter,loading:Boolean=false,reasons:Map<String,String> = emptyMap(),header:@Composable ColumnScope.()->Unit){
     val engine=Collections.engine(LocalContext.current)
     val watched by remember(engine,c.vm.profile){engine.dao.observeWatch(c.vm.profile.id)}.collectAsState(initial=emptyList())
     val saved=remember(watched){watched.toSet()}
@@ -202,7 +207,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
             }
         }
         if(shown.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Text(if(loading && entries.isEmpty())"Titels worden opgehaald…" else "Geen titels voor deze keuze.",Modifier.padding(vertical=24.dp),color=MaterialTheme.colorScheme.onSurfaceVariant)}
-        items(shown,key={it.key},contentType={if(it.row!=null)"poster" else "external"}){entry->EntryCard(entry,c,entry.title?.ref in saved)}
+        items(shown,key={it.key},contentType={if(it.row!=null)"poster" else "external"}){entry->EntryCard(entry,c,entry.title?.ref in saved,reasons[entry.key])}
     }
 }
 @Composable private fun RailPage(c:DiscoveryContext,key:String){
@@ -228,11 +233,14 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
             return@Column
         }
         // The page offers its own filter, so it starts from everything the collection holds.
-        val whole=remember(rail,data,c.index){
-            val d=data?.firstOrNull{it.definition.id==collection?.id};val index=c.index
-            if(d==null || index==null)rail.entries else collectionEntries(d,collectionRows(index,c.kind,c.vm.watchProgress,c.vm.historyEnabled),AvailabilityFilter.ALL)
+        val rows=rememberCollectionRows(c)
+        var whole by remember(key){mutableStateOf(rail.entries)}
+        LaunchedEffect(rail,data,rows){
+            val d=data?.firstOrNull{it.definition.id==collection?.id};val r=rows
+            whole=if(d==null || r==null)rail.entries else withContext(Dispatchers.Default){collectionEntries(d,r,AvailabilityFilter.ALL)}
         }
-        EntryGrid(whole,c,collection!=null,collection?.sort ?: CollectionSort.SOURCE,collection?.filter ?: AvailabilityFilter.ALL,loading=busy || rail.note!=null){
+        val reasons=if(collection?.sources?.any{it.type==CollectionSourceType.RECOMMENDED}==true)rememberReasons(rows) else emptyMap()
+        EntryGrid(whole,c,collection!=null,collection?.sort ?: CollectionSort.SOURCE,collection?.filter ?: AvailabilityFilter.ALL,loading=busy || rail.note!=null,reasons=reasons){
             if(collection!=null)KindSwitch(c.kind,c.nav::select)
             Text((rail.count ?: CollectionCount(whole.size,whole.size,0,false)).label(c.series)+(rail.count?.possible?.takeIf{it>0}?.let{" · $it mogelijk"} ?: ""),style=MaterialTheme.typography.titleMedium)
             (problem ?: data?.firstOrNull{it.definition.id==collection?.id}?.problem)?.let{Text(it+" Je ziet de laatst bekende inhoud.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.error)}
@@ -245,16 +253,56 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     val row by remember(engine,key){engine.observeList(key).flowOn(Dispatchers.IO)}.collectAsState(initial=null)
     row?.let{l->SettingsNote(listOf(l.title,if(l.fetchedAt>0)"bijgewerkt "+java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT).format(java.util.Date(l.fetchedAt)) else "nog niet volledig opgehaald",l.attribution).filter{it.isNotBlank()}.joinToString(" · "))}
 }
+/** The lookup over the complete catalog is built once per page, away from the screen. */
+@Composable private fun rememberCollectionRows(c:DiscoveryContext):CollectionRows?{
+    val seen=seenItems(c.kind,c.vm.watchProgress,c.vm.historyEnabled)
+    var rows by remember(c.kind){mutableStateOf<CollectionRows?>(null)}
+    LaunchedEffect(c.index,c.kind,seen){val index=c.index;rows=if(index==null)null else withContext(Dispatchers.Default){CollectionRows(index.rows,index,c.kind.name,seen)}}
+    return rows
+}
+@Composable private fun rememberReasons(rows:CollectionRows?):Map<String,String>{
+    val why by Recommendations.why.collectAsState()
+    return remember(rows,why){if(rows==null)emptyMap() else why.entries.mapNotNull{(key,text)->rows.byItem[key]?.let{it.presentationKey to text}}.reversed().toMap()}
+}
+@Composable private fun ForYouPage(c:DiscoveryContext){
+    val context=LocalContext.current.applicationContext
+    val engine=remember(context){Collections.engine(context)}
+    val coroutine=rememberCoroutineScope()
+    val definition=remember{MediaCollection("foryou","Voor jou",listOf(CollectionSource(CollectionSourceType.RECOMMENDED,"","Voor jou")),hideSeen=true)}
+    val data by remember(engine,c.vm.profile){engine.observe(c.vm.profile.id,definition).flowOn(Dispatchers.IO)}.collectAsState(initial=null)
+    val rows=rememberCollectionRows(c)
+    var entries by remember{mutableStateOf<List<CollectionEntry>?>(null)}
+    LaunchedEffect(data,rows){val d=data;val r=rows;entries=if(d==null || r==null)null else withContext(Dispatchers.Default){collectionEntries(d,r)}}
+    var history by remember(c.vm.profile){mutableStateOf(Recommendations.usesHistory(context,c.vm.profile))}
+    val saved=rememberCollectionData(c.vm)
+    val rail=saved?.firstOrNull{d->d.definition.sources.any{it.type==CollectionSourceType.RECOMMENDED}}?.definition
+    val reasons=rememberReasons(rows)
+    Column(Modifier.widthIn(max=1100.dp).fillMaxSize()){
+        SettingsBar("Voor jou",c.nav::back,c.nav::close)
+        if(entries==null)LinearProgressIndicator(Modifier.fillMaxWidth())
+        EntryGrid(entries.orEmpty(),c,false,CollectionSort.SOURCE,AvailabilityFilter.ALL,loading=entries==null,reasons=reasons){
+            KindSwitch(c.kind,c.nav::select)
+            SettingsNote("Op basis van je watchlist, favorieten en bewaarde filmgegevens. Alles wordt op dit apparaat berekend en blijft hier. Swipes tellen niet mee.")
+            if(c.vm.historyEnabled)ToggleRow("Ook gebruiken wat ik heb bekeken",history){history=it;Recommendations.setUsesHistory(context,c.vm.profile,it)}
+            if(entries?.isEmpty()==true)Text("Nog te weinig om op af te gaan. Zet titels op je watchlist of in je favorieten, en laat StreamCore er gegevens bij ophalen.",style=MaterialTheme.typography.bodyMedium)
+            if(saved!=null && rail==null)OutlinedButton(onClick={coroutine.launch(Dispatchers.IO){engine.save(c.vm.profile.id,definition.copy(id=""))}}){Icon(Icons.Default.Add,null);Text(" Als categorie tonen")}
+            else if(rail!=null)SettingsNote("Staat als “${rail.name}” tussen je categorieën.")
+        }
+    }
+}
 @Composable private fun ExternalWatchlist(c:DiscoveryContext){
     val context=LocalContext.current.applicationContext
     val engine=remember(context){Collections.engine(context)}
     val definition=remember{MediaCollection("watchlist","Watchlist",listOf(CollectionSource(CollectionSourceType.WATCHLIST,"","Watchlist")))}
     val data by remember(engine,c.vm.profile){engine.observe(c.vm.profile.id,definition).flowOn(Dispatchers.IO)}.collectAsState(initial=null)
-    val entries=remember(data,c.index){val d=data;val i=c.index;if(d==null || i==null)null else collectionEntries(d,collectionRows(i,c.kind,emptyMap(),false)).sortedBy{if(it.title==null)2 else if(it.row!=null)0 else 1}}
+    val rows=rememberCollectionRows(c)
+    var entries by remember{mutableStateOf<List<CollectionEntry>?>(null)}
+    LaunchedEffect(data,rows){val d=data;val r=rows;entries=if(d==null || r==null)null else withContext(Dispatchers.Default){collectionEntries(d,r).sortedBy{if(it.title==null)2 else if(it.row!=null)0 else 1}}}
     Column(Modifier.widthIn(max=1100.dp).fillMaxSize()){
         SettingsBar("Watchlist",c.nav::back,c.nav::close)
-        if(entries==null){LinearProgressIndicator(Modifier.fillMaxWidth());return@Column}
-        EntryGrid(entries,c,true,CollectionSort.SOURCE,AvailabilityFilter.ALL){
+        val shown=entries
+        if(shown==null){LinearProgressIndicator(Modifier.fillMaxWidth());return@Column}
+        EntryGrid(shown,c,true,CollectionSort.SOURCE,AvailabilityFilter.ALL){
             KindSwitch(c.kind,c.nav::select)
             WatchlistNotice(c.vm.profile)
         }
@@ -458,7 +506,7 @@ internal fun ListKind.label()=when(this){ListKind.LIST->"Vaste lijst";ListKind.F
                 OutlinedButton(onClick={adding=true},enabled=value.sources.size<MediaCollection.MAX_SOURCES){Icon(Icons.Default.Add,null);Text(" Bron toevoegen")}
                 DropdownMenu(adding,{adding=false}){
                     for(type in CollectionSourceType.entries)when(type){
-                        CollectionSourceType.WATCHLIST,CollectionSourceType.FAVORITES->if(value.sources.none{it.type==type})DropdownMenuItem(text={Text(type.label)},onClick={adding=false;draft=value.copy(sources=value.sources+CollectionSource(type,"",type.label))})
+                        CollectionSourceType.WATCHLIST,CollectionSourceType.FAVORITES,CollectionSourceType.RECOMMENDED->if(value.sources.none{it.type==type})DropdownMenuItem(text={Text(type.label)},onClick={adding=false;draft=value.copy(sources=value.sources+CollectionSource(type,"",type.label))})
                         CollectionSourceType.EXTERNAL->if(known.isNotEmpty())DropdownMenuItem(text={Text("Lijst die je al gebruikt")},onClick={adding=false;picking=type})
                         else->DropdownMenuItem(text={Text(type.label)},onClick={adding=false;picking=type})
                     }

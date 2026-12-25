@@ -56,7 +56,7 @@ internal fun collectionRails(data:List<CollectionData>,rows:CollectionRows,searc
     return rails
 }
 internal fun collectionRows(index:CatalogRailIndex,kind:MediaKind,progress:Map<String,WatchProgress>,history:Boolean)=CollectionRows(index.rows,index,kind.name,seenItems(kind,progress,history))
-private fun seenItems(kind:MediaKind,progress:Map<String,WatchProgress>,history:Boolean):Set<PhysicalCatalogKey> =
+internal fun seenItems(kind:MediaKind,progress:Map<String,WatchProgress>,history:Boolean):Set<PhysicalCatalogKey> =
     if(!history || kind!=MediaKind.MOVIE)emptySet() else progress.values.filter{it.seen && !it.deleted && it.kind==kind}.mapTo(HashSet()){PhysicalCatalogKey(it.source,it.id)}
 
 /** Every rail opens in full and can be swiped, whatever its origin. */

@@ -168,6 +168,22 @@ class CollectionDeviceTest{
         engine.watch("local",ref,false);engine.prune()
         assertNotNull("A known schedule keeps its title",engine.title(ref))
     }
+    @Test fun suggestionsUseOnlyWhatIsOnTheDevice()=runBlocking{
+        val dawn=film("1","Dawn (2001)");val made=film("2","Made Later (2005)");val suggested=film("3","Suggested (2003)");val copy=film("4","Dawn (2001)","t");val seen=film("5","Seen Before (2004)")
+        catalog(dawn,made,suggested,seen);catalog(copy,source="t")
+        val cache=MetadataCache(md,crypto)
+        suspend fun known(m:Media,id:String,name:String,year:Int,related:List<MetadataRelated> = emptyList()){
+            val identity=MetadataFilterIdentity.from(m)
+            cache.save(identity.key("nl-NL"),MetadataRecord("SYNTHETIC",id,name,"MOVIE",year,"",7.0,100,details=MetadataDetails(listOf("Drama")),extended=MetadataExtended(crew=listOf(MetadataCredit("Maker","Director")),related=related)),now,identity,"nl-NL")
+        }
+        known(dawn,"1","Dawn",2001,listOf(MetadataRelated("Suggested","MOVIE",2003)));known(copy,"1","Dawn",2001);known(made,"2","Made Later",2005);known(seen,"5","Seen Before",2004)
+        PersonalLibraryRepository(db,ProfileContext.LOCAL).toggle(LibraryCollection.FAVORITE,LibraryMediaRef.from(dawn))
+        db.watchProgress().put(watchCheckpoint(seen,90,100,now)!!.copy(seen=true).toRow(crypto,ProfileContext.LOCAL.id))
+        val suggestions=RecommendationEngine(db,md,crypto,{listOf("s","t")}){now}
+        assertEquals("A title without its own description, then the same maker",listOf("3","2"),suggestions.compute(ProfileContext.LOCAL.id,true).map{it.key.id})
+        assertEquals("Without history the watched film is only one of the same maker",setOf("3","2","5"),suggestions.compute(ProfileContext.LOCAL.id,false).map{it.key.id}.toSet())
+        assertTrue(suggestions.compute("other",true).isEmpty())
+    }
     private fun extension(state:String)=context.contentResolver.call(android.net.Uri.parse("content://nl.streamcore.test.trailers"),"lists",state,null)
     @Test fun syntheticExtensionSpeaksTheVersionedContract()=runBlocking{
         assertNotNull(extension("on"))

@@ -12,10 +12,12 @@ internal enum class AvailabilityFilter(val label:String){ALL("Alles"),AVAILABLE(
 internal enum class CollectionSort(val label:String){SOURCE("Volgorde van de bron"),TITLE("Titel A–Z"),YEAR_NEW("Nieuwste eerst"),YEAR_OLD("Oudste eerst")}
 /** Every way to fill a collection. EXTERNAL covers people's lists, franchises and dynamic selections alike. */
 internal enum class CollectionSourceType(val label:String){
-    EXTERNAL("Externe lijst"),CHANNEL("Kanaal"),GENRE("Genre"),GROUP("Providercategorie"),WATCHLIST("Watchlist"),FAVORITES("Favorieten")
+    EXTERNAL("Externe lijst"),CHANNEL("Kanaal"),GENRE("Genre"),GROUP("Providercategorie"),WATCHLIST("Watchlist"),FAVORITES("Favorieten"),RECOMMENDED("Voor jou");
+    /** Filled from the profile itself, so there is nothing to choose. */
+    val personal get()=this==WATCHLIST || this==FAVORITES || this==RECOMMENDED
 }
 internal data class CollectionSource(val type:CollectionSourceType,val value:String,val label:String){
-    fun valid()=label.isNotBlank() && label.length<=160 && value.length<=400 && (value.isNotBlank() || type in setOf(CollectionSourceType.WATCHLIST,CollectionSourceType.FAVORITES))
+    fun valid()=label.isNotBlank() && label.length<=160 && value.length<=400 && (value.isNotBlank() || type.personal)
 }
 internal data class MediaCollection(val id:String,val name:String,val sources:List<CollectionSource>,
     val filter:AvailabilityFilter=AvailabilityFilter.ALL,val sort:CollectionSort=CollectionSort.SOURCE,val hideSeen:Boolean=false,
@@ -110,7 +112,7 @@ internal fun collectionEntries(data:CollectionData,rows:CollectionRows,filter:Av
             // Available, but outside the active catalog filters: absent here, never called unavailable.
             if(row!=null || title.state!=Availability.AVAILABLE)add(row,title)
         }
-        CollectionSourceType.WATCHLIST,CollectionSourceType.FAVORITES->{
+        CollectionSourceType.WATCHLIST,CollectionSourceType.FAVORITES,CollectionSourceType.RECOMMENDED->{
             data.personal[source.type].orEmpty().forEach{key->rows.byItem[key]?.let{add(it,null)}}
             if(source.type==CollectionSourceType.WATCHLIST)data.external[WATCHLIST_KEY].orEmpty().forEach{title->
                 if(title.kind==rows.kind && title.state!=Availability.AVAILABLE)add(null,title)

@@ -40,7 +40,7 @@ internal fun listProblem(e:Exception):String=when((e as? MetadataServiceError)?.
  * available are separate steps: neither needs the other, and both survive the absence of the extension.
  */
 internal class CollectionEngine(private val db:CatalogDb,private val md:MetadataCacheDb,private val crypto:CatalogCrypto,
-    private val sources:()->List<String>,private val clock:()->Long=System::currentTimeMillis){
+    private val sources:()->List<String>,private val recommended:suspend (String)->List<PhysicalCatalogKey> ={emptyList()},private val clock:()->Long=System::currentTimeMillis){
     val dao=db.collections()
 
     // --- definitions -------------------------------------------------------------------------------------------
@@ -234,6 +234,7 @@ internal class CollectionEngine(private val db:CatalogDb,private val md:Metadata
         val watch=definitions.any{d->d.sources.any{it.type==CollectionSourceType.WATCHLIST}}
         if(watch){entries[WATCHLIST_KEY]=dao.watchEntries(profile).map(::entry);links[WATCHLIST_KEY]=keys(dao.watchLinks(profile))}
         val personal=definitions.flatMap{it.sources}.map{it.type}.distinct().mapNotNull{type->
+            if(type==CollectionSourceType.RECOMMENDED)return@mapNotNull type to recommended(profile)
             val name=when(type){CollectionSourceType.WATCHLIST->LibraryCollection.WATCHLIST;CollectionSourceType.FAVORITES->LibraryCollection.FAVORITE;else->return@mapNotNull null}
             type to db.personalLibrary().observe(profile,name.name).first().map{PhysicalCatalogKey(it.source,it.id)}
         }.toMap()
@@ -243,7 +244,9 @@ internal class CollectionEngine(private val db:CatalogDb,private val md:Metadata
                 pending=d.sources.any{it.type==CollectionSourceType.EXTERNAL && state[it.value]?.fetchedAt==0L},problem=d.sources.firstNotNullOfOrNull{state[it.value]?.problem?.takeIf{p->p.isNotBlank()}})
         }
     }
-    private fun changes()=db.invalidationTracker.createFlow("media_collection","media_collection_source","external_list","external_item","external_title","external_link","external_watch","personal_library_entries").conflate()
+    private val poked=MutableStateFlow(0)
+    fun poke(){poked.update{it+1}}
+    private fun changes()=combine(db.invalidationTracker.createFlow("media_collection","media_collection_source","external_list","external_item","external_title","external_link","external_watch","personal_library_entries"),poked){_,_->}.conflate()
     fun observe(profile:String):Flow<List<CollectionData>> =changes().map{data(profile,collections(profile))}.onEach{delay(400)}
     /** The same view for one list or draft that is not stored as a collection. */
     fun observe(profile:String,definition:MediaCollection):Flow<CollectionData> =changes().map{data(profile,listOf(definition)).single()}.onEach{delay(400)}
@@ -264,7 +267,7 @@ internal object Collections{
     /** Large enough for the longest public lists that people browse, small enough for every phone. */
     const val MAX_TITLES=2000
     fun engine(context:Context):CollectionEngine=instance ?: synchronized(this){instance ?: context.applicationContext.let{app->
-        CollectionEngine(CatalogDb.open(app),MetadataCacheDb.get(app),Store(app).catalogCrypto(),{Store(app).sources().filter{it.enabled}.map{it.id}}).also{instance=it}}}
+        CollectionEngine(CatalogDb.open(app),MetadataCacheDb.get(app),Store(app).catalogCrypto(),{Store(app).sources().filter{it.enabled}.map{it.id}},{Recommendations.keys(app,it)}).also{instance=it}}}
     fun extension(context:Context)=ExtensionPreference(context).read()
     fun language(context:Context)=metadataLanguage(MetadataPreferences(context).language())
     suspend fun <T> request(context:Context,block:suspend (MetadataServiceClient)->T):T{
