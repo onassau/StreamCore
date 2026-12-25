@@ -1,9 +1,12 @@
 package nl.streamcore;
 
+import android.content.ComponentName;
 import android.content.ContentProvider;
 import android.content.ContentValues;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -15,6 +18,13 @@ import java.io.OutputStream;
 /** Java on purpose: this runs in the test package's own process, without the app's Kotlin runtime. */
 public class SyntheticTrailerProvider extends ContentProvider {
     @Override public boolean onCreate() { return true; }
+    /** An app may switch its own components; the shell and the tested app may not. */
+    @Override public Bundle call(String method, String arg, Bundle extras) {
+        if (!"lists".equals(method)) return null;
+        getContext().getPackageManager().setComponentEnabledSetting(new ComponentName(getContext(), SyntheticListService.class),
+            "on".equals(arg) ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP);
+        return Bundle.EMPTY;
+    }
     @Override public String getType(Uri uri) { return null; }
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         String name = uri.getLastPathSegment();

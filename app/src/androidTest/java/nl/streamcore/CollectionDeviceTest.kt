@@ -1,7 +1,6 @@
 package nl.streamcore
 
 import android.content.ComponentName
-import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -141,10 +140,9 @@ class CollectionDeviceTest{
         assertEquals(1500,db.collections().entries(source.value).count{it.state=="AVAILABLE"});assertTrue("$elapsed ms",elapsed<20_000)
     }
 
-    private fun shell(command:String)=InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command).use{ParcelFileDescriptor.AutoCloseInputStream(it).readBytes()}
+    private fun extension(state:String)=context.contentResolver.call(android.net.Uri.parse("content://nl.streamcore.test.trailers"),"lists",state,null)
     @Test fun syntheticExtensionSpeaksTheVersionedContract()=runBlocking{
-        val component=InstrumentationRegistry.getInstrumentation().context.packageName+"/nl.streamcore.SyntheticListService"
-        shell("pm enable $component")
+        assertNotNull(extension("on"))
         try{
             val option=withTimeout(10_000){var found:ExtensionChoice?=null;while(found==null){found=discoverMetadataServices(context).firstOrNull{it.component.className.endsWith("SyntheticListService")};if(found==null)kotlinx.coroutines.delay(100)};found!!}
             withContext(Dispatchers.Main.immediate){
@@ -161,6 +159,6 @@ class CollectionDeviceTest{
                     assertEquals("one",client.list("lists","one","nl-NL").id)
                 }finally{client.close()}
             }
-        }finally{shell("pm disable $component")}
+        }finally{extension("off")}
     }
 }
