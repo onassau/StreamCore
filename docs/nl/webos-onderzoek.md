@@ -14,6 +14,8 @@ Onderzocht op 25 december 2026. De functietabellen gaan uit van Core v0.7.3 en M
 
 ## Eerste stap: Streamen naar
 
+**Gebouwd als testversie in v0.7.5**, nog niet op een echte TV getest: [werking en grenzen](../stream-to-device.md) (Engels).
+
 Voorstel van de eigenaar, 25 december 2026: begin klein. De telefoon stuurt een stream met ondertitels naar de TV en is daarna de afstandsbediening. De volledige TV-app volgt later en gebruikt dezelfde bediening.
 
 ### Wat de gebruiker ziet
@@ -64,7 +66,7 @@ Niet getest: de browser van de TV zelf, MKV, live TV en audiosporen.
 
 **Doorgeven via de telefoon** kan de oplossing zijn voor MKV-ondertitels en audiosporen: de telefoon haalt de stream op, kiest de sporen en geeft het beeld door. Dat is één verbinding met de provider en de TV ziet geen accountgegevens. Het kost wel batterij, en de telefoon moet in huis blijven. Dit wordt een latere, losse keuze.
 
-**Accountgegevens:** een streamadres bevat vaak je inlognaam en wachtwoord. Bij A gaat dat onversleuteld over je eigen wifi. Het adres komt niet in de browsergeschiedenis, omdat het pas na het openen van de pagina wordt verstuurd. De app legt dit één keer uit.
+**Accountgegevens:** een streamadres bevat vaak je inlognaam en wachtwoord. Bij A gaat dat onversleuteld over je eigen wifi. Het adres komt niet in de browsergeschiedenis, omdat het pas na het openen van de pagina wordt verstuurd. De lijst met TV's vermeldt dit.
 
 ### Onthouden apparaten
 
@@ -459,11 +461,11 @@ Genomen op 25 december 2026:
 | Kijkpositie delen | Ja, alle profielen en alle apparaten |
 | Doel-TV | LG OLED55E8PLA, webOS 4.0 |
 | Eerste stap | Streamen naar, met de telefoon als afstandsbediening |
+| Onversleuteld op het eigen netwerk | Ja, voor Streamen naar manier A |
 
 Deze besluiten wijken af van teksten in `distributed-stream-intelligence-roadmap.md` (Core), `bundle-knowledge-sync.md` (Core) en `AGENTS.md` (Mesh). Die moeten worden aangepast voordat het bouwen begint.
 
 Nog open:
 
 1. Akkoord met één app met interne modules, en Kotlin/JS voor de regels met TypeScript voor de interface?
-2. Mag Streamen naar beginnen met de onversleutelde manier A op het thuisnetwerk?
-3. Gaat webOS vóór of na de geplande Android TV-versie (v0.9.x)? De bediening op afstand kan één ontwerp delen.
+2. Gaat webOS vóór of na de geplande Android TV-versie (v0.9.x)? De bediening op afstand kan één ontwerp delen.

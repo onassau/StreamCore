@@ -1,5 +1,11 @@
 # StreamCore changelog
 
+## v0.7.5 — Stream to your TV (development · code 105)
+
+Tap the cast icon in the player, or **Streamen naar TV** in the menu of a title, and choose your LG TV. The TV asks for permission once and continues where you were. Your phone becomes the remote: pause, seek, volume, subtitles, audio track, next episode and stop. You can add an SRT or WebVTT file and shift its timing. Used TVs are remembered. Your progress returns to the app, and if your phone leaves, the TV plays on.
+
+This is a first test version: it has not run on a real TV yet, and the stream address crosses your own network unencrypted. [How it works and what the limits are](docs/stream-to-device.md).
+
 ## v0.7.4 — Swipe together, each on your own device (development · code 104)
 
 Choose the paired devices under *Wie doen er mee?* and press **Uitnodigen**. The others join with one tap and everyone swipes at the same time. The pile holds only titles that everybody can play from the same provider. You see how far the others are, and a title that everybody likes appears at once as a match; who refused what stays hidden until all are done. Your own swipe is always shown and saved first, so the pile never waits for the connection. After a lost connection or a restart the devices continue where they were. Choices travel directly and encrypted between your devices, without titles, provider details or profile names. Requires Synced Devices Mesh v0.7.0-alpha on all devices and one new confirmation there; swiping on one device works without it. No schema change. [Design, rules and evidence](docs/live-swipe.md). Physical test open.
