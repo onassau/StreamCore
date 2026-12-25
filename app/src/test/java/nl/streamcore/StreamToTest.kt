@@ -35,6 +35,21 @@ class StreamToTest{
         assertNull(StreamToDiscovery.answer(raw.replace(StreamToDiscovery.TARGET,"upnp:rootdevice"),"192.168.1.20"))
         assertEquals("TV & kamer",StreamToDiscovery.name("<device><friendlyName>TV &amp; kamer</friendlyName></device>"))
     }
+    @Test fun webOsAnswersWithoutTheServiceNameStillCount(){
+        val raw="HTTP/1.1 200 OK\r\nST: upnp:rootdevice\r\nSERVER: WebOS/4.0.0 UPnP/1.0\r\nUSN: uuid:other::upnp:rootdevice\r\n\r\n"
+        assertEquals(StreamToDiscovery.Answer("ip:192.168.1.20",null,false),StreamToDiscovery.answer(raw,"192.168.1.20"))
+        assertNull(StreamToDiscovery.answer(raw.replace("WebOS","Linux"),"192.168.1.20"))
+    }
+    @Test fun neighboursStayInTheOwnBlock(){
+        val all=StreamToDiscovery.neighbours("192.168.1.20",24)
+        assertEquals(253,all.size);assertEquals("192.168.1.1",all.first());assertEquals("192.168.1.254",all.last());assertFalse("192.168.1.20" in all)
+        assertEquals(253,StreamToDiscovery.neighbours("10.4.7.9",8).size);assertTrue(StreamToDiscovery.neighbours("10.4.7.9",8).all{it.startsWith("10.4.7.")})
+        assertEquals(listOf("192.168.1.21"),StreamToDiscovery.neighbours("192.168.1.22",30))
+    }
+    @Test fun aTvWithoutItsOwnMarkIsNotListedTwice(){
+        val old=StreamToDevice("uuid:a","TV","192.168.1.20","k",lastUsed=5)
+        assertEquals(listOf("uuid:a"),mergeDevices(listOf(old),listOf(StreamToDevice("ip:192.168.1.20","LG TV","192.168.1.20"))).map{it.id})
+    }
     @Test fun aNewAddressKeepsTheRememberedTv(){
         val old=StreamToDevice("uuid:a","TV","192.168.1.20","sleutel",lastUsed=5,streamCore=true)
         val merged=mergeDevices(listOf(old,StreamToDevice("ip:192.168.1.30","TV 30","192.168.1.30","k2",lastUsed=9)),
@@ -98,6 +113,7 @@ class StreamToTest{
         override fun onMessage(webSocket:WebSocket,text:String){
             val j=JSONObject(text);requests+=j;val id=j.getString("id")
             fun answer(type:String,payload:JSONObject)=webSocket.send(JSONObject().put("type",type).put("id",id).put("payload",payload).toString())
+            if(j.getString("type")=="hello"){webSocket.send("""{"type":"hello","id":"hello","payload":{"deviceOS":"webOS","deviceUUID":"0123-4567-89"}}""");return}
             if(j.getString("type")=="register"){
                 if(j.getJSONObject("payload").optString("client-key")!="sleutel"){
                     answer("response",JSONObject().put("pairingType","PROMPT"))
@@ -125,6 +141,12 @@ class StreamToTest{
         assertEquals("browser",first.requests.poll()!!.getJSONObject("payload").getString("id"))
         TvControl.connect(SocketFactory.getDefault(),control.device,closed,tv.port){asked++}.close()
         assertEquals(1,asked);tv.shutdown()
+    }
+    @Test fun aGreetingFindsTheTvWithoutPermission()=runBlocking{
+        val tls=server(Tv(),tls=certificate());assertEquals("uuid:0123-4567-89",greetTv(SocketFactory.getDefault(),"127.0.0.1",tls.port,true));tls.shutdown()
+        val plain=server(Tv());assertEquals("uuid:0123-4567-89",greetTv(SocketFactory.getDefault(),"127.0.0.1",plain.port,false));plain.shutdown()
+        val other=MockWebServer().apply{enqueue(MockResponse().setBody("iets anders"));start(InetAddress.getByName("127.0.0.1"),0)}
+        assertNull(greetTv(SocketFactory.getDefault(),"127.0.0.1",other.port,false));other.shutdown()
     }
     @Test fun refusalOnTheTvIsReported()=runBlocking{
         val tv=server(Tv(false))

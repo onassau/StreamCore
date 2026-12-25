@@ -1,5 +1,9 @@
 # StreamCore changelog
 
+## v0.7.6 — Finding the TV (development · code 106)
+
+The first test on a real network found no TV. The app now searches in two ways at once: the question to the whole network, which many routers hold back, and a short greeting to each address next to your phone. When nothing answers, the list shows your phone's address and what to check on the TV.
+
 ## v0.7.5 — Stream to your TV (development · code 105)
 
 Tap the cast icon in the player, or **Streamen naar TV** in the menu of a title, and choose your LG TV. The TV asks for permission once and continues where you were. Your phone becomes the remote: pause, seek, volume, subtitles, audio track, next episode and stop. You can add an SRT or WebVTT file and shift its timing. Used TVs are remembered. Your progress returns to the app, and if your phone leaves, the TV plays on.

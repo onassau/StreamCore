@@ -22,11 +22,12 @@ internal data class StreamToDevice(val id:String,val name:String,val host:String
 internal fun mergeDevices(remembered:List<StreamToDevice>,found:List<StreamToDevice>):List<StreamToDevice>{
     val fresh=found.associateBy{it.id}
     val known=remembered.map{old->
-        val now=fresh[old.id] ?: found.firstOrNull{it.host==old.host && old.id.startsWith("ip:")}
-        if(now==null)old else old.copy(id=now.id,name=now.name,host=now.host)
+        val now=fresh[old.id] ?: found.firstOrNull{it.host==old.host && (old.id.startsWith("ip:") || it.id.startsWith("ip:"))}
+        if(now==null)old else old.copy(id=if(now.id.startsWith("ip:"))old.id else now.id,name=now.name,host=now.host)
     }.distinctBy{it.id}.sortedByDescending{it.lastUsed}
     val ids=known.map{it.id}.toSet()
-    return known+found.filter{it.id !in ids}.distinctBy{it.id}.sortedBy{it.name.lowercase()}
+    val hosts=known.map{it.host}.toSet()
+    return known+found.filter{it.id !in ids && !(it.id.startsWith("ip:") && it.host in hosts)}.distinctBy{it.id}.sortedBy{it.name.lowercase()}
 }
 /** Only addresses inside a home network are ever contacted. */
 internal fun privateIpv4(host:String):Boolean{
@@ -36,18 +37,33 @@ internal fun privateIpv4(host:String):Boolean{
 
 internal object StreamToDiscovery{
     const val TARGET="urn:lge-com:service:webos-second-screen:1"
-    fun question()=("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: $TARGET\r\n\r\n").toByteArray(Charsets.US_ASCII)
-    data class Answer(val id:String,val location:String?)
+    const val ANY="upnp:rootdevice"
+    fun question(target:String)=("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: $target\r\n\r\n").toByteArray(Charsets.US_ASCII)
+    /** [exact] answers name the remote-control service; the others only show that it is a webOS device. */
+    data class Answer(val id:String,val location:String?,val exact:Boolean=true)
     /** [location] is only used when it points to the device that answered. */
     fun answer(raw:String,sender:String):Answer?{
         val lines=raw.take(8192).split("\r\n","\n")
         if(!lines.first().startsWith("HTTP/1.1 200"))return null
         val fields=lines.drop(1).mapNotNull{val i=it.indexOf(':');if(i<1)null else it.substring(0,i).trim().lowercase() to it.substring(i+1).trim()}.toMap()
-        if(fields["st"]!=TARGET || !privateIpv4(sender))return null
-        val id=fields["usn"]?.substringBefore("::")?.takeIf{it.startsWith("uuid:") && it.length<=100} ?: "ip:$sender"
+        val exact=fields["st"]==TARGET
+        if(!exact && fields["server"]?.contains("webos",true)!=true || !privateIpv4(sender))return null
+        val id=fields["usn"]?.takeIf{exact}?.substringBefore("::")?.takeIf{it.startsWith("uuid:") && it.length<=100} ?: "ip:$sender"
         val location=fields["location"]?.takeIf{runCatching{java.net.URI(it)}.getOrNull()?.let{u->u.scheme=="http" && u.host==sender}==true}
-        return Answer(id,location)
+        return Answer(id,location,exact)
     }
+    /** Every address next to this device, at most one block of 254. */
+    fun neighbours(own:String,prefix:Int):List<String>{
+        fun number(host:String)=host.split('.').fold(0L){n,part->n*256+part.toLong()}
+        val size=1L shl (32-prefix.coerceIn(24,30));val me=number(own);val first=me/size*size
+        return (first+1 until first+size-1).filter{it!=me}.map{n->listOf(n shr 24,n shr 16,n shr 8,n).joinToString("."){(it and 255).toString()}}
+    }
+    /** The TV's own greeting, given without permission. Null for anything that is not a webOS TV. */
+    fun greeting(raw:String,host:String):String?=runCatching{
+        val payload=JSONObject(raw).takeIf{it.optString("type")=="hello"}!!.getJSONObject("payload")
+        if(!payload.optString("deviceOS").contains("webos",true))null
+        else payload.optString("deviceUUID").takeIf{it.length in 8..80}?.let{"uuid:"+it.removePrefix("uuid:")} ?: "ip:$host"
+    }.getOrNull()
     private val nameField=Regex("<friendlyName>([^<]{1,200})</friendlyName>")
     fun name(xml:String)=nameField.find(xml)?.groupValues?.get(1)?.let{it.replace("&lt;","<").replace("&gt;",">").replace("&quot;","\"").replace("&apos;","'").replace("&amp;","&")}
         ?.filterNot(Char::isISOControl)?.trim()?.take(60)?.ifBlank{null}

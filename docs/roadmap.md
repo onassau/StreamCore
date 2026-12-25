@@ -6,7 +6,7 @@ Living roadmap, not a release claim. Updated 24 December 2026.
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.6.7 (build 86) | v0.7.5 (build 105) |
+| StreamCore Core | v0.6.7 (build 86) | v0.7.6 (build 106) |
 | Metadata Companion | v0.1.7-alpha (build 11) | v0.4.0-alpha (build 15) |
 | Synced Devices Mesh | Not published | v0.7.0-alpha (build 19) |
 

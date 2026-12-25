@@ -5,11 +5,19 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.ConnectionSpec
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -36,7 +44,7 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.X509TrustManager
 
 /** The Wi-Fi or Ethernet network itself, so an active VPN does not carry local traffic away. */
-internal class HomeNetwork(val network:Network,val address:Inet4Address){
+internal class HomeNetwork(val network:Network,val address:Inet4Address,val prefix:Int){
     companion object{
         fun current(context:Context):HomeNetwork?{
             val manager=context.getSystemService(ConnectivityManager::class.java)
@@ -44,35 +52,74 @@ internal class HomeNetwork(val network:Network,val address:Inet4Address){
             return all.firstNotNullOfOrNull{n->
                 val c=manager.getNetworkCapabilities(n) ?: return@firstNotNullOfOrNull null
                 if(c.hasTransport(NetworkCapabilities.TRANSPORT_VPN) || !(c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)))return@firstNotNullOfOrNull null
-                manager.getLinkProperties(n)?.linkAddresses?.map{it.address}?.filterIsInstance<Inet4Address>()?.firstOrNull{privateIpv4(it.hostAddress.orEmpty())}?.let{HomeNetwork(n,it)}
+                manager.getLinkProperties(n)?.linkAddresses?.firstNotNullOfOrNull{link->(link.address as? Inet4Address)?.takeIf{privateIpv4(it.hostAddress.orEmpty())}?.let{HomeNetwork(n,it,link.prefixLength)}}
             }
         }
     }
 }
 
-/** One question on the home network; every answer is only a hint until the TV itself is contacted. */
-internal suspend fun findTvs(home:HomeNetwork):List<StreamToDevice> = withContext(Dispatchers.IO){
-    val answers=LinkedHashMap<String,Pair<StreamToDiscovery.Answer,String>>()
+internal data class TvSearch(val devices:List<StreamToDevice>,val own:String,val multicast:Boolean)
+
+/**
+ * Two ways at once: a question to the whole network, and a greeting to each address next to this device.
+ * Many routers and access points hold back the first one; the second one does not depend on them.
+ */
+internal suspend fun findTvs(home:HomeNetwork):TvSearch=coroutineScope{
+    val own=home.address.hostAddress.orEmpty()
+    val asked=async(Dispatchers.IO){try{askNetwork(home)}catch(e:CancellationException){throw e}catch(_:Exception){null}}
+    val greeted=async{greetNeighbours(home,own)}
+    val answers=asked.await().orEmpty();val known=greeted.await()
+    val http=OkHttpClient.Builder().socketFactory(home.network.socketFactory).proxy(java.net.Proxy.NO_PROXY).followRedirects(false).callTimeout(3,TimeUnit.SECONDS).build()
+    val devices=withContext(Dispatchers.IO){(answers.keys+known.keys).map{host->
+        val answer=answers[host]
+        val name=answer?.location?.let{url->runCatching{http.newCall(Request.Builder().url(url).build()).execute().use{r->
+            r.body?.source()?.let{s->s.request(64*1024);StreamToDiscovery.name(s.buffer.readUtf8(minOf(s.buffer.size,64L*1024)))}}}.getOrNull()}
+        StreamToDevice(listOfNotNull(answer?.id?.takeIf{answer.exact},known[host],answer?.id).let{ids->ids.firstOrNull{it.startsWith("uuid:")} ?: ids.first()},name ?: "LG TV $host",host)
+    }}
+    TvSearch(devices.distinctBy{it.id},own,answers.isNotEmpty())
+}
+private suspend fun askNetwork(home:HomeNetwork):Map<String,StreamToDiscovery.Answer>{
+    val answers=LinkedHashMap<String,StreamToDiscovery.Answer>()
     DatagramSocket(null).use{socket->
         socket.bind(InetSocketAddress(home.address,0));home.network.bindSocket(socket);socket.soTimeout=300
-        val question=StreamToDiscovery.question();val group=InetAddress.getByName("239.255.255.250")
-        val start=System.nanoTime();var asked=0
+        val questions=listOf(StreamToDiscovery.TARGET,StreamToDiscovery.ANY).map(StreamToDiscovery::question);val group=InetAddress.getByName("239.255.255.250")
+        val start=System.nanoTime();var rounds=0
         while(true){
+            currentCoroutineContext().ensureActive()
             val elapsed=(System.nanoTime()-start)/1_000_000
-            if(elapsed>3_500)break
-            if(asked<3 && elapsed>=asked*700L){asked++;socket.send(DatagramPacket(question,question.size,group,1900))}
+            if(elapsed>4_500)break
+            if(rounds<3 && elapsed>=rounds*800L){rounds++;questions.forEach{socket.send(DatagramPacket(it,it.size,group,1900))}}
             val packet=DatagramPacket(ByteArray(8192),8192)
             try{socket.receive(packet)}catch(_:java.net.SocketTimeoutException){continue}
             val host=packet.address.hostAddress ?: continue
-            StreamToDiscovery.answer(String(packet.data,0,packet.length,Charsets.ISO_8859_1),host)?.let{if(answers.size<16)answers[it.id]=it to host}
+            StreamToDiscovery.answer(String(packet.data,0,packet.length,Charsets.ISO_8859_1),host)?.let{if(answers.size<16 && (it.exact || host !in answers))answers[host]=it}
         }
     }
-    val http=OkHttpClient.Builder().socketFactory(home.network.socketFactory).proxy(java.net.Proxy.NO_PROXY).followRedirects(false).callTimeout(3,TimeUnit.SECONDS).build()
-    answers.values.map{(answer,host)->
-        val name=answer.location?.let{url->runCatching{http.newCall(Request.Builder().url(url).build()).execute().use{r->
-            r.body?.source()?.let{s->s.request(64*1024);StreamToDiscovery.name(s.buffer.readUtf8(minOf(s.buffer.size,64L*1024)))}}}.getOrNull()}
-        StreamToDevice(answer.id,name ?: "TV $host",host)
+    return answers
+}
+@OptIn(ExperimentalCoroutinesApi::class)
+private suspend fun greetNeighbours(home:HomeNetwork,own:String):Map<String,String>{
+    val prefix=home.prefix;val sockets=home.network.socketFactory;val few=Dispatchers.IO.limitedParallelism(96)
+    return coroutineScope{
+        StreamToDiscovery.neighbours(own,prefix).map{host->async(few){
+            val open=listOf(3001,3000).firstOrNull{port->runCatching{sockets.createSocket().use{it.connect(InetSocketAddress(host,port),700)}}.isSuccess}
+            if(open==null)null else greetTv(sockets,host,open,open==3001)?.let{host to it}
+        }}.awaitAll().filterNotNull().take(16).toMap()
     }
+}
+/** Asks who is there. Sends nothing about this device and needs no permission. */
+internal suspend fun greetTv(sockets:SocketFactory,host:String,port:Int,secure:Boolean):String?{
+    val any=RememberedCertificate("");val ssl=SSLContext.getInstance("TLS").apply{init(null,arrayOf(any),null)}
+    val http=OkHttpClient.Builder().socketFactory(sockets).proxy(java.net.Proxy.NO_PROXY).followRedirects(false).connectTimeout(2,TimeUnit.SECONDS).readTimeout(3,TimeUnit.SECONDS)
+        .connectionSpecs(listOf(ConnectionSpec.COMPATIBLE_TLS,ConnectionSpec.CLEARTEXT)).sslSocketFactory(ssl.socketFactory,any).hostnameVerifier{name,_->name==host}.build()
+    val answer=CompletableDeferred<String?>()
+    val socket=http.newWebSocket(Request.Builder().url((if(secure)"wss://" else "ws://")+host+":"+port).build(),object:WebSocketListener(){
+        override fun onOpen(webSocket:WebSocket,response:Response){webSocket.send("{\"id\":\"hello\",\"type\":\"hello\",\"payload\":{}}")}
+        override fun onMessage(webSocket:WebSocket,text:String){answer.complete(StreamToDiscovery.greeting(text,host))}
+        override fun onFailure(webSocket:WebSocket,t:Throwable,response:Response?){answer.complete(null)}
+        override fun onClosing(webSocket:WebSocket,code:Int,reason:String){webSocket.close(1000,null);answer.complete(null)}
+    })
+    try{return withTimeoutOrNull(4_000){answer.await()}}finally{socket.close(1000,null);http.dispatcher.executorService.shutdown()}
 }
 
 internal class TvRefused:IOException("Not allowed on the TV")

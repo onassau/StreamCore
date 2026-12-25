@@ -49,6 +49,8 @@ import kotlinx.coroutines.withContext
     var found by remember{mutableStateOf<List<StreamToDevice>>(emptyList())}
     var searching by remember{mutableStateOf(true)}
     var noNetwork by remember{mutableStateOf(false)}
+    var own by remember{mutableStateOf("")}
+    var failed by remember{mutableStateOf(false)}
     var round by remember{mutableIntStateOf(0)}
     var manual by remember{mutableStateOf<String?>(null)}
     val ask=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){}
@@ -57,8 +59,8 @@ import kotlinx.coroutines.withContext
         remembered=withContext(Dispatchers.IO){store.read()}
         try{
             val home=withContext(Dispatchers.IO){HomeNetwork.current(context)};noNetwork=home==null
-            if(home!=null)found=findTvs(home)
-        }catch(e:CancellationException){throw e}catch(_:Exception){}
+            if(home!=null){val result=findTvs(home);found=result.devices;own=result.own};failed=false
+        }catch(e:CancellationException){throw e}catch(_:Exception){failed=true}
         searching=false
     }
     fun choose(device:StreamToDevice){
@@ -83,7 +85,8 @@ import kotlinx.coroutines.withContext
             when{
                 searching->Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp);Text("TV's zoeken…")}
                 noNetwork->Text("Verbind dit apparaat met hetzelfde wifi-netwerk als de TV.")
-                found.isEmpty()->Text("Geen LG-TV gevonden. Zet de TV aan, controleer of hij in hetzelfde netwerk zit, of vul het IP-adres in.",style=MaterialTheme.typography.bodySmall)
+                failed->Text("Zoeken op het netwerk is mislukt. Vul het IP-adres van de TV in.",style=MaterialTheme.typography.bodySmall)
+                found.isEmpty()->Text("Geen TV gevonden. Nu werken alleen LG-TV's met webOS.\n\nDit apparaat heeft adres $own. Vergelijk dat met het adres van de TV: de eerste drie getallen horen gelijk te zijn. Zet op de TV bij de netwerkinstellingen ook LG Connect Apps aan, als die keuze er is.",style=MaterialTheme.typography.bodySmall)
             }
             manual?.let{value->
                 OutlinedTextField(value,{manual=it.take(15)},label={Text("IP-adres van de TV")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),modifier=Modifier.fillMaxWidth())

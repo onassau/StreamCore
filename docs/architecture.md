@@ -1,6 +1,6 @@
 # StreamCore architecture
 
-**Development version v0.7.5 (build 105).** The signed release is [v0.6.7](releases/v0.6.7.md). [User documentation](README.md) · [All diagrams](diagrams/README.md).
+**Development version v0.7.6 (build 106).** The signed release is [v0.6.7](releases/v0.6.7.md). [User documentation](README.md) · [All diagrams](diagrams/README.md).
 
 ![StreamCore, your sources and the two optional add-ons](diagrams/system-map-v0616.svg)
 

@@ -1,6 +1,6 @@
 # Streaming to a TV
 
-Status: v0.7.5 (code 105), first test version, on a feature branch. **Not yet tested on a physical TV.** Target: LG OLED55E8PLA (2018, webOS 4.0, Chromium 53). The wider TV plan is in [webos-onderzoek.md](nl/webos-onderzoek.md) (Dutch).
+Status: v0.7.6 (code 106), first test version, on a feature branch. **Not yet tested on a physical TV.** Target: LG OLED55E8PLA (2018, webOS 4.0, Chromium 53). The wider TV plan is in [webos-onderzoek.md](nl/webos-onderzoek.md) (Dutch).
 
 ## What the user sees
 
@@ -21,7 +21,7 @@ Starting another title while a TV plays asks where it should play. The next epis
 | Session and its foreground service | `StreamTo.kt`, `StreamToService.kt` |
 | Screens | `StreamToUi.kt` |
 
-This device asks the network for LG TVs (SSDP), connects to the TV's own remote-control socket and lets its browser open a page that this device serves. The TV then fetches the stream directly from the provider. No add-on is involved.
+This device asks the network for LG TVs (SSDP). At the same time it greets the addresses next to it (at most 254, ports 3001 and 3000), because many routers hold back SSDP. Only a webOS greeting counts; nothing about this device is sent and no permission is asked. It then connects to the TV's own remote-control socket and lets its browser open a page that this device serves. The TV then fetches the stream directly from the provider. No add-on is involved.
 
 ## Rules
 

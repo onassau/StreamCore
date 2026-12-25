@@ -1,5 +1,9 @@
 # Wijzigingen StreamCore
 
+## v0.7.6 — De TV vinden (ontwikkeling · build 106)
+
+De eerste test op een echt netwerk vond geen TV. De app zoekt nu op twee manieren tegelijk: met de oproep aan het hele netwerk, die veel routers tegenhouden, en met een korte groet aan elk adres naast je telefoon. Antwoordt er niets, dan toont de lijst het adres van je telefoon en wat je op de TV kunt nakijken.
+
 ## v0.7.5 — Streamen naar je TV (ontwikkeling · build 105)
 
 Tik in de speler op het cast-icoon, of kies **Streamen naar TV** in het menu van een titel, en kies je LG-TV. De TV vraagt één keer om toestemming en gaat verder waar je was. Je telefoon wordt de afstandsbediening: pauze, spoelen, volume, ondertitels, audiospoor, volgende aflevering en stoppen. Je kunt een SRT- of WebVTT-bestand toevoegen en de timing verschuiven. Gebruikte TV's worden onthouden. Je kijkpositie komt terug in de app, en als je telefoon weggaat speelt de TV door.
