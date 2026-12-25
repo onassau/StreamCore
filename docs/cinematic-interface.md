@@ -1,0 +1,41 @@
+# Cinematic interface · v0.6.16
+
+Artwork is the interface: large pictures run behind the information, chrome stays quiet, and movement follows the finger.
+
+<table><tr>
+<td align="center"><img src="images/movies.webp" alt="Billboard above a poster row" width="200"><br><sub>Movies</sub></td>
+<td align="center"><img src="images/rails.webp" alt="Poster rows by channel" width="200"><br><sub>Rows</sub></td>
+<td align="center"><img src="images/details.webp" alt="Details with a full-width picture" width="200"><br><sub>Details</sub></td>
+<td align="center"><img src="images/episodes.webp" alt="Series page with episodes" width="200"><br><sub>Series</sub></td>
+</tr></table>
+
+Real app screens with fictional titles.
+
+## What the viewer sees
+
+- **Stage.** One picture behind the status bar, title bar, search field and content. It fades into the background, drifts slower than the content and disappears while scrolling.
+- **Series page** (v0.7.3). One page: picture, title, facts, play or continue, and the seasons as tabs that stay visible while scrolling. Only the chosen season is listed; it opens at the season you are in. An episode shows its number, title, length, summary and progress, and opens with the same picture. Display options are behind one small button.
+- **Billboard.** Up to five titles from the first four rails that already have a local backdrop. Swipe, play or open details. It advances every seven seconds for one round, stops at the first swipe, and stays still when Android's animations are off. It makes way while searching.
+- **Details.** Picture behind the back button, title and poster; the bar becomes solid when text scrolls underneath. Landscape keeps title and actions visible on a phone.
+- **Flat lists and series.** A softer picture of the first title in view, or of the opened series.
+- **Theme.** Near-black in every system mode. The former light palette is no longer used.
+
+## Rules
+
+- No extra lookup, IPC or network request for a backdrop. Only accepted, locally retained metadata counts.
+- Without metadata, the first title uses the same authorized provider poster as its card. Without any artwork the stage shows brand light. No add-on is required.
+- The billboard is built from the published rail index. When eligibility changes, both disappear together; every title is read back through the same physical row check as a card. Playing uses the normal checked route.
+
+## Speed
+
+- Scroll, page and parallax are read in the draw phase and do not recompose the catalog.
+- Bounded RAM caches hold card visuals, backdrops and at most 400 resolved rail cards per rail index. Nothing decoded is written to disk. The observed metadata row still corrects or removes a remembered card.
+- The billboard height is reserved from the first frame, so rails do not jump when artwork arrives.
+
+## Known limit
+
+The metadata contract accepts backdrops up to 768×512 and 96 KB. On a high-density phone that is visibly softer than a native-resolution picture. Larger artwork needs a separate contract change in Core and the add-on.
+
+## Acceptance
+
+Unit tests cover crop, fade, billboard selection and landscape height; a device test covers the billboard actions. Frame times and first-picture latency on a physical phone with a large catalog have not been measured.

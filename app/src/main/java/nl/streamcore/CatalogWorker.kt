@@ -48,6 +48,8 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
                 Result.failure()
             }
         }
+        // New or vanished titles reach every collection without fetching an external list again.
+        .also{if(outcome=="Geslaagd")try{Collections.updateAvailability(applicationContext)}catch(e:CancellationException){throw e}catch(_:Exception){}}
         }finally{ProcessTrace.finish(trace,when(outcome){"Geslaagd","Bron niet actief","Nog niet nodig"->TraceResult.SUCCESS;"Geannuleerd"->TraceResult.CANCELLED;else->TraceResult.FAILED},outcome);metrics?.let{ImportDiagnostics.save(applicationContext,it.report(outcome))}}
     }
     override suspend fun getForegroundInfo():ForegroundInfo {

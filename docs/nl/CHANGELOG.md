@@ -1,5 +1,75 @@
 # Wijzigingen StreamCore
 
+## v0.7.4 — Samen swipen, ieder op een eigen toestel (ontwikkeling · build 104)
+
+Kies bij *Wie doen er mee?* de gekoppelde apparaten en druk op **Uitnodigen**. De anderen doen met één tik mee en iedereen swipet tegelijk. In de stapel zitten alleen titels die jullie allemaal bij dezelfde provider kunnen afspelen. Je ziet hoe ver de anderen zijn, en een titel die iedereen leuk vindt verschijnt meteen als match; wie wat afwees zie je pas als iedereen klaar is. Je eigen swipe wordt altijd eerst getoond en opgeslagen, dus de stapel wacht nooit op de verbinding. Na een verbroken verbinding of herstart gaan de apparaten verder waar ze waren. Keuzes gaan rechtstreeks en versleuteld tussen je apparaten, zonder titels, providergegevens of profielnamen. Vereist Synced Devices Mesh v0.7.0-alpha op alle apparaten en daar één nieuwe bevestiging; swipen op één toestel werkt zonder. Geen databasewijziging. [Ontwerp, regels en bewijs](../live-swipe.md). Fysieke test open.
+
+Trailers: Metadata Companion v0.4.0-alpha krijgt YouTube als optionele bron, standaard uit, zonder speler, account, cookies, advertenties of scripts. Core is niet gewijzigd en krijgt nog steeds alleen een naam en een lokale stream. [Wat YouTube ziet en wat nog niet bewezen is](../companion-trailers.md#youtube).
+
+## v0.7.3 — Series op het podium, swipen met alles op de kaart (ontwikkeling · build 103)
+
+Een serie is nu één pagina: beeld, titel en feiten, één knop die de aflevering afspeelt waar je bent, en de seizoenen als tabs die in beeld blijven. Je ziet alleen het gekozen seizoen, te beginnen met dat waar je bent. Afleveringen tonen nummer, titel, lengte, samenvatting en voortgang, en openen met hetzelfde beeld. De swipepagina vraagt alleen wat, wie en start; alle andere keuzes staan bij **Instellingen → Voorkeuren → Swipen**, waar het tandwiel in de swipe direct naartoe gaat. De kaart toont jaar, lengte, seizoenen, leeftijd, genres, score, samenvatting en mensen. Met een schuif zet je trailers op elk moment op afspelen of pauze; hij staat standaard uit, en trailers hebben alleen geluid als je dat kiest. De stapel volgt je vinger zonder schermopbouw, houdt de volgende kaarten klaar en herkent een snelle veeg; beoordelingen worden op de achtergrond opgeslagen. Hele series swipe je net als films. Geen databasewijziging. Fysieke test open.
+
+## v0.7.2 — Voor jou, met de reden erbij (ontwikkeling · build 102)
+
+De nieuwe pagina **Voor jou** stelt titels uit je eigen catalogus voor en zegt waarom: aanbevolen bij een titel die je goed vindt, dezelfde maker, dezelfde acteur of een genre dat je duidelijk graag kijkt. Dit gebeurt op basis van je watchlist, favorieten en bewaarde filmgegevens. Wat je hebt bekeken telt pas mee als je dat aanzet; swipes tellen nooit mee. Alles wordt op het apparaat berekend, zonder netwerkverzoeken. Je kunt de pagina als categorie toevoegen, erdoor swipen of haar in een collectie gebruiken. Test op een telefoon staat nog open.
+
+## v0.7.1 — Complete seizoenen en een releasekalender (ontwikkeling · build 101)
+
+Bij een serie zie je hoeveel uitgebrachte afleveringen je bronnen hebben, wat er per seizoen ontbreekt, wanneer de volgende komt en of een andere bron het gat vult. Een schema ophalen of een andere bron lezen gebeurt alleen als je erom vraagt. De releasekalender toont films en afleveringen van wat je volgt, per dag of maand. Series automatisch bijhouden staat standaard uit. Lijsten zijn ook te filteren op score, lengte en gesproken taal. Catalogusschema 18 voegt twee tabellen toe. Voor schema's is Companion v0.3.0-alpha nodig. Test op een telefoon staat nog open.
+
+## v0.7.0 — Ontdekken, verzamelen en swipen (ontwikkeling · build 100)
+
+Lijsten van buiten worden een manier om naar je eigen bibliotheek te kijken. Blader door openbare lijsten, filmreeksen en wisselende selecties, voeg ze toe als categorie en zie meteen wat je kunt kijken: "84 van 120 beschikbaar". Collecties staan tussen je kanalen en genres; op één pagina bepaal je volgorde en zichtbaarheid van allemaal. De editor combineert lijsten met kanalen, genres, providercategorieën, watchlist en favorieten, zonder dubbele titels. Elke rij opent volledig en is te swipen, alleen of om de beurt met anderen op hetzelfde toestel; StreamCore toont wat iedereen wil kijken. Een titel die je nog niet kunt afspelen kan op de watchlist, met een lokale melding als je die aanzet. Beschikbare titels zijn de bestaande bundels, met dezelfde kaart, details en weergave. Een import werkt de beschikbaarheid bij zonder lijsten opnieuw op te halen, en koppelingen die je bevestigt of afwijst blijven staan. Voor lijsten is Metadata Companion v0.2.0-alpha nodig; eigen collecties en swipen werken zonder. De add-on krijgt geen providergegevens, streams, catalogus, kijkgeschiedenis of profielgegevens. [Ontwerp, besluiten en acceptatie](../external-discovery-collections.md). Fysieke test staat nog open.
+
+## v0.6.19 — Druk op synchroniseren, klaar (ontwikkeling · build 99)
+
+Synchroniseren vanuit een film deelt nu de metadata die het apparaat heeft, automatisch gevonden of bevestigd. Eerst telde alleen een handmatige bevestiging. Een film die de provider zonder jaartal aanlevert, kon daardoor nooit worden gedeeld, wat je ook deed. Gekoppelde apparaten krijgen de herkenning, beschrijving en afbeeldingen. Automatische matches worden vervangen; een match die je daar zelf hebt bevestigd, blijft staan. Dubbele vermeldingen van dezelfde film gaan samen mee. Een grote catalogus loopt niet meer tegen de tijdslimiet aan. Nieuwe keuze, standaard uit: **Automatisch synchroniseren** deelt alle gevonden matches in groepen van 64 zolang StreamCore open is. Afspeelfout HTTP 456 wijst nu op een actieve VPN, de bevestigde oorzaak van de gemelde foutcode 2004. Vereist Synced Devices Mesh v0.6.0-alpha op beide apparaten. Fysieke test staat nog open.
+
+## v0.6.18 — Afspelen, rijen en trailers op volledig scherm (ontwikkeling · build 98)
+
+Correcties na de telefoontest. Kanaal- en genrerijen laadden niet bij grote catalogi: Android herhaalde de hele zoekopdracht voor elke 2 MB aan resultaten. Dat gebeurt nu in één keer. Afspelen volgt nu ook een provider die de stream doorverwijst tussen HTTPS en HTTP; zonder HTTP-toestemming bij de bron wordt niets via HTTP opgevraagd. Een afspeelfout toont de HTTP-status en wat je kunt doen, nooit een adres. De gemelde foutcode 2004 kwam door een actieve VPN (bevestigd na de test). Trailers openen op volledig scherm en draaien mee. Fysieke test staat nog open.
+
+## v0.6.17 — Instellingen in groepen (ontwikkeling · build 97)
+
+De instellingen zijn één scherm met zeven uitklapbare groepen. Een onderdeel schuift horizontaal in beeld en heeft altijd een terugknop. Import/export staat als pictogram bovenaan; de introductie is alleen nog logo en versie. Alles voor add-ons staat bij elkaar, met een kleine vermelding "ingesteld ✅" en een link om add-ons op GitHub te zoeken. Opties, standaardwaarden en bewaarde keuzes zijn niet veranderd. [Regels en controles](../settings-navigation.md). Fysieke test staat nog open.
+
+## v0.6.16 — Filmische interface (ontwikkeling · build 96)
+
+Grote achtergronden lopen door achter balken, zoekveld en titelinformatie. Films en series openen met een uitgelicht blok boven horizontale posterrijen; details, series en gewone lijsten delen dezelfde stijl. Eén donker thema in cyaan en violet. Afbeeldingen blijven begrensd in het geheugen, zodat ze bij terugscrollen direct staan. Geen extra opzoekingen voor achtergronden. Wie nog geen weergave koos, begint met kanaalrijen. Fysieke prestatietest volgt.
+
+## v0.6.15 — Trailers via een uitbreiding, met privacy (ontwikkeling · build 95)
+
+Films en series tonen trailers van een gekoppelde uitbreiding en spelen ze af in de ingebouwde speler. Core maakt zelf geen verbinding met trailerbronnen, maar krijgt een tijdelijke stream van de uitbreiding. Standaard uit, met aparte toestemming. Geen YouTube of Google. Vereist Companion v0.1.8-alpha. Fysieke UAT staat nog open.
+
+## v0.6.14 — Filmbundels synchroniseren met gekoppelde apparaten (ontwikkeling · build 94)
+
+Eén actie, "Synchroniseren met apparaten", deelt bevestigde filmherkenning via een compatibele kennisuitbreiding. Core controleert ontvangen kennis tegen de eigen catalogus en beschermt lokale bevestigingen en afwijzingen. Aanvragen overleven een herstart; succes verschijnt pas nadat de ontvangende Core heeft opgeslagen. Handmatige bevestigingen worden nu ook via het externe keuzescherm herkend. Metadatacache-migratie 3→4. [Scope, beleid en tests](../bundle-knowledge-sync.md). Fysieke test over wifi staat nog open.
+
+## v0.6.13 — Proef met echte kennisuitwisseling (ontwikkeling · build 92 en 93)
+
+Eén zelf gekozen film of serie, met controle op provider en item en alleen na uitdrukkelijke goedkeuring. Build 93 herstelt dat een handmatige metadatabevestiging niet als zodanig werd herkend. [Proef](../real-knowledge-pilot.md).
+
+## v0.6.12 — Kanaaleditor en betrouwbare posterrijen (ontwikkeling · build 91)
+
+Categorieweergaven wachten niet meer op de optionele achtergrondtaak. Eigen kanaalkoppelingen per profiel, met categoriekeuze en vaste voorrang. [Catalogusontdekking](../catalog-discovery.md).
+
+## v0.6.11 — Proef met een algemene kenniskoppeling (ontwikkeling · build 90)
+
+Ontdekken en toestaan van een kennisuitbreiding, met uitsluitend fictieve gegevens. Geen uitbreiding vereist. [Proef](../knowledge-capability-ipc.md).
+
+## v0.6.10 — Films en series ontdekken (ontwikkeling · build 89)
+
+Posterrijen per kanaal of genre naast de bestaande lijsten en grids, met aanpasbare genres. [Catalogusontdekking](../catalog-discovery.md).
+
+## v0.6.9 — Generieke uitbreidingsbasis (ontwikkeling · build 88)
+
+Exact provider-domein, sessiegebonden HMAC-tokenhulpmiddelen en doorsnedecontrole. Duurzame lokale bundelrevisieopslag met transacties, versieconflicten, ongewijzigde data en tombstones. Room-migratie 15→16 en regressietests. Nog geen koppeling aan cataloguspublicatie, echte peers of IPC. CI en fysieke acceptatie open.
+
+## v0.6.8 — Titelregels en details (ontwikkeling · build 87)
+
+Lokale patroonregels met taalclaim, mogelijke alternatieve titel en zoekjaar; visuele preview. Inklapbare streams, andere jaartallen, compacte taalbadges, lokale posters bij gerelateerde titels, processenbalk en afsluiten na handmatige metadatamatch. Lokale hoofdposterkeuze voor bevestigde versies. Herindexering van fysieke matching en meerdere posterreferenties volgen apart. [Scope](../title-rules-detail.md). CI en fysieke acceptatie open.
+
 ## v0.6.7 — Ondertekende release (build 86)
 
 Duurzame matching en gedeelde zoekbundels, begrensde MKV-inspectie, adaptieve API-aanvragen, instellingen-JSON, procesprioriteiten en trailerbasis. Signing, upgrade-test en beveiligingsscans geslaagd; herhaalde fysieke acceptatie met akkoord overgeslagen. [Release en bewijs](../releases/v0.6.7.md).

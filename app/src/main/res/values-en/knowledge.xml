@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="knowledge_title">Knowledge sync</string>
+    <string name="knowledge_action">Synchronize with devices</string>
+    <string name="knowledge_state_idle">Not synchronized yet</string>
+    <string name="knowledge_state_planned">Synchronization planned</string>
+    <string name="knowledge_state_waiting">Synchronizes as soon as it is online</string>
+    <string name="knowledge_state_active">Synchronizing</string>
+    <string name="knowledge_state_sent">Sent, waiting for confirmation</string>
+    <string name="knowledge_state_applied">Knowledge applied</string>
+    <string name="knowledge_state_same">Already synchronized</string>
+    <string name="knowledge_state_no_match">No matching stream from the same provider</string>
+    <string name="knowledge_state_none">No new knowledge available</string>
+    <string name="knowledge_state_attention">Attention required</string>
+    <string name="knowledge_state_failed">Failed. Update the synchronization app on both devices.</string>
+    <string name="knowledge_waiting_help">Put both devices on the same Wi-Fi. Open StreamCore on the other device, or switch on Always available there in the synchronization app.</string>
+    <string name="knowledge_automatic">Synchronize automatically</string>
+    <string name="knowledge_automatic_help">Shares found matches in groups with your devices while StreamCore is open.</string>
+    <string name="knowledge_automatic_left">%d titles left to share.</string>
+    <string name="knowledge_synchronized">Synchronized</string>
+    <string name="knowledge_partly">Synchronized where available</string>
+    <string name="knowledge_waiting_device">Waiting for a paired device</string>
+    <string name="knowledge_no_device">No suitable paired device</string>
+    <string name="knowledge_no_metadata">This movie has no metadata on this device yet. Get it first through metadata search.</string>
+    <string name="knowledge_unavailable">This movie is no longer available in your catalog.</string>
+    <string name="knowledge_setup_needed">One-time setup</string>
+    <string name="knowledge_setup_message">Your request is saved. Choose the add-on and allow access once; it then synchronizes by itself.</string>
+    <string name="knowledge_setup">One-time setup</string>
+    <string name="knowledge_incompatible">The installed add-on does not support this yet. Update the add-on.</string>
+    <string name="knowledge_deferred">Planned. Synchronization starts automatically once the add-on is reachable.</string>
+    <string name="knowledge_conflict">You confirmed a different match on this device yourself.</string>
+    <string name="knowledge_keep">Keep my choice</string>
+    <string name="knowledge_use">Use received knowledge</string>
+    <string name="knowledge_again">Synchronize again</string>
+    <string name="knowledge_choose">Choose devices</string>
+    <string name="knowledge_scope">Your paired devices receive the metadata of this movie. A match you confirmed there yourself stays.</string>
+    <string name="knowledge_owner">The owner of this device can set up synchronization.</string>
+    <string name="knowledge_close">Close</string>
+    <plurals name="knowledge_devices">
+        <item quantity="one">%d paired device</item>
+        <item quantity="other">%d paired devices</item>
+    </plurals>
+</resources>

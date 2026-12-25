@@ -1,14 +1,16 @@
 package nl.streamcore
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -16,81 +18,120 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
+/** The season to open with: where the user is, otherwise the first regular one. */
+internal fun startSeason(sections:List<SeasonSection>,next:Media?):SeasonSection?=
+    next?.let{n->sections.firstOrNull{s->s.episodes.any{it.source==n.source && it.id==n.id}}} ?: sections.firstOrNull{(it.number ?: 0)>0} ?: sections.firstOrNull()
+
+/** One page: the series, its seasons as tabs, and the episodes of the chosen season. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boolean,summary:SeriesSummary?=null,seasonSummary:(List<Media>)->SeriesSummary?={null},
-    next:Media?=null,onNext:(Media)->Unit={},onAcknowledge:()->Unit={},choice:BrowseChoice=BrowseChoice(),onDisplay:(BrowseChoice)->Unit={},episodeContent:@Composable (Media)->Unit){
+internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boolean,seasonSummary:(List<Media>)->SeriesSummary?={null},
+    next:Media?=null,choice:BrowseChoice=BrowseChoice(),controls:@Composable ()->Unit={},list:LazyListState=rememberLazyListState(),onScrolled:(Boolean)->Unit={},header:@Composable ()->Unit={},episodeContent:@Composable (Media)->Unit){
     val sections=remember(episodes){seasonSections(episodes)}
-    var expanded by rememberSaveable(seriesKey){mutableStateOf(arrayListOf<String>())}
-    var initialized by rememberSaveable(seriesKey){mutableStateOf(false)}
-    var contents by rememberSaveable(seriesKey){mutableStateOf(false)}
-    var jump by remember(seriesKey){mutableStateOf<String?>(null)}
-    val listState=rememberLazyGridState()
-    LaunchedEffect(sections){
-        if(!initialized && sections.isNotEmpty()){
-            expanded=arrayListOf((sections.firstOrNull{(it.number ?: 0)>0} ?: sections.first()).key);initialized=true
-        }
-    }
-    LaunchedEffect(jump,sections,expanded){
-        val target=jump ?: return@LaunchedEffect
-        val index=sections.indexOfFirst{it.key==target}
-        if(index>=0){
-            val offset=sections.take(index).sumOf{1+if(it.key in expanded)it.episodes.size else 0}
-            listState.scrollToItem(offset)
-        }
-        jump=null
-    }
-    Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        Row(verticalAlignment=Alignment.CenterVertically){
-            Text("${sections.size} seizoenen / secties · ${episodes.size} afleveringen",Modifier.weight(1f),style=MaterialTheme.typography.labelMedium)
-            FilledTonalIconButton(onClick={contents=true},enabled=sections.isNotEmpty()){
-                Icon(Icons.Default.List,"Seizoenen kiezen")
-            }
-        }
-        CatalogDisplayControls(choice,episodes.size,false,null,countLabel="Weergave",update=onDisplay)
-        if(summary!=null && summary.total>0){
-            SeriesProgressLabel(summary)
-            if(summary.fresh>0)TextButton(onClick=onAcknowledge,enabled=!loading){Text("Nieuw-markeringen wissen")}
-        }
-        if(next!=null)Button(onClick={onNext(next)},enabled=!loading,modifier=Modifier.fillMaxWidth()){
-            Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(6.dp))
-            Text("Volgende onbekeken · "+next.displayTitle(),maxLines=2)
-        }
-        if(sections.isEmpty()&&!loading)Text("Geen afleveringen beschikbaar")
-        LazyVerticalGrid(columns=libraryGridCells(choice),modifier=Modifier.weight(1f),state=listState,contentPadding=PaddingValues(bottom=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            sections.forEach{section->
-                val open=section.key in expanded
-                item(key="season:"+section.key,span={GridItemSpan(maxLineSpan)}){
-                    Surface(shape=MaterialTheme.shapes.medium,color=MaterialTheme.colorScheme.surfaceVariant,modifier=Modifier.fillMaxWidth().clickable{
-                        expanded=ArrayList(if(open)expanded-section.key else expanded+section.key)
-                    }){
-                        Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically){
-                            Icon(if(open)Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowRight,null)
-                            Column(Modifier.weight(1f)){
-                                Text(section.label,style=MaterialTheme.typography.titleMedium)
-                                Text("${section.episodes.size} afleveringen",style=MaterialTheme.typography.labelSmall)
-                                seasonSummary(section.episodes)?.let{SeriesProgressLabel(it)}
-                            }
+    var chosen by rememberSaveable(seriesKey){mutableStateOf<String?>(null)}
+    val section=sections.firstOrNull{it.key==chosen} ?: startSeason(sections,next)
+    val tabs=rememberLazyListState()
+    val coroutine=rememberCoroutineScope()
+    val stuck by remember{derivedStateOf{list.firstVisibleItemIndex>=1}}
+    LaunchedEffect(stuck){onScrolled(stuck)}
+    LaunchedEffect(section?.key,sections.size){sections.indexOf(section).takeIf{it>0}?.let{tabs.scrollToItem((it-1).coerceAtLeast(0))}}
+    BoxWithConstraints(Modifier.fillMaxSize()){
+        val columns=if(choice.layout==CatalogLayout.LIST)1 else ((maxWidth-32.dp)/(if(choice.density==CardDensity.COMPACT)116.dp else 164.dp)).toInt().coerceAtLeast(1)
+        val rows=remember(section,columns){section?.episodes.orEmpty().chunked(columns)}
+        LazyColumn(state=list,modifier=Modifier.fillMaxSize().testTag("series-page"),contentPadding=PaddingValues(bottom=96.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+            item(key="series"){header()}
+            if(sections.isNotEmpty())stickyHeader(key="seasons"){
+                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background.copy(alpha=if(stuck)1f else 0f)).padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
+                    LazyRow(Modifier.weight(1f).testTag("season-tabs"),state=tabs,contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        items(sections,key={it.key}){s->
+                            FilterChip(selected=s.key==section?.key,onClick={
+                                chosen=s.key
+                                // Another season starts at its first episode; the series itself stays where it is.
+                                if(stuck)coroutine.launch{list.scrollToItem(1)}
+                            },label={Text(s.label,fontWeight=if(s.key==section?.key)FontWeight.Bold else null)},
+                                colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color.White,selectedLabelColor=Color.Black,containerColor=MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha=.72f)),border=null)
                         }
                     }
+                    controls()
                 }
-                if(open)items(section.episodes,key={it.source+":"+it.id}){episodeContent(it)}
+            }
+            if(section!=null)item(key="season:"+section.key){
+                Column(Modifier.padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                    val summary=seasonSummary(section.episodes)?.takeIf{it.seen+it.started+it.fresh>0}
+                    if(summary!=null)SeriesProgressLabel(summary)
+                    else Text(if(section.episodes.size==1)"1 aflevering" else "${section.episodes.size} afleveringen",style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            itemsIndexed(rows,key={_,r->r.first().source+":"+r.first().id}){_,row->
+                Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                    row.forEach{m->Box(Modifier.weight(1f)){key(m.source,m.id){episodeContent(m)}}}
+                    repeat(columns-row.size){Spacer(Modifier.weight(1f))}
+                }
+            }
+            if(sections.isEmpty())item(key="empty"){
+                if(loading)LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) else Text("Geen afleveringen beschikbaar",Modifier.padding(16.dp))
             }
         }
     }
-    if(contents)AlertDialog(onDismissRequest={contents=false},title={Text("Seizoenen kiezen")},text={
-        LazyColumn(Modifier.heightIn(max=360.dp)){
-            items(sections,key={it.key}){section->
-                TextButton(onClick={
-                    expanded=ArrayList((expanded+section.key).distinct())
-                    contents=false;jump=section.key
-                },modifier=Modifier.fillMaxWidth()){
-                    Text(section.label+" · "+section.episodes.size)
-                }
+}
+
+/** The series itself: title, facts, what to watch now. The artwork is the stage behind the page. */
+@Composable internal fun SeriesHero(series:Media,vm:MainModel,record:MetadataRecord?,next:Media?,details:()->Unit){
+    val episodes=vm.episodes
+    val text=rememberMetadataCardText(series,record)
+    val d=record?.details
+    val target=next ?: remember(episodes){orderedEpisodes(episodes).let{l->l.firstOrNull{(episodeNumber(it).season ?: 0)>0} ?: l.firstOrNull()}}
+    var full by rememberSaveable(series.source,series.id){mutableStateOf(false)}
+    val config=LocalConfiguration.current;val wide=config.screenWidthDp>config.screenHeightDp
+    Column(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+        // Room for the picture; on a landscape phone the title and the buttons come first.
+        Spacer(Modifier.height(if(wide)12.dp else (config.screenHeightDp*.2f).dp))
+        Text(text.title,Modifier.semantics{heading()},style=if(text.title.length>22)MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displaySmall,color=Color.White,maxLines=3,overflow=TextOverflow.Ellipsis)
+        val seasons=remember(episodes){seasonSections(episodes).count{(it.number ?: 0)>0}}
+        val facts=listOfNotNull(record?.rating?.takeIf{it>0}?.let{"★ %.1f".format(it)},(record?.year ?: series.identity().year)?.toString(),
+            seasons.takeIf{it>0}?.let{if(it==1)"1 seizoen" else "$it seizoenen"},d?.certification,d?.genres?.take(3)?.joinToString(", ")?.takeIf{it.isNotBlank()})
+        if(facts.isNotEmpty())Text(facts.joinToString("  ·  "),style=MaterialTheme.typography.labelLarge,color=Color.White.copy(alpha=.86f))
+        val button=Modifier.height(48.dp)
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+            Button(onClick={target?.let(vm::play)},enabled=target!=null && !vm.busy,modifier=button.weight(1.3f).testTag("series-play"),shape=RoundedCornerShape(6.dp),contentPadding=PaddingValues(horizontal=8.dp),
+                colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=Color.Black)){
+                Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(6.dp))
+                Text((if(target!=null && vm.resumePosition(target)>0)"Verder" else "Afspelen")+(target?.let{" · "+episodeCode(it)} ?: ""),maxLines=1,overflow=TextOverflow.Ellipsis,fontWeight=FontWeight.Bold)
+            }
+            Button(onClick=details,modifier=button.weight(1f),shape=RoundedCornerShape(6.dp),contentPadding=PaddingValues(horizontal=8.dp),
+                colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF6B6B76).copy(alpha=.55f),contentColor=Color.White)){
+                Icon(Icons.Default.Info,null);Spacer(Modifier.width(6.dp));Text("Meer info",maxLines=1,fontWeight=FontWeight.Bold)
             }
         }
-    },confirmButton={TextButton(onClick={contents=false}){Text("Sluiten")}})
+        record?.overview?.takeIf{it.isNotBlank()}?.let{
+            Text(it,Modifier.clickable(onClickLabel=if(full)"Minder tonen" else "Meer tonen"){full=!full},style=MaterialTheme.typography.bodyMedium,color=Color.White.copy(alpha=.8f),maxLines=if(full)Int.MAX_VALUE else 3,overflow=TextOverflow.Ellipsis)
+        }
+        vm.liveSeriesSummary(episodes)?.takeIf{seasons>1 && it.seen+it.started+it.fresh>0}?.let{SeriesProgressLabel(it)}
+        SeriesCompleteness(series,vm)
+    }
+}
+internal fun episodeCode(m:Media)=episodeNumber(m).let{n->if(n.season!=null && n.episode!=null)"S${n.season} A${n.episode}" else m.displayTitle()}
+
+/** How the episodes are shown is a side matter: one small button beside the seasons. */
+@Composable internal fun EpisodeDisplayMenu(choice:BrowseChoice,fresh:Boolean,acknowledge:()->Unit,update:(BrowseChoice)->Unit){
+    var open by remember{mutableStateOf(false)}
+    IconButton(onClick={open=true}){Icon(Icons.Default.Tune,"Weergave van afleveringen")}
+    if(open)AlertDialog(onDismissRequest={open=false},title={Text("Afleveringen")},text={
+        Column{
+            CatalogDisplayControls(choice,0,false,null,countLabel="Weergave",update=update)
+            if(fresh)TextButton(onClick={acknowledge();open=false}){Text("Nieuw-markeringen wissen")}
+        }
+    },confirmButton={TextButton(onClick={open=false}){Text("Gereed")}})
 }
 
 @Composable internal fun SeriesProgressLabel(summary:SeriesSummary,lastObserved:Boolean=false){

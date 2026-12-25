@@ -1,0 +1,220 @@
+package nl.streamcore
+
+import android.os.Bundle
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Steps of the two-device workflow in tools/e2e. Each step runs in a new process, so every
+ * assertion also proves durability. Skipped in ordinary device runs. Fixtures are synthetic. */
+@OptIn(ExperimentalTestApi::class,ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+class KnowledgeE2eTest{
+    /** The default unconfined test dispatcher resumes the recomposer on whichever thread finishes background work,
+     * so it can compose while the main thread disposes the Activity. This one only runs on the main thread, like the app. */
+    @get:Rule val compose=createEmptyComposeRule(StandardTestDispatcher())
+    private val instrumentation=InstrumentationRegistry.getInstrumentation()
+    private val context=instrumentation.targetContext
+    private val args=InstrumentationRegistry.getArguments()
+    private fun step(name:String)=assumeTrue(args.getString("e2eStep")==name)
+    private val source="e2e-source"
+    /** Many providers list films without a year; that must work exactly the same. */
+    private val titles=if(args.getString("year")=="none")listOf("NL | Voorbeeldfilm","EN | Voorbeeldfilm","MULTI | Voorbeeldfilm")
+        else listOf("NL | Voorbeeldfilm (2014)","EN | Voorbeeldfilm (2014)","MULTI | Voorbeeldfilm [2014]")
+    private fun films()=titles.mapIndexed{i,t->Media("film-$i",source,t,MediaKind.MOVIE,url="https://stream.invalid/fixture/$i")}
+    private fun cache()=MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))
+    private val language get()=MetadataPreferences(context).language()
+    private suspend fun stored(m:Media)=metadataLanguages.keys.mapNotNull{cache().match(MetadataFilterIdentity.from(m).key(it))}.singleOrNull()
+
+    /** Closes the app and finishes its cancelled work on the main thread, before the rule cleans up on the test thread. */
+    private inline fun app(block:()->Unit){
+        try{ActivityScenario.launch(MainActivity::class.java).use{block()}}finally{compose.mainClock.advanceTimeBy(1_000)}
+    }
+
+    /** Synthetic screens only. On a timeout the visible texts explain what was on screen. */
+    private fun until(ms:Long,condition:()->Boolean){
+        try{compose.waitUntil(ms){condition()}}
+        catch(e:ComposeTimeoutException){
+            shot("failure")
+            val texts=compose.onAllNodes(isRoot()).fetchSemanticsNodes().flatMap{root->
+                fun walk(n:SemanticsNode):List<String> = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map{it.text}+
+                    n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()+n.children.flatMap(::walk)
+                walk(root)
+            }
+            throw AssertionError("Not reached. On screen: "+texts.joinToString(" | "),e)
+        }
+    }
+    private fun shot(name:String){runCatching{
+        val file=java.io.File(context.getExternalFilesDir(null),(args.getString("shot") ?: "step")+"-"+name+".png")
+        file.outputStream().use{instrumentation.uiAutomation.takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)}
+    }}
+    /** The source card repeats the category name; the last node is the navigation item. */
+    private fun openMovies()=compose.onAllNodesWithText("Movies").onLast().performClick()
+
+    /** provider, optional manual identity; explicitly trusts the installed capability once. */
+    @Test fun seed(){
+        step("seed")
+        runBlocking{
+            val store=Store(context);val crypto=store.catalogCrypto();val db=CatalogDb.open(context);val md=MetadataCacheDb.get(context)
+            cache().clear()
+            md.openHelper.writableDatabase.let{sql->for(t in listOf("knowledge_request","knowledge_peer","knowledge_decision","knowledge_audit","knowledge_change"))sql.execSQL("DELETE FROM $t")}
+            store.saveSources(listOf(Source(source,"E2E","https://"+requireNotNull(args.getString("provider"))+".invalid",SourceKind.M3U)))
+            db.catalog().insert(films().map{crypto.row(it,"e2e")});db.catalog().activate(ActiveCatalog(source,"MOVIE","e2e"));db.catalog().migrated(MigratedSource(source))
+            // The receiving device is used with another local profile; profile data is not part of the exchange.
+            args.getString("profile")?.let{name->
+                val profiles=LocalProfiles(context)
+                if(profiles.read().profiles.none{it.name==name})profiles.save(ProfileContext.LOCAL,null,name,false)
+                val target=profiles.read().profiles.single{it.name==name}.context
+                if(profiles.read().active!=target)profiles.select(profiles.read().active,target)
+                assertEquals(target,profiles.read().active)
+            }
+            args.getString("manual")?.let{id->
+                val m=films()[0];val l=MetadataFilterIdentity.from(m);val r=MetadataRecord("fixture",id,"Voorbeeldfilm","MOVIE",2014,"Beschrijving",null,null)
+                val origin=args.getString("origin") ?: "MANUAL";val owner=if(origin=="MANUAL")RememberedMetadataMatch.PEER_COMPONENT else "fixture"
+                val match=RememberedMetadataMatch(owner,owner,"fixture",id,"Voorbeeldfilm","MOVIE",2014,m.identity().year,origin)
+                assertTrue(cache().save(l.key(language),r,identity=l,language=language,match=match))
+            }
+            args.getString("trust")?.let{pkg->
+                val choice=discoverKnowledgeCapabilities(context).single{it.component.packageName==pkg}
+                assertTrue(KnowledgeSelection(context).choose(choice))
+            }
+        }
+    }
+    /** The complete user action: open the bundle in Core and press synchronize. Mesh is never opened. */
+    @Test fun sync(){
+        step("sync")
+        val expected=context.getString(peerStateText(PeerSyncState.valueOf(requireNotNull(args.getString("expect")))))
+        app{
+            until(30_000){compose.onAllNodesWithText("Movies").fetchSemanticsNodes().isNotEmpty()}
+            openMovies()
+            until(30_000){compose.onAllNodesWithContentDescription("Media-opties").fetchSemanticsNodes().isNotEmpty()}
+            compose.onAllNodesWithContentDescription("Media-opties").onFirst().performClick()
+            val action=context.getString(R.string.knowledge_action)
+            until(10_000){compose.onAllNodesWithText(action).fetchSemanticsNodes().isNotEmpty()}
+            compose.onNodeWithText(action).performClick()
+            until(20_000){compose.onAllNodesWithTag("knowledge-sync-panel").fetchSemanticsNodes().isNotEmpty()}
+            until(120_000){compose.onAllNodesWithText(expected).fetchSemanticsNodes().isNotEmpty()}
+            shot("result")
+            args.getString("label")?.let{compose.onNodeWithText(it).assertExists()}
+            // Browsing stays available while a delivery is waiting.
+            compose.onAllNodesWithText(context.getString(R.string.knowledge_close)).onFirst().performClick()
+            compose.onNodeWithTag("knowledge-sync").performScrollTo()
+            compose.waitForIdle();shot("detail")
+        }
+    }
+    /** Without a new user action: the stored request completes once the other device is back. */
+    @Test fun await(){
+        step("await")
+        val expected=requireNotNull(args.getString("expect"));val dao=MetadataCacheDb.get(context).knowledge()
+        app{
+            val end=System.currentTimeMillis()+150_000
+            var states=emptyList<String>()
+            while(System.currentTimeMillis()<end){
+                states=runBlocking{dao.requests("MOVIE",listOf(source),films().map{it.id}).flatMap{dao.peers(it.ref)}.map{it.state}}
+                if(states==listOf(expected))return
+                // Effects of the visible screen only run while the test clock advances.
+                repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}
+            }
+            fail("Expected $expected, found $states")
+        }
+    }
+    /** Automatic distribution: no button at all, only the switch and an open StreamCore. */
+    @Test fun automatic(){
+        step("automatic")
+        val dao=MetadataCacheDb.get(context).knowledge();KnowledgeAutoSync.set(context,true)
+        try{app{
+            val end=System.currentTimeMillis()+150_000;var seen=emptyList<String>()
+            while(System.currentTimeMillis()<end){
+                seen=runBlocking{dao.batches().flatMap{dao.peers(it.ref)}.map{it.state}}
+                if(seen==listOf("APPLIED"))return
+                repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}
+            }
+            fail("Automatic batch not applied: $seen")
+        }}finally{KnowledgeAutoSync.set(context,false)}
+    }
+    /** Both devices list the same provider, but not the same titles: only the common ones may be offered. */
+    private fun liveCatalog(){runBlocking{
+        val crypto=Store(context).catalogCrypto();val db=CatalogDb.open(context);val amount=requireNotNull(args.getString("titles")).toInt()
+        val extra=(1..amount).map{Media("live-$it",source,"NL | Avondfilm $it (${2000+it})",MediaKind.MOVIE,url="https://stream.invalid/live/$it")}
+        db.catalog().insert((films()+extra).map{crypto.row(it,"live")});db.catalog().activate(ActiveCatalog(source,"MOVIE","live"))
+    }}
+    private fun shown(m:SemanticsMatcher)=compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
+    /** Every card with a like, or the first one with a no. Common: the example bundle and four films. */
+    private fun swipeAll(refuseFirst:Boolean){
+        for(i in 1..5){
+            until(60_000){shown(hasText("$i van 5"))}
+            if(i==2)shot("swipe")
+            compose.onNodeWithContentDescription(if(i==1 && refuseFirst)"Niet leuk" else "Leuk").performClick()
+        }
+        // The last choices of the other device arrive by themselves.
+        until(90_000){shown(hasText("4 gezamenlijke matches")) && shown(hasText("Alle beoordelingen"))}
+        shot("result")
+    }
+    @Test fun liveHost(){
+        step("liveHost");liveCatalog()
+        app{
+            until(30_000){compose.onAllNodesWithText("Movies").fetchSemanticsNodes().isNotEmpty()};openMovies()
+            until(30_000){shown(hasContentDescription("Ontdekken"))};compose.onNodeWithContentDescription("Ontdekken").performClick()
+            until(30_000){shown(hasTestTag("discover-swipe"))};compose.onNodeWithTag("discover-swipe").performClick()
+            until(60_000){shown(hasTestTag("live-device")) && shown(hasTestTag("start-swipe") and isEnabled())}
+            compose.onNodeWithTag("live-device").performScrollTo().performClick()
+            compose.onNodeWithTag("start-swipe").performScrollTo().assertTextEquals("Uitnodigen").performClick()
+            until(120_000){shown(hasTestTag("live-start") and isEnabled())}
+            compose.onNodeWithTag("live-common").assertTextContains("5 films",substring=true);shot("lobby")
+            compose.onNodeWithTag("live-start").performClick()
+            swipeAll(false)
+        }
+    }
+    @Test fun liveGuest(){
+        step("liveGuest");liveCatalog()
+        app{
+            until(150_000){shown(hasTestTag("live-join"))};shot("invitation");compose.onNodeWithTag("live-join").performClick()
+            swipeAll(true)
+        }
+    }
+    /** expect = identity on the confirmed item, or none. */
+    @Test fun verify(){
+        step("verify")
+        runBlocking{
+            val expected=requireNotNull(args.getString("expect"));val all=films().map{stored(it)}
+            if(expected=="none"){assertTrue(all.all{it==null});return@runBlocking}
+            val first=requireNotNull(all[0]);assertEquals(expected,first.externalId);assertEquals(args.getString("origin") ?: "PEER",first.origin)
+            // Unconfirmed variants are not promoted, received knowledge is not manual evidence.
+            assertTrue(all.drop(1).filterNotNull().none{it.origin in setOf("MANUAL","PEER")})
+            if(first.origin=="PEER" || first.origin=="PEER_RELATED" && args.getString("content")!="none"){
+                assertTrue(BundleKnowledge.open(context).export("MOVIE",source,"film-0",ByteArray(32)).none{it.basis==KnowledgeEntry.CONFIRMED})
+                // The description travels too: this device has no metadata add-on.
+                assertEquals("Beschrijving",cache().readState(MetadataFilterIdentity.from(films()[0]).key(language))?.record?.overview)
+            }
+            assertEquals(titles.size,CatalogDb.open(context).catalog().knowledgeRows(source,"MOVIE","",100).size)
+            val audit=MetadataCacheDb.get(context).knowledge().audits(100)
+            instrumentation.sendStatus(0,Bundle().apply{putString("e2eAudit",audit.joinToString(","){it.outcome+"="+it.amount})})
+        }
+    }
+    /** Core stays complete when the optional add-on has been removed. */
+    @Test fun standalone(){
+        step("standalone")
+        runBlocking{assertEquals(KnowledgeAccess.ABSENT,KnowledgeSync.devices(context).access)}
+        app{
+            until(30_000){compose.onAllNodesWithText("Movies").fetchSemanticsNodes().isNotEmpty()}
+            openMovies()
+            until(30_000){compose.onAllNodesWithContentDescription("Media-opties").fetchSemanticsNodes().isNotEmpty()}
+            compose.onAllNodesWithContentDescription("Media-opties").onFirst().performClick()
+            compose.waitForIdle()
+            compose.onAllNodesWithText(context.getString(R.string.knowledge_action)).assertCountEquals(0)
+        }
+    }
+}

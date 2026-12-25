@@ -2,7 +2,7 @@
 
 [Playback Continuity](playback-continuity.md) · [Roadmap](personal-library-roadmap.md)
 
-In Settings → Afspelen & continuïteit, turn on **Seamless Failover** (default off). It is stored locally, not enabled by an add-on. Existing same-stream recovery remains available with the feature off; the stricter error classifier avoids retrying authorization or unsupported media as network outages.
+In Settings → Profiel en privacy → Verder kijken en geschiedenis, turn on **Seamless Failover** (default off). It is stored locally, not enabled by an add-on. Existing same-stream recovery remains available with the feature off; the stricter error classifier avoids retrying authorization or unsupported media as network outages.
 
 ![Sequential failover](diagrams/seamless-failover.svg)
 

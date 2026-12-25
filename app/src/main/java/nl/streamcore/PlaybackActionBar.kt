@@ -12,11 +12,13 @@ import androidx.compose.ui.unit.dp
 @Composable internal fun PlaybackActionBar(label:String,play:()->Unit,
     profile:(@Composable () -> Unit)?=null,enabled:Boolean=true,actions:@Composable (() -> Unit)->Unit){
     var open by remember{mutableStateOf(false)}
-    Surface(shape=MaterialTheme.shapes.extraLarge,color=MaterialTheme.colorScheme.secondaryContainer){
+    Surface(shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.7f)){
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-            Button(onClick=play,enabled=enabled,modifier=Modifier.weight(1f),contentPadding=PaddingValues(horizontal=8.dp,vertical=8.dp)){
+            Button(onClick=play,enabled=enabled,modifier=Modifier.weight(1f).heightIn(min=50.dp),shape=MaterialTheme.shapes.small,
+                colors=ButtonDefaults.buttonColors(containerColor=androidx.compose.ui.graphics.Color.White,contentColor=androidx.compose.ui.graphics.Color.Black),
+                contentPadding=PaddingValues(horizontal=8.dp,vertical=8.dp)){
                 Icon(Icons.Default.PlayArrow,null)
-                Text(label,maxLines=1,softWrap=false,style=MaterialTheme.typography.labelMedium,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(label,maxLines=1,softWrap=false,style=MaterialTheme.typography.titleMedium,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             profile?.invoke()
             Box{

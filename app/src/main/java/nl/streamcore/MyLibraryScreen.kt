@@ -90,6 +90,7 @@ import kotlinx.coroutines.flow.collect
                     LazyVerticalGrid(columns=libraryGridCells(choice),modifier=Modifier.fillMaxSize(),state=rememberLazyGridState(),verticalArrangement=Arrangement.spacedBy(6.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
                         if(rows.loadState.refresh is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
                         if(rows.loadState.refresh is LoadState.Error)item(span={GridItemSpan(maxLineSpan)}){TextButton(onClick=rows::retry){Text("Opnieuw proberen")}}
+                        if(section==LibrarySection.WATCHLIST)item(key="external",span={GridItemSpan(maxLineSpan)}){UnavailableWatchlist(vm,kind,search){details(it,false)}}
                         if(rows.itemCount==0 && rows.loadState.refresh is LoadState.NotLoading)item(span={GridItemSpan(maxLineSpan)}){
                             Empty("Geen beschikbare items",if(section==LibrarySection.RECOVER)"Oude niet-herleidbare referenties blijven bewaard." else "Voeg items toe via de catalogus of details.")
                         }

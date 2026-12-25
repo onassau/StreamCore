@@ -1,17 +1,38 @@
 # StreamCore architecture
 
-**Released version v0.6.7 (build 86).** [User documentation](README.md) · [Release evidence](releases/v0.6.7.md) · [Development architecture](https://github.com/onassau/StreamCore/blob/develop/docs/architecture.md).
+**Development version v0.7.4 (build 104).** The signed release is [v0.6.7](releases/v0.6.7.md). [User documentation](README.md) · [All diagrams](diagrams/README.md).
 
-![StreamCore, your sources and the optional Companion](diagrams/system-map-v067.svg)
+![StreamCore, your sources and the two optional add-ons](diagrams/system-map-v0616.svg)
 
 | Part | Owns | Does not do |
 | --- | --- | --- |
-| StreamCore Core | Sources, encrypted catalog, bundles, matching, library, profiles, playback and every decision | Contact metadata services |
-| Metadata Companion (optional) | Your API token, metadata and artwork requests | See stream addresses, provider accounts or viewing history |
+| StreamCore Core | Sources, encrypted catalog, bundles, matching, library, profiles, playback and every decision | Contact metadata services, trailer sources or other devices |
+| Metadata Companion (optional) | Your API token, metadata and artwork requests, trailer search and streaming | See stream addresses, provider accounts or viewing history |
+| Synced Devices Mesh (optional) | Pairing, encrypted local transport, delivery queue, signatures | Keep a catalog, or decide what Core applies |
 
-Online trailers and synchronization between devices are not part of this release.
+Core finds add-ons by capability and pins the reviewed signer. Each capability has its own consent. Without add-ons, browsing and playback work unchanged.
 
-Foundations: [Core authority, identity, profiles and capability contracts](core-foundation.md) · [Playback Continuity](playback-continuity.md) · [Priority execution](priority-execution.md) · [v0.5.15 system map](diagrams/system-map-v0515.svg).
+## What changed since v0.6.7
+
+| Version | Change | Specification |
+| --- | --- | --- |
+| v0.6.8 | Reversible title rules, clearer details, local poster choice | [Title rules](title-rules-detail.md) |
+| v0.6.9 | Provider scope and durable bundle revisions; catalog schema 16 | [Scope and revisions](provider-scope-revision.md) |
+| v0.6.10–v0.6.12 | Poster rails by channel and genre, with own mappings | [Discovery](catalog-discovery.md) |
+| v0.6.11–v0.6.13 | Generic knowledge capability and single-item pilot | [Capability](knowledge-capability-ipc.md) · [Pilot](real-knowledge-pilot.md) |
+| v0.6.14 | Movie bundle sync with protected local decisions; metadata cache schema 4 | [Bundle sync](bundle-knowledge-sync.md) |
+| v0.6.15 | Trailers as a temporary content stream from the extension | [Trailers](companion-trailers.md) |
+| v0.6.16 | Billboard, full-width artwork and bounded image memory | [Cinematic interface](cinematic-interface.md) |
+| v0.6.17 | Settings in groups and pages; no stored value changed | [Settings navigation](settings-navigation.md) |
+| v0.7.0 | Collection engine, generic list contract `lists.v1`, swipe sessions; catalog schema 17, metadata cache schema 6 | [External collections](external-discovery-collections.md) |
+| v0.7.1 | Season schedules `episodes.v1`, episode comparison and calendar; catalog schema 18 | [External collections](external-discovery-collections.md) |
+| v0.7.2 | Rule-based local suggestions as a collection source; no schema change | [External collections](external-discovery-collections.md) |
+| v0.7.3 | Series page with season tabs; one shared player for the swipe pile; swipe settings per profile | [External collections](external-discovery-collections.md) |
+| v0.7.4 | Live rooms: Core owns the session, Mesh carries opaque frames; operations 115–118 and event 130; no schema change | [Swiping together](live-swipe.md) |
+| v0.6.19 | Push of current metadata to paired devices, one-scan token resolver, optional batches | [Knowledge sync](bundle-knowledge-sync.md) |
+| v0.6.18 | Rail index read in one query pass; playback redirects under the source policy; full-screen trailer window | [Catalog discovery](catalog-discovery.md#v0618-correction) |
+
+Earlier foundations: [Core authority and capability contracts](core-foundation.md) · [Playback Continuity](playback-continuity.md) · [v0.5.15 system map](diagrams/system-map-v0515.svg).
 
 ## Implementation map
 
@@ -20,10 +41,13 @@ Start in [Core](../app/src/main/java/nl/streamcore/). The accepted build targets
 | Change area | Entry points and invariants | First regression checks |
 | --- | --- | --- |
 | Source and import | `Provider`, `M3u`, `CatalogWorker`, `CatalogEngine`, `Store`, `CatalogCrypto`. Keep sensitive fields encrypted, batch imports and switch active generations only on success. Never probe playback to test an account. | CatalogIntegrationTest, CatalogMigrationTest, XmltvIntegrationTest |
-| Persistence | `CatalogDb` schema 15 holds catalog, guide, visibility, favorites, library, history, change log, reviews and derived identity relations. `MetadataCacheDb` schema 3 separates retained encrypted payloads from remembered matches. Playback observations use backward-compatible encrypted files. Migration 11→12 adds encrypted derived poster evidence; original physical records and reviews remain. | CatalogMigrationTest, MetadataFoundationTest, ResourceManagementDeviceTest |
+| Persistence | `CatalogDb` schema 18 holds season schedules, catalog, guide, visibility, favorites, library, history, change log, reviews, bundle revisions, derived identity relations, collections, external titles with their links, and swipe sessions. `MetadataCacheDb` schema 6 separates retained encrypted payloads from remembered matches and holds the knowledge requests and decisions. Playback observations use backward-compatible encrypted files. Migration 11→12 adds encrypted derived poster evidence; original physical records and reviews remain. | CatalogMigrationTest, MetadataFoundationTest, ResourceManagementDeviceTest |
 | Identity | `ProgressiveIdentityDb`, `ProgressiveIdentityIndex`, `ProgressiveIdentityRunner` and `IdentityPublication`. Invalidate the affected title bucket before changing evidence. Unknown locators or a full clear invalidate the session. | ProgressiveIdentityIndexTest, GroupedCatalogTest, MatchReviewTest |
-| Browsing | `CatalogBrowseScope`, `GroupingPresentation`, `SeamlessCatalog`, `CatalogGrid` and `MediaDetailsDialog`. Preserve stable keys and pixel offset. Revalidate physical visibility and generation for each chosen stream. | CatalogReturnAnchorTest, SeamlessCatalogTest, SeamlessCatalogDeviceTest, CatalogLayoutUiTest |
+| Browsing | `CatalogRails`, `CinematicBillboard`, `CinematicStage`, `CatalogBrowseScope`, `GroupingPresentation`, `SeamlessCatalog`, `CatalogGrid` and `MediaDetailsDialog`. Preserve stable keys and pixel offset. Revalidate physical visibility and generation for each chosen stream. | CatalogReturnAnchorTest, SeamlessCatalogTest, SeamlessCatalogDeviceTest, CatalogLayoutUiTest |
 | Metadata | `MetadataServiceClient`, `IntelligentMatching`, `RememberedMetadataMatch` and `VisibleCardEnrichment`. Keep optional service data separate from local grouping decisions. | MetadataContractTest, IntelligentMatchingTest, MetadataHeadlessTest |
+| Settings | `SettingsScreen` (groups, pages, navigator), `SettingsNavigation`. Keep one list of pages; hide device settings from other profiles. | SettingsNavigationTest, CatalogSettingsUiTest |
+| Trailers | `TrailerRemote`, `TrailerSettings`, `ipc/ExtrasWire`. Accept only content URIs from the pinned package; never open a trailer source from Core. | TrailerPreferencesTest, TrailerRankingTest |
+| Device knowledge | `KnowledgeSync`, `BundleKnowledge`, `BundleWire`, `KnowledgeStorage`. Local confirmations and refusals win; received knowledge is never exported as a confirmation. | BundleKnowledgePolicyTest, KnowledgeWireTest, two-device workflow |
 | Playback | `CatalogActions` and `StreamResolver` select a physical source. `AdvancedPlayback`, `PlaybackSession`, `StreamTrackSnapshot` and `Store` record bounded observations from that player. | StreamResolverTest, SmartPlaybackDeviceTest, GroupedCatalogTest, PlaybackLogicTest |
 
 [JVM tests](../app/src/test/java/nl/streamcore/) · [Device tests](../app/src/androidTest/java/nl/streamcore/) · [Maintainer guide](../AGENTS.md)

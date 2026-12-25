@@ -52,10 +52,15 @@ internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:M
     @Query("DELETE FROM metadata_match WHERE `key`=:key") suspend fun removeMatch(key:String)
     @Query("DELETE FROM metadata_match") suspend fun clearMatches()
     @Query("SELECT COUNT(*) FROM metadata_match") suspend fun matchCount():Int
+    @Query("SELECT `key` FROM metadata_match") suspend fun matchKeys():List<String>
 }
-@Database(entities=[MetadataCacheRow::class,MetadataMatchRow::class,MetadataCheckRow::class],version=3,exportSchema=false)
+@Database(entities=[MetadataCacheRow::class,MetadataMatchRow::class,MetadataCheckRow::class,
+    KnowledgeRequestRow::class,KnowledgePeerRow::class,KnowledgeDecisionRow::class,KnowledgeAuditRow::class,
+    KnowledgeChangeRow::class,MetadataLinkRow::class],version=6,exportSchema=false)
 internal abstract class MetadataCacheDb:RoomDatabase(){
     abstract fun cache():MetadataCacheDao
+    abstract fun knowledge():KnowledgeDao
+    abstract fun links():MetadataLinkDao
     companion object {
         val MIGRATION_1_2=object:Migration(1,2){
             override fun migrate(db:SupportSQLiteDatabase){db.execSQL("CREATE TABLE IF NOT EXISTS metadata_match (`key` TEXT NOT NULL PRIMARY KEY, savedAt INTEGER NOT NULL, sealed BLOB NOT NULL)")}
@@ -66,9 +71,25 @@ internal abstract class MetadataCacheDb:RoomDatabase(){
                 db.execSQL("CREATE INDEX IF NOT EXISTS index_metadata_check_expiresAt ON metadata_check(expiresAt)")
             }
         }
+        val MIGRATION_3_4=object:Migration(3,4){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("CREATE TABLE IF NOT EXISTS knowledge_request (`ref` TEXT NOT NULL PRIMARY KEY, kind TEXT NOT NULL, source TEXT NOT NULL, id TEXT NOT NULL, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, state TEXT NOT NULL, targets TEXT NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_knowledge_request_kind_source_id ON knowledge_request(kind,source,id)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS knowledge_peer (`ref` TEXT NOT NULL, peer TEXT NOT NULL, label TEXT NOT NULL, state TEXT NOT NULL, updatedAt INTEGER NOT NULL, PRIMARY KEY(`ref`,peer))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS knowledge_decision (`key` TEXT NOT NULL PRIMARY KEY, item TEXT NOT NULL, status TEXT NOT NULL, updatedAt INTEGER NOT NULL, sealed BLOB NOT NULL)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_knowledge_decision_item ON knowledge_decision(item)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS knowledge_audit (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `at` INTEGER NOT NULL, `action` TEXT NOT NULL, outcome TEXT NOT NULL, amount INTEGER NOT NULL)")
+            }
+        }
+        val MIGRATION_4_5=object:Migration(4,5){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("CREATE TABLE IF NOT EXISTS knowledge_change (kind TEXT NOT NULL, source TEXT NOT NULL, id TEXT NOT NULL, `at` INTEGER NOT NULL, PRIMARY KEY(kind,source,id))")
+            }
+        }
+        val MIGRATION_5_6=METADATA_LINK_MIGRATION
         @Volatile private var instance:MetadataCacheDb?=null
         fun get(context:Context):MetadataCacheDb=instance ?: synchronized(this){
-            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3).build().also{instance=it}
+            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6).build().also{instance=it}
         }
     }
 }
@@ -89,6 +110,17 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
             }
         }
     }
+    private suspend fun link(key:String,identity:MetadataFilterIdentity?,match:RememberedMetadataMatch){
+        if(identity==null)db.links().remove(key)
+        else db.links().put(MetadataLinkRow(key,crypto.externalRef(match.provider,match.kind,match.externalId),crypto.externalSpace(match.provider),identity.source,identity.kind,identity.id))
+    }
+    /** Matches from before the link table. A match has no locator; its item is found through the visible catalog. */
+    suspend fun backfillLinks(rows:List<MetadataFilterIdentity>,unlinked:Set<String>){
+        for(identity in rows)for(language in metadataLanguages.keys){
+            val key=identity.key(language)
+            if(key in unlinked)match(key)?.let{link(key,identity,it)}
+        }
+    }
     suspend fun read(key:String,now:Long=System.currentTimeMillis()):MetadataRecord?{
         return readState(key,now)?.record
     }
@@ -100,14 +132,6 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
     fun decode(row:MetadataCacheRow,now:Long=System.currentTimeMillis()):MetadataRecord?{
         return runCatching{decodeJson(JSONObject(crypto.open("metadata:"+row.key,row.sealed)))}.getOrNull()
     }
-    private fun decodeJson(j:JSONObject):MetadataRecord? =
-            MetadataRecord(j.getString("provider"),j.getString("externalId"),j.getString("title"),j.getString("kind"),
-                j.optInt("year").takeIf{it!=0},j.getString("overview"),
-                if(j.isNull("rating"))null else j.getDouble("rating"),
-                if(j.isNull("votes"))null else j.getInt("votes"),
-                j.optString("poster","").takeUnless{it.isBlank() || it=="null"},
-                MetadataDetailCodec.parse(j.optString("details","").takeIf{it.isNotBlank()},j.getString("kind"),j.optString("backdrop","").takeIf{it.isNotBlank()}),
-                MetadataExtendedCodec.parse(j.optString("extended","").takeIf{it.isNotBlank()})).takeIf{it.valid()}
     fun stamps()=db.cache().stamps()
     suspend fun filterEntry(key:String,now:Long):MetadataFilterEntry?{
         val row=db.cache().retained(key) ?: return null
@@ -124,20 +148,14 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
     }
     suspend fun save(key:String,record:MetadataRecord,now:Long=System.currentTimeMillis(),
         identity:MetadataFilterIdentity?=null,language:String?=null,match:RememberedMetadataMatch?=null,
-        refreshOf:CachedMetadata?=null,expectedMatch:RememberedMetadataMatch?=null,requireUnchanged:Boolean=false,guard:(suspend ()->Boolean)?=null,lease:(()->Unit)?=null){
+        refreshOf:CachedMetadata?=null,expectedMatch:RememberedMetadataMatch?=null,requireUnchanged:Boolean=false,guard:(suspend ()->Boolean)?=null,lease:(()->Unit)?=null):Boolean{
         require(match==null || match.valid() && match.externalId==record.externalId && match.provider==record.provider && match.kind==record.kind)
         require(identity==null || language!=null && identity.key(language)==key && identity.kind==record.kind)
         require(record.valid())
-        val j=JSONObject().put("provider",record.provider).put("externalId",record.externalId)
-            .put("title",record.title).put("kind",record.kind).put("year",record.year ?: JSONObject.NULL)
-            .put("overview",record.overview).put("rating",record.rating ?: JSONObject.NULL).put("votes",record.votes ?: JSONObject.NULL)
-            .apply{
-                if(identity!=null)put("locator",JSONObject().put("source",identity.source).put("id",identity.id)
-                    .put("title",identity.title).put("kind",identity.kind).put("releaseDate",identity.releaseDate ?: JSONObject.NULL).put("language",language))
-                record.posterBase64?.let{put("poster",it)}
-                record.extended?.let{put("extended",MetadataExtendedCodec.encode(it))}
-                record.details?.let{d->put("details",MetadataDetailCodec.encode(d));d.backdropBase64?.let{put("backdrop",it)}}
-            }
+        val j=encodeJson(record)
+        if(identity!=null)j.put("locator",JSONObject().put("source",identity.source).put("id",identity.id)
+            .put("title",identity.title).put("kind",identity.kind).put("releaseDate",identity.releaseDate ?: JSONObject.NULL).put("language",language))
+        var committed=false
         val write:suspend (()->Unit)->Unit = write@{ invalidateAll ->
             if(guard!=null && !guard())return@write
             // All production cache mutations share this lease; do not invalidate on failed CAS.
@@ -148,6 +166,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
             }
             invalidateLocator(identity,invalidateAll)
         db.withTransaction {
+            val before=if(match==null)null else this@MetadataCache.match(key)
             if(match!=null && db.cache().match(key)==null)require(db.cache().matchCount()<100_000){"Limiet opgeslagen matches bereikt"}
             db.cache().put(MetadataCacheRow(key,now+MetadataProtocol.TTL,now,crypto.seal("metadata:"+key,j.toString())))
             val payloads=db.cache().payloadSizes()
@@ -165,18 +184,90 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
             db.cache().trim()
             for(batch in evict.chunked(256))db.cache().removePayloads(batch)
             if(match==null)db.cache().removeMatch(key)
-            else {db.cache().putMatch(MetadataMatchRow(key,now,crypto.seal("metadata-match:"+key,match.json())))}
+            else {
+                db.cache().putMatch(MetadataMatchRow(key,now,crypto.seal("metadata-match:"+key,match.json())))
+                link(key,identity,match)
+                if(identity!=null && match.origin in OWN_ORIGINS && (before==null || !before.sameIdentity(match) || before.origin!=match.origin))
+                    db.knowledge().putChange(KnowledgeChangeRow(identity.kind,identity.source,identity.id,now))
+            }
         }
+        committed=true
         }
         if(lease==null)IdentityPublication.mutateScoped(write) else write(lease)
+        return committed
     }
     suspend fun match(key:String):RememberedMetadataMatch?=db.cache().match(key)?.let{row->
         runCatching{RememberedMetadataMatch.decode(crypto.open("metadata-match:"+key,row.sealed))}.getOrNull()
     }
+    /** All-or-nothing commit of received identities. Payloads are only removed when a different
+     * automatic identity is replaced; a received description follows separately. False means local evidence changed; the caller must re-evaluate. */
+    suspend fun commitPeers(writes:List<PeerWrite>,observed:Map<String,RememberedMetadataMatch?>,
+        decisions:List<KnowledgeDecisionRow>,audit:List<KnowledgeAuditRow>,guard:suspend ()->Boolean):Boolean{
+        require(writes.size<=BundleWire.MAX_WRITES && decisions.size<=BundleWire.MAX_WRITES)
+        require(writes.all{it.match.valid() && it.match.peer && it.match.kind==it.identity.kind})
+        var committed=false
+        IdentityPublication.mutateScoped{invalidateAll->
+            if(!guard() || observed.any{(key,value)->match(key)!=value})return@mutateScoped
+            for(w in writes)invalidateLocator(w.identity,invalidateAll)
+            val now=System.currentTimeMillis()
+            db.withTransaction{
+                require(db.cache().matchCount()+writes.size<=100_000){"Limiet opgeslagen matches bereikt"}
+                for(w in writes.filter{it.replace})for(l in metadataLanguages.keys){
+                    db.cache().remove(w.identity.key(l));db.cache().removeMatch(w.identity.key(l))
+                }
+                for(w in writes){
+                    val key=w.identity.key(w.language)
+                    db.cache().putMatch(MetadataMatchRow(key,now,crypto.seal("metadata-match:"+key,w.match.json())))
+                    link(key,w.identity,w.match)
+                }
+                decisions.forEach{db.knowledge().putDecision(it)}
+                audit.forEach{db.knowledge().audit(it)}
+                db.knowledge().trimDecisions();db.knowledge().trimAudit()
+            }
+            committed=true
+        }
+        return committed
+    }
+    /** Explicit local decision over a received conflict: old identities and their descriptions are
+     * replaced in every language, so no contradicting evidence remains for this physical item. */
+    suspend fun replaceByUser(identity:MetadataFilterIdentity,language:String,match:RememberedMetadataMatch,decision:KnowledgeDecisionRow)=
+        IdentityPublication.mutateScoped{invalidateAll->
+            require(match.valid() && match.origin=="MANUAL" && match.kind==identity.kind && language in metadataLanguages)
+            invalidateLocator(identity,invalidateAll)
+            val key=identity.key(language)
+            db.withTransaction{
+                for(l in metadataLanguages.keys){db.cache().remove(identity.key(l));db.cache().removeMatch(identity.key(l))}
+                db.cache().putMatch(MetadataMatchRow(key,System.currentTimeMillis(),crypto.seal("metadata-match:"+key,match.json())))
+                link(key,identity,match)
+                db.knowledge().putDecision(decision)
+                db.knowledge().audit(KnowledgeAuditRow(at=System.currentTimeMillis(),action="REVIEW",outcome="ACCEPTED",amount=1))
+            }
+        }
     suspend fun remove(key:String,identity:MetadataFilterIdentity?=null,language:String?=null)=IdentityPublication.mutateScoped{invalidateAll->
         require(identity==null || language!=null && identity.key(language)==key)
         invalidateLocator(identity,invalidateAll)
         db.withTransaction{db.cache().remove(key);db.cache().removeMatch(key)}
     }
     suspend fun clear()=IdentityPublication.mutate{db.withTransaction{db.cache().clear();db.cache().clearMatches();db.cache().clearChecks()}}
+    companion object{
+        /** Record only: no locator, provider item, account or profile. */
+        fun encodeJson(record:MetadataRecord)=JSONObject().put("provider",record.provider).put("externalId",record.externalId)
+            .put("title",record.title).put("kind",record.kind).put("year",record.year ?: JSONObject.NULL)
+            .put("overview",record.overview).put("rating",record.rating ?: JSONObject.NULL).put("votes",record.votes ?: JSONObject.NULL)
+            .apply{
+                record.posterBase64?.let{put("poster",it)}
+                record.extended?.let{put("extended",MetadataExtendedCodec.encode(it))}
+                record.details?.let{d->put("details",MetadataDetailCodec.encode(d));d.backdropBase64?.let{put("backdrop",it)}}
+            }
+        fun decodeJson(j:JSONObject):MetadataRecord? =
+                MetadataRecord(j.getString("provider"),j.getString("externalId"),j.getString("title"),j.getString("kind"),
+                    j.optInt("year").takeIf{it!=0},j.getString("overview"),
+                    if(j.isNull("rating"))null else j.getDouble("rating"),
+                    if(j.isNull("votes"))null else j.getInt("votes"),
+                    j.optString("poster","").takeUnless{it.isBlank() || it=="null"},
+                    MetadataDetailCodec.parse(j.optString("details","").takeIf{it.isNotBlank()},j.getString("kind"),j.optString("backdrop","").takeIf{it.isNotBlank()}),
+                    MetadataExtendedCodec.parse(j.optString("extended","").takeIf{it.isNotBlank()})).takeIf{it.valid()}
+        /** Identities found or chosen here; received knowledge is never passed on by itself. */
+        val OWN_ORIGINS=setOf("MANUAL","AUTO_TITLE","AUTO_VISUAL")
+    }
 }

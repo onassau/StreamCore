@@ -39,6 +39,33 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
         .takeIf{it.valid() && it.kind==kind}
 }.getOrNull()
 
+internal enum class ChooserSave{CONFIRMED,DESCRIPTION_ONLY,KEPT}
+/** The chooser result itself has no authenticated sender. Only the already pinned metadata service
+ * can turn the user's explicit choice into a manual confirmation. A result without that proof is a
+ * description only and may never erase existing confirmed or received identity evidence. */
+internal suspend fun saveChooserResult(context:android.content.Context,cache:MetadataCache,media:Media,language:String,record:MetadataRecord,
+    choice:ExtensionChoice?=ExtensionPreference(context).read(),
+    verify:suspend (ExtensionChoice,RememberedMetadataMatch)->Boolean={c,m->
+        val client=MetadataServiceClient(context,c)
+        try{client.connect();client.status();client.refresh(m,language);true}
+        catch(e:kotlinx.coroutines.TimeoutCancellationException){false}
+        catch(e:kotlinx.coroutines.CancellationException){throw e}
+        catch(_:Exception){false}
+        finally{client.close()}
+    }):ChooserSave{
+    val identity=MetadataFilterIdentity.from(media);val key=identity.key(language)
+    val before=cache.readState(key);val prior=cache.match(key)
+    val approved=choice?.let{RememberedMetadataMatch.from(it,record,media.identity().year,"MANUAL")}?.takeIf{it.valid() && verify(choice,it)}
+    if(approved==null && prior!=null){
+        if(prior.provider!=record.provider || prior.externalId!=record.externalId || prior.kind!=record.kind)return ChooserSave.KEPT
+        check(cache.save(key,record,identity=identity,language=language,match=prior,refreshOf=before,expectedMatch=prior,requireUnchanged=true)){"Metadata gewijzigd"}
+        return ChooserSave.DESCRIPTION_ONLY
+    }
+    check(cache.save(key,record,identity=identity,language=language,match=approved,refreshOf=before,expectedMatch=prior,requireUnchanged=true)){"Metadata gewijzigd"}
+    check(cache.match(key)==approved){"Manual confirmation not persisted"}
+    return if(approved!=null)ChooserSave.CONFIRMED else ChooserSave.DESCRIPTION_ONLY
+}
+
 @Composable internal fun MetadataDialog(media:Media,onClose:()->Unit){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
@@ -100,12 +127,15 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
             Text("Je kiest zelf een geïnstalleerde app. Alleen onderstaande titel, mediatype, jaar en taal worden gedeeld. Er worden geen IPTV-inloggegevens of streamlinks gedeeld.")
             OutlinedTextField(value=title,onValueChange={title=it.take(MetadataProtocol.MAX_TITLE)},label={Text("Zoektitel")},trailingIcon={SearchClearAction(title,{title=""})},singleLine=true)
             OutlinedTextField(year,{year=it.filter(Char::isDigit).take(4)},label={Text("Zoekjaar (optioneel)")},trailingIcon={SearchClearAction(year,{year=""})},singleLine=true)
+            val alternatives=remember(media,learned){providerTitle(media.title,media.group,learned).alternatives}
+            alternatives.forEach{alternate->TextButton(onClick={title=alternate.take(MetadataProtocol.MAX_TITLE)}){Text("Alternatieve zoektitel: "+alternate)}}
             val validYear=year.isBlank() || year.toIntOrNull()?.let{it in 1800..2199}==true
             if(validYear && title.isNotBlank()){
                 val edited=query.copy(title=title.trim(),year=year.toIntOrNull())
-                androidx.compose.runtime.key(edited){HeadlessLookupPanel(media,edited){record->saved=record;candidate=null}}
+                androidx.compose.runtime.key(edited){HeadlessLookupPanel(media,edited){record->saved=record;candidate=null;onClose()}}
             }
             TextButton(onClick={manual=!manual}){Text(if(manual)"Handmatige route verbergen" else "Handmatige metadata-app (oude route)")}
+            if(manual)Text("Je keuze telt als bevestigd wanneer de gekoppelde metadata-app hetzelfde resultaat herkent. Anders wordt alleen de beschrijving lokaal opgeslagen.",style=MaterialTheme.typography.bodySmall)
             if(manual)TextButton(enabled=title.isNotBlank() && validYear && pending.isEmpty(),onClick={
                 val q=query.copy(title=title.trim(),year=year.toIntOrNull())
                 if(!q.valid()){message="Ongeldige zoektitel.";return@TextButton}
@@ -131,9 +161,13 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
                 Row{
                     TextButton(onClick={candidate=null}){Text("Negeren")}
                     TextButton(enabled=!loading,onClick={scope.launch{
-                        try{val c=cache();withContext(Dispatchers.IO){c.save(key,record,identity=MetadataFilterIdentity.from(media),language=language)};saved=record;candidate=null}
+                        loading=true
+                        try{val c=cache();val outcome=withContext(Dispatchers.IO){saveChooserResult(context,c,media,language,record)}
+                            if(outcome==ChooserSave.KEPT)message="Je eerdere bevestigde match is behouden. Gebruik Zoeken binnen StreamCore om die te wijzigen."
+                            else{saved=record;candidate=null;onClose()}}
                         catch(e:kotlinx.coroutines.CancellationException){throw e}
                         catch(_:Exception){message="Opslaan mislukt."}
+                        finally{loading=false}
                     }}){Text(if(saved==null)"Match opslaan" else "Match vervangen")}
                 }
             }
@@ -143,96 +177,102 @@ internal fun metadataResult(data:Intent?,nonce:String,kind:String):MetadataRecor
 }
 
 /** Global cache controls are independent of catalog, history and source configuration. */
-@Composable internal fun MetadataSettingsDialog(back:(()->Unit)?=null,onClose:()->Unit){
+@Composable internal fun MetadataSettingsPage(back:()->Unit,close:()->Unit,addon:()->Unit){
     val context=LocalContext.current
     val preferences=remember(context){MetadataPreferences(context)}
     val scope=rememberCoroutineScope()
-    var language by remember{mutableStateOf(preferences.language())}
     var automatic by remember{mutableStateOf(preferences.automatic())}
     var visibleAutomatic by remember{mutableStateOf(preferences.visibleAutomatic())}
     var minimized by remember{mutableStateOf(preferences.minimizedAutomatic())}
     var confirm by remember{mutableStateOf(false)}
     var clearing by remember{mutableStateOf(false)}
     var message by remember{mutableStateOf<String?>(null)}
-    AlertDialog(onDismissRequest={if(!clearing)(back ?: onClose)()},title={SettingsHeader("Metadata-instellingen",back ?: onClose,onClose,enabled=!clearing)} ,text={
-        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(4.dp)){
-            MetadataConnectionSettings()
-            var inspection by remember{mutableStateOf(preferences.inspection())}
-            SettingsToggle("IPTV-streammetadata (MKV)",inspection){inspection=it;preferences.setInspection(it)}
-            Text("Alleen in geopende details. Streams worden één voor één onderzocht; dit kan tijdelijk een providerconnectie gebruiken.",style=MaterialTheme.typography.bodySmall)
-            val headerRevision by MetadataPreferences.headerRevision.collectAsState()
-            val headerSettingsRevision by MetadataPreferences.changes.collectAsState()
-            val manualHeader=remember(headerSettingsRevision){preferences.manualHeaderKiB()}
-            val learnedHeader=remember(headerRevision){preferences.learnedHeaderKiB()}
-            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
-                Text(if(manualHeader==0)"Auto · P95 $learnedHeader KiB" else "Handmatig · $manualHeader KiB",Modifier.weight(1f))
-                TextButton(onClick={preferences.setManualHeaderKiB(0)},enabled=inspection && manualHeader!=0){Text("Auto")}
-            }
-            Slider(value=(if(manualHeader==0)learnedHeader else manualHeader).toFloat()/MKV_STEP_KIB,
-                onValueChange={preferences.setManualHeaderKiB(kotlin.math.round(it).toInt()*MKV_STEP_KIB)},
-                valueRange=1f..(MKV_MAX_KIB/MKV_STEP_KIB).toFloat(),steps=MKV_MAX_KIB/MKV_STEP_KIB-2,enabled=inspection)
-            Text("Auto leert uit de laatste 100 complete headers, met een harde grens van 4 MiB. Handmatig begrenst de probe.",style=MaterialTheme.typography.bodySmall)
-            HorizontalDivider()
-            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
-                Checkbox(checked=automatic,enabled=!clearing,onCheckedChange={automatic=it;preferences.setAutomatic(it);IdentityBackground.schedule(context)})
-                Text("Metadata automatisch ophalen (details en achtergrondmatching)")
-            }
-            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
-                Checkbox(checked=visibleAutomatic,enabled=!clearing,onCheckedChange={visibleAutomatic=it;preferences.setVisibleAutomatic(it)})
-                Text("Metadata automatisch ophalen bij zichtbare kaarten")
-            }
-            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
-                Checkbox(checked=minimized,enabled=automatic && !clearing,onCheckedChange={
-                    minimized=it;preferences.setMinimizedAutomatic(it);IdentityBackground.schedule(context)
-                })
-                Text("Metadata blijven ophalen wanneer de app op de achtergrond staat")
-            }
-            if(minimized){
-                Text("Android bepaalt wanneer achtergrondwerk kan draaien; de laad- en accuvoorkeuren bij Catalogus & resources gelden ook hier. Na expliciet afsluiten pauzeert metadata tot je de app opnieuw opent.",style=MaterialTheme.typography.bodySmall)
-                TextButton(onClick={
-                    runCatching{context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        android.net.Uri.parse("package:"+context.packageName)))}
-                }){Text("Android app- en accu-instellingen")}
-            }
-            Text("Alleen met een gekoppelde app. Titel, type, jaar en taal worden dan automatisch gedeeld. Alle vier catalogusweergaven: verrijking van stilstaande zichtbare items. Achtergrondmatching verwerkt kleine groepen incrementeel wanneer automatische posterherkenning aan staat. Alleen zekere matches, maximaal één automatische aanvraag tegelijk.",style=MaterialTheme.typography.bodySmall)
-            HorizontalDivider()
-            Text("Taal voor optionele metadata",style=MaterialTheme.typography.titleSmall)
-            metadataLanguages.forEach{(code,label)->
-                Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
-                    RadioButton(selected=language==code,enabled=!clearing,onClick={
-                        preferences.setLanguage(code);language=code;message=null
-                    })
-                    Text(label)
-                }
-            }
-            Text("De taal geldt voor nieuwe zoekopdrachten. Opgeslagen metadata blijft per taal gescheiden.",style=MaterialTheme.typography.bodySmall)
-            HorizontalDivider()
-            Text("Lokale metadatacache",style=MaterialTheme.typography.titleSmall)
-            if(!confirm){
-                TextButton(enabled=!clearing,onClick={confirm=true;message=null}){Text("Alle opgeslagen metadata wissen")}
-            }else{
-                Text("Dit verwijdert alle lokaal verrijkte metadata en onthouden matches voor alle talen. Je catalogus, bronnen, favorieten en kijkposities blijven behouden.")
-                Row{
-                    TextButton(enabled=!clearing,onClick={confirm=false}){Text("Annuleren")}
-                    TextButton(enabled=!clearing,onClick={scope.launch{
-                        clearing=true
-                        try{
-                            withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context)).clear()}
-                            message="Metadatacache gewist.";confirm=false
-                        }catch(e:kotlinx.coroutines.CancellationException){throw e}
-                        catch(_:Exception){message="Wissen mislukt."}
-                        finally{clearing=false}
-                    }}){Text("Wissen")}
-                }
-            }
-            if(clearing)LinearProgressIndicator(Modifier.fillMaxWidth())
-            message?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
+    SettingsPage("Metadata ophalen",back,close,enabled=!clearing){
+        Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+            Checkbox(checked=automatic,enabled=!clearing,onCheckedChange={automatic=it;preferences.setAutomatic(it);IdentityBackground.schedule(context)})
+            Text("Metadata automatisch ophalen (details en achtergrondmatching)")
         }
-    },confirmButton={})
+        Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+            Checkbox(checked=visibleAutomatic,enabled=!clearing,onCheckedChange={visibleAutomatic=it;preferences.setVisibleAutomatic(it)})
+            Text("Metadata automatisch ophalen bij zichtbare kaarten")
+        }
+        Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+            Checkbox(checked=minimized,enabled=automatic && !clearing,onCheckedChange={
+                minimized=it;preferences.setMinimizedAutomatic(it);IdentityBackground.schedule(context)
+            })
+            Text("Metadata blijven ophalen wanneer de app op de achtergrond staat")
+        }
+        if(minimized){
+            Text("Android bepaalt wanneer achtergrondwerk kan draaien; de laad- en accuvoorkeuren bij Titels en posters herkennen gelden ook hier. Na expliciet afsluiten pauzeert metadata tot je de app opnieuw opent.",style=MaterialTheme.typography.bodySmall)
+            TextButton(onClick={
+                runCatching{context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.parse("package:"+context.packageName)))}
+            }){Text("Android app- en accu-instellingen")}
+        }
+        Text("Alleen met een gekoppelde app. Titel, type, jaar en taal worden dan automatisch gedeeld. Alle vier catalogusweergaven: verrijking van stilstaande zichtbare items. Achtergrondmatching verwerkt kleine groepen incrementeel wanneer automatische posterherkenning aan staat. Alleen zekere matches, maximaal één automatische aanvraag tegelijk.",style=MaterialTheme.typography.bodySmall)
+        SettingsLink("Add-on instellen",addon)
+        Text("Lokale metadatacache",style=MaterialTheme.typography.titleSmall)
+        SettingsNote("Na 7 dagen verouderd, maar behouden totdat de begrensde cache ruimte nodig heeft. Vernieuwing bij volledige details.")
+        if(!confirm){
+            TextButton(enabled=!clearing,onClick={confirm=true;message=null}){Text("Alle opgeslagen metadata wissen")}
+        }else{
+            Text("Dit verwijdert alle lokaal verrijkte metadata en onthouden matches voor alle talen. Je catalogus, bronnen, favorieten en kijkposities blijven behouden.")
+            Row{
+                TextButton(enabled=!clearing,onClick={confirm=false}){Text("Annuleren")}
+                TextButton(enabled=!clearing,onClick={scope.launch{
+                    clearing=true
+                    try{
+                        withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context)).clear()}
+                        message="Metadatacache gewist.";confirm=false
+                    }catch(e:kotlinx.coroutines.CancellationException){throw e}
+                    catch(_:Exception){message="Wissen mislukt."}
+                    finally{clearing=false}
+                }}){Text("Wissen")}
+            }
+        }
+        if(clearing)LinearProgressIndicator(Modifier.fillMaxWidth())
+        message?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
+    }
+}
+
+/** Header inspection of authorized streams from opened details; no metadata add-on involved. */
+@Composable internal fun StreamInspectionSettings(){
+    val context=LocalContext.current
+    val preferences=remember(context){MetadataPreferences(context)}
+    var inspection by remember{mutableStateOf(preferences.inspection())}
+    SettingsToggle("IPTV-streammetadata (MKV)",inspection){inspection=it;preferences.setInspection(it)}
+    Text("Alleen in geopende details. Streams worden één voor één onderzocht; dit kan tijdelijk een providerconnectie gebruiken.",style=MaterialTheme.typography.bodySmall)
+    val headerRevision by MetadataPreferences.headerRevision.collectAsState()
+    val headerSettingsRevision by MetadataPreferences.changes.collectAsState()
+    val manualHeader=remember(headerSettingsRevision){preferences.manualHeaderKiB()}
+    val learnedHeader=remember(headerRevision){preferences.learnedHeaderKiB()}
+    Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+        Text(if(manualHeader==0)"Auto · P95 $learnedHeader KiB" else "Handmatig · $manualHeader KiB",Modifier.weight(1f))
+        TextButton(onClick={preferences.setManualHeaderKiB(0)},enabled=inspection && manualHeader!=0){Text("Auto")}
+    }
+    Slider(value=(if(manualHeader==0)learnedHeader else manualHeader).toFloat()/MKV_STEP_KIB,
+        onValueChange={preferences.setManualHeaderKiB(kotlin.math.round(it).toInt()*MKV_STEP_KIB)},
+        valueRange=1f..(MKV_MAX_KIB/MKV_STEP_KIB).toFloat(),steps=MKV_MAX_KIB/MKV_STEP_KIB-2,enabled=inspection)
+    Text("Auto leert uit de laatste 100 complete headers, met een harde grens van 4 MiB. Handmatig begrenst de probe.",style=MaterialTheme.typography.bodySmall)
+}
+@Composable internal fun MetadataLanguageSettings(){
+    val context=LocalContext.current
+    val preferences=remember(context){MetadataPreferences(context)}
+    var language by remember{mutableStateOf(preferences.language())}
+    Text("Taal voor optionele metadata",style=MaterialTheme.typography.titleSmall)
+    metadataLanguages.forEach{(code,label)->
+        Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+            RadioButton(selected=language==code,onClick={
+                preferences.setLanguage(code);language=code
+            })
+            Text(label)
+        }
+    }
+    Text("De taal geldt voor nieuwe zoekopdrachten. Opgeslagen metadata blijft per taal gescheiden.",style=MaterialTheme.typography.bodySmall)
 }
 
 /** Standalone pairing/status: never sends any media query or requires an imported catalog. */
-@Composable private fun MetadataConnectionSettings(){
+@Composable internal fun MetadataConnectionSettings(){
     val context=LocalContext.current
     val prefs=remember(context){ExtensionPreference(context)}
     var available by remember{mutableStateOf(discoverMetadataServices(context))}

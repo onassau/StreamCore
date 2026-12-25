@@ -1,0 +1,136 @@
+# StreamCore — Core & add-on roadmap
+
+**IPTV, the way it should be. Powerful. No ads. No nonsense.**
+
+Living roadmap, not a release claim. Updated 24 December 2026.
+
+| App | Published | On `develop` |
+| --- | --- | --- |
+| StreamCore Core | v0.6.7 (build 86) | v0.7.4 (build 104) |
+| Metadata Companion | v0.1.7-alpha (build 11) | v0.4.0-alpha (build 15) |
+| Synced Devices Mesh | Not published | v0.7.0-alpha (build 19) |
+
+![How the apps work together](diagrams/system-map-v0616.svg)
+
+"Integrated" means: on `develop`, with green automated checks. It does not mean tested on a physical phone.
+
+## 1. Immediate priorities
+
+1. **Delivery simplification (Core and all add-ons):** one working branch per increment, no separate branches for corrections/docs, one authorized integration PR, automatic merge after required checks where explicitly approved and configured. No repeated owner GO for already authorized development; report only genuine blockers and release decisions. Keep existing protected release flow until an alternative has been implemented and verified.
+2. **Test the development version on physical phones:** the new interface with a large catalog, trailers with a real source, and device sync over Wi-Fi. This comes before a release.
+3. Finish v0.6.8 title-rule reconciliation, multi-reference poster matching and regression fixes. Preserve manually confirmed/rejected evidence and original physical stream identity.
+4. Continue remaining Core and add-on roadmap. Separate independent add-on versions; increase each Android versionCode monotonically.
+
+## 2. Core
+
+| SemVer | Feature / milestone | State |
+| --- | --- | --- |
+| v0.6.7 | Trailer & Companion Experience (local trailer foundation; online discovery not shipped) | Released |
+| v0.6.8 | Dynamic Title Rules, Universal Matching, Detailview | Integrated; universal reindex and multi-reference posters open |
+| v0.6.9 | Synced Devices Mesh readiness: generic capability, provider/item intersection, durable logical bundle revisions, validated export/import and local metadata reuse | Integrated; [foundation](extension-foundation-implementation.md) |
+| v0.6.10 | Catalog discovery: rows by channel and genre | Integrated; [scope](catalog-discovery.md) |
+| v0.6.11 | Generic knowledge capability pilot | Integrated; [scope](knowledge-capability-ipc.md) |
+| v0.6.12 | Channel editor and dependable rows | Integrated; [scope](catalog-discovery.md) |
+| v0.6.13 | Single-item knowledge pilot | Integrated; [scope](real-knowledge-pilot.md) |
+| v0.6.14 | Synchronize confirmed movie bundles with paired devices | Integrated; [scope](bundle-knowledge-sync.md), physical test open |
+| v0.6.15 | Trailers through an extension | Integrated; [scope](companion-trailers.md), physical test open |
+| v0.6.16 | Cinematic interface | Integrated; [scope](cinematic-interface.md), physical test open |
+| v0.6.17 | Settings in groups, add-ons in one place | Integrated; [scope](settings-navigation.md), physical test open. Later: install add-ons from this place |
+| v0.6.19 | Metadata push without manual confirmation, films without a year, optional automatic batches | On its feature branch; [sync](bundle-knowledge-sync.md), physical test open |
+| Next | Divide metadata lookups between devices; announce provider refreshes to the other devices | Planned after the physical sync test, in the owner's order |
+| v0.6.18 | Corrections from the phone test: rails, playback redirects and errors, full-screen trailers | On its feature branch; [rails](catalog-discovery.md#v0618-correction), physical test open |
+| Next | Distribute newly confirmed knowledge automatically, without the button; series bundles | Planned |
+| Later in v0.6.x | Encrypted Backup & Restore (number not assigned) | Planned |
+| v0.7.0 | External collections in the rails, list browser, collection editor, availability, swipe on one device | On its feature branch; [design and phases](external-discovery-collections.md), physical test open |
+| v0.7.1 | Completeness per season and episode, release calendar, more discover filters | On its feature branch; physical test open |
+| v0.7.2 | Local suggestions with a reason, as a page, rail and swipe pile | On its feature branch; physical test open |
+| v0.7.3 | Cinematic series page; swipe card with metadata and trailers; swipe settings in one place | On its feature branch; physical test open |
+| v0.7.4 | Swipe together on own devices, live through Mesh v0.7.0-alpha | On its feature branch; [design and rules](live-swipe.md), physical test open |
+| v0.7.x | Personal lists with an account; swiping with friends outside the household | Planned; [phases](external-discovery-collections.md#phases) |
+| v0.8.x | Voluntary Support (no payment SDM, ads or paid gates) | Planned |
+| v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned |
+| v0.10.x | Advanced Playback & Performance | Planned |
+| v1.0.0 | Stable Release | Planned |
+| v1.1.x | Advanced Live TV & EPG, multiview and timeshift evaluation | Planned |
+| v1.2.x | Deep Stream Inspection & Distributed Stream Intelligence (expand the early SDM pilot) | Planned |
+| v1.3.x | Family Controls, Parental Controls & Viewing Statistics | Planned |
+
+The precise accelerated Core patch numbers are proposals implementing the owner's priority; the broader release trains retain the [project plan](project-plan.md). Media downloads and self-hosted media servers are outside scope. F-Droid acceptance/classification is not guaranteed.
+
+## 3. Metadata Companion (TMDB)
+
+| SemVer | Feature | State |
+| --- | --- | --- |
+| v0.1.7-alpha | Metadata, artwork, secure pairing, adaptive API pacing | Released |
+| v0.1.8-alpha | Trailers from Digital Digest and Internet Archive, optional proxy | Integrated; physical test open |
+| v0.2.x | Metadata enrichment & discovery | Planned |
+| v0.3.x | Further trailer integration, to be scoped | Planned |
+| v0.4.x | Distributed API lookups & shared knowledge | Planned; minimal generic integration may be pulled forward for SDM pilot |
+| v1.0.0 | Stable Release | Planned |
+
+## 4. Synced Devices Mesh (SDM)
+
+| SemVer | Feature | State |
+| --- | --- | --- |
+| v0.1.0-alpha.1 | Android Keystore device identity, local membership and signed manual pairing | Integrated; green CI, no physical UAT |
+| v0.2.x | Durable signed knowledge, manual bounded pack exchange, QR pairing and reconciliation preparation | v0.2.0-alpha integrated; physical UAT pending |
+| v0.3.x | Authenticated encrypted LAN transport, discovery and incremental deltas | Integrated; physical test open |
+| v0.4.x | BLE discovery, authenticated IPC, scoped knowledge exchange and reconnect (real-source integrity gate) | Integrated; physical test open |
+| v0.5.0-alpha | Bundle knowledge delivery between Core apps: durable queue, scoped session, commit confirmation | Integrated; physical test open |
+| v0.5.x | Distributed capability selection, metadata orchestration, quotas and task takeover | Planned |
+| v0.6.x–v0.7.x | Optional off-LAN connectivity, store-and-forward, collective trust/conflict review | Planned |
+| Later | Optional profile continuity and distributed stream inspection, separately scoped | Planned |
+| v1.0.0 | Stable Release | Planned |
+
+### Pilot: enrich a household's authorized IPTV catalog faster
+
+Core remains authoritative. Only exact matching configured provider domains and locally authorized common items may exchange knowledge or claims. See [provider intersection and bundle revisions](provider-scope-revision.md). Each device retains its own IPTV provider access and local catalog; the add-on supplies optional scoped evidence/transport. No server, mandatory account, telemetry or shared IPTV/API credentials. Prefer explicitly paired local-network devices; no automatic public discovery or WAN exposure.
+
+- Establish a reviewed versioned capability and Android caller/signer authorization. Pair by explicit user consent, mutually authenticated keys, revocable grants, and encrypted transport using reviewed standard libraries/protocols (no custom cryptography).
+- Share only permitted metadata results and provenance, canonical external IDs/title/year/type, approved matching evidence and freshness/revision information. No raw stream URLs, provider credentials, account tokens, personal history or children data by default. Share data only where provider terms permit; do not replicate restricted artwork/content.
+- Never assume equal provider IDs across sources or devices. Local Core maps compatible evidence to visible authorized streams, rejects ambiguous identities and preserves manual local decisions. No auto-merge across conflicting years/identities.
+- For an agreed request key (metadata namespace/type/title or external ID/year/language), reuse a compatible fresh result locally first; coordinate bounded request claims across available paired peers. One eligible device makes the lookup under its own configured credentials and account limits; share permitted result, not credentials. Handle disconnects, expiry and retry with bounded leases and idempotent application. Duplicate work may occur during partitions; never promise exactly-once network calls. Respect upstream cooldown, Retry-After and provider connection limits.
+- Incrementally import/reuse results, not full catalog copies; measure local hit rate, calls avoided, completion time, failures and duplicate requests. Retain independent local functioning without the add-on.
+- Pilot acceptance: two devices with overlapping authorized catalog, verified local identity reconciliation on actual data; manual rejection preserved; second device receives permitted metadata without redundant fresh lookup; simultaneous demand, disconnect/reconnect, expiry, replay, revocation, different provider IDs, quotas, nonmatching years, no-secret checks and no-addon regression. Synthetic tests plus real-device acceptance; no real API secrets in CI.
+
+Advanced distributed stream inspection remains in v1.2.x. See [Core capability foundation](core-foundation.md), [import integrity](stream-import-integrity.md), [distributed intelligence](distributed-stream-intelligence-roadmap.md).
+
+## 5. Community Companion
+
+| SemVer | Feature |
+| --- | --- |
+| v0.1.x | Secure Friends & Invitations |
+| v0.2.x | Shared Watchlists & Recommendations |
+| v0.3.x | Mutual Discovery & Swipe to Watch |
+| v1.0.0 | Stable Release |
+
+All planned, after SDM readiness and separate authorization. Consent, revocation and Core-local profile eligibility apply.
+
+## 6. Potential further add-ons
+
+| Add-on | Scope |
+| --- | --- |
+| Trailer Companion | Privacy-conscious authorized trailer discovery/playback; no player, account or tracking; YouTube optional and off by default |
+| TVDB Companion | Optional series metadata |
+| IMDb Companion | Optional movie metadata and ratings |
+| Trakt Companion | Optional watch history and discovery |
+| Family Companion | Optional cross-device family-policy transport; local Core enforcement remains independent |
+
+These are feasibility proposals, not development authorization or claims about APIs/licensing. Family policy transport remains optional rather than required for local parental controls.
+
+## 7. Delivery simplification — proposed operating model
+
+- Keep `main` as published source and `develop` as development integration for now; retain immutable version tags. One branch per increment, all corrections on that branch. No per-fix PR or duplicated GO. No automatic archival/deletion of historical refs.
+- GitHub Allow auto-merge was explicitly authorized, enabled and verified for Core and Metadata Companion on 23 December; enable it **per authorized PR** after review of scope. Required status checks, no force push, no bypass and signing protection remain unchanged. The setting does not itself merge any PR. Use merge commits; automatic publication is not implied.
+- Avoid duplicate full build/release passes where the same source and verified risk class can be safely reused; any workflow redesign needs exact-SHA and combined-tree validation, fail-closed classification, artifact provenance and tested first adoption. Do not remove tests, secret/history scanning, neutrality, APK scans, upgrade tests, immutable tags or certificate pinning to save time. Docs-only updates should not rebuild APKs.
+- Official releases retain explicit publication authorization and isolated signing approval with current keys until the replacement flow is reviewed and verified. Do not touch secrets, environment branch policies or repository visibility merely to reduce clicks.
+- Future optional refactor: consolidate release orchestration into one dispatch from a verified protected ref, with signing approval as the only interactive gate and publication anchored to the tested SHA. Requires changes to both workflow and environment policy; not effective yet.
+- Do not require owner confirmation for every routine authorized development commit; require explicit approval for public release, security-sensitive changes, new credentials/permissions and any irreversible action. Keep the owner informed of true failures instead of asking them to manage GitHub.
+
+Current effective controls: both Core aggregate checks, protected PR integration and release refs, release immutability and protected signing remain in force. Auto-merge is enabled for Core, Metadata Companion and Mesh. Mesh main is protected by active required PR, Android CI aggregate gate, no force push/deletion and no bypass. See [branching](branches.md), [CI policy](ci-policy.md) and [release process](release-process.md).
+
+[Synced Devices Mesh repository](https://github.com/onassau/StreamCore-SyncedDevicesMesh) — pairing, encrypted local transport and Core integration work in v0.6.0-alpha; see [bundle sync](bundle-knowledge-sync.md). The [Mesh IPC v1 contract](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/main/docs/mesh-ipc-v1.md) records the original proposal. Later transport options: optional BLE/mDNS/Wi-Fi/NFC/QR discovery, encrypted local peer sessions, optional user-managed overlay (Tailscale/Headscale/WireGuard), evaluate Iroh/QUIC; signed observations, content addressing, Merkle/delta sync, bounded leases, explicit revocation and local decisions first. No mandatory server/account.
+
+## Cross-platform direction
+
+Android remains the implementation priority. iOS/iPadOS, LG webOS, Samsung Tizen and Windows are future independent adapters; no release milestone or feature parity promised. [Platform-neutral architecture](platform-architecture.md) defines stable domain semantics, wire conformance, capability negotiation and optionality. Do not rewrite Core merely to preempt future ports.

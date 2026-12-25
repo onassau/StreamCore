@@ -26,7 +26,7 @@ Owner-approved `chore/v064-core-foundation`: central identity and profile contex
 | 0.6.4 | [My Library](my-library.md) | Continue Watching, Watchlist, Favorites, Recently Watched, Watched; reuse catalog UI; generic shared/compare state, local-only works. |
 | 0.6.5 | [Catalog Time Machine](catalog-time-machine.md) | Durable per-sync/per-day change timeline, selectable sync-on-start, collapsible browsable change sections with watchlist/favorite/seen actions. |
 | 0.6.6 | [Personal / User Profiles](local-profiles.md) | Local profiles, independent permissions, history, preferences and filters; shared underlying catalog. |
-| 0.6.7 | [Trailers, Extras & Companion Experience](trailers-extras-companion.md) | Generic extras, native in-app trailer playback and bounded offline trailer pilot using authorized local/direct sources; existing metadata companion, privacy-first onboarding UI, no automatic external app or Google/YouTube contacts. |
+| 0.6.7 | [Trailers, Extras & Companion Experience](trailers-extras-companion.md) | Generic extras, native in-app trailer playback and bounded offline trailer pilot using authorized local/direct sources; existing metadata companion, privacy-first onboarding UI, no automatic external app. YouTube became an [optional source](companion-trailers.md#youtube) in the Companion on 25 December 2026. |
 | 0.6.8 | Offline Cinema | My Library offline media, download manager, availability/storage settings; authorized sources only, scope and add-on feasibility review. |
 | 0.6.9 | Backup & Restore | Versioned encrypted optional export of profiles, history, preferences, matches and configuration; credentials excluded by default. |
 | 0.6.10 | Personal Library Consolidation | Performance, privacy, compatibility, end-to-end migration/upgrade, physical UAT and signed release. |
@@ -60,6 +60,8 @@ Separate transport from semantics, use capability negotiation and pinned explici
 A security/abuse threat model, schema/version and protocol tests precede any live transport. Add-on release/signing/distribution independently reviewed; neither store acceptance nor legal rights are inferred.
 
 ## v0.7.x — Discovery and shared selection
+
+**v0.7.0 builds the first part:** external collections, list browser, editor, availability and swiping on one device, for one or more people. [Design, decisions, phases and acceptance](external-discovery-collections.md). Each person rates on their own; local profiles and named guests take turns. Swiping between devices or with friends still needs the consent and transport design below.
 
 Add voluntary swiping film/series selection: individual offline/local mode with discoverable media supplied by Core or optional metadata capabilities; two separately consenting profiles/peers can independently accept/skip a bounded candidate list and reveal mutually liked titles. Synced Device Knowledge or Community handles transport for remote players; no public ranking, mandatory account or blind external watch history export. Filter available and age-appropriate titles for each profile; distinguish discovery from playable local media. Reusable generic selection-session/candidate identity DTOs, idempotent votes, explicit start/leave and expiry. Implementation after 0.6.x foundations; no forced add-on.
 

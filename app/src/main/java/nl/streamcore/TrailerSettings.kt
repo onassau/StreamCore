@@ -5,8 +5,6 @@ import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -35,66 +33,81 @@ internal class TrailerPreferences(private val context:Context,profile:ProfileCon
     fun order()=prefs.getString("order",null).orEmpty().split(",").filter{it.matches(Regex("[a-z0-9][a-z0-9._-]{0,63}"))}.distinct().take(16)
     fun reorder(order:List<String>){prefs.edit().putString("order",order.distinct().take(16).joinToString(",")).apply()}
 }
-@Composable internal fun TrailerSettingsDialog(profile:ProfileContext,owner:Boolean,back:(()->Unit)?,close:()->Unit){
+/** What trailers do. Selecting and pairing the add-on lives on [TrailerAddonPage]. */
+@Composable internal fun TrailerSettingsPage(profile:ProfileContext,back:()->Unit,close:()->Unit,addon:(()->Unit)?){
     val context=LocalContext.current
     val prefs=remember(context,profile){TrailerPreferences(context,profile)}
-    val scope=rememberCoroutineScope()
+    var enabled by remember{mutableStateOf(prefs.enabled())}
+    SettingsPage("Trailers",back,close){
+        SettingsToggle("Externe trailerbronnen",enabled){enabled=it;prefs.enable(it)}
+        SettingsNote("Bij het openen van een film of serie zoekt de gekozen add-on naar trailers. StreamCore maakt zelf geen verbinding met trailerbronnen. Bronnen en IP-bescherming stel je in de add-on in.")
+        TrailerProviderOrder(prefs,enabled)
+        addon?.let{SettingsLink("Add-on instellen",it)}
+    }
+}
+@Composable internal fun TrailerAddonPage(profile:ProfileContext,back:()->Unit,close:()->Unit,settings:()->Unit){
+    val context=LocalContext.current
+    val prefs=remember(context,profile){TrailerPreferences(context,profile)}
     var enabled by remember{mutableStateOf(prefs.enabled())}
     var choice by remember{mutableStateOf(prefs.choice())}
-    var services by remember{mutableStateOf(emptyList<ExtensionChoice>())}
+    var services by remember{mutableStateOf<List<ExtensionChoice>?>(null)}
+    var status by remember{mutableStateOf<String?>(null)}
+    var revision by remember{mutableIntStateOf(0)}
+    val setup=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){revision++;status="Koppeling gewijzigd. Controleer de bronstatus bij Trailers."}
+    LaunchedEffect(revision){services=withContext(Dispatchers.IO){discoverMetadataServices(context)};choice=prefs.choice()}
+    SettingsPage("Add-on · Trailers",back,close){
+        SettingsToggle("Externe trailerbronnen",enabled){enabled=it;prefs.enable(it)}
+        if(services?.isEmpty()==true)SettingsNote("Geen compatibele add-on gevonden.")
+        services?.forEach{item->
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
+                Text(item.label,Modifier.weight(1f))
+                RadioButton(selected=choice==item,enabled=enabled,onClick={if(prefs.choose(item)){choice=item;status=null}})
+            }
+        }
+        if(choice!=null)OutlinedButton(enabled=enabled,onClick={
+            choice?.let{extensionSetupIntent(context,it)?.putExtra("extrasOnly",true)}?.let{setup.launch(it)} ?: run{status="Geen configuratiescherm beschikbaar."}
+        }){Text("Add-on configureren")}
+        status?.let{SettingsNote(it)}
+        SettingsLink("Trailers",settings)
+    }
+}
+@Composable private fun TrailerProviderOrder(prefs:TrailerPreferences,enabled:Boolean){
+    val context=LocalContext.current
+    val scope=rememberCoroutineScope()
+    val choice=remember{prefs.choice()}
     var providers by remember{mutableStateOf(emptyList<ExtrasProviderDescriptor>())}
     var status by remember{mutableStateOf<String?>(null)}
     var busy by remember{mutableStateOf(false)}
     var order by remember{mutableStateOf(prefs.order())}
-    var revision by remember{mutableIntStateOf(0)}
-    val setup=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){revision++;status="Koppeling gewijzigd. Controleer de providerstatus."}
-    LaunchedEffect(revision){services=withContext(Dispatchers.IO){discoverMetadataServices(context)};choice=prefs.choice()}
     fun refresh(){
         val selected=choice ?: return
         scope.launch{
             busy=true;status=null
             val client=MetadataServiceClient(context,selected)
-            try{client.connect();providers=client.extrasProviders();status="Providerstatus bijgewerkt."}
+            try{client.connect();providers=client.extrasProviders();status="Bronstatus bijgewerkt."}
             catch(e:CancellationException){throw e}
-            catch(_:Exception){providers=emptyList();status="Trailerstatus niet beschikbaar. Controleer koppeling of update de uitbreiding."}
+            catch(_:Exception){providers=emptyList();status="Trailerstatus niet beschikbaar. Controleer koppeling of update de add-on."}
             finally{client.close();busy=false}
         }
     }
-    AlertDialog(onDismissRequest=close,title={SettingsHeader("Trailers & extra's",back ?: close,close)},text={
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            SettingsToggle("Externe trailerbronnen",enabled){enabled=it;prefs.enable(it)}
-            Text("Lokale trailerbestanden blijven beschikbaar. Externe zoekopdrachten zijn in deze versie nog niet actief.",style=MaterialTheme.typography.bodySmall)
-            if(owner)services.forEach{item->
-                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-                    Text(item.label,Modifier.weight(1f))
-                    RadioButton(selected=choice==item,enabled=enabled && !busy,onClick={
-                        if(prefs.choose(item)){choice=item;providers=emptyList();order=emptyList();status=null}
-                    })
-                }
+    OutlinedButton(enabled=enabled && choice!=null && !busy,onClick={refresh()}){Text("Bronstatus controleren")}
+    if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
+    status?.let{SettingsNote(it)}
+    val sorted=orderedTrailerProviders(order,providers)
+    sorted.forEachIndexed{i,item->
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+            Column(Modifier.weight(1f)){
+                Text(item.label)
+                Text(if(item.ready)"Beschikbaar" else if(item.enabled)"Ingesteld · nog niet beschikbaar" else "Uitgeschakeld",style=MaterialTheme.typography.bodySmall)
             }
-            if(choice!=null && owner)OutlinedButton(enabled=enabled && !busy,onClick={
-                choice?.let{extensionSetupIntent(context,it)?.putExtra("extrasOnly",true)}?.let{setup.launch(it)} ?: run{status="Geen configuratiescherm beschikbaar."}
-            }){Text("Uitbreiding configureren")}
-            OutlinedButton(enabled=enabled && choice!=null && !busy,onClick={refresh()}){Text("Providerstatus controleren")}
-            if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
-            status?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
-            val sorted=orderedTrailerProviders(order,providers)
-            sorted.forEachIndexed{i,item->
-                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
-                    Column(Modifier.weight(1f)){
-                        Text(item.label)
-                        Text(if(item.ready)"Beschikbaar" else if(item.enabled)"Ingesteld · nog niet beschikbaar" else "Uitgeschakeld",style=MaterialTheme.typography.bodySmall)
-                    }
-                    fun move(to:Int){
-                        val visible=sorted.map{it.id}.toMutableList()
-                        val id=visible.removeAt(i);visible.add(to,id)
-                        val updated=visible+order.filter{it !in visible}
-                        prefs.reorder(updated);order=updated
-                    }
-                    TextButton(enabled=enabled && i>0,onClick={move(i-1)}){Text("↑")}
-                    TextButton(enabled=enabled && i<sorted.lastIndex,onClick={move(i+1)}){Text("↓")}
-                }
+            fun move(to:Int){
+                val visible=sorted.map{it.id}.toMutableList()
+                val id=visible.removeAt(i);visible.add(to,id)
+                val updated=visible+order.filter{it !in visible}
+                prefs.reorder(updated);order=updated
             }
+            TextButton(enabled=enabled && i>0,onClick={move(i-1)}){Text("↑")}
+            TextButton(enabled=enabled && i<sorted.lastIndex,onClick={move(i+1)}){Text("↓")}
         }
-    },confirmButton={TextButton(onClick=close){Text("Sluiten")}})
+    }
 }

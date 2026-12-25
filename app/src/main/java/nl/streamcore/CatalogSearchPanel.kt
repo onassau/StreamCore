@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 internal fun CatalogSearchPanel(search:String,onSearch:(String)->Unit,placeholder:String,
     sources:List<Source>,selectedSource:String,onSource:(String)->Unit,
     favorites:Boolean=false,onFavorites:((Boolean)->Unit)?=null,
-    additionalSummary:List<String> = emptyList(),additionalFilters:@Composable ()->Unit = {}) {
+    additionalSummary:List<String> = emptyList(),endAction:(@Composable ()->Unit)?=null,additionalFilters:@Composable ()->Unit = {}) {
     var expanded by rememberSaveable{mutableStateOf(false)}
     val active=selectedSource.isNotBlank() || favorites || additionalSummary.isNotEmpty()
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)){
@@ -33,6 +33,7 @@ internal fun CatalogSearchPanel(search:String,onSearch:(String)->Unit,placeholde
                     contentColor=if(expanded||active)MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)){
                 Icon(Icons.Default.Tune,if(expanded)"Zoekfilters inklappen" else "Zoekfilters uitklappen")
             }
+            endAction?.invoke()
         }
         if(!expanded && active){
             val name=sources.firstOrNull{it.id==selectedSource}?.name ?: "Alle bronnen"

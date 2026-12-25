@@ -75,11 +75,30 @@ internal fun metadataCardText(media:Media,record:MetadataRecord?,full:Boolean=fa
     return MetadataCardText(accepted?.title ?: if(media.kind==MediaKind.MOVIE || media.kind==MediaKind.SERIES)identity.title else media.displayTitle(),label(full),label(true))
 }
 internal data class MetadataVisual(val record:MetadataRecord,val poster:ImageBitmap?,val stale:Boolean=false)
-private object VisibleMetadataCache {
+internal object VisibleMetadataCache {
     @Volatile private var instance:MetadataCache?=null
     fun get(context:Context):MetadataCache=instance ?: synchronized(this){
         instance ?: MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto()).also{instance=it}
     }
+}
+
+/** RAM only, bounded by artwork size. A card that scrolls back shows its last known state at once;
+ * the observed row still corrects or removes it. */
+private object VisualMemory {
+    private val limit=(Runtime.getRuntime().maxMemory()/10).coerceIn(6L*1024*1024,40L*1024*1024).toInt()
+    private val visuals=object:android.util.LruCache<String,MetadataVisual>(limit){
+        override fun sizeOf(key:String,value:MetadataVisual)=1024+(value.poster?.let{it.width*it.height*4} ?: 0)+
+            (value.record.posterBase64?.length ?: 0)+(value.record.details?.backdropBase64?.length ?: 0)
+    }
+    fun get(key:String):MetadataVisual?=visuals.get(key)
+    fun put(key:String,value:MetadataVisual?){if(value==null)visuals.remove(key) else visuals.put(key,value)}
+}
+private fun acceptedFor(media:Media,record:MetadataRecord?,remembered:RememberedMetadataMatch?)=
+    record?.takeIf{it.kind==media.kind.name && (remembered==null || remembered.sourceYear==media.identity().year)}
+internal suspend fun acceptedMetadata(context:Context,media:Media,language:String):MetadataRecord?{
+    val cache=VisibleMetadataCache.get(context)
+    val key=metadataCacheKey(media,language)
+    return acceptedFor(media,cache.read(key),cache.match(key))
 }
 
 /** Only composed movie/series cards observe a single indexed key. Never scan or enrich a whole catalog. */
@@ -89,7 +108,8 @@ private object VisibleMetadataCache {
     val revision by MetadataPreferences.changes.collectAsState()
     val language=remember(context,revision){MetadataPreferences(context).language()}
     val key=remember(media.source,media.kind,media.id,media.title,media.releaseDate,media.providerYear,language){metadataCacheKey(media,language)}
-    var visual by remember(key,media.providerYear){mutableStateOf<MetadataVisual?>(null)}
+    val memoryKey=key+":"+media.providerYear
+    var visual by remember(key,media.providerYear){mutableStateOf(VisualMemory.get(memoryKey))}
     LaunchedEffect(key,media.providerYear){
         try{
             val cache=withContext(Dispatchers.IO){VisibleMetadataCache.get(context)}
@@ -97,27 +117,39 @@ private object VisibleMetadataCache {
                 val previous=visual
                 visual=if(row==null)null else withContext(Dispatchers.IO){
                     val remembered=cache.match(key)
-                    cache.decode(row)?.takeIf{it.kind==media.kind.name && (remembered==null || remembered.sourceYear==media.identity().year)}?.let{
-                        MetadataVisual(it,if(previous?.record?.posterBase64==it.posterBase64)previous?.poster else decodeMetadataPoster(it.posterBase64)?.asImageBitmap(),row.expiresAt<=System.currentTimeMillis())
+                    acceptedFor(media,cache.decode(row),remembered)?.let{
+                        MetadataVisual(it,if(previous?.record?.posterBase64==it.posterBase64)previous?.poster else decodeMetadataPoster(it.posterBase64)?.also(Bitmap::prepareToDraw)?.asImageBitmap(),row.expiresAt<=System.currentTimeMillis())
                     }
                 }
+                VisualMemory.put(memoryKey,visual)
                 if(row!=null && visual!=null && row.expiresAt>System.currentTimeMillis()){
                     delay((row.expiresAt-System.currentTimeMillis()).coerceIn(1L,MetadataProtocol.TTL))
                     visual=visual?.copy(stale=true)
                 }
             }
         }catch(e:CancellationException){throw e}
-        catch(_:Exception){visual=null}
+        catch(_:Exception){VisualMemory.put(memoryKey,null);visual=null}
     }
     return visual
 }
 
-@Composable internal fun MetadataCardArtwork(media:Media,source:Source?,visual:MetadataVisual?,modifier:Modifier=Modifier){
+@Composable internal fun MetadataCardArtwork(media:Media,source:Source?,visual:MetadataVisual?,modifier:Modifier=Modifier,scale:ContentScale=ContentScale.Fit){
+    val context=LocalContext.current.applicationContext
+    val revision by PosterChoiceStore.changes.collectAsState()
+    val publication by IdentityPublication.session.collectAsState()
+    var chosen by remember(media,source,revision,publication){mutableStateOf<Pair<Media,Source>?>(null)}
+    LaunchedEffect(media,source,revision,publication){
+        if(source?.enabled==true && PosterChoiceStore.has(context,media)){
+            chosen=try{withContext(Dispatchers.IO){PosterChoiceStore.provider(context,media)}}catch(e:CancellationException){throw e}catch(_:Exception){null}
+        }
+    }
+    val selected=chosen
+    if(selected!=null){ProviderArtwork(selected.first,selected.second,modifier,scale);return}
     val poster=visual?.poster
     androidx.compose.animation.Crossfade(targetState=poster.takeIf{source?.enabled==true && source.id==media.source},
         modifier=modifier,animationSpec=androidx.compose.animation.core.tween(180),label="poster") { image->
-        if(image!=null)Image(image,contentDescription=null,modifier=Modifier.fillMaxSize().clip(MaterialTheme.shapes.small),contentScale=ContentScale.Fit)
-        else ProviderArtwork(media,source,Modifier.fillMaxSize())
+        if(image!=null)Image(image,contentDescription=null,modifier=Modifier.fillMaxSize().clip(MaterialTheme.shapes.small),contentScale=scale)
+        else ProviderArtwork(media,source,Modifier.fillMaxSize(),scale)
     }
 }
 

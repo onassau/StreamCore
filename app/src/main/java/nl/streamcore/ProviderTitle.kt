@@ -14,7 +14,7 @@ internal data class ProviderLanguageClaim(val language:String,val kind:ProviderL
         ProviderLanguageKind.MULTI->"Multi (bronlabel)"
     }
 }
-internal data class ProviderTitle(val raw:String,val cleaned:String,val technical:List<String>,val claims:List<ProviderLanguageClaim>)
+internal data class ProviderTitle(val raw:String,val cleaned:String,val technical:List<String>,val claims:List<ProviderLanguageClaim>,val alternatives:List<String> = emptyList(),val years:Set<Int> = emptySet())
 
 private val languages=mapOf("NL" to "NL","NLD" to "NL","DUT" to "NL","EN" to "EN","ENG" to "EN",
     "DE" to "DE","DEU" to "DE","GER" to "DE","FR" to "FR","FRA" to "FR","FRE" to "FR",
@@ -57,6 +57,7 @@ internal fun validTitleRule(raw:String):Boolean{
     val token=upper(raw)
     return safeSuggestedRule.matches(token) && token==raw && claim(token)==null && technical(token).isEmpty()
 }
+internal fun knownBracketMarker(value:String)=claim(value)!=null || technical(value).isNotEmpty() || value.matches(Regex("(?:18|19|20|21)[0-9]{2}"))
 private fun bracketValue(m:MatchResult)=m.groupValues.drop(1).firstOrNull{it.isNotBlank()}.orEmpty().trim()
 
 internal fun providerTitle(raw:String,group:String="",learned:Set<String> = emptySet()):ProviderTitle{
@@ -81,7 +82,9 @@ internal fun providerTitle(raw:String,group:String="",learned:Set<String> = empt
         explicit?.groupValues?.get(1)?.let(::claim)?.let(claims::add)
         tech.addAll(technical(token))
     }
-    var title=raw.trim()
+    val custom=applyTitlePatterns(raw,learned)
+    claims.addAll(custom.claims)
+    var title=custom.cleaned.trim()
     repeat(16){
         val left=delimiter.find(title)
         if(left!=null){
@@ -110,9 +113,9 @@ internal fun providerTitle(raw:String,group:String="",learned:Set<String> = empt
             val rest=title.substring(0,plain.range.first).trim()
             if(rest.isNotBlank() && classify(plain.groupValues[1],false,false)){title=rest;return@repeat}
         }
-        return ProviderTitle(raw,title.ifBlank{raw},tech.toList(),claims.toList())
+        return ProviderTitle(raw,title.ifBlank{raw},tech.toList(),claims.toList(),custom.alternatives,custom.years)
     }
-    return ProviderTitle(raw,title.ifBlank{raw},tech.toList(),claims.toList())
+    return ProviderTitle(raw,title.ifBlank{raw},tech.toList(),claims.toList(),custom.alternatives,custom.years)
 }
 
 /** Only explicitly delimited recognised language claims are safe query prefixes.
@@ -130,7 +133,10 @@ internal fun knownLanguagePrefixTitle(raw:String):String{
 }
 internal fun Media.presentationIdentity(learned:Set<String> = emptySet()):MediaIdentity{
     if(kind!=MediaKind.MOVIE && kind!=MediaKind.SERIES)return identity()
-    return mediaIdentity(kind.name,providerTitle(title,group,learned).cleaned,releaseDate,providerYear)
+    val parsed=providerTitle(title,group,learned)
+    val base=mediaIdentity(kind.name,parsed.cleaned,releaseDate,providerYear)
+    val years=parsed.years+listOfNotNull(base.year)
+    return base.copy(year=years.singleOrNull(),conflict=base.conflict || years.size>1)
 }
 
 /** The visible label is a provider classification; observed audio/subtitle tracks remain a separate channel. */

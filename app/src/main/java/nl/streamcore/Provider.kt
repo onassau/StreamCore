@@ -22,7 +22,7 @@ class Provider {
         var target = validateUrl(url,source.allowHttp)
         repeat(5) {
             if(Thread.currentThread().isInterrupted)throw CancellationException("Import geannuleerd")
-            http.newCall(Request.Builder().url(target.toString()).header("User-Agent","StreamCore/0.1.1").build()).execute().use { r ->
+            http.newCall(Request.Builder().url(target.toString()).header("User-Agent",PROVIDER_USER_AGENT).build()).execute().use { r ->
                 if(r.code in listOf(301,302,303,307,308)) {
                     val next = validateUrl(target.resolve(r.header("Location") ?: error("Redirect zonder locatie")).toString(),source.allowHttp)
                     require(!(target.scheme.equals("https",true) && next.scheme.equals("http",true)))

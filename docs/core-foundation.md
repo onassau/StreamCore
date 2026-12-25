@@ -1,10 +1,12 @@
 # Core foundation · pre-v0.6.4
 
-Owner decision: 20 December 2026. **Core stays in charge.** Synced Device Knowledge is the definitive name of the planned household knowledge add-on. This is a bounded technical checkpoint on `chore/v064-core-foundation`, not a new product release. v0.6.3/code 44 remains the development version; the actual v0.6.4 My Library increment gets its own feature branch and versionCode. No new add-on implementation or transport in this change.
+Owner decision: 20 December 2026. **Core stays in charge.** Synced Devices Mesh is the definitive name of the planned household knowledge add-on. This is a bounded technical checkpoint on `chore/v064-core-foundation`, not a new product release. v0.6.3/code 44 remains the development version; the actual v0.6.4 My Library increment gets its own feature branch and versionCode. No new add-on implementation or transport in that historical change. Standalone Synced Devices Mesh protocol foundation is authorized separately on 23 December.
 
 ![Shared Core foundation](diagrams/core-foundation.svg)
 
 [Roadmap](personal-library-roadmap.md) · [Ecosystem target](diagrams/personal-library-target.svg) · [Architecture](architecture.md)
+
+[Platform-neutral architecture](platform-architecture.md) is mandatory for all new Core/add-on work; Android-specific adapters must not define the shared protocol.
 
 ## Decisions and ownership
 
@@ -27,6 +29,8 @@ Owner decision: 20 December 2026. **Core stays in charge.** Synced Device Knowle
 
 ## Future contracts — design only
 
+Owner decision, 23 December: [provider intersection and generic bundle revisions](provider-scope-revision.md) defines exact-domain and local-item eligibility, independent bundle revisions, versioned capabilities and no-addon regression requirements.
+
 Define the envelope only when the first real transport is authorized: capability/version, bounded payload, opaque event identity, scope-specific origin/profile mapping, logical revision, provenance, tombstone, and type-specific validation. Accept a transaction once per origin + event ID; acknowledgements follow commit, duplicates have no effect. Never use a peer wall clock alone to resolve conflicts; preserve explicit local manual changes and tombstones; make conflicts reviewable. Inbox/outbox, stable cursor, consent and retention are scoped to a granted capability, not shared across add-ons. No current wire schema or API is promised.
 
 Core gateway checks explicit binding and pinned signer/OS caller identity, protocol compatibility, least-privilege scope, local opt-in, profile mapping, bounds, policy/current catalog, and revocation. No caller-supplied profile ID grants access. Missing, revoked, crashed, incompatible or uninstalled add-on means local Core continues; fail closed on external operations. Metadata lookup remains its existing independent capability.
@@ -36,7 +40,7 @@ Core gateway checks explicit binding and pinned signer/OS caller identity, proto
 | Planned add-on | Core engine touchpoints | Additional work in the feature branch | Not allowed |
 | --- | --- | --- | --- |
 | Metadata Companion (existing) | Generic metadata cache, PMII, local confirmed/rejected evidence, artwork/resource management | Keep v2 independent; bounded optional enrichment, attribution and cache provenance | Raw provider credentials, remote autoplay, automatic uncertain confirmation |
-| Synced Device Knowledge | Identity evidence, catalog generation/change facts (v0.6.5), optional own-profile watch and preference mapping (v0.6.6+) | Explicit household pairing, encrypted transport, approved knowledge scopes, dedup and conflict review | Assuming shared provider IDs, quotas, source visibility or credentials; automatic sharing of personal history |
+| Synced Devices Mesh | Identity evidence, catalog generation/change facts (v0.6.5), optional own-profile watch and preference mapping (v0.6.6+) | Explicit household pairing, encrypted transport, approved knowledge scopes, dedup and conflict review | Assuming shared provider IDs, quotas, source visibility or credentials; automatic sharing of personal history |
 | Community | My Library, controlled contact views, scoped watch observations, per-title consent, candidate selection (v0.7.x) | Discovery/invitations, authenticated peer mapping and explicit compare/adopt, revocation | Public broadcasting, automatic local seen state, shared children data by default |
 | Self-hosted Server | Local library, identity mapping, catalog changes, backup/export and watch reconciliation | Independent optional server connector, external player mappings, TLS/keys, scopes, quotas | Required server, direct Room access, generic credential export, quota bypass |
 | Offline Usage (if justified) | Core download jobs/storage/quota, authorized asset identity, timeline and local playback (v0.6.8) | Review whether a separate add-on is needed; specific optional capability only | DRM/authorization bypass, unauthorised file sharing, dependence for offline Core |
@@ -59,8 +63,8 @@ Regression gates: same-head Android and API-29 integration CI, legacy migration 
 
 ## Stream import integrity gate — 20 December 2026
 
-Owner requires real-source validation and reviewed legacy duplicate reconciliation before Synced Device Knowledge or Community Companion implementation. See [stream import integrity](stream-import-integrity.md) for the initial movie gate, diagnosis and acceptance criteria. No synthetic green build alone closes the gate.
+Owner requires real-source validation and reviewed legacy duplicate reconciliation before Synced Devices Mesh or Community Companion applies observations to actual catalog data. See [stream import integrity](stream-import-integrity.md) for the initial movie gate, diagnosis and acceptance criteria. No synthetic green build alone closes the gate.
 
 ## Add-on readiness review (proposed checkpoint after v0.6.10)
 
-Before a new transport/add-on implementation, review: identity and real-source import integrity (including legacy reconciliation), profile isolation, enforced local family policy on every path, portable versioned state and restore, capability authorization/consent/provenance/conflict semantics, and zero-add-on operation. The existing Metadata IPC v2 stays independent. The general gateway remains design-only. Synced Device Knowledge is the proposed first new add-on after explicit owner GO; this does not authorize implementation.
+Before a new transport/add-on implementation, review: identity and real-source import integrity (including legacy reconciliation), profile isolation, enforced local family policy on every path, portable versioned state and restore, capability authorization/consent/provenance/conflict semantics, and zero-add-on operation. The existing Metadata IPC v2 stays independent. The general gateway remains design-only. Synced Devices Mesh is the proposed first new add-on after explicit owner GO; this does not authorize implementation.
