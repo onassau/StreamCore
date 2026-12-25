@@ -1,5 +1,11 @@
 # StreamCore visual guide
 
+## v0.7.0 development
+
+![External collections](external-collections.svg)
+
+[Design and acceptance](../external-discovery-collections.md)
+
 ## v0.6.17 development
 
 ![Settings groups, pages and add-ons](settings-navigation.svg)

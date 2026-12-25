@@ -61,6 +61,8 @@ A security/abuse threat model, schema/version and protocol tests precede any liv
 
 ## v0.7.x — Discovery and shared selection
 
+**v0.7.0 builds the first part:** external collections, list browser, editor, availability and swiping on one device, for one or more people. [Design, decisions, phases and acceptance](external-discovery-collections.md). Each person rates on their own; local profiles and named guests take turns. Swiping between devices or with friends still needs the consent and transport design below.
+
 Add voluntary swiping film/series selection: individual offline/local mode with discoverable media supplied by Core or optional metadata capabilities; two separately consenting profiles/peers can independently accept/skip a bounded candidate list and reveal mutually liked titles. Synced Device Knowledge or Community handles transport for remote players; no public ranking, mandatory account or blind external watch history export. Filter available and age-appropriate titles for each profile; distinguish discovery from playable local media. Reusable generic selection-session/candidate identity DTOs, idempotent votes, explicit start/leave and expiry. Implementation after 0.6.x foundations; no forced add-on.
 
 ## Proposed add-on readiness review after v0.6.10
