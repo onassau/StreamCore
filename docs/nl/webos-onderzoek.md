@@ -6,7 +6,7 @@ Onderzocht op 25 december 2026. De functietabellen gaan uit van Core v0.7.3 en M
 
 - **Het kan, als één app.** Core, metadata en synchronisatie worden drie interne modules in één pakket, met dezelfde contracten als nu.
 - **Het is een nieuwe app met gedeelde regels, geen port.** Scherm, speler, opslag en netwerk worden opnieuw gebouwd. De herkennings-, bundel-, collectie- en swipe-regels kunnen uit dezelfde Kotlin-code komen.
-- **De TV wordt een eindapparaat in Mesh.** Hij speelt af, ontvangt kennis en deelt kleine waarnemingen. De Android-apparaten doen het zware werk en het instellen.
+- **De TV wordt een eindapparaat in Mesh, met een eigen metadatasleutel.** Hij speelt af, zoekt zelf metadata op, voert opzoektaken uit en deelt de uitkomst. De Android-apparaten verdelen de taken, doen het zware werk en regelen het instellen.
 - **Ondergrens: webOS 5** (TV's vanaf 2020), omdat de TV van de eigenaar waarschijnlijk uit 2020 is.
 - **Synchroniseren met een TV uit 2020 kan alleen via TLS 1.2.** Mesh eist nu TLS 1.3 en dat kan deze TV niet. Een aparte, beperkte TV-verbinding werkte in een proef, maar vraagt een besluit van de eigenaar.
 - **De speler is het grootste risico.** Begin daarom met een kleine meet-app op de echte TV.
@@ -21,19 +21,59 @@ De vergelijking met Zigbee klopt goed: een eindapparaat praat alleen met zijn va
 | --- | --- | --- |
 | Zenderlijst ophalen, zoeken, afspelen, EPG | Zelf, met eigen toegang tot de provider | – |
 | Titels bundelen | Zelf, met de gedeelde regels | – |
-| Metadata en posters opzoeken | Vraagt en bewaart | Zoekt op, ook op verzoek van de TV |
+| Metadata en posters opzoeken | Zelf, met een eigen sleutel; voert ook toegewezen taken uit | Zelf, en verdeelt de taken |
 | Poster Matching en MKV-inspectie vooraf | Nee | Ja, en deelt de uitkomst |
 | Collecties, externe lijsten, Voor jou | Toont kant-en-klare rails | Maakt en bewerkt ze |
 | Foute match herstellen | Nee | Ja; de TV neemt het over |
 | Sporen en afspeelfouten | Meldt wat hij tijdens het kijken ziet | Verwerkt dit als waarneming |
-| Taken verdelen, wachtrij, doorgeven aan anderen | Nee | Ja |
+| Taken verdelen, wachtrij, doorgeven aan anderen | Nee, alleen uitvoeren | Ja |
 | Apparaten beheren | Alleen koppelen en ontkoppelen | Volledig |
 
-**Zonder begeleider blijft de TV gewoon werken.** Dan toont hij wat hij al had en verder de titels van de provider. Een eigen metadatasleutel op de TV is niet nodig.
+**Zonder begeleider blijft de TV gewoon werken.** Metadata zoekt hij dan zelf op.
 
 ### Instellingen op de TV
 
-Alleen: bron, profiel, taal van geluid en ondertitels, ondertitelgrootte, leeftijdsgrens, en "Telefoon koppelen". Geen wachtrijen, prioriteiten, sleutels, add-onbeheer, diagnose of editors.
+Alleen: bron, profiel, taal van geluid en ondertitels, ondertitelgrootte, leeftijdsgrens, en "Telefoon koppelen". Geen wachtrijen, prioriteiten, add-onbeheer, diagnose of editors. Van de metadatasleutel toont de TV alleen of hij werkt; invoeren gebeurt op de telefoon.
+
+### Eigen sleutel en verdeelde opzoektaken
+
+Besluit van de eigenaar, 25 december 2026: ieder apparaat krijgt een eigen metadatasleutel, en een Android-apparaat zet die op de TV.
+
+**Sleutel op de TV zetten**
+
+1. Kies op de telefoon bij de gekoppelde TV **Metadata instellen**.
+2. De app legt uit hoe je een extra account maakt in een incognitovenster, zodat je eigen account ingelogd blijft. De app kan dat venster waarschijnlijk niet zelf openen. Het extra account heeft een ander e-mailadres nodig.
+3. Plak de sleutel. De telefoon test hem en stuurt hem versleuteld naar die ene TV.
+4. De telefoon bewaart deze sleutel niet. Ontkoppelen op de TV zelf, of terwijl die verbonden is, wist hem. Is de TV weg, trek de sleutel dan in bij de metadatadienst.
+
+**Taken verdelen**
+
+1. De TV meldt: ik kan opzoeken, en ik heb nu tijd. Dat doet hij alleen als StreamCore open is en er niets speelt.
+2. De begeleider wijst een klein groepje titels toe, met een tijdslimiet.
+3. De TV zoekt op, bewaart de uitkomst en stuurt die terug.
+4. Start er een film of valt de TV weg, dan gaan de taken na de tijdslimiet naar een ander apparaat.
+
+De TV krijgt alleen taken voor titels die hij zelf ook heeft. De verdeling tussen apparaten bestaat nog niet: `TaskCoordinator` in Mesh werkt nu alleen binnen één apparaat.
+
+**Wat een extra sleutel wel en niet oplevert**
+
+| | |
+| --- | --- |
+| Los intrekken | Ja. Een gelekte TV-sleutel raakt de telefoons niet. Dat is belangrijk, want deze TV bewaart sleutels zonder beveiligde hardware |
+| Meer snelheid | Niet door de sleutel, wel door het extra apparaat |
+
+De dienst noemt een grens in de eigen documentatie rond 40 aanvragen per seconde. De Companion houdt zichzelf op hoogstens 45 per minuut. Vijf apparaten samen doen dus nog geen 4 per seconde, ook met één gedeelde sleutel. Volgens oudere antwoorden op het forum van de dienst geldt de grens per IP-adres; de documentatie zegt dat niet.
+
+Daarom:
+
+- Het hele huishouden houdt één gezamenlijk tempo aan, ongeacht het aantal sleutels. Krijgt één apparaat het antwoord "te veel aanvragen", dan wachten ze allemaal.
+- Een apparaat wisselt nooit van sleutel om een grens te omzeilen.
+- Een eigen sleutel is de standaard. Wie geen extra account wil, kan dezelfde sleutel gebruiken.
+
+Twee punten staan nog open:
+
+- In de API-voorwaarden staat geen verbod op meer accounts per persoon. De algemene voorwaarden konden niet worden geopend. **Lees die na voordat de app dit aanraadt.**
+- `distributed-stream-intelligence-roadmap.md` verbiedt nu het verspreiden van sleutels over apparaten om limieten te vergroten. Pas die regel aan: overdragen aan een eigen TV mag, limieten omzeilen niet.
 
 ### Zo verloopt het contact
 
@@ -57,14 +97,16 @@ De bestaande regel blijft gelden: alleen kennis over titels die beide apparaten 
 
 ### Wat er in Mesh en Core moet komen
 
-`platform-architecture.md` houdt hier al rekening mee: een apparaat mag kennis ontvangen zonder taken uit te voeren, en "never assume a TV can act as a hub".
+`platform-architecture.md` houdt hier al rekening mee: elk apparaat meldt wat het kan, en "never assume a TV can act as a hub".
 
 | Onderdeel | Nu | Nodig |
 | --- | --- | --- |
-| Rol | Elk apparaat is gelijk | Rol `eindapparaat`, vastgelegd bij het koppelen. De telefoon geeft zo'n apparaat geen taken en minder rechten |
+| Rol | Elk apparaat is gelijk | Rol `eindapparaat`, vastgelegd bij het koppelen. Zo'n apparaat voert alleen opzoektaken uit, verdeelt niets en heeft minder rechten |
 | Verbinding | TLS 1.3 in twee richtingen | Daarnaast een aparte TLS 1.2-ingang, alleen voor eindapparaten |
 | Blijvend kanaal | Live kamers (SCL1): wie de kamer opent, maakt de verbinding | Past goed: de TV opent de kamer. Wel een stille soort, want een kamer geeft nu een melding op de telefoon |
-| Omschrijving en poster | Alleen als je zelf op synchroniseren drukt | Altijd meesturen naar een TV, want die heeft geen eigen metadatadienst |
+| Opzoektaken | Alleen lokaal geregeld | Toewijzen, tijdslimiet, teruggeven en een gezamenlijk tempo |
+| Metadatasleutel | Wordt nooit verstuurd | Apart bericht van telefoon naar één TV, na bevestiging; nooit via gewone synchronisatie |
+| Omschrijving en poster | Alleen als je zelf op synchroniseren drukt | Blijft zo: de TV zoekt ze zelf op bij een ontvangen herkenning |
 | Series | Bundelsync deelt alleen films | Uitbreiden naar series; zonder dat is de TV half gevuld |
 | Rails | Niet gedeeld | Nieuw bericht met een titel, volgorde en codes |
 
@@ -102,7 +144,7 @@ De scheiding blijft in de code bestaan:
 
 - Core kent alleen de bestaande contracten (`MetadataWire`, `lists.v1`, `episodes.v1`, trailers, bundelsync). De aanroep gaat direct in plaats van via Binder.
 - Core importeert nooit een module. De controle op Core-neutraliteit blijft gelden.
-- Synchronisatie en trailers staan standaard uit en hebben elk een eigen toestemming. Zonder die modules werkt de TV volledig als speler. Een eigen metadatamodule op de TV kan later, voor wie geen Android-apparaat heeft.
+- Synchronisatie en trailers staan standaard uit en hebben elk een eigen toestemming. Zonder die modules werkt de TV volledig als speler. De metadatamodule op de TV start zodra er een sleutel is.
 
 `platform-architecture.md` laat zo'n directe koppeling per platform al toe.
 
@@ -206,7 +248,7 @@ Deze tabellen tonen wat technisch kan. Wat de TV zelf doet en wat de begeleider 
 
 | Functie | | Toelichting |
 | --- | --- | --- |
-| Metadata, posters, personen | ✅ | Via de begeleider, zonder sleutel op de TV |
+| Metadata, posters, personen | ✅ | Zelf, met een eigen sleutel die de telefoon op de TV zet |
 | Trailers zonder YouTube | ✅ | MP4 of HLS via de service |
 | Trailers via Tor/SOCKS | 🟡 | Er is geen Orbot op de TV; alleen met een proxy elders in huis. Niet in de eerste versie |
 | Bundelsync met telefoons | 🟡 | Vanaf webOS 22 met TLS 1.3; op webOS 5 en 6 alleen met de aparte TV-verbinding |
@@ -267,7 +309,7 @@ Vragen 1, 2 en 5 bepalen of we doorgaan.
 | 0 | Meet-app | Alle negen vragen zijn op de TV uit 2020 beantwoord |
 | 1 | Gedeelde regels losmaken in Core | Android ongewijzigd en dezelfde tests groen op JVM én JavaScript |
 | 2 | TV-app zelfstandig: bronnen, live TV, films, series, EPG, hervatten | Een avond kijken met een eigen bron |
-| 3 | TV als eindapparaat: rol, TV-verbinding, koppelen, metadata voor films en series | Telefoon koppelt met één scan en vult de TV |
+| 3 | TV als eindapparaat: rol, TV-verbinding, koppelen, eigen sleutel, metadata en verdeelde opzoektaken | Telefoon koppelt met één scan, en telefoon en TV verdelen een lijst zonder dubbel werk |
 | 4 | Rails van de begeleider, Speel af op TV, en na besluit instellen en verder kijken | Werkt met een echte telefoon en TV |
 | 5 | Smart Play, failover, ondertitels, trailers, swipe | Gedrag per webOS-versie vastgelegd |
 | 6 | Winkelversie | LG's checklist ingevuld en antwoord over IPTV-beleid |
@@ -280,7 +322,7 @@ Bouw de TV-app in een eigen repository, die vaste commits van de drie bestaande 
 
 1. Akkoord met één app met interne modules, en Kotlin/JS voor de regels met TypeScript voor de interface?
 2. **Akkoord met TLS 1.2, alleen voor eindapparaten?** Zonder dit kan de TV uit 2020 niet synchroniseren. Advies: ja.
-3. **Mag de telefoon de providergegevens eenmalig aan de TV geven?** Dit wijkt af van "never share credentials". Advies: ja, als losse handeling met eigen bevestiging, nooit via automatische synchronisatie.
+3. **Mag de telefoon ook de providergegevens eenmalig aan de TV geven?** Voor de metadatasleutel is dit besloten; de providergegevens wijken nog af van "never share credentials". Advies: ja, als losse handeling met eigen bevestiging, nooit via automatische synchronisatie.
 4. **Mag de TV de kijkpositie delen?** Mesh deelt nu geen kijkgeschiedenis. Advies: ja, standaard uit, per profiel aan te zetten en nooit voor kinderprofielen. Voor jou op de TV valt onder dezelfde keuze, omdat het uit kijkgedrag volgt.
 5. Welk model en welke webOS-versie heeft de TV precies?
 6. Gaat webOS vóór of na de geplande Android TV-versie (v0.9.x)? De bediening op afstand kan één ontwerp delen.
