@@ -7,8 +7,9 @@ Onderzocht op 25 december 2026. De functietabellen gaan uit van Core v0.7.3 en M
 - **Het kan, als één app.** Core, metadata en synchronisatie worden drie interne modules in één pakket, met dezelfde contracten als nu.
 - **Het is een nieuwe app met gedeelde regels, geen port.** Scherm, speler, opslag en netwerk worden opnieuw gebouwd. De herkennings-, bundel-, collectie- en swipe-regels kunnen uit dezelfde Kotlin-code komen.
 - **De TV wordt een eindapparaat in Mesh, met een eigen metadatasleutel.** Hij speelt af, zoekt zelf metadata op, voert opzoektaken uit en deelt de uitkomst. De Android-apparaten verdelen de taken, doen het zware werk en regelen het instellen.
-- **Ondergrens: webOS 5** (TV's vanaf 2020), omdat de TV van de eigenaar waarschijnlijk uit 2020 is.
-- **Synchroniseren met een TV uit 2020 kan alleen via TLS 1.2.** Mesh eist nu TLS 1.3 en dat kan deze TV niet. Een aparte, beperkte TV-verbinding werkte in een proef, maar vraagt een besluit van de eigenaar.
+- **Doelplatform: webOS 4.0.** De TV van de eigenaar is een LG OLED55E8PLA uit 2018, met Chromium 53 en Node 0.12.2. Dat is krap, maar de proeven slagen ook op die versies.
+- **De TV verbindt met Mesh via TLS 1.2.** Mesh eist nu TLS 1.3 en dat kan deze TV niet. De eigenaar heeft TLS 1.2 toegestaan, alleen voor eindapparaten.
+- **Verder kijken werkt straks op alle apparaten en voor alle profielen**, en apparaten houden rekening met één stream per account.
 - **De speler is het grootste risico.** Begin daarom met een kleine meet-app op de echte TV.
 
 ## De TV als eindapparaat
@@ -86,14 +87,57 @@ De telefoon moet dan wel bereikbaar zijn: StreamCore staat open, of de bestaande
 
 De bestaande regel blijft gelden: alleen kennis over titels die beide apparaten bij dezelfde provider hebben. Titels, adressen en accounts gaan niet over de lijn, alleen codes.
 
-### Extra's die hierdoor mogelijk worden
+### Providergegevens
 
-| Functie | Hoe | Nodig |
+Besluit van de eigenaar, 25 december 2026: de telefoon mag ze op de TV zetten, en je kunt ze ook gewoon op de TV invoeren.
+
+- **Op de TV:** server, gebruikersnaam en wachtwoord, of een M3U-link. Dit werkt zonder telefoon.
+- **Via de telefoon:** kies bij de gekoppelde TV welke accounts mee moeten. Bevestig één keer. Dit gebeurt nooit via gewone synchronisatie.
+
+### Eén stream per account
+
+Vrijwel elke provider staat per account één stream tegelijk toe. Het gezin van de eigenaar heeft daarom twee accounts bij dezelfde provider. De apparaten kunnen daar samen rekening mee houden.
+
+**Bij het starten van een stream**
+
+1. Is het vaste account van dit apparaat vrij, dan wordt dat gebruikt.
+2. Zo niet, dan een ander vrij account bij dezelfde provider.
+3. Is alles bezet, dan toont het scherm wie er kijkt, bijvoorbeeld "TV woonkamer" en "Tablet". Je kiest **Overnemen** of **Annuleren**. Bij overnemen stopt het andere apparaat eerst en bewaart het zijn positie.
+
+**Regels**
+
+| Regel | Waarom |
+| --- | --- |
+| Elk apparaat heeft een vast voorkeursaccount | Voorkomt botsingen, ook als apparaten elkaar even niet zien |
+| Kijken gaat voor. MKV-inspectie gebruikt alleen een vrij account en stopt zodra iemand wil kijken | Inspectie bezet ook een verbinding |
+| Eerst de oude stream sluiten, dan de nieuwe openen | Geldt bij zappen en bij doorgeven aan een ander apparaat |
+| Weigert de provider, dan kort wachten en één keer opnieuw | Sommige providers geven een verbinding vertraagd vrij |
+| Een apparaat dat 12 seconden niets laat horen, telt niet meer als kijker | Zelfde grens als bij de live kamers |
+| Apparaten noemen een account alleen met een code | Inlognamen gaan niet over de lijn |
+
+**Wat er al is:** Core leest bij Xtream-accounts hoeveel verbindingen actief en toegestaan zijn. Dat vangt ook kijkers buiten StreamCore, maar kan achterlopen. **Wat ontbreekt:** Core gebruikt dit nog niet bij het afspelen, en apparaten vertellen elkaar niet wie er kijkt.
+
+**Twee accounts, één catalogus.** Core behandelt elk account nu als losse bron. Voor dit plan worden accounts bij dezelfde provider één bron met meer logins. Dat scheelt de TV ook een dubbele import. Bij Xtream bestaat het streamadres uit server, account en titelnummer, dus wisselen is eenvoudig. Controleer wel eerst of de titelnummers en pakketten van beide accounts gelijk zijn. Bij M3U staat het account in elke link en moet de link uit de lijst van het andere account komen.
+
+`distributed-stream-intelligence-roadmap.md` zegt nu dat je geen ander account mag proberen als het eerste is geblokkeerd. Voor eigen accounts en alleen om te kijken wordt dat: wisselen mag naar een account dat vrij is.
+
+### Verder kijken op elk apparaat
+
+Besluit van de eigenaar, 25 december 2026: dit geldt voor alle profielen op alle gekoppelde apparaten, dus ook tussen telefoons en tablets. Er komt geen uitzondering voor kinderprofielen. Dit vervangt de regel dat Mesh geen kijkgeschiedenis deelt.
+
+| Onderwerp | Nu in Core | Nodig |
 | --- | --- | --- |
-| **Speel af op TV** | De telefoon stuurt de code van een titel; de TV zoekt die op in de eigen catalogus | StreamCore open op de TV |
-| **Verder kijken op een ander apparaat** | De kijkpositie per profiel delen | Besluit: Mesh deelt nu bewust geen kijkgeschiedenis |
-| **TV instellen vanaf de telefoon** | De provider eenmalig overdragen | Besluit: Mesh deelt nu nooit inloggegevens |
-| **Samen swipen** | De TV toont de stand en de match; telefoons swipen | Bouwt op de live kamers van Core v0.7.4 |
+| Profielen | Elk apparaat maakt eigen, willekeurige profielcodes | Bij koppelen profielen met dezelfde naam voorstellen als één persoon; je bevestigt dat één keer |
+| Welke titel | De positie hangt aan het volledige streamadres, inclusief account | Een code uit provider, soort en titel; bij series ook seizoen en aflevering. Zo werkt het ook met het andere account |
+| Nieuwste stand | Elke wijziging heeft al een oplopend revisienummer | De hoogste revisie wint. Verwijderd en gezien gaan ook mee |
+| Doorgeven | Ontvangen kennis gaat niet verder | Androids geven kijkposities wel door, want de TV is vaak uit |
+| Andere versie van dezelfde film | Eigen positie per versie | De positie aanbieden, maar alleen als de speelduur vrijwel gelijk is |
+
+De TV stuurt de positie elke 10 seconden, en direct bij pauze en stoppen. Zonder verbinding bewaart hij de wijzigingen en stuurt hij ze later.
+
+**Speel verder op TV** combineert beide onderdelen: de telefoon bewaart de positie, sluit de stream, geeft het account vrij en vraagt de TV om te starten. StreamCore moet op de TV open staan.
+
+**Samen swipen** met telefoons terwijl de TV de stand toont, bouwt op de live kamers van Core v0.7.4.
 
 ### Wat er in Mesh en Core moet komen
 
@@ -105,16 +149,18 @@ De bestaande regel blijft gelden: alleen kennis over titels die beide apparaten 
 | Verbinding | TLS 1.3 in twee richtingen | Daarnaast een aparte TLS 1.2-ingang, alleen voor eindapparaten |
 | Blijvend kanaal | Live kamers (SCL1): wie de kamer opent, maakt de verbinding | Past goed: de TV opent de kamer. Wel een stille soort, want een kamer geeft nu een melding op de telefoon |
 | Opzoektaken | Alleen lokaal geregeld | Toewijzen, tijdslimiet, teruggeven en een gezamenlijk tempo |
-| Metadatasleutel | Wordt nooit verstuurd | Apart bericht van telefoon naar één TV, na bevestiging; nooit via gewone synchronisatie |
+| Metadatasleutel en provideraccounts | Worden nooit verstuurd | Apart bericht van telefoon naar één TV, na bevestiging; nooit via gewone synchronisatie |
 | Omschrijving en poster | Alleen als je zelf op synchroniseren drukt | Blijft zo: de TV zoekt ze zelf op bij een ontvangen herkenning |
 | Series | Bundelsync deelt alleen films | Uitbreiden naar series; zonder dat is de TV half gevuld |
 | Rails | Niet gedeeld | Nieuw bericht met een titel, volgorde en codes |
+| Kijkpositie | Niet gedeeld | Nieuw bericht per profiel, tussen alle apparaten |
+| Wie kijkt met welk account | Niet gedeeld | Nieuw bericht, alleen in het geheugen |
 
 Mesh verzorgt de rol en de verbinding. Core bepaalt de inhoud. Dit is ook bruikbaar voor een latere Samsung-versie.
 
-### Proef: kan een TV uit 2020 veilig verbinden?
+### Proef: kan deze TV veilig verbinden?
 
-Getest op een pc met Node 8.12.0, dezelfde versie als in webOS 5, tegen een Java-server als vervanger voor de telefoon. Beide kanten hadden een P-256-sleutel en controleerden elkaars vastgelegde sleutel.
+Getest op een pc met Node 0.12.2, volgens LG de versie op webOS 4, tegen een Java-server als vervanger voor de telefoon. Beide kanten hadden een P-256-sleutel en controleerden elkaars vastgelegde sleutel. Node 8.12.0 (webOS 5 en 6) gaf dezelfde uitkomsten.
 
 | Test | Uitkomst |
 | --- | --- |
@@ -124,10 +170,10 @@ Getest op een pc met Node 8.12.0, dezelfde versie als in webOS 5, tegen een Java
 | Andere sleutel dan die van de gekoppelde telefoon | Geweigerd door de TV |
 | Zelf een sleutel en certificaat maken, zonder extra pakket | Gelukt |
 
-**Advies: TLS 1.2 toestaan, uitsluitend voor eindapparaten.** Tussen Android-apparaten verandert niets. De nadelen:
+**Besluit van de eigenaar, 25 december 2026: TLS 1.2 mag, uitsluitend voor eindapparaten.** Tussen Android-apparaten verandert niets. De nadelen:
 
 - Bij TLS 1.2 gaan de certificaten leesbaar over het netwerk. Iemand op je wifi kan de TV dus herkennen, maar de inhoud niet lezen.
-- Deze TV bewaart zijn sleutel zonder beveiligde hardware, en Node 8 krijgt geen beveiligingsupdates meer. Daarom krijgt de TV weinig rechten en is hij met één druk te ontkoppelen.
+- Deze TV bewaart zijn sleutel zonder beveiligde hardware, en Node 0.12 krijgt al jaren geen beveiligingsupdates meer. Daarom praat de service alleen met de provider, de metadatadienst en gekoppelde apparaten. Ook krijgt de TV weinig rechten en is hij met één druk te ontkoppelen.
 - Sta alleen de geteste versleuteling toe, zonder hervatten of heronderhandelen van sessies.
 
 Zelf TLS 1.3 in JavaScript bouwen raad ik af: eigen cryptografie is riskanter dan een beperkte TLS 1.2. TV's vanaf webOS 22 hebben Node 12 en kunnen gewoon TLS 1.3 gebruiken.
@@ -182,14 +228,21 @@ Ja. Veertien Core-bestanden plus de regels voor aanbevelingen en swipe-uitslagen
 | Andere wijziging in de Core-code | 1: een cache die een Java-klasse uitbreidt |
 | Vervangende code voor Java-onderdelen | Ongeveer 50 regels |
 
-Daarna zijn dezelfde 48 tests gedraaid op de oudere versies van webOS 5:
+Daarna zijn dezelfde 48 tests gedraaid op oudere versies:
 
 | Omgeving | Vergelijkbaar met | Uitkomst |
 | --- | --- | --- |
-| Node 10 (V8 6.8) | De webapp op webOS 5 (Chromium 68) | 48 van 48 |
-| Node 8 (V8 6.2) | De service op webOS 5 | 38 van 48: deze versie kent `\p{…}` in een regex niet |
+| Node 10 (V8 6.8) | De webapp op webOS 5 | 48 van 48 |
+| **Chromium 53** (Electron 1.4) | **De webapp op webOS 4** | **48 van 48**, na twee aanpassingen |
 
-De titelregels moeten dus in de webapp draaien en niet in de service. Dat is ook de gekozen opbouw.
+De aanpassingen voor Chromium 53:
+
+- Regexen met `\p{…}` worden bij het bouwen omgezet naar gewone tekenreeksen (in de proef 4 patronen, 23 KB).
+- Drie patronen die achteruit kijken (`(?<!…)`) zijn herschreven. `StreamResolver.kt` heeft er nog één die niet in de proef zat.
+
+In dezelfde Chromium 53 kostte het opslaan van 100.000 korte testtitels in IndexedDB 2,5 seconde, en een pagina van 60 titels lezen 6 milliseconden. Dat is op een pc; de TV is trager.
+
+De titelregels draaien in de webapp en niet in de service, want Node 0.12 is daar te oud voor.
 
 Elf testfuncties die Android-gebonden hulpfuncties aanroepen en `SeamlessFailover.kt` (coroutines) vielen buiten de proef. Snelheid op een TV is niet gemeten.
 
@@ -206,9 +259,9 @@ Deze tabellen tonen wat technisch kan. Wat de TV zelf doet en wat de begeleider 
 | Functie | | Toelichting |
 | --- | --- | --- |
 | Xtream, M3U, EPG importeren | ✅ | Via de service |
-| Films en series (MP4, MKV) | ✅ | H.264, HEVC en Dolby Digital (Plus) staan in LG's formaatlijsten; AV1 en VP9 ook, op Ultra HD-modellen |
+| Films en series (MP4, MKV) | ✅ | H.264, HEVC en Dolby Digital (Plus) staan in LG's formaatlijsten; VP9 ook. AV1 staat niet in de lijst voor webOS 4 |
 | Live TV | 🟡 | HLS is ondersteund. Een doorlopende TS-stream is niet bewezen; Core kan al om HLS vragen als de provider geen TS aanbiedt |
-| DTS-geluid | 🟡 | Voor webOS 5 noemt LG DTS in MKV; vanaf webOS 23 alleen op bepaalde modellen |
+| DTS-geluid | 🟡 | Voor webOS 4 en 5 noemt LG DTS in MKV; vanaf webOS 23 alleen op bepaalde modellen |
 | Ander audiospoor kiezen | 🟡 | Volgens andere projecten mogelijk op webOS 24, wisselend per versie |
 | Ondertitels in een MKV | 🟡 | LG noemt alleen WebVTT. We moeten ze zelf uitlezen en tonen; beeldondertitels (PGS) later |
 | Afspeelsnelheid | 🔴 | LG: anders dan 1.0 niet ondersteund |
@@ -251,7 +304,7 @@ Deze tabellen tonen wat technisch kan. Wat de TV zelf doet en wat de begeleider 
 | Metadata, posters, personen | ✅ | Zelf, met een eigen sleutel die de telefoon op de TV zet |
 | Trailers zonder YouTube | ✅ | MP4 of HLS via de service |
 | Trailers via Tor/SOCKS | 🟡 | Er is geen Orbot op de TV; alleen met een proxy elders in huis. Niet in de eerste versie |
-| Bundelsync met telefoons | 🟡 | Vanaf webOS 22 met TLS 1.3; op webOS 5 en 6 alleen met de aparte TV-verbinding |
+| Bundelsync met telefoons | 🟡 | Vanaf webOS 22 met TLS 1.3; op webOS 4, 5 en 6 met de aparte TV-verbinding |
 | Koppelen met QR | ✅ | De TV toont de code en de telefoon scant. Eén scan koppelt beide kanten al sinds Mesh v0.6.0. De TV moet daarvoor kort een verbinding kunnen aannemen (meetvraag 7) |
 | Koppelen met NFC, camera of Bluetooth | 🔴 | Niet inplannen; niet nodig naast QR |
 | "Altijd bereikbaar" | 🔴 | Een service stopt zonder actieve vraag na 5 seconden en LG raadt minutenlang draaien af. Wachtrij en aflevering werken zodra de app open is |
@@ -262,10 +315,17 @@ Deze tabellen tonen wat technisch kan. Wat de TV zelf doet en wat de begeleider 
 | --- | --- | --- | --- | --- |
 | 26 / 25 / 24 | 2026–2024 | 132 / 120 / 108 | 20 / 16 / 16 | Volledig; wachtwoorden te versleutelen met een sleutel in beveiligde hardware |
 | 23 / 22 | 2023–2022 | 94 / 87 | 12 / 12 | Volledig; die versleuteling is alleen softwarematig |
-| 6 / 5 | 2021–2020 | 79 / 68 | 8 / 8 | Volledig, met de aparte TV-verbinding. **Doelplatform: webOS 5** |
-| 4 en ouder | tot 2019 | 53 of lager | 0.12 of lager | Niet doen: mist functies die de titelherkenning nodig heeft |
+| 6 / 5 | 2021–2020 | 79 / 68 | 8 / 8 | Volledig, met de aparte TV-verbinding |
+| **4.x** | 2018–2019 | 53 | 0.12 | **Doelplatform.** Zelfde functies, met een lichtere interface |
+| 3 en ouder | tot 2017 | 38 of lager | 0.12 of lager | Niet doen |
 
-Een TV uit 2020 heeft normaal webOS 5. Controleer dit op de TV bij de TV-informatie in de instellingen. Een upgrade naar een nieuwere webOS voor modellen uit 2020 heb ik niet gevonden. Test op de oudste versie: wat daar werkt, is de basis voor nieuwere TV's.
+**De TV van de eigenaar: LG OLED55E8PLA.** De meeste bronnen noemen webOS 4.0 en modeljaar 2018 ([voorbeeld](https://tvsfaq.com/en/specifications/lg-oled55e8pla)); LG's Nederlandse productpagina noemt 3.5. Controleer de versie bij de TV-informatie in de instellingen. "Up to date" betekent hier: de laatste versie binnen webOS 4. Een upgrade naar een nieuwere hoofdversie heb ik voor dit model niet gevonden.
+
+Wat webOS 4 vraagt van de app:
+
+- Code en schermopmaak worden omgezet voor Chromium 53. CSS Grid ontbreekt, dus de rails gebruiken Flexbox.
+- Weinig beweging, kleine posters en alleen zichtbare kaarten tekenen.
+- De service krijgt een eigen, actuele lijst van vertrouwde certificaten, omdat Node 0.12 een lijst uit 2015 heeft. In de webapp werken Let's Encrypt-certificaten [als de TV is bijgewerkt](https://webostv.developer.lge.com/develop/specifications/tls).
 
 Bronnen: [web engine](https://webostv.developer.lge.com/develop/specifications/web-api-and-web-engine), [Node.js](https://webostv.developer.lge.com/develop/guides/js-service-basics), [sleutelopslag](https://webostv.developer.lge.com/develop/references/keymanager3), [formaten](https://webostv.developer.lge.com/develop/specifications/video-audio-240).
 
@@ -299,6 +359,7 @@ Een kleine meet-app beantwoordt deze vragen voordat we de echte app bouwen:
 | 7 | Kan de service op het thuisnetwerk zoeken, verbinden en kort een verbinding aannemen? | Koppelen met een code die de TV zelf bij de telefoon ophaalt |
 | 8 | Hoe snel start een trailer op de swipe-kaart? | Trailer pas na een toets |
 | 9 | Blijft de verbinding met de telefoon staan tijdens een film? | Opnieuw verbinden bij pauze en na afloop |
+| 10 | Hoe snel geeft de provider een account vrij na stoppen, en zijn de titelnummers van beide accounts gelijk? | Langer wachten; per account een eigen lijst |
 
 Vragen 1, 2 en 5 bepalen of we doorgaan.
 
@@ -306,23 +367,33 @@ Vragen 1, 2 en 5 bepalen of we doorgaan.
 
 | Fase | Inhoud | Klaar als |
 | --- | --- | --- |
-| 0 | Meet-app | Alle negen vragen zijn op de TV uit 2020 beantwoord |
+| 0 | Meet-app | Alle tien vragen zijn op de OLED55E8PLA beantwoord |
 | 1 | Gedeelde regels losmaken in Core | Android ongewijzigd en dezelfde tests groen op JVM én JavaScript |
 | 2 | TV-app zelfstandig: bronnen, live TV, films, series, EPG, hervatten | Een avond kijken met een eigen bron |
 | 3 | TV als eindapparaat: rol, TV-verbinding, koppelen, eigen sleutel, metadata en verdeelde opzoektaken | Telefoon koppelt met één scan, en telefoon en TV verdelen een lijst zonder dubbel werk |
-| 4 | Rails van de begeleider, Speel af op TV, en na besluit instellen en verder kijken | Werkt met een echte telefoon en TV |
+| 4 | Verder kijken op alle apparaten, accounts verdelen, Speel verder op TV, rails van de begeleider | Twee apparaten kijken tegelijk via twee accounts; een derde krijgt een duidelijke keuze |
 | 5 | Smart Play, failover, ondertitels, trailers, swipe | Gedrag per webOS-versie vastgelegd |
 | 6 | Winkelversie | LG's checklist ingevuld en antwoord over IPTV-beleid |
 
-Fase 1 helpt ook Android en een latere Samsung-versie (Tizen). Het Android-deel van fase 3 kan al beginnen zonder TV: een klein testprogramma op Node 8 speelt dan de TV, ook in de automatische controles.
+Fase 1 helpt ook Android en een latere Samsung-versie (Tizen). Het Android-deel van fase 3 kan al beginnen zonder TV: een klein testprogramma op Node 0.12 speelt dan de TV, ook in de automatische controles. Verder kijken en accounts verdelen kunnen zelfs eerst tussen Android-apparaten komen; die hebben er meteen iets aan.
 
 Bouw de TV-app in een eigen repository, die vaste commits van de drie bestaande repositories gebruikt. Zo blijft Core vrij van dienstnamen en blijft de Android-release ongemoeid.
 
-## Besluiten voor de eigenaar
+## Besluiten
+
+Genomen op 25 december 2026:
+
+| Besluit | Uitkomst |
+| --- | --- |
+| TLS 1.2 voor de TV | Ja, alleen voor eindapparaten |
+| Eigen metadatasleutel op de TV | Ja, gezet via een Android-apparaat |
+| Providergegevens | Op de TV zelf in te voeren, of via de telefoon |
+| Kijkpositie delen | Ja, alle profielen en alle apparaten |
+| Doel-TV | LG OLED55E8PLA, webOS 4.0 |
+
+Deze besluiten wijken af van teksten in `distributed-stream-intelligence-roadmap.md` (Core), `bundle-knowledge-sync.md` (Core) en `AGENTS.md` (Mesh). Die moeten worden aangepast voordat het bouwen begint.
+
+Nog open:
 
 1. Akkoord met één app met interne modules, en Kotlin/JS voor de regels met TypeScript voor de interface?
-2. **Akkoord met TLS 1.2, alleen voor eindapparaten?** Zonder dit kan de TV uit 2020 niet synchroniseren. Advies: ja.
-3. **Mag de telefoon ook de providergegevens eenmalig aan de TV geven?** Voor de metadatasleutel is dit besloten; de providergegevens wijken nog af van "never share credentials". Advies: ja, als losse handeling met eigen bevestiging, nooit via automatische synchronisatie.
-4. **Mag de TV de kijkpositie delen?** Mesh deelt nu geen kijkgeschiedenis. Advies: ja, standaard uit, per profiel aan te zetten en nooit voor kinderprofielen. Voor jou op de TV valt onder dezelfde keuze, omdat het uit kijkgedrag volgt.
-5. Welk model en welke webOS-versie heeft de TV precies?
-6. Gaat webOS vóór of na de geplande Android TV-versie (v0.9.x)? De bediening op afstand kan één ontwerp delen.
+2. Gaat webOS vóór of na de geplande Android TV-versie (v0.9.x)? De bediening op afstand kan één ontwerp delen.
