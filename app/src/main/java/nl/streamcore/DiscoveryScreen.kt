@@ -53,7 +53,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     val scope=if(nav.filtered && shelf!=null)shelf.scope else plain
     val session by IdentityPublication.session.collectAsState()
     val load=rememberCatalogRails(vm,scope,session,remember(sources){identitySourceScope(sources)},vm.bundleEnabled,remember{vm.browsePreferences.genreRules()},remember{vm.browsePreferences.channelRules()},
-        enabled=route !is DiscoveryRoute.Swipe && route!=DiscoveryRoute.Live && route!=DiscoveryRoute.Lists && route!=DiscoveryRoute.Calendar,initial=shelf?.takeIf{it.scope==scope}?.index)
+        enabled=route !is DiscoveryRoute.Swipe && route!=DiscoveryRoute.Live && route!=DiscoveryRoute.Lists && route!=DiscoveryRoute.Calendar && route!=DiscoveryRoute.SeriesOverview && route !is DiscoveryRoute.Series,initial=shelf?.takeIf{it.scope==scope}?.index)
     val collections=rememberCollectionRails(vm,load.index,kind,includeEmpty=true)
     val known=remember(load.index){LruCache<CatalogRailRow,Media>(400)}
     var opened by remember{mutableStateOf<Pair<Media,Boolean>?>(null)}
@@ -76,6 +76,8 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
                     is DiscoveryRoute.SwipeSetup->SwipeSetupPage(context,route.rails)
                     is DiscoveryRoute.Swipe->SwipePage(context,route.session)
                     DiscoveryRoute.Live->LiveLobbyPage(context)
+                    DiscoveryRoute.SeriesOverview->FilmSeriesOverview(vm,nav::back,nav::close){nav.push(DiscoveryRoute.Series(it))}
+                    is DiscoveryRoute.Series->FilmSeriesPage(route.key,vm,nav::back,nav::close){opened=it to false}
                 }
             }
         }
@@ -136,6 +138,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
             item{
                 Column(Modifier.padding(horizontal=16.dp)){
                     DiscoveryLink(Icons.Default.AutoAwesome,"Voor jou","Suggesties uit je eigen catalogus, met de reden erbij"){c.nav.push(DiscoveryRoute.ForYou)}
+                    if(!c.series)DiscoveryLink(Icons.Default.Layers,"Filmreeksen","Collecties met je voortgang, op jaartal of tijdlijn"){c.nav.push(DiscoveryRoute.SeriesOverview)}
                     DiscoveryLink(Icons.Default.Explore,"Lijsten ontdekken","Openbare lijsten, filmreeksen en wisselende selecties"){c.nav.push(DiscoveryRoute.Lists)}
                     DiscoveryLink(Icons.Default.Bookmark,"Watchlist: nog te vinden","Titels die je wilt zien, met hun beschikbaarheid"){c.nav.push(DiscoveryRoute.Watchlist)}
                     DiscoveryLink(Icons.Default.CalendarMonth,"Releasekalender","Films en afleveringen van wat je volgt"){c.nav.push(DiscoveryRoute.Calendar)}

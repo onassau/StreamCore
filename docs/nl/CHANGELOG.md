@@ -1,5 +1,13 @@
 # Wijzigingen StreamCore
 
+## v0.7.8 — Filmreeksen en collecties (ontwikkeling · build 108)
+
+Open een film uit een reeks en je ziet alle films op volgorde: "Deel 3 van 8". Wissel tussen **Op jaartal** en **Tijdlijn**, de volgorde waarin het verhaal zich afspeelt. Een film die je hebt, opent zoals altijd; een film die je mist is gedimd en opent de zoekfunctie met de titel al ingevuld. Met terug kom je weer uit waar je was.
+
+De filmcatalogus heeft een nieuwe categorie, **Collecties**: één kaart per reeks, met hoeveel films je hebt en hebt gezien. Een collectie opent op een eigen pagina met je voortgang, het gemiddelde cijfer, de speelduur en de volgende film. **Bekijk alles** toont alle collecties, met filters voor aantal films, cijfer, populariteit, genre, voortgang, complete reeksen en reeksen met een tijdlijn. De metadata van films in een collectie wordt als eerste aangevuld, met één verzoek per film. Je kunt de categorie verplaatsen of verbergen, net als elke andere.
+
+Hiervoor is Metadata Companion v0.5.0-alpha nodig: die kent de reeksen en hun verhaalvolgorde. Catalogusschema 19 voegt drie tabellen toe. Nog niet op een echte telefoon getest. [Hoe het werkt](../film-series.md).
+
 ## v0.7.7 — Streamen via open standaarden (ontwikkeling · build 107)
 
 Streamen gaat nu via DLNA, de speler die de meeste TV's al hebben, in plaats van via een pagina in de TV-browser. De lijst toont daarom meer dan alleen LG-TV's. FCast-ontvangers werken ook, en één knop opent het schermdelen van Android zelf (Miracast/WiDi). Kan een TV een stream niet zelf ophalen, dan geeft je telefoon hem door; de app probeert dat vanzelf en onthoudt wat werkte. Pauze, spoelen, volume, ondertitelbestanden en je kijkpositie werken zoals eerst. Een webOS-TV krijgt ook pijltjestoetsen in de afstandsbediening, voor de audiosporen en ondertitels in het bestand zelf.

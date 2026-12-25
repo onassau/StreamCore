@@ -67,7 +67,8 @@ internal fun seenItems(kind:MediaKind,progress:Map<String,WatchProgress>,history
             (rail.note ?: rail.count?.label(series))?.let{Text(it,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}
         }
         if(swipe!=null)IconButton(onClick=swipe){Icon(Icons.Default.Style,"Swipen door "+rail.label,Modifier.size(20.dp))}
-        if(open!=null)IconButton(onClick=open){Icon(Icons.Default.ChevronRight,rail.label+" openen")}
+        if(open!=null && rail.series.isNotEmpty())TextButton(onClick=open){Text("Bekijk alles")}
+        else if(open!=null)IconButton(onClick=open){Icon(Icons.Default.ChevronRight,rail.label+" openen")}
     }
 }
 /** Playable titles come first in a rail; the rest is one tap away. */
@@ -109,7 +110,7 @@ internal fun railEntries(rail:CatalogRail):List<CollectionEntry> =
                             Row(Modifier.fillMaxWidth().padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
                                 Column(Modifier.weight(1f).alpha(if(hidden).5f else 1f)){
                                     Text(rail.label,style=MaterialTheme.typography.titleMedium,maxLines=1,overflow=TextOverflow.Ellipsis)
-                                    Text(if(rail.collection!=null)rail.count?.label(kind==MediaKind.SERIES).orEmpty().let{"Collectie · $it"} else rail.cards.size.toString()+" titels",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(if(rail.series.isNotEmpty())"Filmreeksen · ${rail.series.size}" else if(rail.collection!=null)rail.count?.label(kind==MediaKind.SERIES).orEmpty().let{"Collectie · $it"} else rail.cards.size.toString()+" titels",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 rail.collection?.let{c->IconButton(onClick={edit(c)}){Icon(Icons.Default.Edit,c.name+" bewerken")}}
                                 IconButton(enabled=i>0,onClick={move(i,i-1)}){Icon(Icons.Default.KeyboardArrowUp,rail.label+" omhoog")}

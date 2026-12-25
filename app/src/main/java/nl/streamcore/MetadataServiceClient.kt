@@ -219,7 +219,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         if(owner!=choice.component.packageName || !choice.trusted(context))throw MetadataServiceError(W.UNPAIRED)
         return TrailerStream(uri,mime=="application/x-mpegURL")
     }
-    private val listOps=L.STATUS..L.EPISODES
+    private val listOps=L.STATUS..L.SERIES_INDEX
     /** Every reference goes back only to the extension that issued it; the answer is data, never an address to open. */
     suspend fun listSources(language:String):List<ListSourceInfo>{
         val data=try{call(L.STATUS,Bundle().apply{putString("language",language)},timeout=60_000L)}
@@ -249,6 +249,22 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         val data=call(L.SERVICES,Bundle().apply{putString("kind",kind);putString("list",id);putString("language",language)},timeout=30_000L)
         return ListsCodec.names(requireNotNull(data.getString("services"))) to data.getString("attribution").orEmpty().also{require(L.validText(it,300))}
     }
+    private suspend fun requireSeries(language:String,e:MetadataServiceError):Nothing{
+        // An older extension does not know these operations; a current one does not know this series.
+        if(e.status==W.INVALID && L.FEATURE_SERIES !in call(L.STATUS,Bundle().apply{putString("language",language)},timeout=60_000L).getString(L.FEATURES).orEmpty().split(","))throw MetadataServiceError(W.INCOMPATIBLE)
+        throw e
+    }
+    suspend fun seriesIndex(language:String):List<ExternalSeriesRef> =try{
+        ListsCodec.seriesIndex(requireNotNull(call(L.SERIES_INDEX,Bundle().apply{putString("language",language)},timeout=60_000L).getString("index")))
+    }catch(e:MetadataServiceError){requireSeries(language,e)}
+    /** A long series takes many paced requests. */
+    suspend fun series(id:String,language:String):ExternalSeries?=
+        call(L.SERIES,Bundle().apply{putString("list",id);putString("language",language)},timeout=120_000L).getString("series")?.let(ListsCodec::series)?.also{require(it.id==id)}
+    /** The series that contains one identified film; null when it is in none. */
+    suspend fun seriesOf(namespace:String,externalId:String,language:String):ExternalSeries?=try{
+        call(L.SERIES,Bundle().apply{putString("namespace",namespace);putString("externalId",externalId);putString("language",language)},timeout=120_000L).getString("series")?.let(ListsCodec::series)
+            ?.also{s->require(s.items.any{it.namespace==namespace && it.externalId==externalId})}
+    }catch(e:MetadataServiceError){requireSeries(language,e)}
     /** The identifier goes back only as part of its own namespace, so another extension cannot mistake it. */
     suspend fun episodes(namespace:String,id:String,language:String):ExternalSchedule{
         val data=try{call(L.EPISODES,Bundle().apply{putString("namespace",namespace);putString("list",id);putString("language",language)},timeout=120_000L)}catch(e:MetadataServiceError){

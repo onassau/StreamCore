@@ -232,7 +232,7 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
 
 @Composable internal fun CatalogRailContent(load:RailLoad,mode:CatalogRailMode,vm:MainModel,scope:CatalogBrowseScope,
     openDetails:(Media,Boolean)->Unit,retry:()->Unit,holder:SaveableStateHolder,viewport:MutableMap<String,Media>,active:Boolean=true,paused:Boolean=false,
-    collections:List<CatalogRail> = emptyList(),layout:RailLayout=RailLayout(),openRail:((CatalogRail)->Unit)?=null,swipeRail:((CatalogRail)->Unit)?=null,openExternal:(String)->Unit={}){
+    collections:List<CatalogRail> = emptyList(),layout:RailLayout=RailLayout(),openRail:((CatalogRail)->Unit)?=null,swipeRail:((CatalogRail)->Unit)?=null,openExternal:(String)->Unit={},openSeries:(String)->Unit={},emptyText:String="Synchroniseer je bronnen of wijzig de filters."){
     holder.SaveableStateProvider(mode.name){
         val local=when(mode){CatalogRailMode.CHANNEL->load.index?.channels;CatalogRailMode.GENRE->load.index?.genres;else->null}
         val rails=remember(local,collections,layout){local?.let{arrangeRails(it+collections,layout)}}
@@ -246,7 +246,7 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
         when{
             load.failed->TextButton(onClick=retry,modifier=Modifier.padding(horizontal=16.dp)){Text("Categorieën laden mislukt · opnieuw proberen")}
             rails==null->RailSkeleton()
-            rails.isEmpty()->Empty("Geen resultaten","Synchroniseer je bronnen of wijzig de filters.")
+            rails.isEmpty()->Empty("Geen resultaten",emptyText)
             else->LazyColumn(Modifier.fillMaxSize(),list,verticalArrangement=Arrangement.spacedBy(22.dp),contentPadding=PaddingValues(bottom=24.dp)){
                 // The height is reserved from the first frame, so rails never jump when artwork arrives.
                 if(billboard)item(key="billboard",contentType="billboard"){
@@ -267,6 +267,13 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
                 items(rails,key={"rail:"+it.key},contentType={"rail"}){rail->
                     Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
                         RailHeader(rail,scope.kind==MediaKind.SERIES,openRail?.let{{it(rail)}},swipeRail?.takeIf{rail.entries.size>1}?.let{{it(rail)}})
+                        if(rail.series.isNotEmpty()){
+                            val seen=seenFilms(vm)
+                            LazyRow(horizontalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(horizontal=16.dp)){
+                                items(rail.series.take(SERIES_RAIL_LIMIT),key={it.key},contentType={"series"}){s->FilmSeriesCard(s,seen,Modifier.width(264.dp)){openSeries(s.key)}}
+                            }
+                            return@Column
+                        }
                         val entries=remember(rail){railEntries(rail)}
                         LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(horizontal=16.dp)){
                             items(entries,key={it.key},contentType={if(it.row!=null)"poster" else "external"}){entry->

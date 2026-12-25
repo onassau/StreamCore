@@ -86,7 +86,7 @@ internal class CollectionEngine(private val db:CatalogDb,private val md:Metadata
     }
     suspend fun origin(key:String)=dao.list(key)?.let{runCatching{ListOrigin.decode(crypto.open("external-list:$key",it.sealed))}.getOrNull()}
     fun ref(item:ExternalListItem)=crypto.externalRef(item.namespace,item.kind,item.externalId)
-    private suspend fun putTitles(items:List<ExternalListItem>):List<String>{
+    internal suspend fun putTitles(items:List<ExternalListItem>):List<String>{
         val now=clock();val refs=items.map(::ref);val old=refs.distinct().chunked(400).flatMap{dao.titles(it)}.associateBy{it.ref}
         dao.putTitles(items.zip(refs).distinctBy{it.second}.map{(item,ref)->
             val released=releaseMillis(item.released);val before=old[ref]
@@ -344,6 +344,7 @@ internal object Collections{
     }
     /** While StreamCore is on screen: local changes first, then at most one list that is due. */
     suspend fun run(context:Context)=coroutineScope{
+        launch{try{SeriesSync.run(context)}catch(e:CancellationException){throw e}catch(_:Exception){}}
         launch{try{Schedules.run(context)}catch(e:CancellationException){throw e}catch(_:Exception){}}
         launch{
             val catalog=CatalogDb.open(context).invalidationTracker.createFlow("active_catalog","visibility_rules","logical_review")

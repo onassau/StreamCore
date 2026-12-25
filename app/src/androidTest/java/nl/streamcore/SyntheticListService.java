@@ -19,6 +19,10 @@ import java.util.Set;
  */
 public class SyntheticListService extends Service {
     private static final int PAGES = 3;
+    private static final String INDEX = "[{\"id\":\"f.synthetic\",\"title\":\"Synthetic Saga\"}]";
+    /** The second film is set before the first. */
+    private static final String SERIES = "{\"id\":\"f.synthetic\",\"title\":\"Synthetic Saga\",\"description\":\"\",\"items\":[ITEMS],"
+        + "\"timeline\":[{\"externalId\":\"2\",\"label\":\"1942\"},{\"externalId\":\"1\",\"label\":\"\"}],\"note\":\"\",\"complete\":true,\"attribution\":\"Synthetische bron\"}";
     private static final Set<String> COMMON = new HashSet<>(Arrays.asList("version", "id", "apiIntervalMs", "language"));
     private final Messenger messenger = new Messenger(new Handler(Looper.getMainLooper()) {
         @Override public void handleMessage(Message msg) {
@@ -47,7 +51,7 @@ public class SyntheticListService extends Service {
         switch (op) {
             case 12:
                 if (!only(in)) return "invalid";
-                out.putString("features", "lists.v1,episodes.v1");
+                out.putString("features", "lists.v1,episodes.v1,series.v1");
                 out.putString("sources", "[{\"id\":\"lists\",\"label\":\"Testlijsten\",\"kind\":\"LIST\",\"search\":true,\"reference\":true,\"hint\":\"Synthetisch\",\"attribution\":\"Synthetische bron\",\"params\":[]}]");
                 return "ok";
             case 13:
@@ -76,6 +80,22 @@ public class SyntheticListService extends Service {
             case 19:
                 if (!only(in, "namespace", "list") || !"synthetic".equals(in.getString("namespace"))) return "invalid";
                 out.putString("schedule", "{\"ended\":false,\"complete\":true,\"seasons\":[{\"season\":1,\"episodes\":[[1,\"2020-01-01\",\"Een\"],[2,\"2020-01-08\",\"Twee\"]]},{\"season\":2,\"episodes\":[[1,\"2099-01-01\",\"\"]]}]}");
+                return "ok";
+            case 20: {
+                boolean film = in.containsKey("externalId");
+                if (film ? !only(in, "namespace", "externalId") || !"synthetic".equals(in.getString("namespace")) : !only(in, "list")) return "invalid";
+                // A film without a series: a good answer without contents.
+                if (film && !"1".equals(in.getString("externalId"))) return "ok";
+                StringBuilder films = new StringBuilder();
+                for (int i = 1; i <= 2; i++)
+                    films.append(i > 1 ? "," : "").append("{\"namespace\":\"synthetic\",\"externalId\":\"").append(i).append("\",\"kind\":\"MOVIE\",\"title\":\"Synthetic Film ").append(i)
+                        .append("\",\"originalTitle\":null,\"year\":2001,\"released\":\"2001-02-0").append(i).append("\",\"overview\":\"\",\"rating\":7.5,\"votes\":10,\"genres\":[],\"poster\":null,\"backdrop\":null}");
+                out.putString("series", SERIES.replace("ITEMS", films));
+                return "ok";
+            }
+            case 21:
+                if (!only(in)) return "invalid";
+                out.putString("index", INDEX);
                 return "ok";
             default: return "invalid";
         }

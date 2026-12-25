@@ -23,15 +23,19 @@ internal sealed interface DiscoveryRoute{
     data class Swipe(val session:String):DiscoveryRoute
     /** Waiting for everyone who swipes on an own device. */
     data object Live:DiscoveryRoute
+    /** All film series, and one of them. */
+    data object SeriesOverview:DiscoveryRoute
+    data class Series(val key:String):DiscoveryRoute
     fun encode():String=when(this){
         Home->"home";is Rail->"rail\n$key";Lists->"lists";is ListPreview->"list\n$key";is Edit->"edit\n${id.orEmpty()}\n${list.orEmpty()}"
         Watchlist->"watch";Calendar->"calendar";ForYou->"foryou";is SwipeSetup->"setup\n$filtered\n"+rails.joinToString("\n");is Swipe->"swipe\n$session";Live->"live"
+        SeriesOverview->"collections";is Series->"series\n$key"
     }
     companion object{
         fun decode(raw:String):DiscoveryRoute{
             val p=raw.split('\n')
             return when(p[0]){"rail"->Rail(p[1]);"lists"->Lists;"list"->ListPreview(p[1]);"edit"->Edit(p[1].ifBlank{null},p[2].ifBlank{null})
-                "watch"->Watchlist;"calendar"->Calendar;"foryou"->ForYou;"setup"->SwipeSetup(p.drop(2).filter{it.isNotBlank()},p[1]=="true");"swipe"->Swipe(p[1]);"live"->Live;else->Home}
+                "watch"->Watchlist;"calendar"->Calendar;"foryou"->ForYou;"setup"->SwipeSetup(p.drop(2).filter{it.isNotBlank()},p[1]=="true");"swipe"->Swipe(p[1]);"live"->Live;"collections"->SeriesOverview;"series"->Series(p[1]);else->Home}
         }
     }
 }

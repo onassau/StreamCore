@@ -203,6 +203,10 @@ class CollectionDeviceTest{
                     assertEquals("one",client.list("lists","one","nl-NL").id)
                     val schedule=client.episodes("synthetic","7","nl-NL");assertEquals(listOf(1 to 1,1 to 2,2 to 1),schedule.episodes.map{it.season to it.number});assertFalse(schedule.ended)
                     assertEquals("A number of another source is never guessed",W.INVALID,(runCatching{client.episodes("other","7","nl-NL")}.exceptionOrNull() as MetadataServiceError).status)
+                    val ref=client.seriesIndex("nl-NL").single();val series=client.series(ref.id,"nl-NL")!!
+                    assertEquals(listOf("1","2"),series.items.map{it.externalId});assertEquals(listOf("2","1"),series.timeline.map{it.externalId})
+                    assertEquals(series,client.seriesOf("synthetic","1","nl-NL"));assertNull("In no series",client.seriesOf("synthetic","9","nl-NL"))
+                    assertEquals(W.INVALID,(runCatching{client.seriesOf("other","1","nl-NL")}.exceptionOrNull() as MetadataServiceError).status)
                 }finally{client.close()}
             }
         }finally{extension("off")}

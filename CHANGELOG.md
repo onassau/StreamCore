@@ -1,5 +1,13 @@
 # StreamCore changelog
 
+## v0.7.8 — Film series and collections (development · code 108)
+
+Open a film that belongs to a series and see all its films in order: "Deel 3 van 8". Switch between **Op jaartal** and **Tijdlijn**, the order in which the story takes place. A film that you have opens like any other; one that you miss is dimmed and opens the search with its title filled in. Back returns to where you were.
+
+The film catalog has a new category, **Collecties**: one card per series, with how many films you have and have seen. A collection opens on its own page with your progress, average score, running time and the next film to watch. **Bekijk alles** shows every collection, with filters for number of films, score, popularity, genre, progress, complete series and series with a timeline. The metadata of films in a collection is completed first, with one request per film. The category can be moved or hidden like any other.
+
+Requires Metadata Companion v0.5.0-alpha, which knows the series and the order of their stories. Catalog schema 19 adds three tables. Not yet tested on a physical phone. [How it works](docs/film-series.md).
+
 ## v0.7.7 — Streaming over open standards (development · code 107)
 
 Streaming now uses DLNA, the player that most TVs already have, instead of a page in the TV browser. The list therefore shows more than LG TVs. FCast receivers work too, and one button opens Android's own screen sharing (Miracast/WiDi). When a TV cannot fetch a stream itself, your phone passes it on; the app tries this by itself and remembers what worked. Pause, seek, volume, subtitle files and progress work as before. A webOS TV also gets arrow keys in the remote, for the audio tracks and subtitles inside a file.

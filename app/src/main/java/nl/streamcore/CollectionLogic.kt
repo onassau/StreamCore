@@ -147,7 +147,7 @@ internal fun parseRailLayout(text:String):RailLayout{
 /** Placed rails keep their place. A new collection starts on top; a new provider category at the end. */
 internal fun arrangeRails(rails:List<CatalogRail>,layout:RailLayout,includeHidden:Boolean=false):List<CatalogRail>{
     val shown=if(includeHidden)rails else rails.filter{it.key !in layout.hidden}
-    if(layout.order.isEmpty())return shown.sortedBy{if(it.collection!=null)0 else 1}
+    if(layout.order.isEmpty())return shown.sortedBy{if(it.added)0 else 1}
     val rank=layout.order.withIndex().associate{it.value to it.index}
-    return shown.sortedBy{rank[it.key] ?: if(it.collection!=null)-1 else Int.MAX_VALUE}
+    return shown.sortedBy{rank[it.key] ?: if(it.added)-1 else Int.MAX_VALUE}
 }

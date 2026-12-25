@@ -99,7 +99,12 @@ internal fun collapseRailProjection(rows:List<RailProjectionRow>):List<CatalogRa
 }
 /** [entries] may also contain titles that are not in the catalog; [cards] never does. */
 internal data class CatalogRail(val label:String,val cards:List<CatalogRailRow>,val key:String="l:"+label,val collection:MediaCollection?=null,
-    val entries:List<CollectionEntry> = cards.map{CollectionEntry(it,null)},val count:CollectionCount?=null,val note:String?=null)
+    val entries:List<CollectionEntry> = cards.map{CollectionEntry(it,null)},val count:CollectionCount?=null,val note:String?=null,
+    /** Whole film series instead of single titles. */
+    val series:List<FilmSeries> = emptyList()){
+    /** Not from the provider: a new one starts on top. */
+    val added get()=collection!=null || series.isNotEmpty()
+}
 internal data class CatalogRailIndex(val channels:List<CatalogRail>,val genres:List<CatalogRail>,val rows:List<CatalogRailRow> = emptyList())
 
 /** One card per confirmed presentation key per rail; membership can come from any eligible variant. */
