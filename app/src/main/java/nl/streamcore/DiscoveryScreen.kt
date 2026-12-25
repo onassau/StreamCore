@@ -103,7 +103,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     LaunchedEffect(epoch){sessions=withContext(Dispatchers.IO){store.sessions(c.vm.profile.id)}}
     Column(Modifier.widthIn(max=900.dp).fillMaxSize()){
         SettingsBar("Ontdekken",c.nav::back,c.nav::close)
-        LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(bottom=28.dp),verticalArrangement=Arrangement.spacedBy(18.dp)){
+        LazyColumn(Modifier.weight(1f).testTag("discover-home"),contentPadding=PaddingValues(bottom=28.dp),verticalArrangement=Arrangement.spacedBy(18.dp)){
             item{Box(Modifier.padding(horizontal=16.dp)){KindSwitch(c.kind,c.nav::select)}}
             item{
                 Surface(onClick={c.nav.push(DiscoveryRoute.SwipeSetup(emptyList()))},modifier=Modifier.fillMaxWidth().padding(horizontal=16.dp).testTag("discover-swipe"),shape=MaterialTheme.shapes.large,color=MaterialTheme.colorScheme.surfaceContainer){

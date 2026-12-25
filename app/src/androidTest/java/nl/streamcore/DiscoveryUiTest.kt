@@ -12,20 +12,24 @@ import org.junit.runner.RunWith
 class DiscoveryUiTest{
     @get:Rule val compose=createAndroidComposeRule<MainActivity>()
     private fun await(text:String)=compose.waitUntil(10_000){compose.onAllNodesWithText(text,substring=true).fetchSemanticsNodes().isNotEmpty()}
+    private fun home()=compose.waitUntil(10_000){compose.onAllNodesWithTag("discover-home").fetchSemanticsNodes().isNotEmpty()}
     @Test fun everyPageOpensAndReturnsWithoutAnExtension(){
         await("Movies");compose.onAllNodesWithText("Movies").onLast().performClick()
         compose.waitUntil(10_000){compose.onAllNodesWithContentDescription("Ontdekken").fetchSemanticsNodes().isNotEmpty()}
         compose.onNodeWithContentDescription("Ontdekken").performClick()
         await("Swipe en kies")
-        compose.onNodeWithText("Lijsten ontdekken").performClick()
+        compose.onNodeWithTag("discover-home").performScrollToNode(hasText("Filmreeksen"));compose.onNodeWithText("Filmreeksen").performClick()
+        // Without an extension the page explains itself and the filters stay out of the way of going back.
+        await("Nog geen collecties");compose.onNodeWithContentDescription("Terug").performClick();home()
+        compose.onNodeWithTag("discover-home").performScrollToNode(hasText("Lijsten ontdekken"));compose.onNodeWithText("Lijsten ontdekken").performClick()
         await("nog niet gekoppeld");compose.onNodeWithText("Opnieuw proberen").assertExists()
-        compose.onNodeWithContentDescription("Terug").performClick();await("Eigen collectie maken")
-        compose.onNodeWithText("Eigen collectie maken").performClick()
+        compose.onNodeWithContentDescription("Terug").performClick();home()
+        compose.onNodeWithTag("discover-home").performScrollToNode(hasText("Eigen collectie maken"));compose.onNodeWithText("Eigen collectie maken").performClick()
         // A collection needs a name and at least one source.
         await("Bron toevoegen");compose.onNodeWithTag("collection-name").performTextInput("Test")
         compose.onNodeWithTag("save-collection").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithContentDescription("Terug").performClick();await("Swipe en kies")
-        compose.onNodeWithTag("discover-swipe").performClick();await("Wie doen er mee?")
+        compose.onNodeWithContentDescription("Terug").performClick();home()
+        compose.onNodeWithTag("discover-home").performScrollToNode(hasTestTag("discover-swipe"));compose.onNodeWithTag("discover-swipe").performClick();await("Wie doen er mee?")
         compose.onNodeWithContentDescription("Sluiten").performClick()
         compose.onNodeWithContentDescription("Instellingen").assertExists()
     }
