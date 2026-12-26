@@ -173,7 +173,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         pending=p
         traceId?.let{ProcessTrace.phase(it,when(op){W.STATUS->tr("Companion status");W.SEARCH->tr("Companion zoeken");W.ARTWORK->tr("Companion poster ophalen");W.DETAILS->tr("Companion details ophalen");W.REFRESH->tr("Companion vernieuwen");in listOps->tr("Lijst ophalen");else->tr("Companion IPC")})}
         try{
-            send(op,Bundle(fields).apply{putInt("version",W.VERSION);putString("id",id);putInt(W.API_INTERVAL,MetadataPreferences(context).manualInterval())})
+            send(op,Bundle(fields).apply{putInt("version",W.VERSION);putString("id",id);putInt(W.API_INTERVAL,MetadataPreferences(context).manualInterval());putString("appLanguage",AppLanguage.code)})
             val result=withTimeout(timeout){p.result.await()}
             if(op !in extrasOps){MetadataApiTraffic.accept(choice,result);MetadataRateControl.observed(context,result.getInt(W.API_INTERVAL,0),result.getString("status")==W.RATE_LIMIT,op in setOf(W.SEARCH,W.DETAILS,W.REFRESH) && result.getString("status") in setOf(W.OK,W.RATE_LIMIT))}
             val status=result.getString("status") ?: W.INVALID

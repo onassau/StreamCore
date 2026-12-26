@@ -124,11 +124,17 @@ private data class HelpAnchorElement(val topic:String,val enter:(()->Unit)?,val 
     override fun InspectorInfo.inspectableProperties(){name="helpTopic";value=topic}
 }
 /** Costs one reference per element. Positions are only read at the moment somebody asks for help. */
-internal class HelpAnchorNode(var topic:String,var enter:(()->Unit)?,var then:String?):Modifier.Node(),LayoutAwareModifierNode,CompositionLocalConsumerModifierNode,TraversableNode{
+internal class HelpAnchorNode(var topic:String,var enter:(()->Unit)?,var then:String?):Modifier.Node(),LayoutAwareModifierNode,CompositionLocalConsumerModifierNode,ObserverModifierNode,TraversableNode{
     override val traverseKey:Any get()=KEY
     var placed:LayoutCoordinates?=null
     private var registry:HelpController?=null
-    override fun onAttach(){registry=currentValueOf(LocalHelp)?.also{it.add(this)}}
+    override fun onAttach(){register()}
+    override fun onObservedReadsChanged(){register()}
+    private fun register(){
+        var next:HelpController?=null
+        observeReads{next=currentValueOf(LocalHelp)}
+        if(next!==registry){registry?.remove(this);registry=next;next?.add(this)}
+    }
     override fun onDetach(){registry?.remove(this);registry=null;placed=null}
     override fun onPlaced(coordinates:LayoutCoordinates){placed=coordinates}
     fun covered()=!isAttached || currentValueOf(LocalHelpCovered)
