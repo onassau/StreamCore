@@ -54,7 +54,7 @@ import kotlinx.coroutines.flow.collect
     Column(Modifier.fillMaxSize().padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             Text(section.label,style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
-            FilledTonalIconButton(onClick={filtersOpen=!filtersOpen},colors=IconButtonDefaults.filledTonalIconButtonColors(containerColor=if(filtersOpen||search.isNotBlank()||kind.isNotBlank())MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)){Icon(Icons.Default.Tune,if(filtersOpen)tr("Filters sluiten") else tr("Filters openen"))}
+            FilledTonalIconButton(modifier=Modifier.helpTopic("library.sections"),onClick={filtersOpen=!filtersOpen},colors=IconButtonDefaults.filledTonalIconButtonColors(containerColor=if(filtersOpen||search.isNotBlank()||kind.isNotBlank())MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)){Icon(Icons.Default.Tune,if(filtersOpen)tr("Filters sluiten") else tr("Filters openen"))}
         }
         if(filtersOpen){
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){

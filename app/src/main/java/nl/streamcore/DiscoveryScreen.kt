@@ -101,12 +101,12 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     var epoch by remember{mutableIntStateOf(0)}
     val coroutine=rememberCoroutineScope()
     LaunchedEffect(epoch){sessions=withContext(Dispatchers.IO){store.sessions(c.vm.profile.id)}}
-    Column(Modifier.widthIn(max=900.dp).fillMaxSize()){
+    Column(Modifier.widthIn(max=900.dp).fillMaxSize().helpTopic("screen.discover")){
         SettingsBar(tr("Ontdekken"),c.nav::back,c.nav::close)
         LazyColumn(Modifier.weight(1f).testTag("discover-home"),contentPadding=PaddingValues(bottom=28.dp),verticalArrangement=Arrangement.spacedBy(18.dp)){
             item{Box(Modifier.padding(horizontal=16.dp)){KindSwitch(c.kind,c.nav::select)}}
             item{
-                Surface(onClick={c.nav.push(DiscoveryRoute.SwipeSetup(emptyList()))},modifier=Modifier.fillMaxWidth().padding(horizontal=16.dp).testTag("discover-swipe"),shape=MaterialTheme.shapes.large,color=MaterialTheme.colorScheme.surfaceContainer){
+                Surface(onClick={c.nav.push(DiscoveryRoute.SwipeSetup(emptyList()))},modifier=Modifier.fillMaxWidth().padding(horizontal=16.dp).helpTopic("discover.swipe").testTag("discover-swipe"),shape=MaterialTheme.shapes.large,color=MaterialTheme.colorScheme.surfaceContainer){
                     Row(Modifier.background(Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.primary.copy(alpha=.28f),MaterialTheme.colorScheme.tertiary.copy(alpha=.16f)))).padding(20.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)){
                         Icon(Icons.Default.Style,null,Modifier.size(40.dp),tint=MaterialTheme.colorScheme.primary)
                         Column(Modifier.weight(1f)){
@@ -137,12 +137,12 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
             }
             item{
                 Column(Modifier.padding(horizontal=16.dp)){
-                    DiscoveryLink(Icons.Default.AutoAwesome,tr("Voor jou"),tr("Suggesties uit je eigen catalogus, met de reden erbij")){c.nav.push(DiscoveryRoute.ForYou)}
-                    if(!c.series)DiscoveryLink(Icons.Default.Layers,tr("Filmreeksen"),tr("Collecties met je voortgang, op jaartal of tijdlijn")){c.nav.push(DiscoveryRoute.SeriesOverview)}
-                    DiscoveryLink(Icons.Default.Explore,tr("Lijsten ontdekken"),tr("Openbare lijsten, filmreeksen en wisselende selecties")){c.nav.push(DiscoveryRoute.Lists)}
-                    DiscoveryLink(Icons.Default.Bookmark,tr("Watchlist: nog te vinden"),tr("Titels die je wilt zien, met hun beschikbaarheid")){c.nav.push(DiscoveryRoute.Watchlist)}
-                    DiscoveryLink(Icons.Default.CalendarMonth,tr("Releasekalender"),tr("Films en afleveringen van wat je volgt")){c.nav.push(DiscoveryRoute.Calendar)}
-                    DiscoveryLink(Icons.Default.Add,tr("Eigen collectie maken"),tr("Combineer kanalen, genres en lijsten")){c.nav.push(DiscoveryRoute.Edit(null))}
+                    DiscoveryLink(Icons.Default.AutoAwesome,tr("Voor jou"),tr("Suggesties uit je eigen catalogus, met de reden erbij"),"discover.foryou"){c.nav.push(DiscoveryRoute.ForYou)}
+                    if(!c.series)DiscoveryLink(Icons.Default.Layers,tr("Filmreeksen"),tr("Collecties met je voortgang, op jaartal of tijdlijn"),"discover.series"){c.nav.push(DiscoveryRoute.SeriesOverview)}
+                    DiscoveryLink(Icons.Default.Explore,tr("Lijsten ontdekken"),tr("Openbare lijsten, filmreeksen en wisselende selecties"),"discover.lists"){c.nav.push(DiscoveryRoute.Lists)}
+                    DiscoveryLink(Icons.Default.Bookmark,tr("Watchlist: nog te vinden"),tr("Titels die je wilt zien, met hun beschikbaarheid"),"discover.watchlist"){c.nav.push(DiscoveryRoute.Watchlist)}
+                    DiscoveryLink(Icons.Default.CalendarMonth,tr("Releasekalender"),tr("Films en afleveringen van wat je volgt"),"discover.calendar"){c.nav.push(DiscoveryRoute.Calendar)}
+                    DiscoveryLink(Icons.Default.Add,tr("Eigen collectie maken"),tr("Combineer kanalen, genres en lijsten"),"discover.collection"){c.nav.push(DiscoveryRoute.Edit(null))}
                 }
             }
             item{Text(tr("Collecties"),Modifier.padding(horizontal=16.dp).semantics{heading()},style=MaterialTheme.typography.titleLarge)}
@@ -167,8 +167,8 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
         }
     }
 }
-@Composable private fun DiscoveryLink(icon:androidx.compose.ui.graphics.vector.ImageVector,title:String,text:String,open:()->Unit){
-    Row(Modifier.fillMaxWidth().clickable(onClick=open).padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
+@Composable private fun DiscoveryLink(icon:androidx.compose.ui.graphics.vector.ImageVector,title:String,text:String,topic:String,open:()->Unit){
+    Row(Modifier.helpTopic(topic).fillMaxWidth().clickable(onClick=open).padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(14.dp)){
         Icon(icon,null,tint=MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f)){Text(title,style=MaterialTheme.typography.titleMedium);Text(text,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}
         Icon(Icons.Default.ChevronRight,null)

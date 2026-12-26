@@ -35,7 +35,8 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
                 }
                 ProcessTrace.phase(trace,tr("Catalogus / EPG importeren"))
                 setForeground(getForegroundInfo())
-                if(CatalogEngine(applicationContext,metrics).sync(s,selection)){outcome=tr("Geslaagd");Result.success()} else {outcome=tr("Onvolledig");Result.failure()}
+                val engine=CatalogEngine(applicationContext,metrics)
+                if(engine.sync(s,selection)){outcome=tr("Geslaagd");if(!DemoProvider.matches(s) && selection.mediaKinds.isNotEmpty())DemoProvider.replace(applicationContext,engine);Result.success()} else {outcome=tr("Onvolledig");Result.failure()}
             } catch(e:CancellationException) {
                 withContext(NonCancellable){CatalogDb.open(applicationContext).catalog().cancelRunning(id)}
                 throw e

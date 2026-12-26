@@ -67,7 +67,7 @@ import kotlinx.coroutines.*
                     val sources=if(selected.isEmpty())listOf(c.index?.rows.orEmpty().distinctBy{it.presentationKey}.map{CollectionEntry(it,null)}) else selected.map{r->
                         if(r.collection==null || rows==null)r.entries else Collections.engine(context).data(vm.profile.id,listOf(r.collection)).flatMap{collectionEntries(it,rows,AvailabilityFilter.ALL)}}
                     val cache=MetadataCache(MetadataCacheDb.get(context),vm.engine.crypto);val language=MetadataPreferences(context).language()
-                    val rated=if(options.hideRated)store.rated(vm.profile.id,raters) else emptySet()
+                    val rated=if(options.hideRated)store.rated(vm.profile.id,raters,options.returnMonths) else emptySet()
                     return swipeCandidates(sources,c.kind.name,options,rows?.seenKeys.orEmpty(),rated,vm.engine.crypto){e->
                         e.row?.let{r->certificationAge(cache.filterEntry(MetadataFilterIdentity(r.source,r.id,r.title,c.kind.name,r.releaseDate).key(language),System.currentTimeMillis())?.record?.details?.certification)}
                     }

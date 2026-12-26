@@ -8,12 +8,17 @@ import java.util.UUID
 /** Anyone who rates in one session: a local profile or a guest with only a name. */
 internal data class SwipeParticipant(val id:String,val name:String)
 internal data class SwipeOptions(val filter:AvailabilityFilter=AvailabilityFilter.AVAILABLE,val hideSeen:Boolean=true,val hideRated:Boolean=true,
-    val maximum:Int=30,val random:Boolean=true,val maxAge:Int?=null){
+    val maximum:Int=DEFAULT_SIZE,val random:Boolean=true,val maxAge:Int?=null,val returnMonths:Int?=null){
     companion object{
-        val SIZES=listOf(10,20,30,50,100)
+        val SIZES=listOf(15,30,50,100)
+        const val DEFAULT_SIZE=15
+        /** Months after which a judged title may return. */
+        val RETURNS=listOf(1,3,6)
         val AGES=listOf(6,9,12,14,16)
     }
 }
+/** Judgements from before this moment no longer count; without a period all of them do. */
+internal fun judgedSince(now:Long,months:Int?):Long=months?.let{java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneOffset.UTC).minusMonths(it.toLong()).toInstant().toEpochMilli()} ?: 0L
 /** One canonical title. [ref] and [source]/[id] only help to show and play it; the rating belongs to [subject]. */
 internal data class SwipeCandidate(val subject:String,val kind:String,val title:String,val ref:String?,val row:PhysicalCatalogKey?)
 internal data class SwipeVote(val participant:String,val subject:String,val value:Int)
@@ -118,6 +123,6 @@ internal class SwipeStore(private val db:CatalogDb,private val crypto:CatalogCry
         if(value==null)dao.unvote(session,person,subject) else dao.vote(SwipeVoteRow(session,person,subject,value,clock()))
     }
     /** Skipped titles may return; a yes or no of any of these people does not. */
-    suspend fun rated(profile:String,participants:List<String>)=if(participants.isEmpty())emptySet() else dao.rated(profile,participants).toSet()
+    suspend fun rated(profile:String,participants:List<String>,months:Int?=null)=if(participants.isEmpty())emptySet() else dao.rated(profile,participants,judgedSince(clock(),months)).toSet()
     suspend fun delete(profile:String,id:String)=db.withTransaction{dao.deleteSession(id,profile);dao.pruneCandidates();dao.pruneVotes()}
 }

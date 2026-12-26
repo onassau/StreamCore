@@ -140,12 +140,12 @@ internal fun billboardHeightDp(width:Int,height:Int):Float=if(width>height && he
             }
             Row(Modifier.fillMaxWidth().padding(top=4.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){
                 val series=hero.media.kind==MediaKind.SERIES
-                Button(onClick=play,modifier=Modifier.weight(1f).height(48.dp),shape=RoundedCornerShape(6.dp),contentPadding=PaddingValues(horizontal=8.dp),
+                Button(onClick=play,modifier=Modifier.helpTopic("billboard.play").weight(1f).height(48.dp),shape=RoundedCornerShape(6.dp),contentPadding=PaddingValues(horizontal=8.dp),
                     colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=Color.Black)){
                     Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(6.dp))
                     Text(if(series)tr("Afleveringen") else tr("Afspelen"),maxLines=1,fontWeight=FontWeight.Bold)
                 }
-                Button(onClick=details,modifier=Modifier.weight(1f).height(48.dp),shape=RoundedCornerShape(6.dp),contentPadding=PaddingValues(horizontal=8.dp),
+                Button(onClick=details,modifier=Modifier.helpTopic("billboard.info").weight(1f).height(48.dp),shape=RoundedCornerShape(6.dp),contentPadding=PaddingValues(horizontal=8.dp),
                     colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF6B6B76).copy(alpha=.55f),contentColor=Color.White)){
                     Icon(Icons.Default.Info,null);Spacer(Modifier.width(6.dp))
                     Text(tr("Meer info"),maxLines=1,fontWeight=FontWeight.Bold)

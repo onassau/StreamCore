@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
@@ -66,7 +67,7 @@ internal class SettingsNavigator{
     fun close(){stack=emptyList()}
 }
 
-@Composable internal fun SettingsScreen(vm:MainModel,navigator:SettingsNavigator,canResetFilters:Boolean,resetFilters:()->Unit,profileChanged:()->Unit){
+@Composable internal fun SettingsScreen(vm:MainModel,navigator:SettingsNavigator,canResetFilters:Boolean,resetFilters:()->Unit,help:()->Unit={},tour:()->Unit={},profileChanged:()->Unit){
     val owner=vm.ownsDevice
     val stack=navigator.stack
     val current=stack.lastOrNull() ?: return
@@ -86,11 +87,15 @@ internal class SettingsNavigator{
                 val close={navigator.close()}
                 val open={to:SettingsPageId->navigator.push(page,to)}
                 when(page){
-                    SettingsPageId.ROOT->SettingsRoot(vm,owner,canResetFilters,expanded,{group->expanded=if(group in expanded)expanded-group else expanded+group},scroll,open,resetFilters,profileChanged,back,close)
+                    SettingsPageId.ROOT->SettingsRoot(vm,owner,canResetFilters,expanded,{group->expanded=if(group in expanded)expanded-group else expanded+group},scroll,open,resetFilters,help,tour,profileChanged,back,close)
                     SettingsPageId.PROFILES->ProfilePage(vm,close,profileChanged,back)
                     SettingsPageId.PLAYBACK->SettingsPage(page.title,back,close){PlaybackHistorySettings(vm)}
                     SettingsPageId.PRIVACY->SettingsPage(page.title,back,close){CapturePolicySettings()}
                     SettingsPageId.LANGUAGES->SettingsPage(page.title,back,close){
+                        Text(tr("Taal van de app"),style=MaterialTheme.typography.titleSmall)
+                        LanguagePicker()
+                        SettingsNote(tr("Geldt voor alle knoppen en teksten. De talen voor metadata, audio en ondertiteling kies je hieronder apart."))
+                        HorizontalDivider()
                         LanguageSettings(vm.profile)
                         if(owner){HorizontalDivider();MetadataLanguageSettings()}
                     }
@@ -128,7 +133,7 @@ internal class SettingsNavigator{
 }
 
 @Composable private fun SettingsRoot(vm:MainModel,owner:Boolean,canResetFilters:Boolean,expanded:List<String>,toggle:(String)->Unit,scroll:ScrollState,
-    open:(SettingsPageId)->Unit,resetFilters:()->Unit,profileChanged:()->Unit,back:()->Unit,close:()->Unit){
+    open:(SettingsPageId)->Unit,resetFilters:()->Unit,help:()->Unit,tour:()->Unit,profileChanged:()->Unit,back:()->Unit,close:()->Unit){
     val context=LocalContext.current
     // Recomputed on every return to this page; reads local choices and pinned signers only.
     var configured by remember{mutableStateOf(emptySet<SettingsPageId>())}
@@ -150,6 +155,11 @@ internal class SettingsNavigator{
                         style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                HelpTile(Icons.Default.TouchApp,tr("Uitleg"),tr("Tik iets aan en zie wat het doet"),"settings-help",Modifier.weight(1f),help)
+                HelpTile(Icons.Default.PlayCircle,tr("Rondleiding"),tr("De app in een paar stappen"),"settings-tour",Modifier.weight(1f),tour)
+            }
+            LanguagePicker()
             for(group in SettingsGroup.entries){
                 val pages=settingsPages(group,owner,canResetFilters)
                 if(pages.isEmpty())continue
@@ -161,6 +171,15 @@ internal class SettingsNavigator{
     }
 }
 
+@Composable private fun HelpTile(icon:androidx.compose.ui.graphics.vector.ImageVector,title:String,text:String,tag:String,modifier:Modifier,open:()->Unit){
+    Surface(onClick=open,modifier=modifier.fillMaxHeight().testTag(tag),shape=MaterialTheme.shapes.medium,color=MaterialTheme.colorScheme.primaryContainer,contentColor=MaterialTheme.colorScheme.onPrimaryContainer){
+        Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+            Icon(icon,null)
+            Text(title,style=MaterialTheme.typography.titleMedium)
+            Text(text,style=MaterialTheme.typography.bodySmall)
+        }
+    }
+}
 @Composable private fun SettingsGroupCard(group:SettingsGroup,pages:List<SettingsPageId>,open:Boolean,configured:Set<SettingsPageId>,vm:MainModel,toggle:()->Unit,select:(SettingsPageId)->Unit){
     val context=LocalContext.current
     Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)){

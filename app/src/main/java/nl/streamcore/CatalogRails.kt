@@ -39,7 +39,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 @Composable internal fun CatalogRailToggle(mode:CatalogRailMode,select:(CatalogRailMode)->Unit,edit:()->Unit,editChannels:()->Unit,manage:(()->Unit)?=null){
     var menu by remember{mutableStateOf(false)}
     Box{
-        FilledTonalIconButton(onClick={menu=true},modifier=Modifier.size(48.dp),
+        FilledTonalIconButton(onClick={menu=true},modifier=Modifier.size(48.dp).helpTopic("catalog.view"),
             colors=IconButtonDefaults.filledTonalIconButtonColors(
                 containerColor=if(mode==CatalogRailMode.FLAT)MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primaryContainer,
                 contentColor=if(mode==CatalogRailMode.FLAT)MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimaryContainer)){
@@ -261,11 +261,11 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
                                 vm.playChecked(m,scope,smart=m.kind==MediaKind.MOVIE && m.variantCount>1,
                                     stillHere={lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)})
                             }
-                        },details={m->vm.entryActions.cancel();openDetails(m,false)},modifier=Modifier.graphicsLayer{alpha=enter.value})
+                        },details={m->vm.entryActions.cancel();openDetails(m,false)},modifier=Modifier.helpTopic("billboard").graphicsLayer{alpha=enter.value})
                     }
                 }
                 items(rails,key={"rail:"+it.key},contentType={"rail"}){rail->
-                    Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+                    Column(Modifier.helpTopic(if(rail.series.isNotEmpty())"rail.series" else if(rail.collection!=null)"rail.collection" else "rail"),verticalArrangement=Arrangement.spacedBy(8.dp)){
                         RailHeader(rail,scope.kind==MediaKind.SERIES,openRail?.let{{it(rail)}},swipeRail?.takeIf{rail.entries.size>1}?.let{{it(rail)}})
                         if(rail.series.isNotEmpty()){
                             val seen=seenFilms(vm)

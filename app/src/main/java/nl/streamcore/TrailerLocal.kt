@@ -99,7 +99,7 @@ internal class TrailerLocalPreferences(context:Context,profile:ProfileContext){
             Text(if(remote.opening==best.ref)tr("Trailer laden…") else if(best.external)tr("Trailer openen buiten StreamCore") else tr("Trailer bekijken"))
         }
     }
-    DetailSection(tr("Trailers & extra's"),initiallyOpen=false){
+    DetailSection(tr("Trailers & extra's"),initiallyOpen=false,topic="details.trailers"){
         RemoteTrailerList(remote)
         if(selected!=null){
             Button(onClick={playing=selected},modifier=Modifier.fillMaxWidth()){Text(tr("Trailer afspelen"))}

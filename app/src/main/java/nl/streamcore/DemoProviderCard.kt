@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 
 /** Offered under the sources until the demo is one of them. */
 @Composable internal fun DemoProviderCard(enabled:Boolean,start:()->Unit){
-    Card(Modifier.fillMaxWidth().testTag("demo-provider"),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.secondaryContainer)){
+    Card(Modifier.fillMaxWidth().helpTopic("connections.demo").testTag("demo-provider"),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.secondaryContainer)){
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                 Icon(Icons.Default.Theaters,null)

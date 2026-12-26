@@ -8,11 +8,11 @@ internal class ResourcePreferences(context:Context){
     private val prefs=context.applicationContext.getSharedPreferences("logical_catalog",Context.MODE_PRIVATE)
     fun budgetMiB()=prefs.getInt("budget_mib",50).takeIf{it in setOf(25,50,100)} ?: 50
     fun setBudget(value:Int){require(value in setOf(25,50,100));prefs.edit().putInt("budget_mib",value).apply()}
-    fun background()=prefs.getBoolean("background",false)
+    fun background()=prefs.getBoolean("background",true)
     fun charging()=prefs.getBoolean("charging_only",true)
     fun setBackground(value:Boolean){prefs.edit().putBoolean("background",value).apply()}
     fun setCharging(value:Boolean){prefs.edit().putBoolean("charging_only",value).apply()}
-    fun posterSetting()=prefs.getInt("poster_matching",0).coerceIn(0,2)
+    fun posterSetting()=prefs.getInt("poster_matching",2).coerceIn(0,2)
     fun posterMode()=if(enabled())posterSetting() else 0
     fun setPosterMode(mode:Int){require(mode in 0..2);prefs.edit().putInt("poster_matching",mode).apply()}
     fun enabled()=prefs.getBoolean("progressive_matching",true)

@@ -56,7 +56,7 @@ fun CatalogDisplayControls(choice:BrowseChoice,count:Int,menuOpen:Boolean,onMenu
             Triple(CatalogLayout.GRID,CardDensity.NORMAL,tr("Groot grid")),
             Triple(CatalogLayout.GRID,CardDensity.COMPACT,tr("Klein grid")))
         val shape=RoundedCornerShape(12.dp)
-        Row(Modifier.clip(shape).border(1.dp,MaterialTheme.colorScheme.outline,shape),verticalAlignment=Alignment.CenterVertically){
+        Row(Modifier.helpTopic("catalog.layout").clip(shape).border(1.dp,MaterialTheme.colorScheme.outline,shape),verticalAlignment=Alignment.CenterVertically){
             modes.forEachIndexed{index,(layout,density,label)->
                 val selected=choice.layout==layout && when(layout){
                     CatalogLayout.LIST->(choice.density==CardDensity.LARGE)==(density==CardDensity.LARGE)
@@ -139,7 +139,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
     val action=Modifier.catalogEntryAction(m,vm,scope,{details(false)},play,interaction=interaction)
     if(metadata){if(vm!=null)MediaDetailsDialog(m,vm,scope,chooserOnly){metadata=false} else MetadataDialog(m){metadata=false}}
     // Posters stand on their own; only the wide row keeps a card surface.
-    Card(Modifier.fillMaxWidth().graphicsLayer{scaleX=press;scaleY=press},
+    Card(Modifier.helpTopic(if(m.kind==MediaKind.TV)"card.channel" else "card").fillMaxWidth().graphicsLayer{scaleX=press;scaleY=press},
         colors=if(expanded)CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer.copy(alpha=.82f)) else CardDefaults.cardColors(containerColor=Color.Transparent)){
         if(expanded)Row(Modifier.fillMaxWidth().padding(8.dp),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.Top){
             Row(Modifier.weight(1f).then(action),horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -164,7 +164,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
             Box{
                 PosterWithProgress(Modifier.fillMaxWidth().aspectRatio(if(m.kind==MediaKind.TV)16f/9f else 2f/3f).then(action),vm?.progressFraction(m)){MetadataCardArtwork(m,source,visual,it,if(m.kind==MediaKind.TV)ContentScale.Fit else ContentScale.Crop)}
                 badge(Modifier.align(Alignment.TopStart).fillMaxWidth(.56f).padding(3.dp))
-                if(vm!=null)MediaOverflow(m,vm,Modifier.align(Alignment.TopEnd),play,{details(false)})
+                if(vm!=null)MediaOverflow(m,vm,Modifier.align(Alignment.TopEnd).helpTopic("card.menu"),play,{details(false)})
                 else{
                     if(m.hasDetails())DetailsButton(Modifier.align(Alignment.BottomStart)){details(false)}
                     IconButton(onClick=favorite,modifier=Modifier.align(Alignment.TopEnd)){Icon(if(isFavorite)Icons.Default.Star else Icons.Default.StarBorder,if(isFavorite)tr("Favoriet verwijderen") else tr("Favoriet toevoegen"))}
@@ -172,7 +172,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
             }
             Text(cardText.title,Modifier.fillMaxWidth().then(action).padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=if(poster)1 else 2,overflow=TextOverflow.Ellipsis)
             MetadataCardDetails(cardText)
-            if(m.variantCount>1)Text(tr("{0} versies",m.variantCount),style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
+            if(m.variantCount>1)Text(tr("{0} versies",m.variantCount),Modifier.helpTopic("card.versions"),style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
             if(vm?.seen(m)==true)Text(tr("Bekeken"),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
             vm?.seriesSummary(m)?.let{SeriesProgressLabel(it,lastObserved=true)}
         }

@@ -101,6 +101,10 @@ internal class TimelinePreferences(context:Context){
     fun setInterval(hours:Int){require(hours in listOf(3,6,12,24));prefs.edit().putInt("interval",hours).apply()}
     fun startupMask(source:String)=prefs.getInt("startup:"+source,0) and 15
     fun setStartupMask(source:String,mask:Int){require(mask in 0..15);prefs.edit().putInt("startup:"+source,mask).apply()}
+    /** What a new source refreshes when the app starts; every source keeps its own choice afterwards. */
+    fun newSourceMask()=prefs.getInt("startup_new",0) and 15
+    fun setNewSourceMask(mask:Int){require(mask in 0..15);prefs.edit().putInt("startup_new",mask).apply()}
+    fun hasStartupMask(source:String)=prefs.contains("startup:"+source)
     fun unmetered()=prefs.getBoolean("unmetered",true)
     fun setUnmetered(value:Boolean){prefs.edit().putBoolean("unmetered",value).apply()}
     fun charging()=prefs.getBoolean("charging",false)

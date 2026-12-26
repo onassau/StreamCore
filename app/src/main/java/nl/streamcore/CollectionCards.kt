@@ -136,7 +136,7 @@ internal fun Availability.icon()=when(this){
 }
 /** A title without a playable version. Same size and position as a regular card, clearly not playable. */
 @Composable internal fun ExternalTitleCard(title:ExternalEntry,watched:Boolean,modifier:Modifier=Modifier,open:()->Unit){
-    Column(modifier.fillMaxWidth().clickable(onClickLabel=tr("Details"),onClick=open).semantics(mergeDescendants=true){}.testTag("external:"+title.ref)){
+    Column(modifier.fillMaxWidth().helpTopic("card.missing").clickable(onClickLabel=tr("Details"),onClick=open).semantics(mergeDescendants=true){}.testTag("external:"+title.ref)){
         Box{
             ExternalPoster(title.ref,title.title,Modifier.fillMaxWidth().aspectRatio(2f/3f).alpha(if(title.state==Availability.POSSIBLE)1f else .55f))
             AvailabilityBadge(title.state,Modifier.align(Alignment.BottomStart).padding(3.dp))
@@ -161,8 +161,9 @@ private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
     return MetadataRecord(namespace,externalId,title,kind,year,overview,rating,votes,details=details).takeIf{it.valid()}
 }
 /** Details of a title that is not, or not certainly, in the catalog. Found versions always open the regular details. */
-@Composable internal fun ExternalTitleDialog(ref:String,vm:MainModel,visible:Boolean=true,openMedia:(Media)->Unit,close:()->Unit){
+@Composable internal fun ExternalTitleDialog(ref:String,vm:MainModel,visible:Boolean=true,openMedia:(Media)->Unit,notice:String?=null,close:()->Unit){
     val context=LocalContext.current.applicationContext
+    val askNotice=rememberWatchlistPermission(vm.profile)
     val engine=remember(context){Collections.engine(context)}
     val coroutine=rememberCoroutineScope()
     var info by remember(ref){mutableStateOf<ExternalTitleInfo?>(null)}
@@ -195,6 +196,7 @@ private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
                 Column(Modifier.weight(1f).verticalScroll(scroll)){
                     ImmersiveDetailsHeader(media,null,record?.let{MetadataVisual(it,poster)},false){scroll.value}
                     Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+                        notice?.let{ArrivalNote(it,item.title,title.state==Availability.AVAILABLE)}
                         AvailabilityBadge(title.state,filled=false)
                         Text(when(title.state){
                             Availability.AVAILABLE->tr("Gevonden in je catalogus.")
@@ -208,7 +210,7 @@ private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
                         }
                         val saved=ref in watched
                         if(saved)OutlinedButton(onClick={coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,false)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Bookmark,null);Spacer(Modifier.width(8.dp));Text(tr("Van watchlist verwijderen"))}
-                        else FilledTonalButton(onClick={coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,true)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.BookmarkBorder,null);Spacer(Modifier.width(8.dp));Text(tr("Op watchlist zetten"))}
+                        else FilledTonalButton(onClick={askNotice();coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,true)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.BookmarkBorder,null);Spacer(Modifier.width(8.dp));Text(tr("Op watchlist zetten"))}
                         if(saved && title.state!=Availability.AVAILABLE)WatchlistNotice(vm.profile)
                         if(item.overview.isNotBlank())Text(item.overview,style=MaterialTheme.typography.bodyMedium)
                         if(links.isNotEmpty())DetailSection(tr("Gevonden bij je bronnen · ")+links.size,initiallyOpen=title.state==Availability.POSSIBLE){
@@ -249,7 +251,50 @@ private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
         }
     }
 }
-/** Off until the user asks for it; Android then asks for its own permission. */
+/** Says why the app opened, before anything else on the page. */
+@Composable private fun ArrivalNote(note:String,title:String,available:Boolean){
+    Surface(Modifier.fillMaxWidth().testTag("watchlist-arrival"),shape=MaterialTheme.shapes.medium,color=MaterialTheme.colorScheme.primaryContainer,contentColor=MaterialTheme.colorScheme.onPrimaryContainer){
+        Row(Modifier.padding(14.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)){
+            Icon(Icons.Default.NotificationsActive,null)
+            Column(verticalArrangement=Arrangement.spacedBy(2.dp)){
+                Text(if(available)tr("{0} is nu te bekijken",title) else title,style=MaterialTheme.typography.titleMedium)
+                Text(note,style=MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+/** The page behind a tapped notification: what it was about, and from there straight to the versions. */
+@Composable internal fun WatchlistArrival(vm:MainModel,clear:()->Unit){
+    val arrival=WatchlistNews.arrival.collectAsState().value ?: return
+    val context=LocalContext.current
+    var found by remember(arrival){mutableStateOf<Boolean?>(null)}
+    var media by remember(arrival){mutableStateOf<Media?>(null)}
+    LaunchedEffect(arrival){clear();found=withContext(Dispatchers.IO){runCatching{Collections.engine(context).title(arrival.ref)!=null}.getOrDefault(false)}}
+    fun close(){WatchlistNews.arrival.value=null}
+    val owner=vm.profileDirectory.profiles.firstOrNull{it.context.id==arrival.profile}
+    val note=if(owner==null || owner.context==vm.profile)tr("Je kreeg een melding omdat deze titel op je watchlist staat en bij je bronnen is gevonden.")
+        else tr("Je kreeg een melding omdat deze titel op de watchlist van {0} staat en bij je bronnen is gevonden.",owner.name)
+    val chosen=media
+    when{
+        found==null->Unit
+        found==false->AlertDialog(onDismissRequest=::close,title={Text(tr("Melding van je watchlist"))},text={Text(tr("De titel van deze melding staat niet meer in de app. Waarschijnlijk is de lijst of de watchlist intussen veranderd."))},confirmButton={TextButton(onClick=::close){Text(tr("Sluiten"))}})
+        chosen!=null->MediaDetailsDialog(chosen,vm){media=null}
+        else->ExternalTitleDialog(arrival.ref,vm,openMedia={media=it},notice=note,close=::close)
+    }
+}
+/** Notifications are on by default; Android asks once, at the first title someone wants to wait for. */
+@Composable internal fun rememberWatchlistPermission(profile:ProfileContext):()->Unit{
+    val context=LocalContext.current
+    val ask=androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()){}
+    return {
+        val prefs=profilePrefs(context,"discovery",profile)
+        if(WatchlistNews.enabled(context,profile) && !WatchlistNews.permitted(context) && !prefs.getBoolean("notify_asked",false)){
+            prefs.edit().putBoolean("notify_asked",true).apply()
+            runCatching{ask.launch("android.permission.POST_NOTIFICATIONS")}
+        }
+    }
+}
+/** On by default; Android asks for its own permission. */
 @Composable internal fun WatchlistNotice(profile:ProfileContext){
     val context=LocalContext.current
     var on by remember(profile){mutableStateOf(WatchlistNews.enabled(context,profile) && WatchlistNews.permitted(context))}

@@ -4,10 +4,10 @@ import android.content.Context
 import android.os.SystemClock
 import java.util.Locale
 
-/** Opt-in aggregate timings. No provider data, URL, title, credential or remote logging. */
+/** Local aggregate timings. No provider data, URL, title, credential or remote logging. */
 internal object ImportDiagnostics {
     private fun prefs(context:Context)=context.applicationContext.getSharedPreferences("import-diagnostics",Context.MODE_PRIVATE)
-    fun enabled(context:Context)=prefs(context).getBoolean("enabled",false)
+    fun enabled(context:Context)=prefs(context).getBoolean("enabled",true)
     fun setEnabled(context:Context,value:Boolean){
         prefs(context).edit().putBoolean("enabled",value).apply()
     }

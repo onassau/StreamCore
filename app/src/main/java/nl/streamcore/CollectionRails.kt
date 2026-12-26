@@ -62,11 +62,11 @@ internal fun seenItems(kind:MediaKind,progress:Map<String,WatchProgress>,history
 /** Every rail opens in full and can be swiped, whatever its origin. */
 @Composable internal fun RailHeader(rail:CatalogRail,series:Boolean,open:(()->Unit)?,swipe:(()->Unit)?){
     Row(Modifier.fillMaxWidth().padding(start=16.dp,end=4.dp),verticalAlignment=Alignment.CenterVertically){
-        Column(Modifier.weight(1f).then(if(open!=null)Modifier.clickable(onClickLabel=tr("Openen"),onClick=open) else Modifier)){
+        Column(Modifier.weight(1f).helpTopic("rail.title").then(if(open!=null)Modifier.clickable(onClickLabel=tr("Openen"),onClick=open) else Modifier)){
             Text(railName(rail.label),Modifier.semantics{heading()},style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
             (rail.note ?: rail.count?.label(series))?.let{Text(it,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}
         }
-        if(swipe!=null)IconButton(onClick=swipe){Icon(Icons.Default.Style,tr("Swipen door ")+railName(rail.label),Modifier.size(20.dp))}
+        if(swipe!=null)IconButton(onClick=swipe,modifier=Modifier.helpTopic("rail.swipe")){Icon(Icons.Default.Style,tr("Swipen door ")+railName(rail.label),Modifier.size(20.dp))}
         if(open!=null && rail.series.isNotEmpty())TextButton(onClick=open){Text(tr("Bekijk alles"))}
         else if(open!=null)IconButton(onClick=open){Icon(Icons.Default.ChevronRight,railName(rail.label)+tr(" openen"))}
     }

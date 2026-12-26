@@ -1,0 +1,548 @@
+{
+  "language": "nl",
+  "version": 1,
+  "topics": {
+    "tabs": {
+      "steps": [
+        {
+          "title": "De zes schermen",
+          "text": "Onderin wissel je tussen je bronnen, films, series, zenders, de tv-gids en je bibliotheek."
+        }
+      ]
+    },
+    "tab.connections": {
+      "steps": [
+        {
+          "title": "Connecties",
+          "text": "Hier staan de bronnen waar je films, series en zenders vandaan komen."
+        }
+      ]
+    },
+    "tab.movies": {
+      "steps": [
+        {
+          "title": "Films",
+          "text": "Alle films van je bronnen, geordend in rijen."
+        }
+      ]
+    },
+    "tab.series": {
+      "steps": [
+        {
+          "title": "Series",
+          "text": "Dezelfde opzet als bij films, met je voortgang per serie."
+        }
+      ]
+    },
+    "tab.tv": {
+      "steps": [
+        {
+          "title": "TV",
+          "text": "Live zenders, te kiezen per land en categorie."
+        }
+      ]
+    },
+    "tab.guide": {
+      "steps": [
+        {
+          "title": "Tv-gids",
+          "text": "Wat er nu en de komende dagen op tv is."
+        }
+      ]
+    },
+    "tab.library": {
+      "steps": [
+        {
+          "title": "Bibliotheek",
+          "text": "Alles wat van jou is: verder kijken, watchlist, favorieten en wat je al zag."
+        }
+      ]
+    },
+    "screen.connections": {
+      "steps": [
+        {
+          "title": "Je bronnen",
+          "text": "Een bron is een adres of account waar films, series en zenders vandaan komen. Je kunt er meerdere naast elkaar gebruiken."
+        }
+      ]
+    },
+    "connections.source": {
+      "steps": [
+        {
+          "title": "Eén bron",
+          "text": "Je ziet hoeveel er is ingelezen en of alles goed ging. Tik op de drie puntjes om te synchroniseren, te bewerken of te kiezen wat je ziet."
+        }
+      ]
+    },
+    "connections.add": {
+      "steps": [
+        {
+          "title": "Bron toevoegen",
+          "text": "Plak hier je link of vul je gegevens in. Een Xtream-link wordt vanzelf herkend."
+        }
+      ]
+    },
+    "connections.demo": {
+      "steps": [
+        {
+          "title": "Demo",
+          "text": "Een ingebouwde catalogus om rond te kijken. Hij verdwijnt vanzelf zodra je eigen bron is ingelezen."
+        }
+      ]
+    },
+    "screen.movies": {
+      "steps": [
+        {
+          "title": "Films",
+          "text": "Bovenaan staat een uitgelichte film. Daaronder een rij voor elk kanaal of genre, zijwaarts te scrollen."
+        }
+      ]
+    },
+    "screen.series": {
+      "steps": [
+        {
+          "title": "Series",
+          "text": "Werkt net als films. Een serie opent met de aflevering waar je was gebleven."
+        }
+      ]
+    },
+    "screen.tv": {
+      "steps": [
+        {
+          "title": "TV",
+          "text": "Kies via Menu een land en categorie. Bij een zender zie je wat er nu op is."
+        }
+      ]
+    },
+    "screen.guide": {
+      "steps": [
+        {
+          "title": "Tv-gids",
+          "text": "Zoek een zender of programma en blader per dag."
+        }
+      ]
+    },
+    "screen.library": {
+      "steps": [
+        {
+          "title": "Je bibliotheek",
+          "text": "Hier vind je terug waar je mee bezig was en wat je hebt bewaard. Elk profiel heeft een eigen bibliotheek."
+        }
+      ]
+    },
+    "bar.settings": {
+      "steps": [
+        {
+          "title": "Instellingen",
+          "text": "Alles wat je kunt aanpassen. Hier start je ook deze uitleg en de rondleiding."
+        }
+      ]
+    },
+    "bar.discover": {
+      "steps": [
+        {
+          "title": "Ontdekken",
+          "text": "Weet je niet wat je wilt kijken? Swipe, bekijk lijsten en filmreeksen of laat je iets aanraden."
+        }
+      ]
+    },
+    "bar.sync": {
+      "steps": [
+        {
+          "title": "Synchroniseren",
+          "text": "Haalt het nieuwste aanbod van je bronnen op."
+        }
+      ]
+    },
+    "bar.timeline": {
+      "steps": [
+        {
+          "title": "Catalog Time Machine",
+          "text": "Laat zien welke titels er per dag bij kwamen of verdwenen."
+        }
+      ]
+    },
+    "bar.profiles": {
+      "steps": [
+        {
+          "title": "Profielen",
+          "text": "Ieder profiel heeft een eigen kijkgeschiedenis, watchlist en voorkeuren."
+        }
+      ]
+    },
+    "bar.continue": {
+      "steps": [
+        {
+          "title": "Verder kijken",
+          "text": "Meteen naar de titels waar je halverwege bent."
+        }
+      ]
+    },
+    "catalog.search": {
+      "steps": [
+        {
+          "title": "Zoeken",
+          "text": "Typ een deel van de titel. Een tikfout of andere schrijfwijze is meestal geen probleem."
+        }
+      ]
+    },
+    "catalog.filters": {
+      "steps": [
+        {
+          "title": "Filters",
+          "text": "Beperk wat je ziet op bron, jaar, genre, waardering of taal."
+        }
+      ]
+    },
+    "catalog.view": {
+      "steps": [
+        {
+          "title": "Weergave",
+          "text": "Wissel tussen rijen per kanaal, rijen per genre en alles onder elkaar. Je beheert hier ook welke rijen je ziet."
+        }
+      ]
+    },
+    "catalog.layout": {
+      "steps": [
+        {
+          "title": "Lijst of raster",
+          "text": "Kies hoe groot de titels in beeld komen."
+        }
+      ]
+    },
+    "billboard": {
+      "steps": [
+        {
+          "title": "Uitgelicht",
+          "text": "Een keuze uit je eigen catalogus. Veeg opzij voor de volgende."
+        }
+      ]
+    },
+    "billboard.play": {
+      "steps": [
+        {
+          "title": "Afspelen",
+          "text": "Start meteen de versie die het best bij jouw voorkeuren past."
+        }
+      ]
+    },
+    "billboard.info": {
+      "steps": [
+        {
+          "title": "Meer info",
+          "text": "Opent de pagina met samenvatting, trailers en alle versies."
+        }
+      ]
+    },
+    "rail": {
+      "steps": [
+        {
+          "title": "Een rij",
+          "text": "Titels die bij elkaar horen, met de nieuwste vooraan. Scroll opzij voor meer."
+        }
+      ]
+    },
+    "rail.collection": {
+      "steps": [
+        {
+          "title": "Een collectie",
+          "text": "Een rij die je zelf samenstelde of uit een lijst haalde. Titels die je niet hebt, staan er herkenbaar bij."
+        }
+      ]
+    },
+    "rail.series": {
+      "steps": [
+        {
+          "title": "Filmreeksen",
+          "text": "Films die samen een reeks vormen, met je voortgang. Kijk op jaartal, op tijdlijn of in je eigen volgorde."
+        }
+      ]
+    },
+    "rail.title": {
+      "steps": [
+        {
+          "title": "Naam van de rij",
+          "text": "Tik erop om de hele rij als raster te openen, met zoeken en sorteren."
+        }
+      ]
+    },
+    "rail.swipe": {
+      "steps": [
+        {
+          "title": "Swipen",
+          "text": "Loop met kaarten door deze rij. Links is nee, rechts is ja."
+        }
+      ]
+    },
+    "card": {
+      "steps": [
+        {
+          "title": "Een titel",
+          "text": "Eén tik opent de details. Houd ingedrukt om meteen af te spelen. Het balkje op de poster is je voortgang."
+        }
+      ]
+    },
+    "card.channel": {
+      "steps": [
+        {
+          "title": "Een zender",
+          "text": "Tik om te openen. Eronder staat wat er nu op is, als je de tv-gids hebt opgehaald."
+        }
+      ]
+    },
+    "card.menu": {
+      "steps": [
+        {
+          "title": "Meer opties",
+          "text": "Zet een titel op je watchlist, maak er een favoriet van of markeer hem als bekeken."
+        }
+      ]
+    },
+    "card.versions": {
+      "steps": [
+        {
+          "title": "Meerdere versies",
+          "text": "Dezelfde titel uit verschillende bronnen of in andere kwaliteit telt als één kaart. In de details kies je zelf."
+        }
+      ]
+    },
+    "card.missing": {
+      "steps": [
+        {
+          "title": "Nog niet bij je bronnen",
+          "text": "Deze titel hoort bij een lijst, maar je bronnen bieden hem niet aan. Zet hem op je watchlist en je krijgt een melding zodra hij er is."
+        }
+      ]
+    },
+    "screen.discover": {
+      "steps": [
+        {
+          "title": "Ontdekken",
+          "text": "Manieren om iets te vinden om te kijken, alleen of samen."
+        }
+      ]
+    },
+    "discover.swipe": {
+      "steps": [
+        {
+          "title": "Swipe en kies",
+          "text": "Beoordeel een stapel titels, alleen, om de beurt of ieder op een eigen toestel. De app toont wat iedereen wil zien."
+        }
+      ]
+    },
+    "discover.foryou": {
+      "steps": [
+        {
+          "title": "Voor jou",
+          "text": "Suggesties op basis van wat dit toestel van je weet, met de reden erbij. Er wordt niets verstuurd."
+        }
+      ]
+    },
+    "discover.series": {
+      "steps": [
+        {
+          "title": "Filmreeksen",
+          "text": "Alle reeksen in je catalogus en hoever je bent."
+        }
+      ]
+    },
+    "discover.lists": {
+      "steps": [
+        {
+          "title": "Lijsten ontdekken",
+          "text": "Openbare lijsten, zoals prijswinnaars. Voeg er een toe en hij wordt een rij tussen je films."
+        }
+      ]
+    },
+    "discover.watchlist": {
+      "steps": [
+        {
+          "title": "Nog te vinden",
+          "text": "Titels die je wilt zien en die je bronnen nog niet hebben."
+        }
+      ]
+    },
+    "discover.calendar": {
+      "steps": [
+        {
+          "title": "Releasekalender",
+          "text": "Wanneer verschijnen de films en afleveringen die je volgt?"
+        }
+      ]
+    },
+    "discover.collection": {
+      "steps": [
+        {
+          "title": "Eigen collectie",
+          "text": "Stel zelf een rij samen uit kanalen, genres en lijsten."
+        }
+      ]
+    },
+    "library.sections": {
+      "steps": [
+        {
+          "title": "Onderdelen en zoeken",
+          "text": "Wissel tussen verder kijken, watchlist, favorieten en geschiedenis, of zoek in je bibliotheek."
+        }
+      ]
+    },
+    "guide.day": {
+      "steps": [
+        {
+          "title": "Andere dag",
+          "text": "Blader tot een week vooruit."
+        }
+      ]
+    },
+    "process": {
+      "steps": [
+        {
+          "title": "Wat er op de achtergrond gebeurt",
+          "text": "De app vult metadata aan en herkent titels. Tik voor tempo en weergave."
+        }
+      ]
+    },
+    "screen.details": {
+      "steps": [
+        {
+          "title": "Alles over deze titel",
+          "text": "Afspelen, versies vergelijken en achtergrond bij de film of serie."
+        }
+      ]
+    },
+    "details.play": {
+      "steps": [
+        {
+          "title": "Afspelen",
+          "text": "De app kiest de beste versie voor jouw voorkeuren en gaat verder waar je was gebleven."
+        }
+      ]
+    },
+    "details.streams": {
+      "steps": [
+        {
+          "title": "Beschikbare streams",
+          "text": "Klap open om zelf een versie te kiezen op bron, kwaliteit en taal."
+        }
+      ]
+    },
+    "details.watchlist": {
+      "steps": [
+        {
+          "title": "Watchlist",
+          "text": "Bewaar de titel om later te kijken."
+        }
+      ]
+    },
+    "details.favorite": {
+      "steps": [
+        {
+          "title": "Favoriet",
+          "text": "Favorieten staan bij elkaar in je bibliotheek."
+        }
+      ]
+    },
+    "details.summary": {
+      "steps": [
+        {
+          "title": "Samenvatting",
+          "text": "Waar gaat het over? Komt van je bron of van de gekoppelde metadata-add-on."
+        }
+      ]
+    },
+    "details.series": {
+      "steps": [
+        {
+          "title": "Filmreeks",
+          "text": "Hoort deze film bij een reeks, dan zie je hier de andere delen en wat je al zag."
+        }
+      ]
+    },
+    "details.trailers": {
+      "steps": [
+        {
+          "title": "Trailers",
+          "text": "Trailers komen van de bronnen die je in de add-on hebt aangezet."
+        }
+      ]
+    },
+    "screen.series-page": {
+      "steps": [
+        {
+          "title": "Een serie",
+          "text": "Kies een seizoen en tik op een aflevering om te kijken."
+        }
+      ]
+    },
+    "series.hero": {
+      "steps": [
+        {
+          "title": "Verder waar je was",
+          "text": "De knop start de eerstvolgende aflevering die je nog niet zag."
+        }
+      ]
+    }
+  },
+  "tour": [
+    {
+      "screen": "movies",
+      "topic": "billboard",
+      "title": "Dit is je catalogus",
+      "text": "De demo staat erin. Zo ziet StreamCore eruit met films, series en zenders. Tik rechts voor verder, links voor terug."
+    },
+    {
+      "screen": "movies",
+      "topic": "bar.settings",
+      "title": "Instellingen",
+      "text": "Hier pas je alles aan. Je start er ook de uitleg: tik daarna iets aan en je ziet wat het doet."
+    },
+    {
+      "screen": "movies",
+      "topic": "tabs",
+      "title": "Zes schermen",
+      "text": "Bronnen, films, series, zenders, de tv-gids en je eigen bibliotheek."
+    },
+    {
+      "screen": "movies",
+      "topic": "rail",
+      "title": "Rijen",
+      "text": "Titels die bij elkaar horen. Tik op de naam voor alles, of scroll opzij."
+    },
+    {
+      "screen": "movies",
+      "topic": "card",
+      "title": "Titels",
+      "text": "Tik voor details, houd ingedrukt om meteen te kijken. Dezelfde film uit meerdere bronnen is één kaart."
+    },
+    {
+      "screen": "series",
+      "topic": "screen.series",
+      "title": "Series",
+      "text": "Onthoudt per serie waar je was en welke afleveringen nieuw zijn."
+    },
+    {
+      "screen": "discover",
+      "topic": "discover.swipe",
+      "title": "Samen kiezen",
+      "text": "Swipe door films, alleen of met anderen op hun eigen toestel. Je ziet wat jullie allemaal willen kijken."
+    },
+    {
+      "screen": "discover",
+      "topic": "discover.lists",
+      "title": "Lijsten en reeksen",
+      "text": "Haal openbare lijsten en filmreeksen binnen. Ze worden een rij tussen je eigen films."
+    },
+    {
+      "screen": "library",
+      "topic": "screen.library",
+      "title": "Van jou",
+      "text": "Verder kijken, je watchlist en je favorieten, per profiel."
+    },
+    {
+      "screen": "connections",
+      "topic": "screen.connections",
+      "title": "Jouw beurt",
+      "text": "Hier voeg je je eigen bron toe. Is die ingelezen, dan verdwijnt de demo vanzelf."
+    }
+  ]
+}

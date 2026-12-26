@@ -29,6 +29,16 @@ internal object DemoProvider{
     fun matches(source:Source)=runCatching{java.net.URI(source.url).host.equals(HOST,true)}.getOrDefault(false)
     /** The story of the catalogue starts again: the first synchronisation, then what changed since. */
     fun restart(){preferences?.edit()?.clear()?.apply()}
+    /** Changes when the demo made way for an own source. */
+    val replaced=kotlinx.coroutines.flow.MutableStateFlow(0)
+    /** A real catalogue has arrived, so the invented one goes. Called while the catalogue is locked. */
+    suspend fun replace(context:Context,engine:CatalogEngine){
+        val store=Store(context);val sources=store.sources();val demo=sources.filter(::matches)
+        if(demo.isEmpty() || demo.size==sources.size)return
+        store.saveSources(sources-demo.toSet())
+        for(s in demo){engine.clear(s.id);TimelinePreferences(context).setStartupMask(s.id,0)}
+        replaced.value++
+    }
     val companions get()=runCatching{server?.catalog?.companions}.getOrNull().orEmpty()
     /** First in every client that may talk to a provider. Another address passes unchanged. */
     val interceptor=Interceptor{chain->

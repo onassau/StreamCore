@@ -142,11 +142,9 @@ internal fun KnowledgeCapabilityPanel() {
             else tr("Toegang is nog niet bevestigd.")
     }
     fun confirmHost(choice: KnowledgeChoice) {
-        val intent = Intent(KnowledgeWire.SETUP).setPackage(choice.component.packageName)
-        val target = context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
-            .mapNotNull { it.activityInfo }.singleOrNull { it.exported && it.packageName == choice.component.packageName }
-        if (choice.trusted(context) && target != null) {
-            runCatching { setup.launch(intent.setComponent(ComponentName(target.packageName, target.name))) }
+        val intent = knowledgeSetupIntent(context, choice)
+        if (intent != null) {
+            runCatching { setup.launch(intent) }
                 .onFailure { status = tr("Instellen mislukt.") }
         } else status = tr("Setup niet beschikbaar.")
     }

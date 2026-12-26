@@ -48,7 +48,7 @@ internal fun extensionSetupIntent(context:Context,choice:ExtensionChoice):Intent
     val activities=context.packageManager.queryIntentActivities(intent,PackageManager.MATCH_DEFAULT_ONLY)
         .filter{it.activityInfo.exported && it.activityInfo.packageName==choice.component.packageName}
     val a=activities.singleOrNull()?.activityInfo ?: return null
-    return intent.setComponent(ComponentName(a.packageName,a.name))
+    return AddonExtras.put(context,intent.setComponent(ComponentName(a.packageName,a.name)))
 }
 internal data class HeadlessCandidate(val handle:String,val title:String,val kind:String,val year:Int?,
     val originalTitle:String?,val overview:String,val rating:Double?,val votes:Int?)

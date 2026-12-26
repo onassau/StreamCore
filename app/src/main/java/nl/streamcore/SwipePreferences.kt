@@ -11,10 +11,10 @@ internal class SwipePreferences(context:Context,profile:ProfileContext){
     fun options()=SwipeOptions(
         AvailabilityFilter.entries.firstOrNull{it.name==prefs.getString("filter",null)} ?: AvailabilityFilter.AVAILABLE,
         prefs.getBoolean("hide_seen",true),prefs.getBoolean("hide_rated",true),
-        prefs.getInt("maximum",30).takeIf{it in SwipeOptions.SIZES} ?: 30,prefs.getBoolean("random",true),
-        prefs.getInt("age",0).takeIf{it in SwipeOptions.AGES})
+        prefs.getInt("maximum",SwipeOptions.DEFAULT_SIZE).takeIf{it in SwipeOptions.SIZES} ?: SwipeOptions.DEFAULT_SIZE,prefs.getBoolean("random",true),
+        prefs.getInt("age",0).takeIf{it in SwipeOptions.AGES},prefs.getInt("judged_return",0).takeIf{it in SwipeOptions.RETURNS})
     fun save(o:SwipeOptions)=prefs.edit().putString("filter",o.filter.name).putBoolean("hide_seen",o.hideSeen).putBoolean("hide_rated",o.hideRated)
-        .putInt("maximum",o.maximum).putBoolean("random",o.random).putInt("age",o.maxAge ?: 0).apply()
+        .putInt("maximum",o.maximum).putBoolean("random",o.random).putInt("age",o.maxAge ?: 0).putInt("judged_return",o.returnMonths ?: 0).apply()
     /** The slider in the swipe itself. Off until the user slides it to play. */
     fun autoplay()=prefs.getBoolean("autoplay",false)
     fun autoplay(value:Boolean)=prefs.edit().putBoolean("autoplay",value).apply()
@@ -39,6 +39,7 @@ internal fun SwipeOptions.summary()=listOfNotNull(tr("{0} titels",maximum),when(
         SettingsToggle(tr("Willekeurige volgorde"),options.random){set(options.copy(random=it))}
         SettingsToggle(tr("Bekeken titels weglaten"),options.hideSeen){set(options.copy(hideSeen=it))}
         SettingsToggle(tr("Eerder beoordeelde titels weglaten"),options.hideRated){set(options.copy(hideRated=it))}
+        if(options.hideRated)ChoiceRow(tr("Daarna weer gebruiken"),listOf<Int?>(null)+SwipeOptions.RETURNS,options.returnMonths,{when(it){1->tr("Na een maand");3->tr("Na een kwartaal");6->tr("Na een halfjaar");else->tr("Nooit")}}){set(options.copy(returnMonths=it))}
         SettingsNote(tr("Wijzigingen gelden vanaf de volgende swipe."))
         SettingsToggle(tr("Trailers automatisch afspelen"),autoplay){autoplay=it;prefs.autoplay(it)}
         SettingsToggle(tr("Trailers met geluid"),sound){sound=it;prefs.sound(it)}

@@ -22,6 +22,8 @@ class BrowsePreferences(context:Context,profile:ProfileContext=ProfileContext.LO
     private fun prefix(kind:MediaKind,source:String)=kind.name+":"+source+":"
     internal fun railMode(kind:MediaKind):CatalogRailMode=CatalogRailMode.entries.firstOrNull{it.name==prefs.getString(kind.name+":railMode",null)} ?: CatalogRailMode.CHANNEL
     internal fun setRailMode(kind:MediaKind,mode:CatalogRailMode){prefs.edit().putString(kind.name+":railMode",mode.name).apply()}
+    /** Everything below each other reads best as small covers; the choice stays free afterwards. */
+    internal fun flatChoice(choice:BrowseChoice)=choice.copy(layout=CatalogLayout.GRID,density=CardDensity.COMPACT)
     internal fun genreRules():List<GenreRailRule> = parseGenreRules(prefs.getString("genreRails",null) ?: defaultGenreRulesText) ?: parseGenreRules(defaultGenreRulesText).orEmpty()
     internal fun writeGenreRules(rules:List<GenreRailRule>){prefs.edit().putString("genreRails",formatGenreRules(rules)).apply()}
     internal fun channelRules():List<ChannelRailRule> = prefs.getString("channelRails",null)?.let(::parseChannelRules) ?: defaultChannelRules

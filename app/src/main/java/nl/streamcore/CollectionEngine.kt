@@ -372,7 +372,16 @@ internal object Collections{
 /** Local news about the user's own watchlist. Nothing leaves the device. */
 internal object WatchlistNews{
     private const val CHANNEL="watchlist-available"
-    fun enabled(context:Context,profile:ProfileContext)=profilePrefs(context,"discovery",profile).getBoolean("notify",false)
+    private const val EXTRA_REF="nl.streamcore.extra.WATCHLIST_REF"
+    private const val EXTRA_PROFILE="nl.streamcore.extra.WATCHLIST_PROFILE"
+    /** The title behind a tapped notification, until the screen about it has been closed. */
+    data class Arrival(val ref:String,val profile:String)
+    val arrival=kotlinx.coroutines.flow.MutableStateFlow<Arrival?>(null)
+    fun opened(intent:Intent?){
+        val ref=runCatching{intent?.getStringExtra(EXTRA_REF)}.getOrNull()?.takeIf{it.length in 1..200} ?: return
+        arrival.value=Arrival(ref,intent?.getStringExtra(EXTRA_PROFILE).orEmpty().take(64))
+    }
+    fun enabled(context:Context,profile:ProfileContext)=profilePrefs(context,"discovery",profile).getBoolean("notify",true)
     fun set(context:Context,profile:ProfileContext,value:Boolean){profilePrefs(context,"discovery",profile).edit().putBoolean("notify",value).apply()}
     fun permitted(context:Context)=Build.VERSION.SDK_INT<33 || context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED
     suspend fun publish(context:Context,engine:CollectionEngine){
@@ -386,7 +395,8 @@ internal object WatchlistNews{
             val count=engine.dao.linksOf(listOf(row.ref)).count{it.confirmed}
             val manager=context.getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(NotificationChannel(CHANNEL,tr("Watchlist beschikbaar"),NotificationManager.IMPORTANCE_DEFAULT))
-            val open=PendingIntent.getActivity(context,0,Intent(context,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE)
+            val open=PendingIntent.getActivity(context,row.ref.hashCode(),Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(EXTRA_REF,row.ref).putExtra(EXTRA_PROFILE,row.profile),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val series=title.item.kind=="SERIES"
             manager.notify(row.ref.hashCode(),Notification.Builder(context,CHANNEL).setSmallIcon(android.R.drawable.ic_media_play)
                 .setContentTitle(if(series)tr("Een serie van je watchlist is nu beschikbaar") else tr("Een film van je watchlist is nu beschikbaar"))

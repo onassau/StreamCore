@@ -131,7 +131,7 @@ internal const val MAX_TITLE_SEARCHES=5
     LaunchedEffect(at,order){val place="$order:$at";if(at>=0 && placed!=place){row.scrollToItem((at-1).coerceAtLeast(0));placed=place}}
     val sources=vm.sources.filter{it.enabled}.map{it.id}
     LaunchedEffect(key,sources){try{SeriesMetadata.complete(context,films.filter{it.available},sources,2)}catch(e:CancellationException){throw e}catch(_:Exception){}}
-    Column(Modifier.fillMaxWidth().testTag("film-series"),verticalArrangement=Arrangement.spacedBy(8.dp)){
+    Column(Modifier.fillMaxWidth().helpTopic("details.series").testTag("film-series"),verticalArrangement=Arrangement.spacedBy(8.dp)){
         HorizontalDivider()
         Row(Modifier.fillMaxWidth().clickable(onClickLabel=tr("Collectie openen")){openSeries(key)}.padding(top=6.dp),verticalAlignment=Alignment.CenterVertically){
             Column(Modifier.weight(1f)){
