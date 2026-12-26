@@ -1,8 +1,8 @@
-# Film series and collections · v0.7.9
+# Film series and collections · v0.7.10
 
 A film series is a set of films with an order. A collection is how the app shows one series, with your progress. There is no second film: every card leads to the same bundle, with the same watch state.
 
-Status: v0.7.9 (code 109) with Metadata Companion v0.6.0-alpha (code 17), on a feature branch. Automated checks use synthetic series. A physical phone, a real catalog and the live service are not tested yet.
+Status: v0.7.10 (code 110) with Metadata Companion v0.6.1-alpha (code 18), on a feature branch. Automated checks use synthetic series. A physical phone, a real catalog and the live service are not tested yet.
 
 ## What the user gets
 

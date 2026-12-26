@@ -1,6 +1,6 @@
 # StreamCore architecture
 
-**Development version v0.7.9 (build 109).** The signed release is [v0.6.7](releases/v0.6.7.md). [User documentation](README.md) · [All diagrams](diagrams/README.md).
+**Development version v0.7.10 (build 110).** The signed release is [v0.6.7](releases/v0.6.7.md). [User documentation](README.md) · [All diagrams](diagrams/README.md).
 
 ![StreamCore, your sources and the two optional add-ons](diagrams/system-map-v0616.svg)
 
@@ -25,7 +25,7 @@ Core finds add-ons by capability and pins the reviewed signer. Each capability h
 | v0.6.16 | Billboard, full-width artwork and bounded image memory | [Cinematic interface](cinematic-interface.md) |
 | v0.6.17 | Settings in groups and pages; no stored value changed | [Settings navigation](settings-navigation.md) |
 | v0.7.8 | Film series with progress and story order, generic contract `series.v1`; catalog schema 19 | [Film series](film-series.md) |
-| v0.7.9 | Own order per series, suggestions for new films, check interval; optional `revisions` in `series.v1`; no schema change | [Film series](film-series.md) |
+| v0.7.10 | Own order per series, suggestions for new films, check interval; optional `revisions` in `series.v1`; no schema change | [Film series](film-series.md) |
 | v0.7.0 | Collection engine, generic list contract `lists.v1`, swipe sessions; catalog schema 17, metadata cache schema 6 | [External collections](external-discovery-collections.md) |
 | v0.7.1 | Season schedules `episodes.v1`, episode comparison and calendar; catalog schema 18 | [External collections](external-discovery-collections.md) |
 | v0.7.2 | Rule-based local suggestions as a collection source; no schema change | [External collections](external-discovery-collections.md) |

@@ -1,12 +1,12 @@
 # StreamCore changelog
 
-## v0.7.9 — Your own order in film series (development · code 109)
+## v0.7.10 — Your own order in film series (development · code 110)
 
 Next to **Op jaartal** and **Tijdlijn** there is now **Mijn volgorde**. Drag the films, or use the arrows, and the order is saved at once for your profile. Nothing that is fetched can overwrite it. The next film to watch follows it too.
 
 When a film has no place in the timeline yet, the collection suggests one: after the film that came out before it. You accept, place it yourself or ignore it. **Instellingen › Voorkeuren › Filmreeksen** holds the default order, the suggestions, and how often StreamCore looks for new films: off, weekly or monthly.
 
-With Metadata Companion v0.6.0-alpha, timelines are updated without an app update, and a changed timeline arrives within a day instead of a week. Not yet tested on a physical phone. [How it works](docs/film-series.md).
+With Metadata Companion v0.6.1-alpha, timelines are updated without an app update, and a changed timeline arrives within a day instead of a week. Not yet tested on a physical phone. [How it works](docs/film-series.md).
 
 ## v0.7.8 — Film series and collections (development · code 108)
 

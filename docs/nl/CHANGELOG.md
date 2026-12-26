@@ -1,12 +1,12 @@
 # Wijzigingen StreamCore
 
-## v0.7.9 — Je eigen volgorde in filmreeksen (ontwikkeling · build 109)
+## v0.7.10 — Je eigen volgorde in filmreeksen (ontwikkeling · build 110)
 
 Naast **Op jaartal** en **Tijdlijn** is er nu **Mijn volgorde**. Versleep de films of gebruik de pijlen; de volgorde wordt meteen bewaard voor jouw profiel. Niets wat wordt opgehaald kan die overschrijven. Ook de volgende film om te kijken houdt zich eraan.
 
 Heeft een film nog geen plek in de tijdlijn, dan doet de collectie een voorstel: na de film die ervoor uitkwam. Je neemt het over, plaatst de film zelf of negeert het. Bij **Instellingen › Voorkeuren › Filmreeksen** kies je de standaardvolgorde, de voorstellen en hoe vaak StreamCore naar nieuwe films zoekt: uit, wekelijks of maandelijks.
 
-Met Metadata Companion v0.6.0-alpha worden tijdlijnen bijgewerkt zonder app-update, en een gewijzigde tijdlijn komt binnen een dag binnen in plaats van een week. Nog niet op een echte telefoon getest. [Hoe het werkt](../film-series.md).
+Met Metadata Companion v0.6.1-alpha worden tijdlijnen bijgewerkt zonder app-update, en een gewijzigde tijdlijn komt binnen een dag binnen in plaats van een week. Nog niet op een echte telefoon getest. [Hoe het werkt](../film-series.md).
 
 ## v0.7.8 — Filmreeksen en collecties (ontwikkeling · build 108)
 
