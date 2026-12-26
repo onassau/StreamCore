@@ -8,7 +8,7 @@ Core works without a metadata add-on. An optional compatible companion can provi
 
 ## Pair before importing
 1. Install a compatible companion from its own trusted distribution.
-2. Open Settings → **Add-ons** → **Metadata** (v0.6.7: **Metadata-instellingen**), before or after adding sources.
+2. Open Settings → **Add-ons** → **Metadata**, before or after adding sources.
 3. Select the discovered service and use its pairing/setup action. Authorize Core in the companion.
 4. Use the connection/status action to check the protocol and authorization. If a signer changes, pair again after verifying the new app.
 

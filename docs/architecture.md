@@ -1,6 +1,10 @@
 # StreamCore architecture
 
-**Development version v0.7.10 (build 110).** The signed release is [v0.6.7](releases/v0.6.7.md). [User documentation](README.md) · [All diagrams](diagrams/README.md).
+**Signed release and development version: [v0.8.0 (build 112)](releases/v0.8.0.md).** [User documentation](README.md) · [All diagrams](diagrams/README.md).
+
+![StreamCore in the middle, the optional Companion and Mesh beside it, each with one job](diagrams/tour/apps.svg)
+
+The same in more detail:
 
 ![StreamCore, your sources and the two optional add-ons](diagrams/system-map-v0616.svg)
 
@@ -16,6 +20,7 @@ Core finds add-ons by capability and pins the reviewed signer. Each capability h
 
 | Version | Change | Specification |
 | --- | --- | --- |
+| v0.8.0 | Guided first start, help on every control, app language; add-ons paired during the first start | [Help and first start](help-and-first-start.md) · [Language](app-language.md) |
 | v0.6.8 | Reversible title rules, clearer details, local poster choice | [Title rules](title-rules-detail.md) |
 | v0.6.9 | Provider scope and durable bundle revisions; catalog schema 16 | [Scope and revisions](provider-scope-revision.md) |
 | v0.6.10–v0.6.12 | Poster rails by channel and genre, with own mappings | [Discovery](catalog-discovery.md) |

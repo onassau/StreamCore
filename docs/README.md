@@ -1,10 +1,10 @@
 # StreamCore documentation
 
-**Current signed release: [v0.6.7 (build 86)](releases/v0.6.7.md)** · Android 10+ · Alpha/Early Access.
+**Current signed release: [v0.8.0 (build 112)](releases/v0.8.0.md)** · Android 10+ · Alpha/Early Access.
 
-[Download](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [What's new](../CHANGELOG.md) · [Nederlandse handleiding](nl/handleiding.md)
+[Download](https://github.com/onassau/StreamCore/releases/tag/v0.8.0) · [What's new](../CHANGELOG.md) · [Nederlandse handleiding](nl/handleiding.md)
 
-**This branch documents the development version, v0.8.0 (build 112).** It adds a [guided first start and help](help-and-first-start.md), the [app language](app-language.md), the [demo provider](demo-provider.md), [external collections and swipe](external-discovery-collections.md), [film series](film-series.md), the [cinematic interface](cinematic-interface.md), [trailers through an extension](companion-trailers.md) and [device sync](bundle-knowledge-sync.md). None of these are in the signed release yet.
+Since v0.6.7 the signed release has a [guided first start and help](help-and-first-start.md), the [app language](app-language.md), the [demo provider](demo-provider.md), [external collections and swipe](external-discovery-collections.md), [film series](film-series.md), the [cinematic interface](cinematic-interface.md), [trailers through an extension](companion-trailers.md) and [device sync](bundle-knowledge-sync.md). All of it still needs testing on a physical phone.
 
 ![How StreamCore, the Companion and Mesh work together](diagrams/system-map-v0616.svg)
 
@@ -21,7 +21,7 @@ StreamCore plays your own authorized sources. Start without integrations; add op
 - [Settings reference](guide/settings.md) — what each switch does, defaults and dependencies.
 - [Troubleshooting](guide/troubleshooting.md) — diagnose import, matching, metadata, playback and updates.
 - [Privacy, trust and support](core-neutrality-and-support.md) — boundaries and distribution.
-- [Release notes and verification](releases/v0.6.7.md) — known limits and exact build evidence.
+- [Release notes and verification](releases/v0.8.0.md) — known limits and exact build evidence.
 
 ## Developer documentation
 - [Title and language recognition](title-language-recognition.md) — interpretation, grouped labels, reversible rules and schema boundaries.
