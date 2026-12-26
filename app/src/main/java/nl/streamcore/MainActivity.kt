@@ -357,6 +357,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             val current=checkedRow(pending.original) ?: return@withContext null
             val row=checkedRow(target) ?: return@withContext null
             val source=sources.find{it.id==row.source && it.enabled} ?: return@withContext null
+            if(DemoVideo.missing(source))return@withContext null
             val keys=scope.eligible(dao,current.identity().key)
             if(PhysicalCatalogKey(current.source,current.id) !in keys || PhysicalCatalogKey(row.source,row.id) !in keys)return@withContext null
             val app=getApplication<Application>()
@@ -588,6 +589,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         if(!canManageSources)return@task
         if(syncing(s.id)) { problem=tr("Annuleer eerst de actieve synchronisatie."); return@task }
         withContext(Dispatchers.IO) { CatalogEngine.gate.withLock { store.saveSources(sources.filterNot{it.id==s.id}); engine.clear(s.id) } }
+        if(DemoProvider.matches(s))DemoVideo.clear()
         timelinePrefs.setStartupMask(s.id,0)
         sources=sources.filterNot{it.id==s.id}; snapshots=snapshots-s.id
     }
@@ -712,12 +714,17 @@ class MainModel(app:Application):AndroidViewModel(app) {
     private fun startPlayback(m:Media,restart:Boolean,scope:CatalogBrowseScope?){
         if(m.kind==MediaKind.SERIES){openSeries(m);return}
         corePlaybackBlock(m,sources.find{it.id==m.source},snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
+        if(demoVideoFirst(m){startPlayback(m,restart,scope)})return
         tv?.let{s->
             tvChoice=TvRequest(m,restart,scope,device=s.device.name,sameSource=s.item.media.source==m.source)
             return
         }
         playLocal(m,restart,scope)
     }
+    /** What the user wanted to watch when the video of the demo was not on the device yet. */
+    internal var demoVideoWanted by mutableStateOf<(()->Unit)?>(null); private set
+    private fun demoVideoFirst(m:Media,then:()->Unit)=DemoVideo.missing(sources.find{it.id==m.source}).also{if(it)demoVideoWanted=then}
+    internal fun demoVideoDone(play:Boolean){val next=demoVideoWanted;demoVideoWanted=null;if(play)next?.invoke()}
     private fun playLocal(m:Media,restart:Boolean,scope:CatalogBrowseScope?){
         cancelFailover();failoverUsed=false;playingScope=scope
         startAtZero=restart;playing=m
@@ -736,6 +743,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     }
     private fun sendToTv(device:StreamToDevice,m:Media,restart:Boolean){
         corePlaybackBlock(m,sources.find{it.id==m.source},snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
+        if(demoVideoFirst(m){sendToTv(device,m,restart)})return
         val at=if(restart || m.kind==MediaKind.TV)0L else lastPosition?.takeIf{it.first==m}?.second ?: resumePosition(m)
         val parent=selectedSeries
         if(m.kind!=MediaKind.EPISODE)tvSeries=null
@@ -966,6 +974,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }}
     if(add || editing!=null) SourceDialog(editing,nextProviderName(vm.sources.map{it.name}),{add=false;editing=null},{source,portion->vm.saveSource(source,portion);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
+    if(vm.demoVideoWanted!=null)DemoVideoDialog({vm.demoVideoDone(false)}){vm.demoVideoDone(true)}
     if(discovery.isOpen && !playbackActive && series==null && !settings.open)stateHolder.SaveableStateProvider("discovery"){
         DiscoveryScreen(vm,discovery){settings.start(it)}
     }
@@ -1014,6 +1023,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         item { Row(verticalAlignment=Alignment.CenterVertically) { Text(tr("Mijn bronnen"),style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f)); TextButton(onClick=vm::refreshAccounts,enabled=!vm.busy && !vm.importing){Text(tr("Status vernieuwen"))} } }
         if(vm.sources.isEmpty()) item { Empty(tr("Geen bronnen ingesteld"),tr("Voeg een M3U-, Xtream- of directe stream-URL toe.")) }
         if(vm.ownsDevice)item(key="addon-arrival"){AddonArrivalCard(vm.sources.isNotEmpty() && vm.sources.all(DemoProvider::matches))}
+        if(vm.canManageSources && vm.sources.any{it.enabled && DemoProvider.matches(it)})item(key="demo-video"){DemoVideoCard()}
         items(vm.sources,key={it.id}) { s -> SourceCard(s,vm.snapshots[s.id],vm,edit) }
         if(vm.canManageSources && vm.sources.none(DemoProvider::matches))item(key="demo-provider"){DemoProviderCard(!vm.busy,vm::startDemo)}
     }

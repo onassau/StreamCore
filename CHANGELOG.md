@@ -1,5 +1,13 @@
 # StreamCore changelog
 
+## v0.8.1 — A smaller app (code 113)
+
+- **The download is about 20 MB smaller.** The video of the demo provider is no longer in the app. **Demovideo ophalen** under Bronnen fetches it once, or start a demo title and choose *Ophalen en afspelen*. After that the demo plays without internet. Looking around in the demo never needs internet.
+- The video goes away together with the demo.
+- **A personal note** closes the settings, with a button to the [support page](SUPPORT.md). Voluntary, and it unlocks nothing.
+
+After updating from v0.8.0 with the demo switched on, fetch the video once. Not yet tested on a physical phone. [How it works](docs/demo-provider.md#the-video-is-fetched-on-request) · [Release notes](docs/releases/v0.8.1.md).
+
 ## v0.8.0 — First start, help and app language (code 112)
 
 - **App language.** Dutch or English for the whole app, separate from metadata, audio and subtitles. [How it works](docs/app-language.md).

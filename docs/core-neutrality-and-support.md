@@ -14,6 +14,19 @@ Acceptance: audit Core source/resources/manifest, dependency graph, built APK (i
 - [ ] Prefer project website support page, verified upstream funding metadata and a F-Droid-friendly free/open-source donation option (see F-Droid developer FAQ). No account, URL, funding.yml or payment integration fabricated; owner must approve actual destination. Evaluate store-specific rules before enablement; if necessary omit external CTA from incompatible builds while keeping Core free.
 - [ ] Test offline behavior, no available browser, dismissal persistence, reduced motion, accessibility, localization, no unsolicited network, no impact on playback/catalog, and absence of monetization dependencies. F-Droid review of actual build and links required.
 
+### Built for v0.8.1 — owner request, 26 December 2026
+
+A short personal note from oNassau closes the settings of Core and the overview of both add-ons, with one button. It opens [SUPPORT.md](../SUPPORT.md) in the browser. The owner chose Liberapay and Buy Me a Coffee. The page lists the open platform first; add the links only after the owner confirmed both accounts, and publish them in `FUNDING.yml` at the same time. Not included: the animation, the invitation after repeated use, any reminder and any payment code. Profiles that do not manage the device do not see it in Core.
+
+| Rule | What it says | What we do |
+| --- | --- | --- |
+| [F-Droid FAQ](https://f-droid.org/docs/FAQ_-_App_Developers/) | Donation information should also be accessible inside the app; Liberapay, Open Collective, Bitcoin, Litecoin and Taler get their own presentation in the store | One button in the settings, Liberapay first on the page |
+| [F-Droid Inclusion Policy](https://f-droid.org/docs/Inclusion_Policy/) | Donation links must be verifiable at the developer, for example in `FUNDING.yml` or the README | The page is in this repository |
+| [F-Droid Anti-Features](https://f-droid.org/docs/Anti-Features/) | *Non-Free Network Services* covers apps that promote or depend entirely on a proprietary service | The apps name no payment service |
+| [Google Play](https://support.google.com/googleplay/android-developer/answer/10281818) | A tip needs no Play billing if all of it reaches the creator and it unlocks nothing, not even a badge. An open-source app has been [blocked over a donation link](https://www.theregister.com/2022/03/02/google_blocks_android_foss_donations/) before | Nothing is unlocked. Review again before a Play release; a build without the button is the fallback |
+
+Comparable apps in the [F-Droid metadata](https://gitlab.com/fdroid/fdroiddata), checked on 26 December 2026: NewPipe and Fossify Gallery combine their own donation page with Liberapay, AnkiDroid and Jellyfin use Open Collective, and Aegis uses Buy Me a Coffee without an Anti-Feature. That is practice, not a guarantee; F-Droid decides per app.
+
 ## Deferred advanced Live TV
 Move former v0.8 scope intact to v1.1 after stable v1.0; preserve current basic live TV/EPG in Core. Evaluate DVR, scheduled recordings, timeshift and multiview as separately installable generic extensions if technically appropriate; no mandatory add-on or provider quota bypass. Do not add these to v1.0 scope by default.
 
