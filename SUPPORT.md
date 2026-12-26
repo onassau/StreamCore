@@ -8,7 +8,10 @@ I had a lot of fun building StreamCore and hope you have just as much fun using 
 
 ## ☕ Buy me a coffee
 
-Donating will be possible through Liberapay, a free and open platform, and through Buy Me a Coffee. Both pages are being set up. The links will appear here, and only here. Until then, please do not trust other pages that collect money in the name of StreamCore.
+- 💚 **[Liberapay](https://liberapay.com/onassau)** — a free and open platform
+- ☕ **[Buy Me a Coffee](https://buymeacoffee.com/onassau)** — a commercial platform
+
+These are the only two donation pages. Each site has its own terms and privacy policy, and opens only when you tap the link.
 
 ## 💚 Help without money
 
@@ -25,7 +28,10 @@ Ik heb StreamCore met veel plezier ontwikkeld en hoop dat jij er net zoveel plez
 
 ## ☕ Trakteer op een koffie
 
-Doneren kan straks via Liberapay, een vrij en open platform, en via Buy Me a Coffee. Beide pagina's worden ingericht. De links komen hier te staan, en alleen hier. Vertrouw tot die tijd geen andere pagina's die geld inzamelen in naam van StreamCore.
+- 💚 **[Liberapay](https://liberapay.com/onassau)** — een vrij en open platform
+- ☕ **[Buy Me a Coffee](https://buymeacoffee.com/onassau)** — een commercieel platform
+
+Dit zijn de enige twee donatiepagina's. Elke site heeft eigen voorwaarden en privacybeleid, en opent pas als je op de link tikt.
 
 ## 💚 Helpen zonder geld
 

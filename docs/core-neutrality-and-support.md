@@ -16,7 +16,7 @@ Acceptance: audit Core source/resources/manifest, dependency graph, built APK (i
 
 ### Built for v0.8.1 — owner request, 26 December 2026
 
-A short personal note from oNassau closes the settings of Core and the overview of both add-ons, with one button. It opens [SUPPORT.md](../SUPPORT.md) in the browser. The owner chose Liberapay and Buy Me a Coffee. The page lists the open platform first; add the links only after the owner confirmed both accounts, and publish them in `FUNDING.yml` at the same time. Not included: the animation, the invitation after repeated use, any reminder and any payment code. Profiles that do not manage the device do not see it in Core.
+A short personal note from oNassau closes the settings of Core and the overview of both add-ons, with one button. It opens [SUPPORT.md](../SUPPORT.md) in the browser. The owner chose Liberapay and Buy Me a Coffee. The page lists the open platform first; the owner confirmed both accounts on 26 December 2026, and `.github/FUNDING.yml` in the three repositories names the same two. Not included: the animation, the invitation after repeated use, any reminder and any payment code. Profiles that do not manage the device do not see it in Core.
 
 | Rule | What it says | What we do |
 | --- | --- | --- |
