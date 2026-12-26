@@ -4,7 +4,7 @@
 
 [Download](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [What's new](../CHANGELOG.md) · [Nederlandse handleiding](nl/handleiding.md)
 
-**This branch documents the development version, v0.7.11 (build 111).** It adds the [demo provider](demo-provider.md), [external collections and swipe](external-discovery-collections.md), [film series](film-series.md), the [cinematic interface](cinematic-interface.md), [trailers through an extension](companion-trailers.md) and [device sync](bundle-knowledge-sync.md). None of these are in the signed release yet.
+**This branch documents the development version, v0.8.0 (build 112).** It adds a [guided first start and help](help-and-first-start.md), the [app language](app-language.md), the [demo provider](demo-provider.md), [external collections and swipe](external-discovery-collections.md), [film series](film-series.md), the [cinematic interface](cinematic-interface.md), [trailers through an extension](companion-trailers.md) and [device sync](bundle-knowledge-sync.md). None of these are in the signed release yet.
 
 ![How StreamCore, the Companion and Mesh work together](diagrams/system-map-v0616.svg)
 
@@ -28,6 +28,7 @@ StreamCore plays your own authorized sources. Start without integrations; add op
 - [Architecture](architecture.md) · [Visual system map and diagrams](diagrams/README.md)
 - [Seamless browsing](seamless-catalog.md) · [PMII](progressive-identity-index.md) · [Poster matching](automatic-poster-matching.md)
 - [Smart playback](smart-playback.md) · [Catalog settings](catalogus-tweaks.md) · [IPC contract](headless-ipc.md)
+- [Help and first start](help-and-first-start.md) · [App language](app-language.md)
 - [Settings navigation](settings-navigation.md) · [Cinematic interface](cinematic-interface.md) · [Catalog discovery](catalog-discovery.md)
 - [Swiping together on your own devices](live-swipe.md) — room, messages, privacy, tests
 - [Streaming to a TV](stream-to-device.md) — remote, rules, security, limits

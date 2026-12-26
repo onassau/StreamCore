@@ -150,8 +150,8 @@ class KnowledgeHostService:Service(){
                 val push=!extended || data.getBoolean("push")
                 val content=if(extended && push)data.getByteArray("content")?.let(KnowledgeContent::decode) else null
                 val entries=list("entries",BundleWire.MAX_ITEMS).map(KnowledgeEntry::decode)
-                val result=ProcessTrace.run(TraceTask("knowledge-receive","P1",TraceType.SYNC,getString(R.string.knowledge_title)),
-                    getString(R.string.knowledge_state_active),{r:PeerApplied->TraceResult.SUCCESS to "${r.applied} · ${r.same} · ${r.conflict}"}){
+                val result=ProcessTrace.run(TraceTask("knowledge-receive","P1",TraceType.SYNC,AppLanguage.context(this).getString(R.string.knowledge_title)),
+                    AppLanguage.context(this).getString(R.string.knowledge_state_active),{r:PeerApplied->TraceResult.SUCCESS to "${r.applied} · ${r.same} · ${r.conflict}"}){
                     BundleKnowledge.open(this).apply(entries,key(),push,content)
                 }
                 ok().apply{putInt("applied",result.applied);putInt("same",result.same);putInt("conflict",result.conflict)

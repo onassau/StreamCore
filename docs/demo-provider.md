@@ -1,6 +1,6 @@
 # The demo provider
 
-StreamCore carries a complete, fictional provider inside its APK: 49 films in 116 streams, 15 series in 28 listings, 14 channels and a guide of nine days. Switch it on under **Connecties → Demo provider inschakelen**. It works without an account and without internet.
+StreamCore carries a complete, fictional provider inside its APK: 49 films in 116 streams, 15 series in 28 listings, 14 channels and a guide of nine days. Switch it on under **Bronnen → Demo provider inschakelen**. It works without an account and without internet.
 
 It is meant for looking around, for trying a new debug APK without an import of hours, for tests and for screenshots.
 

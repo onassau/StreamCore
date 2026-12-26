@@ -39,21 +39,21 @@ import kotlinx.coroutines.withTimeoutOrNull
 @Composable internal fun CatalogRailToggle(mode:CatalogRailMode,select:(CatalogRailMode)->Unit,edit:()->Unit,editChannels:()->Unit,manage:(()->Unit)?=null){
     var menu by remember{mutableStateOf(false)}
     Box{
-        FilledTonalIconButton(onClick={menu=true},modifier=Modifier.size(48.dp),
+        FilledTonalIconButton(onClick={menu=true},modifier=Modifier.size(48.dp).helpTopic("catalog.view"),
             colors=IconButtonDefaults.filledTonalIconButtonColors(
                 containerColor=if(mode==CatalogRailMode.FLAT)MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primaryContainer,
                 contentColor=if(mode==CatalogRailMode.FLAT)MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimaryContainer)){
-            Icon(when(mode){CatalogRailMode.FLAT->Icons.Default.ViewList;CatalogRailMode.CHANNEL->Icons.Default.ViewCarousel;CatalogRailMode.GENRE->Icons.Default.Category},"Weergavemodus: "+mode.label)
+            Icon(when(mode){CatalogRailMode.FLAT->Icons.Default.ViewList;CatalogRailMode.CHANNEL->Icons.Default.ViewCarousel;CatalogRailMode.GENRE->Icons.Default.Category},tr("Weergavemodus: ")+mode.label)
         }
         DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
             CatalogRailMode.entries.forEach{option->
                 DropdownMenuItem(text={Text(option.label)},onClick={select(option);menu=false},
-                    trailingIcon={if(mode==option)Icon(Icons.Default.Check,"Geselecteerd")})
+                    trailingIcon={if(mode==option)Icon(Icons.Default.Check,tr("Geselecteerd"))})
             }
             HorizontalDivider()
-            if(manage!=null)DropdownMenuItem(text={Text("Categorieën beheren")},onClick={menu=false;manage()},leadingIcon={Icon(Icons.Default.Tune,null)})
-            DropdownMenuItem(text={Text("Kanalen beheren")},onClick={menu=false;editChannels()},leadingIcon={Icon(Icons.Default.Edit,null)})
-            DropdownMenuItem(text={Text("Genres beheren")},onClick={menu=false;edit()},leadingIcon={Icon(Icons.Default.Edit,null)})
+            if(manage!=null)DropdownMenuItem(text={Text(tr("Categorieën beheren"))},onClick={menu=false;manage()},leadingIcon={Icon(Icons.Default.Tune,null)})
+            DropdownMenuItem(text={Text(tr("Kanalen beheren"))},onClick={menu=false;editChannels()},leadingIcon={Icon(Icons.Default.Edit,null)})
+            DropdownMenuItem(text={Text(tr("Genres beheren"))},onClick={menu=false;edit()},leadingIcon={Icon(Icons.Default.Edit,null)})
         }
     }
 }
@@ -61,15 +61,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 @Composable internal fun GenreRailEditor(rules:List<GenreRailRule>,save:(List<GenreRailRule>)->Unit,close:()->Unit){
     var value by remember{mutableStateOf(formatGenreRules(rules))}
     val parsed=remember(value){parseGenreRules(value)}
-    AlertDialog(onDismissRequest=close,title={Text("Genres beheren")},text={
+    AlertDialog(onDismissRequest=close,title={Text(tr("Genres beheren"))},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text("Eén genre per regel: naam | alternatieve namen, gescheiden door komma’s. De volgorde bepaalt de volgorde van de rijen. Verwijder een regel om die categorie weg te halen.",style=MaterialTheme.typography.bodySmall)
-            OutlinedTextField(value,{if(it.length<=8192)value=it},Modifier.fillMaxWidth(),label={Text("Genres en aliassen")},minLines=8,maxLines=14,isError=parsed==null)
-            if(parsed==null)Text("Gebruik 1–40 unieke genrenamen en maximaal 20 aliassen per genre.",color=MaterialTheme.colorScheme.error)
-            TextButton(onClick={value=defaultGenreRulesText}){Text("Standaard herstellen")}
+            Text(tr("Eén genre per regel: naam | alternatieve namen, gescheiden door komma’s. De volgorde bepaalt de volgorde van de rijen. Verwijder een regel om die categorie weg te halen."),style=MaterialTheme.typography.bodySmall)
+            OutlinedTextField(value,{if(it.length<=8192)value=it},Modifier.fillMaxWidth(),label={Text(tr("Genres en aliassen"))},minLines=8,maxLines=14,isError=parsed==null)
+            if(parsed==null)Text(tr("Gebruik 1–40 unieke genrenamen en maximaal 20 aliassen per genre."),color=MaterialTheme.colorScheme.error)
+            TextButton(onClick={value=defaultGenreRulesText}){Text(tr("Standaard herstellen"))}
         }
-    },confirmButton={TextButton(enabled=parsed!=null,onClick={parsed?.let(save);close()}){Text("Opslaan")}},
-        dismissButton={TextButton(onClick=close){Text("Annuleren")}})
+    },confirmButton={TextButton(enabled=parsed!=null,onClick={parsed?.let(save);close()}){Text(tr("Opslaan"))}},
+        dismissButton={TextButton(onClick=close){Text(tr("Annuleren"))}})
 }
 
 @Composable internal fun ChannelRailEditor(vm:MainModel,kind:MediaKind,sources:List<String>,rules:List<ChannelRailRule>,
@@ -79,37 +79,37 @@ import kotlinx.coroutines.withTimeoutOrNull
     val groups by remember(vm.dao,sources,kind){vm.dao.groups(sources,kind.name)}.collectAsState(initial=emptyList())
     val parsed=remember(draft){parseChannelRules(formatChannelRules(draft))?.takeIf{it.size==draft.size}}
     fun edit(i:Int,value:ChannelRailRule){draft=draft.mapIndexed{index,rule->if(index==i)value else rule}}
-    AlertDialog(onDismissRequest=close,title={Text("Kanalen beheren")},text={
+    AlertDialog(onDismissRequest=close,title={Text(tr("Kanalen beheren"))},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(12.dp)){
-            Text("Koppel providercategorieën aan één kanaal. Niet gekoppelde categorieën worden automatisch getoond. Taalvarianten worden herkend.",style=MaterialTheme.typography.bodySmall)
+            Text(tr("Koppel providercategorieën aan één kanaal. Niet gekoppelde categorieën worden automatisch getoond. Taalvarianten worden herkend."),style=MaterialTheme.typography.bodySmall)
             draft.forEachIndexed{i,rule->
                 key(i){
-                    OutlinedTextField(rule.label,{edit(i,rule.copy(label=it.take(60)))},Modifier.fillMaxWidth(),label={Text("Kanaalnaam")},singleLine=true)
+                    OutlinedTextField(rule.label,{edit(i,rule.copy(label=it.take(60)))},Modifier.fillMaxWidth(),label={Text(tr("Kanaalnaam"))},singleLine=true)
                     OutlinedTextField(rule.aliases.joinToString(","),{edit(i,rule.copy(aliases=it.split(',').take(20)))},
-                        Modifier.fillMaxWidth(),label={Text("Gekoppelde categorieën (komma)")},maxLines=3)
+                        Modifier.fillMaxWidth(),label={Text(tr("Gekoppelde categorieën (komma)"))},maxLines=3)
                     Row(verticalAlignment=Alignment.CenterVertically){
-                        TextButton(onClick={picking=i}){Text("Categorie koppelen")}
+                        TextButton(onClick={picking=i}){Text(tr("Categorie koppelen"))}
                         Spacer(Modifier.weight(1f))
-                        IconButton(enabled=i>0,onClick={draft=draft.toMutableList().apply{add(i-1,removeAt(i))}}){Icon(Icons.Default.KeyboardArrowUp,"Omhoog")}
-                        IconButton(enabled=i<draft.lastIndex,onClick={draft=draft.toMutableList().apply{add(i+1,removeAt(i))}}){Icon(Icons.Default.KeyboardArrowDown,"Omlaag")}
-                        IconButton(onClick={draft=draft.filterIndexed{index,_->index!=i}}){Icon(Icons.Default.Delete,"Koppeling verwijderen")}
+                        IconButton(enabled=i>0,onClick={draft=draft.toMutableList().apply{add(i-1,removeAt(i))}}){Icon(Icons.Default.KeyboardArrowUp,tr("Omhoog"))}
+                        IconButton(enabled=i<draft.lastIndex,onClick={draft=draft.toMutableList().apply{add(i+1,removeAt(i))}}){Icon(Icons.Default.KeyboardArrowDown,tr("Omlaag"))}
+                        IconButton(onClick={draft=draft.filterIndexed{index,_->index!=i}}){Icon(Icons.Default.Delete,tr("Koppeling verwijderen"))}
                     }
                     HorizontalDivider()
                 }
             }
-            if(parsed==null)Text("Gebruik unieke kanaalnamen en categorieën. Maximaal 40 kanalen en 20 aliassen per kanaal.",color=MaterialTheme.colorScheme.error)
-            TextButton(enabled=draft.size<40,onClick={draft=draft+ChannelRailRule("",emptyList())}){Text("+ Kanaal toevoegen")}
-            TextButton(onClick={draft=defaultChannelRules}){Text("Standaard herstellen")}
+            if(parsed==null)Text(tr("Gebruik unieke kanaalnamen en categorieën. Maximaal 40 kanalen en 20 aliassen per kanaal."),color=MaterialTheme.colorScheme.error)
+            TextButton(enabled=draft.size<40,onClick={draft=draft+ChannelRailRule("",emptyList())}){Text(tr("+ Kanaal toevoegen"))}
+            TextButton(onClick={draft=defaultChannelRules}){Text(tr("Standaard herstellen"))}
         }
-    },confirmButton={TextButton(enabled=parsed!=null,onClick={parsed?.let(save);close()}){Text("Opslaan")}},
-        dismissButton={TextButton(onClick=close){Text("Annuleren")}})
+    },confirmButton={TextButton(enabled=parsed!=null,onClick={parsed?.let(save);close()}){Text(tr("Opslaan"))}},
+        dismissButton={TextButton(onClick=close){Text(tr("Annuleren"))}})
     picking?.let{i->
         val rule=draft.getOrNull(i)
         if(rule!=null){
             var query by remember(i){mutableStateOf("")}
-            AlertDialog(onDismissRequest={picking=null},title={Text("Providercategorie koppelen")},text={
+            AlertDialog(onDismissRequest={picking=null},title={Text(tr("Providercategorie koppelen"))},text={
                 Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-                    OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),label={Text("Zoeken")},singleLine=true)
+                    OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),label={Text(tr("Zoeken"))},singleLine=true)
                     LazyColumn(Modifier.heightIn(max=300.dp)){
                         items(groups.filter{it.contains(query,true)},key={it}){group->
                             val selected=rule.aliases.any{railWords(it)==railWords(group)}
@@ -120,9 +120,9 @@ import kotlinx.coroutines.withTimeoutOrNull
                             }){Text((if(selected)"✓ " else "+ ")+group)}
                         }
                     }
-                    if(groups.isEmpty())Text("Nog geen categorieën gevonden. Je kunt categorieën ook zelf invoeren.",style=MaterialTheme.typography.bodySmall)
+                    if(groups.isEmpty())Text(tr("Nog geen categorieën gevonden. Je kunt categorieën ook zelf invoeren."),style=MaterialTheme.typography.bodySmall)
                 }
-            },confirmButton={TextButton(onClick={picking=null}){Text("Gereed")}})
+            },confirmButton={TextButton(onClick={picking=null}){Text(tr("Gereed"))}})
         }
     }
 }
@@ -232,7 +232,7 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
 
 @Composable internal fun CatalogRailContent(load:RailLoad,mode:CatalogRailMode,vm:MainModel,scope:CatalogBrowseScope,
     openDetails:(Media,Boolean)->Unit,retry:()->Unit,holder:SaveableStateHolder,viewport:MutableMap<String,Media>,active:Boolean=true,paused:Boolean=false,
-    collections:List<CatalogRail> = emptyList(),layout:RailLayout=RailLayout(),openRail:((CatalogRail)->Unit)?=null,swipeRail:((CatalogRail)->Unit)?=null,openExternal:(String)->Unit={},openSeries:(String)->Unit={},emptyText:String="Synchroniseer je bronnen of wijzig de filters."){
+    collections:List<CatalogRail> = emptyList(),layout:RailLayout=RailLayout(),openRail:((CatalogRail)->Unit)?=null,swipeRail:((CatalogRail)->Unit)?=null,openExternal:(String)->Unit={},openSeries:(String)->Unit={},emptyText:String=tr("Synchroniseer je bronnen of wijzig de filters.")){
     holder.SaveableStateProvider(mode.name){
         val local=when(mode){CatalogRailMode.CHANNEL->load.index?.channels;CatalogRailMode.GENRE->load.index?.genres;else->null}
         val rails=remember(local,collections,layout){local?.let{arrangeRails(it+collections,layout)}}
@@ -244,9 +244,9 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
         val resolved=remember(load.index){LruCache<CatalogRailRow,Media>(400)}
         BillboardStage(heroes,pager,list,active && billboard)
         when{
-            load.failed->TextButton(onClick=retry,modifier=Modifier.padding(horizontal=16.dp)){Text("Categorieën laden mislukt · opnieuw proberen")}
+            load.failed->TextButton(onClick=retry,modifier=Modifier.padding(horizontal=16.dp)){Text(tr("Categorieën laden mislukt · opnieuw proberen"))}
             rails==null->RailSkeleton()
-            rails.isEmpty()->Empty("Geen resultaten",emptyText)
+            rails.isEmpty()->Empty(tr("Geen resultaten"),emptyText)
             else->LazyColumn(Modifier.fillMaxSize(),list,verticalArrangement=Arrangement.spacedBy(22.dp),contentPadding=PaddingValues(bottom=24.dp)){
                 // The height is reserved from the first frame, so rails never jump when artwork arrives.
                 if(billboard)item(key="billboard",contentType="billboard"){
@@ -261,11 +261,11 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
                                 vm.playChecked(m,scope,smart=m.kind==MediaKind.MOVIE && m.variantCount>1,
                                     stillHere={lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)})
                             }
-                        },details={m->vm.entryActions.cancel();openDetails(m,false)},modifier=Modifier.graphicsLayer{alpha=enter.value})
+                        },details={m->vm.entryActions.cancel();openDetails(m,false)},modifier=Modifier.helpTopic("billboard").graphicsLayer{alpha=enter.value})
                     }
                 }
                 items(rails,key={"rail:"+it.key},contentType={"rail"}){rail->
-                    Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+                    Column(Modifier.helpTopic(if(rail.series.isNotEmpty())"rail.series" else if(rail.collection!=null)"rail.collection" else "rail"),verticalArrangement=Arrangement.spacedBy(8.dp)){
                         RailHeader(rail,scope.kind==MediaKind.SERIES,openRail?.let{{it(rail)}},swipeRail?.takeIf{rail.entries.size>1}?.let{{it(rail)}})
                         if(rail.series.isNotEmpty()){
                             val seen=seenFilms(vm)
@@ -297,7 +297,7 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
     val transition=rememberInfiniteTransition(label="rails loading")
     val pulse=transition.animateFloat(.25f,.6f,infiniteRepeatable(tween(900),RepeatMode.Reverse),label="pulse")
     val fill=MaterialTheme.colorScheme.surfaceVariant
-    Column(Modifier.fillMaxSize().clipToBounds().graphicsLayer{alpha=pulse.value}.semantics{contentDescription="Catalogus laden"}
+    Column(Modifier.fillMaxSize().clipToBounds().graphicsLayer{alpha=pulse.value}.semantics{contentDescription=tr("Catalogus laden")}
         .wrapContentHeight(Alignment.Top,unbounded=true),verticalArrangement=Arrangement.spacedBy(22.dp)){
         Spacer(Modifier.height(billboardHeight()))
         repeat(2){Column(Modifier.padding(start=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -317,7 +317,7 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
         resolved=true
     }
     val m=media
-    if(m==null)Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){if(resolved)Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("Niet beschikbaar",style=MaterialTheme.typography.labelSmall)}}
+    if(m==null)Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){if(resolved)Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(tr("Niet beschikbaar"),style=MaterialTheme.typography.labelSmall)}}
     else{
         DisposableEffect(m,viewport,viewportKey){viewport[viewportKey]=m;onDispose{viewport.remove(viewportKey)}}
         LaunchedEffect(m,vm.identityEnabled){if(vm.identityEnabled)vm.identityRunner.offer(listOf(m))}

@@ -110,7 +110,7 @@ private const val CANDIDATE="source,id,kind,title,identityTitle,releaseYear,rele
     @Query("SELECT * FROM swipe_session WHERE profile=:profile ORDER BY updatedAt DESC LIMIT 20") suspend fun sessions(profile:String):List<SwipeSessionRow>
     @Query("SELECT * FROM swipe_candidate WHERE sessionId=:session ORDER BY position") suspend fun candidates(session:String):List<SwipeCandidateRow>
     @Query("SELECT * FROM swipe_vote WHERE sessionId=:session ORDER BY at") suspend fun votes(session:String):List<SwipeVoteRow>
-    @Query("SELECT DISTINCT v.subject FROM swipe_vote v JOIN swipe_session s ON s.id=v.sessionId WHERE s.profile=:profile AND v.participant IN (:participants) AND v.value!=0") suspend fun rated(profile:String,participants:List<String>):List<String>
+    @Query("SELECT DISTINCT v.subject FROM swipe_vote v JOIN swipe_session s ON s.id=v.sessionId WHERE s.profile=:profile AND v.participant IN (:participants) AND v.value!=0 AND v.at>=:since") suspend fun rated(profile:String,participants:List<String>,since:Long):List<String>
     @Query("DELETE FROM swipe_session WHERE id=:id AND profile=:profile") suspend fun deleteSession(id:String,profile:String)
     @Query("DELETE FROM swipe_session WHERE id IN (SELECT id FROM swipe_session ORDER BY updatedAt DESC LIMIT -1 OFFSET 40)") suspend fun trimSessions()
     @Query("DELETE FROM swipe_candidate WHERE sessionId NOT IN (SELECT id FROM swipe_session)") suspend fun pruneCandidates()

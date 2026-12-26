@@ -28,4 +28,4 @@ internal fun tvMenuKeys(groups:List<BrowseGroup>,expanded:Set<String>)=buildList
         if(code in expanded)children.forEach{add(tvGroupKey(code,it.category))}
     }
 }
-internal fun tvGroupLabel(category:String)=stripMediaTitleTags(category).ifBlank{"Zonder groep"}
+internal fun tvGroupLabel(category:String)=stripMediaTitleTags(category).ifBlank{tr("Zonder groep")}

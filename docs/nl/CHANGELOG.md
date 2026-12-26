@@ -1,5 +1,17 @@
 # Wijzigingen StreamCore
 
+## v0.8.0 — Eerste start, uitleg en app-taal (ontwikkeling · build 112)
+
+- **App-taal.** Nederlands of Engels voor de hele app, los van metadata, audio en ondertiteling.
+- **Eerste start.** Kies je taal en naam en volg de rondleiding met de demo, of stel het zelf in: alles automatisch, kaal of uit een bestand. Add-ons koppel je op dezelfde plek.
+- **Uitleg.** Tik iets aan en zie wat het doet, als kort verhaal terwijl de rest dimt. Te starten bij de instellingen en op een detailpagina. [Hoe het werkt](../help-and-first-start.md).
+- **Betere standaardinstellingen.** Swipen met 15 titels, MKV-informatie en importdiagnostiek aan, posters automatisch herkennen, verwerken buiten de app, achtergrondniveaus P3 en P4 gepauzeerd, metadata vanaf 300 ms. Wat je zelf koos, blijft staan.
+- **Beoordeelde titels kunnen terugkomen** bij het swipen: na een maand, kwartaal of halfjaar.
+- **De watchlistmelding** staat aan. Een tik opent de titel, met de reden van de melding.
+- **Je eigen bron vervangt de demo** na de eerste geslaagde synchronisatie.
+
+Gebruik deze build samen met Metadata Companion v0.7.0-alpha en Synced Devices Mesh v0.8.0-alpha. Nog niet getest op een echte telefoon.
+
 ## v0.7.11 — Eén ontwikkellijn (ontwikkeling · build 111)
 
 Alle losse builds zijn nu één geheel: je eigen volgorde in filmreeksen (v0.7.10), de demo provider (v0.7.9), filmreeksen en collecties, trailers die openen waar jij wilt, en streamen naar een tv. Gebruik deze build samen met Metadata Companion v0.6.2-alpha en Synced Devices Mesh v0.7.0-alpha.

@@ -25,13 +25,13 @@ internal data class ListOrigin(val extension:String,val source:String,val id:Str
     companion object{fun decode(raw:String)=JSONObject(raw).let{ListOrigin(it.getString("extension"),it.getString("source"),it.getString("id"))}}
 }
 internal fun listProblem(e:Exception):String=when((e as? MetadataServiceError)?.status){
-    W.UNPAIRED->"De add-on is nog niet gekoppeld. Open Instellingen › Add-ons › Metadata."
-    W.SETUP_REQUIRED->"Rond eerst de instellingen van de add-on af."
-    W.INCOMPATIBLE->"Werk de add-on bij om lijsten te gebruiken."
-    W.RATE_LIMIT->"De bron vraagt om even te wachten. Probeer het zo opnieuw."
-    W.REJECTED->"De bron weigert de aanvraag. Controleer de sleutel in de add-on."
-    W.INVALID->"Deze lijst bestaat niet of is niet openbaar."
-    else->if(e is TimeoutCancellationException)"De add-on reageert niet." else "De lijst is nu niet bereikbaar."
+    W.UNPAIRED->tr("De add-on is nog niet gekoppeld. Open Instellingen › Add-ons › Metadata.")
+    W.SETUP_REQUIRED->tr("Rond eerst de instellingen van de add-on af.")
+    W.INCOMPATIBLE->tr("Werk de add-on bij om lijsten te gebruiken.")
+    W.RATE_LIMIT->tr("De bron vraagt om even te wachten. Probeer het zo opnieuw.")
+    W.REJECTED->tr("De bron weigert de aanvraag. Controleer de sleutel in de add-on.")
+    W.INVALID->tr("Deze lijst bestaat niet of is niet openbaar.")
+    else->if(e is TimeoutCancellationException)tr("De add-on reageert niet.") else tr("De lijst is nu niet bereikbaar.")
 }
 
 /**
@@ -54,7 +54,7 @@ internal class CollectionEngine(private val db:CatalogDb,private val md:Metadata
         val existing=dao.collections(profile)
         val fresh=value.id.isBlank()
         require(fresh || existing.any{it.id==value.id})
-        require(!fresh || existing.size<MediaCollection.MAX_COLLECTIONS){"Maximaal ${MediaCollection.MAX_COLLECTIONS} collecties"}
+        require(!fresh || existing.size<MediaCollection.MAX_COLLECTIONS){tr("Maximaal {0} collecties",MediaCollection.MAX_COLLECTIONS)}
         val next=value.copy(id=value.id.ifBlank{UUID.randomUUID().toString()},name=value.name.trim(),position=if(fresh)(existing.maxOfOrNull{it.position} ?: -1)+1 else value.position)
         require(next.valid())
         dao.put(MediaCollectionRow(next.id,profile,next.name,next.filter.name,next.sort.name,next.hideSeen,next.refreshHours,next.visible,next.position,clock()))
@@ -287,14 +287,14 @@ internal object Collections{
     }
     private suspend fun load(context:Context,key:String,priority:Int):String?{
         val engine=engine(context)
-        val row=withContext(Dispatchers.IO){engine.dao.list(key)} ?: return "Deze lijst bestaat niet meer."
-        val origin=withContext(Dispatchers.IO){engine.origin(key)} ?: return "Deze lijst kan niet worden gelezen."
+        val row=withContext(Dispatchers.IO){engine.dao.list(key)} ?: return tr("Deze lijst bestaat niet meer.")
+        val origin=withContext(Dispatchers.IO){engine.origin(key)} ?: return tr("Deze lijst kan niet worden gelezen.")
         val problem=try{
             val chosen=withContext(Dispatchers.IO){extension(context)} ?: throw MetadataServiceError(W.UNPAIRED)
             if(chosen.component.packageName!=origin.extension)throw MetadataServiceError(W.UNPAIRED)
             var done=false
             ProcessTrace.awaitExecution()
-            PriorityExecution.run(priority){ProcessTrace.run(TraceTask("list:$key","P$priority",TraceType.METADATA,row.title),"Lijst ophalen",{ok:Boolean->(if(ok)TraceResult.SUCCESS else TraceResult.FAILED) to if(ok)"Lijst bijgewerkt" else "Lijst niet bijgewerkt"}){
+            PriorityExecution.run(priority){ProcessTrace.run(TraceTask("list:$key","P$priority",TraceType.METADATA,row.title),tr("Lijst ophalen"),{ok:Boolean->(if(ok)TraceResult.SUCCESS else TraceResult.FAILED) to if(ok)tr("Lijst bijgewerkt") else tr("Lijst niet bijgewerkt")}){
                 request(context){client->
                     val language=language(context)
                     val info=client.list(origin.source,origin.id,language)
@@ -317,7 +317,7 @@ internal object Collections{
                 }
                 done=true;true
             }}
-            if(done)null else "Vernieuwen is uitgesteld."
+            if(done)null else tr("Vernieuwen is uitgesteld.")
         }catch(e:TimeoutCancellationException){listProblem(e)}catch(e:CancellationException){throw e}catch(e:Exception){listProblem(e)}
         if(problem!=null)withContext(Dispatchers.IO){engine.dao.attempted(key,System.currentTimeMillis(),problem)}
         return problem
@@ -329,7 +329,7 @@ internal object Collections{
         val prefs=context.getSharedPreferences("collections_v1",Context.MODE_PRIVATE)
         val stamp=stamp(context)
         if(force || prefs.getString("stamp",null)!=stamp){
-            ProcessTrace.run(TraceTask("availability","P2",TraceType.MATCHING,"Beschikbaarheid van collecties"),"Lokale catalogus vergelijken",{n:Int->TraceResult.SUCCESS to if(n==0)"Geen wijzigingen" else "$n titels gewijzigd"}){engine.resolveAll()}
+            ProcessTrace.run(TraceTask("availability","P2",TraceType.MATCHING,tr("Beschikbaarheid van collecties")),tr("Lokale catalogus vergelijken"),{n:Int->TraceResult.SUCCESS to if(n==0)tr("Geen wijzigingen") else tr("{0} titels gewijzigd",n)}){engine.resolveAll()}
             prefs.edit().putString("stamp",stamp).apply()
         }
         WatchlistNews.publish(context,engine)
@@ -372,7 +372,16 @@ internal object Collections{
 /** Local news about the user's own watchlist. Nothing leaves the device. */
 internal object WatchlistNews{
     private const val CHANNEL="watchlist-available"
-    fun enabled(context:Context,profile:ProfileContext)=profilePrefs(context,"discovery",profile).getBoolean("notify",false)
+    private const val EXTRA_REF="nl.streamcore.extra.WATCHLIST_REF"
+    private const val EXTRA_PROFILE="nl.streamcore.extra.WATCHLIST_PROFILE"
+    /** The title behind a tapped notification, until the screen about it has been closed. */
+    data class Arrival(val ref:String,val profile:String)
+    val arrival=kotlinx.coroutines.flow.MutableStateFlow<Arrival?>(null)
+    fun opened(intent:Intent?){
+        val ref=runCatching{intent?.getStringExtra(EXTRA_REF)}.getOrNull()?.takeIf{it.length in 1..200} ?: return
+        arrival.value=Arrival(ref,intent?.getStringExtra(EXTRA_PROFILE).orEmpty().take(64))
+    }
+    fun enabled(context:Context,profile:ProfileContext)=profilePrefs(context,"discovery",profile).getBoolean("notify",true)
     fun set(context:Context,profile:ProfileContext,value:Boolean){profilePrefs(context,"discovery",profile).edit().putBoolean("notify",value).apply()}
     fun permitted(context:Context)=Build.VERSION.SDK_INT<33 || context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED
     suspend fun publish(context:Context,engine:CollectionEngine){
@@ -385,12 +394,13 @@ internal object WatchlistNews{
             val title=engine.title(row.ref) ?: continue
             val count=engine.dao.linksOf(listOf(row.ref)).count{it.confirmed}
             val manager=context.getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(NotificationChannel(CHANNEL,"Watchlist beschikbaar",NotificationManager.IMPORTANCE_DEFAULT))
-            val open=PendingIntent.getActivity(context,0,Intent(context,MainActivity::class.java),PendingIntent.FLAG_IMMUTABLE)
+            manager.createNotificationChannel(NotificationChannel(CHANNEL,tr("Watchlist beschikbaar"),NotificationManager.IMPORTANCE_DEFAULT))
+            val open=PendingIntent.getActivity(context,row.ref.hashCode(),Intent(context,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(EXTRA_REF,row.ref).putExtra(EXTRA_PROFILE,row.profile),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val series=title.item.kind=="SERIES"
             manager.notify(row.ref.hashCode(),Notification.Builder(context,CHANNEL).setSmallIcon(android.R.drawable.ic_media_play)
-                .setContentTitle(if(series)"Een serie van je watchlist is nu beschikbaar" else "Een film van je watchlist is nu beschikbaar")
-                .setContentText(title.item.title+(title.item.year?.let{" ($it)"} ?: "")+" · "+if(count==1)"1 streamversie gevonden" else "$count streamversies gevonden")
+                .setContentTitle(if(series)tr("Een serie van je watchlist is nu beschikbaar") else tr("Een film van je watchlist is nu beschikbaar"))
+                .setContentText(title.item.title+(title.item.year?.let{" ($it)"} ?: "")+" · "+if(count==1)tr("1 streamversie gevonden") else tr("{0} streamversies gevonden",count))
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).setContentIntent(open).build())
         }
     }

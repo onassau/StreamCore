@@ -36,10 +36,10 @@ internal fun rankPosterMatches(query:MetadataQuery,candidates:List<HeadlessCandi
     val strongCandidates=plausible.filter{strong(it)>0}
     val possibleCandidates=plausible.filter{possible(it)>0}
     val best=if(strongCandidates.isNotEmpty())strongCandidates.singleOrNull() else possibleCandidates.singleOrNull()
-    fun label(c:HeadlessCandidate)=c.title+" ("+(c.year?.toString() ?: "jaar onbekend")+")"
+    fun label(c:HeadlessCandidate)=c.title+" ("+(c.year?.toString() ?: tr("jaar onbekend"))+")"
     if(best==null)return PosterCandidateChoice(null,null,if(possibleCandidates.size>1)
-        "Concurrerende beeldmatches: "+(strongCandidates.ifEmpty{possibleCandidates}).joinToString{label(it)}
-        else "Geen bruikbare beeldmatch · "+images.size+"/"+plausible.size+" kandidaatposters")
+        tr("Concurrerende beeldmatches: ")+(strongCandidates.ifEmpty{possibleCandidates}).joinToString{label(it)}
+        else tr("Geen bruikbare beeldmatch · ")+images.size+"/"+plausible.size+tr(" kandidaatposters"))
     val competitors=plausible.filter{it!=best}
     val titleSafe=exact(best) || refs.any{ref->PosterMatching.distances(ref,images.getValue(best.handle)).let{it.size==6 && it[0]<=4 && it[1]<=4}}
     val strongBest=strong(best)>0
@@ -50,14 +50,14 @@ internal fun rankPosterMatches(query:MetadataQuery,candidates:List<HeadlessCandi
     val missing=competitors.filter{c->images[c.handle]==null &&
         !(prefetchComplete && (strongBest || corroborated) && exact(best) && c.year!=null && c.year!=best.year)}
     val reason=when{
-        requireFullPoster && (!exact(best) || !refs.any{ref->PosterMatching.distances(ref,images.getValue(best.handle)).let{it.size==6 && it[0]<=4 && it[1]<=4}})->"Titelbewerking vereist sterke volledige beeldmatch"
-        !titleSafe->"Afwijkende titel zonder voldoende sterke volledige poster"
-        best.year==null || query.year!=null && best.year!=query.year->"Onbekend of tegenstrijdig releasejaar"
-        !strongBest && !exact(best)->"Mogelijke beeldmatch met afwijkende titel"
-        competing.isNotEmpty()->"Concurrerende beeldmatch: "+competing.joinToString{label(it)}
-        missing.isNotEmpty()->"Posterbewijs ontbreekt: "+missing.joinToString{label(it)}
+        requireFullPoster && (!exact(best) || !refs.any{ref->PosterMatching.distances(ref,images.getValue(best.handle)).let{it.size==6 && it[0]<=4 && it[1]<=4}})->tr("Titelbewerking vereist sterke volledige beeldmatch")
+        !titleSafe->tr("Afwijkende titel zonder voldoende sterke volledige poster")
+        best.year==null || query.year!=null && best.year!=query.year->tr("Onbekend of tegenstrijdig releasejaar")
+        !strongBest && !exact(best)->tr("Mogelijke beeldmatch met afwijkende titel")
+        competing.isNotEmpty()->tr("Concurrerende beeldmatch: ")+competing.joinToString{label(it)}
+        missing.isNotEmpty()->tr("Posterbewijs ontbreekt: ")+missing.joinToString{label(it)}
         else->""
     }
-    val evidence=" · "+label(best)+": "+strong(best)+" sterk, "+possible(best)+" mogelijk / "+refs.size+" referentieposters"
+    val evidence=" · "+label(best)+": "+strong(best)+tr(" sterk, ")+possible(best)+tr(" mogelijk / ")+refs.size+tr(" referentieposters")
     return PosterCandidateChoice(best.takeIf{reason.isEmpty()},best.takeIf{reason.isEmpty()},if(reason.isEmpty())"" else reason+evidence)
 }

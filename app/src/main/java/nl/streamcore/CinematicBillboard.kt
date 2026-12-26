@@ -97,9 +97,11 @@ internal fun billboardHeightDp(width:Int,height:Int):Float=if(width>height && he
     play:(Media)->Unit,details:(Media)->Unit,modifier:Modifier=Modifier){
     var touched by remember{mutableStateOf(false)}
     LaunchedEffect(pager){pager.interactionSource.interactions.collect{if(it is DragInteraction.Start)touched=true}}
+    // Whoever is reading an explanation keeps the title it is about.
+    val still=LocalHelp.current?.phase.let{it!=null && it!=HelpPhase.OFF}
     // One calm round; any swipe hands control to the viewer, and "remove animations" is respected.
-    LaunchedEffect(running,touched,heroes.size,pager.settledPage){
-        if(!running || touched || !motionEnabled() || pager.settledPage>=heroes.lastIndex)return@LaunchedEffect
+    LaunchedEffect(running,still,touched,heroes.size,pager.settledPage){
+        if(!running || still || touched || !motionEnabled() || pager.settledPage>=heroes.lastIndex)return@LaunchedEffect
         delay(7000L)
         pager.animateScrollToPage(pager.settledPage+1,animationSpec=tween(650,easing=FastOutSlowInEasing))
     }
@@ -112,7 +114,7 @@ internal fun billboardHeightDp(width:Int,height:Int):Float=if(width>height && he
                 })
             }
         }
-        if(heroes.size>1)Row(Modifier.fillMaxWidth().padding(top=10.dp).semantics{contentDescription="Uitgelicht ${pager.currentPage+1} van ${heroes.size}"},
+        if(heroes.size>1)Row(Modifier.fillMaxWidth().padding(top=10.dp).semantics{contentDescription=tr("Uitgelicht {0} van {1}",pager.currentPage+1,heroes.size)},
             horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
             repeat(heroes.size){i->
                 val width by animateDpAsState(if(i==pager.currentPage)18.dp else 6.dp,tween(220),label="dot")
@@ -140,15 +142,15 @@ internal fun billboardHeightDp(width:Int,height:Int):Float=if(width>height && he
             }
             Row(Modifier.fillMaxWidth().padding(top=4.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){
                 val series=hero.media.kind==MediaKind.SERIES
-                Button(onClick=play,modifier=Modifier.weight(1f).height(48.dp),shape=RoundedCornerShape(6.dp),contentPadding=PaddingValues(horizontal=8.dp),
+                Button(onClick=play,modifier=Modifier.helpTopic("billboard.play").weight(1f).height(48.dp),shape=RoundedCornerShape(6.dp),contentPadding=PaddingValues(horizontal=8.dp),
                     colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=Color.Black)){
                     Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(6.dp))
-                    Text(if(series)"Afleveringen" else "Afspelen",maxLines=1,fontWeight=FontWeight.Bold)
+                    Text(if(series)tr("Afleveringen") else tr("Afspelen"),maxLines=1,fontWeight=FontWeight.Bold)
                 }
-                Button(onClick=details,modifier=Modifier.weight(1f).height(48.dp),shape=RoundedCornerShape(6.dp),contentPadding=PaddingValues(horizontal=8.dp),
+                Button(onClick=details,modifier=Modifier.helpTopic("billboard.info").weight(1f).height(48.dp),shape=RoundedCornerShape(6.dp),contentPadding=PaddingValues(horizontal=8.dp),
                     colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF6B6B76).copy(alpha=.55f),contentColor=Color.White)){
                     Icon(Icons.Default.Info,null);Spacer(Modifier.width(6.dp))
-                    Text("Meer info",maxLines=1,fontWeight=FontWeight.Bold)
+                    Text(tr("Meer info"),maxLines=1,fontWeight=FontWeight.Bold)
                 }
             }
         }

@@ -20,7 +20,7 @@ internal fun profilePrefs(context:Context,base:String,profile:ProfileContext)=
 
 internal class LocalProfiles(context:Context,storage:String="local_profiles"){
     private val prefs=context.applicationContext.getSharedPreferences(storage,Context.MODE_PRIVATE)
-    private fun initial()=ProfileDirectory(ProfileContext.LOCAL,listOf(LocalProfile(ProfileContext.LOCAL,"Eigenaar",true)))
+    private fun initial()=ProfileDirectory(ProfileContext.LOCAL,listOf(LocalProfile(ProfileContext.LOCAL,tr("Eigenaar"),true)))
     fun read():ProfileDirectory=synchronized(lock){readLocked()}
     private fun readLocked():ProfileDirectory{
         val raw=prefs.getString("directory",null) ?: return initial()

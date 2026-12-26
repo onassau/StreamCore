@@ -64,7 +64,7 @@ internal data class SeriesFilm(val entry:ExternalEntry,val position:Int,val stor
     val available get()=links.isNotEmpty()
     fun upcoming(now:Long=System.currentTimeMillis())=entry.releaseDate?.let{it>now}==true
 }
-internal enum class SeriesOrder(val label:String){RELEASE("Op jaartal"),STORY("Tijdlijn"),OWN("Mijn volgorde")}
+internal enum class SeriesOrder(private val nl:String){RELEASE("Op jaartal"),STORY("Tijdlijn"),OWN("Mijn volgorde");val label get()=tr(nl)}
 internal data class FilmSeries(val key:String,val title:String,val description:String,val rank:Int,val note:String,val attribution:String,val films:List<SeriesFilm>){
     val hasStory get()=films.any{it.story!=null}
     /** Films without a known place in the story keep their order of release, at the end. */
@@ -85,7 +85,7 @@ internal data class SeriesProgress(val total:Int,val released:Int,val available:
     val fraction get()=if(released==0)0f else (seen.toFloat()/released).coerceIn(0f,1f)
     val finished get()=released in 1..seen
     val completeCatalog get()=released in 1..available
-    fun label()="$available van $total beschikbaar"+if(seen>0)" · $seen gezien" else ""
+    fun label()=tr("{0} van {1} beschikbaar",available,total)+if(seen>0)tr(" · {0} gezien",seen) else ""
 }
 internal fun seriesProgress(s:FilmSeries,seen:Set<PhysicalCatalogKey>,order:SeriesOrder=SeriesOrder.RELEASE,now:Long=System.currentTimeMillis(),films:List<SeriesFilm> =s.ordered(order)):SeriesProgress{
     val watched=if(seen.isEmpty())emptySet() else s.films.filter{f->f.links.any{it in seen}}.map{it.ref}.toSet()
@@ -93,8 +93,8 @@ internal fun seriesProgress(s:FilmSeries,seen:Set<PhysicalCatalogKey>,order:Seri
     val released=s.films.count{it.available || !it.upcoming(now)}
     return SeriesProgress(s.films.size,released,s.available,watched.size,films.firstOrNull{it.available && it.ref !in watched})
 }
-internal enum class SeriesSort(val label:String){POPULAR("Populairste"),RATING("Hoogste cijfer"),FILMS("Meeste films"),PROGRESS("Verst gevorderd"),NEWEST("Nieuwste film"),TITLE("Titel A–Z")}
-internal enum class SeriesWatch(val label:String){ALL("Alles"),STARTED("Begonnen"),FRESH("Nog niet begonnen"),FINISHED("Uitgekeken")}
+internal enum class SeriesSort(private val nl:String){POPULAR("Populairste"),RATING("Hoogste cijfer"),FILMS("Meeste films"),PROGRESS("Verst gevorderd"),NEWEST("Nieuwste film"),TITLE("Titel A–Z");val label get()=tr(nl)}
+internal enum class SeriesWatch(private val nl:String){ALL("Alles"),STARTED("Begonnen"),FRESH("Nog niet begonnen"),FINISHED("Uitgekeken");val label get()=tr(nl)}
 internal data class SeriesFilter(val query:String="",val minFilms:Int=0,val minRating:Double=0.0,val popular:Boolean=false,val complete:Boolean=false,val inCatalog:Boolean=false,
     val story:Boolean=false,val watch:SeriesWatch=SeriesWatch.ALL,val genre:String="",val sort:SeriesSort=SeriesSort.POPULAR){
     val active get()=copy(query="",sort=SeriesSort.POPULAR)!=SeriesFilter()
@@ -121,7 +121,7 @@ internal const val SERIES_RAIL_LIMIT=20
 /** Only series with something to watch, and a single loose film comes after a real set. */
 internal fun seriesRail(all:List<FilmSeries>,search:String=""):CatalogRail?{
     val shown=all.filter{it.available>0 && matchesSeries(it,search)}.sortedBy{if(it.available>1)0 else 1}
-    return if(shown.isEmpty())null else CatalogRail("Collecties",emptyList(),SERIES_RAIL,note=if(shown.size==1)"1 filmreeks met je voortgang" else "${shown.size} filmreeksen met je voortgang",series=shown)
+    return if(shown.isEmpty())null else CatalogRail(tr("Collecties"),emptyList(),SERIES_RAIL,note=if(shown.size==1)tr("1 filmreeks met je voortgang") else tr("{0} filmreeksen met je voortgang",shown.size),series=shown)
 }
 
 // --- storage ---------------------------------------------------------------------------------------------------
@@ -264,7 +264,7 @@ internal object SeriesSync{
         Collections.request(context){client->
             for((row,id) in due){
                 while(!PriorityExecution.allowed(2)){currentCoroutineContext().ensureActive();delay(150)}
-                PriorityExecution.run(2){ProcessTrace.run(TraceTask("series:${row.key}","P2",TraceType.METADATA,row.title),"Filmreeks ophalen",{ok:Boolean->(if(ok)TraceResult.SUCCESS else TraceResult.FAILED) to if(ok)"Filmreeks bijgewerkt" else "Filmreeks niet bijgewerkt"}){
+                PriorityExecution.run(2){ProcessTrace.run(TraceTask("series:${row.key}","P2",TraceType.METADATA,row.title),tr("Filmreeks ophalen"),{ok:Boolean->(if(ok)TraceResult.SUCCESS else TraceResult.FAILED) to if(ok)tr("Filmreeks bijgewerkt") else tr("Filmreeks niet bijgewerkt")}){
                     try{
                         val series=client.series(id,language)
                         withContext(Dispatchers.IO){if(series==null)library.dao.attempted(row.key,System.currentTimeMillis()) else library.store(name,series,language)}
@@ -323,8 +323,8 @@ internal object SeriesMetadata{
             if(!match.valid())continue
             while(!PriorityExecution.allowed(priority)){currentCoroutineContext().ensureActive();if(!PriorityExecution.enabled(priority))return;delay(150)}
             PriorityExecution.run(priority){
-                val trace=ProcessTrace.begin(ProcessTrace.media(media,"P$priority",language),"Filmreeks aanvullen")
-                var outcome=TraceResult.CANCELLED;var reason="Geannuleerd of gewijzigd"
+                val trace=ProcessTrace.begin(ProcessTrace.media(media,"P$priority",language),tr("Filmreeks aanvullen"))
+                var outcome=TraceResult.CANCELLED;var reason=tr("Geannuleerd of gewijzigd")
                 val connection=MetadataServiceClient(context,choice,trace)
                 try{
                     DetailLookupGate.mutex.withLock{
@@ -338,7 +338,7 @@ internal object SeriesMetadata{
                                 prefs.visibleAutomatic() && prefs.language()==language && choice==ExtensionPreference(context).read() && current!=null && current.generation==row.generation
                             })}
                     }
-                    outcome=TraceResult.SUCCESS;reason="Metadata verwerkt"
+                    outcome=TraceResult.SUCCESS;reason=tr("Metadata verwerkt")
                 }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);failed[key]=now+600_000L}
                 catch(e:CancellationException){throw e}
                 catch(e:Exception){

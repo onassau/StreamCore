@@ -38,20 +38,20 @@ import kotlinx.coroutines.launch
     BackHandler{leave(false)}
     LaunchedEffect(session?.id){if(session!=null)c.nav.replace(DiscoveryRoute.Swipe(session.id))}
     Column(Modifier.widthIn(max=720.dp).fillMaxSize()){
-        SettingsBar("Samen swipen",{leave(false)},{leave(true)})
+        SettingsBar(tr("Samen swipen"),{leave(false)},{leave(true)})
         if(session!=null)return@Column
         if(lobby==null || lobby.ended){
-            Empty(if(lobby==null)"Deze swipe is gesloten" else "De swipe is gestopt","Start zelf een nieuwe of wacht op een uitnodiging.")
+            Empty(if(lobby==null)tr("Deze swipe is gesloten") else tr("De swipe is gestopt"),tr("Start zelf een nieuwe of wacht op een uitnodiging."))
             return@Column
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-            Text(if(lobby.hosting)"Uitnodiging verstuurd" else "Wachten tot ${lobby.people.first().label} begint",Modifier.semantics{heading()},style=MaterialTheme.typography.headlineSmall)
+            Text(if(lobby.hosting)tr("Uitnodiging verstuurd") else tr("Wachten tot {0} begint",lobby.people.first().label),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineSmall)
             lobby.people.forEach{p->
                 Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainer).padding(14.dp).semantics(mergeDescendants=true){},verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                     Icon(Icons.Default.PhoneAndroid,null,tint=if(p.state==LivePresence.JOINED)AvailableGreen else MaterialTheme.colorScheme.onSurfaceVariant)
                     Column(Modifier.weight(1f)){
                         Text(p.label,style=MaterialTheme.typography.titleMedium,maxLines=1,overflow=TextOverflow.Ellipsis)
-                        Text(if(lobby.hosting)p.state.label else "Nodigt je uit",style=MaterialTheme.typography.bodySmall,color=if(p.state==LivePresence.JOINED)AvailableGreen else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if(lobby.hosting)p.state.label else tr("Nodigt je uit"),style=MaterialTheme.typography.bodySmall,color=if(p.state==LivePresence.JOINED)AvailableGreen else MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if(p.state==LivePresence.JOINED)Icon(Icons.Default.Check,null,tint=AvailableGreen)
                     else if(p.state in setOf(LivePresence.SEARCHING,LivePresence.INVITED))CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp)
@@ -59,13 +59,13 @@ import kotlinx.coroutines.launch
             }
             val kind=if(lobby.series)"series" else "films";val common=lobby.common
             Text(when{
-                lobby.hosting && lobby.people.none{it.state==LivePresence.JOINED}->"Open StreamCore op het andere toestel en kies Meedoen."
-                common==null->"Catalogi vergelijken…"
-                common==0->"Geen $kind die jullie allemaal kunnen afspelen. Samen swipen werkt met titels van dezelfde provider."
-                else->"$common $kind die jullie allemaal kunnen afspelen"
+                lobby.hosting && lobby.people.none{it.state==LivePresence.JOINED}->tr("Open StreamCore op het andere toestel en kies Meedoen.")
+                common==null->tr("Catalogi vergelijken…")
+                common==0->tr("Geen {0} die jullie allemaal kunnen afspelen. Samen swipen werkt met titels van dezelfde provider.",kind)
+                else->tr("{0} {1} die jullie allemaal kunnen afspelen",common,kind)
             },Modifier.fillMaxWidth().semantics{liveRegion=LiveRegionMode.Polite}.testTag("live-common"),textAlign=TextAlign.Center)
         }
-        if(lobby.hosting)Button(onClick={busy=true;coroutine.launch{try{engine.start()}finally{busy=false}}},enabled=lobby.ready && !busy,modifier=Modifier.fillMaxWidth().padding(20.dp).testTag("live-start")){Text("Start")}
+        if(lobby.hosting)Button(onClick={busy=true;coroutine.launch{try{engine.start()}finally{busy=false}}},enabled=lobby.ready && !busy,modifier=Modifier.fillMaxWidth().padding(20.dp).testTag("live-start")){Text(tr("Start"))}
     }
 }
 /** Shown over whatever is on screen, except while something plays. */
@@ -73,9 +73,9 @@ import kotlinx.coroutines.launch
     val context=LocalContext.current.applicationContext
     val engine=remember(context){LiveSwipe.engine(context)};val state by engine.state.collectAsState()
     val i=state.invitation ?: return
-    AlertDialog(onDismissRequest=engine::decline,icon={Icon(Icons.Default.Style,null)},title={Text("Samen swipen met ${i.label}?")},
-        text={Text("Kies ieder op je eigen toestel. Jullie zien meteen welke ${if(i.series)"serie" else "film"} iedereen wil.")},
-        confirmButton={Button(onClick={engine.accept();join(i.series)},modifier=Modifier.testTag("live-join")){Text("Meedoen")}},dismissButton={TextButton(onClick=engine::decline){Text("Niet nu")}})
+    AlertDialog(onDismissRequest=engine::decline,icon={Icon(Icons.Default.Style,null)},title={Text(tr("Samen swipen met {0}?",i.label))},
+        text={Text(tr("Kies ieder op je eigen toestel. Jullie zien meteen welke {0} iedereen wil.",if(i.series)tr("serie") else "film"))},
+        confirmButton={Button(onClick={engine.accept();join(i.series)},modifier=Modifier.testTag("live-join")){Text(tr("Meedoen"))}},dismissButton={TextButton(onClick=engine::decline){Text(tr("Niet nu"))}})
 }
 /** How far the others are. Their choices stay hidden until everybody is done. */
 @Composable internal fun LiveStrip(s:SwipeSession,online:Set<String>,ended:Boolean){
@@ -85,14 +85,14 @@ import kotlinx.coroutines.launch
             val rated=s.rated(p.id);val done=rated==s.candidates.size
             // A guest hears everybody through the host.
             val here=!ended && (if(live.host)live.peers.getOrNull(i) in online else online.isNotEmpty())
-            Row(Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal=12.dp,vertical=6.dp).clearAndSetSemantics{contentDescription="${p.name}: $rated van ${s.candidates.size}, ${if(here)"verbonden" else "niet verbonden"}"},
+            Row(Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainer).padding(horizontal=12.dp,vertical=6.dp).clearAndSetSemantics{contentDescription=tr("{0}: {1} van {2}, {3}",p.name,rated,s.candidates.size,if(here)tr("verbonden") else tr("niet verbonden"))},
                 verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
                 Box(Modifier.size(8.dp).clip(CircleShape).background(if(here)AvailableGreen else MaterialTheme.colorScheme.outline))
                 Text(p.name,Modifier.widthIn(max=140.dp),style=MaterialTheme.typography.labelLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
-                Text(if(done)"klaar" else "$rated/${s.candidates.size}",style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if(done)tr("klaar") else "$rated/${s.candidates.size}",style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }}
-        if(ended)Text("Gestopt",style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        if(ended)Text(tr("Gestopt"),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 /** A new match, for a moment and without taking a touch: swiping goes on underneath. */

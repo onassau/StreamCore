@@ -46,7 +46,7 @@ fun orderedEpisodes(episodes:List<Media>):List<Media> =
         .map{it.first}
 data class SeasonSection(val number:Int?,val episodes:List<Media>){
     val key:String get()=number?.toString() ?: "unknown"
-    val label:String get()=when(number){null->"Onbekend seizoen";0->"Specials";else->"Seizoen "+number}
+    val label:String get()=when(number){null->tr("Onbekend seizoen");0->tr("Specials");else->tr("Seizoen ")+number}
 }
 fun seasonSections(episodes:List<Media>):List<SeasonSection> =
     orderedEpisodes(episodes).groupBy{episodeNumber(it).season}.map{(number,items)->SeasonSection(number,items)}

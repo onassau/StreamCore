@@ -57,12 +57,12 @@ In de ontwikkelversie (v0.6.17) staan de instellingen in groepen. Klap een groep
 | --- | --- |
 | Slim films bundelen | Toont bevestigde film-/serieversies samen; uit toont losse streams, zonder relaties te wissen. |
 | Lokale streammatching (PMII) | Onderhoudt lokale identiteitsrelaties; uit pauzeert automatische verwerking. Geavanceerde instellingen en statistieken zijn standaard ingeklapt. |
-| Automatic Poster Matching | Uit (standaard), Observeren (uitsluitend suggesties) of Automatisch (sterke, compatibele overeenkomsten). Vereist PMII. |
+| Automatic Poster Matching | Uit, Observeren (uitsluitend suggesties) of Automatisch (standaard sinds v0.8.0; sterke, compatibele overeenkomsten). Vereist PMII. |
 | Slim afspelen | Gebalanceerd, Beeldkwaliteit of Databesparing; uit verbergt scores, aanbevelingen en groepsafspeelknop. |
 | Voorkeur taal & ondertiteling | Eerste/tweede voorkeur per type; selecteert beschikbare tracks en telt mee in Slim afspelen indien actief. |
 | Metadata | Optionele koppeling/status; automatisch ophalen bij details en tijdens bladeren zijn afzonderlijke keuzes. |
 
-Bij PMII stel je 25/50/100 MiB als zachte grens in (50 standaard). Achtergrondverwerking is optioneel; bij inschakelen is laden oorspronkelijk vereist. Posters worden lokaal vergeleken, inclusief beperkte banners/verkleining. Geen cloud-AI of geopende teststreams. Verschillende posters bewijzen geen verschillende film; één gelijkenis bewijst ook geen identiteit. Bevestig of verwerp met het potlood. Automatisch uitbreiden controleert nieuw voorgestelde leden onderling; afwijzingen en conflicten blokkeren uitbreiding.
+Bij PMII stel je 25/50/100 MiB als zachte grens in (50 standaard). Verwerken buiten de app staat sinds v0.8.0 aan en loopt alleen tijdens het opladen. Posters worden lokaal vergeleken, inclusief beperkte banners/verkleining. Geen cloud-AI of geopende teststreams. Verschillende posters bewijzen geen verschillende film; één gelijkenis bewijst ook geen identiteit. Bevestig of verwerp met het potlood. Automatisch uitbreiden controleert nieuw voorgestelde leden onderling; afwijzingen en conflicten blokkeren uitbreiding.
 
 ## Problemen oplossen
 

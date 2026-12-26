@@ -1,5 +1,17 @@
 # StreamCore changelog
 
+## v0.8.0 — First start, help and app language (development · code 112)
+
+- **App language.** Dutch or English for the whole app, separate from metadata, audio and subtitles. [How it works](docs/app-language.md).
+- **First start.** Choose your language and name, then take a tour with the demo or set it up yourself: everything automatic, bare, or from a file. Add-ons are paired in the same place.
+- **Help.** Tap anything and see what it does, as a short story while the rest dims. Start it from the settings or from a details page. [Help and first start](docs/help-and-first-start.md).
+- **Better defaults.** Swipe 15 titles, MKV information and import diagnostics on, automatic poster matching, processing outside the app, background levels P3 and P4 paused, metadata from 300 ms. Values you chose yourself stay.
+- **Judged titles can return** in a swipe after a month, three months or six months.
+- **Watchlist notification** is on, and a tap opens the title with the reason.
+- **Your own source replaces the demo** after its first successful sync.
+
+Use this build together with Metadata Companion v0.7.0-alpha and Synced Devices Mesh v0.8.0-alpha. Not yet tested on a physical phone.
+
 ## v0.7.11 — One development line (development · code 111)
 
 All separate builds are now one: your own order in film series (v0.7.10), the demo provider (v0.7.9), film series and collections, trailers that open where you choose, and streaming to a TV. Use this build together with Metadata Companion v0.6.2-alpha and Synced Devices Mesh v0.7.0-alpha.

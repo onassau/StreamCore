@@ -48,7 +48,7 @@ internal fun extensionSetupIntent(context:Context,choice:ExtensionChoice):Intent
     val activities=context.packageManager.queryIntentActivities(intent,PackageManager.MATCH_DEFAULT_ONLY)
         .filter{it.activityInfo.exported && it.activityInfo.packageName==choice.component.packageName}
     val a=activities.singleOrNull()?.activityInfo ?: return null
-    return intent.setComponent(ComponentName(a.packageName,a.name))
+    return AddonExtras.put(context,intent.setComponent(ComponentName(a.packageName,a.name)))
 }
 internal data class HeadlessCandidate(val handle:String,val title:String,val kind:String,val year:Int?,
     val originalTitle:String?,val overview:String,val rating:Double?,val votes:Int?)
@@ -157,7 +157,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
                     val wait=e.retrySeconds.coerceIn(1L,3600L)
                     DetailLookupGate.suppress(DetailLookupGate.rateKey(choice),wait*1000)
                     traceId?.let{ProcessTrace.retryFailure(it,e)}
-                    traceId?.let{ProcessTrace.phase(it,"Rate limit · nieuwe poging over $wait s")}
+                    traceId?.let{ProcessTrace.phase(it,tr("Rate limit · nieuwe poging over {0} s",wait))}
                     delay(wait*1000)
                 }else if(e.status==W.BUSY && busyRetries++<8 && (metered || op==W.STATUS || op in listOps || op==X.SEARCH || op==X.OPEN)){
                     delay(250)
@@ -171,9 +171,9 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         val id=UUID.randomUUID().toString()
         val p=Pending(id,op,CompletableDeferred())
         pending=p
-        traceId?.let{ProcessTrace.phase(it,when(op){W.STATUS->"Companion status";W.SEARCH->"Companion zoeken";W.ARTWORK->"Companion poster ophalen";W.DETAILS->"Companion details ophalen";W.REFRESH->"Companion vernieuwen";in listOps->"Lijst ophalen";else->"Companion IPC"})}
+        traceId?.let{ProcessTrace.phase(it,when(op){W.STATUS->tr("Companion status");W.SEARCH->tr("Companion zoeken");W.ARTWORK->tr("Companion poster ophalen");W.DETAILS->tr("Companion details ophalen");W.REFRESH->tr("Companion vernieuwen");in listOps->tr("Lijst ophalen");else->tr("Companion IPC")})}
         try{
-            send(op,Bundle(fields).apply{putInt("version",W.VERSION);putString("id",id);putInt(W.API_INTERVAL,MetadataPreferences(context).manualInterval())})
+            send(op,Bundle(fields).apply{putInt("version",W.VERSION);putString("id",id);putInt(W.API_INTERVAL,MetadataPreferences(context).manualInterval());if(op in listOps)putString("appLanguage",AppLanguage.code)})
             val result=withTimeout(timeout){p.result.await()}
             if(op !in extrasOps){MetadataApiTraffic.accept(choice,result);MetadataRateControl.observed(context,result.getInt(W.API_INTERVAL,0),result.getString("status")==W.RATE_LIMIT,op in setOf(W.SEARCH,W.DETAILS,W.REFRESH) && result.getString("status") in setOf(W.OK,W.RATE_LIMIT))}
             val status=result.getString("status") ?: W.INVALID

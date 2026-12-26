@@ -29,7 +29,7 @@ fun stableId(vararg values: String): String = MessageDigest.getInstance("SHA-256
 fun query(url: URI): Map<String,String> = url.rawQuery.orEmpty().split('&').filter { '=' in it }.associate { URLDecoder.decode(it.substringBefore('='), "UTF-8") to URLDecoder.decode(it.substringAfter('='), "UTF-8") }
 fun validateUrl(raw: String, allowHttp: Boolean): URI {
     val uri = URI(raw.trim())
-    require(uri.host != null && uri.userInfo == null && uri.fragment == null && (uri.scheme.equals("https", true) || allowHttp && uri.scheme.equals("http",true))) { "URL ongeldig of HTTP niet toegestaan" }
+    require(uri.host != null && uri.userInfo == null && uri.fragment == null && (uri.scheme.equals("https", true) || allowHttp && uri.scheme.equals("http",true))) { tr("URL ongeldig of HTTP niet toegestaan") }
     return uri
 }
 fun xtream(source: Source): Xtream? {
@@ -46,7 +46,7 @@ fun xtream(source: Source): Xtream? {
     return Xtream("${uri.scheme}://${uri.rawAuthority}$basePath", u, p)
 }
 fun expiryMillis(raw: String?): Long? = raw?.toLongOrNull()?.takeIf { it > 0 }?.let { runCatching { Math.multiplyExact(it,1000L) }.getOrNull() }
-fun displayExpiry(value: Long?): String = value?.let { Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy")) } ?: "Onbekend"
+fun displayExpiry(value: Long?): String = value?.let { Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy")) } ?: tr("Onbekend")
 
 fun mergeCategory(old: List<Media>, kind: MediaKind, imported: List<Media>): List<Media> =
     (old.filterNot { it.kind==kind || kind==MediaKind.SERIES && it.kind==MediaKind.EPISODE } + imported).distinctBy { it.id }
@@ -55,10 +55,10 @@ class GuideImportException(val safeReason:String):Exception()
 
 fun syncError(stage: String,e: Exception): String = "$stage: ${when(e) {
     is GuideImportException -> e.safeReason
-    is java.net.SocketTimeoutException -> "time-out"
-    is java.net.UnknownHostException -> "server niet gevonden"
-    is java.io.IOException -> "netwerk- of opslagfout"
-    is IllegalArgumentException -> "ongeldige response of limiet bereikt"
+    is java.net.SocketTimeoutException -> tr("time-out")
+    is java.net.UnknownHostException -> tr("server niet gevonden")
+    is java.io.IOException -> tr("netwerk- of opslagfout")
+    is IllegalArgumentException -> tr("ongeldige response of limiet bereikt")
     else -> e.javaClass.simpleName.take(60)
 }}"
 

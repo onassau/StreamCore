@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
@@ -58,10 +59,10 @@ import kotlinx.coroutines.sync.withLock
 @Composable internal fun MetadataFacts(details:MetadataDetails?){
     if(details==null)return
     if(details.genres.isNotEmpty())Text("Genres: "+details.genres.joinToString(" · "))
-    details.runtime?.let{Text("Speelduur: $it min")}
-    details.originalLanguage?.let{Text("Originele taal: $it")}
-    details.certification?.let{Text("Classificatie: "+it+(details.certificationRegion?.let{region->" ($region)"} ?: ""))}
-    details.seasons?.let{Text("Seizoenen volgens metadata: $it")}
+    details.runtime?.let{Text(tr("Speelduur: {0} min",it))}
+    details.originalLanguage?.let{Text(tr("Originele taal: {0}",it))}
+    details.certification?.let{Text(tr("Classificatie: ")+it+(details.certificationRegion?.let{region->" ($region)"} ?: ""))}
+    details.seasons?.let{Text(tr("Seizoenen volgens metadata: {0}",it))}
 }
 /** Full mode: the picture runs behind the back button, the title and the poster, and drifts slower than the text. */
 @Composable internal fun ImmersiveDetailsHeader(media:Media,source:Source?,visual:MetadataVisual?,compact:Boolean,topSpace:Dp=0.dp,scroll:()->Int={0}){
@@ -73,12 +74,12 @@ import kotlinx.coroutines.sync.withLock
         val wide=maxWidth>600.dp
         val stageHeight=if(wide)minOf(380f,LocalConfiguration.current.screenHeightDp*.6f).dp else maxWidth*.98f
         if(!compact)Box(Modifier.fillMaxWidth().height(stageHeight).clipToBounds()
-            .then(if(backdrop!=null)Modifier.clickable(onClickLabel="Achtergrond vergroten"){viewer=1} else Modifier)){
+            .then(if(backdrop!=null)Modifier.clickable(onClickLabel=tr("Achtergrond vergroten")){viewer=1} else Modifier)){
             Crossfade(backdrop,Modifier.fillMaxSize().graphicsLayer{
                 translationY=scroll()*.4f
                 alpha=stageVisibility(scroll().toFloat(),size.height)
             },tween(320),label="detail backdrop"){image->
-                if(image!=null)Image(image,contentDescription="Achtergrondillustratie",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+                if(image!=null)Image(image,contentDescription=tr("Achtergrondillustratie"),modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
                 // No backdrop known: the title's own poster keeps the same composition, clearly dimmed.
                 else{
                     val glow=stageGlow()
@@ -98,7 +99,7 @@ import kotlinx.coroutines.sync.withLock
                 Text(text.title,maxLines=4,overflow=TextOverflow.Ellipsis,
                     style=if(text.title.length>28)MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium)
                 Text(text.detail,style=MaterialTheme.typography.labelLarge)
-                if(visual?.stale==true)Text("Laatst bekende metadata · verouderd",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.tertiary)
+                if(visual?.stale==true)Text(tr("Laatst bekende metadata · verouderd"),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.tertiary)
                 record?.details?.runtime?.let{Text("$it min",style=MaterialTheme.typography.bodySmall)}
                 record?.details?.genres?.takeIf{it.isNotEmpty()}?.let{
                     Text(it.take(4).joinToString(" · "),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -112,15 +113,15 @@ import kotlinx.coroutines.sync.withLock
 private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val episodes:List<Media>,
     val evidence:PlaybackEvidence,val truncated:Boolean,val currentVisible:Boolean,val currentOutside:Boolean,val otherVersions:List<Media>)
 
-@Composable internal fun DetailSection(title:String,initiallyOpen:Boolean=false,content:@Composable ()->Unit){
+@Composable internal fun DetailSection(title:String,initiallyOpen:Boolean=false,topic:String?=null,content:@Composable ()->Unit){
     var open by rememberSaveable(title){mutableStateOf(initiallyOpen)}
-    Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
+    Column(if(topic!=null)Modifier.helpTopic(topic) else Modifier,verticalArrangement=Arrangement.spacedBy(6.dp)){
         HorizontalDivider()
         Row(Modifier.fillMaxWidth().clickable{open=!open}.padding(vertical=10.dp),
             verticalAlignment=Alignment.CenterVertically){
             Text(title,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
             Icon(if(open)Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
-                if(open)"Inklappen" else "Uitklappen")
+                if(open)tr("Inklappen") else tr("Uitklappen"))
         }
         AnimatedVisibility(open,enter=fadeIn(tween(160))+expandVertically(tween(200)),exit=fadeOut(tween(90))+shrinkVertically(tween(160))){
             Column(verticalArrangement=Arrangement.spacedBy(6.dp)){content()}
@@ -145,13 +146,13 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
             if(observed==null)addAll(provider.technical)
         }.distinct()
         val state=when(version.confidence){
-            LocalVersionConfidence.CURRENT->"Huidige versie"
-            LocalVersionConfidence.CONFIRMED->"Automatisch bevestigd"
-            LocalVersionConfidence.USER_CONFIRMED->"Door jou bevestigd"
-            LocalVersionConfidence.POSTER_CONFIRMED->"Automatisch bevestigd · beeldmatch"
-            LocalVersionConfidence.POSSIBLE->"Mogelijke match · controleer zelf"
-            LocalVersionConfidence.REVIEW_REQUIRED->"Herbeoordeling nodig"
-            LocalVersionConfidence.REJECTED->"Afgewezen"
+            LocalVersionConfidence.CURRENT->tr("Huidige versie")
+            LocalVersionConfidence.CONFIRMED->tr("Automatisch bevestigd")
+            LocalVersionConfidence.USER_CONFIRMED->tr("Door jou bevestigd")
+            LocalVersionConfidence.POSTER_CONFIRMED->tr("Automatisch bevestigd · beeldmatch")
+            LocalVersionConfidence.POSSIBLE->tr("Mogelijke match · controleer zelf")
+            LocalVersionConfidence.REVIEW_REQUIRED->tr("Herbeoordeling nodig")
+            LocalVersionConfidence.REJECTED->tr("Afgewezen")
         }
         val showMatchWarning=version.confidence in setOf(LocalVersionConfidence.POSSIBLE,LocalVersionConfidence.REVIEW_REQUIRED,LocalVersionConfidence.REJECTED)
         Column(Modifier.fillMaxWidth().padding(10.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
@@ -160,18 +161,18 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                 ProviderArtwork(m,source,art)
             }
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
-                if(rank?.recommended==true)Text("Aanbevolen",style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.primary)
+                if(rank?.recommended==true)Text(tr("Aanbevolen"),style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.primary)
                 rank?.blocked?.let{Text(it,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.error)}
-                Text(m.group.ifBlank{"Zonder groep"},style=MaterialTheme.typography.titleSmall)
+                Text(m.group.ifBlank{tr("Zonder groep")},style=MaterialTheme.typography.titleSmall)
                 if(technical.isNotEmpty())Text(technical.joinToString(" · "),style=MaterialTheme.typography.bodySmall)
                 if(showMatchWarning)Text(state,style=MaterialTheme.typography.labelSmall)
-                if(version.outsideFilters)Text("Buiten actieve browsefilters",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.tertiary)
+                if(version.outsideFilters)Text(tr("Buiten actieve browsefilters"),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.tertiary)
                 if(m.kind!=MediaKind.SERIES){
                     val audio=observed?.audio ?: provider.claims.filter{it.kind==ProviderLanguageKind.AUDIO}.map{it.language}
                     val subs=observed?.subtitles ?: provider.claims.filter{it.kind in setOf(ProviderLanguageKind.SUBTITLE,ProviderLanguageKind.BURNED_IN)}.map{it.language}
-                    TrackLanguageBadges("Audio",audio,preferences?.let{preferredLanguageOrder(it.audio,it.audio2,original)}.orEmpty(),original,observed==null,expandedDetails)
-                    TrackLanguageBadges("Ondertiteling",subs,preferences?.let{preferredLanguageOrder(it.subtitles,it.subtitles2,null)}.orEmpty(),null,observed==null,expandedDetails)
-                }else Text("Talen verschillen per aflevering.",style=MaterialTheme.typography.labelSmall)
+                    TrackLanguageBadges(tr("Audio"),audio,preferences?.let{preferredLanguageOrder(it.audio,it.audio2,original)}.orEmpty(),original,observed==null,expandedDetails)
+                    TrackLanguageBadges(tr("Ondertiteling"),subs,preferences?.let{preferredLanguageOrder(it.subtitles,it.subtitles2,null)}.orEmpty(),null,observed==null,expandedDetails)
+                }else Text(tr("Talen verschillen per aflevering."),style=MaterialTheme.typography.labelSmall)
                 if(m.kind==MediaKind.MOVIE)DetailWatchProgress(progress?.position ?: position,progress?.fraction(),progress?.duration,showBar=false)
             }
             Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
@@ -180,15 +181,15 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                         modifier=Modifier.align(Alignment.CenterHorizontally))
                 }
                 FilledIconButton(onClick=play,modifier=Modifier.size(48.dp),shape=MaterialTheme.shapes.small){
-                    Icon(Icons.Default.PlayArrow,if(m.kind==MediaKind.SERIES)"Seizoenen en afleveringen openen" else if(position>0L)"Verder kijken" else "Afspelen")
+                    Icon(Icons.Default.PlayArrow,if(m.kind==MediaKind.SERIES)tr("Seizoenen en afleveringen openen") else if(position>0L)tr("Verder kijken") else tr("Afspelen"))
                 }
                 if(review!=null || watchActions!=null){
                     var open by remember{mutableStateOf(false)}
                     Box{
-                        IconButton(onClick={open=true}){Icon(Icons.Default.MoreVert,"Streamopties")}
+                        IconButton(onClick={open=true}){Icon(Icons.Default.MoreVert,tr("Streamopties"))}
                         DropdownMenu(open,{open=false}){
                             watchActions?.invoke{open=false}
-                            if(review!=null)DropdownMenuItem(text={Text("Match beoordelen / wijzigen")},onClick={open=false;review()})
+                            if(review!=null)DropdownMenuItem(text={Text(tr("Match beoordelen / wijzigen"))},onClick={open=false;review()})
                         }
                     }
                 }
@@ -199,13 +200,13 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
             Text(sourceName,style=MaterialTheme.typography.labelSmall)
             Text(m.title,style=MaterialTheme.typography.labelSmall)
             val origin=remember(m){streamOrigin(m,null)}
-            Text(origin.providerId?.let{"Provider-ID: "+it} ?: "Ref: "+origin.localRef,style=MaterialTheme.typography.labelSmall)
+            Text(origin.providerId?.let{tr("Provider-ID: ")+it} ?: "Ref: "+origin.localRef,style=MaterialTheme.typography.labelSmall)
             if(reference!=null && version.confidence!=LocalVersionConfidence.CURRENT && m.kind==MediaKind.MOVIE)Text(streamUrlComparisonLabel(reference.url,m.url),style=MaterialTheme.typography.labelSmall)
             listOfNotNull(m.identity().year?.toString(),state.takeUnless{showMatchWarning}).joinToString(" · ").takeIf{it.isNotBlank()}?.let{Text(it,style=MaterialTheme.typography.labelSmall)}
             version.posterHint?.let{Text(it,style=MaterialTheme.typography.labelSmall)}
-            if(provider.claims.isNotEmpty())Text("Bronlabels: "+provider.claims.joinToString(" · "){it.label()},style=MaterialTheme.typography.labelSmall)
-            if(provider.technical.isNotEmpty())Text("Techniek (provider): "+provider.technical.joinToString(" · "),style=MaterialTheme.typography.labelSmall)
-            Text(if(observed==null)"Nog geen recente trackinformatie" else "Waargenomen bij eerdere weergave",style=MaterialTheme.typography.labelSmall)
+            if(provider.claims.isNotEmpty())Text(tr("Bronlabels: ")+provider.claims.joinToString(" · "){it.label()},style=MaterialTheme.typography.labelSmall)
+            if(provider.technical.isNotEmpty())Text(tr("Techniek (provider): ")+provider.technical.joinToString(" · "),style=MaterialTheme.typography.labelSmall)
+            Text(if(observed==null)tr("Nog geen recente trackinformatie") else tr("Waargenomen bij eerdere weergave"),style=MaterialTheme.typography.labelSmall)
             rank?.reasons?.takeIf{it.isNotEmpty()}?.let{Text(it.joinToString(" · "),style=MaterialTheme.typography.bodySmall)}
         }
 
@@ -221,55 +222,55 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
         Surface(Modifier.fillMaxWidth().padding(12.dp),shape=MaterialTheme.shapes.large){
             Column(Modifier.padding(12.dp).heightIn(max=640.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
                 Row(verticalAlignment=Alignment.CenterVertically){
-                    Text("Dezelfde film of serie?",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
-                    IconButton(onClick={info=true}){Icon(Icons.Default.Info,"Toelichting en bewijs")}
+                    Text(tr("Dezelfde film of serie?"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
+                    IconButton(onClick={info=true}){Icon(Icons.Default.Info,tr("Toelichting en bewijs"))}
                 }
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically){
                     Column(Modifier.weight(1f)){
-                        Text("Te beoordelen",style=MaterialTheme.typography.labelMedium)
+                        Text(tr("Te beoordelen"),style=MaterialTheme.typography.labelMedium)
                         ProviderArtwork(candidate.media,sourceFor(candidate.media),Modifier.fillMaxWidth().aspectRatio(2f/3f))
                         Text(candidate.media.title,maxLines=3,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)
                     }
                     Icon(Icons.Default.CompareArrows,null,Modifier.size(20.dp))
                     Column(Modifier.weight(1f)){
-                        Text("Huidige stream",style=MaterialTheme.typography.labelMedium)
+                        Text(tr("Huidige stream"),style=MaterialTheme.typography.labelMedium)
                         ProviderArtwork(reference,sourceFor(reference),Modifier.fillMaxWidth().aspectRatio(2f/3f))
                         Text(reference.title,maxLines=3,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)
                     }
                     Column(Modifier.weight(1f)){
-                        Text("Metadata",style=MaterialTheme.typography.labelMedium)
+                        Text(tr("Metadata"),style=MaterialTheme.typography.labelMedium)
                         val poster=visual?.poster ?: candidateVisual?.poster
-                        if(poster!=null)Image(poster,"Metadata-poster",Modifier.fillMaxWidth().aspectRatio(2f/3f),contentScale=ContentScale.Fit)
-                        else Box(Modifier.fillMaxWidth().aspectRatio(2f/3f),contentAlignment=Alignment.Center){Text("Niet beschikbaar",style=MaterialTheme.typography.labelSmall)}
+                        if(poster!=null)Image(poster,tr("Metadata-poster"),Modifier.fillMaxWidth().aspectRatio(2f/3f),contentScale=ContentScale.Fit)
+                        else Box(Modifier.fillMaxWidth().aspectRatio(2f/3f),contentAlignment=Alignment.Center){Text(tr("Niet beschikbaar"),style=MaterialTheme.typography.labelSmall)}
                         Text((visual?.record ?: candidateVisual?.record)?.title.orEmpty(),maxLines=3,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)
                     }
                 }
                 candidate.posterHint?.let{Text(it,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)}
-                if(!candidate.reviewAllowed)Text("Tegenstrijdige gegevens · bekijk toelichting",color=MaterialTheme.colorScheme.error)
+                if(!candidate.reviewAllowed)Text(tr("Tegenstrijdige gegevens · bekijk toelichting"),color=MaterialTheme.colorScheme.error)
                 if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
-                    MatchReviewAction("Terug",Icons.Default.ArrowBack,"Weet ik niet / annuleren",!busy,onClick=dismiss)
-                    MatchReviewAction("Afwijzen",Icons.Default.Close,"Geen match",!busy,onClick={decide("REJECT")})
-                    MatchReviewAction("Bevestigen",Icons.Default.Check,"Dezelfde titel",!busy&&candidate.reviewAllowed,true){decide("CONFIRM")}
-                    MatchReviewAction("Herstellen",Icons.Default.Refresh,"Beslissing herstellen",!busy&&candidate.confidence in setOf(LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED)){decide("RESET")}
+                    MatchReviewAction(tr("Terug"),Icons.Default.ArrowBack,tr("Weet ik niet / annuleren"),!busy,onClick=dismiss)
+                    MatchReviewAction(tr("Afwijzen"),Icons.Default.Close,tr("Geen match"),!busy,onClick={decide("REJECT")})
+                    MatchReviewAction(tr("Bevestigen"),Icons.Default.Check,tr("Dezelfde titel"),!busy&&candidate.reviewAllowed,true){decide("CONFIRM")}
+                    MatchReviewAction(tr("Herstellen"),Icons.Default.Refresh,tr("Beslissing herstellen"),!busy&&candidate.confidence in setOf(LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED)){decide("RESET")}
                 }
             }
         }
     }
-    if(info)AlertDialog(onDismissRequest={info=false},properties=DialogProperties(securePolicy=protectedCapturePolicy()),title={Row(verticalAlignment=Alignment.CenterVertically){Text("Toelichting",Modifier.weight(1f));IconButton(onClick={info=false}){Icon(Icons.Default.Close,"Sluiten")}}},text={
+    if(info)AlertDialog(onDismissRequest={info=false},properties=DialogProperties(securePolicy=protectedCapturePolicy()),title={Row(verticalAlignment=Alignment.CenterVertically){Text(tr("Toelichting"),Modifier.weight(1f));IconButton(onClick={info=false}){Icon(Icons.Default.Close,tr("Sluiten"))}}},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)){
             for((m,v) in listOf(candidate.media to candidateVisual,reference to visual)){
                 Text(m.title,style=MaterialTheme.typography.titleSmall)
                 Text(sourceFor(m)?.name.orEmpty()+" · "+m.group)
-                Text(m.identity().year?.toString() ?: "Jaar onbekend")
+                Text(m.identity().year?.toString() ?: tr("Jaar onbekend"))
                 if(reference.kind==MediaKind.MOVIE)PrivateStreamUrl(m)
-                v?.poster?.let{Image(it,"Eigen metadata-poster",Modifier.width(90.dp).aspectRatio(2f/3f),contentScale=ContentScale.Fit)}
-                v?.record?.let{Text(it.title+" · "+(it.year?.toString() ?: "Jaar onbekend"))}
+                v?.poster?.let{Image(it,tr("Eigen metadata-poster"),Modifier.width(90.dp).aspectRatio(2f/3f),contentScale=ContentScale.Fit)}
+                v?.record?.let{Text(it.title+" · "+(it.year?.toString() ?: tr("Jaar onbekend")))}
             }
             if(reference.kind==MediaKind.MOVIE)Text(streamUrlComparisonLabel(reference.url,candidate.media.url))
-            Text("Vergelijk de originele streams. Afwijkende posters kunnen een andere productie of alternatieve illustratie betekenen. Metadata wordt niet overgedragen. Bij tegenstrijdige gegevens eerst metadata corrigeren.")
+            Text(tr("Vergelijk de originele streams. Afwijkende posters kunnen een andere productie of alternatieve illustratie betekenen. Metadata wordt niet overgedragen. Bij tegenstrijdige gegevens eerst metadata corrigeren."))
         }
-    },confirmButton={TextButton(onClick={info=false}){Text("Sluiten")}})
+    },confirmButton={TextButton(onClick={info=false}){Text(tr("Sluiten"))}})
 }
 
 /** Playback and local candidate discovery never require an external match. */
@@ -361,7 +362,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 if(PosterEvidence.has(context,m))continue
                 ProcessTrace.awaitExecution()
-                try{PriorityExecution.run(0){ProcessTrace.run(ProcessTrace.media(m,"P0",language).copy(type=TraceType.POSTER),"Originele poster controleren",{ok->TraceResult.SUCCESS to if(ok)"Poster beschikbaar" else "Geen bruikbare poster"}){PosterEvidence.ensure(context,m,enabled.find{it.id==m.source})}}}
+                try{PriorityExecution.run(0){ProcessTrace.run(ProcessTrace.media(m,"P0",language).copy(type=TraceType.POSTER),tr("Originele poster controleren"),{ok->TraceResult.SUCCESS to if(ok)tr("Poster beschikbaar") else tr("Geen bruikbare poster")}){PosterEvidence.ensure(context,m,enabled.find{it.id==m.source})}}}
                 catch(e:CancellationException){throw e}catch(_:Exception){/* optional artwork */}
             }}
             refresh++
@@ -372,7 +373,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
         if(!matchingInfo)return@LaunchedEffect
         matchingReasons=try{withContext(Dispatchers.IO){
             ProgressiveIdentityIndex(vm.engine.db,MetadataCacheDb.get(context),vm.engine.crypto){ResourcePreferences(context).posterMode()}.explainMatching(media,ids)
-        }}catch(e:CancellationException){throw e}catch(_:Exception){listOf("Matchingdiagnostiek niet beschikbaar")}
+        }}catch(e:CancellationException){throw e}catch(_:Exception){listOf(tr("Matchingdiagnostiek niet beschikbaar"))}
     }
     fun sourceName(m:Media)=enabled.find{it.id==m.source}?.name.orEmpty()
     val lifecycle=androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
@@ -406,32 +407,35 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     BackScreenChrome()
     detailState.SaveableStateProvider("detail"){
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=true)){
+        val help=remember{HelpController()}
         val enter=remember{Animatable(0f)}
         LaunchedEffect(Unit){enter.animateTo(1f,tween(240,easing=FastOutSlowInEasing))}
         Surface(modifier=Modifier.fillMaxSize().graphicsLayer{
             alpha=(enter.value*1.6f).coerceAtMost(1f)
             translationY=(1f-enter.value)*56.dp.toPx()
         },color=MaterialTheme.colorScheme.surface){
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal+WindowInsetsSides.Bottom))){
+            HelpHost(help,Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)){
+            Column(Modifier.fillMaxSize().helpTopic("screen.details").windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal+WindowInsetsSides.Bottom))){
             Box(Modifier.weight(1f).fillMaxWidth()){
                 val barColor=MaterialTheme.colorScheme.surface
                 Row(Modifier.zIndex(1f).fillMaxWidth().drawBehind{
                     // Transparent over the picture, solid as soon as text scrolls underneath.
                     drawRect(barColor,alpha=if(compact)1f else (detailScroll.value/(size.width*.55f)).coerceIn(0f,1f))
                 }.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
-                    IconButton(onClick=onClose){Icon(Icons.Default.ArrowBack,"Terug")}
-                    Text(if(compact)"Stream kiezen" else "Details",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
-                    LibraryBookmark(media,vm)
-                    IconButton(onClick={vm.favorite(media)}){
+                    IconButton(onClick=onClose){Icon(Icons.Default.ArrowBack,tr("Terug"))}
+                    Text(if(compact)tr("Stream kiezen") else tr("Details"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
+                    LibraryBookmark(media,vm,Modifier.helpTopic("details.watchlist"))
+                    IconButton(onClick={vm.favorite(media)},modifier=Modifier.helpTopic("details.favorite")){
                         Icon(if(vm.isFavorite(media))Icons.Default.Star else Icons.Default.StarBorder,
-                            if(vm.isFavorite(media))"Favoriet verwijderen" else "Favoriet toevoegen")
+                            if(vm.isFavorite(media))tr("Favoriet verwijderen") else tr("Favoriet toevoegen"))
                     }
                     Box{
-                        IconButton(onClick={menu=true}){Icon(Icons.Default.MoreVert,"Metadata-opties")}
+                        IconButton(onClick={menu=true}){Icon(Icons.Default.MoreVert,tr("Metadata-opties"))}
                         DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
-                            if(knowledgeCapability)DropdownMenuItem(text={Text(androidx.compose.ui.res.stringResource(R.string.knowledge_action))},onClick={menu=false;compact=false;knowledgeRequest++})
-                            DropdownMenuItem(text={Text("Matchingblokkade uitleggen")},onClick={menu=false;matchingInfo=true})
-                            DropdownMenuItem(text={Text("Metadata zoeken, wijzigen of verwijderen")},onClick={
+                            DropdownMenuItem(text={Text(tr("Uitleg op deze pagina"))},leadingIcon={Icon(Icons.Default.HelpOutline,null)},onClick={menu=false;help.start(HelpBook.load(context))})
+                            if(knowledgeCapability)DropdownMenuItem(text={Text(trResource(R.string.knowledge_action))},onClick={menu=false;compact=false;knowledgeRequest++})
+                            DropdownMenuItem(text={Text(tr("Matchingblokkade uitleggen"))},onClick={menu=false;matchingInfo=true})
+                            DropdownMenuItem(text={Text(tr("Metadata zoeken, wijzigen of verwijderen"))},onClick={
                                 menu=false;manualOpened=true;edit=true
                             })
                         }
@@ -441,14 +445,14 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     ImmersiveDetailsHeader(media,source,visual,compact,
                         topSpace=WindowInsets.statusBars.asPaddingValues().calculateTopPadding()+56.dp){detailScroll.value}
                     Column(Modifier.fillMaxWidth().padding(start=16.dp,end=16.dp,top=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-                    if(compact)TextButton(onClick={compact=false}){Text("Volledige details")}
+                    if(compact)TextButton(onClick={compact=false}){Text(tr("Volledige details"))}
                     if(media.kind==MediaKind.SERIES)vm.seriesSummary(media)?.let{SeriesProgressLabel(it,lastObserved=true)}
                     val selected=best?.media ?: versions.firstOrNull{it.confidence==LocalVersionConfidence.CURRENT}?.media ?: media
                     if(media.kind==MediaKind.MOVIE){
                         val entry=vm.progressEntry(selected)
                         DetailWatchProgress(entry?.position ?: vm.resumePosition(selected),entry?.fraction(),entry?.duration)
                     }
-                    val canRetry=posterMode!=0 && versions.any{it.posterHint=="Posterbewijs nog niet beschikbaar"}
+                    val canRetry=posterMode!=0 && versions.any{it.posterHint==tr("Posterbewijs nog niet beschikbaar")}
                     val direct=versions.firstOrNull{it.confidence==LocalVersionConfidence.CURRENT && !it.outsideFilters}?.media
                     val playable=best?.media ?: direct
                     val showScore=compare && best!=null
@@ -468,56 +472,56 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                         }
                     }else null
                     val resume=playable?.let{vm.resumePosition(it)>0L}==true
-                    PlaybackActionBar(when{
-                        showScore && resume->"Slim verder kijken"
-                        showScore->"Slim afspelen"
-                        resume->"Verder kijken"
-                        else->"Afspelen"
+                    Box(Modifier.helpTopic("details.play")){PlaybackActionBar(when{
+                        showScore && resume->tr("Slim verder kijken")
+                        showScore->tr("Slim afspelen")
+                        resume->tr("Verder kijken")
+                        else->tr("Afspelen")
                     },play={if(best!=null)play(media,true) else direct?.let{play(it,false)}},profile=profilePicker,enabled=playable!=null){close->
                         WatchMenuItems(vm,selected,close)
-                        if(canRetry)DropdownMenuItem(text={Text("Posters opnieuw vergelijken")},onClick={close();posterRetry++})
-                        if(scope!=null)DropdownMenuItem(text={Text(if(vm.outsideBrowse)"Alleen binnen actieve filters" else "Ook versies buiten actieve filters")},onClick={close();vm.setOutsideBrowse(!vm.outsideBrowse)})
-                        if(showScore)DropdownMenuItem(text={Text("Uitleg streamscore")},onClick={close();scoreInfo=true})
-                    }
-                    if(scoreInfo)AlertDialog(onDismissRequest={scoreInfo=false},title={Text("Streamscore")},text={Text("Score tot 100 voor jouw voorkeuren. Alleen bevestigde versies binnen je filters tellen mee.")},confirmButton={TextButton(onClick={scoreInfo=false}){Text("Sluiten")}})
+                        if(canRetry)DropdownMenuItem(text={Text(tr("Posters opnieuw vergelijken"))},onClick={close();posterRetry++})
+                        if(scope!=null)DropdownMenuItem(text={Text(if(vm.outsideBrowse)tr("Alleen binnen actieve filters") else tr("Ook versies buiten actieve filters"))},onClick={close();vm.setOutsideBrowse(!vm.outsideBrowse)})
+                        if(showScore)DropdownMenuItem(text={Text(tr("Uitleg streamscore"))},onClick={close();scoreInfo=true})
+                    }}
+                    if(scoreInfo)AlertDialog(onDismissRequest={scoreInfo=false},title={Text(tr("Streamscore"))},text={Text(tr("Score tot 100 voor jouw voorkeuren. Alleen bevestigde versies binnen je filters tellen mee."))},confirmButton={TextButton(onClick={scoreInfo=false}){Text(tr("Sluiten"))}})
                     var streamDetails by rememberSaveable{mutableStateOf(false)}
                     var streamsOpen by rememberSaveable{mutableStateOf(chooserOnly)}
-                    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                    Row(Modifier.fillMaxWidth().helpTopic("details.streams"),verticalAlignment=Alignment.CenterVertically){
                         Row(Modifier.weight(1f).clickable{streamsOpen=!streamsOpen}.padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
-                            Text("Beschikbare streams · "+versions.size,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
-                            Icon(if(streamsOpen)Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,if(streamsOpen)"Streams inklappen" else "Streams uitklappen")
+                            Text(tr("Beschikbare streams · ")+versions.size,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+                            Icon(if(streamsOpen)Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,if(streamsOpen)tr("Streams inklappen") else tr("Streams uitklappen"))
                         }
                         TextButton(onClick={streamDetails=!streamDetails;if(streamDetails)streamsOpen=true},contentPadding=PaddingValues(horizontal=4.dp)){
-                            Text("Details");Icon(if(streamDetails)Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,if(streamDetails)"Inklappen" else "Uitklappen")
+                            Text(tr("Details"));Icon(if(streamDetails)Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,if(streamDetails)tr("Inklappen") else tr("Uitklappen"))
                         }
                     }
                     if(!chooserOnly && media.kind in setOf(MediaKind.MOVIE,MediaKind.SERIES))KnowledgeSyncRow(media,versions.map{it.media},knowledgeRequest)
                     if(streamsOpen){
-                    if(posterProgress)Text("Originele posters vergelijken…",style=MaterialTheme.typography.bodySmall)
-                    if(scope!=null && allVersions.any{it.outsideFilters})Text("${allVersions.count{!it.outsideFilters && it.confidence !in setOf(LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED)}} binnen filters · ${allVersions.count{it.outsideFilters && it.confidence !in setOf(LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED)}} extra",style=MaterialTheme.typography.labelSmall)
-                    if(versions.isEmpty())Text("Geen actieve lokale stream beschikbaar.")
+                    if(posterProgress)Text(tr("Originele posters vergelijken…"),style=MaterialTheme.typography.bodySmall)
+                    if(scope!=null && allVersions.any{it.outsideFilters})Text(tr("{0} binnen filters · {1} extra",allVersions.count{!it.outsideFilters && it.confidence !in setOf(LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED)},allVersions.count{it.outsideFilters && it.confidence !in setOf(LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED)}),style=MaterialTheme.typography.labelSmall)
+                    if(versions.isEmpty())Text(tr("Geen actieve lokale stream beschikbaar."))
                     ordered.forEach{v->
                         val m=v.media
                         StreamVersionCard(v,sourceName(m),local?.evidence?.tracks?.get(streamTrackKey(m)),vm.resumePosition(m),
                             play={play(m,false)},progress=vm.progressEntry(m),reference=media,rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(v.confidence==LocalVersionConfidence.CURRENT || v.media.identity().key!=media.identity().key)null else ({reviewError=null;review=v}),watchActions={close->WatchMenuItems(vm,m,close)},expandedDetails=streamDetails,source=enabled.find{it.id==m.source},preferences=preferences,original=record?.details?.originalLanguage,choosePoster=if(v.confidence in setOf(LocalVersionConfidence.CURRENT,LocalVersionConfidence.CONFIRMED,LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED)) ({posterChoice=m;posterChoiceError=false}) else null)
                     }
-                    if(rejected.isNotEmpty())DetailSection("Afgewezen / te beoordelen relaties · "+rejected.size){
+                    if(rejected.isNotEmpty())DetailSection(tr("Afgewezen / te beoordelen relaties · ")+rejected.size){
                         rejected.forEach{v->
                             OutlinedButton(onClick={reviewError=null;review=v},modifier=Modifier.fillMaxWidth()){
-                                Text(v.media.group+" · Match wijzigen")
+                                Text(v.media.group+tr(" · Match wijzigen"))
                             }
                         }
                     }
                     }
                     if(!compact && depth<8)local?.otherVersions?.takeIf{it.isNotEmpty()}?.let{others->
-                        DetailSection("Andere versies · "+others.size){
+                        DetailSection(tr("Andere versies · ")+others.size){
                             others.forEach{other->
                                 Row(Modifier.fillMaxWidth().clickable{otherDetail=other}.padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
                                     MetadataCardArtwork(other,enabled.find{it.id==other.source},rememberMetadataVisual(other),Modifier.width(38.dp).height(57.dp))
                                     Text(other.displayTitle()+" · "+other.identity().year,Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium)
                                     var actions by remember(other.source,other.id){mutableStateOf(false)}
-                                    Box{IconButton(onClick={actions=true}){Icon(Icons.Default.MoreVert,"Versieopties")};DropdownMenu(actions,{actions=false}){
-                                        DropdownMenuItem(text={Text(if(vm.isFavorite(other))"Favoriet verwijderen" else "Favoriet toevoegen")},onClick={vm.favorite(other);actions=false})
+                                    Box{IconButton(onClick={actions=true}){Icon(Icons.Default.MoreVert,tr("Versieopties"))};DropdownMenu(actions,{actions=false}){
+                                        DropdownMenuItem(text={Text(if(vm.isFavorite(other))tr("Favoriet verwijderen") else tr("Favoriet toevoegen"))},onClick={vm.favorite(other);actions=false})
                                         WatchMenuItems(vm,other){actions=false}
                                     }}
                                 }
@@ -526,30 +530,30 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     }
                     reviewError?.let{Text(it,color=MaterialTheme.colorScheme.error)}
                     if(local==null && !failed)LinearProgressIndicator(Modifier.fillMaxWidth())
-                    if(failed)Text("Extra lokale versies konden niet worden geladen.",style=MaterialTheme.typography.bodySmall)
-                    if(local?.truncated==true)Text("Lokale resultaten zijn begrensd; de lijst kan onvolledig zijn.",style=MaterialTheme.typography.bodySmall)
+                    if(failed)Text(tr("Extra lokale versies konden niet worden geladen."),style=MaterialTheme.typography.bodySmall)
+                    if(local?.truncated==true)Text(tr("Lokale resultaten zijn begrensd; de lijst kan onvolledig zijn."),style=MaterialTheme.typography.bodySmall)
                     if(!compact){
                     if(!edit && !manualOpened && source!=null)AutomaticMetadataPanel(media,language,ids,onDiagnostic={metadataReason=it}){manualOpened=true;edit=true}
                     val overview=record?.overview?.takeIf{it.isNotBlank()} ?: media.description.takeIf{it.isNotBlank()}
-                    DetailSection("Samenvatting",initiallyOpen=true){
-                        Text(overview ?: "Geen samenvatting beschikbaar.")
+                    DetailSection(tr("Samenvatting"),initiallyOpen=true,topic="details.summary"){
+                        Text(overview ?: tr("Geen samenvatting beschikbaar."))
                     }
                     if(media.kind==MediaKind.MOVIE && depth<8)FilmSeriesSection(media,record,vm,{otherDetail=it}){openedSeries=it}
-                    if(record?.details!=null)DetailSection("Film- en serie-informatie"){MetadataFacts(record.details)}
+                    if(record?.details!=null)DetailSection(tr("Film- en serie-informatie")){MetadataFacts(record.details)}
                     LocalTrailerSection(media,record,vm,ids,local?.currentVisible==true && (local?.currentOutside!=true || vm.outsideBrowse))
                     record?.extended?.let{ExtendedMetadataSection(media,record,language,vm,onClose)}
                     local?.episodes?.takeIf{it.isNotEmpty()}?.let{episodes->
-                        DetailSection("Lokaal geïmporteerde afleveringen"){
+                        DetailSection(tr("Lokaal geïmporteerde afleveringen")){
                             episodes.groupBy{it.season}.toSortedMap().forEach{(season,items)->
-                                Text("Seizoen $season · "+items.size,style=MaterialTheme.typography.titleSmall)
+                                Text(tr("Seizoen {0} · ",season)+items.size,style=MaterialTheme.typography.titleSmall)
                                 items.forEach{episode->Text("E"+episode.episode+" · "+episode.displayTitle(),style=MaterialTheme.typography.bodySmall)}
                             }
-                            Text("Kies de serieversie en open de normale seizoensnavigatie.",style=MaterialTheme.typography.bodySmall)
+                            Text(tr("Kies de serieversie en open de normale seizoensnavigatie."),style=MaterialTheme.typography.bodySmall)
                         }
                     }
                     record?.details?.episodes?.takeIf{it.isNotEmpty()}?.let{episodes->
-                        DetailSection("Afleveringsinformatie uit metadata"){
-                            Text("Geen bevestiging van lokale afspeelbaarheid.",style=MaterialTheme.typography.bodySmall)
+                        DetailSection(tr("Afleveringsinformatie uit metadata")){
+                            Text(tr("Geen bevestiging van lokale afspeelbaarheid."),style=MaterialTheme.typography.bodySmall)
                             episodes.sortedWith(compareBy<MetadataEpisode>{it.season}.thenBy{it.number}).forEach{e->
                                 Text("S"+e.season+" E"+e.number+" · "+e.title,style=MaterialTheme.typography.titleSmall)
                                 e.runtime?.let{Text("$it min",style=MaterialTheme.typography.bodySmall)}
@@ -557,9 +561,9 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                             }
                         }
                     }
-                    DetailSection("Technische informatie"){
-                        Text("Originele providertitel: "+media.title,style=MaterialTheme.typography.bodySmall)
-                        Text("Taal uit externe metadata is niet hetzelfde als beschikbare tracks. Trackinformatie komt uit playback of een complete MKV-trackheader.",style=MaterialTheme.typography.bodySmall)
+                    DetailSection(tr("Technische informatie")){
+                        Text(tr("Originele providertitel: ")+media.title,style=MaterialTheme.typography.bodySmall)
+                        Text(tr("Taal uit externe metadata is niet hetzelfde als beschikbare tracks. Trackinformatie komt uit playback of een complete MKV-trackheader."),style=MaterialTheme.typography.bodySmall)
                         if(inspectionEnabled)Text(inspectionStatus,style=MaterialTheme.typography.bodySmall)
                     }
                     }
@@ -568,6 +572,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                 }
             }
             ProcessQueueBar(vm.progress,vm.importing){processSettings=true}
+            }
             }
         }
     }
@@ -589,45 +594,45 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
         Dialog(onDismissRequest={if(!saving)posterChoice=null},properties=DialogProperties(usePlatformDefaultWidth=false,securePolicy=protectedCapturePolicy())){
             Surface(Modifier.fillMaxWidth().padding(12.dp),shape=MaterialTheme.shapes.large){
                 Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                    Text("Hoofdposter kiezen",style=MaterialTheme.typography.titleLarge)
+                    Text(tr("Hoofdposter kiezen"),style=MaterialTheme.typography.titleLarge)
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically){
                         Column(Modifier.weight(1f).clickable(enabled=!saving){save(chosen)}){
-                            Text("Geselecteerde stream",style=MaterialTheme.typography.labelSmall)
+                            Text(tr("Geselecteerde stream"),style=MaterialTheme.typography.labelSmall)
                             ProviderArtwork(chosen,enabled.find{it.id==chosen.source},Modifier.fillMaxWidth().aspectRatio(2f/3f))
                         }
                         Icon(Icons.Default.CompareArrows,null,Modifier.size(16.dp))
                         Column(Modifier.weight(1f).clickable(enabled=!saving){posterChoice=null}){
-                            Text("Huidige poster",style=MaterialTheme.typography.labelSmall)
+                            Text(tr("Huidige poster"),style=MaterialTheme.typography.labelSmall)
                             MetadataCardArtwork(media,source,visual,Modifier.fillMaxWidth().aspectRatio(2f/3f))
                         }
                         Icon(Icons.Default.CompareArrows,null,Modifier.size(16.dp))
                         Column(Modifier.weight(1f).clickable(enabled=!saving && visual?.poster!=null){save(null)}){
-                            Text("Metadata",style=MaterialTheme.typography.labelSmall)
+                            Text(tr("Metadata"),style=MaterialTheme.typography.labelSmall)
                             val image=visual?.poster
-                            if(image!=null)Image(image,"Metadata-poster",Modifier.fillMaxWidth().aspectRatio(2f/3f),contentScale=ContentScale.Fit)
-                            else Text("Niet beschikbaar")
+                            if(image!=null)Image(image,tr("Metadata-poster"),Modifier.fillMaxWidth().aspectRatio(2f/3f),contentScale=ContentScale.Fit)
+                            else Text(tr("Niet beschikbaar"))
                         }
                     }
                     if(saving)LinearProgressIndicator(Modifier.fillMaxWidth())
-                    if(posterChoiceError)Text("Posterkeuze niet opgeslagen.",color=MaterialTheme.colorScheme.error)
-                    TextButton(onClick={posterChoice=null},enabled=!saving){Text("Annuleren")}
+                    if(posterChoiceError)Text(tr("Posterkeuze niet opgeslagen."),color=MaterialTheme.colorScheme.error)
+                    TextButton(onClick={posterChoice=null},enabled=!saving){Text(tr("Annuleren"))}
                 }
             }
         }
     }
     openedSeries?.let{FilmSeriesDialog(it,vm,depth){openedSeries=null}}
     otherDetail?.let{other->MediaDetailsDialog(other,vm,depth=depth+1){otherDetail=null}}
-    if(processSettings)AlertDialog(onDismissRequest={processSettings=false},title={Text("Processen & resources queue")},text={Column(Modifier.verticalScroll(rememberScrollState())){ProcessDisplaySettings(vm.progress,vm.importing);ProcessExecutionSettings()}},confirmButton={TextButton(onClick={processSettings=false}){Text("Sluiten")}})
-    if(matchingInfo)AlertDialog(onDismissRequest={matchingInfo=false},title={Text("Matchingblokkade uitleggen")},text={
+    if(processSettings)AlertDialog(onDismissRequest={processSettings=false},title={Text(tr("Processen & resources queue"))},text={Column(Modifier.verticalScroll(rememberScrollState())){ProcessDisplaySettings(vm.progress,vm.importing);ProcessExecutionSettings()}},confirmButton={TextButton(onClick={processSettings=false}){Text(tr("Sluiten"))}})
+    if(matchingInfo)AlertDialog(onDismissRequest={matchingInfo=false},title={Text(tr("Matchingblokkade uitleggen"))},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text("Streamgroepering",style=MaterialTheme.typography.titleSmall)
-            if(matchingReasons.isEmpty())Text("Beslissingen ophalen…")
+            Text(tr("Streamgroepering"),style=MaterialTheme.typography.titleSmall)
+            if(matchingReasons.isEmpty())Text(tr("Beslissingen ophalen…"))
             matchingReasons.forEach{Text(it,style=MaterialTheme.typography.bodySmall)}
             HorizontalDivider()
-            Text("Metadatamatch",style=MaterialTheme.typography.titleSmall)
-            Text(if(record!=null)"Metadata gekoppeld" else metadataReason.ifBlank{"Nog geen metadatabeslissing"},style=MaterialTheme.typography.bodySmall)
+            Text(tr("Metadatamatch"),style=MaterialTheme.typography.titleSmall)
+            Text(if(record!=null)tr("Metadata gekoppeld") else metadataReason.ifBlank{tr("Nog geen metadatabeslissing")},style=MaterialTheme.typography.bodySmall)
         }
-    },confirmButton={TextButton(onClick={matchingInfo=false}){Text("Sluiten")}})
+    },confirmButton={TextButton(onClick={matchingInfo=false}){Text(tr("Sluiten"))}})
     if(edit)MetadataDialog(media){edit=false}
     review?.let{candidate->MatchReviewDialog(media,allVersions.firstOrNull{detailVersionKey(it.media)==detailVersionKey(candidate.media)} ?: candidate,{m->enabled.find{it.id==m.source}},visual,reviewBusy,{review=null}){decision->
         reviewBusy=true
@@ -638,7 +643,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                 }}
                 review=null;refresh++;vm.invalidateIdentityIndex();vm.identityRunner.offer(listOf(media,candidate.media),2)
             }catch(e:CancellationException){throw e}
-            catch(_:Exception){reviewError="Match niet gewijzigd. Controleer de huidige bron en gegevens.";review=null;refresh++}
+            catch(_:Exception){reviewError=tr("Match niet gewijzigd. Controleer de huidige bron en gegevens.");review=null;refresh++}
             finally{reviewBusy=false}
         }
     }}

@@ -1,0 +1,548 @@
+{
+  "language": "en",
+  "version": 1,
+  "topics": {
+    "tabs": {
+      "steps": [
+        {
+          "title": "The six screens",
+          "text": "At the bottom you switch between your sources, movies, series, channels, the TV guide and your library."
+        }
+      ]
+    },
+    "tab.connections": {
+      "steps": [
+        {
+          "title": "Sources",
+          "text": "This is where your movies, series and channels come from."
+        }
+      ]
+    },
+    "tab.movies": {
+      "steps": [
+        {
+          "title": "Movies",
+          "text": "All movies from your sources, arranged in rows."
+        }
+      ]
+    },
+    "tab.series": {
+      "steps": [
+        {
+          "title": "Series",
+          "text": "The same layout as movies, with your progress for each series."
+        }
+      ]
+    },
+    "tab.tv": {
+      "steps": [
+        {
+          "title": "TV",
+          "text": "Live channels, by country and category."
+        }
+      ]
+    },
+    "tab.guide": {
+      "steps": [
+        {
+          "title": "TV guide",
+          "text": "What is on now and in the days ahead."
+        }
+      ]
+    },
+    "tab.library": {
+      "steps": [
+        {
+          "title": "Library",
+          "text": "Everything that is yours: continue watching, watchlist, favorites and what you have seen."
+        }
+      ]
+    },
+    "screen.connections": {
+      "steps": [
+        {
+          "title": "Your sources",
+          "text": "A source is an address or account that provides movies, series and channels. You can use several side by side."
+        }
+      ]
+    },
+    "connections.source": {
+      "steps": [
+        {
+          "title": "One source",
+          "text": "See how much was read in and whether it went well. Tap the three dots to sync, edit or choose what you see."
+        }
+      ]
+    },
+    "connections.add": {
+      "steps": [
+        {
+          "title": "Add a source",
+          "text": "Paste your link here or enter your details. An Xtream link is recognized by itself."
+        }
+      ]
+    },
+    "connections.demo": {
+      "steps": [
+        {
+          "title": "Demo",
+          "text": "A built-in catalog to look around in. It goes away by itself once your own source has been read in."
+        }
+      ]
+    },
+    "screen.movies": {
+      "steps": [
+        {
+          "title": "Movies",
+          "text": "A featured movie is at the top. Below it is a row for each channel or genre, which you scroll sideways."
+        }
+      ]
+    },
+    "screen.series": {
+      "steps": [
+        {
+          "title": "Series",
+          "text": "Works just like movies. A series opens at the episode where you left off."
+        }
+      ]
+    },
+    "screen.tv": {
+      "steps": [
+        {
+          "title": "TV",
+          "text": "Pick a country and category through Menu. Each channel shows what is on now."
+        }
+      ]
+    },
+    "screen.guide": {
+      "steps": [
+        {
+          "title": "TV guide",
+          "text": "Search for a channel or program and browse by day."
+        }
+      ]
+    },
+    "screen.library": {
+      "steps": [
+        {
+          "title": "Your library",
+          "text": "Find what you were watching and what you saved. Every profile has its own library."
+        }
+      ]
+    },
+    "bar.settings": {
+      "steps": [
+        {
+          "title": "Settings",
+          "text": "Everything you can change. This is also where you start this help and the tour."
+        }
+      ]
+    },
+    "bar.discover": {
+      "steps": [
+        {
+          "title": "Discover",
+          "text": "Not sure what to watch? Swipe, browse lists and film series, or get a suggestion."
+        }
+      ]
+    },
+    "bar.sync": {
+      "steps": [
+        {
+          "title": "Sync",
+          "text": "Fetches the latest titles from your sources."
+        }
+      ]
+    },
+    "bar.timeline": {
+      "steps": [
+        {
+          "title": "Catalog Time Machine",
+          "text": "Shows which titles were added or removed each day."
+        }
+      ]
+    },
+    "bar.profiles": {
+      "steps": [
+        {
+          "title": "Profiles",
+          "text": "Each profile has its own watch history, watchlist and preferences."
+        }
+      ]
+    },
+    "bar.continue": {
+      "steps": [
+        {
+          "title": "Continue watching",
+          "text": "Straight to the titles you are halfway through."
+        }
+      ]
+    },
+    "catalog.search": {
+      "steps": [
+        {
+          "title": "Search",
+          "text": "Type part of the title. A typo or different spelling is usually fine."
+        }
+      ]
+    },
+    "catalog.filters": {
+      "steps": [
+        {
+          "title": "Filters",
+          "text": "Narrow what you see by source, year, genre, rating or language."
+        }
+      ]
+    },
+    "catalog.view": {
+      "steps": [
+        {
+          "title": "View",
+          "text": "Switch between rows by channel, rows by genre and everything in one list. You also manage which rows you see here."
+        }
+      ]
+    },
+    "catalog.layout": {
+      "steps": [
+        {
+          "title": "List or grid",
+          "text": "Choose how large the titles appear."
+        }
+      ]
+    },
+    "billboard": {
+      "steps": [
+        {
+          "title": "Featured",
+          "text": "A pick from your own catalog. Swipe sideways for the next one."
+        }
+      ]
+    },
+    "billboard.play": {
+      "steps": [
+        {
+          "title": "Play",
+          "text": "Starts the version that best fits your preferences right away."
+        }
+      ]
+    },
+    "billboard.info": {
+      "steps": [
+        {
+          "title": "More info",
+          "text": "Opens the page with the summary, trailers and all versions."
+        }
+      ]
+    },
+    "rail": {
+      "steps": [
+        {
+          "title": "A row",
+          "text": "Titles that belong together, newest first. Scroll sideways for more."
+        }
+      ]
+    },
+    "rail.collection": {
+      "steps": [
+        {
+          "title": "A collection",
+          "text": "A row you put together yourself or took from a list. Titles you do not have are clearly marked."
+        }
+      ]
+    },
+    "rail.series": {
+      "steps": [
+        {
+          "title": "Film series",
+          "text": "Movies that form a series, with your progress. Watch by year, by timeline or in your own order."
+        }
+      ]
+    },
+    "rail.title": {
+      "steps": [
+        {
+          "title": "Name of the row",
+          "text": "Tap it to open the whole row as a grid, with search and sorting."
+        }
+      ]
+    },
+    "rail.swipe": {
+      "steps": [
+        {
+          "title": "Swipe",
+          "text": "Go through this row with cards. Left is no, right is yes."
+        }
+      ]
+    },
+    "card": {
+      "steps": [
+        {
+          "title": "A title",
+          "text": "One tap opens the details. Press and hold to play at once. The bar on the poster is your progress."
+        }
+      ]
+    },
+    "card.channel": {
+      "steps": [
+        {
+          "title": "A channel",
+          "text": "Tap to open. Below it is what is on now, if you have fetched the TV guide."
+        }
+      ]
+    },
+    "card.menu": {
+      "steps": [
+        {
+          "title": "More options",
+          "text": "Add a title to your watchlist, make it a favorite or mark it as watched."
+        }
+      ]
+    },
+    "card.versions": {
+      "steps": [
+        {
+          "title": "Several versions",
+          "text": "The same title from other sources or in another quality counts as one card. You choose in the details."
+        }
+      ]
+    },
+    "card.missing": {
+      "steps": [
+        {
+          "title": "Not at your sources yet",
+          "text": "This title belongs to a list, but your sources do not offer it. Add it to your watchlist and you are notified once it arrives."
+        }
+      ]
+    },
+    "screen.discover": {
+      "steps": [
+        {
+          "title": "Discover",
+          "text": "Ways to find something to watch, alone or together."
+        }
+      ]
+    },
+    "discover.swipe": {
+      "steps": [
+        {
+          "title": "Swipe and choose",
+          "text": "Judge a stack of titles, alone, in turns or each on your own device. The app shows what everybody wants to see."
+        }
+      ]
+    },
+    "discover.foryou": {
+      "steps": [
+        {
+          "title": "For you",
+          "text": "Suggestions based on what this device knows about you, with the reason. Nothing is sent anywhere."
+        }
+      ]
+    },
+    "discover.series": {
+      "steps": [
+        {
+          "title": "Film series",
+          "text": "All series in your catalog and how far along you are."
+        }
+      ]
+    },
+    "discover.lists": {
+      "steps": [
+        {
+          "title": "Discover lists",
+          "text": "Public lists, such as award winners. Add one and it becomes a row among your movies."
+        }
+      ]
+    },
+    "discover.watchlist": {
+      "steps": [
+        {
+          "title": "Still to find",
+          "text": "Titles you want to see that your sources do not have yet."
+        }
+      ]
+    },
+    "discover.calendar": {
+      "steps": [
+        {
+          "title": "Release calendar",
+          "text": "When do the movies and episodes you follow come out?"
+        }
+      ]
+    },
+    "discover.collection": {
+      "steps": [
+        {
+          "title": "Your own collection",
+          "text": "Build your own row from channels, genres and lists."
+        }
+      ]
+    },
+    "library.sections": {
+      "steps": [
+        {
+          "title": "Sections and search",
+          "text": "Switch between continue watching, watchlist, favorites and history, or search your library."
+        }
+      ]
+    },
+    "guide.day": {
+      "steps": [
+        {
+          "title": "Another day",
+          "text": "Browse up to a week ahead."
+        }
+      ]
+    },
+    "process": {
+      "steps": [
+        {
+          "title": "What happens in the background",
+          "text": "The app adds metadata and recognizes titles. Tap for pace and display."
+        }
+      ]
+    },
+    "screen.details": {
+      "steps": [
+        {
+          "title": "All about this title",
+          "text": "Play it, compare versions and read about the movie or series."
+        }
+      ]
+    },
+    "details.play": {
+      "steps": [
+        {
+          "title": "Play",
+          "text": "The app picks the best version for your preferences and continues where you left off."
+        }
+      ]
+    },
+    "details.streams": {
+      "steps": [
+        {
+          "title": "Available streams",
+          "text": "Expand to choose a version yourself by source, quality and language."
+        }
+      ]
+    },
+    "details.watchlist": {
+      "steps": [
+        {
+          "title": "Watchlist",
+          "text": "Save the title to watch later."
+        }
+      ]
+    },
+    "details.favorite": {
+      "steps": [
+        {
+          "title": "Favorite",
+          "text": "Favorites are kept together in your library."
+        }
+      ]
+    },
+    "details.summary": {
+      "steps": [
+        {
+          "title": "Summary",
+          "text": "What is it about? Comes from your source or the paired metadata add-on."
+        }
+      ]
+    },
+    "details.series": {
+      "steps": [
+        {
+          "title": "Film series",
+          "text": "If this movie belongs to a series, the other parts and what you have seen appear here."
+        }
+      ]
+    },
+    "details.trailers": {
+      "steps": [
+        {
+          "title": "Trailers",
+          "text": "Trailers come from the sources you switched on in the add-on."
+        }
+      ]
+    },
+    "screen.series-page": {
+      "steps": [
+        {
+          "title": "A series",
+          "text": "Pick a season and tap an episode to watch."
+        }
+      ]
+    },
+    "series.hero": {
+      "steps": [
+        {
+          "title": "Continue where you were",
+          "text": "The button starts the next episode you have not seen."
+        }
+      ]
+    }
+  },
+  "tour": [
+    {
+      "screen": "movies",
+      "topic": "billboard",
+      "title": "This is your catalog",
+      "text": "The demo has been added. This is StreamCore with movies, series and channels. Tap right to go on, left to go back."
+    },
+    {
+      "screen": "movies",
+      "topic": "bar.settings",
+      "title": "Settings",
+      "text": "This is where you change everything. You also start help here: then tap anything to see what it does."
+    },
+    {
+      "screen": "movies",
+      "topic": "tabs",
+      "title": "Six screens",
+      "text": "Sources, movies, series, channels, the TV guide and your own library."
+    },
+    {
+      "screen": "movies",
+      "topic": "rail",
+      "title": "Rows",
+      "text": "Titles that belong together. Tap the name for everything, or scroll sideways."
+    },
+    {
+      "screen": "movies",
+      "topic": "card",
+      "title": "Titles",
+      "text": "Tap for details, press and hold to watch at once. The same movie from several sources is one card."
+    },
+    {
+      "screen": "series",
+      "topic": "screen.series",
+      "title": "Series",
+      "text": "Remembers where you were in each series and which episodes are new."
+    },
+    {
+      "screen": "discover",
+      "topic": "discover.swipe",
+      "title": "Choose together",
+      "text": "Swipe through movies, alone or with others on their own device. You see what you all want to watch."
+    },
+    {
+      "screen": "discover",
+      "topic": "discover.lists",
+      "title": "Lists and series",
+      "text": "Bring in public lists and film series. They become a row among your own movies."
+    },
+    {
+      "screen": "library",
+      "topic": "screen.library",
+      "title": "Yours",
+      "text": "Continue watching, your watchlist and your favorites, for each profile."
+    },
+    {
+      "screen": "connections",
+      "topic": "screen.connections",
+      "title": "Your turn",
+      "text": "Add your own source here. Once it has been read in, the demo goes away by itself."
+    }
+  ]
+}

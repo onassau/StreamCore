@@ -3,8 +3,9 @@ package nl.streamcore
 import java.text.Normalizer
 import java.util.Locale
 
-internal enum class CatalogRailMode(val label:String){
-    FLAT("Alles onder elkaar"), CHANNEL("Gegroepeerd per kanaal"), GENRE("Genres")
+internal enum class CatalogRailMode(private val nl:String){
+    FLAT("Alles onder elkaar"), CHANNEL("Gegroepeerd per kanaal"), GENRE("Genres");
+    val label get()=tr(nl)
 }
 internal data class GenreRailRule(val label:String,val aliases:List<String>)
 internal val defaultGenreRulesText="""
@@ -105,6 +106,9 @@ internal data class CatalogRail(val label:String,val cards:List<CatalogRailRow>,
     /** Not from the provider: a new one starts on top. */
     val added get()=collection!=null || series.isNotEmpty()
 }
+private val ownRailNames by lazy{parseGenreRules(defaultGenreRulesText).orEmpty().map{it.label}.toSet()+"Overig"+"Overig / onbekend genre"}
+/** The names of the app itself are translated; what the provider or the user wrote stays as it is. */
+internal fun railName(label:String)=if(label in ownRailNames)tr(label) else label
 internal data class CatalogRailIndex(val channels:List<CatalogRail>,val genres:List<CatalogRail>,val rows:List<CatalogRailRow> = emptyList())
 
 /** One card per confirmed presentation key per rail; membership can come from any eligible variant. */

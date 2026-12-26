@@ -8,8 +8,9 @@ import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
 
 /** How a screen can be asked to play. Open standards first; the last one is only for a TV without them. */
-internal enum class StreamToRoute(val label:String){
-    DLNA("DLNA"),DLNA_RELAY("DLNA via dit apparaat"),FCAST("FCast"),PAGE("Browser van de TV")
+internal enum class StreamToRoute(private val nl:String){
+    DLNA("DLNA"),DLNA_RELAY("DLNA via dit apparaat"),FCAST("FCast"),PAGE("Browser van de TV");
+    val label get()=tr(nl)
 }
 /** A screen on the home network that this device used or found. [key] is the TV's own permission. */
 internal data class StreamToDevice(val id:String,val name:String,val host:String,val key:String="",val certificate:String="",

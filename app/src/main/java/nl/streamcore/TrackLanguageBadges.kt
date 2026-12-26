@@ -29,7 +29,7 @@ internal fun orderTrackLanguages(values:List<String>,preferences:List<String>):L
 @Composable internal fun TrackLanguageBadges(label:String,values:List<String>,preferences:List<String>,original:String?,provider:Boolean,expanded:Boolean=true){
     val modifier=Modifier.testTag("track-languages-"+label)
     if(values.isEmpty()){
-        Text(label+": "+if(provider)"Onbekend" else "Geen waargenomen",modifier=modifier,style=MaterialTheme.typography.bodySmall)
+        Text(label+": "+if(provider)tr("Onbekend") else tr("Geen waargenomen"),modifier=modifier,style=MaterialTheme.typography.bodySmall)
     }else FlowRow(modifier=modifier,horizontalArrangement=Arrangement.spacedBy(4.dp),verticalArrangement=Arrangement.spacedBy(3.dp)){
         Text(label+if(provider)" (provider):" else ":",style=MaterialTheme.typography.labelSmall)
         val ordered=orderTrackLanguages(values,preferences)
@@ -41,7 +41,7 @@ internal fun orderTrackLanguages(values:List<String>,preferences:List<String>):L
                 contentColor=if(preferred)Color(0xFFE1F0E4) else Color(0xFF263D2E),
                 shape=MaterialTheme.shapes.extraSmall){
                 Text((if(value=="und")"?" else value.uppercase(Locale.ROOT))+
-                    if(!provider && sameTrackLanguage(value,original))" (Origineel)" else "",
+                    if(!provider && sameTrackLanguage(value,original))tr(" (Origineel)") else "",
                     Modifier.padding(horizontal=5.dp,vertical=2.dp),style=MaterialTheme.typography.labelSmall)
             }
         }

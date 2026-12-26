@@ -89,24 +89,24 @@ internal class TrailerLocalPreferences(context:Context,profile:ProfileContext){
     val picker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
         if(uri!=null && pickerKey==key){
             if(prefs.save(key,uri)){selected=uri;message=null}
-            else message="Dit bestand kon niet blijvend worden gekoppeld."
+            else message=tr("Dit bestand kon niet blijvend worden gekoppeld.")
         }
         pickerKey=null
     }
     val remote=rememberRemoteTrailers(media,record,vm.profile)
     remote.best?.let{best->
         OutlinedButton(onClick={remote.play(best)},enabled=remote.opening==null,modifier=Modifier.fillMaxWidth()){
-            Text(if(remote.opening==best.ref)"Trailer laden…" else if(best.external)"Trailer openen buiten StreamCore" else "Trailer bekijken")
+            Text(if(remote.opening==best.ref)tr("Trailer laden…") else if(best.external)tr("Trailer openen buiten StreamCore") else tr("Trailer bekijken"))
         }
     }
-    DetailSection("Trailers & extra's",initiallyOpen=false){
+    DetailSection(tr("Trailers & extra's"),initiallyOpen=false,topic="details.trailers"){
         RemoteTrailerList(remote)
         if(selected!=null){
-            Button(onClick={playing=selected},modifier=Modifier.fillMaxWidth()){Text("Trailer afspelen")}
-            TextButton(onClick={if(prefs.clear(key)){selected=null;message=null}}){Text("Lokale koppeling verwijderen")}
+            Button(onClick={playing=selected},modifier=Modifier.fillMaxWidth()){Text(tr("Trailer afspelen"))}
+            TextButton(onClick={if(prefs.clear(key)){selected=null;message=null}}){Text(tr("Lokale koppeling verwijderen"))}
         }
         OutlinedButton(onClick={pickerKey=key;picker.launch(arrayOf("video/*"))},modifier=Modifier.fillMaxWidth()){
-            Text(if(selected==null)"Lokaal trailerbestand koppelen" else "Ander trailerbestand kiezen")
+            Text(if(selected==null)tr("Lokaal trailerbestand koppelen") else tr("Ander trailerbestand kiezen"))
         }
         message?.let{Text(it,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.error)}
     }
@@ -167,14 +167,14 @@ internal fun trailerMediaSource(context:Context,stream:TrailerStream):MediaSourc
             }
         }
         Box(Modifier.fillMaxSize().background(Color.Black)){
-            if(error)Text("Deze trailer kan niet worden afgespeeld. Controleer het bestand of de verbinding.",Modifier.align(Alignment.Center).padding(32.dp),color=Color.White)
+            if(error)Text(tr("Deze trailer kan niet worden afgespeeld. Controleer het bestand of de verbinding."),Modifier.align(Alignment.Center).padding(32.dp),color=Color.White)
             else AndroidView(factory={PlayerView(it).apply{useController=true;keepScreenOn=true;setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)}},
                 update={it.player=player},modifier=Modifier.fillMaxSize().then(if(landscape)Modifier else Modifier.safeDrawingPadding()))
             Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().safeDrawingPadding(),horizontalArrangement=Arrangement.SpaceBetween){
-                IconButton(onClick=close){Icon(Icons.Default.Close,"Trailer sluiten",tint=Color.White)}
+                IconButton(onClick=close){Icon(Icons.Default.Close,tr("Trailer sluiten"),tint=Color.White)}
                 if(!error && activity!=null)IconButton(onClick={
                     activity.requestedOrientation=if(landscape)ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                }){Icon(if(landscape)Icons.Default.FullscreenExit else Icons.Default.Fullscreen,if(landscape)"Volledig scherm verlaten" else "Volledig scherm",tint=Color.White)}
+                }){Icon(if(landscape)Icons.Default.FullscreenExit else Icons.Default.Fullscreen,if(landscape)tr("Volledig scherm verlaten") else tr("Volledig scherm"),tint=Color.White)}
             }
         }
     }

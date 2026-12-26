@@ -28,7 +28,7 @@ object M3u {
                     val resolved = runCatching { validateUrl(base.resolve(line).toString(),source.allowHttp) }.getOrNull()
                     if(resolved != null) {
                         val group = info["group-title"].orEmpty().ifBlank { extGroup }
-                        val name = title.ifBlank { info["tvg-name"].orEmpty() }.ifBlank { "Stream ${count+1}" }
+                        val name = title.ifBlank { info["tvg-name"].orEmpty() }.ifBlank { tr("Stream {0}",count+1) }
                         val path = resolved.path.orEmpty().lowercase()
                         val groupLower = group.lowercase()
                         val kind = when { "/series/" in path || Regex("(?i)\\bS\\d{1,2}E\\d{1,3}\\b").containsMatchIn(name) || Regex("\\b(series|shows|tv series)\\b").containsMatchIn(groupLower) -> MediaKind.EPISODE; "/movie/" in path || path.substringAfterLast('.') in setOf("mp4","mkv","avi","mov") || Regex("\\b(movies|films|vod)\\b").containsMatchIn(groupLower) -> MediaKind.MOVIE; else -> MediaKind.TV }
@@ -41,7 +41,7 @@ object M3u {
                 }
             }
         }
-        require(header || count>0) { "Geen geldige M3U-playlist" }
+        require(header || count>0) { tr("Geen geldige M3U-playlist") }
         if(hls) return Playlist(listOf(Media(stableId(source.id,source.url),source.id,source.name,MediaKind.TV,source.url,hls=true)),isHls=true)
         return Playlist(emptyList(),guide)
     }

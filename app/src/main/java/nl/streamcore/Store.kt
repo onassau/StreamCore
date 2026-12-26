@@ -85,7 +85,7 @@ class Store(context: Context) {
             val out=ArrayList<T>()
             for(name in names(j,key)) {
                 require(name.startsWith("$prefix-") && '/' !in name && '\\' !in name)
-                val a=JSONArray(read(name) ?: error("Catalogusdeel ontbreekt"))
+                val a=JSONArray(read(name) ?: error(tr("Catalogusdeel ontbreekt")))
                 for(i in 0 until a.length()) out+=decode(a.getJSONObject(i))
             }
             return out

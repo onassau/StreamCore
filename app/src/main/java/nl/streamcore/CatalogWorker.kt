@@ -18,50 +18,51 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
         val metrics=if(ImportDiagnostics.enabled(applicationContext))ImportMetrics() else null
         val entered=android.os.SystemClock.elapsedRealtimeNanos()
         val enqueued=inputData.getLong("enqueueElapsed",-1L)
-        if(enqueued>=0 && enqueued<=entered)metrics?.add("Wachtrij tot workerstart",entered-enqueued)
-        var outcome="Geannuleerd"
+        if(enqueued>=0 && enqueued<=entered)metrics?.add(tr("Wachtrij tot workerstart"),entered-enqueued)
+        var outcome=tr("Geannuleerd")
         if(inputData.getBoolean("startup",false))ProcessTrace.awaitExecution()
-        val trace=ProcessTrace.begin(TraceTask("sync:"+id,"sync",TraceType.SYNC,"Catalogussynchronisatie"),"Wacht op catalogusmutex")
+        val trace=ProcessTrace.begin(TraceTask("sync:"+id,"sync",TraceType.SYNC,tr("Catalogussynchronisatie")),tr("Wacht op catalogusmutex"))
         try{
         CatalogEngine.gate.withLock {
-            metrics?.add("Wachttijd catalogus-Mutex",android.os.SystemClock.elapsedRealtimeNanos()-entered)
+            metrics?.add(tr("Wachttijd catalogus-Mutex"),android.os.SystemClock.elapsedRealtimeNanos()-entered)
             try {
-                val s=Store(applicationContext).sources().find{it.id==id && it.enabled} ?: run{outcome="Bron niet actief";return@withLock Result.success()}
+                val s=Store(applicationContext).sources().find{it.id==id && it.enabled} ?: run{outcome=tr("Bron niet actief");return@withLock Result.success()}
                 if(inputData.getBoolean("startup",false)){
                     val prefs=TimelinePreferences(applicationContext)
                     val due=dueTimelineMask(prefs.startupMask(id) and selection.mask,CatalogDb.open(applicationContext).timeline().cursors(id),System.currentTimeMillis(),prefs.interval())
-                    if(due==0){outcome="Nog niet nodig";return@withLock Result.success()}
+                    if(due==0){outcome=tr("Nog niet nodig");return@withLock Result.success()}
                     selection=SyncSelection(due)
                 }
-                ProcessTrace.phase(trace,"Catalogus / EPG importeren")
+                ProcessTrace.phase(trace,tr("Catalogus / EPG importeren"))
                 setForeground(getForegroundInfo())
-                if(CatalogEngine(applicationContext,metrics).sync(s,selection)){outcome="Geslaagd";Result.success()} else {outcome="Onvolledig";Result.failure()}
+                val engine=CatalogEngine(applicationContext,metrics)
+                if(engine.sync(s,selection)){outcome=tr("Geslaagd");if(!DemoProvider.matches(s) && selection.mediaKinds.isNotEmpty())DemoProvider.replace(applicationContext,engine);Result.success()} else {outcome=tr("Onvolledig");Result.failure()}
             } catch(e:CancellationException) {
                 withContext(NonCancellable){CatalogDb.open(applicationContext).catalog().cancelRunning(id)}
                 throw e
             }
             catch(e:Exception) {
-                outcome="Mislukt"
+                outcome=tr("Mislukt")
                 val dao=CatalogDb.open(applicationContext).catalog()
                 dao.interrupt(id)
-                dao.progress(ImportProgress(id,if(selection.mediaKinds.isEmpty()) "EPG" else "IMPORT",0,"failed",syncError("Import",e)))
+                dao.progress(ImportProgress(id,if(selection.mediaKinds.isEmpty()) "EPG" else "IMPORT",0,"failed",syncError(tr("Import"),e)))
                 Result.failure()
             }
         }
         // New or vanished titles reach every collection without fetching an external list again.
-        .also{if(outcome=="Geslaagd")try{Collections.updateAvailability(applicationContext)}catch(e:CancellationException){throw e}catch(_:Exception){}}
-        }finally{ProcessTrace.finish(trace,when(outcome){"Geslaagd","Bron niet actief","Nog niet nodig"->TraceResult.SUCCESS;"Geannuleerd"->TraceResult.CANCELLED;else->TraceResult.FAILED},outcome);metrics?.let{ImportDiagnostics.save(applicationContext,it.report(outcome))}}
+        .also{if(outcome==tr("Geslaagd"))try{Collections.updateAvailability(applicationContext)}catch(e:CancellationException){throw e}catch(_:Exception){}}
+        }finally{ProcessTrace.finish(trace,when(outcome){tr("Geslaagd"),tr("Bron niet actief"),tr("Nog niet nodig")->TraceResult.SUCCESS;tr("Geannuleerd")->TraceResult.CANCELLED;else->TraceResult.FAILED},outcome);metrics?.let{ImportDiagnostics.save(applicationContext,it.report(outcome))}}
     }
     override suspend fun getForegroundInfo():ForegroundInfo {
         val mgr=applicationContext.getSystemService(NotificationManager::class.java)
         val channel="catalog-sync"
-        mgr.createNotificationChannel(NotificationChannel(channel,"Catalogussynchronisatie",NotificationManager.IMPORTANCE_LOW))
+        mgr.createNotificationChannel(NotificationChannel(channel,tr("Catalogussynchronisatie"),NotificationManager.IMPORTANCE_LOW))
         val notification=Notification.Builder(applicationContext,channel)
             .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("StreamCore synchroniseert")
-            .setContentText("Catalogus of EPG importeren")
+            .setContentTitle(tr("StreamCore synchroniseert"))
+            .setContentText(tr("Catalogus of EPG importeren"))
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null,"Annuleren",WorkManager.getInstance(applicationContext).createCancelPendingIntent(id)).build())
+            .addAction(Notification.Action.Builder(null,tr("Annuleren"),WorkManager.getInstance(applicationContext).createCancelPendingIntent(id)).build())
             .build()
         val number=0x53000000 or (id.hashCode() and 0x00ffffff)
         return if(Build.VERSION.SDK_INT>=29) ForegroundInfo(number,notification,ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else ForegroundInfo(number,notification)

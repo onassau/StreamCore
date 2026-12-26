@@ -38,8 +38,9 @@ internal fun episodeRanges(numbers:Collection<Int>):String{
     return out.joinToString(", "){if(it.first==it.last)"A${it.first}" else if(it.last==it.first+1)"A${it.first}, A${it.last}" else "A${it.first}–A${it.last}"}
 }
 
-internal enum class CalendarState(val label:String){
-    AVAILABLE("Beschikbaar"),PARTLY("Deels beschikbaar"),POSSIBLE("Mogelijk beschikbaar"),UPCOMING("Nog niet uit"),UNKNOWN("Nog niet gecontroleerd"),MISSING("Niet beschikbaar")
+internal enum class CalendarState(private val nl:String){
+    AVAILABLE("Beschikbaar"),PARTLY("Deels beschikbaar"),POSSIBLE("Mogelijk beschikbaar"),UPCOMING("Nog niet uit"),UNKNOWN("Nog niet gecontroleerd"),MISSING("Niet beschikbaar");
+    val label get()=tr(nl)
 }
 internal data class CalendarEntry(val date:LocalDate,val ref:String,val title:String,val kind:String,val detail:String,val state:CalendarState){val key get()="$date:$ref"}
 internal data class CalendarEpisode(val ref:String,val series:String,val key:EpisodeKey,val title:String,val date:LocalDate)
@@ -48,7 +49,7 @@ internal fun calendarEntries(titles:List<ExternalEntry>,episodes:List<CalendarEp
     val days=episodes.map{it.ref to it.date}.toSet()
     // The first episode says more than the premiere of the series on the same day.
     val premieres=titles.filter{it.releaseDate!=null}.map{it to releaseDay(it.releaseDate!!)}.filter{(t,d)->(t.ref to d) !in days}.map{(t,date)->
-        CalendarEntry(date,t.ref,t.title,t.kind,if(t.kind=="SERIES")"Start van de serie" else "Film",when(t.state){
+        CalendarEntry(date,t.ref,t.title,t.kind,if(t.kind=="SERIES")tr("Start van de serie") else tr("Film"),when(t.state){
             Availability.AVAILABLE->CalendarState.AVAILABLE;Availability.POSSIBLE->CalendarState.POSSIBLE
             else->if(date.isAfter(today))CalendarState.UPCOMING else CalendarState.MISSING})
     }

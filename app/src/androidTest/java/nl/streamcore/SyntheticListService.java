@@ -52,6 +52,10 @@ public class SyntheticListService extends Service {
         return extra.isEmpty();
     }
     private String answer(int op, Bundle in, Bundle out) {
+        // Only list requests say in which language the app itself is, and nothing but a plain code.
+        String app = in.getString("appLanguage");
+        if (op >= 12 && op <= 21 ? app == null || !app.matches("[a-z]{2}") : in.containsKey("appLanguage")) return "invalid";
+        in.remove("appLanguage");
         switch (op) {
             case 8:
                 if (!only(in, "features")) return "invalid";

@@ -98,7 +98,7 @@ private suspend fun assemble(sockets:SocketFactory,upnp:List<Pair<String,StreamT
         val fcast=mdns.firstOrNull{it.first==host}?.second
         if(dlna==null && tv==null && fcast==null)return@async null
         StreamToDevice(dlna?.second?.id ?: tv ?: "ip:$host",
-            dlna?.second?.name ?: fcast?.name?.ifBlank{null} ?: if(tv!=null)"LG TV $host" else "Scherm $host",host,
+            dlna?.second?.name ?: fcast?.name?.ifBlank{null} ?: if(tv!=null)"LG TV $host" else tr("Scherm {0}",host),host,
             dlna=dlna?.first.orEmpty(),fcast=fcast?.port ?: 0,webOs=tv!=null)
     }}.awaitAll().filterNotNull().distinctBy{it.id}
 }
