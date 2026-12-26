@@ -34,6 +34,8 @@ data class SeriesLinkView(val ref:String,val source:String,val id:String)
     @Query("SELECT * FROM external_series") suspend fun all():List<ExternalSeriesRow>
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun put(row:ExternalSeriesRow)
     @Query("UPDATE external_series SET attemptedAt=:at WHERE `key`=:key") suspend fun attempted(key:String,at:Long)
+    /** Shown as before, and read again at the next opportunity. */
+    @Query("UPDATE external_series SET fetchedAt=1,attemptedAt=0 WHERE fetchedAt>1 AND `key` IN (:keys)") suspend fun expire(keys:List<String>)
     @Query("DELETE FROM external_series_item WHERE seriesKey=:key") suspend fun clearItems(key:String)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putItems(rows:List<ExternalSeriesItemRow>)
     @Query("SELECT i.seriesKey,i.position,i.story,i.label,t.ref,t.kind,t.title,t.titleKey,t.year,t.releaseDate,t.state,t.updatedAt,t.sealed FROM external_series_item i JOIN external_title t ON t.ref=i.ref ORDER BY i.seriesKey,i.position") suspend fun items():List<SeriesItemView>
@@ -62,11 +64,11 @@ internal data class SeriesFilm(val entry:ExternalEntry,val position:Int,val stor
     val available get()=links.isNotEmpty()
     fun upcoming(now:Long=System.currentTimeMillis())=entry.releaseDate?.let{it>now}==true
 }
-internal enum class SeriesOrder(val label:String){RELEASE("Op jaartal"),STORY("Tijdlijn")}
+internal enum class SeriesOrder(val label:String){RELEASE("Op jaartal"),STORY("Tijdlijn"),OWN("Mijn volgorde")}
 internal data class FilmSeries(val key:String,val title:String,val description:String,val rank:Int,val note:String,val attribution:String,val films:List<SeriesFilm>){
     val hasStory get()=films.any{it.story!=null}
     /** Films without a known place in the story keep their order of release, at the end. */
-    fun ordered(order:SeriesOrder)=if(order==SeriesOrder.RELEASE || !hasStory)films.sortedBy{it.position} else films.sortedWith(compareBy({it.story ?: Int.MAX_VALUE},{it.position}))
+    fun ordered(order:SeriesOrder)=if(order!=SeriesOrder.STORY || !hasStory)films.sortedBy{it.position} else films.sortedWith(compareBy({it.story ?: Int.MAX_VALUE},{it.position}))
     val unplaced get()=if(hasStory)films.count{it.story==null} else 0
     val available get()=films.count{it.available}
     val average:Double? get()=films.mapNotNull{it.rating}.takeIf{it.isNotEmpty()}?.average()
@@ -85,11 +87,11 @@ internal data class SeriesProgress(val total:Int,val released:Int,val available:
     val completeCatalog get()=released in 1..available
     fun label()="$available van $total beschikbaar"+if(seen>0)" · $seen gezien" else ""
 }
-internal fun seriesProgress(s:FilmSeries,seen:Set<PhysicalCatalogKey>,order:SeriesOrder=SeriesOrder.RELEASE,now:Long=System.currentTimeMillis()):SeriesProgress{
+internal fun seriesProgress(s:FilmSeries,seen:Set<PhysicalCatalogKey>,order:SeriesOrder=SeriesOrder.RELEASE,now:Long=System.currentTimeMillis(),films:List<SeriesFilm> =s.ordered(order)):SeriesProgress{
     val watched=if(seen.isEmpty())emptySet() else s.films.filter{f->f.links.any{it in seen}}.map{it.ref}.toSet()
     // A film that can be watched has been released, whatever the registered date says.
     val released=s.films.count{it.available || !it.upcoming(now)}
-    return SeriesProgress(s.films.size,released,s.available,watched.size,s.ordered(order).firstOrNull{it.available && it.ref !in watched})
+    return SeriesProgress(s.films.size,released,s.available,watched.size,films.firstOrNull{it.available && it.ref !in watched})
 }
 internal enum class SeriesSort(val label:String){POPULAR("Populairste"),RATING("Hoogste cijfer"),FILMS("Meeste films"),PROGRESS("Verst gevorderd"),NEWEST("Nieuwste film"),TITLE("Titel A–Z")}
 internal enum class SeriesWatch(val label:String){ALL("Alles"),STARTED("Begonnen"),FRESH("Nog niet begonnen"),FINISHED("Uitgekeken")}
@@ -155,11 +157,17 @@ internal class SeriesLibrary(private val db:CatalogDb,private val crypto:Catalog
         engine.resolve(refs)
         return k
     }
-    /** Never read before first, then what is old. An incomplete answer is tried again after a day. */
-    suspend fun due(extension:String,language:String,limit:Int):List<Pair<ExternalSeriesRow,String>>{
+    /** Series whose mark differs from the last time are read again. Returns the marks to remember. */
+    suspend fun changed(extension:String,marks:Map<String,String>,before:Map<String,String>):Map<String,String>{
+        val now=marks.mapKeys{key(extension,it.key)}
+        now.filter{(k,v)->before[k]!=v}.keys.chunked(200).forEach{dao.expire(it)}
+        return now
+    }
+    /** Never read before or changed first, then what is older than [age]; null leaves complete series as they are. An incomplete answer is tried again after a day. */
+    suspend fun due(extension:String,language:String,limit:Int,age:Long?=WEEK):List<Pair<ExternalSeriesRow,String>>{
         val now=clock()
-        return dao.all().filter{r->(now-r.attemptedAt !in 0L..RETRY) && (r.fetchedAt==0L || r.language!=language || now-r.fetchedAt !in 0L..(if(r.complete)WEEK else DAY))}
-            .sortedWith(compareBy({if(it.fetchedAt==0L)0 else 1},{it.rank},{it.fetchedAt})).mapNotNull{r->origin(r)?.takeIf{it.first==extension}?.let{r to it.second}}.take(limit)
+        return dao.all().filter{r->(now-r.attemptedAt !in 0L..RETRY) && (r.fetchedAt<=1L || r.language!=language || if(r.complete)age!=null && now-r.fetchedAt !in 0L..age else now-r.fetchedAt !in 0L..DAY)}
+            .sortedWith(compareBy({if(it.fetchedAt<=1L)0 else 1},{it.rank},{it.fetchedAt})).mapNotNull{r->origin(r)?.takeIf{it.first==extension}?.let{r to it.second}}.take(limit)
     }
     private class Known(val updatedAt:Long,val rating:Double?,val votes:Int?,val genres:List<String>,val backdrop:Boolean)
     private val opened=java.util.concurrent.ConcurrentHashMap<String,Known>()
@@ -193,8 +201,16 @@ internal object SeriesSync{
     fun library(context:Context):SeriesLibrary=instance ?: synchronized(this){instance ?: context.applicationContext.let{app->
         SeriesLibrary(CatalogDb.open(app),Store(app).catalogCrypto(),Collections.engine(app)).also{instance=it}}}
     private fun prefs(context:Context)=context.getSharedPreferences("film_series_v1",Context.MODE_PRIVATE)
-    fun order(context:Context,profile:ProfileContext)=runCatching{SeriesOrder.valueOf(profilePrefs(context,"discovery",profile).getString("series-order",null).orEmpty())}.getOrDefault(SeriesOrder.RELEASE)
+    fun order(context:Context,profile:ProfileContext)=runCatching{SeriesOrder.valueOf(profilePrefs(context,"discovery",profile).getString("series-order",null).orEmpty())}.getOrNull()?.takeIf{it!=SeriesOrder.OWN} ?: SeriesOrder.RELEASE
     fun setOrder(context:Context,profile:ProfileContext,value:SeriesOrder){profilePrefs(context,"discovery",profile).edit().putString("series-order",value.name).apply()}
+
+    fun check(context:Context)=runCatching{SeriesCheck.valueOf(prefs(context).getString("check",null).orEmpty())}.getOrDefault(SeriesCheck.WEEKLY)
+    fun check(context:Context,value:SeriesCheck){prefs(context).edit().putString("check",value.name).apply()}
+    /** When the list of series was last read; 0 when that still has to happen. */
+    fun checkedAt(context:Context)=prefs(context).getLong("at",0L)
+    /** Everything again at the next pass, whatever the interval says. */
+    suspend fun checkNow(context:Context){library(context).dao.let{d->d.all().map{it.key}.chunked(200).forEach{d.expire(it)}};prefs(context).edit().putLong("at",0L).apply()}
+    private fun marks(raw:String?)=runCatching{JSONObject(raw ?: "{}").let{o->o.keys().asSequence().associateWith{o.getString(it)}}}.getOrDefault(emptyMap())
 
     /** The film as its own metadata identifies it, or as a stored series already links to it. */
     private suspend fun identity(context:Context,media:Media,record:MetadataRecord?):Pair<String,MetadataRecord?>?{
@@ -233,14 +249,16 @@ internal object SeriesSync{
         val library=library(context);val language=Collections.language(context);val name=choice.component.packageName
         val stamp=name+":"+withContext(Dispatchers.IO){runCatching{context.packageManager.getPackageInfo(name,0).longVersionCode}.getOrDefault(0L)}
         val prefs=prefs(context)
-        if(prefs.getString("stamp",null)!=stamp || System.currentTimeMillis()-prefs.getLong("at",0L) !in 0L..SeriesLibrary.WEEK){
-            val refs=try{Collections.request(context){it.seriesIndex(language)}}
+        val check=check(context);val at=prefs.getLong("at",0L)
+        // Reading the list is one local question to the extension, so a changed order is noticed within a day.
+        if(prefs.getString("stamp",null)!=stamp || at==0L || check!=SeriesCheck.OFF && System.currentTimeMillis()-at !in 0L..(if(check==SeriesCheck.MONTHLY)check.days else 1)*SeriesLibrary.DAY){
+            val (refs,revisions)=try{Collections.request(context){it.seriesOverview(language)}}
                 // An older extension: nothing to do until it is updated.
-                catch(e:MetadataServiceError){if(e.status!=W.INCOMPATIBLE)throw e;emptyList()}
-            withContext(Dispatchers.IO){library.storeIndex(name,refs,language)}
-            prefs.edit().putString("stamp",stamp).putLong("at",System.currentTimeMillis()).apply()
+                catch(e:MetadataServiceError){if(e.status!=W.INCOMPATIBLE)throw e;emptyList<ExternalSeriesRef>() to emptyMap()}
+            val known=withContext(Dispatchers.IO){library.storeIndex(name,refs,language);library.changed(name,revisions,marks(prefs.getString("marks",null)))}
+            prefs.edit().putString("marks",JSONObject(known).toString()).putString("stamp",stamp).putLong("at",System.currentTimeMillis()).apply()
         }
-        val due=withContext(Dispatchers.IO){library.due(name,language,BATCH)}
+        val due=withContext(Dispatchers.IO){library.due(name,language,BATCH,check.days.takeIf{it>0}?.times(SeriesLibrary.DAY))}
         if(due.isEmpty())return 60_000L
         // One connection for the whole batch; the extension itself paces its requests.
         Collections.request(context){client->

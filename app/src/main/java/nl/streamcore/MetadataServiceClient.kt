@@ -254,8 +254,11 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         if(e.status==W.INVALID && L.FEATURE_SERIES !in call(L.STATUS,Bundle().apply{putString("language",language)},timeout=60_000L).getString(L.FEATURES).orEmpty().split(","))throw MetadataServiceError(W.INCOMPATIBLE)
         throw e
     }
-    suspend fun seriesIndex(language:String):List<ExternalSeriesRef> =try{
-        ListsCodec.seriesIndex(requireNotNull(call(L.SERIES_INDEX,Bundle().apply{putString("language",language)},timeout=60_000L).getString("index")))
+    suspend fun seriesIndex(language:String)=seriesOverview(language).first
+    /** Known series and, from extensions that offer it, a mark per series that changes with its contents. */
+    suspend fun seriesOverview(language:String):Pair<List<ExternalSeriesRef>,Map<String,String>> =try{
+        val data=call(L.SERIES_INDEX,Bundle().apply{putString("language",language)},timeout=60_000L)
+        ListsCodec.seriesIndex(requireNotNull(data.getString("index"))) to data.getString("revisions")?.let(ListsCodec::revisions).orEmpty()
     }catch(e:MetadataServiceError){requireSeries(language,e)}
     /** A long series takes many paced requests. */
     suspend fun series(id:String,language:String):ExternalSeries?=

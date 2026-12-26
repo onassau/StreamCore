@@ -60,6 +60,28 @@ class FilmSeriesDeviceTest{
         library.store("ext",saga.copy(complete=false),"nl-NL");now+=SeriesLibrary.DAY+1
         assertTrue("Incomplete is tried again after a day",library.due("ext","nl-NL",9).any{it.second=="f.saga"})
     }
+    @Test fun aChangedMarkIsReadAgainAtOnceWhateverTheInterval()=runBlocking{
+        val other=saga.copy(id="f.next",title="Volgende")
+        library.storeIndex("ext",listOf(ExternalSeriesRef("f.saga","Voorbeeldreeks"),ExternalSeriesRef("f.next","Volgende")),"nl-NL");library.store("ext",saga,"nl-NL");library.store("ext",other,"nl-NL")
+        val marks=mapOf("f.saga" to "a","f.next" to "b");val known=library.changed("ext",marks,emptyMap())
+        assertEquals("nothing remembered yet",2,library.due("ext","nl-NL",9,null).size);assertEquals("still shown",2,library.read().size)
+        library.store("ext",saga,"nl-NL");library.store("ext",other,"nl-NL")
+        assertEquals(known,library.changed("ext",marks,known));assertTrue(library.due("ext","nl-NL",9,null).isEmpty())
+        library.changed("ext",marks+("f.next" to "c"),known);assertEquals(listOf("f.next"),library.due("ext","nl-NL",9,null).map{it.second})
+        library.store("ext",other,"nl-NL");now+=40*SeriesLibrary.DAY
+        assertTrue("turned off",library.due("ext","nl-NL",9,null).isEmpty());assertEquals(2,library.due("ext","nl-NL",9,30*SeriesLibrary.DAY).size)
+    }
+    @Test fun theOwnOrderStaysPerProfileWhenTheSeriesIsReadAgain()=runBlocking{
+        val key=library.store("ext",saga,"nl-NL");val mine=SeriesOwnOrders(context,ProfileContext.LOCAL);mine.clear(key)
+        try{
+            var s=library.read().single();val refs=s.films.map{it.ref};mine.save(key,listOf(refs[1],refs[2]))
+            assertTrue(mine.active(key));assertEquals(listOf(refs[1],refs[2]),SeriesOwnOrders(context,ProfileContext.LOCAL).own(key))
+            library.store("ext",saga.copy(timeline=listOf(ExternalMoment("1"),ExternalMoment("2"))),"nl-NL");s=library.read().single()
+            assertEquals(listOf(refs[0],refs[1],refs[2]),ownOrder(s.films,mine.own(key)!!).map{it.ref})
+            mine.activate(key,false);assertFalse(mine.active(key));assertNotNull(mine.own(key))
+        }finally{mine.clear(key)}
+        assertNull(mine.own(key))
+    }
     @Test fun aSeriesThatLeavesTheOverviewKeepsItsContents()=runBlocking{
         library.storeIndex("ext",listOf(ExternalSeriesRef("f.saga","Voorbeeldreeks")),"nl-NL");library.store("ext",saga,"nl-NL")
         library.storeIndex("ext",emptyList(),"nl-NL");assertEquals(FilmSeries.UNRANKED,library.read().single().rank)

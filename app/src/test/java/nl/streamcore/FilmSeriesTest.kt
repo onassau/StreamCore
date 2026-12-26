@@ -18,6 +18,24 @@ class FilmSeriesTest{
         val plain=series("p",film("a",0),film("b",1))
         assertFalse(plain.hasStory);assertEquals(listOf("a","b"),plain.ordered(SeriesOrder.STORY).map{it.ref});assertEquals(0,plain.unplaced)
     }
+    @Test fun theOwnOrderDecidesAndNewFilmsAppearAtTheirRelease(){
+        fun own(vararg r:String)=ownOrder(saga.films,r.toList()).map{it.ref}
+        assertEquals(listOf("d","c","b","a"),own("d","c","b","a"));assertEquals("gone and double films are skipped",listOf("d","a","b","c"),own("d","x","d","a"))
+        assertEquals("nothing before it",listOf("a","d","b","c"),own("d","b","c"));assertEquals(listOf("a","b","c","d"),own())
+        val films=ownOrder(saga.films,listOf("d","a","b","c"));assertEquals("d",seriesProgress(saga,emptySet(),SeriesOrder.OWN,now,films).next!!.ref)
+        assertEquals(listOf("b","c","a"),listOf("a","b","c").moved(0,2));assertEquals(listOf("a"),listOf("a").moved(0,1));assertEquals(listOf("c","a","b"),listOf("a","b","c").moved(2,0))
+    }
+    @Test fun aNewFilmIsOnlySuggestedAndOnePerTime(){
+        val s=seriesSuggestion(saga,null,emptySet())!!
+        assertEquals("c",s.film.ref);assertEquals("after the film released before it, wherever that is in the story","b",s.after!!.ref);assertEquals(listOf("b","c","a","d"),s.result);assertFalse(s.own)
+        assertNull(seriesSuggestion(saga,s.result,emptySet()));assertNull(seriesSuggestion(saga,null,setOf("c")))
+        val o=seriesSuggestion(saga,listOf("d","b"),emptySet())!!;assertTrue(o.own);assertEquals("a",o.film.ref);assertNull(o.after);assertEquals(listOf("a","d","b"),o.result)
+        assertNull("only years, so nothing to decide",seriesSuggestion(series("p",film("a",0),film("b",1)),null,emptySet()))
+    }
+    @Test fun marksOfTheIndexAreBoundedAndOptional(){
+        val m=mapOf("f.x" to "0a1b");assertEquals(m,ListsCodec.revisions(ListsCodec.revisions(m)))
+        for(bad in listOf("[]","{\"f.x\":\"a b\"}","{\"f x\":\"a\"}","{\"f.x\":\"${"a".repeat(65)}\"}"))assertTrue(bad,runCatching{ListsCodec.revisions(bad)}.isFailure)
+    }
     @Test fun anyVersionCountsAsSeenAndNextFollowsTheChosenOrder(){
         val p=seriesProgress(saga,setOf(key("b-4k"),key("elsewhere")),SeriesOrder.STORY,now)
         assertEquals(1,p.seen);assertEquals(3,p.available);assertEquals("a",p.next!!.ref);assertFalse(p.finished);assertFalse(p.completeCatalog)

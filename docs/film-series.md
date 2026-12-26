@@ -1,12 +1,12 @@
-# Film series and collections · v0.7.8
+# Film series and collections · v0.7.9
 
 A film series is a set of films with an order. A collection is how the app shows one series, with your progress. There is no second film: every card leads to the same bundle, with the same watch state.
 
-Status: v0.7.8 (code 108) with Metadata Companion v0.5.0-alpha (code 16), on a feature branch. Automated checks use synthetic series. A physical phone, a real catalog and the live service are not tested yet.
+Status: v0.7.9 (code 109) with Metadata Companion v0.6.0-alpha (code 17), on a feature branch. Automated checks use synthetic series. A physical phone, a real catalog and the live service are not tested yet.
 
 ## What the user gets
 
-- **Film details**: the films of the series in a row, the place of this film ("Deel 3 van 8"), and a switch between **Op jaartal** and **Tijdlijn**. The choice is remembered per profile.
+- **Film details**: the films of the series in a row, the place of this film ("Deel 3 van 8"), and a switch between **Op jaartal**, **Tijdlijn** and **Mijn volgorde**. The first two are one choice per profile; the own order belongs to one series.
 - **A film that is missing**: dimmed, with a magnifying glass. A tap opens the regular catalog search with the title filled in, on top of the current page. Back returns to that page. The information icon shows what is known about the film, including the watchlist.
 - **Collecties** in the film catalog, in the channel and genre display: series of which at least one film is available. Move or hide it in **Categorieën beheren**.
 - **Collection page**: seen and available films, average score, years, running time, time left, and the next film that can be played in the chosen order.
@@ -24,19 +24,33 @@ Status: v0.7.8 (code 108) with Metadata Companion v0.5.0-alpha (code 16), on a f
 | Availability uses the links that lists already use | One matcher, one decision |
 | Averages and running time use only what is known, and the label says so | No false precision |
 
+## Own order and suggestions
+
+**Mijn volgorde** starts from the order on screen. Drag a film by its handle or use the arrows. Every change is saved at once, per profile, on this device. Fetched data never writes there. A film that appears later gets the place of its release until you move it.
+
+A film without a place in the timeline leads to one suggestion at a time on the collection page: after the film that was released before it. **Overnemen** saves that as your own order, **Zelf plaatsen** opens the editor as well, **Negeren** hides it for good. A film that joins a series with an own order gets the same question.
+
+| Setting (Voorkeuren › Filmreeksen) | Choices | Default |
+| --- | --- | --- |
+| Standaardvolgorde | Op jaartal, Tijdlijn | Op jaartal |
+| Plek voorstellen voor nieuwe films | on, off | on |
+| Controleren op nieuwe films (owner of the device) | Uit, Wekelijks, Maandelijks | Wekelijks |
+
+Checking happens while the app is open. **Uit** leaves known complete series as they are; a series that you meet for the first time is still read. The list of series is read from the extension once a day, or once a month with **Maandelijks**. The settings file exports these three choices but not the own orders, because those hold references of this device.
+
 ## Metadata
 
-Series are read while the app is open, best known first, over one connection. Known contents are read again after a week, incomplete contents after a day. A film without metadata needs no search, because the series already identifies it: one request per film. An opened collection goes first, then the films next to the opened film, then the rest. This follows the setting for automatic metadata, the resource limits and the rate limit of the extension. An existing match is never replaced.
+Series are read while the app is open, best known first, over one connection. Known contents are read again after a week or a month, as chosen in the settings, and incomplete contents after a day. A series whose mark changed is read again at once. A film without metadata needs no search, because the series already identifies it: one request per film. An opened collection goes first, then the films next to the opened film, then the rest. This follows the setting for automatic metadata, the resource limits and the rate limit of the extension. An existing match is never replaced.
 
 ## Contract `series.v1`
 
 | Operation | Request | Response |
 | --- | --- | --- |
 | 20 SERIES | a series id, **or** a namespace and title identifier; language | the series: films in order of release, `timeline`, `note`, `complete`, attribution. Absent when the film is in no series |
-| 21 SERIES_INDEX | language | at most 200 series, best known first |
+| 21 SERIES_INDEX | language | at most 200 series, best known first. Optional `revisions`: a mark per series that changes with its contents |
 
 `timeline` holds identifiers in the order of the story, each with an optional short label such as a year. It may leave out films or be empty. Core sends no catalog, availability or watch state. An extension without `series.v1` keeps working; the parts described here then stay hidden.
 
 ## Storage
 
-Catalog schema 19 adds `external_series` (name, rank, refresh state), `external_series_item` (order of release, place in the story) and `external_series_check` (films that are in no series, so they are asked at most once a month). Titles and links stay in the tables of [external collections](external-discovery-collections.md).
+Catalog schema 19 adds `external_series` (name, rank, refresh state), `external_series_item` (order of release, place in the story) and `external_series_check` (films that are in no series, so they are asked at most once a month). Titles and links stay in the tables of [external collections](external-discovery-collections.md). Own orders and ignored suggestions are preferences of the profile, outside the catalog.

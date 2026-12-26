@@ -70,27 +70,6 @@ internal const val MAX_TITLE_SEARCHES=5
     // Playback stores its position every few seconds; only a changed set matters here.
     return remember(now){now}
 }
-@Composable internal fun OrderSwitch(series:FilmSeries,order:SeriesOrder,select:(SeriesOrder)->Unit){
-    Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()){
-            SeriesOrder.entries.forEachIndexed{i,o->
-                SegmentedButton(selected=order==o,onClick={select(o)},enabled=o==SeriesOrder.RELEASE || series.hasStory,shape=SegmentedButtonDefaults.itemShape(i,SeriesOrder.entries.size),icon={},modifier=Modifier.testTag("series-order:"+o.name)){Text(o.label)}
-            }
-        }
-        if(!series.hasStory)SettingsNote("Van deze reeks is geen aparte tijdlijn bekend.")
-        else if(order==SeriesOrder.STORY){
-            if(series.note.isNotBlank())SettingsNote(series.note)
-            if(series.unplaced>0)SettingsNote(if(series.unplaced==1)"1 film heeft nog geen bekende plek in de tijdlijn en staat achteraan." else "${series.unplaced} films hebben nog geen bekende plek in de tijdlijn en staan achteraan.")
-        }
-    }
-}
-@Composable internal fun rememberSeriesOrder(vm:MainModel,series:FilmSeries):Pair<SeriesOrder,(SeriesOrder)->Unit>{
-    val context=LocalContext.current.applicationContext
-    var order by remember(vm.profile){mutableStateOf(SeriesSync.order(context,vm.profile))}
-    // The preference stays, also when this one series has no known story order.
-    return (if(series.hasStory)order else SeriesOrder.RELEASE) to {order=it;SeriesSync.setOrder(context,vm.profile,it)}
-}
-
 /** A film of a series: the regular card when it can be played, dimmed when it is not in the catalog. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable internal fun SeriesFilmCard(film:SeriesFilm,place:Int,vm:MainModel,current:Boolean,seen:Boolean,openMedia:(Media)->Unit){
@@ -142,8 +121,8 @@ internal const val MAX_TITLE_SEARCHES=5
     }
     val (key,ref)=found ?: return
     val series=rememberFilmSeries()?.firstOrNull{it.key==key} ?: return
-    val (order,select)=rememberSeriesOrder(vm,series)
-    val films=remember(series,order){series.ordered(order)}
+    val arrangement=rememberSeriesArrangement(vm,series)
+    val order=arrangement.order;val films=arrangement.films
     val at=films.indexOfFirst{it.ref==ref}
     val seen=seenFilms(vm)
     val row=rememberLazyListState()
@@ -162,7 +141,7 @@ internal const val MAX_TITLE_SEARCHES=5
             }
             Icon(Icons.Default.ChevronRight,null)
         }
-        OrderSwitch(series,order,select)
+        OrderSwitch(arrangement)
         LazyRow(state=row,horizontalArrangement=Arrangement.spacedBy(8.dp)){
             itemsIndexed(films,key={_,f->f.ref}){i,f->Box(Modifier.width(124.dp).animateItem()){SeriesFilmCard(f,i+1,vm,f.ref==ref,f.links.any{it in seen},openMedia)}}
         }
@@ -184,10 +163,10 @@ internal const val MAX_TITLE_SEARCHES=5
 }
 @Composable private fun FilmSeriesContent(series:FilmSeries,vm:MainModel,back:()->Unit,openMedia:(Media)->Unit){
     val context=LocalContext.current.applicationContext
-    val (order,select)=rememberSeriesOrder(vm,series)
-    val films=remember(series,order){series.ordered(order)}
+    val arrangement=rememberSeriesArrangement(vm,series)
+    val order=arrangement.order;val films=arrangement.films
     val seen=seenFilms(vm)
-    val progress=remember(series,seen,order){seriesProgress(series,seen,order)}
+    val progress=remember(films,seen){seriesProgress(series,seen,order,films=films)}
     val sources=vm.sources.filter{it.enabled}.map{it.id}
     // Opening a collection puts its films in front of everything that waits.
     LaunchedEffect(series.key,series.available,sources){try{SeriesMetadata.complete(context,films,sources,1)}catch(e:CancellationException){throw e}catch(_:Exception){}}
@@ -226,7 +205,8 @@ internal const val MAX_TITLE_SEARCHES=5
                         var open by rememberSaveable{mutableStateOf(false)}
                         Text(series.description,Modifier.fillMaxWidth().clickable(onClickLabel=if(open)"Inklappen" else "Alles lezen"){open=!open},style=MaterialTheme.typography.bodyMedium,maxLines=if(open)Int.MAX_VALUE else 2,overflow=TextOverflow.Ellipsis)
                     }
-                    OrderSwitch(series,order,select)
+                    OrderSwitch(arrangement)
+                    SuggestionCard(arrangement)
                 }
             }
             itemsIndexed(films,key={_,f->f.ref}){i,f->Box(Modifier.animateItem()){SeriesFilmCard(f,i+1,vm,false,f.links.any{it in seen},openMedia)}}

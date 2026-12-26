@@ -33,7 +33,7 @@ import kotlinx.coroutines.withContext
 internal enum class SettingsPageId(val title:String,val owner:Boolean=false){
     ROOT("Instellingen"),
     PROFILES("Profielen"),PLAYBACK("Verder kijken en geschiedenis"),PRIVACY("Privacy en schermopnames",true),
-    LANGUAGES("Talen en ondertiteling"),SMART("Slim afspelen en scores"),SWIPE("Swipen"),
+    LANGUAGES("Talen en ondertiteling"),SMART("Slim afspelen en scores"),SWIPE("Swipen"),SERIES("Filmreeksen"),
     BUNDLES("Films en series bundelen"),PROCESS_DISPLAY("Procesbalk"),RESET_FILTERS("Zoekfilters herstellen"),
     METADATA("Metadata ophalen",true),STREAMS("Streaminformatie",true),TRAILERS("Trailers"),PROCESSES("Processen en tempo"),
     IDENTITY("Titels en posters herkennen",true),TITLE_RULES("Titelregels",true),IMPORT("Importdiagnostiek",true),
@@ -42,7 +42,7 @@ internal enum class SettingsPageId(val title:String,val owner:Boolean=false){
 }
 internal enum class SettingsGroup(val title:String,val pages:List<SettingsPageId>){
     PERSONAL("Profiel en privacy",listOf(SettingsPageId.PROFILES,SettingsPageId.PLAYBACK,SettingsPageId.PRIVACY)),
-    PREFERENCES("Voorkeuren",listOf(SettingsPageId.LANGUAGES,SettingsPageId.SMART,SettingsPageId.SWIPE)),
+    PREFERENCES("Voorkeuren",listOf(SettingsPageId.LANGUAGES,SettingsPageId.SMART,SettingsPageId.SERIES,SettingsPageId.SWIPE)),
     APPEARANCE("Uiterlijk",listOf(SettingsPageId.BUNDLES,SettingsPageId.PROCESS_DISPLAY,SettingsPageId.RESET_FILTERS)),
     ENRICHMENT("Metadata, trailers en processen",listOf(SettingsPageId.METADATA,SettingsPageId.STREAMS,SettingsPageId.TRAILERS,SettingsPageId.PROCESSES)),
     CATALOG("Catalogus en herkenning",listOf(SettingsPageId.IDENTITY,SettingsPageId.TITLE_RULES,SettingsPageId.IMPORT)),
@@ -94,6 +94,7 @@ internal class SettingsNavigator{
                     }
                     SettingsPageId.SMART->SettingsPage(page.title,back,close){SmartPlaybackSettings(vm.profile,owner)}
                     SettingsPageId.SWIPE->SwipeSettingsPage(vm.profile,back,close,{open(SettingsPageId.TRAILERS)},if(owner)({open(SettingsPageId.ADDON_DEVICES)}) else null)
+                    SettingsPageId.SERIES->SeriesSettingsPage(vm,owner,back,close)
                     SettingsPageId.BUNDLES->SettingsPage(page.title,back,close){
                         SettingsToggle("Slim films en series bundelen",vm.bundleEnabled,vm::setBundleEnabled)
                         SettingsNote("Toont bekende versies als één titel met meerdere streams. Uit: iedere stream verschijnt afzonderlijk; herkenning en opgeslagen relaties blijven bestaan.")
