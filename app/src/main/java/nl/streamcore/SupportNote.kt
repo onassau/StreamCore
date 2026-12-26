@@ -5,6 +5,8 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,7 +33,7 @@ internal const val SUPPORT_PAGE="https://github.com/onassau/StreamCore/blob/deve
         Button(onClick={
             runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(SUPPORT_PAGE)))}
                 .onFailure{Toast.makeText(context,tr("Geen browser beschikbaar."),Toast.LENGTH_LONG).show()}
-        },modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("support-open")){Text(tr("Trakteer op een koffie"))}
+        },modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("support-open")){Icon(Icons.Default.Favorite,null,Modifier.size(18.dp));Spacer(Modifier.width(8.dp));Text(tr("Trakteer op een koffie"))}
         Text(tr("Opent de steunpagina in je browser. Helemaal vrijwillig: de app blijft compleet, ook zonder."),style=MaterialTheme.typography.bodySmall)
     }}
 }
