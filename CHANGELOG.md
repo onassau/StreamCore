@@ -1,5 +1,15 @@
 # StreamCore changelog
 
+## v0.7.11 — One development line (development · code 111)
+
+All separate builds are now one: your own order in film series (v0.7.10), the demo provider (v0.7.9), film series and collections, trailers that open where you choose, and streaming to a TV. Use this build together with Metadata Companion v0.6.2-alpha and Synced Devices Mesh v0.7.0-alpha.
+
+## v0.7.11 — YouTube trailers open where you choose (development · code 111)
+
+YouTube trailers no longer play inside StreamCore. In Metadata Companion v0.5.0-alpha you choose, also during its first setup, whether they may open in the YouTube app or your browser. It is off by default. Leave it off and StreamCore does not show them at all. If you used YouTube trailers before, turn the new choice on once. Trailers from the other sources and your own files still play inside StreamCore, also while swiping.
+
+StreamCore contains no YouTube address and never sees the link. The strict separation between StreamCore and its add-ons is now a written [design principle](AGENTS.md#non-negotiable-architecture). Requires both updates. [How it works and what is not proven](docs/companion-trailers.md#youtube).
+
 ## v0.7.10 — Your own order in film series (development · code 110)
 
 Next to **Op jaartal** and **Tijdlijn** there is now **Mijn volgorde**. Drag the films, or use the arrows, and the order is saved at once for your profile. Nothing that is fetched can overwrite it. The next film to watch follows it too.
@@ -23,12 +33,6 @@ Open a film that belongs to a series and see all its films in order: "Deel 3 van
 The film catalog has a new category, **Collecties**: one card per series, with how many films you have and have seen. A collection opens on its own page with your progress, average score, running time and the next film to watch. **Bekijk alles** shows every collection, with filters for number of films, score, popularity, genre, progress, complete series and series with a timeline. The metadata of films in a collection is completed first, with one request per film. The category can be moved or hidden like any other.
 
 Requires Metadata Companion v0.5.0-alpha, which knows the series and the order of their stories. Catalog schema 19 adds three tables. Not yet tested on a physical phone. [How it works](docs/film-series.md).
-
-## v0.7.10 — YouTube trailers open where you choose (development · code 110)
-
-YouTube trailers no longer play inside StreamCore. In Metadata Companion v0.5.0-alpha you choose, also during its first setup, whether they may open in the YouTube app or your browser. It is off by default. Leave it off and StreamCore does not show them at all. If you used YouTube trailers before, turn the new choice on once. Trailers from the other sources and your own files still play inside StreamCore, also while swiping.
-
-StreamCore contains no YouTube address and never sees the link. The strict separation between StreamCore and its add-ons is now a written [design principle](AGENTS.md#non-negotiable-architecture). Requires both updates. [How it works and what is not proven](docs/companion-trailers.md#youtube).
 
 ## v0.7.7 — Streaming over open standards (development · code 107)
 
@@ -367,9 +371,7 @@ Earlier v0.5.13 [commit 26b42b7](https://github.com/onassau/StreamCore/commit/26
 
 Owner acceptance 2026-12-15: Clean Media Titles v0.5.5.3-titleexp.1, commit 5e72454, with companion 0.1.3-alpha. Seven of eight device checks passed: Movies grid/list, Series/episodes, land/group filters, normalized metadata lookup, existing matches, favorites/playback. TV/EPG remains open: group-brand prefixes may survive; no broad deletion of channel names. Accepted for integration. [Tested APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49644176360/artifacts/16929137528). Both experimental CI workflows passed.
 
-
 CI repair (workflow only): original v0.5.5.4.1 commit 7b817c2 passed debug compilation, lint, unit tests, Core neutrality, companion and Android integration. Android CI failed at APK naming because the previous version regex allowed at most four numeric components; v0.5.5.4.1-alpha has five. Shared fail-closed version parser now accepts 3–6 numeric components with a safe optional prerelease suffix, checks fixtures and literal Gradle versions before Android jobs, and validates actual APK manifest version for both Core and companion. App versionCode 26 and application code unchanged. New workflow validation pending; no previous failed artifact presented as a verified APK.
-
 
 ## Previous version branch provenance
 
