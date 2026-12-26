@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="350" viewBox="0 0 720 350" role="img" aria-labelledby="title description">
+<title id="title">Drie apps, elk één taak</title>
+<desc id="description">StreamCore bewaart de catalogus, het afspelen en de keuzes. De optionele Companion brengt kennis over titels. De optionele Mesh verbindt je eigen apparaten.</desc>
+<rect width="720" height="350" rx="22" fill="#0c1917"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<text x="360" y="46" font-size="27" fill="#a1e8c1" font-weight="700" text-anchor="middle">Drie apps, elk één taak</text>
+<rect x="235" y="76" width="250" height="160" rx="14" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="360" y="108" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">StreamCore</text>
+<text x="360" y="138" font-size="19" fill="#c0d3ca" text-anchor="middle">Je bronnen en catalogus</text>
+<text x="360" y="163.65" font-size="19" fill="#c0d3ca" text-anchor="middle">Afspelen en geschiedenis</text>
+<text x="360" y="189.3" font-size="19" fill="#c0d3ca" text-anchor="middle">Elke beslissing</text>
+<text x="360" y="214.95" font-size="19" fill="#c0d3ca" text-anchor="middle">Compleet op zichzelf</text>
+<rect x="18" y="100" width="172" height="136" rx="14" fill="#192c28" stroke="#36584f" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="104" y="132" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">Companion</text>
+<text x="104" y="162" font-size="18" fill="#c0d3ca" text-anchor="middle">Waar een film</text>
+<text x="104" y="186.3" font-size="18" fill="#c0d3ca" text-anchor="middle">over gaat</text>
+<text x="104" y="210.6" font-size="18" fill="#c0d3ca" text-anchor="middle">optioneel</text>
+<rect x="530" y="100" width="172" height="136" rx="14" fill="#192c28" stroke="#36584f" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="616" y="132" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">Mesh</text>
+<text x="616" y="162" font-size="18" fill="#c0d3ca" text-anchor="middle">Je eigen</text>
+<text x="616" y="186.3" font-size="18" fill="#c0d3ca" text-anchor="middle">apparaten</text>
+<text x="616" y="210.6" font-size="18" fill="#c0d3ca" text-anchor="middle">optioneel</text>
+<path d="M196 166h33" fill="none" stroke="#a1e8c1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M207 155l-11 11l11 11M218 155l11 11l-11 11" fill="none" stroke="#a1e8c1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M491 166h33" fill="none" stroke="#a1e8c1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M502 155l-11 11l11 11M513 155l11 11l-11 11" fill="none" stroke="#a1e8c1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="360" y="280" font-size="20" fill="#c0d3ca" text-anchor="middle">Add-ons krijgen nooit streamadressen,</text>
+<text x="360" y="307" font-size="20" fill="#c0d3ca" text-anchor="middle">wachtwoorden of kijkgeschiedenis.</text>
+</g>
+</svg>

@@ -1,10 +1,19 @@
 # StreamCore maintainer guide (including AI-assisted forks)
 
-Start with [README](README.md), [current project plan](docs/project-plan.md), [visual map](docs/diagrams/README.md), [versioning](docs/versioning.md), [CI policy](docs/ci-policy.md), and [security](docs/continuous-security.md). The signed baseline is Core v0.6.7 (code 86), published 22 December 2026; see [exact release evidence](docs/releases/v0.6.7.md). The last fully recorded owner UAT is v0.5.12 (code 33), 9/9. Full code 39 physical acceptance remains separate; check exact-commit CI evidence before making claims. See [scope](docs/automatic-poster-matching.md). Read [Smart Playback](docs/smart-playback.md) for entry actions, selection safety, observations and the separate physical checks. Historical refs are frozen; do not infer implementation from old plans.
+Start with [README](README.md), [current project plan](docs/project-plan.md), [visual map](docs/diagrams/README.md), [versioning](docs/versioning.md), [CI policy](docs/ci-policy.md), and [security](docs/continuous-security.md). The signed baseline is Core v0.8.0 (code 112), published 26 December 2026; see the [release notes](docs/releases/v0.8.0.md). The last fully recorded owner UAT is v0.5.12 (code 33), 9/9. Full code 39 physical acceptance remains separate; check exact-commit CI evidence before making claims. See [scope](docs/automatic-poster-matching.md). Read [Smart Playback](docs/smart-playback.md) for entry actions, selection safety, observations and the separate physical checks. Historical refs are frozen; do not infer implementation from old plans.
 
 ## Product direction
 
 Product direction (owner decision, 22 December 2026): StreamCore is an IPTV Media Library, not a media downloader, Plex/Jellyfin/Silo-style server or content provider. Its selling point is a feature-rich IPTV streaming experience with automation, rich optional metadata, control over viewing and local-first, privacy-preserving multi-device optimization. Core stays generic and independently usable; F-Droid AntiFeatures motivate separately optional service integrations, not a guarantee of acceptance. No advertising, tracking or paid feature gates. Planned multi-device knowledge coordination must minimize duplicate provider/API calls and respect quotas. Earlier offline-media download/self-hosted server ideas are not current product scope; do not implement or advertise them without a new explicit owner decision. Roadmap features may be featured prominently as planned, never as released.
+
+## Documentation standard — owner decision, 26 December 2026
+
+The README on `develop` is the standard for all three apps, at all times:
+
+- Every section: one product panel with real screens, a few plain sentences, and one drawing that explains the idea ("before → after" or three steps, few words, readable on a phone).
+- Panels come from `tools/showcase.mjs`, drawings from `tools/explain.py`. Update them when the screen or the behavior changes. Only fictional titles, sources and devices.
+- Versions, build numbers and badges come from `docs/versions.json`. After a version change or a release, in any of the three apps, edit that file in all three repositories and run `python3 tools/docs-check.py --write`. CI fails when a version, badge, link or drawing is missing.
+- `main` shows the same README after a release. Never claim a physical test that was not done.
 
 ## Non-negotiable architecture
 

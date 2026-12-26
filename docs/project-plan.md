@@ -1,8 +1,8 @@
 # StreamCore — project plan and engineering roadmap
 
-**Baseline: 22 December 2026 — v0.6.7, versionCode 86, signed release published.** [Exact evidence](releases/v0.6.7.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.6.7). Main integration tracked in PR #30. Historical physical UAT stays separately documented; repeat UAT of build 86 explicitly waived.
+**Baseline: 26 December 2026 — v0.8.0, versionCode 112, signed release published.** [Release notes](releases/v0.8.0.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.8.0). The Companion and Mesh have a signed v0.8.0 as well (both versionCode 21). The previous signed release is [v0.6.7](releases/v0.6.7.md), versionCode 86.
 
-**In progress: v0.7.8, versionCode 108.** [Trailers that open outside StreamCore by the user's choice](companion-trailers.md#youtube), on top of v0.7.7: [Streaming to a TV](stream-to-device.md), on top of v0.7.4: [External collections, discovery and swipe](external-discovery-collections.md), and [swiping together on own devices](live-swipe.md) with Synced Devices Mesh v0.7.0-alpha. Built on a separate branch; the v0.6.19 release line is unchanged. Physical test is open.
+**Open: physical test of everything since v0.6.7.** [First start and help](help-and-first-start.md), [film series](film-series.md), [external collections](external-discovery-collections.md), [swiping together](live-swipe.md), [streaming to a TV](stream-to-device.md) and [trailers](companion-trailers.md).
 
 **v0.6.19, versionCode 99.** Synchronizing from the detail view never worked on the owner's phone and tablet. It now shares the metadata a device has, without manual confirmation; pairing by touch or one scan is in Mesh v0.6.0-alpha. Physical retest is open.
 

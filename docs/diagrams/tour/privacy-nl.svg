@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="336" viewBox="0 0 720 336" role="img" aria-labelledby="title description">
+<title id="title">Wat blijft en wat weggaat</title>
+<desc id="description">Catalogus, geschiedenis, wachtwoorden, profielen en keuzes blijven op het toestel. Alleen wat je aanzet, vraagt iets buiten het toestel.</desc>
+<rect width="720" height="336" rx="22" fill="#0c1917"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<text x="208" y="48" font-size="28" fill="#c0d3ca" font-weight="700" text-anchor="middle">Blijft op je toestel</text>
+<text x="577" y="48" font-size="28" fill="#a1e8c1" font-weight="700" text-anchor="middle">Alleen als jij wilt</text>
+<rect x="18" y="68" width="380" height="248" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<rect x="452" y="68" width="250" height="248" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<path d="M405 192h40m-16 -16l16 16l-16 16" fill="none" stroke="#a1e8c1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="36" y="88" width="166" height="36" rx="18" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="119" y="112.48" font-size="18" fill="#f2faf6" font-weight="700" text-anchor="middle">Catalogus</text>
+<rect x="212" y="88" width="166" height="36" rx="18" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="295" y="112.48" font-size="18" fill="#f2faf6" font-weight="700" text-anchor="middle">Geschiedenis</text>
+<rect x="36" y="140" width="166" height="36" rx="18" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="119" y="164.48" font-size="18" fill="#f2faf6" font-weight="700" text-anchor="middle">Wachtwoorden</text>
+<rect x="212" y="140" width="166" height="36" rx="18" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="295" y="164.48" font-size="18" fill="#f2faf6" font-weight="700" text-anchor="middle">Profielen</text>
+<rect x="36" y="192" width="166" height="36" rx="18" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="119" y="216.48" font-size="18" fill="#f2faf6" font-weight="700" text-anchor="middle">Keuzes</text>
+<rect x="212" y="192" width="166" height="36" rx="18" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="295" y="216.48" font-size="18" fill="#f2faf6" font-weight="700" text-anchor="middle">Instellingen</text>
+<text x="208" y="268" font-size="19" fill="#c0d3ca" text-anchor="middle">Geen account, geen reclame,</text>
+<text x="208" y="293.65" font-size="19" fill="#c0d3ca" text-anchor="middle">geen tracking.</text>
+<rect x="476" y="88" width="202" height="36" rx="18" fill="#192c28" stroke="#ffde99" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="577" y="112.48" font-size="18" fill="#f2faf6" font-weight="700" text-anchor="middle">Filmgegevens</text>
+<rect x="476" y="140" width="202" height="36" rx="18" fill="#192c28" stroke="#ffde99" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="577" y="164.48" font-size="18" fill="#f2faf6" font-weight="700" text-anchor="middle">Trailers</text>
+<rect x="476" y="192" width="202" height="36" rx="18" fill="#192c28" stroke="#ffde99" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="577" y="216.48" font-size="18" fill="#f2faf6" font-weight="700" text-anchor="middle">Eigen toestellen</text>
+</g>
+</svg>

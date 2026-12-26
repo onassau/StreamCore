@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300" viewBox="0 0 720 300" role="img" aria-labelledby="title description">
+<title id="title">Van zenders naar wat er nu is</title>
+<desc id="description">Links een lijst met zenders. Rechts dezelfde zenders met het programma van nu en straks; een lijn geeft het huidige moment aan.</desc>
+<rect width="720" height="300" rx="22" fill="#0c1917"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<text x="118" y="48" font-size="28" fill="#c0d3ca" font-weight="700" text-anchor="middle">Zenders</text>
+<text x="496" y="48" font-size="28" fill="#a1e8c1" font-weight="700" text-anchor="middle">Nu en straks</text>
+<rect x="18" y="68" width="200" height="212" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<rect x="290" y="68" width="412" height="212" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<path d="M234 174h40m-16 -16l16 16l-16 16" fill="none" stroke="#a1e8c1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="32" y="84" width="172" height="38" rx="8" fill="#23463b" stroke="#36584f" stroke-width="1"/>
+<text x="118" y="110" font-size="19" fill="#f2faf6" font-weight="700" text-anchor="middle">Nieuws</text>
+<rect x="32" y="131" width="172" height="38" rx="8" fill="#23463b" stroke="#36584f" stroke-width="1"/>
+<text x="118" y="157" font-size="19" fill="#f2faf6" font-weight="700" text-anchor="middle">Sport</text>
+<rect x="32" y="178" width="172" height="38" rx="8" fill="#23463b" stroke="#36584f" stroke-width="1"/>
+<text x="118" y="204" font-size="19" fill="#f2faf6" font-weight="700" text-anchor="middle">Film</text>
+<rect x="32" y="225" width="172" height="38" rx="8" fill="#23463b" stroke="#36584f" stroke-width="1"/>
+<text x="118" y="251" font-size="19" fill="#f2faf6" font-weight="700" text-anchor="middle">Kids</text>
+<path d="M430 72V274" fill="none" stroke="#ffde99" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M422 70h16l-8 10z" fill="#ffde99" stroke="#ffde99" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="304" y="84" width="190" height="38" rx="8" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="399" y="110" font-size="18" fill="#f2faf6" font-weight="700" text-anchor="middle">Journaal</text>
+<rect x="502" y="84" width="186" height="38" rx="8" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<text x="595" y="110" font-size="18" fill="#c0d3ca" text-anchor="middle">Weer</text>
+<rect x="304" y="131" width="236" height="38" rx="8" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="422" y="157" font-size="18" fill="#f2faf6" font-weight="700" text-anchor="middle">Wedstrijd</text>
+<rect x="548" y="131" width="140" height="38" rx="8" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<text x="618" y="157" font-size="18" fill="#c0d3ca" text-anchor="middle">Analyse</text>
+<rect x="304" y="178" width="160" height="38" rx="8" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="384" y="204" font-size="18" fill="#f2faf6" font-weight="700" text-anchor="middle">Rood Zand</text>
+<rect x="472" y="178" width="216" height="38" rx="8" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<text x="580" y="204" font-size="18" fill="#c0d3ca" text-anchor="middle">Koraal</text>
+<rect x="304" y="225" width="206" height="38" rx="8" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="407" y="251" font-size="18" fill="#f2faf6" font-weight="700" text-anchor="middle">Kleine Reus</text>
+<rect x="518" y="225" width="170" height="38" rx="8" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<text x="603" y="251" font-size="18" fill="#c0d3ca" text-anchor="middle">Kosmos</text>
+</g>
+</svg>

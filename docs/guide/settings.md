@@ -2,7 +2,7 @@
 
 [Documentation home](../README.md)
 
-*Development version (v0.8.0).* Settings open as one full screen. At the top you start help or the tour and choose the [app language](../app-language.md); English shows the same groups in English. [Presets and defaults](../help-and-first-start.md#presets). From top to bottom: back, import/export and close; the installed version; and groups you can fold open. Tap a line to go one level deeper; back always returns to where you were. The released v0.6.7 has the same options in an older, ungrouped list.
+Settings open as one full screen. At the top you start help or the tour and choose the [app language](../app-language.md); English shows the same groups in English. [Presets and defaults](../help-and-first-start.md#presets). From top to bottom: back, import/export and close; the installed version; and groups you can fold open. Tap a line to go one level deeper; back always returns to where you were. The released v0.6.7 has the same options in an older, ungrouped list.
 
 <table><tr>
 <td align="center"><img src="../images/settings.webp" alt="Settings with seven closed groups" width="200"><br><sub>Groups</sub></td>

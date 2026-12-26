@@ -1,6 +1,6 @@
 # Streaming to a TV
 
-Status: v0.7.7 (code 107), test version, on a feature branch. **Not yet tested on a physical TV.** First target: LG OLED55E8PLA (2018, webOS 4.0). The wider TV plan is in [webos-onderzoek.md](nl/webos-onderzoek.md) (Dutch).
+Status: v0.7.7 (code 107), test version, released in v0.8.0. **Not yet tested on a physical TV.** First target: LG OLED55E8PLA (2018, webOS 4.0). The wider TV plan is in [webos-onderzoek.md](nl/webos-onderzoek.md) (Dutch).
 
 ## What the user sees
 

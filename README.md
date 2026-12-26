@@ -6,16 +6,16 @@
 
 [![Android CI (develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalog integration (develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
-[![Signed release v0.6.7](docs/badges/preview.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7)
-[![Development version v0.8.0](docs/badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
+[![Signed release](docs/badges/release.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.8.0)
+[![Development version](docs/badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
 
 [Lees in het Nederlands](docs/nl/README.md)
 
 **The IPTV Media Library for Android.** You already pay for IPTV. StreamCore turns that endless list into something you want to open every evening: big pictures, one card per film, the right version in one tap, and a fair way to choose together.
 
-[**Try the development version v0.8.0**](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) · [Signed release v0.6.7](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [What’s new](CHANGELOG.md) · [Architecture](docs/architecture.md)
+[**Download the signed release v0.8.0**](https://github.com/onassau/StreamCore/releases/tag/v0.8.0) · [Test builds](#versions) · [What’s new](CHANGELOG.md) · [Architecture](docs/architecture.md)
 
-Android 10 or later. Free and open source. No ads, no tracking, no StreamCore account.
+Android 10 or later. Free and open source. No ads, no tracking, no StreamCore account. In Dutch and English.
 
 | | |
 | --- | --- |
@@ -38,37 +38,61 @@ Android 10 or later. Free and open source. No ads, no tracking, no StreamCore ac
 
 ### Every film of the series, and the one you miss
 
-Winter came out first, but the story starts in spring. Switch between **Op jaartal** and **Tijdlijn** and see it at once. Each collection shows what you have, what you have seen and what is next. [Film series](docs/film-series.md)
+Winter came out first, but the story starts in spring. Switch between **By year** and **Timeline** and see it at once. Each collection shows what you have, what you have seen and what is next.
+
+![Four films by release and the same four by the timeline of the story.](docs/diagrams/tour/order.svg)
+
+[Film series](docs/film-series.md)
 
 <img src="docs/images/showcase/en/together.webp" alt="Stop scrolling, start swiping. An invitation to two devices, a film card and seven matches." width="100%">
 
 ### Friday night, solved in three minutes
 
-Swipe alone, pass one phone around, or invite the other devices in the house. The pile holds only films that everybody can play. Nobody sees who refused what until all are done. [Swipe together](docs/live-swipe.md)
+Swipe alone, pass one phone around, or invite the other devices in the house. The pile holds only films that everybody can play. Nobody sees who refused what until all are done.
+
+![Three people like the same film on their own device; that film is the match.](docs/diagrams/tour/together.svg)
+
+[Swipe together](docs/live-swipe.md)
 
 <img src="docs/images/showcase/en/series.webp" alt="Pick up right where you left off. A series page with seasons and episodes." width="100%">
 
 ### Your series know where you are
 
-Progress per episode and season, the next episode, episodes that your provider lacks, and a calendar with what is coming. **Library** keeps Continue Watching, your watchlist and favorites, per person with [personal profiles](docs/local-profiles.md). [Series Intelligence](docs/series-intelligence.md)
+Progress per episode and season, the next episode, episodes that your provider lacks, and a calendar with what is coming. **Library** keeps Continue Watching, your watchlist and favorites, per person with [personal profiles](docs/local-profiles.md).
+
+![A season with seen, half-seen and missing episodes, and one button to continue.](docs/diagrams/tour/series.svg)
+
+[Series Intelligence](docs/series-intelligence.md)
 
 <img src="docs/images/showcase/en/tv.webp" alt="What is on right now? TV channels with the current programme and a TV guide." width="100%">
 
 ### Live TV without the zapping
 
-Search for a team, a show or a channel, and open it straight from the guide. Star what you watch, hide what you never use. Or send it to the [big screen](docs/stream-to-device.md) and use your phone as the remote.
+Search for a team, a show or a channel, and open it straight from the guide. Star what you watch, hide what you never use. Or send it to the big screen and use your phone as the remote.
+
+![A list of channels, and the same channels with what is on now and next.](docs/diagrams/tour/tv.svg)
+
+[TV guide](docs/guide/sources.md) · [Stream to a TV](docs/stream-to-device.md)
 
 <img src="docs/images/showcase/en/addon.webp" alt="Works alone, shines together. The same film without and with the optional Metadata Companion." width="100%">
 
 ### Three apps, and you choose which
 
-StreamCore is complete by itself. The optional [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion) adds ratings, cast, film series and trailers. The optional [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh) connects your own devices directly. Neither ever receives your stream addresses, passwords or viewing history. [How the apps work together](docs/architecture.md)
+StreamCore is complete by itself. The optional [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion) adds ratings, cast, film series and trailers. The optional [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh) connects your own devices directly. Neither ever receives your stream addresses, passwords or viewing history.
+
+![StreamCore in the middle, the optional Companion and Mesh beside it, each with one job.](docs/diagrams/tour/apps.svg)
+
+[How the apps work together](docs/architecture.md)
 
 <img src="docs/images/showcase/en/demo.webp" alt="No subscription? Try it anyway. One button fills the app with the demo provider." width="100%">
 
 ### See for yourself, right now
 
-The demo provider is inside the app: bundles, film series, channels, a guide and even people to swipe with. All titles are fictional and every stream plays Big Buck Bunny. The panels on this page show exactly that demo. [About the demo provider](docs/demo-provider.md)
+The demo provider is inside the app: bundles, film series, channels, a guide and even people to swipe with. All titles are fictional and every stream plays Big Buck Bunny. The panels on this page show exactly that demo.
+
+![An empty app, and one tap later 49 films, 15 series and 14 channels.](docs/diagrams/tour/demo.svg)
+
+[About the demo provider](docs/demo-provider.md)
 
 ## And there is more
 
@@ -84,29 +108,35 @@ The demo provider is inside the app: bundles, film series, channels, a guide and
 
 ## Start watching
 
-1. Choose a version below and install the APK.
-2. Choose your language and name, then follow the tour with the demo (development version), or add your own provider account (Xtream), playlist (M3U or M3U8) or direct stream. StreamCore comes without real channels or subscriptions.
+![Install the app, add a source or the demo, and watch.](docs/diagrams/tour/start.svg)
+
+1. Install the [signed release v0.8.0](https://github.com/onassau/StreamCore/releases/tag/v0.8.0).
+2. Choose your language and name, then follow the tour with the demo, or add your own provider account (Xtream), playlist (M3U or M3U8) or direct stream. StreamCore comes without real channels or subscriptions.
 3. Choose what to sync. For programme times, sync your TV channels first, then the guide (EPG).
 
 [Getting started and user guides](docs/README.md) · [Settings reference](docs/guide/settings.md) · [Troubleshooting](docs/guide/troubleshooting.md)
 
 ## Versions
 
+<!-- versions -->
 | App | Signed release | Development version | Test build |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.6.7 (build 86)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) | **v0.8.0 (build 112)** | [latest from develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) | **v0.7.0-alpha (build 20)** | [latest from develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | none yet | **v0.8.0-alpha (build 20)** | [latest from develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.0 (build 112)](https://github.com/onassau/StreamCore/releases/tag/v0.8.0) | **v0.8.1 (build 113)** | [latest from develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.0 (build 21)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.0) | **v0.8.1 (build 22)** | [latest from develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.0 (build 21)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.0) | **v0.8.1 (build 22)** | [latest from develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+<!-- /versions -->
+
+![Tested, then signed after approval by the owner, then an update for your installed app.](docs/diagrams/tour/versions.svg)
 
 A test build is a debug build, not a release. Open the newest successful run and download the APK under **Artifacts**; this needs a GitHub login. Every test build has its own temporary signature, so Android will not install it over the release or over another test build. Removing the installed app also deletes its local data.
 
-**Latest signed release: v0.6.7 (build 86), 22 December 2026.** Signing, certificate pinning, emulator upgrade and security scans completed successfully. Physical re-acceptance was waived; real-provider MKV behavior remains unverified. [Release notes](docs/releases/v0.6.7.md) · [All releases](https://github.com/onassau/StreamCore/releases).
+**Latest signed release: v0.8.0 (build 112), 26 December 2026.** Signing, certificate check, emulator upgrade from v0.6.7 and security scans succeeded. Updating keeps your sources, library, history and settings. What is new since v0.6.7 still needs testing on a physical phone and with real providers. [Release notes](docs/releases/v0.8.0.md) · [All releases](https://github.com/onassau/StreamCore/releases)
 
-> **You are reading the development documentation (v0.8.0).** The panels show the real app on a test system, with the demo provider; the drawn pictures are illustrations. Most of this is not in the signed download yet and still needs testing on a physical phone. For the released app, see the [main branch](https://github.com/onassau/StreamCore/blob/main/README.md). The app is available in Dutch and English.
+> The panels show the real app on a test system, with the demo provider; the drawn pictures are illustrations.
 
 StreamCore organizes and plays streams from authorized IPTV sources. It is not a content provider, media downloader, or self-hosted media server.
 
-## New since v0.6.7, in development
+## New since v0.6.7
 
 | Version | What changes for you |
 | --- | --- |
@@ -115,7 +145,7 @@ StreamCore organizes and plays streams from authorized IPTV sources. It is not a
 | v0.7.8 | Film series with your progress, by release or by the timeline of the story |
 | v0.7.0 | Lists and collections between your own categories, with what is available, and swiping to choose together |
 | v0.7.1 | Which episodes are missing per season, and a release calendar |
-| v0.7.2 | "Voor jou": suggestions from your own catalog, with the reason, calculated on the device |
+| v0.7.2 | "For you": suggestions from your own catalog, with the reason, calculated on the device |
 | v0.7.3 | A cinematic series page with seasons as tabs, and swiping with full details and trailers you slide on or off |
 | v0.7.4 | Swipe together, each on your own device: live progress and an instant match, directly between your devices |
 | v0.7.5 | Stream to a TV over DLNA or FCast and use your phone as the remote; test version |
@@ -130,17 +160,9 @@ StreamCore organizes and plays streams from authorized IPTV sources. It is not a
 
 [All changes](CHANGELOG.md) · [How the apps work together](docs/architecture.md)
 
-## Optional add-ons and what’s new in v0.6.7
-
-- **Metadata Companion:** install the separate [signed Metadata Companion v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) and connect it from a compatible Core build. It supplies optional posters, ratings and story information using your own service credentials; Core works independently. Full compatibility is tested against Core build 86, not promised for every older signed version.
-- **Search and matching:** title-word search and local, persistent matching use the same confirmed groups as browsing. Recent evaluations and unchanged artwork are reused; conflicting evidence still needs review.
-- **Stream details:** opt-in, bounded MKV header inspection can discover audio and subtitle tracks for individual versions without playing them; unsupported or incomplete reads remain unknown. Real-provider behavior still needs physical verification.
-- **Settings and background work:** export/import selected preferences as JSON (not credentials, viewing data or a full backup). Prioritized metadata work, shared rate-limit cooldown and independently controlled process visibility/execution reduce redundant work.
-- **Trailers:** v0.6.7 plays local trailer files only. Online trailers are part of the development version.
-
-[Metadata reliability](docs/metadata-reliability.md) · [Priority execution](docs/priority-execution.md) · [Release history](CHANGELOG.md)
-
 ## Privacy and modularity by design
+
+![Catalog, history, passwords and choices stay on your device; only what you switch on asks something outside.](docs/diagrams/tour/privacy.svg)
 
 Features first, without advertising, tracking, paid feature gates or a required account. Catalogs, matching decisions, viewing state and preferences are local-first. The generic Core remains independently useful; optional service-specific add-ons supply richer functionality through scoped interfaces. This separation is deliberately designed around F-Droid AntiFeatures: users can choose external integrations rather than inherit their dependencies. F-Droid acceptance/classification is not yet confirmed.
 
@@ -150,9 +172,11 @@ Optional services have their own terms and privacy practices; only use authorize
 
 ## Where StreamCore is going — roadmap
 
+![Now v0.8.0, next sharing without a button and series, later Android TV and family controls.](docs/diagrams/tour/roadmap.svg)
+
 The goal is an IPTV experience that goes well beyond a conventional channel list. Planned capabilities include richer discovery and recommendations, Android TV optimization, advanced live TV and EPG, and family profiles with controls and viewing statistics.
 
-**Synced Devices Mesh** already shares confirmed films in the development version. Next: automatic distribution without the button, and series. **Distributed Stream Intelligence (v1.2.x)** aims to divide metadata lookups and stream analysis across paired devices, with respect for account limits, local consent and privacy. Each device stays useful on its own.
+**Synced Devices Mesh** already shares confirmed films. Next: automatic distribution without the button, and series. **Distributed Stream Intelligence (v1.2.x)** aims to divide metadata lookups and stream analysis across paired devices, with respect for account limits, local consent and privacy. Each device stays useful on its own.
 
 These are planned capabilities, not claims about the released APK. [Core and add-on roadmap](docs/roadmap.md) · [Engineering project plan](docs/project-plan.md) · [Distributed intelligence](docs/distributed-stream-intelligence-roadmap.md) · [Family controls and statistics](docs/family-controls-statistics-roadmap.md).
 
