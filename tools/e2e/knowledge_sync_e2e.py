@@ -5,9 +5,9 @@ Device A holds a confirmed synthetic movie bundle, device B only the same catalo
 single replaced part is reachability: emulators cannot see each other's multicast, so a debug-only
 Mesh adapter connects through adb-forwarded loopback ports. Pairing, trust, mutual TLS, scope,
 signatures, host grants, Core policy and storage are production code. This proves no Wi-Fi
-discovery and no Bluetooth behaviour.
+discovery and no Bluetooth behaviour. Every app has its own certificate, like the released apps.
 """
-import argparse, json, re, shlex, subprocess, sys, time
+import argparse, json, os, re, shlex, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -74,7 +74,7 @@ def seed(device, provider="provider-a", **extra):
 
 def main():
     p = argparse.ArgumentParser()
-    for n in ("core-apk", "core-test-apk", "mesh-apk", "mesh-test-apk", "companion-apk", "companion-package", "core-commit", "mesh-commit", "out"):
+    for n in ("core-apk", "core-test-apk", "mesh-apk", "mesh-test-apk", "stranger-core-apk", "stranger-mesh-apk", "companion-apk", "companion-package", "core-commit", "mesh-commit", "out"):
         p.add_argument("--" + n, required=True)
     o = p.parse_args()
     out = Path(o.out); out.mkdir(parents=True, exist_ok=True)
@@ -83,7 +83,19 @@ def main():
         text = adb(A, "shell", "dumpsys", "package", package)
         return re.search(r"versionName=(\S+)", text).group(1) + " (" + re.search(r"versionCode=(\d+)", text).group(1) + ")"
 
+    def signer(apk):
+        text = sh(f"{os.environ['ANDROID_HOME']}/build-tools/35.0.0/apksigner", "verify", "--print-certs", apk)
+        return re.search(r"certificate SHA-256 digest: ([0-9a-f]{64})", text).group(1)
+
+    def replace_with_stranger(device, package, apk):
+        """Android itself refuses the update; only removing the real app makes room for the counterfeit one."""
+        refused = adb(device, "install", "-r", "-t", "-g", apk, check=False)
+        assert "INSTALL_FAILED_UPDATE_INCOMPATIBLE" in refused, refused[-500:]
+        adb(device, "uninstall", package); adb(device, "install", "-t", "-g", apk)
+
     def install():
+        apps = {n: signer(a) for n, a in (("core", o.core_apk), ("mesh", o.mesh_apk), ("companion", o.companion_apk), ("stranger", o.stranger_core_apk))}
+        assert len(set(apps.values())) == 4 and signer(o.stranger_mesh_apk) == apps["stranger"], apps
         for d in (A, B):
             for apk in (o.core_apk, o.core_test_apk, o.mesh_apk, o.mesh_test_apk):
                 adb(d, "install", "-r", "-t", "-g", apk)
@@ -148,6 +160,13 @@ def main():
             seed(A, manual="id-1"); seed(B); mesh(B, "revoke"); start_mesh(B)
             core(A, "sync", expect="WAITING"); time.sleep(20); core(B, "verify", expect="none")
         scenario("Revoked trust blocks delivery", [24], revoked)
+        def stranger_core():
+            replace_with_stranger(B, CORE, o.stranger_core_apk); mesh(B, "strangerCore")
+            adb(B, "uninstall", CORE); adb(B, "install", "-r", "-t", "-g", o.core_apk)
+        scenario("Mesh refuses a StreamCore with another certificate", [], stranger_core)
+        def stranger_mesh():
+            seed(B); replace_with_stranger(B, MESH, o.stranger_mesh_apk); core(B, "strangerMesh", trust=MESH)
+        scenario("Core refuses a Mesh with another certificate", [], stranger_mesh)
         def companion_only():
             adb(A, "uninstall", MESH); core(A, "standalone")
         scenario("Core works with only the metadata companion", [2], companion_only)

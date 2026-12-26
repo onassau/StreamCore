@@ -205,6 +205,19 @@ class KnowledgeE2eTest{
             instrumentation.sendStatus(0,Bundle().apply{putString("e2eAudit",audit.joinToString(","){it.outcome+"="+it.amount})})
         }
     }
+    /** An app with the package name of the chosen add-on but another certificate has replaced it. */
+    @Test fun strangerMesh(){
+        step("strangerMesh")
+        val seen=discoverKnowledgeCapabilities(context).single{it.component.packageName==requireNotNull(args.getString("trust"))}
+        val prefs=context.getSharedPreferences("knowledge_capability_v1",android.content.Context.MODE_PRIVATE)
+        assertEquals(seen.component.flattenToString(),prefs.getString("component",null))
+        val accepted=seen.copy(fingerprint=requireNotNull(prefs.getString("pin",null)))
+        assertNotEquals(accepted.fingerprint,seen.fingerprint)
+        assertNull(KnowledgeSelection(context).read());assertFalse(accepted.trusted(context));assertFalse(KnowledgeSelection(context).choose(accepted))
+        assertTrue(runCatching{runBlocking{knowledgeCall(context,accepted,KnowledgeWire.STATUS)}}.isFailure)
+        // Visible, but it has to be chosen again by the user first.
+        runBlocking{assertEquals(KnowledgeAccess.SETUP,KnowledgeSync.devices(context).access)}
+    }
     /** Core stays complete when the optional add-on has been removed. */
     @Test fun standalone(){
         step("standalone")
