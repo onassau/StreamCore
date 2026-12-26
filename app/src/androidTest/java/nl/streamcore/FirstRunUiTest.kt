@@ -1,5 +1,6 @@
 package nl.streamcore
 
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.core.app.ActivityScenario
@@ -14,7 +15,13 @@ class FirstRunUiTest{
     private val context=InstrumentationRegistry.getInstrumentation().targetContext.applicationContext
     private fun stage(next:FirstRunStage)=InstrumentationRegistry.getInstrumentation().runOnMainSync{FirstRun.move(context,next)}
     // The app opens its screen again at the end of the first start; for a moment there is none.
-    private fun await(tag:String)=compose.waitUntil(15_000){compose.onAllNodesWithTag(tag).fetchSemanticsNodes(false).isNotEmpty()}
+    private fun await(tag:String)=await(tag,hasTestTag(tag))
+    /** A failure names the step and what was on screen, because the build log shows nothing else. */
+    private fun await(step:String,wanted:SemanticsMatcher)=try{compose.waitUntil(15_000){compose.onAllNodes(wanted).fetchSemanticsNodes(false).isNotEmpty()}}
+        catch(_:ComposeTimeoutException){
+            val texts=compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes(false).flatMap{it.config[SemanticsProperties.Text]}.joinToString("|").take(600)
+            throw AssertionError("No '$step' in stage ${FirstRun.stage}; on screen: $texts")
+        }
     private fun tap(tag:String){await(tag);compose.onNodeWithTag(tag).performScrollTo().performClick()}
     @After fun done(){
         InstrumentationRegistry.getInstrumentation().runOnMainSync{AppLanguage.choose(context,"nl")}
@@ -34,11 +41,11 @@ class FirstRunUiTest{
             compose.onNodeWithTag("onboarding-next").performClick()
             tap("onboarding-self");tap("preset-bare")
             await("addon-METADATA")
-            compose.waitUntil(15_000){compose.onAllNodes(hasTestTag("onboarding-next") and isEnabled()).fetchSemanticsNodes(false).isNotEmpty()}
+            await("search for add-ons",hasTestTag("onboarding-next") and isEnabled())
             // With an add-on on the device the main button pairs it; this test is about StreamCore alone.
             val later=compose.onAllNodesWithTag("onboarding-skip").fetchSemanticsNodes(false).isNotEmpty()
             compose.onNodeWithTag(if(later)"onboarding-skip" else "onboarding-next").performClick()
-            compose.waitUntil(15_000){compose.onAllNodesWithText("Bron toevoegen").fetchSemanticsNodes(false).isNotEmpty()}
+            await("Bron toevoegen",hasText("Bron toevoegen"))
             Assert.assertEquals(FirstRunStage.DONE,FirstRun.stage)
         }
     }
