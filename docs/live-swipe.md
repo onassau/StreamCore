@@ -1,6 +1,6 @@
 # Swiping together on your own devices · v0.7.4
 
-Status: v0.7.4 (code 104) with Synced Devices Mesh v0.7.0-alpha (code 19), on a feature branch. Unit tests, device tests and a run with two emulators use synthetic titles. Two physical phones on Wi-Fi are not tested yet.
+Status: v0.7.4 (code 104) with Synced Devices Mesh v0.7.0-alpha (code 19), released in v0.8.0. Unit tests, device tests and a run with two emulators use synthetic titles. Two physical phones on Wi-Fi are not tested yet.
 
 ![One room, one host, choices that arrive live](diagrams/live-swipe.svg)
 

@@ -2,22 +2,24 @@
 
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-Living roadmap, not a release claim. Updated 24 December 2026.
+Living roadmap, not a release claim. Updated 26 December 2026.
+
+![Now v0.8.0, next sharing without a button and series, later Android TV and family controls](diagrams/tour/roadmap.svg)
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.6.7 (build 86) | v0.7.7 (build 107) |
-| Metadata Companion | v0.1.7-alpha (build 11) | v0.4.0-alpha (build 15) |
-| Synced Devices Mesh | Not published | v0.7.0-alpha (build 19) |
+| StreamCore Core | v0.8.0 (build 112) | v0.8.0 (build 112) |
+| Metadata Companion | v0.8.0 (build 21) | v0.8.0 (build 21) |
+| Synced Devices Mesh | v0.8.0 (build 21) | v0.8.0 (build 21) |
 
-![How the apps work together](diagrams/system-map-v0616.svg)
+![How the apps work together](diagrams/tour/apps.svg)
 
-"Integrated" means: on `develop`, with green automated checks. It does not mean tested on a physical phone.
+"Released" means: in a signed release, with green automated checks. It does not mean tested on a physical phone; everything after v0.6.7 still needs that test.
 
 ## 1. Immediate priorities
 
 1. **Delivery simplification (Core and all add-ons):** one working branch per increment, no separate branches for corrections/docs, one authorized integration PR, automatic merge after required checks where explicitly approved and configured. No repeated owner GO for already authorized development; report only genuine blockers and release decisions. Keep existing protected release flow until an alternative has been implemented and verified.
-2. **Test the development version on physical phones:** the new interface with a large catalog, trailers with a real source, and device sync over Wi-Fi. This comes before a release.
+2. **Test v0.8.0 on physical phones:** the new interface with a large catalog, trailers with a real source, and device sync over Wi-Fi.
 3. Finish v0.6.8 title-rule reconciliation, multi-reference poster matching and regression fixes. Preserve manually confirmed/rejected evidence and original physical stream identity.
 4. Continue remaining Core and add-on roadmap. Separate independent add-on versions; increase each Android versionCode monotonically.
 
@@ -26,29 +28,31 @@ Living roadmap, not a release claim. Updated 24 December 2026.
 | SemVer | Feature / milestone | State |
 | --- | --- | --- |
 | v0.6.7 | Trailer & Companion Experience (local trailer foundation; online discovery not shipped) | Released |
-| v0.6.8 | Dynamic Title Rules, Universal Matching, Detailview | Integrated; universal reindex and multi-reference posters open |
-| v0.6.9 | Synced Devices Mesh readiness: generic capability, provider/item intersection, durable logical bundle revisions, validated export/import and local metadata reuse | Integrated; [foundation](extension-foundation-implementation.md) |
-| v0.6.10 | Catalog discovery: rows by channel and genre | Integrated; [scope](catalog-discovery.md) |
-| v0.6.11 | Generic knowledge capability pilot | Integrated; [scope](knowledge-capability-ipc.md) |
-| v0.6.12 | Channel editor and dependable rows | Integrated; [scope](catalog-discovery.md) |
-| v0.6.13 | Single-item knowledge pilot | Integrated; [scope](real-knowledge-pilot.md) |
-| v0.6.14 | Synchronize confirmed movie bundles with paired devices | Integrated; [scope](bundle-knowledge-sync.md), physical test open |
-| v0.6.15 | Trailers through an extension | Integrated; [scope](companion-trailers.md), physical test open |
-| v0.6.16 | Cinematic interface | Integrated; [scope](cinematic-interface.md), physical test open |
-| v0.6.17 | Settings in groups, add-ons in one place | Integrated; [scope](settings-navigation.md), physical test open. Later: install add-ons from this place |
-| v0.6.19 | Metadata push without manual confirmation, films without a year, optional automatic batches | On its feature branch; [sync](bundle-knowledge-sync.md), physical test open |
+| v0.6.8 | Dynamic Title Rules, Universal Matching, Detailview | Released in v0.8.0; universal reindex and multi-reference posters open |
+| v0.6.9 | Synced Devices Mesh readiness: generic capability, provider/item intersection, durable logical bundle revisions, validated export/import and local metadata reuse | Released in v0.8.0; [foundation](extension-foundation-implementation.md) |
+| v0.6.10 | Catalog discovery: rows by channel and genre | Released in v0.8.0; [scope](catalog-discovery.md) |
+| v0.6.11 | Generic knowledge capability pilot | Released in v0.8.0; [scope](knowledge-capability-ipc.md) |
+| v0.6.12 | Channel editor and dependable rows | Released in v0.8.0; [scope](catalog-discovery.md) |
+| v0.6.13 | Single-item knowledge pilot | Released in v0.8.0; [scope](real-knowledge-pilot.md) |
+| v0.6.14 | Synchronize confirmed movie bundles with paired devices | Released in v0.8.0; [scope](bundle-knowledge-sync.md), physical test open |
+| v0.6.15 | Trailers through an extension | Released in v0.8.0; [scope](companion-trailers.md), physical test open |
+| v0.6.16 | Cinematic interface | Released in v0.8.0; [scope](cinematic-interface.md), physical test open |
+| v0.6.17 | Settings in groups, add-ons in one place | Released in v0.8.0; [scope](settings-navigation.md), physical test open. Later: install add-ons from this place |
+| v0.6.19 | Metadata push without manual confirmation, films without a year, optional automatic batches | Released in v0.8.0; [sync](bundle-knowledge-sync.md), physical test open |
 | Next | Divide metadata lookups between devices; announce provider refreshes to the other devices | Planned after the physical sync test, in the owner's order |
-| v0.6.18 | Corrections from the phone test: rails, playback redirects and errors, full-screen trailers | On its feature branch; [rails](catalog-discovery.md#v0618-correction), physical test open |
+| v0.6.18 | Corrections from the phone test: rails, playback redirects and errors, full-screen trailers | Released in v0.8.0; [rails](catalog-discovery.md#v0618-correction), physical test open |
 | Next | Distribute newly confirmed knowledge automatically, without the button; series bundles | Planned |
 | Later in v0.6.x | Encrypted Backup & Restore (number not assigned) | Planned |
-| v0.7.0 | External collections in the rails, list browser, collection editor, availability, swipe on one device | On its feature branch; [design and phases](external-discovery-collections.md), physical test open |
-| v0.7.1 | Completeness per season and episode, release calendar, more discover filters | On its feature branch; physical test open |
-| v0.7.2 | Local suggestions with a reason, as a page, rail and swipe pile | On its feature branch; physical test open |
-| v0.7.3 | Cinematic series page; swipe card with metadata and trailers; swipe settings in one place | On its feature branch; physical test open |
-| v0.7.4 | Swipe together on own devices, live through Mesh v0.7.0-alpha | On its feature branch; [design and rules](live-swipe.md), physical test open |
-| v0.7.5 | Stream to a TV over open standards with this device as the remote | On its feature branch; [design and limits](stream-to-device.md), physical test open |
-| v0.7.x | Personal lists with an account; swiping with friends outside the household | Planned; [phases](external-discovery-collections.md#phases) |
-| v0.8.x | Voluntary Support (no payment SDM, ads or paid gates) | Planned |
+| v0.7.0 | External collections in the rails, list browser, collection editor, availability, swipe on one device | Released in v0.8.0; [design and phases](external-discovery-collections.md), physical test open |
+| v0.7.1 | Completeness per season and episode, release calendar, more discover filters | Released in v0.8.0; physical test open |
+| v0.7.2 | Local suggestions with a reason, as a page, rail and swipe pile | Released in v0.8.0; physical test open |
+| v0.7.3 | Cinematic series page; swipe card with metadata and trailers; swipe settings in one place | Released in v0.8.0; physical test open |
+| v0.7.4 | Swipe together on own devices, live through Mesh v0.7.0-alpha | Released in v0.8.0; [design and rules](live-swipe.md), physical test open |
+| v0.7.5 | Stream to a TV over open standards with this device as the remote | Released in v0.8.0; [design and limits](stream-to-device.md), physical test open |
+| v0.7.8–v0.7.10 | Film series, demo provider, own order per series | Released in v0.8.0; [film series](film-series.md), [demo](demo-provider.md), physical test open |
+| v0.8.0 | Guided first start, help on every control, Dutch and English | Released; [scope](help-and-first-start.md), physical test open |
+| Later | Personal lists with an account; swiping with friends outside the household | Planned; [phases](external-discovery-collections.md#phases) |
+| Later in v0.8.x | Voluntary Support (no payment SDM, ads or paid gates) | Planned |
 | v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned |
 | v0.10.x | Advanced Playback & Performance | Planned |
 | v1.0.0 | Stable Release | Planned |
@@ -63,23 +67,25 @@ The precise accelerated Core patch numbers are proposals implementing the owner'
 | SemVer | Feature | State |
 | --- | --- | --- |
 | v0.1.7-alpha | Metadata, artwork, secure pairing, adaptive API pacing | Released |
-| v0.1.8-alpha | Trailers from Digital Digest and Internet Archive, optional proxy | Integrated; physical test open |
-| v0.2.x | Metadata enrichment & discovery | Planned |
-| v0.3.x | Further trailer integration, to be scoped | Planned |
-| v0.4.x | Distributed API lookups & shared knowledge | Planned; minimal generic integration may be pulled forward for SDM pilot |
+| v0.1.8-alpha | Trailers from Digital Digest and Internet Archive, optional proxy | Released in v0.8.0; physical test open |
+| v0.4.0–v0.6.2-alpha | Lists and season schedules, film series, demo data, timelines that update themselves | Released in v0.8.0; physical test open |
+| v0.7.0-alpha | One setup page during the first start of StreamCore, adaptive pace | Released in v0.8.0; physical test open |
+| v0.8.0 | From book to film and Anniversaries today | Released; [how the lists are made](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/lists.md), physical test open |
+| Later | Richer details and discovery | Planned |
+| Later | Distributed API lookups & shared knowledge | Planned |
 | v1.0.0 | Stable Release | Planned |
 
 ## 4. Synced Devices Mesh (SDM)
 
 | SemVer | Feature | State |
 | --- | --- | --- |
-| v0.1.0-alpha.1 | Android Keystore device identity, local membership and signed manual pairing | Integrated; green CI, no physical UAT |
-| v0.2.x | Durable signed knowledge, manual bounded pack exchange, QR pairing and reconciliation preparation | v0.2.0-alpha integrated; physical UAT pending |
-| v0.3.x | Authenticated encrypted LAN transport, discovery and incremental deltas | Integrated; physical test open |
-| v0.4.x | BLE discovery, authenticated IPC, scoped knowledge exchange and reconnect (real-source integrity gate) | Integrated; physical test open |
-| v0.5.0-alpha | Bundle knowledge delivery between Core apps: durable queue, scoped session, commit confirmation | Integrated; physical test open |
-| v0.5.x | Distributed capability selection, metadata orchestration, quotas and task takeover | Planned |
-| v0.6.x–v0.7.x | Optional off-LAN connectivity, store-and-forward, collective trust/conflict review | Planned |
+| v0.1.0–v0.4.x | Device identity, QR pairing, encrypted local connection, discovery, connection with Core | Released in v0.8.0; physical test open |
+| v0.5.0-alpha | Movie knowledge between Core apps: durable queue, scoped session, confirmation | Released in v0.8.0; physical test open |
+| v0.6.0-alpha | Pairing by touch or one scan, descriptions and artwork | Released in v0.8.0; physical test open |
+| v0.7.0-alpha | Live rooms for swiping together | Released in v0.8.0; physical test open |
+| v0.8.0 | First signed release, pairing during the first start of StreamCore, Dutch and English | Released; physical test open |
+| Later | Series, sharing without a button, dividing lookups with quotas and task takeover | Planned |
+| Later | Optional off-LAN connectivity, store-and-forward, conflict review | Planned |
 | Later | Optional profile continuity and distributed stream inspection, separately scoped | Planned |
 | v1.0.0 | Stable Release | Planned |
 

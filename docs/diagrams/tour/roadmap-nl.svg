@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="270" viewBox="0 0 720 270" role="img" aria-labelledby="title description">
+<title id="title">Waar StreamCore naartoe gaat</title>
+<desc id="description">Nu: versie 0.8.0. Hierna: delen zonder knop, en series. Later: Android TV en gezinsbeheer.</desc>
+<rect width="720" height="270" rx="22" fill="#0c1917"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<text x="126" y="46" font-size="25" fill="#a1e8c1" font-weight="700" text-anchor="middle">Nu · v0.8.0</text>
+<rect x="18" y="66" width="216" height="184" rx="14" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="126" y="104" font-size="19" fill="#f2faf6" text-anchor="middle">Filmreeksen</text>
+<text x="126" y="136" font-size="19" fill="#f2faf6" text-anchor="middle">Samen swipen</text>
+<text x="126" y="168" font-size="19" fill="#f2faf6" text-anchor="middle">Apparaatsync</text>
+<text x="126" y="200" font-size="19" fill="#f2faf6" text-anchor="middle">Nederlands, Engels</text>
+<path d="M238 147l9 11l-9 11" fill="none" stroke="#a1e8c1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="360" y="46" font-size="25" fill="#f2faf6" font-weight="700" text-anchor="middle">Hierna</text>
+<rect x="252" y="66" width="216" height="184" rx="14" fill="#192c28" stroke="#36584f" stroke-width="2"/>
+<text x="360" y="104" font-size="19" fill="#f2faf6" text-anchor="middle">Delen zonder</text>
+<text x="360" y="136" font-size="19" fill="#f2faf6" text-anchor="middle">knop</text>
+<text x="360" y="168" font-size="19" fill="#f2faf6" text-anchor="middle">Series tussen</text>
+<text x="360" y="200" font-size="19" fill="#f2faf6" text-anchor="middle">apparaten</text>
+<path d="M472 147l9 11l-9 11" fill="none" stroke="#a1e8c1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="594" y="46" font-size="25" fill="#c0d3ca" font-weight="700" text-anchor="middle">Later</text>
+<rect x="486" y="66" width="216" height="184" rx="14" fill="#192c28" stroke="#36584f" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="594" y="104" font-size="19" fill="#c0d3ca" text-anchor="middle">Android TV</text>
+<text x="594" y="136" font-size="19" fill="#c0d3ca" text-anchor="middle">Gezinsbeheer</text>
+<text x="594" y="168" font-size="19" fill="#c0d3ca" text-anchor="middle">Samen opzoeken</text>
+<text x="594" y="200" font-size="19" fill="#c0d3ca" text-anchor="middle">Statistieken</text>
+</g>
+</svg>

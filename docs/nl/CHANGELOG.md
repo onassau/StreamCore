@@ -1,6 +1,6 @@
 # Wijzigingen StreamCore
 
-## v0.8.0 — Eerste start, uitleg en app-taal (build 112)
+## v0.8.0 — Eerste start, uitleg en app-taal (ondertekende release · build 112)
 
 - **App-taal.** Nederlands of Engels voor de hele app, los van metadata, audio en ondertiteling.
 - **Eerste start.** Kies je taal en naam en volg de rondleiding met de demo, of stel het zelf in: alles automatisch, kaal of uit een bestand. Add-ons koppel je op dezelfde plek.
@@ -12,7 +12,7 @@
 
 De test met twee apparaten geeft elke app nu een eigen certificaat, net als de uitgebrachte apps, en controleert dat een nagemaakte StreamCore of Mesh wordt geweigerd.
 
-Gebruik deze build samen met Metadata Companion v0.7.0-alpha en Synced Devices Mesh v0.8.0. Nog niet getest op een echte telefoon.
+Gebruik hem samen met [Metadata Companion v0.8.0](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.0) en [Synced Devices Mesh v0.8.0](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.0). Nog niet getest op een echte telefoon.
 
 ## v0.7.11 — Eén ontwikkellijn (ontwikkeling · build 111)
 

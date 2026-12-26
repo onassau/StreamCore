@@ -31,6 +31,7 @@ jobs:
           set -euo pipefail
           python3 tools/apk-version.py --self-test
           python3 tools/apk-version.py --gradle app/build.gradle.kts addons/*/app/build.gradle.kts
+          python3 tools/docs-check.py
       - name: Determine required quality gates
         id: classify
         run: python3 tools/ci-impact.py
