@@ -62,7 +62,7 @@ A title that is available but falls outside the current catalog filters is left 
 
 ### Contract `lists.v1`
 
-Operations 12–18 on the existing paired service: status and sources, browse, list, items, artwork, cancel and streaming services. Core sends a search text, chosen options, a list reference, artwork keys and the language. Limits: 100 titles per page, 50 pages, 200 KB per answer, six images per request. Core keeps at most 2,000 titles per list. An unknown field, a duplicate or an oversized value rejects the whole answer. An older extension is reported as incompatible; everything local keeps working.
+Operations 12–18 on the existing paired service: status and sources, browse, list, items, artwork, cancel and streaming services. Core sends a search text, chosen options, a list reference, artwork keys and the language. Since v0.8.0 list requests also carry `appLanguage`, the two-letter language of the app itself, so names and explanations of lists follow it; an extension may ignore it. Limits: 100 titles per page, 50 pages, 200 KB per answer, six images per request. Core keeps at most 2,000 titles per list. An unknown field, a duplicate or an oversized value rejects the whole answer. An older extension is reported as incompatible; everything local keeps working.
 
 ### Contract `episodes.v1`
 
