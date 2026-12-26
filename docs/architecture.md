@@ -1,6 +1,6 @@
 # StreamCore architecture
 
-**Signed release and development version: [v0.8.0 (build 112)](releases/v0.8.0.md).** [User documentation](README.md) · [All diagrams](diagrams/README.md).
+**Signed release and development version: [v0.8.1 (build 113)](releases/v0.8.1.md).** [User documentation](README.md) · [All diagrams](diagrams/README.md).
 
 ![StreamCore in the middle, the optional Companion and Mesh beside it, each with one job](diagrams/tour/apps.svg)
 
@@ -20,6 +20,7 @@ Core finds add-ons by capability and pins the reviewed signer. Each capability h
 
 | Version | Change | Specification |
 | --- | --- | --- |
+| v0.8.1 | Demo video fetched on request instead of shipped; support note in the settings | [Demo](demo-provider.md#the-video-is-fetched-on-request) · [Support](core-neutrality-and-support.md) |
 | v0.8.0 | Guided first start, help on every control, app language; add-ons paired during the first start | [Help and first start](help-and-first-start.md) · [Language](app-language.md) |
 | v0.6.8 | Reversible title rules, clearer details, local poster choice | [Title rules](title-rules-detail.md) |
 | v0.6.9 | Provider scope and durable bundle revisions; catalog schema 16 | [Scope and revisions](provider-scope-revision.md) |

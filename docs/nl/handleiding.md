@@ -1,12 +1,12 @@
 # Handleiding StreamCore
 
-Uitgebrachte versie: v0.8.0 (build 112).
+Uitgebrachte versie: v0.8.1 (build 113).
 
 [Terug naar de rondleiding](README.md) · [Documentatie (Engels)](../README.md) · [Wijzigingen](CHANGELOG.md)
 
 ## Installeren en starten
 
-1. Download [de officiële release](https://github.com/onassau/StreamCore/releases/tag/v0.8.0) en open het APK-bestand onder Assets (Android 10+).
+1. Download [de officiële release](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) en open het APK-bestand onder Assets (Android 10+).
 2. Wil je aanvullende filmposters en beschrijvingen? Installeer afzonderlijk een compatibele metadata-add-on, kies deze in de bestaande metadataconfiguratie en controleer de koppeling/status. Dit kan vóór de providerimport.
 3. Voeg bij Connectie je eigen geautoriseerde Xtream-account, M3U/M3U8-afspeellijst of directe stream toe. StreamCore levert zelf geen zenders of abonnementen.
 4. Synchroniseer gewenste mediatypen. Haal voor EPG eerst de tv-zenders op en daarna de gids.
