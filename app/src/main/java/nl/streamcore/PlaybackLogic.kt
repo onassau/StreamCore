@@ -23,12 +23,12 @@ fun retryablePlaybackError(code:Int):Boolean = code==2001 || code==2002 || code=
 fun retryDelayMillis(attempt:Int):Long? = when(attempt) { 0->1000L; 1->2000L; 2->4000L; else->null }
 fun trackLanguage(language:String?):String {
     val tag=language?.trim().orEmpty()
-    if(tag.isBlank() || tag.equals("und",true)) return "Onbekende taal"
+    if(tag.isBlank() || tag.equals("und",true)) return tr("Onbekende taal")
     val loc=Locale.forLanguageTag(tag)
-    return loc.getDisplayLanguage(Locale.forLanguageTag("nl")).ifBlank{tag}
+    return loc.getDisplayLanguage(AppLanguage.locale).ifBlank{tag}
 }
 fun trackTitle(language:String?,ordinal:Int,label:String?,forced:Boolean,sdh:Boolean,channels:Int):String =
-    listOfNotNull(trackLanguage(language)+" · Track "+ordinal,label?.takeIf{it.isNotBlank()},if(forced)"Forced" else null,if(sdh)"SDH / CC" else null,when(channels){1->"Mono";2->"Stereo";6->"5.1";8->"7.1";else->null}).joinToString(" · ")
+    listOfNotNull(trackLanguage(language)+" · Track "+ordinal,label?.takeIf{it.isNotBlank()},if(forced)tr("Forced") else null,if(sdh)"SDH / CC" else null,when(channels){1->tr("Mono");2->tr("Stereo");6->"5.1";8->"7.1";else->null}).joinToString(" · ")
 fun followingEpisode(current:Media,episodes:List<Media>):Media? {
     if(current.kind!=MediaKind.EPISODE || current.seriesId.isBlank()) return null
     val ordered=episodes.filter{it.source==current.source && it.seriesId==current.seriesId && it.kind==MediaKind.EPISODE}

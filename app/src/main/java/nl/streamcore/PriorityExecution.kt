@@ -39,7 +39,7 @@ internal object PriorityExecution {
             if(q.ahead>0 || q.viewportActive==2)add(2)
             q.buckets.filter{it.count>0}.forEach{add(bucketPriority(it.kind,it.priority,current))}
             q.identityActive?.let{add(ProcessTrace.identityPriority(it,current))}
-            trace.active.filter{it.phase!="Wacht op beoordeling"}.mapNotNullTo(this){it.priority.removePrefix("P").toIntOrNull()}
+            trace.active.filter{it.phase!=tr("Wacht op beoordeling")}.mapNotNullTo(this){it.priority.removePrefix("P").toIntOrNull()}
         }
     }
     fun enabled(priority:Int)=priority !in paused.value && !ProcessTrace.executionPaused.value

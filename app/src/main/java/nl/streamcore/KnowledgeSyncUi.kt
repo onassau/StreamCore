@@ -13,8 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -82,19 +80,19 @@ private fun startText(result:SyncStart):Int?=when(result){
     if(!open && conflicts.isEmpty() && (known==null || known.access==KnowledgeAccess.ABSENT))return
     val states=peers.mapNotNull{runCatching{PeerSyncState.valueOf(it.state)}.getOrNull()}
     val subtitle=when{
-        conflicts.isNotEmpty()->stringResource(R.string.knowledge_state_attention)
-        bundleSyncText(states)!=null->stringResource(bundleSyncText(states)!!)
-        latest?.state=="PLANNED"->stringResource(R.string.knowledge_state_planned)
-        known?.access==KnowledgeAccess.READY && known.devices.isEmpty()->stringResource(R.string.knowledge_no_device)
-        known?.access==KnowledgeAccess.READY->pluralStringResource(R.plurals.knowledge_devices,known.devices.size,known.devices.size)
-        else->stringResource(R.string.knowledge_setup_needed)
+        conflicts.isNotEmpty()->trResource(R.string.knowledge_state_attention)
+        bundleSyncText(states)!=null->trResource(bundleSyncText(states)!!)
+        latest?.state=="PLANNED"->trResource(R.string.knowledge_state_planned)
+        known?.access==KnowledgeAccess.READY && known.devices.isEmpty()->trResource(R.string.knowledge_no_device)
+        known?.access==KnowledgeAccess.READY->trPlural(R.plurals.knowledge_devices,known.devices.size,known.devices.size)
+        else->trResource(R.string.knowledge_setup_needed)
     }
     HorizontalDivider()
     Row(Modifier.fillMaxWidth().heightIn(min=56.dp).clickable{open=true;if(known?.access==KnowledgeAccess.READY && conflicts.isEmpty())starts++}
         .testTag("knowledge-sync").padding(vertical=6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
         Icon(Icons.Default.Hub,null,tint=MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f)){
-            Text(stringResource(R.string.knowledge_action),style=MaterialTheme.typography.titleMedium)
+            Text(trResource(R.string.knowledge_action),style=MaterialTheme.typography.titleMedium)
             Text(subtitle,style=MaterialTheme.typography.bodySmall)
         }
         Icon(Icons.Default.KeyboardArrowRight,null)
@@ -124,16 +122,16 @@ private fun startText(result:SyncStart):Int?=when(result){
     }
     LaunchedEffect(starts){if(starts>handled){handled=starts;launchSync(emptySet())}}
     AlertDialog(onDismissRequest=onClose,title={Column{
-        Text(stringResource(R.string.knowledge_title))
+        Text(trResource(R.string.knowledge_title))
         Text(media.displayTitle()+(media.identity().year?.let{" ($it)"} ?: ""),style=MaterialTheme.typography.bodyMedium)
     }},text={
         Column(Modifier.verticalScroll(rememberScrollState()).testTag("knowledge-sync-panel"),verticalArrangement=Arrangement.spacedBy(10.dp)){
             conflicts.mapNotNull{knowledge?.conflict(it)}.forEach{c->
-                Text(stringResource(R.string.knowledge_conflict),style=MaterialTheme.typography.titleSmall)
+                Text(trResource(R.string.knowledge_conflict),style=MaterialTheme.typography.titleSmall)
                 Text(c.identity.title+" ("+c.year+")",style=MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    OutlinedButton(onClick={scope.launch(Dispatchers.IO){runCatching{knowledge?.keepLocal(c)}}}){Text(stringResource(R.string.knowledge_keep))}
-                    TextButton(onClick={scope.launch(Dispatchers.IO){runCatching{knowledge?.useReceived(c)}}}){Text(stringResource(R.string.knowledge_use))}
+                    OutlinedButton(onClick={scope.launch(Dispatchers.IO){runCatching{knowledge?.keepLocal(c)}}}){Text(trResource(R.string.knowledge_keep))}
+                    TextButton(onClick={scope.launch(Dispatchers.IO){runCatching{knowledge?.useReceived(c)}}}){Text(trResource(R.string.knowledge_use))}
                 }
                 HorizontalDivider()
             }
@@ -142,28 +140,28 @@ private fun startText(result:SyncStart):Int?=when(result){
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                     Icon(when{state.done->Icons.Default.CheckCircle;state.pending->Icons.Default.Schedule;else->Icons.Default.Info},null,
                         tint=if(state.done)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-                    Column{Text(p.label,style=MaterialTheme.typography.titleSmall);Text(stringResource(peerStateText(state)),style=MaterialTheme.typography.bodySmall)}
+                    Column{Text(p.label,style=MaterialTheme.typography.titleSmall);Text(trResource(peerStateText(state)),style=MaterialTheme.typography.bodySmall)}
                 }
             }
-            if(peers.any{it.state==PeerSyncState.WAITING.name})Text(stringResource(R.string.knowledge_waiting_help),style=MaterialTheme.typography.bodySmall)
+            if(peers.any{it.state==PeerSyncState.WAITING.name})Text(trResource(R.string.knowledge_waiting_help),style=MaterialTheme.typography.bodySmall)
             if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
-            message?.let{Text(stringResource(it))}
+            message?.let{Text(trResource(it))}
             if(choosing)known?.devices.orEmpty().forEach{d->
                 Row(Modifier.fillMaxWidth().clickable{if(!picked.remove(d.id))picked.add(d.id)},verticalAlignment=Alignment.CenterVertically){
                     Checkbox(checked=d.id in picked,onCheckedChange=null,modifier=Modifier.padding(8.dp));Text(d.label)
                 }
             }
-            if(known!=null && known.access!=KnowledgeAccess.READY && known.access!=KnowledgeAccess.ABSENT)TextButton(onClick={setup=true}){Text(stringResource(R.string.knowledge_setup))}
+            if(known!=null && known.access!=KnowledgeAccess.READY && known.access!=KnowledgeAccess.ABSENT)TextButton(onClick={setup=true}){Text(trResource(R.string.knowledge_setup))}
             if(known?.access==KnowledgeAccess.READY && known.devices.isNotEmpty())Row{
-                TextButton(enabled=!busy && (!choosing || picked.isNotEmpty()),onClick={launchSync(if(choosing)picked.toSet() else emptySet());choosing=false}){Text(stringResource(R.string.knowledge_again))}
-                if(known.devices.size>1)TextButton(onClick={picked.clear();choosing=!choosing}){Text(stringResource(R.string.knowledge_choose))}
+                TextButton(enabled=!busy && (!choosing || picked.isNotEmpty()),onClick={launchSync(if(choosing)picked.toSet() else emptySet());choosing=false}){Text(trResource(R.string.knowledge_again))}
+                if(known.devices.size>1)TextButton(onClick={picked.clear();choosing=!choosing}){Text(trResource(R.string.knowledge_choose))}
             }
-            Text(stringResource(R.string.knowledge_scope),style=MaterialTheme.typography.bodySmall)
+            Text(trResource(R.string.knowledge_scope),style=MaterialTheme.typography.bodySmall)
         }
-    },confirmButton={TextButton(onClick=onClose){Text(stringResource(R.string.knowledge_close))}})
-    if(setup)AlertDialog(onDismissRequest={setup=false},title={Text(stringResource(R.string.knowledge_title))},text={
+    },confirmButton={TextButton(onClick=onClose){Text(trResource(R.string.knowledge_close))}})
+    if(setup)AlertDialog(onDismissRequest={setup=false},title={Text(trResource(R.string.knowledge_title))},text={
         Column(Modifier.verticalScroll(rememberScrollState())){
-            if(LocalProfiles(context).read().active==ProfileContext.LOCAL)KnowledgeCapabilityPanel() else Text(stringResource(R.string.knowledge_owner))
+            if(LocalProfiles(context).read().active==ProfileContext.LOCAL)KnowledgeCapabilityPanel() else Text(trResource(R.string.knowledge_owner))
         }
-    },confirmButton={TextButton(onClick={setup=false;onClose()}){Text(stringResource(R.string.knowledge_close))}})
+    },confirmButton={TextButton(onClick={setup=false;onClose()}){Text(trResource(R.string.knowledge_close))}})
 }

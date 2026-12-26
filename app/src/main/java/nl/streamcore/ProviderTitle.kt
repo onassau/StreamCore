@@ -7,11 +7,11 @@ import java.util.Locale
 internal enum class ProviderLanguageKind { LABEL, AUDIO, SUBTITLE, BURNED_IN, MULTI }
 internal data class ProviderLanguageClaim(val language:String,val kind:ProviderLanguageKind){
     fun label():String=when(kind){
-        ProviderLanguageKind.LABEL->language+" (bronlabel)"
-        ProviderLanguageKind.AUDIO->language+" audio (provider)"
-        ProviderLanguageKind.SUBTITLE->language+" ondertiteling (provider, techniek onbekend)"
-        ProviderLanguageKind.BURNED_IN->language+" (ingebrand volgens provider)"
-        ProviderLanguageKind.MULTI->"Multi (bronlabel)"
+        ProviderLanguageKind.LABEL->language+tr(" (bronlabel)")
+        ProviderLanguageKind.AUDIO->language+tr(" audio (provider)")
+        ProviderLanguageKind.SUBTITLE->language+tr(" ondertiteling (provider, techniek onbekend)")
+        ProviderLanguageKind.BURNED_IN->language+tr(" (ingebrand volgens provider)")
+        ProviderLanguageKind.MULTI->tr("Multi (bronlabel)")
     }
 }
 internal data class ProviderTitle(val raw:String,val cleaned:String,val technical:List<String>,val claims:List<ProviderLanguageClaim>,val alternatives:List<String> = emptyList(),val years:Set<Int> = emptySet())
@@ -148,7 +148,7 @@ internal fun providerVariantLabels(title:String,group:String):List<String>{
     val subs=claims.filter{it.kind==ProviderLanguageKind.SUBTITLE || it.kind==ProviderLanguageKind.BURNED_IN}
         .map{it.language+" sub"}.distinct()
     if(subs.isNotEmpty())return subs
-    return claims.filter{it.kind==ProviderLanguageKind.LABEL}.map{it.language}.distinct().ifEmpty{listOf("Onbekend")}
+    return claims.filter{it.kind==ProviderLanguageKind.LABEL}.map{it.language}.distinct().ifEmpty{listOf(tr("Onbekend"))}
 }
 
 internal data class TitleRuleSuggestion(val marker:String,val titles:Int)

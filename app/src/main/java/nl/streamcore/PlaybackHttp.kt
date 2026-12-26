@@ -21,15 +21,15 @@ internal fun playbackHttpClient(allowHttp:Boolean,configure:OkHttpClient.Builder
 
 /** Never contains a URL: stream addresses hold account details. */
 internal fun playbackFailureCode(code:Int,httpStatus:Int?):String =
-    "Foutcode $code"+(httpStatus?.let{" · HTTP $it"} ?: "")+"."
+    tr("Foutcode {0}",code)+(httpStatus?.let{tr(" · HTTP {0}",it)} ?: "")+"."
 internal fun playbackFailureHint(httpStatus:Int?,httpBlocked:Boolean):String?=when{
-    httpBlocked->"De provider verwijst door naar een onbeveiligde HTTP-verbinding. Sta HTTP toe bij deze bron om af te spelen."
+    httpBlocked->tr("De provider verwijst door naar een onbeveiligde HTTP-verbinding. Sta HTTP toe bij deze bron om af te spelen.")
     httpStatus==null->null
-    httpStatus==401 || httpStatus==403->"De provider weigert deze stream. Controleer je abonnement, het aantal gelijktijdige verbindingen en een eventuele VPN."
-    httpStatus==404 || httpStatus==410->"De provider kent deze stream niet meer. Synchroniseer de bron opnieuw."
-    httpStatus==456->"De provider weigert deze verbinding. Dit gebeurt vaak als er een VPN actief is: zet die uit en probeer het opnieuw."
-    httpStatus==429 || httpStatus==458->"De provider meldt te veel verbindingen of aanvragen. Sluit andere streams en probeer het straks opnieuw."
-    httpStatus in 300..399->"De provider verwijst door zonder bruikbaar adres."
-    httpStatus>=500->"De server van de provider heeft een storing."
-    else->"De provider weigert deze aanvraag."
+    httpStatus==401 || httpStatus==403->tr("De provider weigert deze stream. Controleer je abonnement, het aantal gelijktijdige verbindingen en een eventuele VPN.")
+    httpStatus==404 || httpStatus==410->tr("De provider kent deze stream niet meer. Synchroniseer de bron opnieuw.")
+    httpStatus==456->tr("De provider weigert deze verbinding. Dit gebeurt vaak als er een VPN actief is: zet die uit en probeer het opnieuw.")
+    httpStatus==429 || httpStatus==458->tr("De provider meldt te veel verbindingen of aanvragen. Sluit andere streams en probeer het straks opnieuw.")
+    httpStatus in 300..399->tr("De provider verwijst door zonder bruikbaar adres.")
+    httpStatus>=500->tr("De server van de provider heeft een storing.")
+    else->tr("De provider weigert deze aanvraag.")
 }

@@ -20,7 +20,7 @@ internal fun AdvancedCatalogFilters(kind:MediaKind,choice:BrowseChoice,update:(B
     OutlinedButton(onClick={open=true},modifier=Modifier.fillMaxWidth()){
         Icon(Icons.Default.Tune,null,Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text("Geavanceerde filters",Modifier.weight(1f))
+        Text(tr("Geavanceerde filters"),Modifier.weight(1f))
         Icon(Icons.Default.ArrowDropDown,null)
     }
     if(open){
@@ -29,18 +29,18 @@ internal fun AdvancedCatalogFilters(kind:MediaKind,choice:BrowseChoice,update:(B
         var period by rememberSaveable(kind){mutableStateOf(choice.addedPeriod)}
         val low=from.toIntOrNull();val high=to.toIntOrNull()
         val yearsValid=kind==MediaKind.TV || ((from.isEmpty()||low!=null&&low in 1800..2199) && (to.isEmpty()||high!=null&&high in 1800..2199) && (low==null||high==null||low<=high))
-        AlertDialog(onDismissRequest={open=false},title={Text("Geavanceerde filters")},text={
+        AlertDialog(onDismissRequest={open=false},title={Text(tr("Geavanceerde filters"))},text={
             Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)){
                 if(kind!=MediaKind.TV){
-                    Text("Verschijningsjaar")
+                    Text(tr("Verschijningsjaar"))
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                        OutlinedTextField(from,{from=it.filter(Char::isDigit).take(4)},Modifier.weight(1f),label={Text("Vanaf")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
-                        OutlinedTextField(to,{to=it.filter(Char::isDigit).take(4)},Modifier.weight(1f),label={Text("Tot")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+                        OutlinedTextField(from,{from=it.filter(Char::isDigit).take(4)},Modifier.weight(1f),label={Text(tr("Vanaf"))},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
+                        OutlinedTextField(to,{to=it.filter(Char::isDigit).take(4)},Modifier.weight(1f),label={Text(tr("Tot"))},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number))
                     }
-                    if(!yearsValid)Text("Voer geldige jaren in, vanaf ≤ tot.",color=MaterialTheme.colorScheme.error)
+                    if(!yearsValid)Text(tr("Voer geldige jaren in, vanaf ≤ tot."),color=MaterialTheme.colorScheme.error)
                     HorizontalDivider()
                 }
-                Text("Toegevoegd door provider")
+                Text(tr("Toegevoegd door provider"))
                 AddedPeriod.entries.forEach{option->
                     Row(verticalAlignment=Alignment.CenterVertically){
                         RadioButton(selected=period==option,onClick={period=option})
@@ -50,6 +50,6 @@ internal fun AdvancedCatalogFilters(kind:MediaKind,choice:BrowseChoice,update:(B
             }
         },confirmButton={TextButton(enabled=yearsValid,onClick={
             update(choice.copy(yearFrom=if(kind==MediaKind.TV)null else low,yearTo=if(kind==MediaKind.TV)null else high,addedPeriod=period));open=false
-        }){Text("Toepassen")}},dismissButton={TextButton(onClick={open=false}){Text("Annuleren")}})
+        }){Text(tr("Toepassen"))}},dismissButton={TextButton(onClick={open=false}){Text(tr("Annuleren"))}})
     }
 }

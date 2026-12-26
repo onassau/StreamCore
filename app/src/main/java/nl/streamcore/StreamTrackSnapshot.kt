@@ -64,7 +64,7 @@ internal fun observedTrackSnapshot(tracks:Tracks,now:Long=System.currentTimeMill
 }
 internal fun streamTrackKey(m:Media)=stableId("observed-tracks-v1",m.source,m.id,m.url)
 internal fun trackSummary(values:List<String>?):String=when{
-    values==null->"Onbekend"
-    values.isEmpty()->"Geen waargenomen"
-    else->values.joinToString(" · "){if(it=="und")"Taal onbekend" else it.uppercase(Locale.ROOT)}
+    values==null->tr("Onbekend")
+    values.isEmpty()->tr("Geen waargenomen")
+    else->values.joinToString(" · "){if(it=="und")tr("Taal onbekend") else it.uppercase(Locale.ROOT)}
 }

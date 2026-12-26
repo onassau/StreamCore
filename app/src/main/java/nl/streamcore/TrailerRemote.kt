@@ -35,8 +35,8 @@ internal fun rankedTrailers(videos:List<ExtrasVideo>,order:List<String>,language
         {order.indexOf(it.source).let{i->if(i<0)Int.MAX_VALUE else i}}))
 }
 internal fun trailerSummary(v:ExtrasVideo,source:String)=listOfNotNull(
-    when(v.type){"teaser"->"Teaser";"clip"->"Clip";"featurette"->"Featurette";"spot"->"TV-spot";else->"Trailer"},
-    v.season?.let{"Seizoen $it"},v.seconds?.let{"%d:%02d".format(it/60,it%60)},v.language?.uppercase(),source,if(v.external)"opent buiten StreamCore" else null).joinToString(" · ")
+    when(v.type){"teaser"->tr("Teaser");"clip"->tr("Clip");"featurette"->tr("Featurette");"spot"->"TV-spot";else->tr("Trailer")},
+    v.season?.let{tr("Seizoen {0}",it)},v.seconds?.let{"%d:%02d".format(it/60,it%60)},v.language?.uppercase(),source,if(v.external)tr("opent buiten StreamCore") else null).joinToString(" · ")
 /** What plays inside StreamCore goes first; a video in another app is the fallback for the main button. */
 internal fun bestTrailer(videos:List<ExtrasVideo>)=videos.filter{it.type in setOf("trailer","teaser")}.let{all->all.firstOrNull{!it.external} ?: all.firstOrNull()}
 /** Only directly after a tap. Since Android 14 the visible app has to allow the start explicitly. */
@@ -65,9 +65,9 @@ internal fun trailerTitles(media:Media,record:MetadataRecord?):List<String> =
         opening=video.ref;message=null
         scope.launch{
             try{if(video.external)outside(c.extrasLink(video.ref)) else playing=c.extrasOpen(video.ref)}
-            catch(e:TimeoutCancellationException){message="De trailerbron reageert niet."}
+            catch(e:TimeoutCancellationException){message=tr("De trailerbron reageert niet.")}
             catch(e:CancellationException){throw e}
-            catch(_:Exception){message="Deze trailer is nu niet beschikbaar."}
+            catch(_:Exception){message=tr("Deze trailer is nu niet beschikbaar.")}
             finally{opening=null}
         }
     }
@@ -76,9 +76,9 @@ internal fun trailerTitles(media:Media,record:MetadataRecord?):List<String> =
         videos=rankedTrailers(result.videos,orderedTrailerProviders(order,providers).map{it.id},language)
         val failed=result.outcomes.filterValues{it=="failed"}.keys.map{labels[it] ?: it}
         message=when{
-            result.outcomes.isEmpty()->"Er is geen trailerbron ingeschakeld in de uitbreiding."
-            failed.isNotEmpty()->"Niet bereikbaar: "+failed.joinToString()
-            videos.isEmpty()->"Geen trailer gevonden bij de ingestelde bronnen."
+            result.outcomes.isEmpty()->tr("Er is geen trailerbron ingeschakeld in de uitbreiding.")
+            failed.isNotEmpty()->tr("Niet bereikbaar: ")+failed.joinToString()
+            videos.isEmpty()->tr("Geen trailer gevonden bij de ingestelde bronnen.")
             else->null
         }
     }
@@ -105,13 +105,13 @@ internal fun trailerTitles(media:Media,record:MetadataRecord?):List<String> =
             // An opaque ID goes back only to the extension that supplied it.
             val external=record?.externalId?.takeIf{metadata==choice}
             state.accept(client.extrasSearch(titles,media.kind.name,year,language,external,links=true),providers,prefs.order(),language)
-        }catch(e:TimeoutCancellationException){state.message="De trailerbron reageert niet."}
+        }catch(e:TimeoutCancellationException){state.message=tr("De trailerbron reageert niet.")}
         catch(e:CancellationException){throw e}
         catch(e:Exception){
             state.message=when((e as? MetadataServiceError)?.status){
-                MetadataWire.UNPAIRED->"Trailers zijn nog niet gekoppeld. Open Instellingen › Add-ons › Trailers."
-                MetadataWire.INCOMPATIBLE,MetadataWire.INVALID->"Werk de uitbreiding bij om trailers te gebruiken."
-                else->"Trailers zijn nu niet beschikbaar."
+                MetadataWire.UNPAIRED->tr("Trailers zijn nog niet gekoppeld. Open Instellingen › Add-ons › Trailers.")
+                MetadataWire.INCOMPATIBLE,MetadataWire.INVALID->tr("Werk de uitbreiding bij om trailers te gebruiken.")
+                else->tr("Trailers zijn nu niet beschikbaar.")
             }
         }finally{state.searching=false}
     }
@@ -121,12 +121,12 @@ internal fun trailerTitles(media:Media,record:MetadataRecord?):List<String> =
     if(!state.active)return
     if(state.searching)Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)){
         LinearProgressIndicator(Modifier.fillMaxWidth())
-        Text("Trailers zoeken… De eerste keer kan dit langer duren.",style=MaterialTheme.typography.bodySmall)
+        Text(tr("Trailers zoeken… De eerste keer kan dit langer duren."),style=MaterialTheme.typography.bodySmall)
     }
     state.videos.forEach{v->
         Column(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable(enabled=state.opening==null){state.play(v)}.padding(vertical=6.dp)){
             Text(v.title,style=MaterialTheme.typography.bodyMedium)
-            Text(if(state.opening==v.ref)"Laden…" else trailerSummary(v,state.labels[v.source] ?: v.source),style=MaterialTheme.typography.bodySmall)
+            Text(if(state.opening==v.ref)tr("Laden…") else trailerSummary(v,state.labels[v.source] ?: v.source),style=MaterialTheme.typography.bodySmall)
         }
     }
     state.message?.let{Text(it,style=MaterialTheme.typography.bodySmall)}

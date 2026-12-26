@@ -69,7 +69,7 @@ internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boo
                 Column(Modifier.padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
                     val summary=seasonSummary(section.episodes)?.takeIf{it.seen+it.started+it.fresh>0}
                     if(summary!=null)SeriesProgressLabel(summary)
-                    else Text(if(section.episodes.size==1)"1 aflevering" else "${section.episodes.size} afleveringen",style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    else Text(if(section.episodes.size==1)tr("1 aflevering") else tr("{0} afleveringen",section.episodes.size),style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             itemsIndexed(rows,key={_,r->r.first().source+":"+r.first().id}){_,row->
@@ -79,7 +79,7 @@ internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boo
                 }
             }
             if(sections.isEmpty())item(key="empty"){
-                if(loading)LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) else Text("Geen afleveringen beschikbaar",Modifier.padding(16.dp))
+                if(loading)LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp)) else Text(tr("Geen afleveringen beschikbaar"),Modifier.padding(16.dp))
             }
         }
     }
@@ -99,48 +99,48 @@ internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boo
         Text(text.title,Modifier.semantics{heading()},style=if(text.title.length>22)MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displaySmall,color=Color.White,maxLines=3,overflow=TextOverflow.Ellipsis)
         val seasons=remember(episodes){seasonSections(episodes).count{(it.number ?: 0)>0}}
         val facts=listOfNotNull(record?.rating?.takeIf{it>0}?.let{"★ %.1f".format(it)},(record?.year ?: series.identity().year)?.toString(),
-            seasons.takeIf{it>0}?.let{if(it==1)"1 seizoen" else "$it seizoenen"},d?.certification,d?.genres?.take(3)?.joinToString(", ")?.takeIf{it.isNotBlank()})
+            seasons.takeIf{it>0}?.let{if(it==1)tr("1 seizoen") else tr("{0} seizoenen",it)},d?.certification,d?.genres?.take(3)?.joinToString(", ")?.takeIf{it.isNotBlank()})
         if(facts.isNotEmpty())Text(facts.joinToString("  ·  "),style=MaterialTheme.typography.labelLarge,color=Color.White.copy(alpha=.86f))
         val button=Modifier.height(48.dp)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
             Button(onClick={target?.let(vm::play)},enabled=target!=null && !vm.busy,modifier=button.weight(1.3f).testTag("series-play"),shape=RoundedCornerShape(6.dp),contentPadding=PaddingValues(horizontal=8.dp),
                 colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=Color.Black)){
                 Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(6.dp))
-                Text((if(target!=null && vm.resumePosition(target)>0)"Verder" else "Afspelen")+(target?.let{" · "+episodeCode(it)} ?: ""),maxLines=1,overflow=TextOverflow.Ellipsis,fontWeight=FontWeight.Bold)
+                Text((if(target!=null && vm.resumePosition(target)>0)tr("Verder") else tr("Afspelen"))+(target?.let{" · "+episodeCode(it)} ?: ""),maxLines=1,overflow=TextOverflow.Ellipsis,fontWeight=FontWeight.Bold)
             }
             Button(onClick=details,modifier=button.weight(1f),shape=RoundedCornerShape(6.dp),contentPadding=PaddingValues(horizontal=8.dp),
                 colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF6B6B76).copy(alpha=.55f),contentColor=Color.White)){
-                Icon(Icons.Default.Info,null);Spacer(Modifier.width(6.dp));Text("Meer info",maxLines=1,fontWeight=FontWeight.Bold)
+                Icon(Icons.Default.Info,null);Spacer(Modifier.width(6.dp));Text(tr("Meer info"),maxLines=1,fontWeight=FontWeight.Bold)
             }
         }
         record?.overview?.takeIf{it.isNotBlank()}?.let{
-            Text(it,Modifier.clickable(onClickLabel=if(full)"Minder tonen" else "Meer tonen"){full=!full},style=MaterialTheme.typography.bodyMedium,color=Color.White.copy(alpha=.8f),maxLines=if(full)Int.MAX_VALUE else 3,overflow=TextOverflow.Ellipsis)
+            Text(it,Modifier.clickable(onClickLabel=if(full)tr("Minder tonen") else tr("Meer tonen")){full=!full},style=MaterialTheme.typography.bodyMedium,color=Color.White.copy(alpha=.8f),maxLines=if(full)Int.MAX_VALUE else 3,overflow=TextOverflow.Ellipsis)
         }
         vm.liveSeriesSummary(episodes)?.takeIf{seasons>1 && it.seen+it.started+it.fresh>0}?.let{SeriesProgressLabel(it)}
         SeriesCompleteness(series,vm)
     }
 }
-internal fun episodeCode(m:Media)=episodeNumber(m).let{n->if(n.season!=null && n.episode!=null)"S${n.season} A${n.episode}" else m.displayTitle()}
+internal fun episodeCode(m:Media)=episodeNumber(m).let{n->if(n.season!=null && n.episode!=null)tr("S{0} A{1}",n.season,n.episode) else m.displayTitle()}
 
 /** How the episodes are shown is a side matter: one small button beside the seasons. */
 @Composable internal fun EpisodeDisplayMenu(choice:BrowseChoice,fresh:Boolean,acknowledge:()->Unit,update:(BrowseChoice)->Unit){
     var open by remember{mutableStateOf(false)}
-    IconButton(onClick={open=true}){Icon(Icons.Default.Tune,"Weergave van afleveringen")}
-    if(open)AlertDialog(onDismissRequest={open=false},title={Text("Afleveringen")},text={
+    IconButton(onClick={open=true}){Icon(Icons.Default.Tune,tr("Weergave van afleveringen"))}
+    if(open)AlertDialog(onDismissRequest={open=false},title={Text(tr("Afleveringen"))},text={
         Column{
-            CatalogDisplayControls(choice,0,false,null,countLabel="Weergave",update=update)
-            if(fresh)TextButton(onClick={acknowledge();open=false}){Text("Nieuw-markeringen wissen")}
+            CatalogDisplayControls(choice,0,false,null,countLabel=tr("Weergave"),update=update)
+            if(fresh)TextButton(onClick={acknowledge();open=false}){Text(tr("Nieuw-markeringen wissen"))}
         }
-    },confirmButton={TextButton(onClick={open=false}){Text("Gereed")}})
+    },confirmButton={TextButton(onClick={open=false}){Text(tr("Gereed"))}})
 }
 
 @Composable internal fun SeriesProgressLabel(summary:SeriesSummary,lastObserved:Boolean=false){
     if(summary.total==0)return
     Text(buildString{
-        append("${summary.seen}/${summary.total} bekeken")
-        if(summary.started>0)append(" · ${summary.started} bezig")
-        if(summary.fresh>0)append(" · ${summary.fresh} nieuw")
-        if(lastObserved)append(" · laatst gecontroleerd")
+        append(tr("{0}/{1} bekeken",summary.seen,summary.total))
+        if(summary.started>0)append(tr(" · {0} bezig",summary.started))
+        if(summary.fresh>0)append(tr(" · {0} nieuw",summary.fresh))
+        if(lastObserved)append(tr(" · laatst gecontroleerd"))
     },style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
     WatchProgressBar(summary.fraction)
 }

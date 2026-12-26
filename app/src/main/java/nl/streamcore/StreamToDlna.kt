@@ -85,7 +85,7 @@ internal class DlnaLink(sockets:SocketFactory,private val description:DlnaDescri
 
     override suspend fun load(item:StreamToItem,at:Long,subtitles:List<SubtitleCue>){
         started=false;live=item.live;goal=if(item.live)0 else at;tries=0;settle=0;position=goal;duration=0;stopped=0
-        if(used)quietly{transport("Stop")}
+        if(used)quietly{transport(tr("Stop"))}
         used=true;server.clear()
         val type=mediaType(item.direct,item.live)
         val url=if(relay)server.relay(item.direct,type,item.allowHttp,item.live) else item.direct
@@ -93,15 +93,15 @@ internal class DlnaLink(sockets:SocketFactory,private val description:DlnaDescri
         try{transport("SetAVTransportURI","CurrentURI" to url,"CurrentURIMetaData" to DlnaXml.didl(item.title,url,type,item.live,text),slow=true)}
         catch(_:DlnaFault){throw NotPlayable()}
         // A slow answer does not mean that it failed; poll shows what happened.
-        try{transport("Play","Speed" to "1",slow=true)}catch(_:DlnaFault){throw NotPlayable()}catch(_:java.io.InterruptedIOException){}
+        try{transport(tr("Play"),"Speed" to "1",slow=true)}catch(_:DlnaFault){throw NotPlayable()}catch(_:java.io.InterruptedIOException){}
     }
-    override suspend fun play(){transport("Play","Speed" to "1",slow=true)}
+    override suspend fun play(){transport(tr("Play"),"Speed" to "1",slow=true)}
     override suspend fun pause(){transport("Pause")}
     override suspend fun seek(ms:Long){
         transport("Seek","Unit" to "REL_TIME","Target" to DlnaXml.clock(ms))
         position=ms;settle=System.nanoTime()+4_000_000_000L
     }
-    override suspend fun stop()=quietly{transport("Stop")}
+    override suspend fun stop()=quietly{transport(tr("Stop"))}
     override suspend fun poll():ReceiverState?{
         val info=try{transport("GetTransportInfo")}catch(e:CancellationException){throw e}catch(_:IOException){return null}
         val state=DlnaXml.text(info,"CurrentTransportState").orEmpty();val failed=DlnaXml.text(info,"CurrentTransportStatus")=="ERROR_OCCURRED"

@@ -2,15 +2,17 @@ package nl.streamcore
 
 import android.content.Context
 
-enum class BrowseSort(val label:String,val shortLabel:String=label) {
+enum class BrowseSort(private val nl:String,private val nlShort:String=nl) {
     TITLE_ASC("A–Z"), TITLE_DESC("Z–A"), PROVIDER_ORDER("Provider-volgorde","Provider"), MANUAL("Handmatige volgorde","Handmatig"),
     ADDED_NEW("Provider toegevoegd · nieuw–oud","Toegevoegd ↓"), ADDED_OLD("Provider toegevoegd · oud–nieuw","Toegevoegd ↑"),
     RELEASE_NEW("Releasedatum · nieuw–oud","Release ↓"), RELEASE_OLD("Releasedatum · oud–nieuw","Release ↑"),
-    SEEN_NEW("Lokaal voor het eerst gezien · nieuw–oud","Gezien ↓"), SEEN_OLD("Lokaal voor het eerst gezien · oud–nieuw","Gezien ↑")
+    SEEN_NEW("Lokaal voor het eerst gezien · nieuw–oud","Gezien ↓"), SEEN_OLD("Lokaal voor het eerst gezien · oud–nieuw","Gezien ↑");
+    val label get()=tr(nl);val shortLabel get()=tr(nlShort)
 }
 enum class CatalogLayout { LIST, GRID }
-enum class CardDensity(val label:String,val width:Int) {
-    LARGE("Groot",144), NORMAL("Normaal",100), COMPACT("Compact",72)
+enum class CardDensity(private val nl:String,val width:Int) {
+    LARGE("Groot",144), NORMAL("Normaal",100), COMPACT("Compact",72);
+    val label get()=tr(nl)
 }
 data class BrowseChoice(val group:String="",val sort:BrowseSort=BrowseSort.ADDED_NEW,val favorites:Boolean=false,val layout:CatalogLayout=CatalogLayout.LIST,val density:CardDensity=CardDensity.NORMAL,val excludedRegions:Set<String> = emptySet(),val groupRegion:String="",val yearFrom:Int?=null,val yearTo:Int?=null,val addedPeriod:AddedPeriod=AddedPeriod.ALL,val metadata:MetadataFilterChoice=MetadataFilterChoice())
 

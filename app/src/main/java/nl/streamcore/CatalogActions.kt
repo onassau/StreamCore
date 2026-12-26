@@ -67,7 +67,7 @@ internal class CatalogActions{
     IconButton(onClick=open,modifier=modifier.size(48.dp)){
         Surface(shape=CircleShape,color=MaterialTheme.colorScheme.surface.copy(alpha=0.88f)){
             Box(Modifier.size(30.dp),contentAlignment=Alignment.Center){
-                Icon(Icons.Default.Info,"Details en versies",Modifier.size(20.dp))
+                Icon(Icons.Default.Info,tr("Details en versies"),Modifier.size(20.dp))
             }
         }
     }
@@ -97,7 +97,7 @@ internal class CatalogActions{
         }
     }
     return combinedClickable(interactionSource=interaction,indication=LocalIndication.current,onClick={act(false)},onLongClick={act(true)},
-        onLongClickLabel=if(m.kind==MediaKind.SERIES)"Afleveringen openen" else "Direct afspelen")
+        onLongClickLabel=if(m.kind==MediaKind.SERIES)tr("Afleveringen openen") else tr("Direct afspelen"))
 }
 
 internal suspend fun MainModel.checkedRow(m:Media):Media?{
@@ -135,16 +135,16 @@ internal suspend fun MainModel.resolveMovie(m:Media,scope:CatalogBrowseScope?,sm
     Box(modifier){
         IconButton(onClick={vm.entryActions.cancel();menu=true},modifier=Modifier.size(48.dp)){
             Surface(shape=CircleShape,color=androidx.compose.ui.graphics.Color.Black.copy(alpha=.5f),contentColor=androidx.compose.ui.graphics.Color.White){
-                Icon(Icons.Default.MoreVert,"Media-opties",Modifier.padding(4.dp).size(18.dp))
+                Icon(Icons.Default.MoreVert,tr("Media-opties"),Modifier.padding(4.dp).size(18.dp))
             }
         }
         DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
-            if(m.hasDetails())DropdownMenuItem(text={Text("Details")},onClick={menu=false;details()})
-            DropdownMenuItem(text={Text("Afspelen")},onClick={menu=false;play()})
-            DropdownMenuItem(text={Text(if(vm.isWatchlisted(m))"Van watchlist verwijderen" else "Op watchlist zetten")},onClick={menu=false;vm.watchlist(m)})
-            DropdownMenuItem(text={Text(if(vm.isFavorite(m))"Favoriet verwijderen" else "Favoriet toevoegen")},onClick={menu=false;vm.favorite(m)})
+            if(m.hasDetails())DropdownMenuItem(text={Text(tr("Details"))},onClick={menu=false;details()})
+            DropdownMenuItem(text={Text(tr("Afspelen"))},onClick={menu=false;play()})
+            DropdownMenuItem(text={Text(if(vm.isWatchlisted(m))tr("Van watchlist verwijderen") else tr("Op watchlist zetten"))},onClick={menu=false;vm.watchlist(m)})
+            DropdownMenuItem(text={Text(if(vm.isFavorite(m))tr("Favoriet verwijderen") else tr("Favoriet toevoegen"))},onClick={menu=false;vm.favorite(m)})
             WatchMenuItems(vm,m){menu=false}
-            if(shareable && menu && rememberKnowledgeCapability())DropdownMenuItem(text={Text(androidx.compose.ui.res.stringResource(R.string.knowledge_action))},onClick={menu=false;vm.requestKnowledgeSync(m);details()})
+            if(shareable && menu && rememberKnowledgeCapability())DropdownMenuItem(text={Text(trResource(R.string.knowledge_action))},onClick={menu=false;vm.requestKnowledgeSync(m);details()})
         }
     }
 }

@@ -136,14 +136,14 @@ internal fun Availability.icon()=when(this){
 }
 /** A title without a playable version. Same size and position as a regular card, clearly not playable. */
 @Composable internal fun ExternalTitleCard(title:ExternalEntry,watched:Boolean,modifier:Modifier=Modifier,open:()->Unit){
-    Column(modifier.fillMaxWidth().clickable(onClickLabel="Details",onClick=open).semantics(mergeDescendants=true){}.testTag("external:"+title.ref)){
+    Column(modifier.fillMaxWidth().clickable(onClickLabel=tr("Details"),onClick=open).semantics(mergeDescendants=true){}.testTag("external:"+title.ref)){
         Box{
             ExternalPoster(title.ref,title.title,Modifier.fillMaxWidth().aspectRatio(2f/3f).alpha(if(title.state==Availability.POSSIBLE)1f else .55f))
             AvailabilityBadge(title.state,Modifier.align(Alignment.BottomStart).padding(3.dp))
-            if(watched)Icon(Icons.Default.Bookmark,"Op watchlist",Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp),tint=MaterialTheme.colorScheme.primary)
+            if(watched)Icon(Icons.Default.Bookmark,tr("Op watchlist"),Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp),tint=MaterialTheme.colorScheme.primary)
         }
         Text(title.title,Modifier.padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
-        Text(title.year?.toString() ?: "Jaar onbekend",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(title.year?.toString() ?: tr("Jaar onbekend"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 /** The regular catalog card, resolved from its row. Used by rails, collections and swipe results alike. */
@@ -152,7 +152,7 @@ internal fun Availability.icon()=when(this){
     var resolved by remember(row,known){mutableStateOf(false)}
     LaunchedEffect(row,known){if(media==null)media=vm.railMedia(row,kind)?.also{known.put(row,it)};resolved=true}
     val m=media
-    if(m==null)Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){if(resolved)Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("Niet beschikbaar",style=MaterialTheme.typography.labelSmall)}}
+    if(m==null)Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){if(resolved)Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(tr("Niet beschikbaar"),style=MaterialTheme.typography.labelSmall)}}
     else MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails,poster=true)
 }
 
@@ -185,8 +185,8 @@ private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
             val scroll=rememberScrollState()
             Column(Modifier.fillMaxSize().safeDrawingPadding()){
                 Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
-                    IconButton(onClick=close){Icon(Icons.Default.ArrowBack,"Terug")}
-                    Text("Details",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
+                    IconButton(onClick=close){Icon(Icons.Default.ArrowBack,tr("Terug"))}
+                    Text(tr("Details"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
                 }
                 if(title==null){LinearProgressIndicator(Modifier.fillMaxWidth());return@Column}
                 val item=title.item
@@ -197,48 +197,48 @@ private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
                     Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                         AvailabilityBadge(title.state,filled=false)
                         Text(when(title.state){
-                            Availability.AVAILABLE->"Gevonden in je catalogus."
-                            Availability.POSSIBLE->"Er is een titel die hierop lijkt. Kies hieronder zelf of het dezelfde is."
-                            Availability.SOON->"Verschijnt "+(item.released?.let{LocalDate.parse(it).format(DateTimeFormatter.ofPattern("d MMMM yyyy",java.util.Locale("nl")))} ?: "binnenkort")+"."
-                            Availability.REMOVED->"Stond eerder in je catalogus, maar je bronnen bieden deze titel nu niet aan."
-                            Availability.MISSING->"Niet gevonden bij je bronnen. Zodra een synchronisatie deze titel vindt, verandert dit vanzelf."
+                            Availability.AVAILABLE->tr("Gevonden in je catalogus.")
+                            Availability.POSSIBLE->tr("Er is een titel die hierop lijkt. Kies hieronder zelf of het dezelfde is.")
+                            Availability.SOON->tr("Verschijnt ")+(item.released?.let{LocalDate.parse(it).format(DateTimeFormatter.ofPattern("d MMMM yyyy",AppLanguage.locale))} ?: tr("binnenkort"))+"."
+                            Availability.REMOVED->tr("Stond eerder in je catalogus, maar je bronnen bieden deze titel nu niet aan.")
+                            Availability.MISSING->tr("Niet gevonden bij je bronnen. Zodra een synchronisatie deze titel vindt, verandert dit vanzelf.")
                         },style=MaterialTheme.typography.bodyMedium)
                         links.firstOrNull{it.confirmed}?.let{found->
-                            Button(onClick={openMedia(vm.engine.crypto.media(found.row))},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(8.dp));Text("Bekijk versies")}
+                            Button(onClick={openMedia(vm.engine.crypto.media(found.row))},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(8.dp));Text(tr("Bekijk versies"))}
                         }
                         val saved=ref in watched
-                        if(saved)OutlinedButton(onClick={coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,false)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Bookmark,null);Spacer(Modifier.width(8.dp));Text("Van watchlist verwijderen")}
-                        else FilledTonalButton(onClick={coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,true)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.BookmarkBorder,null);Spacer(Modifier.width(8.dp));Text("Op watchlist zetten")}
+                        if(saved)OutlinedButton(onClick={coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,false)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Bookmark,null);Spacer(Modifier.width(8.dp));Text(tr("Van watchlist verwijderen"))}
+                        else FilledTonalButton(onClick={coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,true)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.BookmarkBorder,null);Spacer(Modifier.width(8.dp));Text(tr("Op watchlist zetten"))}
                         if(saved && title.state!=Availability.AVAILABLE)WatchlistNotice(vm.profile)
                         if(item.overview.isNotBlank())Text(item.overview,style=MaterialTheme.typography.bodyMedium)
-                        if(links.isNotEmpty())DetailSection("Gevonden bij je bronnen · "+links.size,initiallyOpen=title.state==Availability.POSSIBLE){
+                        if(links.isNotEmpty())DetailSection(tr("Gevonden bij je bronnen · ")+links.size,initiallyOpen=title.state==Availability.POSSIBLE){
                             links.forEach{link->
                                 val m=remember(link.row){vm.engine.crypto.media(link.row)}
                                 Row(Modifier.fillMaxWidth().clickable{openMedia(m)}.padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
                                     Column(Modifier.weight(1f)){
                                         Text(m.title,style=MaterialTheme.typography.bodyMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
-                                        Text(listOf(vm.sources.find{it.id==m.source}?.name.orEmpty(),m.group,if(link.byUser)"door jou bevestigd" else if(link.confirmed)"herkend" else "mogelijk").filter{it.isNotBlank()}.joinToString(" · "),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
+                                        Text(listOf(vm.sources.find{it.id==m.source}?.name.orEmpty(),m.group,if(link.byUser)tr("door jou bevestigd") else if(link.confirmed)tr("herkend") else tr("mogelijk")).filter{it.isNotBlank()}.joinToString(" · "),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
                                     }
                                     fun decide(value:Boolean){coroutine.launch{withContext(Dispatchers.IO){engine.decide(ref,link.row,value)};revision++}}
-                                    if(!link.confirmed)IconButton(onClick={decide(true)}){Icon(Icons.Default.Check,"Dit is dezelfde titel",tint=AvailableGreen)}
-                                    IconButton(onClick={decide(false)}){Icon(Icons.Default.Close,"Dit is een andere titel")}
+                                    if(!link.confirmed)IconButton(onClick={decide(true)}){Icon(Icons.Default.Check,tr("Dit is dezelfde titel"),tint=AvailableGreen)}
+                                    IconButton(onClick={decide(false)}){Icon(Icons.Default.Close,tr("Dit is een andere titel"))}
                                 }
                             }
                         }
-                        if(item.kind=="SERIES")DetailSection("Seizoenen en afleveringen"){EpisodeOverview(ref,vm,null,openMedia)}
+                        if(item.kind=="SERIES")DetailSection(tr("Seizoenen en afleveringen")){EpisodeOverview(ref,vm,null,openMedia)}
                         LocalTrailerSection(media,record,vm,emptyList(),true)
-                        DetailSection("Te zien bij streamingdiensten"){
+                        DetailSection(tr("Te zien bij streamingdiensten")){
                             val now=services
                             if(now==null){
-                                Text("Opgevraagd via de gekoppelde add-on, alleen als je hierop tikt.",style=MaterialTheme.typography.bodySmall)
+                                Text(tr("Opgevraagd via de gekoppelde add-on, alleen als je hierop tikt."),style=MaterialTheme.typography.bodySmall)
                                 TextButton(enabled=!loading,onClick={coroutine.launch{
                                     loading=true;serviceError=null
                                     try{services=Collections.request(context){it.titleServices(item.kind,item.externalId,Collections.language(context))}}
                                     catch(e:TimeoutCancellationException){serviceError=listProblem(e)}catch(e:CancellationException){throw e}catch(e:Exception){serviceError=listProblem(e)}finally{loading=false}
-                                }}){Text(if(loading)"Opvragen…" else "Opvragen")}
+                                }}){Text(if(loading)tr("Opvragen…") else tr("Opvragen"))}
                                 serviceError?.let{Text(it,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.error)}
                             }else{
-                                Text(now.first.joinToString(" · ").ifBlank{"Geen streamingdienst bekend in jouw regio."})
+                                Text(now.first.joinToString(" · ").ifBlank{tr("Geen streamingdienst bekend in jouw regio.")})
                                 if(now.second.isNotBlank())SettingsNote(now.second)
                             }
                         }
@@ -260,9 +260,9 @@ private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
     }
     Row(Modifier.fillMaxWidth().clickable{change(!on)},verticalAlignment=Alignment.CenterVertically){
         Column(Modifier.weight(1f)){
-            Text("Meld als een titel beschikbaar komt",style=MaterialTheme.typography.bodyMedium)
-            Text("Geldt voor je hele watchlist. Gecontroleerd op dit apparaat, na een synchronisatie.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Meld als een titel beschikbaar komt"),style=MaterialTheme.typography.bodyMedium)
+            Text(tr("Geldt voor je hele watchlist. Gecontroleerd op dit apparaat, na een synchronisatie."),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(on,{change(it)},Modifier.semantics{contentDescription="Meldingen voor de watchlist"})
+        Switch(on,{change(it)},Modifier.semantics{contentDescription=tr("Meldingen voor de watchlist")})
     }
 }

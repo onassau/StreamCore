@@ -138,8 +138,8 @@ internal fun KnowledgeCapabilityPanel() {
     var status by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val setup = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        status = if (it.resultCode == Activity.RESULT_OK) "Klaar. Synchroniseer voortaan vanuit een film."
-            else "Toegang is nog niet bevestigd."
+        status = if (it.resultCode == Activity.RESULT_OK) tr("Klaar. Synchroniseer voortaan vanuit een film.")
+            else tr("Toegang is nog niet bevestigd.")
     }
     fun confirmHost(choice: KnowledgeChoice) {
         val intent = Intent(KnowledgeWire.SETUP).setPackage(choice.component.packageName)
@@ -147,8 +147,8 @@ internal fun KnowledgeCapabilityPanel() {
             .mapNotNull { it.activityInfo }.singleOrNull { it.exported && it.packageName == choice.component.packageName }
         if (choice.trusted(context) && target != null) {
             runCatching { setup.launch(intent.setComponent(ComponentName(target.packageName, target.name))) }
-                .onFailure { status = "Instellen mislukt." }
-        } else status = "Setup niet beschikbaar."
+                .onFailure { status = tr("Instellen mislukt.") }
+        } else status = tr("Setup niet beschikbaar.")
     }
     var diagnostics by remember { mutableStateOf(false) }
     fun request(op: Int) {
@@ -157,30 +157,30 @@ internal fun KnowledgeCapabilityPanel() {
         scope.launch {
             try {
                 val result = knowledgeCall(context, choice, op)
-                status = if (op == KnowledgeWire.STATUS) "Verbinding gecontroleerd."
+                status = if (op == KnowledgeWire.STATUS) tr("Verbinding gecontroleerd.")
                 else {
                     val records = KnowledgeWire.syntheticRecords(requireNotNull(result.getStringArrayList("records")))
                     val added = withContext(Dispatchers.IO) { SyntheticKnowledgeReceipts(context).accept(records) }
-                    "Synthetische overdracht: ${records.size} ontvangen · $added nieuwe testrecords. Geen cataloguswijziging."
+                    tr("Synthetische overdracht: {0} ontvangen · {1} nieuwe testrecords. Geen cataloguswijziging.",records.size,added)
                 }
             } catch (e: CancellationException) {
-                if (e is TimeoutCancellationException) status = "Geen geverifieerde reactie. Controleer de hosttoegang."
+                if (e is TimeoutCancellationException) status = tr("Geen geverifieerde reactie. Controleer de hosttoegang.")
                 else throw e
-            } catch (_: Exception) { status = "Verbinding niet beschikbaar of incompatibel. Core werkt lokaal door." }
+            } catch (_: Exception) { status = tr("Verbinding niet beschikbaar of incompatibel. Core werkt lokaal door.") }
             finally { busy = false }
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Optionele lokale kennissynchronisatie met je eigen gekoppelde apparaten. Kies één keer de add-on en bevestig de toegang. Daarna synchroniseer je vanuit een film.")
+        Text(tr("Optionele lokale kennissynchronisatie met je eigen gekoppelde apparaten. Kies één keer de add-on en bevestig de toegang. Daarna synchroniseer je vanuit een film."))
         if (selected != null) {
             var automatic by remember { mutableStateOf(KnowledgeAutoSync.enabled(context)) }
             val left by remember { MetadataCacheDb.get(context).knowledge().watchChangeCount() }.collectAsState(0)
             Row(Modifier.fillMaxWidth().toggleable(automatic, role = androidx.compose.ui.semantics.Role.Switch) { automatic = it; KnowledgeAutoSync.set(context, it) }.testTag("knowledge-automatic"),
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(androidx.compose.ui.res.stringResource(R.string.knowledge_automatic), style = MaterialTheme.typography.titleSmall)
-                    Text(if (automatic && left > 0) androidx.compose.ui.res.stringResource(R.string.knowledge_automatic_left, left)
-                        else androidx.compose.ui.res.stringResource(R.string.knowledge_automatic_help), style = MaterialTheme.typography.bodySmall)
+                    Text(trResource(R.string.knowledge_automatic), style = MaterialTheme.typography.titleSmall)
+                    Text(if (automatic && left > 0) trResource(R.string.knowledge_automatic_left, left)
+                        else trResource(R.string.knowledge_automatic_help), style = MaterialTheme.typography.bodySmall)
                 }
                 Switch(checked = automatic, onCheckedChange = null)
             }
@@ -188,30 +188,30 @@ internal fun KnowledgeCapabilityPanel() {
         OutlinedButton(enabled = !busy, onClick = {
             choices = discoverKnowledgeCapabilities(context)
             selected = selection.read()
-        }) { Text("Zoek add-ons") }
+        }) { Text(tr("Zoek add-ons")) }
         choices.forEach { choice ->
             OutlinedButton(enabled = !busy, onClick = { review = choice }) {
-                Text(choice.label + if (selected == choice) " · geselecteerd" else "")
+                Text(choice.label + if (selected == choice) tr(" · geselecteerd") else "")
             }
         }
         review?.let { choice ->
-            AlertDialog(onDismissRequest = { review = null }, title = { Text("Vertrouw deze capability?") },
+            AlertDialog(onDismissRequest = { review = null }, title = { Text(tr("Vertrouw deze capability?")) },
                 text = { Column { Text(choice.component.packageName); SelectionContainer { Text(choice.fingerprint.chunked(8).joinToString(" ")) } } },
                 confirmButton = { TextButton(onClick = {
                     if (selection.choose(choice)) { selected = choice; confirmHost(choice) }
                     review = null
-                }) { Text("Vertrouw") } }, dismissButton = { TextButton(onClick = { review = null }) { Text("Annuleren") } })
+                }) { Text(tr("Vertrouw")) } }, dismissButton = { TextButton(onClick = { review = null }) { Text(tr("Annuleren")) } })
         }
         selected?.let { choice ->
-            Button(enabled = !busy, onClick = { confirmHost(choice) }) { Text("Toegang bevestigen") }
-            TextButton(onClick = { diagnostics = !diagnostics }) { Text(if (diagnostics) "Diagnose verbergen" else "Diagnose") }
+            Button(enabled = !busy, onClick = { confirmHost(choice) }) { Text(tr("Toegang bevestigen")) }
+            TextButton(onClick = { diagnostics = !diagnostics }) { Text(if (diagnostics) tr("Diagnose verbergen") else tr("Diagnose")) }
             if (diagnostics) {
-            OutlinedButton(enabled = !busy, onClick = { request(KnowledgeWire.STATUS) }) { Text("Controleer IPC") }
-            OutlinedButton(enabled = !busy, onClick = { request(KnowledgeWire.SYNTHETIC_DELIVERY) }) { Text("Ontvang synthetische kennis") }
+            OutlinedButton(enabled = !busy, onClick = { request(KnowledgeWire.STATUS) }) { Text(tr("Controleer IPC")) }
+            OutlinedButton(enabled = !busy, onClick = { request(KnowledgeWire.SYNTHETIC_DELIVERY) }) { Text(tr("Ontvang synthetische kennis")) }
             }
             TextButton(enabled = !busy, onClick = {
-                selection.clear(); SyntheticKnowledgeReceipts(context).clear(); selected = null; status = "Lokale koppeling verwijderd."
-            }) { Text("Verwijder koppeling") }
+                selection.clear(); SyntheticKnowledgeReceipts(context).clear(); selected = null; status = tr("Lokale koppeling verwijderd.")
+            }) { Text(tr("Verwijder koppeling")) }
             if (diagnostics) { HorizontalDivider(); RealKnowledgePanel(choice) }
         }
         if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodySmall)

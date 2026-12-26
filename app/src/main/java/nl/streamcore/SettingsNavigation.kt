@@ -35,11 +35,11 @@ internal val LocalBackScreenRegistry=staticCompositionLocalOf<(Any,Boolean)->Uni
             TextButton(onClick=back,enabled=enabled){Icon(Icons.Default.ArrowBack,null);Spacer(Modifier.width(8.dp));Text(title)}
             Spacer(Modifier.weight(1f))
         }else{
-            IconButton(onClick=back,enabled=enabled){Icon(Icons.Default.ArrowBack,"Terug")}
+            IconButton(onClick=back,enabled=enabled){Icon(Icons.Default.ArrowBack,tr("Terug"))}
             Text(title,Modifier.weight(1f).semantics{heading()},style=MaterialTheme.typography.titleLarge)
         }
         actions()
-        IconButton(onClick=close,enabled=enabled){Icon(Icons.Default.Close,"Sluiten")}
+        IconButton(onClick=close,enabled=enabled){Icon(Icons.Default.Close,tr("Sluiten"))}
     }
 }
 /** One settings page. While [enabled] is false a running change finishes before the page can be left. */

@@ -98,10 +98,10 @@ import nl.streamcore.ipc.MetadataWire as W
                     if(DetailLookupGate.blocked(gateKey))continue
                     while(PriorityExecution.enabled(priority)){
                     val completed=PriorityExecution.run(priority) execution@{
-                    val trace=ProcessTrace.begin(ProcessTrace.media(m,"P"+priority,language),"Wacht op metadata-mutex")
+                    val trace=ProcessTrace.begin(ProcessTrace.media(m,"P"+priority,language),tr("Wacht op metadata-mutex"))
                     var locked=false
                     var outcome=TraceResult.CANCELLED
-                    var reason="Geannuleerd of gewijzigd"
+                    var reason=tr("Geannuleerd of gewijzigd")
                     val connection=MetadataServiceClient(context,choice,trace)
                     try{
                         IdentityBackground.visibleDemand=true
@@ -109,7 +109,7 @@ import nl.streamcore.ipc.MetadataWire as W
                         if(DetailLookupGate.blocked(gateKey))return@execution true
                         if(withContext(Dispatchers.IO){RecentMetadataChecks.recent(MetadataCacheDb.get(context),checkKeys)})return@execution true
                         ProcessQueueState.viewportActive(priority)
-                        ProcessTrace.phase(trace,"Lokale cache controleren")
+                        ProcessTrace.phase(trace,tr("Lokale cache controleren"))
                         // Another lookup or a human may have completed while we waited.
                         if(withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}!=cached)return@execution true
                         val db=withContext(Dispatchers.IO){CatalogDb.open(context)}
@@ -117,9 +117,9 @@ import nl.streamcore.ipc.MetadataWire as W
                         val sourceRow=withContext(Dispatchers.IO){db.catalog().playableRow(m.source,m.kind.name,m.id)}
                             ?: return@execution true
                         if(withContext(Dispatchers.IO){posterLocator(crypto,crypto.media(sourceRow))!=posterLocator(crypto,m)})return@execution true
-                        ProcessTrace.phase(trace,"Companion verbinden / status")
+                        ProcessTrace.phase(trace,tr("Companion verbinden / status"))
                         connection.connect();connection.status()
-                        ProcessTrace.phase(trace,"Zoeken of vernieuwen")
+                        ProcessTrace.phase(trace,tr("Zoeken of vernieuwen"))
                         var origin=remembered?.origin ?: "AUTO_TITLE"
                         var proof:List<PosterFingerprint>?=null
                         var noCandidates=false
@@ -172,7 +172,7 @@ import nl.streamcore.ipc.MetadataWire as W
                         }
                         if(noCandidates && record==null)withContext(Dispatchers.IO){RecentMetadataChecks.completed(MetadataCacheDb.get(context),checkKeys)}
                         rememberAttempt(key,android.os.SystemClock.elapsedRealtime())
-                        outcome=TraceResult.SUCCESS;reason=if(record==null)"Geen zekere match" else "Metadata verwerkt"
+                        outcome=TraceResult.SUCCESS;reason=if(record==null)tr("Geen zekere match") else tr("Metadata verwerkt")
                     }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);DetailLookupGate.suppress(gateKey,300_000L);rememberAttempt(key,android.os.SystemClock.elapsedRealtime())}
                     catch(e:CancellationException){throw e}
                     catch(e:Exception){

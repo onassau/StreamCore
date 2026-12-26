@@ -30,7 +30,7 @@ internal fun watchTime(position:Long):String {
 @Composable internal fun DetailWatchProgress(position:Long,fraction:Float?,duration:Long?,showBar:Boolean=true){
     if(position<=0L && fraction==null)return
     Text(buildString{
-        append("Bekeken · ");append(watchTime(position))
+        append(tr("Bekeken · "));append(watchTime(position))
         if(duration!=null){append(" / ");append(watchTime(duration))}
         if(fraction!=null){append(" · ");append((fraction*100).toInt());append("%")}
     },style=MaterialTheme.typography.labelSmall)

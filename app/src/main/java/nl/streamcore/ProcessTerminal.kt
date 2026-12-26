@@ -34,10 +34,10 @@ import kotlinx.coroutines.delay
         Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha=terminalAlpha(opacity,0,false))).padding(horizontal=8.dp),
             verticalAlignment=Alignment.CenterVertically){
             Icon(Icons.Default.Info,null,Modifier.size(18.dp))
-            Text((if(priorities.size>2)"${priorities.size} filters" else priorities.sorted().joinToString("+"))+" · Diagnostiek",Modifier.weight(1f).padding(start=4.dp),style=MaterialTheme.typography.labelLarge,maxLines=2,overflow=TextOverflow.Ellipsis)
-            TerminalControl("Weergave",viewPaused){viewPaused=it}
-            TerminalControl("Uitvoering",executionPaused){ProcessTrace.pause(it)}
-            IconButton(onClick=onClose,modifier=Modifier.size(36.dp)){Icon(Icons.Default.Close,"Terminal sluiten")}
+            Text((if(priorities.size>2)"${priorities.size} filters" else priorities.sorted().joinToString("+"))+tr(" · Diagnostiek"),Modifier.weight(1f).padding(start=4.dp),style=MaterialTheme.typography.labelLarge,maxLines=2,overflow=TextOverflow.Ellipsis)
+            TerminalControl(tr("Weergave"),viewPaused){viewPaused=it}
+            TerminalControl(tr("Uitvoering"),executionPaused){ProcessTrace.pause(it)}
+            IconButton(onClick=onClose,modifier=Modifier.size(36.dp)){Icon(Icons.Default.Close,tr("Terminal sluiten"))}
         }
         Row(Modifier.weight(1f,fill=false),verticalAlignment=Alignment.CenterVertically){
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())){
@@ -47,7 +47,7 @@ import kotlinx.coroutines.delay
             previous.forEachIndexed{i,t->TraceRow(t,previous.size-i,now,opacity,priorities.size>1)}
             active.forEach{TraceRow(it,0,now,opacity,priorities.size>1)}
             if(active.isEmpty())Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha=terminalAlpha(opacity,0,false))).padding(8.dp)){
-                Text(if(executionPaused)"Uitvoering gepauzeerd" else "Geen actieve taak",style=MaterialTheme.typography.labelMedium)
+                Text(if(executionPaused)tr("Uitvoering gepauzeerd") else tr("Geen actieve taak"),style=MaterialTheme.typography.labelMedium)
             }
             next.forEachIndexed{i,t->TraceRow(t,i+1,now,opacity,priorities.size>1)}
         }
@@ -66,7 +66,7 @@ internal fun terminalAlpha(value:Float,distance:Int,text:Boolean):Float{
 @Composable private fun TerminalOpacity(value:Float,change:(Float)->Unit){
     val onChange by rememberUpdatedState(change)
     BoxWithConstraints(Modifier.width(24.dp).height(112.dp).semantics{
-        contentDescription="Terminaldekking";progressBarRangeInfo=ProgressBarRangeInfo(value,0f..1f);setProgress{change(it.coerceIn(0f,1f));true}
+        contentDescription=tr("Terminaldekking");progressBarRangeInfo=ProgressBarRangeInfo(value,0f..1f);setProgress{change(it.coerceIn(0f,1f));true}
     }.pointerInput(Unit){detectTapGestures{onChange((1f-it.y/size.height).coerceIn(0f,1f))}}
       .pointerInput(Unit){detectVerticalDragGestures(onDragStart={onChange((1f-it.y/size.height).coerceIn(0f,1f))}){event,_->onChange((1f-event.position.y/size.height).coerceIn(0f,1f))}},contentAlignment=Alignment.TopCenter){
         Box(Modifier.width(2.dp).fillMaxHeight().background(MaterialTheme.colorScheme.onSurface.copy(alpha=.35f),CircleShape))
@@ -78,8 +78,8 @@ internal fun terminalAlpha(value:Float,distance:Int,text:Boolean):Float{
     Column(horizontalAlignment=Alignment.CenterHorizontally){
         Text(label,style=MaterialTheme.typography.labelSmall)
         Row{
-            IconButton(onClick={change(false)},enabled=paused,modifier=Modifier.size(32.dp)){Icon(Icons.Default.PlayArrow,label+" hervatten",Modifier.size(18.dp))}
-            IconButton(onClick={change(true)},enabled=!paused,modifier=Modifier.size(32.dp)){Icon(Icons.Default.Pause,label+" pauzeren",Modifier.size(18.dp))}
+            IconButton(onClick={change(false)},enabled=paused,modifier=Modifier.size(32.dp)){Icon(Icons.Default.PlayArrow,label+tr(" hervatten"),Modifier.size(18.dp))}
+            IconButton(onClick={change(true)},enabled=!paused,modifier=Modifier.size(32.dp)){Icon(Icons.Default.Pause,label+tr(" pauzeren"),Modifier.size(18.dp))}
         }
     }
 }

@@ -13,9 +13,9 @@ internal object ImportDiagnostics {
     }
     fun last(context:Context):String{
         val p=prefs(context)
-        val report=p.getString("last","Nog geen gemeten synchronisatie.").orEmpty()
+        val report=p.getString("last",tr("Nog geen gemeten synchronisatie.")).orEmpty()
         val prune=p.getLong("pruneMs",-1)
-        return report+if(prune>=0)"\nLaatste PMII-opschoning (losse meting): $prune ms" else ""
+        return report+if(prune>=0)tr("\nLaatste PMII-opschoning (losse meting): {0} ms",prune) else ""
     }
     fun prune(context:Context,elapsed:Long){
         if(enabled(context))prefs(context).edit().putLong("pruneMs",elapsed.coerceAtLeast(0)).apply()
@@ -25,7 +25,7 @@ internal object ImportDiagnostics {
         if(enabled(context)){
             val db=context.getDatabasePath("streamcore-catalog.db")
             val wal=java.io.File(db.path+"-wal")
-            val sizes="\nCatalogusbestand: "+db.length()+" bytes\nWAL: "+wal.length()+" bytes"
+            val sizes=tr("\nCatalogusbestand: ")+db.length()+" bytes\nWAL: "+wal.length()+" bytes"
             prefs(context).edit().putString("last",report+sizes).apply()
         }
     }
@@ -39,11 +39,11 @@ class ImportMetrics {
     @Synchronized fun committed(kind:String,count:Int){rows[kind]=count}
     @Synchronized internal fun movieIntegrity(result:MovieImportIntegrity){
         fun add(label:String,n:Int){movieIntegrity[label]=(movieIntegrity[label] ?: 0)+n}
-        add("Bestaande URL-aliases (zelfde groep)",result.existingAliases)
-        add("Geweigerde nieuwe URL-aliases (zelfde groep)",result.incomingAliases)
-        add("Overgeslagen bekende film-ID's",result.repeatedIds)
-        add("Films met dezelfde naam/groep, andere URL (kandidaat)",result.differentEndpoints)
-        add("Film-URL niet vergelijkbaar",result.unknownEndpoints)
+        add(tr("Bestaande URL-aliases (zelfde groep)"),result.existingAliases)
+        add(tr("Geweigerde nieuwe URL-aliases (zelfde groep)"),result.incomingAliases)
+        add(tr("Overgeslagen bekende film-ID's"),result.repeatedIds)
+        add(tr("Films met dezelfde naam/groep, andere URL (kandidaat)"),result.differentEndpoints)
+        add(tr("Film-URL niet vergelijkbaar"),result.unknownEndpoints)
     }
     inline fun <T> time(stage:String,block:()->T):T{
         val t=SystemClock.elapsedRealtimeNanos()
@@ -51,14 +51,14 @@ class ImportMetrics {
     }
     @Synchronized fun report(outcome:String):String=buildString{
         val elapsed=(SystemClock.elapsedRealtimeNanos()-start)/1_000_000L
-        append("Resultaat: ").append(outcome).append("\nWorker-tijd: ").append(elapsed).append(" ms\n")
+        append(tr("Resultaat: ")).append(outcome).append(tr("\nWorker-tijd: ")).append(elapsed).append(" ms\n")
         val media=rows.filterKeys{it!="EPG"}.values.sum()
-        append("Geactiveerde media: ").append(media).append("\n")
-        if(elapsed>0)append("Media/s (hele worker): ").append(String.format(Locale.ROOT,"%.1f",media*1000.0/elapsed)).append("\n")
+        append(tr("Geactiveerde media: ")).append(media).append("\n")
+        if(elapsed>0)append(tr("Media/s (hele worker): ")).append(String.format(Locale.ROOT,"%.1f",media*1000.0/elapsed)).append("\n")
         rows.forEach{(kind,count)->append(kind).append(": ").append(count).append("\n")}
         movieIntegrity.forEach{(label,count)->append(label).append(": ").append(count).append("\n")}
         stages.forEach{(stage,nanos)->append(stage).append(": ").append(nanos/1_000_000L).append(" ms\n")}
-        append("Fasetijden kunnen overlappen; providerfase omvat wachttijd door backpressure.")
+        append(tr("Fasetijden kunnen overlappen; providerfase omvat wachttijd door backpressure."))
     }
 }
 internal inline fun <T> ImportMetrics?.measure(stage:String,block:()->T):T =

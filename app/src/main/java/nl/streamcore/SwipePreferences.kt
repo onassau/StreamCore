@@ -21,8 +21,8 @@ internal class SwipePreferences(context:Context,profile:ProfileContext){
     fun sound()=prefs.getBoolean("sound",false)
     fun sound(value:Boolean)=prefs.edit().putBoolean("sound",value).apply()
 }
-internal fun SwipeOptions.summary()=listOfNotNull("$maximum titels",when(filter){AvailabilityFilter.AVAILABLE->"beschikbaar";AvailabilityFilter.UNAVAILABLE->"niet beschikbaar";else->"alles"},
-    maxAge?.let{"tot $it jaar"},if(random)"willekeurig" else "op volgorde").joinToString(" · ")
+internal fun SwipeOptions.summary()=listOfNotNull(tr("{0} titels",maximum),when(filter){AvailabilityFilter.AVAILABLE->tr("beschikbaar");AvailabilityFilter.UNAVAILABLE->tr("niet beschikbaar");else->tr("alles")},
+    maxAge?.let{tr("tot {0} jaar",it)},if(random)tr("willekeurig") else tr("op volgorde")).joinToString(" · ")
 
 @Composable internal fun SwipeSettingsPage(profile:ProfileContext,back:()->Unit,close:()->Unit,trailers:()->Unit,devices:(()->Unit)?){
     val context=LocalContext.current
@@ -31,19 +31,19 @@ internal fun SwipeOptions.summary()=listOfNotNull("$maximum titels",when(filter)
     var autoplay by remember{mutableStateOf(prefs.autoplay())}
     var sound by remember{mutableStateOf(prefs.sound())}
     fun set(value:SwipeOptions){options=value;prefs.save(value)}
-    SettingsPage("Swipen",back,close){
-        ChoiceRow("Aantal titels",SwipeOptions.SIZES,options.maximum,{it.toString()}){set(options.copy(maximum=it))}
-        ChoiceRow("Toon",AvailabilityFilter.entries,options.filter,{it.label}){set(options.copy(filter=it))}
-        ChoiceRow("Geschikt voor",listOf<Int?>(null)+SwipeOptions.AGES,options.maxAge,{it?.let{a->"$a jaar"} ?: "Geen grens"}){set(options.copy(maxAge=it))}
-        if(options.maxAge!=null)SettingsNote("Titels zonder bekende leeftijdsclassificatie doen dan niet mee.")
-        SettingsToggle("Willekeurige volgorde",options.random){set(options.copy(random=it))}
-        SettingsToggle("Bekeken titels weglaten",options.hideSeen){set(options.copy(hideSeen=it))}
-        SettingsToggle("Eerder beoordeelde titels weglaten",options.hideRated){set(options.copy(hideRated=it))}
-        SettingsNote("Wijzigingen gelden vanaf de volgende swipe.")
-        SettingsToggle("Trailers automatisch afspelen",autoplay){autoplay=it;prefs.autoplay(it)}
-        SettingsToggle("Trailers met geluid",sound){sound=it;prefs.sound(it)}
-        SettingsNote("Tijdens het swipen schuif je trailers op elk moment naar afspelen of pauze.")
-        SettingsLink("Trailerbronnen",trailers)
-        devices?.let{SettingsLink("Apparaten koppelen voor samen swipen",it)}
+    SettingsPage(tr("Swipen"),back,close){
+        ChoiceRow(tr("Aantal titels"),SwipeOptions.SIZES,options.maximum,{it.toString()}){set(options.copy(maximum=it))}
+        ChoiceRow(tr("Toon"),AvailabilityFilter.entries,options.filter,{it.label}){set(options.copy(filter=it))}
+        ChoiceRow(tr("Geschikt voor"),listOf<Int?>(null)+SwipeOptions.AGES,options.maxAge,{it?.let{a->tr("{0} jaar",a)} ?: tr("Geen grens")}){set(options.copy(maxAge=it))}
+        if(options.maxAge!=null)SettingsNote(tr("Titels zonder bekende leeftijdsclassificatie doen dan niet mee."))
+        SettingsToggle(tr("Willekeurige volgorde"),options.random){set(options.copy(random=it))}
+        SettingsToggle(tr("Bekeken titels weglaten"),options.hideSeen){set(options.copy(hideSeen=it))}
+        SettingsToggle(tr("Eerder beoordeelde titels weglaten"),options.hideRated){set(options.copy(hideRated=it))}
+        SettingsNote(tr("Wijzigingen gelden vanaf de volgende swipe."))
+        SettingsToggle(tr("Trailers automatisch afspelen"),autoplay){autoplay=it;prefs.autoplay(it)}
+        SettingsToggle(tr("Trailers met geluid"),sound){sound=it;prefs.sound(it)}
+        SettingsNote(tr("Tijdens het swipen schuif je trailers op elk moment naar afspelen of pauze."))
+        SettingsLink(tr("Trailerbronnen"),trailers)
+        devices?.let{SettingsLink(tr("Apparaten koppelen voor samen swipen"),it)}
     }
 }

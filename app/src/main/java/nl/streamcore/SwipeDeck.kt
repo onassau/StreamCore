@@ -100,15 +100,15 @@ internal fun swipeDecision(offset:Float,velocity:Float,width:Float):Int{
                     }.then(if(current)Modifier.draggable(drag,Orientation.Horizontal,onDragStarted={m.settle?.cancel()},onDragStopped={velocity->
                         val value=swipeDecision(m.x,velocity,width)
                         if(value!=0)decide(value,velocity) else m.settle=coroutine.launch{m.rise=1f;animate(m.x,0f,velocity,spring(dampingRatio=.8f,stiffness=Spring.StiffnessMediumLow)){x,_->m.x=x}}
-                    }).clickable(onClickLabel="Details"){views[card.subject]?.media?.let{c.openMedia(it,false)} ?: card.ref?.let(c.openExternal)}.testTag("swipe-card")
-                        .semantics{customActions=listOf(CustomAccessibilityAction("Leuk"){decide(1);true},CustomAccessibilityAction("Niet leuk"){decide(-1);true},CustomAccessibilityAction("Overslaan"){decide(0);true})}
+                    }).clickable(onClickLabel=tr("Details")){views[card.subject]?.media?.let{c.openMedia(it,false)} ?: card.ref?.let(c.openExternal)}.testTag("swipe-card")
+                        .semantics{customActions=listOf(CustomAccessibilityAction(tr("Leuk")){decide(1);true},CustomAccessibilityAction(tr("Niet leuk")){decide(-1);true},CustomAccessibilityAction(tr("Overslaan")){decide(0);true})}
                         else Modifier.clearAndSetSemantics{})){m.x/width}
                 }
             }
             Row(Modifier.fillMaxWidth().padding(vertical=12.dp),horizontalArrangement=Arrangement.spacedBy(12.dp,Alignment.CenterHorizontally)){
-                SwipeButton(Icons.Default.Close,"Niet leuk",MaterialTheme.colorScheme.error){decide(SwipeSession.NOPE)}
-                SwipeButton(Icons.Default.SkipNext,"Overslaan",MaterialTheme.colorScheme.onSurfaceVariant){decide(SwipeSession.SKIP)}
-                SwipeButton(Icons.Default.FavoriteBorder,"Leuk",AvailableGreen){decide(SwipeSession.LIKE)}
+                SwipeButton(Icons.Default.Close,tr("Niet leuk"),MaterialTheme.colorScheme.error){decide(SwipeSession.NOPE)}
+                SwipeButton(Icons.Default.SkipNext,tr("Overslaan"),MaterialTheme.colorScheme.onSurfaceVariant){decide(SwipeSession.SKIP)}
+                SwipeButton(Icons.Default.FavoriteBorder,tr("Leuk"),AvailableGreen){decide(SwipeSession.LIKE)}
             }
         }
     }
@@ -120,8 +120,8 @@ internal fun swipeDecision(offset:Float,velocity:Float,width:Float):Int{
 internal fun swipeFacts(kind:String,record:MetadataRecord?,year:Int?,genres:List<String>?):List<String>{
     val d=record?.details
     val runtime=d?.runtime?.let{if(it>=60)"${it/60}u ${it%60}m" else "${it}m"}
-    return listOfNotNull((record?.year ?: year)?.toString(),if(kind=="SERIES")d?.seasons?.takeIf{it>0}?.let{if(it==1)"1 seizoen" else "$it seizoenen"} else null,
-        runtime?.let{if(kind=="SERIES")"$it per aflevering" else it},d?.certification,(d?.genres?.takeIf{it.isNotEmpty()} ?: genres)?.take(3)?.joinToString(", ")?.takeIf{it.isNotBlank()})
+    return listOfNotNull((record?.year ?: year)?.toString(),if(kind=="SERIES")d?.seasons?.takeIf{it>0}?.let{if(it==1)tr("1 seizoen") else tr("{0} seizoenen",it)} else null,
+        runtime?.let{if(kind=="SERIES")tr("{0} per aflevering",it) else it},d?.certification,(d?.genres?.takeIf{it.isNotEmpty()} ?: genres)?.take(3)?.joinToString(", ")?.takeIf{it.isNotBlank()})
 }
 @Composable private fun SwipeCard(c:DiscoveryContext,candidate:SwipeCandidate,view:CandidateView?,trailers:SwipeTrailers?,modifier:Modifier,drag:()->Float){
     val media=view?.media
@@ -149,7 +149,7 @@ internal fun swipeFacts(kind:String,record:MetadataRecord?,year:Int?,genres:List
                 val people=listOfNotNull(x.crew.firstOrNull()?.name)+x.cast.take(3).map{it.name}
                 if(people.isNotEmpty())Text(people.distinct().joinToString(" · "),maxLines=1,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall,color=Color.White.copy(alpha=.66f))
             }
-            if(view!=null && record==null && item==null)Text("Nog geen beschrijving bekend",style=MaterialTheme.typography.bodySmall,color=Color.White.copy(alpha=.66f))
+            if(view!=null && record==null && item==null)Text(tr("Nog geen beschrijving bekend"),style=MaterialTheme.typography.bodySmall,color=Color.White.copy(alpha=.66f))
         }
     }
 }
@@ -160,7 +160,7 @@ internal fun swipeFacts(kind:String,record:MetadataRecord?,year:Int?,genres:List
 }
 /** Slide between play and pause. Always in the same place, whatever the card is doing. */
 @Composable internal fun TrailerSlider(on:Boolean,change:(Boolean)->Unit){
-    Switch(checked=on,onCheckedChange=change,modifier=Modifier.testTag("trailer-slider").semantics{contentDescription="Trailers automatisch afspelen";stateDescription=if(on)"Afspelen" else "Pauze"},
+    Switch(checked=on,onCheckedChange=change,modifier=Modifier.testTag("trailer-slider").semantics{contentDescription=tr("Trailers automatisch afspelen");stateDescription=if(on)tr("Afspelen") else tr("Pauze")},
         thumbContent={Icon(if(on)Icons.Default.PlayArrow else Icons.Default.Pause,null,Modifier.size(SwitchDefaults.IconSize))})
 }
 

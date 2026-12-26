@@ -167,7 +167,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
             invalidateLocator(identity,invalidateAll)
         db.withTransaction {
             val before=if(match==null)null else this@MetadataCache.match(key)
-            if(match!=null && db.cache().match(key)==null)require(db.cache().matchCount()<100_000){"Limiet opgeslagen matches bereikt"}
+            if(match!=null && db.cache().match(key)==null)require(db.cache().matchCount()<100_000){tr("Limiet opgeslagen matches bereikt")}
             db.cache().put(MetadataCacheRow(key,now+MetadataProtocol.TTL,now,crypto.seal("metadata:"+key,j.toString())))
             val payloads=db.cache().payloadSizes()
             var bytes=0L
@@ -211,7 +211,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
             for(w in writes)invalidateLocator(w.identity,invalidateAll)
             val now=System.currentTimeMillis()
             db.withTransaction{
-                require(db.cache().matchCount()+writes.size<=100_000){"Limiet opgeslagen matches bereikt"}
+                require(db.cache().matchCount()+writes.size<=100_000){tr("Limiet opgeslagen matches bereikt")}
                 for(w in writes.filter{it.replace})for(l in metadataLanguages.keys){
                     db.cache().remove(w.identity.key(l));db.cache().removeMatch(w.identity.key(l))
                 }

@@ -139,27 +139,27 @@ internal object PortableSettings{
     var pending by remember{mutableStateOf<String?>(null)}
     val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri->
         if(uri!=null)scope.launch{
-            try{withContext(Dispatchers.IO){context.contentResolver.openOutputStream(uri)!!.use{it.write(PortableSettings.export(context).toByteArray(Charsets.UTF_8))}};notice("Instellingen geëxporteerd.")}
-            catch(e:CancellationException){throw e}catch(_:Exception){notice("Exporteren mislukt.")}
+            try{withContext(Dispatchers.IO){context.contentResolver.openOutputStream(uri)!!.use{it.write(PortableSettings.export(context).toByteArray(Charsets.UTF_8))}};notice(tr("Instellingen geëxporteerd."))}
+            catch(e:CancellationException){throw e}catch(_:Exception){notice(tr("Exporteren mislukt."))}
         }
     }
     val import=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
-        if(uri!=null)scope.launch{try{pending=withContext(Dispatchers.IO){PortableSettings.read(context,uri)}}catch(e:CancellationException){throw e}catch(_:Exception){notice("Bestand kon niet worden gelezen.")}}
+        if(uri!=null)scope.launch{try{pending=withContext(Dispatchers.IO){PortableSettings.read(context,uri)}}catch(e:CancellationException){throw e}catch(_:Exception){notice(tr("Bestand kon niet worden gelezen."))}}
     }
     Box{
-        IconButton(onClick={menu=true}){Icon(Icons.Default.Save,"Instellingen importeren of exporteren")}
+        IconButton(onClick={menu=true}){Icon(Icons.Default.Save,tr("Instellingen importeren of exporteren"))}
         DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
-            DropdownMenuItem(text={Text("Exporteren naar JSON")},onClick={menu=false;export.launch("StreamCore-settings.json")})
-            DropdownMenuItem(text={Text("Importeren uit JSON")},onClick={menu=false;import.launch(arrayOf("application/json","text/plain","application/octet-stream"))})
-            Text("Zonder accounts, sleutels, provider-URL’s, koppelingen of catalogusdata.",Modifier.widthIn(max=260.dp).padding(horizontal=12.dp,vertical=8.dp),style=MaterialTheme.typography.bodySmall)
+            DropdownMenuItem(text={Text(tr("Exporteren naar JSON"))},onClick={menu=false;export.launch("StreamCore-settings.json")})
+            DropdownMenuItem(text={Text(tr("Importeren uit JSON"))},onClick={menu=false;import.launch(arrayOf("application/json","text/plain","application/octet-stream"))})
+            Text(tr("Zonder accounts, sleutels, provider-URL’s, koppelingen of catalogusdata."),Modifier.widthIn(max=260.dp).padding(horizontal=12.dp,vertical=8.dp),style=MaterialTheme.typography.bodySmall)
         }
     }
     pending?.let{data->
-        AlertDialog(onDismissRequest={pending=null},title={Text("Instellingen toepassen?")},
-            text={Text("Dit kan metadata-aanvragen, achtergrondwerk, MKV-inspectie en schermopnames inschakelen. Vertrouw alleen bestanden die je zelf hebt gecontroleerd. De app wordt opnieuw geopend.")},
+        AlertDialog(onDismissRequest={pending=null},title={Text(tr("Instellingen toepassen?"))},
+            text={Text(tr("Dit kan metadata-aanvragen, achtergrondwerk, MKV-inspectie en schermopnames inschakelen. Vertrouw alleen bestanden die je zelf hebt gecontroleerd. De app wordt opnieuw geopend."))},
             confirmButton={TextButton(onClick={pending=null;scope.launch{
                 try{withContext(Dispatchers.IO){PortableSettings.import(context,data)};MetadataPreferences.connectionChanged();CapturePolicy.revision.value++;PriorityExecution.load(context);IdentityBackground.schedule(context);onApplied()}
-                catch(e:CancellationException){throw e}catch(_:Exception){notice("Ongeldig of niet-ondersteund instellingenbestand.")}
-            }}){Text("Toepassen")}},dismissButton={TextButton(onClick={pending=null}){Text("Annuleren")}})
+                catch(e:CancellationException){throw e}catch(_:Exception){notice(tr("Ongeldig of niet-ondersteund instellingenbestand."))}
+            }}){Text(tr("Toepassen"))}},dismissButton={TextButton(onClick={pending=null}){Text(tr("Annuleren"))}})
     }
 }

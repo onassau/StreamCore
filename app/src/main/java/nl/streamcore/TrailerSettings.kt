@@ -38,11 +38,11 @@ internal class TrailerPreferences(private val context:Context,profile:ProfileCon
     val context=LocalContext.current
     val prefs=remember(context,profile){TrailerPreferences(context,profile)}
     var enabled by remember{mutableStateOf(prefs.enabled())}
-    SettingsPage("Trailers",back,close){
-        SettingsToggle("Externe trailerbronnen",enabled){enabled=it;prefs.enable(it)}
-        SettingsNote("Bij het openen van een film of serie zoekt de gekozen add-on naar trailers. StreamCore maakt zelf geen verbinding met trailerbronnen. Bronnen, IP-bescherming en of trailers buiten StreamCore mogen openen stel je in de add-on in. Wat daar uit staat, zie je hier niet.")
+    SettingsPage(tr("Trailers"),back,close){
+        SettingsToggle(tr("Externe trailerbronnen"),enabled){enabled=it;prefs.enable(it)}
+        SettingsNote(tr("Bij het openen van een film of serie zoekt de gekozen add-on naar trailers. StreamCore maakt zelf geen verbinding met trailerbronnen. Bronnen, IP-bescherming en of trailers buiten StreamCore mogen openen stel je in de add-on in. Wat daar uit staat, zie je hier niet."))
         TrailerProviderOrder(prefs,enabled)
-        addon?.let{SettingsLink("Add-on instellen",it)}
+        addon?.let{SettingsLink(tr("Add-on instellen"),it)}
     }
 }
 @Composable internal fun TrailerAddonPage(profile:ProfileContext,back:()->Unit,close:()->Unit,settings:()->Unit){
@@ -53,11 +53,11 @@ internal class TrailerPreferences(private val context:Context,profile:ProfileCon
     var services by remember{mutableStateOf<List<ExtensionChoice>?>(null)}
     var status by remember{mutableStateOf<String?>(null)}
     var revision by remember{mutableIntStateOf(0)}
-    val setup=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){revision++;status="Koppeling gewijzigd. Controleer de bronstatus bij Trailers."}
+    val setup=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){revision++;status=tr("Koppeling gewijzigd. Controleer de bronstatus bij Trailers.")}
     LaunchedEffect(revision){services=withContext(Dispatchers.IO){discoverMetadataServices(context)};choice=prefs.choice()}
     SettingsPage("Add-on · Trailers",back,close){
-        SettingsToggle("Externe trailerbronnen",enabled){enabled=it;prefs.enable(it)}
-        if(services?.isEmpty()==true)SettingsNote("Geen compatibele add-on gevonden.")
+        SettingsToggle(tr("Externe trailerbronnen"),enabled){enabled=it;prefs.enable(it)}
+        if(services?.isEmpty()==true)SettingsNote(tr("Geen compatibele add-on gevonden."))
         services?.forEach{item->
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=androidx.compose.ui.Alignment.CenterVertically){
                 Text(item.label,Modifier.weight(1f))
@@ -65,10 +65,10 @@ internal class TrailerPreferences(private val context:Context,profile:ProfileCon
             }
         }
         if(choice!=null)OutlinedButton(enabled=enabled,onClick={
-            choice?.let{extensionSetupIntent(context,it)?.putExtra("extrasOnly",true)}?.let{setup.launch(it)} ?: run{status="Geen configuratiescherm beschikbaar."}
-        }){Text("Add-on configureren")}
+            choice?.let{extensionSetupIntent(context,it)?.putExtra("extrasOnly",true)}?.let{setup.launch(it)} ?: run{status=tr("Geen configuratiescherm beschikbaar.")}
+        }){Text(tr("Add-on configureren"))}
         status?.let{SettingsNote(it)}
-        SettingsLink("Trailers",settings)
+        SettingsLink(tr("Trailers"),settings)
     }
 }
 @Composable private fun TrailerProviderOrder(prefs:TrailerPreferences,enabled:Boolean){
@@ -84,13 +84,13 @@ internal class TrailerPreferences(private val context:Context,profile:ProfileCon
         scope.launch{
             busy=true;status=null
             val client=MetadataServiceClient(context,selected)
-            try{client.connect();providers=client.extrasProviders();status=if(providers.isEmpty())"In de add-on staat geen trailerbron aan." else "Bronstatus bijgewerkt."}
+            try{client.connect();providers=client.extrasProviders();status=if(providers.isEmpty())tr("In de add-on staat geen trailerbron aan.") else tr("Bronstatus bijgewerkt.")}
             catch(e:CancellationException){throw e}
-            catch(_:Exception){providers=emptyList();status="Trailerstatus niet beschikbaar. Controleer koppeling of update de add-on."}
+            catch(_:Exception){providers=emptyList();status=tr("Trailerstatus niet beschikbaar. Controleer koppeling of update de add-on.")}
             finally{client.close();busy=false}
         }
     }
-    OutlinedButton(enabled=enabled && choice!=null && !busy,onClick={refresh()}){Text("Bronstatus controleren")}
+    OutlinedButton(enabled=enabled && choice!=null && !busy,onClick={refresh()}){Text(tr("Bronstatus controleren"))}
     if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
     status?.let{SettingsNote(it)}
     val sorted=orderedTrailerProviders(order,providers)
@@ -98,7 +98,7 @@ internal class TrailerPreferences(private val context:Context,profile:ProfileCon
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
             Column(Modifier.weight(1f)){
                 Text(item.label)
-                Text(if(item.ready)"Beschikbaar" else if(item.enabled)"Ingesteld · nog niet beschikbaar" else "Uitgeschakeld",style=MaterialTheme.typography.bodySmall)
+                Text(if(item.ready)tr("Beschikbaar") else if(item.enabled)tr("Ingesteld · nog niet beschikbaar") else tr("Uitgeschakeld"),style=MaterialTheme.typography.bodySmall)
             }
             fun move(to:Int){
                 val visible=sorted.map{it.id}.toMutableList()

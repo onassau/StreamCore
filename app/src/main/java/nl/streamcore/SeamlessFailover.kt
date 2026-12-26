@@ -10,7 +10,7 @@ internal fun recoverableStreamFailure(code:Int,httpStatus:Int?=null,securityFail
     return code==2001 || code==2002
 }
 
-internal class StreamPolicyException:java.io.IOException("HTTP niet toegestaan")
+internal class StreamPolicyException:java.io.IOException(tr("HTTP niet toegestaan"))
 
 internal data class FailoverOffer(val media:Media,val position:Long,val duration:Long,
     val automatic:Boolean,val sourceName:String)

@@ -57,7 +57,7 @@ internal fun seriesSuggestion(s:FilmSeries,own:List<String>?,skipped:Set<String>
 internal fun <T> List<T>.moved(from:Int,to:Int)=if(from !in indices || to !in indices || from==to)this else toMutableList().apply{add(to,removeAt(from))}
 
 // --- storage ---------------------------------------------------------------------------------------------------
-internal enum class SeriesCheck(val label:String,val days:Int){OFF("Uit",0),WEEKLY("Wekelijks",7),MONTHLY("Maandelijks",30)}
+internal enum class SeriesCheck(private val nl:String,val days:Int){OFF("Uit",0),WEEKLY("Wekelijks",7),MONTHLY("Maandelijks",30);val label get()=tr(nl)}
 /** Per profile and on this device only. Nothing that is fetched ever writes here, so an update cannot undo a choice. */
 internal class SeriesOwnOrders(context:Context,profile:ProfileContext){
     private val prefs=profilePrefs(context,"series-own",profile)
@@ -111,11 +111,11 @@ internal class SeriesArrangement(private val context:Context,private val profile
                 }
             }
         }
-        if(a.order==SeriesOrder.OWN)TextButton(onClick={edit=true},modifier=Modifier.testTag("series-edit")){Icon(Icons.Default.SwapVert,null,Modifier.size(18.dp));Spacer(Modifier.width(6.dp));Text("Volgorde aanpassen")}
-        else if(!series.hasStory)SettingsNote("Van deze reeks is geen aparte tijdlijn bekend.")
+        if(a.order==SeriesOrder.OWN)TextButton(onClick={edit=true},modifier=Modifier.testTag("series-edit")){Icon(Icons.Default.SwapVert,null,Modifier.size(18.dp));Spacer(Modifier.width(6.dp));Text(tr("Volgorde aanpassen"))}
+        else if(!series.hasStory)SettingsNote(tr("Van deze reeks is geen aparte tijdlijn bekend."))
         else if(a.order==SeriesOrder.STORY){
             if(series.note.isNotBlank())SettingsNote(series.note)
-            if(series.unplaced>0)SettingsNote(if(series.unplaced==1)"1 film heeft nog geen bekende plek in de tijdlijn en staat achteraan." else "${series.unplaced} films hebben nog geen bekende plek in de tijdlijn en staan achteraan.")
+            if(series.unplaced>0)SettingsNote(if(series.unplaced==1)tr("1 film heeft nog geen bekende plek in de tijdlijn en staat achteraan.") else tr("{0} films hebben nog geen bekende plek in de tijdlijn en staan achteraan.",series.unplaced))
         }
     }
     if(edit)OwnOrderDialog(a){edit=false}
@@ -126,13 +126,13 @@ internal class SeriesArrangement(private val context:Context,private val profile
     var edit by androidx.compose.runtime.saveable.rememberSaveable(a.series.key){mutableStateOf(false)}
     Card(Modifier.fillMaxWidth().testTag("series-suggestion"),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainerHigh)){
         Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-            Text("Nog zonder vaste plek: "+s.film.entry.title+(s.film.entry.year?.let{" ($it)"} ?: ""),style=MaterialTheme.typography.titleSmall)
-            SettingsNote("Voorstel voor "+(if(s.own)"je eigen volgorde" else "de tijdlijn")+": "+(s.after?.let{"na "+it.entry.title} ?: "helemaal vooraan")+". Gebaseerd op het jaar van uitkomst, dus controleer of het klopt met het verhaal.")
+            Text(tr("Nog zonder vaste plek: ")+s.film.entry.title+(s.film.entry.year?.let{" ($it)"} ?: ""),style=MaterialTheme.typography.titleSmall)
+            SettingsNote(tr("Voorstel voor ")+(if(s.own)tr("je eigen volgorde") else tr("de tijdlijn"))+": "+(s.after?.let{tr("na ")+it.entry.title} ?: tr("helemaal vooraan"))+tr(". Gebaseerd op het jaar van uitkomst, dus controleer of het klopt met het verhaal."))
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                TextButton(onClick={a.save(s.result)},modifier=Modifier.testTag("suggestion-accept")){Text("Overnemen")}
-                TextButton(onClick={a.save(s.result);edit=true}){Text("Zelf plaatsen")}
-                TextButton(onClick={a.skip(s.film.ref)}){Text("Negeren")}
+                TextButton(onClick={a.save(s.result)},modifier=Modifier.testTag("suggestion-accept")){Text(tr("Overnemen"))}
+                TextButton(onClick={a.save(s.result);edit=true}){Text(tr("Zelf plaatsen"))}
+                TextButton(onClick={a.skip(s.film.ref)}){Text(tr("Negeren"))}
             }
         }
     }
@@ -173,15 +173,15 @@ internal class SeriesArrangement(private val context:Context,private val profile
         }
     }
     Column(Modifier.widthIn(max=720.dp).fillMaxSize()){
-        SettingsBar("Mijn volgorde",close,close)
+        SettingsBar(tr("Mijn volgorde"),close,close)
         Column(Modifier.padding(horizontal=16.dp)){
             Text(series.title,style=MaterialTheme.typography.titleMedium)
-            SettingsNote("Sleep aan de greep of gebruik de pijlen. Alles wordt meteen bewaard, alleen op dit apparaat en in dit profiel.")
+            SettingsNote(tr("Sleep aan de greep of gebruik de pijlen. Alles wordt meteen bewaard, alleen op dit apparaat en in dit profiel."))
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                AssistChip(onClick={use(series.ordered(SeriesOrder.RELEASE))},label={Text("Begin vanaf jaartal")})
-                if(series.hasStory)AssistChip(onClick={use(series.ordered(SeriesOrder.STORY))},label={Text("Begin vanaf tijdlijn")})
-                AssistChip(onClick={a.clear();close()},label={Text("Mijn volgorde wissen")})
+                AssistChip(onClick={use(series.ordered(SeriesOrder.RELEASE))},label={Text(tr("Begin vanaf jaartal"))})
+                if(series.hasStory)AssistChip(onClick={use(series.ordered(SeriesOrder.STORY))},label={Text(tr("Begin vanaf tijdlijn"))})
+                AssistChip(onClick={a.clear();close()},label={Text(tr("Mijn volgorde wissen"))})
             }
         }
         Column(Modifier.weight(1f).onSizeChanged{view=it.height}.verticalScroll(scroll).padding(horizontal=8.dp).testTag("own-order")){
@@ -189,8 +189,8 @@ internal class SeriesArrangement(private val context:Context,private val profile
                 val mine=held==f.ref
                 Row(Modifier.fillMaxWidth().height(height).zIndex(if(mine)1f else 0f).graphicsLayer{translationY=if(held==f.ref)offset else 0f}
                     .clip(MaterialTheme.shapes.small).background(if(mine)MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.background)
-                    .semantics{stateDescription="Plaats ${i+1} van ${films.size}"}.testTag("own:"+f.ref),verticalAlignment=Alignment.CenterVertically){
-                    Icon(Icons.Default.DragHandle,"Versleep ${f.entry.title}",Modifier.size(48.dp).testTag("grip:"+f.ref).pointerInput(series,f.ref){
+                    .semantics{stateDescription=tr("Plaats {0} van {1}",i+1,films.size)}.testTag("own:"+f.ref),verticalAlignment=Alignment.CenterVertically){
+                    Icon(Icons.Default.DragHandle,tr("Versleep {0}",f.entry.title),Modifier.size(48.dp).testTag("grip:"+f.ref).pointerInput(series,f.ref){
                         detectDragGestures(onDragStart={held=f.ref;offset=0f},onDragEnd={if(held==f.ref){settle();held=null;offset=0f;use(films)}},onDragCancel={if(held==f.ref){held=null;offset=0f;use(films)}}){change,by->change.consume();if(held==f.ref){offset+=by.y;settle()}}
                     }.padding(12.dp))
                     Text("${i+1}",Modifier.widthIn(min=28.dp),style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold)
@@ -198,8 +198,8 @@ internal class SeriesArrangement(private val context:Context,private val profile
                         Text(f.entry.title,style=MaterialTheme.typography.bodyLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
                         Text(listOfNotNull(f.entry.year?.toString(),f.label.takeIf{it.isNotBlank()}?.let(::storyLabel)).joinToString(" · "),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
                     }
-                    IconButton(onClick={use(films.moved(i,i-1))},enabled=i>0 && held==null){Icon(Icons.Default.KeyboardArrowUp,"${f.entry.title} omhoog")}
-                    IconButton(onClick={use(films.moved(i,i+1))},enabled=i<films.lastIndex && held==null){Icon(Icons.Default.KeyboardArrowDown,"${f.entry.title} omlaag")}
+                    IconButton(onClick={use(films.moved(i,i-1))},enabled=i>0 && held==null){Icon(Icons.Default.KeyboardArrowUp,tr("{0} omhoog",f.entry.title))}
+                    IconButton(onClick={use(films.moved(i,i+1))},enabled=i<films.lastIndex && held==null){Icon(Icons.Default.KeyboardArrowDown,tr("{0} omlaag",f.entry.title))}
                 }
             }}
         }
@@ -217,15 +217,15 @@ internal class SeriesArrangement(private val context:Context,private val profile
     var asked by remember{mutableStateOf(false)}
     LaunchedEffect(asked){while(asked){delay(1000);at=SeriesSync.checkedAt(context);if(at>0)asked=false}}
     SettingsPage(SettingsPageId.SERIES.title,back,close){
-        ChoiceRow("Standaardvolgorde",listOf(SeriesOrder.RELEASE,SeriesOrder.STORY),order,{it.label}){order=it;SeriesSync.setOrder(context,vm.profile,it)}
-        SettingsNote("Reeksen zonder bekende tijdlijn staan op jaartal. Mijn volgorde kies je per reeks; die gaat altijd voor.")
-        SettingsToggle("Plek voorstellen voor nieuwe films",suggest){suggest=it;own.suggest(it)}
-        SettingsNote("Heeft een film nog geen plek in de tijdlijn of in jouw volgorde, dan krijg je bij de reeks een voorstel. Er verandert niets zonder jouw akkoord.")
+        ChoiceRow(tr("Standaardvolgorde"),listOf(SeriesOrder.RELEASE,SeriesOrder.STORY),order,{it.label}){order=it;SeriesSync.setOrder(context,vm.profile,it)}
+        SettingsNote(tr("Reeksen zonder bekende tijdlijn staan op jaartal. Mijn volgorde kies je per reeks; die gaat altijd voor."))
+        SettingsToggle(tr("Plek voorstellen voor nieuwe films"),suggest){suggest=it;own.suggest(it)}
+        SettingsNote(tr("Heeft een film nog geen plek in de tijdlijn of in jouw volgorde, dan krijg je bij de reeks een voorstel. Er verandert niets zonder jouw akkoord."))
         if(owner){
-            ChoiceRow("Controleren op nieuwe films",SeriesCheck.entries,check,{it.label}){check=it;SeriesSync.check(context,it)}
-            SettingsNote("Geldt voor alle profielen en werkt zolang StreamCore open is. Uit: bekende reeksen blijven zoals ze zijn; een reeks die je voor het eerst tegenkomt wordt nog wel opgehaald.")
-            OutlinedButton(onClick={asked=true;at=0L;scope.launch{try{withContext(Dispatchers.IO){SeriesSync.checkNow(context)}}catch(e:CancellationException){throw e}catch(_:Exception){asked=false}}},enabled=!asked){Text(if(asked)"Controle staat klaar…" else "Nu controleren")}
-            if(at>0)SettingsNote("Lijst laatst gelezen: "+DateFormat.getDateTimeInstance(DateFormat.MEDIUM,DateFormat.SHORT).format(Date(at)))
+            ChoiceRow(tr("Controleren op nieuwe films"),SeriesCheck.entries,check,{it.label}){check=it;SeriesSync.check(context,it)}
+            SettingsNote(tr("Geldt voor alle profielen en werkt zolang StreamCore open is. Uit: bekende reeksen blijven zoals ze zijn; een reeks die je voor het eerst tegenkomt wordt nog wel opgehaald."))
+            OutlinedButton(onClick={asked=true;at=0L;scope.launch{try{withContext(Dispatchers.IO){SeriesSync.checkNow(context)}}catch(e:CancellationException){throw e}catch(_:Exception){asked=false}}},enabled=!asked){Text(if(asked)tr("Controle staat klaar…") else tr("Nu controleren"))}
+            if(at>0)SettingsNote(tr("Lijst laatst gelezen: ")+DateFormat.getDateTimeInstance(DateFormat.MEDIUM,DateFormat.SHORT).format(Date(at)))
         }
     }
 }

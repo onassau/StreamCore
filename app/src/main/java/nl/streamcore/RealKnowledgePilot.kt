@@ -34,13 +34,14 @@ internal data class RealMetadataCandidate(val namespace: String, val externalId:
 }
 /** One decision for both the validation UI and the live IPC export. No derived or legacy
  * match becomes human-confirmed merely because the displayed artwork is the same. */
-internal enum class RealMatchStatus(val description: String) {
+internal enum class RealMatchStatus(private val nl:String) {
     READY("bevestigde match beschikbaar voor delen"),
     MISSING("geen opgeslagen bevestiging voor deze fysieke stream en taal"),
     NOT_MANUAL("lokale match is automatisch, afgeleid of zonder bevestigde herkomst"),
     YEAR_OR_KIND("bevestiging wijkt af in type of releasejaar"),
     UNTRUSTED("metadata-app of ondertekening niet meer vertrouwd"),
-    INVALID_ID("metadata-ID niet geschikt voor het kennisprotocol")
+    INVALID_ID("metadata-ID niet geschikt voor het kennisprotocol");
+    val description get()=tr(nl)
 }
 internal fun realMatchStatus(item: RealLocalItem, trusted: Boolean): RealMatchStatus {
     val match = item.match ?: return RealMatchStatus.MISSING
@@ -241,69 +242,69 @@ internal fun RealKnowledgePanel(choice: KnowledgeChoice) {
     var confirmItem by remember { mutableStateOf<RealLocalItem?>(null) }
     val busy=job!=null
     Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-        Text("Echte kennissynchronisatie · één expliciet gekozen film of serie",style=MaterialTheme.typography.titleSmall)
-        Text("Selecteer op beide apparaten hetzelfde toegankelijke item en jaar. Alleen een bevestigde metadata-ID wordt als kandidaat gedeeld.")
+        Text(tr("Echte kennissynchronisatie · één expliciet gekozen film of serie"),style=MaterialTheme.typography.titleSmall)
+        Text(tr("Selecteer op beide apparaten hetzelfde toegankelijke item en jaar. Alleen een bevestigde metadata-ID wordt als kandidaat gedeeld."))
         sources.forEach { s ->
             Row { RadioButton(selected=source==s.id,enabled=!busy,onClick={source=s.id;selected=null;candidate=null});Text(s.name) }
         }
         Row {
-            FilterChip(selected=kind=="MOVIE",onClick={if(!busy){kind="MOVIE";selected=null;candidate=null}},label={Text("Film")})
-            FilterChip(selected=kind=="SERIES",onClick={if(!busy){kind="SERIES";selected=null;candidate=null}},label={Text("Serie")})
+            FilterChip(selected=kind=="MOVIE",onClick={if(!busy){kind="MOVIE";selected=null;candidate=null}},label={Text(tr("Film"))})
+            FilterChip(selected=kind=="SERIES",onClick={if(!busy){kind="SERIES";selected=null;candidate=null}},label={Text(tr("Serie"))})
         }
-        OutlinedTextField(value=title,onValueChange={title=it.take(200);selected=null;candidate=null},enabled=!busy,label={Text("Exacte providertitel")},singleLine=true,modifier=Modifier.fillMaxWidth())
-        OutlinedTextField(value=year,onValueChange={year=it.filter(Char::isDigit).take(4);selected=null;candidate=null},enabled=!busy,label={Text("Jaar")},singleLine=true)
+        OutlinedTextField(value=title,onValueChange={title=it.take(200);selected=null;candidate=null},enabled=!busy,label={Text(tr("Exacte providertitel"))},singleLine=true,modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(value=year,onValueChange={year=it.filter(Char::isDigit).take(4);selected=null;candidate=null},enabled=!busy,label={Text(tr("Jaar"))},singleLine=true)
         Button(enabled=!busy && source!=null && title.isNotBlank() && (year.toIntOrNull() ?: 0) in 1888..2100,onClick={
             job=scope.launch {
                 try {
                     val item=catalog.resolve(RealSelection(requireNotNull(source),kind,SearchNormalizer.normalize(title),requireNotNull(year.toIntOrNull())))
                     selected=item;candidate=catalog.recalled(item)
-                    status="Lokaal gevalideerd: ${item.row.title} · ${item.selection.year} · ${item.language} · ${catalog.status(item).description}"
+                    status=tr("Lokaal gevalideerd: {0} · {1} · {2} · {3}",item.row.title,item.selection.year,item.language,catalog.status(item).description)
                 } catch(e:CancellationException){throw e}
-                catch(_:Exception){selected=null;candidate=null;status="Geen uniek, zichtbaar item met bekend jaar binnen dit provider-domein."}
+                catch(_:Exception){selected=null;candidate=null;status=tr("Geen uniek, zichtbaar item met bekend jaar binnen dit provider-domein.")}
                 finally{job=null}
             }
-        }){Text("Valideer lokaal item")}
+        }){Text(tr("Valideer lokaal item"))}
         selected?.let { item ->
             // Reconfirm the exact validated physical row, not whichever representative a
             // grouped detail card happens to show. The existing pinned metadata service
             // and explicit candidate review are required; nothing is promoted from cache.
             if (catalog.status(item) != RealMatchStatus.READY) {
-                TextButton(enabled=!busy,onClick={confirmItem=item}) { Text("Bevestig metadata voor dit exacte item") }
+                TextButton(enabled=!busy,onClick={confirmItem=item}) { Text(tr("Bevestig metadata voor dit exacte item")) }
             }
             Button(enabled=!busy,onClick={
                 job=scope.launch {
                     try {
                         val (outcome,received)=realKnowledgeCall(context,choice,catalog,item){
-                            status="Sessie actief (maximaal 3 minuten). Open Mesh en kies Real scoped knowledge."
+                            status=tr("Sessie actief (maximaal 3 minuten). Open Mesh en kies Real scoped knowledge.")
                             context.packageManager.getLaunchIntentForPackage(choice.component.packageName)?.let { context.startActivity(it) }
                         }
                         candidate=received ?: catalog.recalled(item)
-                        status=when { outcome=="NO_OVERLAP" -> "Provider of item verschilt; geen kennis gedeeld."
-                            received==null -> "Gevalideerde overlap; geen peer-kandidaat ontvangen."
-                            else -> "Gevalideerde peer-kandidaat ontvangen. Beoordeel vóór toepassing."}
-                    }catch(e:CancellationException){if(e is TimeoutCancellationException)status="Sessie verlopen." else throw e}
-                    catch(_:Exception){status="Sessie niet voltooid; lokale catalogus ongewijzigd."}
+                        status=when { outcome=="NO_OVERLAP" -> tr("Provider of item verschilt; geen kennis gedeeld.")
+                            received==null -> tr("Gevalideerde overlap; geen peer-kandidaat ontvangen.")
+                            else -> tr("Gevalideerde peer-kandidaat ontvangen. Beoordeel vóór toepassing.")}
+                    }catch(e:CancellationException){if(e is TimeoutCancellationException)status=tr("Sessie verlopen.") else throw e}
+                    catch(_:Exception){status=tr("Sessie niet voltooid; lokale catalogus ongewijzigd.")}
                     finally{job=null}
                 }
-            }) { Text("Start echte kennisuitwisseling") }
+            }) { Text(tr("Start echte kennisuitwisseling")) }
             candidate?.let { c ->
-                Text("Ontvangen: ${c.namespace} · ${c.externalId}")
+                Text(tr("Ontvangen: {0} · {1}",c.namespace,c.externalId))
                 Button(enabled=!busy && item.match==null,onClick={
                     job=scope.launch{
-                        try { catalog.accept(item,c);candidate=null;selected=null;status="Metadata lokaal opgehaald en bevestigd." }
+                        try { catalog.accept(item,c);candidate=null;selected=null;status=tr("Metadata lokaal opgehaald en bevestigd.") }
                         catch(e:CancellationException){throw e}
-                        catch(_:Exception){status="Niet toegepast: lokale match, bron, metadata of identiteit is gewijzigd of niet beschikbaar."}
+                        catch(_:Exception){status=tr("Niet toegepast: lokale match, bron, metadata of identiteit is gewijzigd of niet beschikbaar.")}
                         finally{job=null}
                     }
-                }){Text("Bevestig en haal metadata op")}
+                }){Text(tr("Bevestig en haal metadata op"))}
             }
         }
-        if(busy)TextButton(onClick={job?.cancel();job=null;status="Sessie geannuleerd."}){Text("Annuleren")}
+        if(busy)TextButton(onClick={job?.cancel();job=null;status=tr("Sessie geannuleerd.")}){Text(tr("Annuleren"))}
         if(status.isNotBlank())Text(status,style=MaterialTheme.typography.bodySmall)
     }
     confirmItem?.let { item ->
         val media=remember(item){catalog.media(item)}
-        AlertDialog(onDismissRequest={confirmItem=null},title={Text("Bevestig metadata voor dit item")},text={
+        AlertDialog(onDismissRequest={confirmItem=null},title={Text(tr("Bevestig metadata voor dit item"))},text={
             Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
                 Text(item.row.title+" · "+item.selection.year+" · "+item.language)
                 HeadlessLookupPanel(media,metadataQuery(media,item.language),guard={
@@ -314,13 +315,13 @@ internal fun RealKnowledgePanel(choice: KnowledgeChoice) {
                         try {
                             val refreshed=catalog.resolve(item.selection)
                             selected=refreshed;candidate=catalog.recalled(refreshed)
-                            status="Lokaal gevalideerd: ${refreshed.row.title} · ${refreshed.selection.year} · ${refreshed.language} · ${catalog.status(refreshed).description}"
+                            status=tr("Lokaal gevalideerd: {0} · {1} · {2} · {3}",refreshed.row.title,refreshed.selection.year,refreshed.language,catalog.status(refreshed).description)
                         }catch(e:CancellationException){throw e}
-                        catch(_:Exception){selected=null;candidate=null;status="Item gewijzigd. Valideer opnieuw."}
+                        catch(_:Exception){selected=null;candidate=null;status=tr("Item gewijzigd. Valideer opnieuw.")}
                         finally{job=null}
                     }
                 }
             }
-        },confirmButton={TextButton(onClick={confirmItem=null}){Text("Sluiten")}})
+        },confirmButton={TextButton(onClick={confirmItem=null}){Text(tr("Sluiten"))}})
     }
 }

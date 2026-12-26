@@ -70,7 +70,7 @@ internal fun metadataCardText(media:Media,record:MetadataRecord?,full:Boolean=fa
     fun label(expanded:Boolean)=buildList{
         year?.let{add(it.toString())}
         accepted?.rating?.takeIf{accepted.votes!=0}?.let{add("★ "+String.format(Locale.getDefault(),"%.1f",it)+(if(expanded)"/10" else ""))}
-        if(expanded || !media.hasDetails())accepted?.votes?.let{add(if(expanded)NumberFormat.getIntegerInstance().format(it)+" stemmen" else compactVotes(it))}
+        if(expanded || !media.hasDetails())accepted?.votes?.let{add(if(expanded)NumberFormat.getIntegerInstance().format(it)+tr(" stemmen") else compactVotes(it))}
     }.joinToString(" · ")
     return MetadataCardText(accepted?.title ?: if(media.kind==MediaKind.MOVIE || media.kind==MediaKind.SERIES)identity.title else media.displayTitle(),label(full),label(true))
 }

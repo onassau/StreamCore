@@ -126,17 +126,17 @@ internal object Schedules{
     /** One request for one series. Returns what went wrong, or null. */
     suspend fun refresh(context:Context,ref:String,priority:Int):String?{
         val engine=engine(context)
-        val item=withContext(Dispatchers.IO){Collections.engine(context).title(ref)}?.item?.takeIf{it.kind=="SERIES"} ?: return "Deze serie is niet bekend."
+        val item=withContext(Dispatchers.IO){Collections.engine(context).title(ref)}?.item?.takeIf{it.kind=="SERIES"} ?: return tr("Deze serie is niet bekend.")
         val problem=try{
             var done=false
             ProcessTrace.awaitExecution()
-            PriorityExecution.run(priority){ProcessTrace.run(TraceTask("episodes:$ref","P$priority",TraceType.METADATA,item.title),"Afleveringen ophalen",{ok:Boolean->(if(ok)TraceResult.SUCCESS else TraceResult.FAILED) to if(ok)"Afleveringen bijgewerkt" else "Afleveringen niet bijgewerkt"}){
+            PriorityExecution.run(priority){ProcessTrace.run(TraceTask("episodes:$ref","P$priority",TraceType.METADATA,item.title),tr("Afleveringen ophalen"),{ok:Boolean->(if(ok)TraceResult.SUCCESS else TraceResult.FAILED) to if(ok)tr("Afleveringen bijgewerkt") else tr("Afleveringen niet bijgewerkt")}){
                 val schedule=Collections.request(context){it.episodes(item.namespace,item.externalId,Collections.language(context))}
                 withContext(Dispatchers.IO){engine.publish(ref,schedule)}
                 done=true;true
             }}
-            if(done)null else "Vernieuwen is uitgesteld."
-        }catch(e:TimeoutCancellationException){listProblem(e)}catch(e:CancellationException){throw e}catch(e:Exception){if((e as? MetadataServiceError)?.status==W.INVALID)"De bron kent deze serie niet." else listProblem(e)}
+            if(done)null else tr("Vernieuwen is uitgesteld.")
+        }catch(e:TimeoutCancellationException){listProblem(e)}catch(e:CancellationException){throw e}catch(e:Exception){if((e as? MetadataServiceError)?.status==W.INVALID)tr("De bron kent deze serie niet.") else listProblem(e)}
         if(problem!=null)withContext(Dispatchers.IO){engine.failed(ref,problem)}
         return problem
     }

@@ -32,12 +32,12 @@ internal fun recommend(liked:List<LikedTitle>,candidates:List<TasteTitle>,exclud
     class Scored(val title:TasteTitle,val score:Double,val anchor:String,val reason:String)
     val scored=pool.mapNotNull{c->
         val parts=mutableListOf<Triple<Double,String,String>>()
-        related[c.identity]?.let{parts+=Triple(3.0*it.weight,it.title.name,"Aanbevolen bij ${it.title.name}")}
-        c.makers.mapNotNull{m->makers[m]?.let{m to it}}.maxByOrNull{it.second.weight}?.let{(m,l)->parts+=Triple(2.0*l.weight,m,"$m maakte ook ${l.title.name}")}
-        c.cast.mapNotNull{a->cast[a]?.let{a to it}}.sortedByDescending{it.second.weight}.take(2).forEachIndexed{i,(a,l)->parts+=Triple((if(i==0).9 else .4)*l.weight,a,"Met $a, net als ${l.title.name}")}
+        related[c.identity]?.let{parts+=Triple(3.0*it.weight,it.title.name,tr("Aanbevolen bij {0}",it.title.name))}
+        c.makers.mapNotNull{m->makers[m]?.let{m to it}}.maxByOrNull{it.second.weight}?.let{(m,l)->parts+=Triple(2.0*l.weight,m,tr("{0} maakte ook {1}",m,l.title.name))}
+        c.cast.mapNotNull{a->cast[a]?.let{a to it}}.sortedByDescending{it.second.weight}.take(2).forEachIndexed{i,(a,l)->parts+=Triple((if(i==0).9 else .4)*l.weight,a,tr("Met {0}, net als {1}",a,l.title.name))}
         // A genre that nearly every title has says little about taste.
         c.genres.mapNotNull{g->genres[g]?.let{share->Triple(share*ln(1.0+pool.size.toDouble()/(frequency[g] ?: 1)),g,share)}}.sortedByDescending{it.first}.take(2).forEachIndexed{i,(value,g,share)->
-            if(share>=.25)parts+=Triple(value/(i+1),g,"Je kijkt graag $g")}
+            if(share>=.25)parts+=Triple(value/(i+1),g,tr("Je kijkt graag {0}",g))}
         val best=parts.maxByOrNull{it.first} ?: return@mapNotNull null
         val quality=if((c.votes ?: 0)>=50 && c.rating!=null).6+.4*(c.rating/7.0).coerceAtMost(1.3) else .85
         Scored(c,parts.sumOf{it.first}*quality,best.second,best.third)

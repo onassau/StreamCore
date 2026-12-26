@@ -74,14 +74,14 @@ internal object StreamTo{
                 // A newer session is not touched by the end of an older one.
                 currentCoroutineContext().ensureActive()
                 trouble.value=when(e){
-                    is TvRefused->"De TV gaf geen toestemming. Kies op de TV voor toestaan en probeer het opnieuw."
-                    is TvChanged->"De TV heeft een andere sleutel dan eerst, bijvoorbeeld na een update. Vergeet het apparaat in de lijst en kies het opnieuw."
-                    is NoHomeNetwork->"Verbind dit apparaat met hetzelfde wifi-netwerk als de TV."
-                    is NoReceiver->"Dit apparaat biedt geen ondersteunde manier om te streamen. Zet op de TV het delen van media (DLNA, SmartShare of DMR) aan."
-                    is PageMissing->"De TV opende de pagina van StreamCore niet."
-                    is NotPlayable->"De TV accepteert deze stream niet."
-                    is TvUnreachable->"De TV is niet bereikbaar. Zet hem aan en controleer of hij in hetzelfde netwerk zit."
-                    else->"Streamen naar de TV is niet gelukt."
+                    is TvRefused->tr("De TV gaf geen toestemming. Kies op de TV voor toestaan en probeer het opnieuw.")
+                    is TvChanged->tr("De TV heeft een andere sleutel dan eerst, bijvoorbeeld na een update. Vergeet het apparaat in de lijst en kies het opnieuw.")
+                    is NoHomeNetwork->tr("Verbind dit apparaat met hetzelfde wifi-netwerk als de TV.")
+                    is NoReceiver->tr("Dit apparaat biedt geen ondersteunde manier om te streamen. Zet op de TV het delen van media (DLNA, SmartShare of DMR) aan.")
+                    is PageMissing->tr("De TV opende de pagina van StreamCore niet.")
+                    is NotPlayable->tr("De TV accepteert deze stream niet.")
+                    is TvUnreachable->tr("De TV is niet bereikbaar. Zet hem aan en controleer of hij in hetzelfde netwerk zit.")
+                    else->tr("Streamen naar de TV is niet gelukt.")
                 }
                 finish()
             }
@@ -240,7 +240,7 @@ internal object StreamTo{
             catch(e:CancellationException){throw e}
             catch(e:Exception){
                 synchronized(this@StreamTo){control?.close();control=null}
-                trouble.value=if(e is TvRefused)"De TV gaf geen toestemming voor de afstandsbediening. Kies op de TV voor toestaan." else "De TV reageert niet op deze knop. Zet op de TV bij de netwerkinstellingen LG Connect Apps aan, als die keuze er is."
+                trouble.value=if(e is TvRefused)tr("De TV gaf geen toestemming voor de afstandsbediening. Kies op de TV voor toestaan.") else tr("De TV reageert niet op deze knop. Zet op de TV bij de netwerkinstellingen LG Connect Apps aan, als die keuze er is.")
             }
         }
     }

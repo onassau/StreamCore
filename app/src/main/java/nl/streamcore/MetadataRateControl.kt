@@ -34,7 +34,7 @@ internal object MetadataRateControl {
                 val interval=prefs.manualInterval().takeIf{it>0} ?: prefs.learnedInterval()
                 val remaining=maxOf(last+interval-SystemClock.elapsedRealtime(),DetailLookupGate.remaining(DetailLookupGate.rateKey(choice)))
                 if(remaining<=0){last=SystemClock.elapsedRealtime();break}
-                trace?.let{ProcessTrace.phase(it,"Aanvraaglimiet · wachten")}
+                trace?.let{ProcessTrace.phase(it,tr("Aanvraaglimiet · wachten"))}
                 delay(remaining.coerceIn(1L,500L))
             }
         }
@@ -46,11 +46,11 @@ internal object MetadataRateControl {
     val prefs=remember(context,revision){MetadataPreferences(context)}
     val manual=prefs.manualInterval()
     val learned=prefs.learnedInterval()
-    Text("Metadata · aanvraaginterval",style=MaterialTheme.typography.titleSmall)
+    Text(tr("Metadata · aanvraaginterval"),style=MaterialTheme.typography.titleSmall)
     Row{
-        Text(if(manual==0)"Auto · $learned ms" else "Handmatig · $manual ms",Modifier.weight(1f))
-        TextButton(onClick={prefs.setManualInterval(0)},enabled=manual!=0){Text("Auto")}
+        Text(if(manual==0)"Auto · $learned ms" else tr("Handmatig · {0} ms",manual),Modifier.weight(1f))
+        TextButton(onClick={prefs.setManualInterval(0)},enabled=manual!=0){Text(tr("Auto"))}
     }
     Slider(value=(if(manual==0)learned else manual)/100f,onValueChange={prefs.setManualInterval(it.roundToInt()*100)},valueRange=1f..100f,steps=98)
-    Text("Auto begint conservatief. De gekoppelde app kan het interval aanpassen; providerwachttijden blijven altijd gelden.",style=MaterialTheme.typography.bodySmall)
+    Text(tr("Auto begint conservatief. De gekoppelde app kan het interval aanpassen; providerwachttijden blijven altijd gelden."),style=MaterialTheme.typography.bodySmall)
 }

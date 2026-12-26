@@ -38,9 +38,9 @@ internal fun libraryGridCells(choice:BrowseChoice):GridCells =
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())){
         Text(if(reveal)media.url else safe,softWrap=false,style=MaterialTheme.typography.bodySmall)
     }
-    if(safe!="Onbekend"){
-        TextButton(onClick={reveal=!reveal}){Text(if(reveal)"Stream-URL verbergen" else "Volledige stream-URL tonen")}
-        if(reveal)Text("Bevat mogelijk inloggegevens. Alleen lokaal zichtbaar.",style=MaterialTheme.typography.labelSmall)
+    if(safe!=tr("Onbekend")){
+        TextButton(onClick={reveal=!reveal}){Text(if(reveal)tr("Stream-URL verbergen") else tr("Volledige stream-URL tonen"))}
+        if(reveal)Text(tr("Bevat mogelijk inloggegevens. Alleen lokaal zichtbaar."),style=MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -51,11 +51,11 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
 @Composable internal fun EpisodeActions(media:Media,vm:MainModel,details:()->Unit){
     var open by remember{mutableStateOf(false)}
     Box{
-        IconButton(onClick={open=true}){Icon(Icons.Default.MoreVert,"Afleveringsopties",tint=MaterialTheme.colorScheme.onSurfaceVariant)}
+        IconButton(onClick={open=true}){Icon(Icons.Default.MoreVert,tr("Afleveringsopties"),tint=MaterialTheme.colorScheme.onSurfaceVariant)}
         DropdownMenu(open,{open=false}){
-            DropdownMenuItem(text={Text("Afleveringsdetails")},onClick={open=false;details()})
-            DropdownMenuItem(text={Text(if(vm.isWatchlisted(media))"Van watchlist verwijderen" else "Op watchlist zetten")},enabled=vm.initialized,onClick={open=false;vm.watchlist(media)})
-            DropdownMenuItem(text={Text(if(vm.isFavorite(media))"Verwijder favoriet" else "Favoriet")},onClick={open=false;vm.favorite(media)})
+            DropdownMenuItem(text={Text(tr("Afleveringsdetails"))},onClick={open=false;details()})
+            DropdownMenuItem(text={Text(if(vm.isWatchlisted(media))tr("Van watchlist verwijderen") else tr("Op watchlist zetten"))},enabled=vm.initialized,onClick={open=false;vm.watchlist(media)})
+            DropdownMenuItem(text={Text(if(vm.isFavorite(media))tr("Verwijder favoriet") else tr("Favoriet"))},onClick={open=false;vm.favorite(media)})
             WatchMenuItems(vm,media){open=false}
         }
     }
@@ -80,7 +80,7 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
     val seen=vm.seen(media)
     Box(Modifier.size(48.dp),contentAlignment=Alignment.Center){
         FilledIconButton(onClick={vm.play(media)},modifier=Modifier.size(44.dp),colors=IconButtonDefaults.filledIconButtonColors(containerColor=Color.White.copy(alpha=if(seen).16f else .94f),contentColor=if(seen)Color.White else Color.Black)){
-            Icon(Icons.Default.PlayArrow,episodeCode(media)+" afspelen")
+            Icon(Icons.Default.PlayArrow,episodeCode(media)+tr(" afspelen"))
         }
         if(!seen)vm.progressFraction(media)?.takeIf{it>0f}?.let{CircularProgressIndicator(progress={it},modifier=Modifier.size(48.dp),strokeWidth=3.dp,trackColor=Color.Transparent)}
     }
@@ -89,7 +89,7 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
     val number=episodeNumber(media).episode ?: media.episode.takeIf{it>0}
     Text((number?.let{"$it. "} ?: "")+(metadata?.title?.takeIf{it.isNotBlank()} ?: media.displayTitle()),style=MaterialTheme.typography.titleMedium,maxLines=if(density==CardDensity.COMPACT)3 else 2,overflow=TextOverflow.Ellipsis)
     val resume=vm.resumePosition(media)
-    val facts=listOfNotNull(metadata?.runtime?.let{"$it min"},if(resume>0)"Verder op "+playbackClock(resume) else if(vm.seen(media))"Bekeken" else if(current)"Volgende" else null,"Nieuw".takeIf{vm.isFreshEpisode(media)})
+    val facts=listOfNotNull(metadata?.runtime?.let{"$it min"},if(resume>0)tr("Verder op ")+playbackClock(resume) else if(vm.seen(media))tr("Bekeken") else if(current)tr("Volgende") else null,tr("Nieuw").takeIf{vm.isFreshEpisode(media)})
     if(facts.isNotEmpty())Text(facts.joinToString(" · "),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
     if(density!=CardDensity.COMPACT)(metadata?.overview?.takeIf{it.isNotBlank()} ?: media.description.takeIf{it.isNotBlank()})?.let{
         Text(it,maxLines=if(density==CardDensity.LARGE)5 else 2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -123,25 +123,25 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
                 Text(metadata?.title?.takeIf{it.isNotBlank()} ?: media.displayTitle(),Modifier.semantics{heading()},style=MaterialTheme.typography.headlineMedium)
                 val progress=vm.progressEntry(media)
                 val position=progress?.position ?: vm.resumePosition(media)
-                Text(listOfNotNull("Seizoen "+media.season,"Aflevering "+media.episode,metadata?.runtime?.let{"$it min"},"Bekeken".takeIf{vm.seen(media)}).joinToString("  ·  "),style=MaterialTheme.typography.labelLarge)
-                PlaybackActionBar(if(vm.resumePosition(media)>0)"Verder kijken" else "Afspelen",play={vm.play(media)}){close->
+                Text(listOfNotNull(tr("Seizoen ")+media.season,tr("Aflevering ")+media.episode,metadata?.runtime?.let{"$it min"},tr("Bekeken").takeIf{vm.seen(media)}).joinToString("  ·  "),style=MaterialTheme.typography.labelLarge)
+                PlaybackActionBar(if(vm.resumePosition(media)>0)tr("Verder kijken") else tr("Afspelen"),play={vm.play(media)}){close->
                     WatchMenuItems(vm,media,close)
                 }
                 if(position>0L){Text(playbackClock(position)+(progress?.duration?.let{" / "+playbackClock(it)} ?: ""),style=MaterialTheme.typography.labelMedium);vm.progressFraction(media)?.let{WatchProgressBar(it)}}
-                Text(metadata?.overview?.takeIf{it.isNotBlank()} ?: media.description.ifBlank{"Geen samenvatting beschikbaar."},style=MaterialTheme.typography.bodyLarge)
+                Text(metadata?.overview?.takeIf{it.isNotBlank()} ?: media.description.ifBlank{tr("Geen samenvatting beschikbaar.")},style=MaterialTheme.typography.bodyLarge)
                 Row{
                     LibraryBookmark(media,vm)
-                    IconButton(onClick={vm.favorite(media)}){Icon(if(vm.isFavorite(media))Icons.Default.Star else Icons.Default.StarBorder,"Favoriet")}
+                    IconButton(onClick={vm.favorite(media)}){Icon(if(vm.isFavorite(media))Icons.Default.Star else Icons.Default.StarBorder,tr("Favoriet"))}
                 }
-                DetailSection("Herkomst en metadata"){
+                DetailSection(tr("Herkomst en metadata")){
                     Text(media.title)
                     Text(vm.sources.find{it.id==media.source}?.name.orEmpty()+" · "+media.group)
                     if(inspectionEnabled)Text(inspectionStatus,style=MaterialTheme.typography.bodySmall)
-                    Text(if(metadata!=null)"Afleveringsmetadata uit de opgeslagen serieversie." else "Geen eenduidige afleveringsmetadata beschikbaar.",style=MaterialTheme.typography.bodySmall)
-                    TextButton(onClick={edit=true}){Text("Metadata ophalen / wijzigen")}
+                    Text(if(metadata!=null)tr("Afleveringsmetadata uit de opgeslagen serieversie.") else tr("Geen eenduidige afleveringsmetadata beschikbaar."),style=MaterialTheme.typography.bodySmall)
+                    TextButton(onClick={edit=true}){Text(tr("Metadata ophalen / wijzigen"))}
                 }
             }
-            IconButton(onClick=onClose,modifier=Modifier.safeDrawingPadding().padding(4.dp),colors=IconButtonDefaults.iconButtonColors(containerColor=surface.copy(alpha=.6f))){Icon(Icons.Default.ArrowBack,"Terug")}
+            IconButton(onClick=onClose,modifier=Modifier.safeDrawingPadding().padding(4.dp),colors=IconButtonDefaults.iconButtonColors(containerColor=surface.copy(alpha=.6f))){Icon(Icons.Default.ArrowBack,tr("Terug"))}
         }}
     }
     if(edit)MetadataDialog(parent){edit=false}

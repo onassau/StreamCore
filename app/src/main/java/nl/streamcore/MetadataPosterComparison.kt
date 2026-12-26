@@ -22,12 +22,12 @@ import kotlinx.coroutines.withContext
     }
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
         Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){
-            Text("Huidige stream",style=MaterialTheme.typography.labelSmall)
+            Text(tr("Huidige stream"),style=MaterialTheme.typography.labelSmall)
             ProviderArtwork(media,source,Modifier.width(90.dp).height(135.dp))
         }
-        Icon(Icons.Default.CompareArrows,"Vergelijk")
+        Icon(Icons.Default.CompareArrows,tr("Vergelijk"))
         Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally){
-            Text("Metadata",style=MaterialTheme.typography.labelSmall)
+            Text(tr("Metadata"),style=MaterialTheme.typography.labelSmall)
             Box(Modifier.width(90.dp).height(135.dp),contentAlignment=Alignment.Center){MetadataPosterPreview(encoded)}
         }
     }

@@ -2,8 +2,9 @@ package nl.streamcore
 
 import java.util.Locale
 
-internal enum class PlaybackProfile(val label:String) {
-    BALANCED("Gebalanceerd"), QUALITY("Beeldkwaliteit"), ECONOMY("Databesparing")
+internal enum class PlaybackProfile(private val nl:String) {
+    BALANCED("Gebalanceerd"), QUALITY("Beeldkwaliteit"), ECONOMY("Databesparing");
+    val label get()=tr(nl)
 }
 
 internal data class PlaybackPreferences(
@@ -28,12 +29,12 @@ internal data class StreamRank(
 )
 internal fun accountBlock(account:Account?,now:Long):String? {
     if(account==null)return null
-    if(account.expiry!=null && account.expiry in 1..now)return "Abonnement verlopen. Ververs de bron."
+    if(account.expiry!=null && account.expiry in 1..now)return tr("Abonnement verlopen. Ververs de bron.")
     if(now-account.checked !in 0L until 60_000L)return null
     if(account.status.trim().lowercase(Locale.ROOT) in setOf("banned","disabled","expired","inactive","blocked"))
-        return "Account niet actief. Ververs de bron."
+        return tr("Account niet actief. Ververs de bron.")
     if(account.maximum!=null && account.maximum>0 && account.active!=null && account.active>=account.maximum)
-        return "Alle providerconnecties zijn momenteel bezet. Probeer opnieuw na verversen."
+        return tr("Alle providerconnecties zijn momenteel bezet. Probeer opnieuw na verversen.")
     return null
 }
 
@@ -106,19 +107,19 @@ internal fun rankStreams(
                 reasons+="$label "+wanted[index].uppercase(Locale.ROOT)+if(values==null)" (provider)" else ""
             }else if("und" !in known && !(first=="original" && preferences.original==null)){
                 points-=weight/2
-                reasons+="$label "+wanted.filter{it.isNotBlank() && it!="und"}.joinToString("/").uppercase(Locale.ROOT)+if(values==null)" niet vermeld (provider)" else " niet gezien"
+                reasons+="$label "+wanted.filter{it.isNotBlank() && it!="und"}.joinToString("/").uppercase(Locale.ROOT)+if(values==null)tr(" niet vermeld (provider)") else tr(" niet gezien")
             }
         }
-        weigh(preferences.audio,preferences.audio2,track?.audio,audioClaims,"Audio",16)
-        weigh(preferences.subtitles,preferences.subtitles2,track?.subtitles,subClaims,"Ondertiteling",10)
+        weigh(preferences.audio,preferences.audio2,track?.audio,audioClaims,tr("Audio"),16)
+        weigh(preferences.subtitles,preferences.subtitles2,track?.subtitles,subClaims,tr("Ondertiteling"),10)
         if(track!=null){
             val extra=(track.audio.map(::baseLanguage).filter{it!="und"}.distinct().size-1).coerceAtLeast(0)+
                 (track.subtitles.map(::baseLanguage).filter{it!="und"}.distinct().size-1).coerceAtLeast(0)
-            if(extra>0){points+=extra.coerceAtMost(6);reasons+="Extra taalkeuze"}
+            if(extra>0){points+=extra.coerceAtMost(6);reasons+=tr("Extra taalkeuze")}
         }
         if((positions[m.id] ?: 0)>0){
             points+=15
-            reasons+="Verder kijken"
+            reasons+=tr("Verder kijken")
         }
         val measured=track?.height ?: 0
         val height=measured.takeIf{it>0} ?: advertisedHeight(m.title)
@@ -130,12 +131,12 @@ internal fun rankStreams(
                 PlaybackProfile.ECONOMY->(3-level)*6
             }
             points+=if(measured>0)bonus else bonus/2
-            reasons+="${height}p"+if(measured==0)" volgens titel" else ""
+            reasons+="${height}p"+if(measured==0)tr(" volgens titel") else ""
         }
         if(track!=null){
             if(track.hdr){
                 points+=when(preferences.hdrDisplay){true->3;false->-6;null->0}
-                reasons+=if(preferences.hdrDisplay==false)"HDR op SDR-scherm" else "HDR"
+                reasons+=if(preferences.hdrDisplay==false)tr("HDR op SDR-scherm") else "HDR"
             }
             if(track.codec.isNotBlank()){
                 val channels=when(track.channels){2->"stereo";6->"5.1";8->"7.1";else->""}
@@ -146,7 +147,7 @@ internal fun rankStreams(
                 if(preferences.profile==PlaybackProfile.ECONOMY)points-=(track.bitrate/1_000_000).coerceAtMost(12)
                 if(network!=null && track.bitrate*13L>network*10L){
                     points-=24
-                    reasons+="Weinig bandbreedtemarge"
+                    reasons+=tr("Weinig bandbreedtemarge")
                 }
             }
         }
@@ -156,20 +157,20 @@ internal fun rankStreams(
             val good=sourceHistory.count{it.outcome==PlaybackOutcome.SMOOTH}
             val adjustment=good*12/sourceHistory.size-6
             points+=adjustment
-            if(adjustment>=4)reasons+="Bron eerder stabiel"
-            if(adjustment<=-4)reasons+="Bron eerder instabiel"
+            if(adjustment>=4)reasons+=tr("Bron eerder stabiel")
+            if(adjustment<=-4)reasons+=tr("Bron eerder instabiel")
         }
         when(history?.outcome){
-            PlaybackOutcome.SMOOTH->{points+=8;reasons+="Eerder soepel gestart"}
-            PlaybackOutcome.STALLED->{points-=14;reasons+="Eerder gebufferd"}
-            PlaybackOutcome.FAILED->{points-=32;reasons+="Eerdere afspeelfout"}
+            PlaybackOutcome.SMOOTH->{points+=8;reasons+=tr("Eerder soepel gestart")}
+            PlaybackOutcome.STALLED->{points-=14;reasons+=tr("Eerder gebufferd")}
+            PlaybackOutcome.FAILED->{points-=32;reasons+=tr("Eerdere afspeelfout")}
             else->Unit
         }
         if(track?.supported==false || history?.outcome==PlaybackOutcome.DECODER){
             points-=65
-            reasons+="Decoderprobleem op dit toestel"
+            reasons+=tr("Decoderprobleem op dit toestel")
         }
-        if(reasons.isEmpty())reasons+="Nog geen gegevens · neutrale start"
+        if(reasons.isEmpty())reasons+=tr("Nog geen gegevens · neutrale start")
         StreamRank(m,points.coerceIn(0,100),reasons,preferenceTier=if(required>0 && matched==required)1 else 0,decoderProblem=track?.supported==false || history?.outcome==PlaybackOutcome.DECODER)
     }.sortedWith(compareByDescending<StreamRank>{it.score!=null}.thenBy{it.decoderProblem}.thenByDescending{it.preferenceTier}.thenByDescending{it.score ?: -1}
         .thenByDescending{it.media.source==current.source && it.media.id==current.id}

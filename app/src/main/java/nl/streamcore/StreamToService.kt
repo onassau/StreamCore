@@ -31,7 +31,7 @@ class StreamToService:Service(){
     override fun onCreate(){
         super.onCreate()
         stayAwake()
-        getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL,"Streamen naar TV",NotificationManager.IMPORTANCE_LOW))
+        getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL,tr("Streamen naar TV"),NotificationManager.IMPORTANCE_LOW))
         scope.launch{
             StreamTo.session.map{it?.let{s->listOf(s.item.title,s.device.name,s.stage,s.playing)}}.distinctUntilChanged().collect{
                 val s=StreamTo.session.value
@@ -51,10 +51,10 @@ class StreamToService:Service(){
     override fun onDestroy(){locks.forEach{runCatching(it)};scope.cancel();super.onDestroy()}
     private fun action(name:String,label:String)=Notification.Action.Builder(null,label,PendingIntent.getService(this,name.hashCode(),Intent(this,StreamToService::class.java).setAction(name),PendingIntent.FLAG_IMMUTABLE)).build()
     private fun notification(s:StreamToSession?):Notification=Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_media_play)
-        .setContentTitle(s?.item?.title ?: "StreamCore").setContentText(s?.let{if(it.stage==StreamToStage.ACTIVE)"Speelt op ${it.device.name}" else "Verbinden met ${it.device.name}"} ?: "Streamen naar TV")
+        .setContentTitle(s?.item?.title ?: "StreamCore").setContentText(s?.let{if(it.stage==StreamToStage.ACTIVE)tr("Speelt op {0}",it.device.name) else tr("Verbinden met {0}",it.device.name)} ?: tr("Streamen naar TV"))
         .setOngoing(true).setOnlyAlertOnce(true).setVisibility(Notification.VISIBILITY_PRIVATE)
         .setContentIntent(PendingIntent.getActivity(this,0,Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_IMMUTABLE))
-        .apply{if(s?.stage==StreamToStage.ACTIVE)addAction(action(TOGGLE,if(s.playing)"Pauze" else "Afspelen"));addAction(action(STOP,"Stoppen"))}.build()
+        .apply{if(s?.stage==StreamToStage.ACTIVE)addAction(action(TOGGLE,if(s.playing)tr("Pauze") else tr("Afspelen")));addAction(action(STOP,tr("Stoppen")))}.build()
     companion object{
         private const val CHANNEL="stream-to";private const val NUMBER=0x54000001
         private const val TOGGLE="nl.streamcore.streamto.TOGGLE";private const val STOP="nl.streamcore.streamto.STOP"

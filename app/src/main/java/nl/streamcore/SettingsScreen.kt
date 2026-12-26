@@ -30,7 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Every settings page. [owner] pages change shared device state and stay hidden for other profiles. */
-internal enum class SettingsPageId(val title:String,val owner:Boolean=false){
+internal enum class SettingsPageId(private val nl:String,val owner:Boolean=false){
     ROOT("Instellingen"),
     PROFILES("Profielen"),PLAYBACK("Verder kijken en geschiedenis"),PRIVACY("Privacy en schermopnames",true),
     LANGUAGES("Talen en ondertiteling"),SMART("Slim afspelen en scores"),SWIPE("Swipen"),SERIES("Filmreeksen"),
@@ -38,16 +38,18 @@ internal enum class SettingsPageId(val title:String,val owner:Boolean=false){
     METADATA("Metadata ophalen",true),STREAMS("Streaminformatie",true),TRAILERS("Trailers"),PROCESSES("Processen en tempo"),
     IDENTITY("Titels en posters herkennen",true),TITLE_RULES("Titelregels",true),IMPORT("Importdiagnostiek",true),
     STARTUP_SYNC("Bronnen bij opstarten",true),TIMELINE("Catalog Time Machine",true),
-    ADDON_METADATA("Metadata",true),ADDON_TRAILERS("Trailers",true),ADDON_DEVICES("Synchronisatie tussen apparaten",true)
+    ADDON_METADATA("Metadata",true),ADDON_TRAILERS("Trailers",true),ADDON_DEVICES("Synchronisatie tussen apparaten",true);
+    val title get()=tr(nl)
 }
-internal enum class SettingsGroup(val title:String,val pages:List<SettingsPageId>){
+internal enum class SettingsGroup(private val nl:String,val pages:List<SettingsPageId>){
     PERSONAL("Profiel en privacy",listOf(SettingsPageId.PROFILES,SettingsPageId.PLAYBACK,SettingsPageId.PRIVACY)),
     PREFERENCES("Voorkeuren",listOf(SettingsPageId.LANGUAGES,SettingsPageId.SMART,SettingsPageId.SERIES,SettingsPageId.SWIPE)),
     APPEARANCE("Uiterlijk",listOf(SettingsPageId.BUNDLES,SettingsPageId.PROCESS_DISPLAY,SettingsPageId.RESET_FILTERS)),
     ENRICHMENT("Metadata, trailers en processen",listOf(SettingsPageId.METADATA,SettingsPageId.STREAMS,SettingsPageId.TRAILERS,SettingsPageId.PROCESSES)),
     CATALOG("Catalogus en herkenning",listOf(SettingsPageId.IDENTITY,SettingsPageId.TITLE_RULES,SettingsPageId.IMPORT)),
     SYNC("Synchronisatie",listOf(SettingsPageId.STARTUP_SYNC,SettingsPageId.TIMELINE,SettingsPageId.ADDON_DEVICES)),
-    ADDONS("Add-ons",listOf(SettingsPageId.ADDON_METADATA,SettingsPageId.ADDON_TRAILERS,SettingsPageId.ADDON_DEVICES))
+    ADDONS("Add-ons",listOf(SettingsPageId.ADDON_METADATA,SettingsPageId.ADDON_TRAILERS,SettingsPageId.ADDON_DEVICES));
+    val title get()=tr(nl)
 }
 internal fun settingsPages(group:SettingsGroup,owner:Boolean,canResetFilters:Boolean):List<SettingsPageId> =
     group.pages.filter{(owner || !it.owner) && (it!=SettingsPageId.RESET_FILTERS || canResetFilters)}
@@ -96,8 +98,8 @@ internal class SettingsNavigator{
                     SettingsPageId.SWIPE->SwipeSettingsPage(vm.profile,back,close,{open(SettingsPageId.TRAILERS)},if(owner)({open(SettingsPageId.ADDON_DEVICES)}) else null)
                     SettingsPageId.SERIES->SeriesSettingsPage(vm,owner,back,close)
                     SettingsPageId.BUNDLES->SettingsPage(page.title,back,close){
-                        SettingsToggle("Slim films en series bundelen",vm.bundleEnabled,vm::setBundleEnabled)
-                        SettingsNote("Toont bekende versies als één titel met meerdere streams. Uit: iedere stream verschijnt afzonderlijk; herkenning en opgeslagen relaties blijven bestaan.")
+                        SettingsToggle(tr("Slim films en series bundelen"),vm.bundleEnabled,vm::setBundleEnabled)
+                        SettingsNote(tr("Toont bekende versies als één titel met meerdere streams. Uit: iedere stream verschijnt afzonderlijk; herkenning en opgeslagen relaties blijven bestaan."))
                     }
                     SettingsPageId.PROCESS_DISPLAY->SettingsPage(page.title,back,close){ProcessDisplaySettings(vm.progress,vm.importing)}
                     SettingsPageId.METADATA->MetadataSettingsPage(back,close){open(SettingsPageId.ADDON_METADATA)}
@@ -138,13 +140,13 @@ internal class SettingsNavigator{
         }}
     }
     Column(Modifier.fillMaxSize()){
-        SettingsBar("Terug",back,close,brief=true){if(owner)PortableSettingsMenu(profileChanged)}
+        SettingsBar(tr("Terug"),back,close,brief=true){if(owner)PortableSettingsMenu(profileChanged)}
         Column(Modifier.weight(1f).verticalScroll(scroll).padding(horizontal=16.dp).padding(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
             Row(Modifier.padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                 Image(painterResource(R.drawable.streamcore_brand),null,Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)))
                 Column{
                     Text("StreamCore",style=MaterialTheme.typography.titleMedium)
-                    Text(remember{vm.getApplication<Application>().let{app->app.packageManager.getPackageInfo(app.packageName,0)}.let{"Versie "+it.versionName+" · build "+it.longVersionCode}},
+                    Text(remember{vm.getApplication<Application>().let{app->app.packageManager.getPackageInfo(app.packageName,0)}.let{tr("Versie ")+it.versionName+" · build "+it.longVersionCode}},
                         style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -162,8 +164,8 @@ internal class SettingsNavigator{
 @Composable private fun SettingsGroupCard(group:SettingsGroup,pages:List<SettingsPageId>,open:Boolean,configured:Set<SettingsPageId>,vm:MainModel,toggle:()->Unit,select:(SettingsPageId)->Unit){
     val context=LocalContext.current
     Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)){
-        Row(Modifier.fillMaxWidth().clickable(onClickLabel=if(open)"Inklappen" else "Uitklappen",role=Role.Button,onClick=toggle)
-            .semantics{stateDescription=if(open)"Uitgeklapt" else "Ingeklapt"}.padding(horizontal=16.dp,vertical=14.dp),verticalAlignment=Alignment.CenterVertically){
+        Row(Modifier.fillMaxWidth().clickable(onClickLabel=if(open)tr("Inklappen") else tr("Uitklappen"),role=Role.Button,onClick=toggle)
+            .semantics{stateDescription=if(open)tr("Uitgeklapt") else tr("Ingeklapt")}.padding(horizontal=16.dp,vertical=14.dp),verticalAlignment=Alignment.CenterVertically){
             Column(Modifier.weight(1f)){
                 Text(group.title,style=MaterialTheme.typography.titleMedium)
                 if(configured.isNotEmpty() && !open)Text(pages.filter{it in configured}.joinToString(" · "){it.title+" ✅"},
@@ -173,11 +175,11 @@ internal class SettingsNavigator{
         }
         AnimatedVisibility(open,enter=fadeIn(tween(160))+expandVertically(tween(200)),exit=fadeOut(tween(90))+shrinkVertically(tween(160))){
             Column(Modifier.padding(bottom=6.dp)){
-                for(page in pages)SettingsRow(page.title,if(page in configured)"ingesteld ✅" else null,
+                for(page in pages)SettingsRow(page.title,if(page in configured)tr("ingesteld ✅") else null,
                     page!=SettingsPageId.PROFILES || vm.canSwitchProfile,if(page==SettingsPageId.RESET_FILTERS)null else Icons.Default.KeyboardArrowRight){select(page)}
-                if(group==SettingsGroup.ADDONS)SettingsRow("Add-ons zoeken op GitHub",null,true,Icons.Default.OpenInNew){
+                if(group==SettingsGroup.ADDONS)SettingsRow(tr("Add-ons zoeken op GitHub"),null,true,Icons.Default.OpenInNew){
                     runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(ADDON_SEARCH)))}
-                        .onFailure{Toast.makeText(context,"Geen browser beschikbaar.",Toast.LENGTH_SHORT).show()}
+                        .onFailure{Toast.makeText(context,tr("Geen browser beschikbaar."),Toast.LENGTH_SHORT).show()}
                 }
             }
         }
@@ -195,12 +197,12 @@ internal class SettingsNavigator{
 }
 
 @Composable private fun PlaybackHistorySettings(vm:MainModel){
-    SettingsToggle("Verder kijken",vm.continuityEnabled,vm::setContinuityEnabled)
-    SettingsNote("Bewaart afspeelvoortgang lokaal. Uit: geen automatische opslag of hervatten; bestaande gegevens blijven behouden.")
-    SettingsToggle("Kijkgeschiedenis",vm.historyEnabled,vm::setHistoryEnabled)
-    SettingsNote("Bewaart bekekenstatus en recente afspeelmomenten lokaal. Uitschakelen verbergt geschiedenis en stopt nieuwe registratie.")
-    SettingsToggle("Series Intelligence",vm.seriesIntelligenceEnabled,vm::setSeriesIntelligenceEnabled)
-    SettingsNote("Volgende onbekeken aflevering, serievoortgang en nieuw waargenomen afleveringen. Uit: bestaande gegevens blijven behouden.")
-    SettingsToggle("Seamless Failover",vm.failoverEnabled,vm::setFailoverEnabled)
-    SettingsNote("Bij verbindingsverlies: begrensd herstel en maximaal één bevestigde filmversie. Bij een onzekere tijdlijn kies je zelf.")
+    SettingsToggle(tr("Verder kijken"),vm.continuityEnabled,vm::setContinuityEnabled)
+    SettingsNote(tr("Bewaart afspeelvoortgang lokaal. Uit: geen automatische opslag of hervatten; bestaande gegevens blijven behouden."))
+    SettingsToggle(tr("Kijkgeschiedenis"),vm.historyEnabled,vm::setHistoryEnabled)
+    SettingsNote(tr("Bewaart bekekenstatus en recente afspeelmomenten lokaal. Uitschakelen verbergt geschiedenis en stopt nieuwe registratie."))
+    SettingsToggle(tr("Series Intelligence"),vm.seriesIntelligenceEnabled,vm::setSeriesIntelligenceEnabled)
+    SettingsNote(tr("Volgende onbekeken aflevering, serievoortgang en nieuw waargenomen afleveringen. Uit: bestaande gegevens blijven behouden."))
+    SettingsToggle(tr("Seamless Failover"),vm.failoverEnabled,vm::setFailoverEnabled)
+    SettingsNote(tr("Bij verbindingsverlies: begrensd herstel en maximaal één bevestigde filmversie. Bij een onzekere tijdlijn kies je zelf."))
 }

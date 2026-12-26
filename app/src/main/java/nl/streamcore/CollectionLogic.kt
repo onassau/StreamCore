@@ -5,14 +5,16 @@ import java.time.ZoneOffset
 import java.util.Locale
 
 /** What this device can say about one title. SOON and REMOVED describe why nothing can be played. */
-internal enum class Availability(val label:String){
-    AVAILABLE("Beschikbaar"),POSSIBLE("Mogelijk beschikbaar"),SOON("Binnenkort"),REMOVED("Verwijderd"),MISSING("Niet beschikbaar")
+internal enum class Availability(private val nl:String){
+    AVAILABLE("Beschikbaar"),POSSIBLE("Mogelijk beschikbaar"),SOON("Binnenkort"),REMOVED("Verwijderd"),MISSING("Niet beschikbaar");
+    val label get()=tr(nl)
 }
-internal enum class AvailabilityFilter(val label:String){ALL("Alles"),AVAILABLE("Alleen beschikbaar"),UNAVAILABLE("Alleen niet beschikbaar")}
-internal enum class CollectionSort(val label:String){SOURCE("Volgorde van de bron"),TITLE("Titel A–Z"),YEAR_NEW("Nieuwste eerst"),YEAR_OLD("Oudste eerst")}
+internal enum class AvailabilityFilter(private val nl:String){ALL("Alles"),AVAILABLE("Alleen beschikbaar"),UNAVAILABLE("Alleen niet beschikbaar");val label get()=tr(nl)}
+internal enum class CollectionSort(private val nl:String){SOURCE("Volgorde van de bron"),TITLE("Titel A–Z"),YEAR_NEW("Nieuwste eerst"),YEAR_OLD("Oudste eerst");val label get()=tr(nl)}
 /** Every way to fill a collection. EXTERNAL covers people's lists, franchises and dynamic selections alike. */
-internal enum class CollectionSourceType(val label:String){
+internal enum class CollectionSourceType(private val nl:String){
     EXTERNAL("Externe lijst"),CHANNEL("Kanaal"),GENRE("Genre"),GROUP("Providercategorie"),WATCHLIST("Watchlist"),FAVORITES("Favorieten"),RECOMMENDED("Voor jou");
+    val label get()=tr(nl)
     /** Filled from the profile itself, so there is nothing to choose. */
     val personal get()=this==WATCHLIST || this==FAVORITES || this==RECOMMENDED
 }
@@ -46,7 +48,7 @@ internal data class CollectionCount(val total:Int,val available:Int,val possible
     val missing get()=total-available-possible
     fun label(series:Boolean=false)=when{
         !external->"$total "+if(series)"series" else if(total==1)"film" else "films"
-        else->"$available van $total beschikbaar"
+        else->tr("{0} van {1} beschikbaar",available,total)
     }
 }
 

@@ -8,9 +8,10 @@ import java.util.UUID
 
 /** Stored with the session, so a room survives a restart. [peers] holds the device behind each participant this device talks to. */
 internal data class LiveInfo(val room:String,val host:Boolean,val me:Int,val peers:List<String>)
-internal enum class LivePresence(val label:String){
+internal enum class LivePresence(private val nl:String){
     SEARCHING("Zoeken…"),INVITED("Uitgenodigd"),JOINED("Doet mee"),DECLINED("Doet niet mee"),
     UPDATE("Synced Devices bijwerken op dat toestel"),CONSENT("Toegang bevestigen in Synced Devices op dat toestel"),AWAY("StreamCore is daar niet geopend");
+    val label get()=tr(nl)
 }
 internal data class LivePerson(val peer:String,val label:String,val state:LivePresence=LivePresence.SEARCHING,val have:Set<Int>?=null)
 internal data class LiveInvitation(val room:String,val peer:String,val label:String,val series:Boolean)
@@ -208,8 +209,8 @@ internal class LiveSwipeEngine(private val scope:CoroutineScope,private val port
                 val found=invited?.takeIf{it.first==e.room && s.lobby?.room==e.room}?.second?.found
                 if(found==null){if(s.lobby==null && s.session==null){asked=e.room;send(e.room,e.peer,LiveMessage.Again)};return}
                 val candidates=m.picks.map{found.getOrNull(it) ?: run{send(e.room,e.peer,LiveMessage.Leave);return}}
-                val people=m.names.mapIndexed{i,name->when(i){0->SwipeParticipant("d:"+e.peer,e.label);m.me->SwipeParticipant("p:"+profile(),SELF);else->SwipeParticipant("o:"+e.room.take(8)+":"+i,name.ifBlank{"Toestel ${i+1}"})}}
-                val session=withContext(io){store.create(profile(),"Samen met "+e.label,people,candidates,LiveInfo(e.room,false,m.me,m.names.indices.map{if(it==0)e.peer else ""}))}
+                val people=m.names.mapIndexed{i,name->when(i){0->SwipeParticipant("d:"+e.peer,e.label);m.me->SwipeParticipant("p:"+profile(),SELF);else->SwipeParticipant("o:"+e.room.take(8)+":"+i,name.ifBlank{tr("Toestel {0}",i+1)})}}
+                val session=withContext(io){store.create(profile(),tr("Samen met ")+e.label,people,candidates,LiveInfo(e.room,false,m.me,m.names.indices.map{if(it==0)e.peer else ""}))}
                 invited=null
                 state.update{it.copy(lobby=null,session=session,online=setOf(e.peer),ended=false)}
             }

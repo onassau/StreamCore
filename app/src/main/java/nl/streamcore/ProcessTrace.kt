@@ -63,24 +63,24 @@ internal object ProcessTrace {
             return result
         }catch(e:kotlinx.coroutines.CancellationException){
             finish(id,if(e is kotlinx.coroutines.TimeoutCancellationException)TraceResult.FAILED else TraceResult.CANCELLED,
-                if(e is kotlinx.coroutines.TimeoutCancellationException)"Timeout" else "Geannuleerd")
+                if(e is kotlinx.coroutines.TimeoutCancellationException)tr("Timeout") else tr("Geannuleerd"))
             throw e
         }catch(e:Exception){finish(id,TraceResult.FAILED,failure(e));throw e}
     }
     fun failure(e:Throwable):String=when(e){
-        is kotlinx.coroutines.TimeoutCancellationException->"Timeout"
+        is kotlinx.coroutines.TimeoutCancellationException->tr("Timeout")
         is MetadataServiceError->when(e.status){
-            "rate_limit"->"(rate limit) · retry " + e.retrySeconds.coerceIn(0,3600) + " s"
-            "busy"->"Companion bezet"
-            "unpaired"->"Companion niet gekoppeld"
-            "setup_required"->"Companion configuratie nodig"
-            "incompatible"->"Companion incompatibel"
-            "expired"->"Sessie verlopen"
-            "rejected"->"Verzoek afgewezen"
-            "invalid"->"Ongeldig antwoord"
-            "cancelled"->"Geannuleerd"
-            else->"Companion-fout"
+            "rate_limit"->tr("(rate limit) · retry ") + e.retrySeconds.coerceIn(0,3600) + " s"
+            "busy"->tr("Companion bezet")
+            "unpaired"->tr("Companion niet gekoppeld")
+            "setup_required"->tr("Companion configuratie nodig")
+            "incompatible"->tr("Companion incompatibel")
+            "expired"->tr("Sessie verlopen")
+            "rejected"->tr("Verzoek afgewezen")
+            "invalid"->tr("Ongeldig antwoord")
+            "cancelled"->tr("Geannuleerd")
+            else->tr("Companion-fout")
         }
-        else->"Interne fout"
+        else->tr("Interne fout")
     }
 }

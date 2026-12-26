@@ -16,10 +16,10 @@ import androidx.compose.ui.unit.dp
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                 Icon(Icons.Default.Theaters,null)
-                Text("Eerst rondkijken?",style=MaterialTheme.typography.titleMedium)
+                Text(tr("Eerst rondkijken?"),style=MaterialTheme.typography.titleMedium)
             }
-            Text("De demo provider zit in de app: films, series, zenders en een tv-gids. Werkt zonder account en zonder internet. Elke stream speelt Big Buck Bunny.",style=MaterialTheme.typography.bodyMedium)
-            Button(onClick=start,enabled=enabled,modifier=Modifier.fillMaxWidth()){Text("Demo provider inschakelen")}
+            Text(tr("De demo provider zit in de app: films, series, zenders en een tv-gids. Werkt zonder account en zonder internet. Elke stream speelt Big Buck Bunny."),style=MaterialTheme.typography.bodyMedium)
+            Button(onClick=start,enabled=enabled,modifier=Modifier.fillMaxWidth()){Text(tr("Demo provider inschakelen"))}
         }
     }
 }
