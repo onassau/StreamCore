@@ -17,7 +17,7 @@ enum class LibraryCollection { FAVORITE, WATCHLIST }
 
 /** Local gating shared by direct, checked and alternative playback paths. */
 internal fun corePlaybackBlock(media:Media,source:Source?,account:Account?,now:Long):String? {
-    if(source==null || !source.enabled || source.id!=media.source)return "Bron niet beschikbaar."
-    if(media.kind!=MediaKind.SERIES && runCatching{validateUrl(media.url,source.allowHttp)}.isFailure)return "Onveilige of ongeldige stream-URL"
+    if(source==null || !source.enabled || source.id!=media.source)return tr("Bron niet beschikbaar.")
+    if(media.kind!=MediaKind.SERIES && runCatching{validateUrl(media.url,source.allowHttp)}.isFailure)return tr("Onveilige of ongeldige stream-URL")
     return accountBlock(account,now)
 }

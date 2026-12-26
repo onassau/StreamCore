@@ -211,13 +211,13 @@ private class PreviousCards(var value:List<PresentedCard> = emptyList())
     Box(Modifier.fillMaxSize()){
         when{
             refresh is LoadState.Loading && (!preserve || count==0)->loading()
-            refresh is LoadState.Error && (!preserve || count==0)->TextButton(onClick=retry){Text("Laden mislukt · opnieuw proberen")}
+            refresh is LoadState.Error && (!preserve || count==0)->TextButton(onClick=retry){Text(tr("Laden mislukt · opnieuw proberen"))}
             count==0->empty()
             else->{
                 content()
                 if(preserve && refresh is LoadState.Loading)LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
                 if(preserve && refresh is LoadState.Error)Surface(Modifier.align(Alignment.TopCenter)){
-                    TextButton(onClick=retry){Text("Vernieuwen mislukt · opnieuw proberen")}
+                    TextButton(onClick=retry){Text(tr("Vernieuwen mislukt · opnieuw proberen"))}
                 }
             }
         }
@@ -230,7 +230,7 @@ internal fun variantLanguageSummaries(rows:List<SeamlessLanguageRow>):Map<String
         val count=group.first().variantCount
         if(count!=group.size || group.any{it.variantCount!=count})null
         else key to (count to group.flatMap{providerVariantLabels(it.title,it.category)}.distinct()
-            .sortedWith(compareBy<String>{if(it=="Multi")0 else if(it=="Onbekend")2 else 1}.thenBy{it}))
+            .sortedWith(compareBy<String>{if(it=="Multi")0 else if(it==tr("Onbekend"))2 else 1}.thenBy{it}))
     }.toMap()
 internal fun variantSummary(media:Media,large:Boolean):String=
-    "${media.variantCount} versies"+if(large && media.variantLanguages.isNotEmpty())": "+media.variantLanguages.joinToString(", ") else ""
+    tr("{0} versies",media.variantCount)+if(large && media.variantLanguages.isNotEmpty())": "+media.variantLanguages.joinToString(", ") else ""

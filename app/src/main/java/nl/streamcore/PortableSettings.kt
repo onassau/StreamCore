@@ -6,8 +6,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 import org.json.JSONObject
 import org.json.JSONArray
@@ -21,22 +25,31 @@ internal object PortableSettings{
     private fun choice(default:String,options:Set<String>)=Field(default){it is String && it in options}
     private fun selected(default:Int,options:Set<Int>)=Field(default){it is Int && it in options}
     private val languages=languageOptions().map{it.first}.toSet()+"original"
+    /** Sizes of earlier versions: such a file stays readable, the size becomes the default. */
+    private val OLD_SIZES=setOf(10,20)
     private val queueLevels=setOf("0","1","2","3","4")
     private fun set(default:Set<String>,allowed:Set<String>)=Field(default){it is Set<*> && it.all{v->v in allowed}}
     private val fields=mapOf(
         "metadata_preferences" to mapOf("automatic" to flag(false),"visible_automatic" to flag(false),"minimized_automatic" to flag(false),
-            "stream_inspection" to flag(false),"manual_header_kib" to Field(0){it is Int && it in 0..MKV_MAX_KIB && it%MKV_STEP_KIB==0},"language" to choice("nl-NL",metadataLanguages.keys),
+            "stream_inspection" to flag(true),"manual_header_kib" to Field(0){it is Int && it in 0..MKV_MAX_KIB && it%MKV_STEP_KIB==0},"language" to choice("nl-NL",metadataLanguages.keys),
             "manual_interval_ms" to Field(0){it is Int && it in 0..10_000 && it%100==0}),
         "logical_catalog" to mapOf("progressive_matching" to flag(true),"budget_mib" to selected(50,setOf(25,50,100)),
-            "background" to flag(false),"charging_only" to flag(true),"poster_matching" to number(0,0..2),
+            "background" to flag(true),"charging_only" to flag(true),"poster_matching" to number(2,0..2),
             "bundle_enabled" to flag(true),"outside_browse" to flag(false)),
         "process_queue" to mapOf("priority_level" to number(3,0..5),"terminal_priorities" to set(emptySet(),setOf("P0","P1","P2","P3","P4","sync")),
-            "execution_paused" to set(emptySet(),queueLevels),"terminal_opacity" to Field(1f/3f){it is Float && it.isFinite() && it in 0f..1f}),
+            "execution_paused" to set(DEFAULT_PAUSED,queueLevels),"terminal_opacity" to Field(1f/3f){it is Float && it.isFinite() && it in 0f..1f}),
         "personal_library" to mapOf("continuity" to flag(true),"history" to flag(true),"series_intelligence" to flag(true),"failover" to flag(false),"movie_watch_filter" to number(0,0..2)),
         "player-preferences" to mapOf("smart-enabled" to flag(true),"language-enabled" to flag(true),"smart-profile" to choice("BALANCED",PlaybackProfile.entries.map{it.name}.toSet()),
             "audio" to choice("",languages),"audio2" to choice("",languages),"text" to choice("",languages-"original"),"text2" to choice("",languages-"original"),"textOff" to flag(false),"autoNext" to flag(true)),
-        "catalog_timeline" to mapOf("recording" to flag(true),"days" to selected(30,setOf(7,30,90)),"interval" to selected(12,setOf(3,6,12,24)),"unmetered" to flag(true),"charging" to flag(false)),
+        "catalog_timeline" to mapOf("recording" to flag(true),"days" to selected(30,setOf(7,30,90)),"interval" to selected(12,setOf(3,6,12,24)),"unmetered" to flag(true),"charging" to flag(false),"startup_new" to number(0,0..15)),
+        "swipe" to mapOf("filter" to choice("AVAILABLE",AvailabilityFilter.entries.map{it.name}.toSet()),"hide_seen" to flag(true),"hide_rated" to flag(true),
+            "maximum" to selected(SwipeOptions.DEFAULT_SIZE,SwipeOptions.SIZES.toSet()+OLD_SIZES),"judged_return" to selected(0,SwipeOptions.RETURNS.toSet()+0),"random" to flag(true),"age" to selected(0,SwipeOptions.AGES.toSet()+0),"autoplay" to flag(false),"sound" to flag(false)),
+        "film_series_v1" to mapOf("check" to choice("WEEKLY",SeriesCheck.entries.map{it.name}.toSet())),
+        "series-own" to mapOf("suggest" to flag(true)),
+        "import-diagnostics" to mapOf("enabled" to flag(true)),
+        "discovery" to mapOf("notify" to flag(true),"recommend_history" to flag(false),"follow" to flag(false),"series-order" to choice("RELEASE",setOf("RELEASE","STORY"))),
         "extras_preferences" to mapOf("enabled" to flag(false)),
+        "knowledge_auto_v1" to mapOf("enabled" to flag(false)),
         "device-policy" to mapOf("allow-protected-capture" to flag(false))
     )
     private val browseFields=mapOf(
@@ -86,6 +99,15 @@ internal object PortableSettings{
         }
         require(field.valid(value));return value
     }
+    /** Checks a file that comes with the app; browse settings depend on the device and do not belong in one. */
+    internal fun check(doc:JSONObject,name:String){
+        require(doc.getInt("schema")==1){name}
+        val root=doc.getJSONObject("settings")
+        for(group in root.keys())for(key in root.getJSONObject(group).keys()){
+            val field=requireNotNull(fields[group]?.get(key)){"$name: $group.$key"}
+            decode(root.getJSONObject(group).get(key),field)
+        }
+    }
     fun import(context:Context,raw:String){
         require(LocalProfiles(context).read().selected.owner && raw.length<=65536)
         val doc=JSONObject(raw)
@@ -116,38 +138,43 @@ internal object PortableSettings{
             check(edit.commit())
         }
     }
+    /** Everything that keeps a setting in memory reads it again. */
+    fun applied(context:Context){MetadataPreferences.connectionChanged();CapturePolicy.revision.value++;PriorityExecution.load(context);IdentityBackground.schedule(context)}
     fun read(context:Context,uri:Uri):String=context.contentResolver.openInputStream(uri)!!.use{input->
         val out=ByteArrayOutputStream();val buffer=ByteArray(4096)
         while(true){val n=input.read(buffer);if(n<0)break;require(out.size()+n<=65536);out.write(buffer,0,n)}
         out.toString("UTF-8")
     }
 }
-@Composable internal fun PortableSettingsPanel(onApplied:()->Unit){
+@Composable internal fun PortableSettingsMenu(onApplied:()->Unit){
     val context=LocalContext.current
     val scope=rememberCoroutineScope()
-    var message by remember{mutableStateOf("")}
+    var menu by remember{mutableStateOf(false)}
+    fun notice(text:String)=android.widget.Toast.makeText(context,text,android.widget.Toast.LENGTH_LONG).show()
     var pending by remember{mutableStateOf<String?>(null)}
     val export=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")){uri->
         if(uri!=null)scope.launch{
-            try{withContext(Dispatchers.IO){context.contentResolver.openOutputStream(uri)!!.use{it.write(PortableSettings.export(context).toByteArray(Charsets.UTF_8))}};message="Instellingen geëxporteerd."}
-            catch(e:CancellationException){throw e}catch(_:Exception){message="Exporteren mislukt."}
+            try{withContext(Dispatchers.IO){context.contentResolver.openOutputStream(uri)!!.use{it.write(PortableSettings.export(context).toByteArray(Charsets.UTF_8))}};notice(tr("Instellingen geëxporteerd."))}
+            catch(e:CancellationException){throw e}catch(_:Exception){notice(tr("Exporteren mislukt."))}
         }
     }
     val import=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
-        if(uri!=null)scope.launch{try{pending=withContext(Dispatchers.IO){PortableSettings.read(context,uri)}}catch(e:CancellationException){throw e}catch(_:Exception){message="Bestand kon niet worden gelezen."}}
+        if(uri!=null)scope.launch{try{pending=withContext(Dispatchers.IO){PortableSettings.read(context,uri)}}catch(e:CancellationException){throw e}catch(_:Exception){notice(tr("Bestand kon niet worden gelezen."))}}
     }
-    DetailSection("Instellingen exporteren / importeren"){
-        Text("JSON zonder accounts, sleutels, provider-URL’s, koppelingen of persoonlijke catalogusdata.",style=MaterialTheme.typography.bodySmall)
-        TextButton(onClick={export.launch("StreamCore-settings.json")}){Text("Exporteren naar JSON")}
-        TextButton(onClick={import.launch(arrayOf("application/json","text/plain","application/octet-stream"))}){Text("Importeren uit JSON")}
-        if(message.isNotEmpty())Text(message,style=MaterialTheme.typography.bodySmall)
+    Box{
+        IconButton(onClick={menu=true}){Icon(Icons.Default.Save,tr("Instellingen importeren of exporteren"))}
+        DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
+            DropdownMenuItem(text={Text(tr("Exporteren naar JSON"))},onClick={menu=false;export.launch("StreamCore-settings.json")})
+            DropdownMenuItem(text={Text(tr("Importeren uit JSON"))},onClick={menu=false;import.launch(arrayOf("application/json","text/plain","application/octet-stream"))})
+            Text(tr("Zonder accounts, sleutels, provider-URL’s, koppelingen of catalogusdata."),Modifier.widthIn(max=260.dp).padding(horizontal=12.dp,vertical=8.dp),style=MaterialTheme.typography.bodySmall)
+        }
     }
     pending?.let{data->
-        AlertDialog(onDismissRequest={pending=null},title={Text("Instellingen toepassen?")},
-            text={Text("Dit kan metadata-aanvragen, achtergrondwerk, MKV-inspectie en schermopnames inschakelen. Vertrouw alleen bestanden die je zelf hebt gecontroleerd. De app wordt opnieuw geopend.")},
+        AlertDialog(onDismissRequest={pending=null},title={Text(tr("Instellingen toepassen?"))},
+            text={Text(tr("Dit kan metadata-aanvragen, achtergrondwerk, MKV-inspectie en schermopnames inschakelen. Vertrouw alleen bestanden die je zelf hebt gecontroleerd. De app wordt opnieuw geopend."))},
             confirmButton={TextButton(onClick={pending=null;scope.launch{
-                try{withContext(Dispatchers.IO){PortableSettings.import(context,data)};MetadataPreferences.connectionChanged();CapturePolicy.revision.value++;PriorityExecution.load(context);IdentityBackground.schedule(context);onApplied()}
-                catch(e:CancellationException){throw e}catch(_:Exception){message="Ongeldig of niet-ondersteund instellingenbestand."}
-            }}){Text("Toepassen")}},dismissButton={TextButton(onClick={pending=null}){Text("Annuleren")}})
+                try{withContext(Dispatchers.IO){PortableSettings.import(context,data)};PortableSettings.applied(context);onApplied()}
+                catch(e:CancellationException){throw e}catch(_:Exception){notice(tr("Ongeldig of niet-ondersteund instellingenbestand."))}
+            }}){Text(tr("Toepassen"))}},dismissButton={TextButton(onClick={pending=null}){Text(tr("Annuleren"))}})
     }
 }

@@ -46,17 +46,17 @@ internal fun queueActions(data:QueueSnapshot,level:Int,current:String,importCoun
     val running=data.identityActive?.let{bucketPriority(it.kind,it.priority,current)}
     return buildList{
         val zero=(counts[0] ?: 0)+if(data.detail && running!=0)1 else 0
-        if(preview || "P0" in history || zero>0 || data.detail || running==0)add(QueueAction("P0","Details",zero,data.detail || running==0))
+        if(preview || "P0" in history || zero>0 || data.detail || running==0)add(QueueAction("P0",tr("Details"),zero,data.detail || running==0))
         val one=data.visible+(counts[1] ?: 0)
         if(level>=2 && (preview || "P1" in history || data.viewportActive==1 || running==1 || one>0))
-            add(QueueAction("P1","In beeld",one,data.viewportActive==1 || running==1))
+            add(QueueAction("P1",tr("In beeld"),one,data.viewportActive==1 || running==1))
         if(level>=3 && (preview || "P2" in history || data.ahead>0 || data.viewportActive==2))
-            add(QueueAction("P2","Vooruit",data.ahead,data.viewportActive==2))
+            add(QueueAction("P2",tr("Vooruit"),data.ahead,data.viewportActive==2))
         if(level>=4){
-            if(level>=5 && (importCount!=null || "sync" in history))add(QueueAction("sync","Sync",importCount ?: 0,importCount!=null))
+            if(level>=5 && (importCount!=null || "sync" in history))add(QueueAction("sync",tr("Sync"),importCount ?: 0,importCount!=null))
             for(p in 3..minOf(4,level-1)){
                 val count=counts[p] ?: 0
-                if(preview || "P$p" in history || count>0 || running==p)add(QueueAction("P$p",if(p==3)"Categorie" else "Overig",count,running==p))
+                if(preview || "P$p" in history || count>0 || running==p)add(QueueAction("P$p",if(p==3)tr("Categorie") else tr("Overig"),count,running==p))
             }
         }
     }
@@ -72,55 +72,60 @@ internal object ProcessQueuePreference{
     fun transparency(context:Context,value:Float){prefs(context).edit().putFloat("terminal_opacity",value.coerceIn(0f,1f)).apply();revision.update{it+1}}
     fun write(context:Context,value:Int){prefs(context).edit().putInt("priority_level",value.coerceIn(0,5)).apply();revision.update{it+1}}
 }
-@Composable internal fun ProcessQueueSettings(progress:List<ImportProgress> = emptyList(),importing:Boolean=false){
+private val processLabels get()=listOf(tr("Uit"),"P0 · Details",tr("P1 · In beeld"),tr("P2 · Vooruit"),tr("P3 · Categorie"),tr("P4 · Alles"))
+/** Presentation only: which work the process bar shows and how strongly it covers the screen. */
+@Composable internal fun ProcessDisplaySettings(progress:List<ImportProgress> = emptyList(),importing:Boolean=false){
     val context=LocalContext.current
     val revision by ProcessQueuePreference.revision.collectAsState()
     val level=remember(revision){ProcessQueuePreference.read(context)}
-    val labels=listOf("Uit","P0 · Details","P1 · In beeld","P2 · Vooruit","P3 · Categorie","P4 · Alles")
-    Text(labels[level],style=MaterialTheme.typography.titleSmall)
+    Text(processLabels[level],style=MaterialTheme.typography.titleSmall)
     Slider(value=level.toFloat(),onValueChange={v->val next=v.roundToInt();if(next!=level)ProcessQueuePreference.write(context,next)},
         valueRange=0f..5f,steps=4)
-    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){(0..5).forEach{Text(if(it==0)"Uit" else "P"+(it-1),style=MaterialTheme.typography.labelSmall)}}
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){(0..5).forEach{Text(if(it==0)tr("Uit") else "P"+(it-1),style=MaterialTheme.typography.labelSmall)}}
     Text(when(level){
-        0->"Geen procesindicatoren."
-        1->"Alleen actieve detailopdrachten."
-        2->"Ook de wachtrij van zichtbare kaarten."
-        3->"Ook de volgende geladen kaarten."
-        4->"Ook de rest van de huidige categorie."
-        else->"Ook synchronisatie en resterende titelgroepen in de overige catalogus."
+        0->tr("Geen procesindicatoren.")
+        1->tr("Alleen actieve detailopdrachten.")
+        2->tr("Ook de wachtrij van zichtbare kaarten.")
+        3->tr("Ook de volgende geladen kaarten.")
+        4->tr("Ook de rest van de huidige categorie.")
+        else->tr("Ook synchronisatie en resterende titelgroepen in de overige catalogus.")
     },style=MaterialTheme.typography.bodySmall)
-    Text("De slider verandert alleen de weergave. Alle niveaus blijven hieronder inspecteerbaar.",style=MaterialTheme.typography.bodySmall)
+    Text(tr("De slider verandert alleen de weergave. Alle niveaus blijven hieronder inspecteerbaar."),style=MaterialTheme.typography.bodySmall)
     val snapshot by ProcessQueueState.state.collectAsState()
     val all=queueActions(snapshot,5,IdentityBackground.activeKind,null,preview=true)
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){all.forEach{Text(it.id+" · "+(it.count ?: 1),style=MaterialTheme.typography.labelSmall)}}
     val selected=remember(revision){ProcessQueuePreference.priorities(context)}
-    Text("Terminalfilters",style=MaterialTheme.typography.titleSmall)
+    Text(tr("Terminalfilters"),style=MaterialTheme.typography.titleSmall)
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){
         (0..4).forEach{val id="P$it"; FilterChip(selected=id in selected,onClick={ProcessQueuePreference.priorities(context,if(id in selected)selected-id else selected+id)},label={Text(id)})}
     }
-    FilterChip(selected="sync" in selected,onClick={ProcessQueuePreference.priorities(context,if("sync" in selected)selected-"sync" else selected+"sync")},label={Text("Sync")})
-    Text("Terminaldekking",style=MaterialTheme.typography.titleSmall)
+    FilterChip(selected="sync" in selected,onClick={ProcessQueuePreference.priorities(context,if("sync" in selected)selected-"sync" else selected+"sync")},label={Text(tr("Sync"))})
+    Text(tr("Terminaldekking"),style=MaterialTheme.typography.titleSmall)
     Slider(value=ProcessQueuePreference.transparency(context),onValueChange={ProcessQueuePreference.transparency(context,it)})
+    ProcessQueueBar(progress,importing,preview=true)
+}
+/** Execution controls: request pace, global pause and per-priority work. */
+@Composable internal fun ProcessExecutionSettings(){
+    val context=LocalContext.current
     MetadataRateSettings()
     val traffic by MetadataApiTraffic.state.collectAsState()
-    Text(traffic?.let{"API-pogingen sinds Companion-start: "+it.attempts+" · Restbudget: "+(it.remaining?.toString() ?: "Onbekend")+ (it.lastStatus?.let{code->" · HTTP $code"} ?: "")+(if(it.cooldownSeconds>0)" · Afkoeling bij laatste antwoord: "+it.cooldownSeconds+" s" else "")} ?: "API-verbruik: nog geen gegevens van Companion",style=MaterialTheme.typography.bodySmall)
+    Text(traffic?.let{tr("API-pogingen sinds Companion-start: ")+it.attempts+tr(" · Restbudget: ")+(it.remaining?.toString() ?: tr("Onbekend"))+ (it.lastStatus?.let{code->tr(" · HTTP {0}",code)} ?: "")+(if(it.cooldownSeconds>0)tr(" · Afkoeling bij laatste antwoord: ")+it.cooldownSeconds+" s" else "")} ?: tr("API-verbruik: nog geen gegevens van Companion"),style=MaterialTheme.typography.bodySmall)
     val paused by ProcessTrace.executionPaused.collectAsState()
-    SettingsToggle("Achtergrondverwerking pauzeren",paused,ProcessTrace::pause)
+    SettingsToggle(tr("Achtergrondverwerking pauzeren"),paused,ProcessTrace::pause)
     val pausedLevels by PriorityExecution.paused.collectAsState()
-    Text("Uitvoering per prioriteit",style=MaterialTheme.typography.titleSmall)
-    Text("P3/P4 alleen geminimaliseerd na 10 minuten zonder P0–P2. Stoppen annuleert actief werk en pauzeert de wachtrij; opgeslagen resultaten blijven behouden.",style=MaterialTheme.typography.bodySmall)
+    Text(tr("Uitvoering per prioriteit"),style=MaterialTheme.typography.titleSmall)
+    Text(tr("P3/P4 alleen geminimaliseerd na 10 minuten zonder P0–P2. Stoppen annuleert actief werk en pauzeert de wachtrij; opgeslagen resultaten blijven behouden."),style=MaterialTheme.typography.bodySmall)
     (0..4).forEach{priority->
         val stopped=priority in pausedLevels
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             Column(Modifier.weight(1f)){
-                Text(labels[priority+1],style=MaterialTheme.typography.bodyMedium)
-                Text(if(stopped)"Gepauzeerd" else if(paused)"Globaal gepauzeerd" else "Ingeschakeld",style=MaterialTheme.typography.labelSmall)
+                Text(processLabels[priority+1],style=MaterialTheme.typography.bodyMedium)
+                Text(if(stopped)tr("Gepauzeerd") else if(paused)tr("Globaal gepauzeerd") else tr("Ingeschakeld"),style=MaterialTheme.typography.labelSmall)
             }
-            TextButton(onClick={PriorityExecution.set(context,priority,!stopped)}){Text(if(stopped)"Play" else "Pauze")}
-            TextButton(enabled=!stopped,onClick={PriorityExecution.set(context,priority,true)}){Text("Stop")}
+            TextButton(onClick={PriorityExecution.set(context,priority,!stopped)}){Text(if(stopped)tr("Play") else tr("Pauze"))}
+            TextButton(enabled=!stopped,onClick={PriorityExecution.set(context,priority,true)}){Text(tr("Stop"))}
         }
     }
-    ProcessQueueBar(progress,importing,preview=true)
 }
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable internal fun ProcessQueueBar(progress:List<ImportProgress>,importing:Boolean,modifier:Modifier=Modifier,preview:Boolean=false,onSettings:(()->Unit)?=null){
@@ -158,7 +163,7 @@ internal object ProcessQueuePreference{
                             Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
                                 Icon(when(action.id){"P0"->Icons.Default.Info;"P1"->Icons.Default.Visibility;"P2"->Icons.Default.List;"sync"->Icons.Default.Sync;else->Icons.Default.Storage},
                                     contentDescription=null,modifier=Modifier.size(16.dp))
-                                Text(if(action.id=="sync")"Sync" else action.id,style=MaterialTheme.typography.labelMedium)
+                                Text(if(action.id=="sync")tr("Sync") else action.id,style=MaterialTheme.typography.labelMedium)
                             }
                             Text(action.label+(action.count?.let{" · $it"} ?: ""),style=MaterialTheme.typography.labelSmall,maxLines=1)
                             if(action.active)LinearProgressIndicator(Modifier.width(50.dp).height(2.dp))
@@ -167,7 +172,7 @@ internal object ProcessQueuePreference{
                     }
                 }
             }
-            if(onSettings!=null)IconButton(onClick=onSettings){Icon(Icons.Default.MoreVert,"Processen & resources queue instellen")}
+            if(onSettings!=null)IconButton(onClick=onSettings){Icon(Icons.Default.MoreVert,tr("Processen & resources queue instellen"))}
             }
         }
     }

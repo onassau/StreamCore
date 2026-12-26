@@ -20,23 +20,24 @@ import androidx.compose.ui.unit.dp
 internal fun CatalogSearchPanel(search:String,onSearch:(String)->Unit,placeholder:String,
     sources:List<Source>,selectedSource:String,onSource:(String)->Unit,
     favorites:Boolean=false,onFavorites:((Boolean)->Unit)?=null,
-    additionalSummary:List<String> = emptyList(),additionalFilters:@Composable ()->Unit = {}) {
+    additionalSummary:List<String> = emptyList(),endAction:(@Composable ()->Unit)?=null,additionalFilters:@Composable ()->Unit = {}) {
     var expanded by rememberSaveable{mutableStateOf(false)}
     val active=selectedSource.isNotBlank() || favorites || additionalSummary.isNotEmpty()
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)){
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
-            OutlinedTextField(search,onSearch,modifier=Modifier.weight(1f),placeholder={Text(placeholder)},
+            OutlinedTextField(search,onSearch,modifier=Modifier.weight(1f).helpTopic("catalog.search"),placeholder={Text(placeholder)},
                 leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(search,{onSearch("")})},singleLine=true)
-            FilledTonalIconButton(onClick={expanded=!expanded},modifier=Modifier.size(48.dp),
+            FilledTonalIconButton(onClick={expanded=!expanded},modifier=Modifier.size(48.dp).helpTopic("catalog.filters"),
                 colors=IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor=if(expanded||active)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                     contentColor=if(expanded||active)MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)){
-                Icon(Icons.Default.Tune,if(expanded)"Zoekfilters inklappen" else "Zoekfilters uitklappen")
+                Icon(Icons.Default.Tune,if(expanded)tr("Zoekfilters inklappen") else tr("Zoekfilters uitklappen"))
             }
+            endAction?.invoke()
         }
         if(!expanded && active){
-            val name=sources.firstOrNull{it.id==selectedSource}?.name ?: "Alle bronnen"
-            Text((listOfNotNull(name.takeIf{selectedSource.isNotBlank()||favorites},if(favorites)"Favorieten" else null)+additionalSummary).joinToString(" · "),
+            val name=sources.firstOrNull{it.id==selectedSource}?.name ?: tr("Alle bronnen")
+            Text((listOfNotNull(name.takeIf{selectedSource.isNotBlank()||favorites},if(favorites)tr("Favorieten") else null)+additionalSummary).joinToString(" · "),
                 style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
         }
         AnimatedVisibility(visible=expanded){
@@ -44,9 +45,9 @@ internal fun CatalogSearchPanel(search:String,onSearch:(String)->Unit,placeholde
                 Column(Modifier.fillMaxWidth().heightIn(max=300.dp).verticalScroll(rememberScrollState()).padding(8.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                        FilterChip(selectedSource.isBlank(),{onSource("")},{Text("Alle bronnen")})
+                        FilterChip(selectedSource.isBlank(),{onSource("")},{Text(tr("Alle bronnen"))})
                         sources.forEach{s->FilterChip(selectedSource==s.id,{onSource(s.id)},{Text(s.name)})}
-                        if(onFavorites!=null)FilterChip(favorites,{onFavorites(!favorites)},{Text("Favorieten")})
+                        if(onFavorites!=null)FilterChip(favorites,{onFavorites(!favorites)},{Text(tr("Favorieten"))})
                     }
                     additionalFilters()
                 }
@@ -57,12 +58,12 @@ internal fun CatalogSearchPanel(search:String,onSearch:(String)->Unit,placeholde
 
 internal fun catalogFilterSummary(choice:BrowseChoice):List<String> = buildList {
     if(choice.group.isNotBlank())add(choice.group)
-    else if(choice.groupRegion.isNotBlank())add("Zonder groep")
-    if(choice.excludedRegions.isNotEmpty())add("${choice.excludedRegions.size} landen uit")
+    else if(choice.groupRegion.isNotBlank())add(tr("Zonder groep"))
+    if(choice.excludedRegions.isNotEmpty())add(tr("{0} landen uit",choice.excludedRegions.size))
     if(choice.sort!=BrowseSort.ADDED_NEW)add(choice.sort.shortLabel)
     if(choice.yearFrom!=null||choice.yearTo!=null)add("${choice.yearFrom ?: "…"}–${choice.yearTo ?: "…"}")
     if(choice.addedPeriod!=AddedPeriod.ALL)add(choice.addedPeriod.label)
-    if(choice.metadata.active())add("Metadatafilters")
+    if(choice.metadata.active())add(tr("Metadatafilters"))
 }
 
 @Composable
@@ -70,7 +71,7 @@ internal fun CatalogGroupControl(choice:BrowseChoice,onGroup:()->Unit){
     OutlinedButton(onClick=onGroup,modifier=Modifier.fillMaxWidth()){
         Icon(Icons.Default.FilterList,null,Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
-        Text(choice.group.ifBlank{if(choice.groupRegion.isNotBlank())"Zonder groep" else if(choice.excludedRegions.isEmpty())"Alle groepen" else "Landenfilter · ${choice.excludedRegions.size} uit"},Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
+        Text(choice.group.ifBlank{if(choice.groupRegion.isNotBlank())tr("Zonder groep") else if(choice.excludedRegions.isEmpty())tr("Alle groepen") else tr("Landenfilter · {0} uit",choice.excludedRegions.size)},Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
         Icon(Icons.Default.ArrowDropDown,null)
     }
 }
@@ -87,7 +88,7 @@ internal fun CatalogGroupSortControls(choice:BrowseChoice,onGroup:()->Unit,onSor
         }
         DropdownMenu(expanded=chooseSort,onDismissRequest={chooseSort=false}){
             BrowseSort.entries.forEach{sort->
-                DropdownMenuItem(text={Text(sort.label)},onClick={onSort(sort);chooseSort=false},trailingIcon={if(choice.sort==sort)Icon(Icons.Default.Check,"Geselecteerd")})
+                DropdownMenuItem(text={Text(sort.label)},onClick={onSort(sort);chooseSort=false},trailingIcon={if(choice.sort==sort)Icon(Icons.Default.Check,tr("Geselecteerd"))})
             }
         }
     }
@@ -97,11 +98,11 @@ internal fun CatalogGroupSortControls(choice:BrowseChoice,onGroup:()->Unit,onSor
 internal fun CatalogManagerSettings(onResetVisibility:()->Unit,onResetOrder:()->Unit,onHelp:()->Unit){
     var open by remember{mutableStateOf(false)}
     Box{
-        IconButton(onClick={open=true}){Icon(Icons.Default.Settings,"Catalogusinstellingen")}
+        IconButton(onClick={open=true}){Icon(Icons.Default.Settings,tr("Catalogusinstellingen"))}
         DropdownMenu(expanded=open,onDismissRequest={open=false}){
-            DropdownMenuItem(text={Text("Zichtbaarheid en landen herstellen")},onClick={open=false;onResetVisibility()})
-            DropdownMenuItem(text={Text("Handmatige volgorde herstellen")},onClick={open=false;onResetOrder()})
-            DropdownMenuItem(text={Text("Uitleg")},onClick={open=false;onHelp()},leadingIcon={Icon(Icons.Default.Info,null)})
+            DropdownMenuItem(text={Text(tr("Zichtbaarheid en landen herstellen"))},onClick={open=false;onResetVisibility()})
+            DropdownMenuItem(text={Text(tr("Handmatige volgorde herstellen"))},onClick={open=false;onResetOrder()})
+            DropdownMenuItem(text={Text(tr("Uitleg"))},onClick={open=false;onHelp()},leadingIcon={Icon(Icons.Default.Info,null)})
         }
     }
 }

@@ -135,9 +135,9 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
     val gateKey=gateFor(media)
     val rateKey=DetailLookupGate.rateKey(choice)
     if(ProcessTrace.executionPaused.value || !DetailLookupGate.mutex.tryLock())return false
-    val trace=ProcessTrace.begin(ProcessTrace.media(media,"P"+ProcessTrace.identityPriority(task,IdentityBackground.activeKind),language),"Companion verbinden / status")
+    val trace=ProcessTrace.begin(ProcessTrace.media(media,"P"+ProcessTrace.identityPriority(task,IdentityBackground.activeKind),language),tr("Companion verbinden / status"))
     var outcome=TraceResult.CANCELLED
-    var reason="Geannuleerd of gewijzigd"
+    var reason=tr("Geannuleerd of gewijzigd")
     val connection=MetadataServiceClient(context,choice,trace)
     try{
         if(RecentMetadataChecks.recent(db,keys))return false
@@ -146,7 +146,7 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
             val query=presentationMetadataQuery(media,language,learned)
             if(!query.valid())return@withTimeoutOrNull false
             connection.connect();connection.status()
-            ProcessTrace.phase(trace,"Zoeken en kandidaten beoordelen")
+            ProcessTrace.phase(trace,tr("Zoeken en kandidaten beoordelen"))
             val (found,text)=searchRankedMetadata(query,connection::search)
             noCandidates=text.choices.isEmpty()
             var origin="AUTO_TITLE"
@@ -154,16 +154,16 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
             val selected=automaticTextMetadataMatch(media,learned,query,text) ?: run{
                 val references=confirmedPosterReferences(context,engine.db,engine.crypto,media,sources)
                 if(references.isEmpty() || text.choices.size>W.MAX_PREFETCH){return@withTimeoutOrNull false}
-                ProcessTrace.phase(trace,"Kandidaatposters ophalen")
+                ProcessTrace.phase(trace,tr("Kandidaatposters ophalen"))
                 val posters=collectCandidatePosters(connection,found,text.choices)
                 origin="AUTO_VISUAL"
                 proof=references
                 rankPosterMatches(query,text.choices,references,posters.images,posters.complete,
                     requireFullPoster=requiresTitleReview(media,learned)).automatic ?: return@withTimeoutOrNull false
             }
-            ProcessTrace.phase(trace,"Details ophalen")
+            ProcessTrace.phase(trace,tr("Details ophalen"))
             val record=connection.details(found,selected)
-            ProcessTrace.phase(trace,"Wacht op catalogusmutex / guarded save")
+            ProcessTrace.phase(trace,tr("Wacht op catalogusmutex / guarded save"))
             CatalogEngine.gate.withLock{
                 val proofRevision=IdentityPublication.scopedChanges.value
                 if(proof!=null && confirmedPosterReferences(context,engine.db,engine.crypto,media,sources)!=proof)return@withLock
@@ -180,7 +180,7 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
             true
         }
         outcome=if(finished==null)TraceResult.FAILED else TraceResult.SUCCESS
-        reason=when(finished){true->"Metadata verwerkt";false->"Geen zekere match";null->"Timeout"}
+        reason=when(finished){true->tr("Metadata verwerkt");false->tr("Geen zekere match");null->tr("Timeout")}
         if(finished==null)return true
         if(noCandidates && finished==false)RecentMetadataChecks.completed(db,keys)
         DetailLookupGate.suppress(gateKey,300_000L)

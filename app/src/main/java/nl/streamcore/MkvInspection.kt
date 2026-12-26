@@ -118,21 +118,21 @@ internal fun readMkvPrefix(input:java.io.InputStream,limit:Int,initial:Int,seeke
         if(!verified && data.size()>=4){
             val bytes=data.toByteArray()
             val expected=if(seeked)byteArrayOf(0x16,0x54,0xAE.toByte(),0x6B) else byteArrayOf(0x1A,0x45,0xDF.toByte(),0xA3.toByte())
-            if(!bytes.copyOfRange(0,4).contentEquals(expected))return MkvRead(bytes,MkvHeader(null),"Geen MKV-container")
+            if(!bytes.copyOfRange(0,4).contentEquals(expected))return MkvRead(bytes,MkvHeader(null),tr("Geen MKV-container"))
             verified=true
         }
         if(data.size()>=target){
             val bytes=data.toByteArray()
             parsed=parseMkvHeader(bytes,seeked=seeked)
-            if(parsed.tracks!=null)return MkvRead(bytes,parsed,"Trackmetadata opgeslagen")
+            if(parsed.tracks!=null)return MkvRead(bytes,parsed,tr("Trackmetadata opgeslagen"))
             if(allowSeek && parsed.seekTracks?.let{it>=data.size() && it< Long.MAX_VALUE-limit}==true)
-                return MkvRead(bytes,parsed,"Trackheader op andere offset")
+                return MkvRead(bytes,parsed,tr("Trackheader op andere offset"))
         }
         if(data.size()==target)target=minOf(limit,if(target<initial)minOf(initial,maxOf(target+MKV_STEP_KIB*1024,target*2)) else maxOf(target+MKV_STEP_KIB*1024,target*2))
     }
     val bytes=data.toByteArray()
     parsed=parseMkvHeader(bytes,seeked=seeked)
-    return MkvRead(bytes,parsed,if(parsed.tracks!=null)"Trackmetadata opgeslagen" else "Header onvolledig binnen limiet")
+    return MkvRead(bytes,parsed,if(parsed.tracks!=null)tr("Trackmetadata opgeslagen") else tr("Header onvolledig binnen limiet"))
 }
 internal fun mkvRangeLength(code:Int,contentRange:String?,start:Long,count:Int):Int?{
     if(code==200)return count.takeIf{start==0L}
@@ -150,9 +150,9 @@ internal object MkvInspection{
     private val gate=Mutex()
     private val http=OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
         .connectTimeout(5,TimeUnit.SECONDS).readTimeout(7,TimeUnit.SECONDS).callTimeout(15,TimeUnit.SECONDS)
-        .retryOnConnectionFailure(false).build()
+        .retryOnConnectionFailure(false).withDemoProvider().build()
     suspend fun inspect(media:Media,source:Source,manualKiB:Int,learnedKiB:Int):MkvProbeResult=gate.withLock{
-        if(!mkvEligible(media,source) || IdentityBackground.playing)return@withLock MkvProbeResult(null,"Stream niet geschikt")
+        if(!mkvEligible(media,source) || IdentityBackground.playing)return@withLock MkvProbeResult(null,tr("Stream niet geschikt"))
         val budget=(if(manualKiB>0)manualKiB else MKV_MAX_KIB).coerceIn(MKV_STEP_KIB,MKV_MAX_KIB)*1024
         val initial=(if(manualKiB>0)manualKiB else learnedKiB).coerceIn(MKV_STEP_KIB,MKV_MAX_KIB)*1024
         withTimeoutOrNull(20_000L){
@@ -164,17 +164,17 @@ internal object MkvInspection{
             if(first.partial && offset!=null && offset>=read.data.size && remaining>0 && offset<=Long.MAX_VALUE-remaining){
                 val second=range(media.url,source,offset,remaining,minOf(initial,remaining),true)
                 val header=second.read?.header
-                if(header?.tracks!=null)return@withTimeoutOrNull MkvProbeResult(header.tracks,"Trackmetadata opgeslagen",read.data.size+header.requiredBytes)
+                if(header?.tracks!=null)return@withTimeoutOrNull MkvProbeResult(header.tracks,tr("Trackmetadata opgeslagen"),read.data.size+header.requiredBytes)
                 return@withTimeoutOrNull MkvProbeResult(null,second.read?.reason ?: second.reason)
             }
-            if(first.partial && remaining>0 && read.data.isNotEmpty() && read.reason!="Geen MKV-container"){
+            if(first.partial && remaining>0 && read.data.isNotEmpty() && read.reason!=tr("Geen MKV-container")){
                 val second=range(media.url,source,read.data.size.toLong(),remaining,initial,false,read.data)
                 val header=second.read?.header
-                if(header?.tracks!=null)return@withTimeoutOrNull MkvProbeResult(header.tracks,"Trackmetadata opgeslagen",header.requiredBytes)
+                if(header?.tracks!=null)return@withTimeoutOrNull MkvProbeResult(header.tracks,tr("Trackmetadata opgeslagen"),header.requiredBytes)
                 return@withTimeoutOrNull MkvProbeResult(null,second.read?.reason ?: second.reason)
             }
             MkvProbeResult(null,read.reason)
-        } ?: MkvProbeResult(null,"MKV-header timeout")
+        } ?: MkvProbeResult(null,tr("MKV-header timeout"))
     }
     private data class ResponseRead(val read:MkvRead?,val reason:String,val partial:Boolean=false,val redirect:String?=null)
     private suspend fun range(url:String,source:Source,start:Long,count:Int,initial:Int,seeked:Boolean,prefix:ByteArray=byteArrayOf()):ResponseRead{
@@ -187,26 +187,26 @@ internal object MkvInspection{
                 validateUrl(resolved.toString(),source.allowHttp)
                 require(!java.net.URI(current).scheme.equals("https",true) || resolved.scheme.equals("https",true))
                 resolved.toString()
-            }.getOrNull() ?: return ResponseRead(null,"Redirect niet toegestaan")
+            }.getOrNull() ?: return ResponseRead(null,tr("Redirect niet toegestaan"))
         }
-        return ResponseRead(null,"Te veel redirects")
+        return ResponseRead(null,tr("Te veel redirects"))
     }
     private suspend fun request(url:String,start:Long,count:Int,initial:Int,seeked:Boolean,prefix:ByteArray):ResponseRead=suspendCancellableCoroutine{continuation->
         val request=Request.Builder().url(url).header("Range","bytes=$start-${start+count-1}").header("Accept-Encoding","identity").header("Connection","close").build()
         val call=http.newCall(request)
         continuation.invokeOnCancellation{call.cancel()}
         call.enqueue(object:Callback{
-            override fun onFailure(call:Call,e:IOException){if(continuation.isActive)continuation.resume(ResponseRead(null,"Providerverbinding mislukt"))}
+            override fun onFailure(call:Call,e:IOException){if(continuation.isActive)continuation.resume(ResponseRead(null,tr("Providerverbinding mislukt")))}
             override fun onResponse(call:Call,response:Response){
                 val result=runCatching{response.use responseUse@{r->
                     if(r.code in setOf(301,302,303,307,308))return@responseUse ResponseRead(null,"Redirect",redirect=r.header("Location"))
                     val limit=mkvRangeLength(r.code,r.header("Content-Range"),start,count)
-                        ?: return@responseUse ResponseRead(null,if(r.code==206)"Ongeldige Content-Range" else "Provider HTTP ${r.code}")
-                    if(r.header("Content-Encoding")?.equals("identity",true)==false)return@responseUse ResponseRead(null,"Onverwachte compressie")
-                    val body=r.body ?: return@responseUse ResponseRead(null,"Leeg providerantwoord")
+                        ?: return@responseUse ResponseRead(null,if(r.code==206)tr("Ongeldige Content-Range") else tr("Provider HTTP {0}",r.code))
+                    if(r.header("Content-Encoding")?.equals("identity",true)==false)return@responseUse ResponseRead(null,tr("Onverwachte compressie"))
+                    val body=r.body ?: return@responseUse ResponseRead(null,tr("Leeg providerantwoord"))
                     val read=body.byteStream().use{readMkvPrefix(it,limit+prefix.size,minOf(initial,limit+prefix.size),seeked,r.code==206 && !seeked && prefix.isEmpty(),prefix)}
                     ResponseRead(read,read.reason,r.code==206)
-                }}.getOrElse{ResponseRead(null,"Header lezen mislukt")}
+                }}.getOrElse{ResponseRead(null,tr("Header lezen mislukt"))}
                 if(continuation.isActive)continuation.resume(result)
             }
         })

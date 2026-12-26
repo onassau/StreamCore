@@ -63,7 +63,7 @@ import kotlinx.coroutines.CancellationException
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private tailrec fun Context.activity():Activity? = when(this) {
+internal tailrec fun Context.activity():Activity? = when(this) {
     is Activity -> this
     is ContextWrapper -> if(baseContext===this) null else baseContext.activity()
     else -> null
@@ -75,14 +75,14 @@ private fun tracksFor(tracks:Tracks,type:Int):List<PlayerTrack> {
         (0 until g.length).map{i->PlayerTrack(g,i,++count)}
     }
 }
-internal fun languageOptions():List<Pair<String,String>> = listOf("" to "Automatisch","nl" to "Nederlands","en" to "Engels","de" to "Duits","fr" to "Frans","es" to "Spaans","it" to "Italiaans","pt" to "Portugees","tr" to "Turks","ar" to "Arabisch")
+internal fun languageOptions():List<Pair<String,String>> = listOf("" to tr("Automatisch"),"nl" to tr("Nederlands"),"en" to tr("Engels"),"de" to tr("Duits"),"fr" to tr("Frans"),"es" to tr("Spaans"),"it" to tr("Italiaans"),"pt" to tr("Portugees"),"tr" to tr("Turks"),"ar" to tr("Arabisch"))
 private val playerAccent=Color(0xFFA6D8B5)
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:()->Unit,nextTitle:String?=null,next:()->Unit={},languageMedia:Media=m,
     failoverEnabled:Boolean=false,handoff:FailoverOffer?=null,findAlternative:suspend (Long,Long)->FailoverOffer?={_,_->null},
-    switchAlternative:(FailoverOffer)->Unit={},onReleased:()->Unit={},onCompleted:()->Unit={},originSource:Source?=null,profile:ProfileContext=ProfileContext.LOCAL) {
+    switchAlternative:(FailoverOffer)->Unit={},onReleased:()->Unit={},onCompleted:()->Unit={},originSource:Source?=null,profile:ProfileContext=ProfileContext.LOCAL,streamTo:()->Unit={}) {
     val context=LocalContext.current
     val activity=context.activity()
     val window=activity?.window
@@ -125,13 +125,9 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
     val latestSave by rememberUpdatedState(save)
     val latestCompleted by rememberUpdatedState(onCompleted)
     val latestNext by rememberUpdatedState(next)
-    val httpClient=remember(m.source,m.id,allowHttp){
-        okhttp3.OkHttpClient.Builder().followSslRedirects(false)
-            .addInterceptor { chain -> if(!allowHttp && !chain.request().url.isHttps) throw StreamPolicyException(); chain.proceed(chain.request()) }
-            .addNetworkInterceptor { chain -> if(!allowHttp && !chain.request().url.isHttps) throw StreamPolicyException(); chain.proceed(chain.request()) }.build()
-    }
+    val httpClient=remember(m.source,m.id,allowHttp){playbackHttpClient(allowHttp)}
     val player=remember(m.source,m.id,allowHttp) {
-        ExoPlayer.Builder(context).setBandwidthMeter(DefaultBandwidthMeter.Builder(context).build()).setMediaSourceFactory(DefaultMediaSourceFactory(OkHttpDataSource.Factory(httpClient)).apply{
+        ExoPlayer.Builder(context).setBandwidthMeter(DefaultBandwidthMeter.Builder(context).build()).setMediaSourceFactory(DefaultMediaSourceFactory(OkHttpDataSource.Factory(httpClient).setUserAgent(PROVIDER_USER_AGENT)).apply{
             if(failoverEnabled && m.kind in setOf(MediaKind.MOVIE,MediaKind.EPISODE))setLoadErrorHandlingPolicy(object:DefaultLoadErrorHandlingPolicy(0){
                 override fun getRetryDelayMsFor(loadErrorInfo:LoadErrorHandlingPolicy.LoadErrorInfo):Long=C.TIME_UNSET
             })
@@ -168,9 +164,11 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
             latestSave(lastValidPosition,lastValidDuration)
         }
     }
+    fun causes(e:PlaybackException)=generateSequence<Throwable>(e){it.cause?.takeUnless{cause->cause===it}}.take(12).toList()
+    fun httpStatus(e:PlaybackException)=causes(e).filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
     fun recoverable(e:PlaybackException):Boolean {
-        val causes=generateSequence<Throwable>(e){it.cause?.takeUnless{cause->cause===it}}.take(12).toList()
-        val http=causes.filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
+        val causes=causes(e)
+        val http=httpStatus(e)
         val security=causes.any{it is javax.net.ssl.SSLException || it is java.security.cert.CertificateException || it is SecurityException || it is StreamPolicyException}
         return recoverableStreamFailure(e.errorCode,http,security)
     }
@@ -347,7 +345,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
     LaunchedEffect(controls,touch,playing,dialog,locked,scrub) {
         if(controls && playing && dialog.isBlank() && !locked && scrub==null){delay(4000);controls=false}
     }
-    LaunchedEffect(message,gestureActive){if(message.isNotBlank()&&!gestureActive){delay(if(message.startsWith("Overgeschakeld"))3000L else 1000L);message=""}}
+    LaunchedEffect(message,gestureActive){if(message.isNotBlank()&&!gestureActive){delay(if(message.startsWith(tr("Overgeschakeld")))3000L else 1000L);message=""}}
     // Bounded same-stream recovery; a switch consumes the session's one alternative.
     LaunchedEffect(error,foreground,recoveryCancelled) {
         val failure=error ?: return@LaunchedEffect
@@ -380,7 +378,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
         if(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && player.playWhenReady && player.playbackState==Player.STATE_BUFFERING){
             saveCheckpoint()
             player.stop()
-            error=PlaybackException("Verbinding blijft bufferen",null,PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)
+            error=PlaybackException(tr("Verbinding blijft bufferen"),null,PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)
             controls=true
         }
     }
@@ -394,7 +392,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
             player.seekTo(transfer.position)
             handoffPending=false
             player.play()
-            message="Overgeschakeld naar "+transfer.sourceName
+            message=tr("Overgeschakeld naar ")+transfer.sourceName
         }else handoffChoice=true
     }
     LaunchedEffect(state,autoNext,nextTitle,nextCancelled,foreground) {
@@ -437,14 +435,14 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
                         GestureZone.BRIGHTNESS -> if(abs(dy)>=abs(dx)){
                             val level=adjustedLevel(initial,dy,size.height.toFloat()).coerceAtLeast(0.01f)
                             window?.let{it.attributes=it.attributes.apply{screenBrightness=level}}
-                            message="Helderheid ${(level*100).roundToInt()}%"
+                            message=tr("Helderheid {0}%",(level*100).roundToInt())
                         }
                         GestureZone.VOLUME -> if(abs(dy)>=abs(dx)){
                             val level=adjustedLevel(initial,dy,size.height.toFloat())
                             val max=audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
                             val step=(level*max).roundToInt()
                             runCatching{audio.setStreamVolume(AudioManager.STREAM_MUSIC,step,0)}
-                            message="Volume ${(step*100f/max).roundToInt()}%"
+                            message=tr("Volume {0}%",(step*100f/max).roundToInt())
                         }
                         GestureZone.SEEK -> if(abs(dx)>abs(dy)){
                             target=seekTarget(startPosition,horizontalSeekDelta(dx,size.width.toFloat()),player.duration,player.isCurrentMediaItemSeekable)
@@ -453,7 +451,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
                     }
                 }
             })
-        if(handoffPending && !handoffChoice && error==null)Text("Alternatieve stream voorbereiden…",color=Color.White,modifier=Modifier.align(Alignment.TopCenter).padding(20.dp))
+        if(handoffPending && !handoffChoice && error==null)Text(tr("Alternatieve stream voorbereiden…"),color=Color.White,modifier=Modifier.align(Alignment.TopCenter).padding(20.dp))
         if(state==Player.STATE_BUFFERING && error==null)CircularProgressIndicator(Modifier.align(Alignment.Center),color=playerAccent)
         if(message.isNotBlank())Surface(color=Color.Black.copy(alpha=.75f),shape=MaterialTheme.shapes.medium,modifier=Modifier.align(Alignment.Center)){
             Text(message,color=Color.White,modifier=Modifier.padding(16.dp))
@@ -461,29 +459,30 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
         if((controls || locked) && !handoffPending) {
             Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().displayCutoutPadding().statusBarsPadding().background(Color.Black.copy(alpha=.65f)),verticalAlignment=Alignment.CenterVertically){
                 if(!locked) {
-                    IconButton(onClick=close){Icon(Icons.Default.ArrowBack,"Terug",tint=Color.White)}
+                    IconButton(onClick=close){Icon(Icons.Default.ArrowBack,tr("Terug"),tint=Color.White)}
                     Text(m.displayTitle(),Modifier.weight(1f),color=Color.White,maxLines=1,overflow=TextOverflow.Ellipsis)
-                    IconButton(onClick={dialog="settings";showControls()}){Icon(Icons.Default.Settings,"Playerinstellingen",tint=Color.White)}
+                    IconButton(onClick=streamTo){Icon(Icons.Default.Cast,tr("Streamen naar TV"),tint=Color.White)}
+                    IconButton(onClick={dialog="settings";showControls()}){Icon(Icons.Default.Settings,tr("Playerinstellingen"),tint=Color.White)}
                 }else Spacer(Modifier.weight(1f))
-                IconButton(onClick={locked=!locked;showControls()}){Icon(if(locked)Icons.Default.Lock else Icons.Default.LockOpen,if(locked)"Ontgrendelen" else "Vergrendelen",tint=Color.White)}
+                IconButton(onClick={locked=!locked;showControls()}){Icon(if(locked)Icons.Default.Lock else Icons.Default.LockOpen,if(locked)tr("Ontgrendelen") else tr("Vergrendelen"),tint=Color.White)}
             }
         }
         if(controls&&!locked&&!handoffPending)Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().displayCutoutPadding().navigationBarsPadding().background(Color.Black.copy(alpha=.75f)).padding(8.dp)){
             if(seekable && duration>0){
                 Slider(value=scrub ?: (position.toFloat()/duration).coerceIn(0f,1f),onValueChange={scrub=it;showControls()},onValueChangeFinished={scrub?.let{player.seekTo((duration*it).toLong())};scrub=null},colors=SliderDefaults.colors(thumbColor=playerAccent,activeTrackColor=playerAccent))
                 Text("${playbackClock(scrub?.let{(duration*it).toLong()} ?: position)} / ${playbackClock(duration)}",color=Color.White)
-            }else Text(if(m.kind==MediaKind.TV)"● LIVE" else playbackClock(position),color=playerAccent)
+            }else Text(if(m.kind==MediaKind.TV)tr("● LIVE") else playbackClock(position),color=playerAccent)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically){
-                IconButton(onClick={seek(-10000);showControls()},enabled=seekable&&duration>0){Icon(Icons.Default.Replay10,"10 seconden terug",tint=if(seekable)Color.White else Color.Gray)}
+                IconButton(onClick={seek(-10000);showControls()},enabled=seekable&&duration>0){Icon(Icons.Default.Replay10,tr("10 seconden terug"),tint=if(seekable)Color.White else Color.Gray)}
                 IconButton(onClick={if(player.isPlaying)player.pause() else {if(state==Player.STATE_ENDED){nextCancelled=true;player.seekTo(0)};player.play()};showControls()}){
-                    Icon(if(playing)Icons.Default.Pause else Icons.Default.PlayArrow,if(playing)"Pauzeren" else "Afspelen",tint=Color.White,modifier=Modifier.size(34.dp))
+                    Icon(if(playing)Icons.Default.Pause else Icons.Default.PlayArrow,if(playing)tr("Pauzeren") else tr("Afspelen"),tint=Color.White,modifier=Modifier.size(34.dp))
                 }
-                IconButton(onClick={seek(10000);showControls()},enabled=seekable&&duration>0){Icon(Icons.Default.Forward10,"10 seconden vooruit",tint=if(seekable)Color.White else Color.Gray)}
-                if(nextTitle!=null)IconButton(onClick={nextCancelled=true;player.stop();latestNext()}){Icon(Icons.Default.SkipNext,"Volgende aflevering",tint=Color.White)}
-                if(!landscape)IconButton(onClick={portraitFullscreen=!portraitFullscreen;showControls()}){Icon(if(full)Icons.Default.FullscreenExit else Icons.Default.Fullscreen,if(full)"Volledig scherm verlaten" else "Volledig scherm",tint=Color.White)}
+                IconButton(onClick={seek(10000);showControls()},enabled=seekable&&duration>0){Icon(Icons.Default.Forward10,tr("10 seconden vooruit"),tint=if(seekable)Color.White else Color.Gray)}
+                if(nextTitle!=null)IconButton(onClick={nextCancelled=true;player.stop();latestNext()}){Icon(Icons.Default.SkipNext,tr("Volgende aflevering"),tint=Color.White)}
+                if(!landscape)IconButton(onClick={portraitFullscreen=!portraitFullscreen;showControls()}){Icon(if(full)Icons.Default.FullscreenExit else Icons.Default.Fullscreen,if(full)tr("Volledig scherm verlaten") else tr("Volledig scherm"),tint=Color.White)}
             }
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(2.dp)){
-                listOf("Audio" to "audio","Ondertitels" to "text","Beeld / player" to "settings","Stream" to "stream").forEach{(label,target)->
+                listOf(tr("Audio") to "audio",tr("Ondertitels") to "text",tr("Beeld / player") to "settings",tr("Stream") to "stream").forEach{(label,target)->
                     TextButton(onClick={dialog=target;showControls()},modifier=Modifier.weight(1f),contentPadding=PaddingValues(horizontal=2.dp,vertical=8.dp)){
                         Text(label,color=playerAccent,style=MaterialTheme.typography.labelMedium,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
                     }
@@ -492,123 +491,127 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
         }
         if(error!=null)Card(Modifier.align(Alignment.Center).padding(20.dp)){
             Column(Modifier.padding(16.dp)){
-                Text("Afspelen onderbroken",style=MaterialTheme.typography.titleMedium)
-                Text("Foutcode ${error?.errorCode ?: 0}.",style=MaterialTheme.typography.bodySmall)
-                if(error?.let(::recoverable)==true && retryDelayMillis(retryCount)!=null && foreground && !recoveryCancelled && handoff==null)Text("Automatisch herstel ${retryCount+1}/3")
+                Text(tr("Afspelen onderbroken"),style=MaterialTheme.typography.titleMedium)
+                error?.let{failure->
+                    val status=httpStatus(failure)
+                    Text(playbackFailureCode(failure.errorCode,status),style=MaterialTheme.typography.bodySmall)
+                    playbackFailureHint(status,causes(failure).any{it is StreamPolicyException})?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
+                }
+                if(error?.let(::recoverable)==true && retryDelayMillis(retryCount)!=null && foreground && !recoveryCancelled && handoff==null)Text(tr("Automatisch herstel {0}/3",retryCount+1))
                 offer?.let{candidate->
-                    Text("Bevestigde versie · "+candidate.sourceName)
-                    Text(if(candidate.automatic && !recoveryCancelled)"Schakelt over rond ${playbackClock(candidate.position)}…" else "Controleer de tijdlijn vóór hervatten.",style=MaterialTheme.typography.bodySmall)
-                    TextButton(onClick={if(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))switchAlternative(candidate)}){Text("Alternatieve stream proberen")}
+                    Text(tr("Bevestigde versie · ")+candidate.sourceName)
+                    Text(if(candidate.automatic && !recoveryCancelled)tr("Schakelt over rond {0}…",playbackClock(candidate.position)) else tr("Controleer de tijdlijn vóór hervatten."),style=MaterialTheme.typography.bodySmall)
+                    TextButton(onClick={if(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))switchAlternative(candidate)}){Text(tr("Alternatieve stream proberen"))}
                 }
                 if(!recoveryCancelled && error?.let(::recoverable)==true && handoff==null)
-                    TextButton(onClick={recoveryCancelled=true}){Text("Automatisch herstel annuleren")}
-                Row{TextButton(onClick={recoveryCancelled=true;offer=null;error=null;player.prepare();if(!handoffPending)player.play()}){Text("Opnieuw proberen")};TextButton(onClick=close){Text("Sluiten")}}
+                    TextButton(onClick={recoveryCancelled=true}){Text(tr("Automatisch herstel annuleren"))}
+                Row{TextButton(onClick={recoveryCancelled=true;offer=null;error=null;player.prepare();if(!handoffPending)player.play()}){Text(tr("Opnieuw proberen"))};TextButton(onClick=close){Text(tr("Sluiten"))}}
             }
         }
         if(countdown>0)Card(Modifier.align(Alignment.Center).padding(16.dp)){
             Column(Modifier.padding(16.dp)){
-                Text("Volgende aflevering over $countdown s")
+                Text(tr("Volgende aflevering over {0} s",countdown))
                 Text(nextTitle.orEmpty())
-                Row{TextButton(onClick={nextCancelled=true;countdown=-1}){Text("Annuleren")};TextButton(onClick={nextCancelled=true;player.stop();latestNext()}){Text("Nu afspelen")}}
+                Row{TextButton(onClick={nextCancelled=true;countdown=-1}){Text(tr("Annuleren"))};TextButton(onClick={nextCancelled=true;player.stop();latestNext()}){Text(tr("Nu afspelen"))}}
             }
         }
     }
     if(handoffChoice && handoffPending && handoff!=null)AlertDialog(
-        onDismissRequest=close,title={Text("Andere versie · speelduur controleren")},
+        onDismissRequest=close,title={Text(tr("Andere versie · speelduur controleren"))},
         text={Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
-            Text("Vorige positie: "+playbackClock(handoff.position))
-            Text("Vorige speelduur: "+(if(handoff.duration>0)playbackClock(handoff.duration) else "Onbekend"))
-            Text("Nieuwe speelduur: "+(if(duration>0)playbackClock(duration) else "Onbekend"))
-            Text("Een andere montage kan een andere tijdlijn hebben. Kies zelf hoe je verder kijkt.")
+            Text(tr("Vorige positie: ")+playbackClock(handoff.position))
+            Text(tr("Vorige speelduur: ")+(if(handoff.duration>0)playbackClock(handoff.duration) else tr("Onbekend")))
+            Text(tr("Nieuwe speelduur: ")+(if(duration>0)playbackClock(duration) else tr("Onbekend")))
+            Text(tr("Een andere montage kan een andere tijdlijn hebben. Kies zelf hoe je verder kijkt."))
         }},confirmButton={TextButton(enabled=seekable && duration>handoff.position && handoff.position>=0,onClick={
-            player.seekTo(handoff.position);handoffChoice=false;handoffPending=false;player.play();message="Overgeschakeld naar "+handoff.sourceName
-        }){Text("Hervatten op dit tijdstip")}},
-        dismissButton={Row{TextButton(onClick={player.seekTo(0);handoffChoice=false;handoffPending=false;player.play();message="Overgeschakeld naar "+handoff.sourceName}){Text("Vanaf begin")};TextButton(onClick=close){Text("Sluiten")}}})
+            player.seekTo(handoff.position);handoffChoice=false;handoffPending=false;player.play();message=tr("Overgeschakeld naar ")+handoff.sourceName
+        }){Text(tr("Hervatten op dit tijdstip"))}},
+        dismissButton={Row{TextButton(onClick={player.seekTo(0);handoffChoice=false;handoffPending=false;player.play();message=tr("Overgeschakeld naar ")+handoff.sourceName}){Text(tr("Vanaf begin"))};TextButton(onClick=close){Text(tr("Sluiten"))}}})
     if(dialog=="audio"||dialog=="text"){
         val type=if(dialog=="audio")C.TRACK_TYPE_AUDIO else C.TRACK_TYPE_TEXT
         val options=tracksFor(tracks,type)
-        AlertDialog(onDismissRequest={dialog="";showControls()},title={Text(if(type==C.TRACK_TYPE_AUDIO)"Audiotracks" else "Ondertitels")},text={
+        AlertDialog(onDismissRequest={dialog="";showControls()},title={Text(if(type==C.TRACK_TYPE_AUDIO)tr("Audiotracks") else tr("Ondertitels"))},text={
             Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState())){
-                TextButton(onClick={applyPreference(type,if(type==C.TRACK_TYPE_AUDIO)preferredAudio else preferredText);dialog=""}){Text("Automatisch / voorkeur")}
-                if(type==C.TRACK_TYPE_TEXT)TextButton(onClick={applyPreference(type,preferredText,true);dialog=""}){Text("Uitgeschakeld")}
-                if(options.isEmpty())Text("Geen tracks door de stream gemeld.")
+                TextButton(onClick={applyPreference(type,if(type==C.TRACK_TYPE_AUDIO)preferredAudio else preferredText);dialog=""}){Text(tr("Automatisch / voorkeur"))}
+                if(type==C.TRACK_TYPE_TEXT)TextButton(onClick={applyPreference(type,preferredText,true);dialog=""}){Text(tr("Uitgeschakeld"))}
+                if(options.isEmpty())Text(tr("Geen tracks door de stream gemeld."))
                 options.forEach{t->
                     val f=t.group.getTrackFormat(t.index)
                     val enabled=t.group.isTrackSupported(t.index)
                     Row(Modifier.fillMaxWidth().clickable(enabled=enabled){selectTrack(type,t);dialog=""}.padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
                         RadioButton(selected=t.group.isTrackSelected(t.index),onClick=null,enabled=enabled)
-                        Text(trackTitle(f.language,t.number,f.label,f.selectionFlags and C.SELECTION_FLAG_FORCED!=0,f.roleFlags and (C.ROLE_FLAG_CAPTION or C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND)!=0,f.channelCount)+(if(type==C.TRACK_TYPE_AUDIO && sameTrackLanguage(f.language,original))" (Origineel)" else "")+(if(enabled)"" else " · Niet ondersteund"),Modifier.weight(1f))
+                        Text(trackTitle(f.language,t.number,f.label,f.selectionFlags and C.SELECTION_FLAG_FORCED!=0,f.roleFlags and (C.ROLE_FLAG_CAPTION or C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND)!=0,f.channelCount)+(if(type==C.TRACK_TYPE_AUDIO && sameTrackLanguage(f.language,original))tr(" (Origineel)") else "")+(if(enabled)"" else tr(" · Niet ondersteund")),Modifier.weight(1f))
                     }
                 }
             }
-        },confirmButton={TextButton(onClick={dialog="";showControls()}){Text("Sluiten")}})
+        },confirmButton={TextButton(onClick={dialog="";showControls()}){Text(tr("Sluiten"))}})
     }
-    if(dialog=="settings")AlertDialog(onDismissRequest={dialog="";showControls()},title={Text("Playerinstellingen")},text={
+    if(dialog=="settings")AlertDialog(onDismissRequest={dialog="";showControls()},title={Text(tr("Playerinstellingen"))},text={
         Column(Modifier.heightIn(max=480.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text("Beeldverhouding",style=MaterialTheme.typography.labelLarge)
+            Text(tr("Beeldverhouding"),style=MaterialTheme.typography.labelLarge)
             Row(Modifier.horizontalScroll(rememberScrollState())){
-                listOf("Fit" to AspectRatioFrameLayout.RESIZE_MODE_FIT,"Vullen" to AspectRatioFrameLayout.RESIZE_MODE_FILL,"Zoom" to AspectRatioFrameLayout.RESIZE_MODE_ZOOM).forEach{(label,value)->FilterChip(resize==value,{resize=value},{Text(label)},Modifier.padding(end=4.dp))}
+                listOf(tr("Fit") to AspectRatioFrameLayout.RESIZE_MODE_FIT,tr("Vullen") to AspectRatioFrameLayout.RESIZE_MODE_FILL,tr("Zoom") to AspectRatioFrameLayout.RESIZE_MODE_ZOOM).forEach{(label,value)->FilterChip(resize==value,{resize=value},{Text(label)},Modifier.padding(end=4.dp))}
             }
-            Text("Schermoriëntatie",style=MaterialTheme.typography.labelLarge)
+            Text(tr("Schermoriëntatie"),style=MaterialTheme.typography.labelLarge)
             Row(Modifier.horizontalScroll(rememberScrollState())){
-                listOf("Auto" to ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,"Portrait" to ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,"Landscape" to ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE).forEach{(label,value)->FilterChip(orientation==value,{orientation=value},{Text(label)},Modifier.padding(end=4.dp))}
+                listOf(tr("Auto") to ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED,tr("Portrait") to ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT,tr("Landscape") to ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE).forEach{(label,value)->FilterChip(orientation==value,{orientation=value},{Text(label)},Modifier.padding(end=4.dp))}
             }
             if(m.kind!=MediaKind.TV){
-                Text("Afspeelsnelheid: $speed×")
+                Text(tr("Afspeelsnelheid: {0}×",speed))
                 Row(Modifier.horizontalScroll(rememberScrollState())){
                     listOf(.5f,.75f,1f,1.25f,1.5f,2f).forEach{v->FilterChip(speed==v,{speed=v;player.setPlaybackSpeed(v)},{Text("$v×")},Modifier.padding(end=4.dp))}
                 }
             }
             if(languageEnabled){
-            Text("Standaard audiotaal",style=MaterialTheme.typography.labelLarge)
+            Text(tr("Standaard audiotaal"),style=MaterialTheme.typography.labelLarge)
             Row(Modifier.horizontalScroll(rememberScrollState())){
-                (languageOptions()+listOf("original" to "Origineel")).forEach{(code,label)->FilterChip(preferredAudio==code,{preferredAudio=code;prefs.edit().putString("audio",code).apply();applyPreference(C.TRACK_TYPE_AUDIO,code)},{Text(label)},Modifier.padding(end=4.dp))}
+                (languageOptions()+listOf("original" to tr("Origineel"))).forEach{(code,label)->FilterChip(preferredAudio==code,{preferredAudio=code;prefs.edit().putString("audio",code).apply();applyPreference(C.TRACK_TYPE_AUDIO,code)},{Text(label)},Modifier.padding(end=4.dp))}
             }
-            Text("Standaard ondertiteltaal",style=MaterialTheme.typography.labelLarge)
+            Text(tr("Standaard ondertiteltaal"),style=MaterialTheme.typography.labelLarge)
             Row(Modifier.horizontalScroll(rememberScrollState())){
                 languageOptions().forEach{(code,label)->FilterChip(!subtitlesOff&&preferredText==code,{preferredText=code;subtitlesOff=false;prefs.edit().putString("text",code).putBoolean("textOff",false).apply();applyPreference(C.TRACK_TYPE_TEXT,code)},{Text(label)},Modifier.padding(end=4.dp))}
-                FilterChip(subtitlesOff,{subtitlesOff=true;prefs.edit().putBoolean("textOff",true).apply();applyPreference(C.TRACK_TYPE_TEXT,preferredText,true)},{Text("Uit")})
+                FilterChip(subtitlesOff,{subtitlesOff=true;prefs.edit().putBoolean("textOff",true).apply();applyPreference(C.TRACK_TYPE_TEXT,preferredText,true)},{Text(tr("Uit"))})
             }
             }
-            Row(verticalAlignment=Alignment.CenterVertically){Text("Volgende aflevering automatisch",Modifier.weight(1f));Switch(autoNext,{autoNext=it;prefs.edit().putBoolean("autoNext",it).apply()})}
+            Row(verticalAlignment=Alignment.CenterVertically){Text(tr("Volgende aflevering automatisch"),Modifier.weight(1f));Switch(autoNext,{autoNext=it;prefs.edit().putBoolean("autoNext",it).apply()})}
         }
-    },confirmButton={TextButton(onClick={dialog="";showControls()}){Text("Sluiten")}})
-    if(dialog=="stream")AlertDialog(onDismissRequest={dialog="";showControls()},title={Text("Streaminformatie")},properties=androidx.compose.ui.window.DialogProperties(securePolicy=protectedCapturePolicy()),text={
+    },confirmButton={TextButton(onClick={dialog="";showControls()}){Text(tr("Sluiten"))}})
+    if(dialog=="stream")AlertDialog(onDismissRequest={dialog="";showControls()},title={Text(tr("Streaminformatie"))},properties=androidx.compose.ui.window.DialogProperties(securePolicy=protectedCapturePolicy()),text={
         Column(Modifier.heightIn(max=480.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             val video=player.videoFormat
             val af=player.audioFormat
-            val resolution=if(videoSize.width>0 && videoSize.height>0) "${videoSize.width} × ${videoSize.height}" else "Onbekend"
+            val resolution=if(videoSize.width>0 && videoSize.height>0) "${videoSize.width} × ${videoSize.height}" else tr("Onbekend")
             val origin=remember(m,originSource){streamOrigin(m,originSource)}
-            Text("Herkomst",style=MaterialTheme.typography.labelLarge)
-            Text("Bron: "+origin.source)
-            Text("Streamnaam: "+m.title)
-            Text("Groep: "+m.group.ifBlank{"Onbekend"})
-            Text("Type: "+m.kind.name)
-            origin.providerId?.let{Text("Provider-ID: "+it)}
-            Text("Lokale referentie: "+origin.localRef)
+            Text(tr("Herkomst"),style=MaterialTheme.typography.labelLarge)
+            Text(tr("Bron: ")+origin.source)
+            Text(tr("Streamnaam: ")+m.title)
+            Text(tr("Groep: ")+m.group.ifBlank{tr("Onbekend")})
+            Text(tr("Type: ")+m.kind.name)
+            origin.providerId?.let{Text(tr("Provider-ID: ")+it)}
+            Text(tr("Lokale referentie: ")+origin.localRef)
             PrivateStreamUrl(m)
             HorizontalDivider()
-            Text("Beeld",style=MaterialTheme.typography.labelLarge)
-            Text("Resolutie: $resolution")
-            Text("Codec: ${video?.sampleMimeType ?: "Onbekend"}")
-            Text("Bron-FPS: ${video?.frameRate?.takeIf{it>0 && it.isFinite()}?.let{formatFps(it.toDouble())} ?: "Niet gemeld"}")
-            Text("Weergegeven FPS: ${renderedFps?.let{formatFps(it)} ?: if(playing) "Meten…" else "Niet actief"}")
-            Text("Gemelde videobitrate: ${formatBitrate(video?.averageBitrate?.toDouble())}")
-            Text("Gemelde piekbitrate: ${formatBitrate(video?.peakBitrate?.toDouble())}")
+            Text(tr("Beeld"),style=MaterialTheme.typography.labelLarge)
+            Text(tr("Resolutie: {0}",resolution))
+            Text(tr("Codec: {0}",video?.sampleMimeType ?: tr("Onbekend")))
+            Text(tr("Bron-FPS: {0}",video?.frameRate?.takeIf{it>0 && it.isFinite()}?.let{formatFps(it.toDouble())} ?: tr("Niet gemeld")))
+            Text(tr("Weergegeven FPS: {0}",renderedFps?.let{formatFps(it)} ?: if(playing) tr("Meten…") else tr("Niet actief")))
+            Text(tr("Gemelde videobitrate: {0}",formatBitrate(video?.averageBitrate?.toDouble())))
+            Text(tr("Gemelde piekbitrate: {0}",formatBitrate(video?.peakBitrate?.toDouble())))
             HorizontalDivider()
-            Text("Audio",style=MaterialTheme.typography.labelLarge)
-            Text("Codec: ${af?.sampleMimeType ?: "Onbekend"}")
-            Text("Kanalen: ${af?.channelCount?.takeIf{it>0} ?: "Onbekend"}")
-            Text("Samplefrequentie: ${af?.sampleRate?.takeIf{it>0}?.let{"$it Hz"} ?: "Niet gemeld"}")
-            Text("Gemelde audiobitrate: ${formatBitrate(af?.averageBitrate?.toDouble())}")
+            Text(tr("Audio"),style=MaterialTheme.typography.labelLarge)
+            Text(tr("Codec: {0}",af?.sampleMimeType ?: tr("Onbekend")))
+            Text(tr("Kanalen: {0}",af?.channelCount?.takeIf{it>0} ?: tr("Onbekend")))
+            Text(tr("Samplefrequentie: {0}",af?.sampleRate?.takeIf{it>0}?.let{"$it Hz"} ?: tr("Niet gemeld")))
+            Text(tr("Gemelde audiobitrate: {0}",formatBitrate(af?.averageBitrate?.toDouble())))
             HorizontalDivider()
-            Text("Verbinding en weergave",style=MaterialTheme.typography.labelLarge)
+            Text(tr("Verbinding en weergave"),style=MaterialTheme.typography.labelLarge)
             val recent=transferBps?.takeIf{transferAt>0L && streamNow-transferAt in 0L..15000L}
-            Text("Laatste downloadsnelheid: ${recent?.let{formatBitrate(it)} ?: "Geen recente meting"}")
-            Text("Buffer: ${player.totalBufferedDuration.coerceAtLeast(0L)/1000L} s")
-            Text("Gemiste videobuffers (huidige decoder): ${droppedFrames ?: "Onbekend"}")
-            Text("Herstelpogingen: $totalRetries")
-            Text("Weergegeven FPS hangt af van de afspeelsnelheid. Downloadsnelheid is geen mediabitrate. Niet gemelde waarden blijven onbekend.",style=MaterialTheme.typography.bodySmall)
+            Text(tr("Laatste downloadsnelheid: {0}",recent?.let{formatBitrate(it)} ?: tr("Geen recente meting")))
+            Text(tr("Buffer: {0} s",player.totalBufferedDuration.coerceAtLeast(0L)/1000L))
+            Text(tr("Gemiste videobuffers (huidige decoder): {0}",droppedFrames ?: tr("Onbekend")))
+            Text(tr("Herstelpogingen: {0}",totalRetries))
+            Text(tr("Weergegeven FPS hangt af van de afspeelsnelheid. Downloadsnelheid is geen mediabitrate. Niet gemelde waarden blijven onbekend."),style=MaterialTheme.typography.bodySmall)
         }
-    },confirmButton={TextButton(onClick={dialog="";showControls()}){Text("Sluiten")}})
+    },confirmButton={TextButton(onClick={dialog="";showControls()}){Text(tr("Sluiten"))}})
 }

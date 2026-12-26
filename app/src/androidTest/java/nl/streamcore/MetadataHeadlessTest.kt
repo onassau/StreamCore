@@ -53,6 +53,9 @@ class MetadataHeadlessTest {
                 assertTrue("Expected unpaired status, got "+status,(status as? MetadataServiceError)?.status==W.UNPAIRED)
                 val denied=runCatching{client.search(MetadataQuery("Synthetic","MOVIE",2026,"nl-NL"))}.exceptionOrNull()
                 assertEquals(W.UNPAIRED,(denied as? MetadataServiceError)?.status)
+                // Lists are behind the same pairing; an extension without them says so.
+                val lists=(runCatching{client.listSources("nl-NL")}.exceptionOrNull() as? MetadataServiceError)?.status
+                assertTrue("Unexpected list status "+lists,lists in setOf(W.UNPAIRED,W.INCOMPATIBLE))
             }finally{client.close()}
         }
     }

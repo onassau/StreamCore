@@ -8,17 +8,17 @@ import org.json.JSONObject
 internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val metadata:MetadataCacheDb,
     private val crypto:CatalogCrypto,private val reconciliationChoice:()->ExtensionChoice?={null},private val posterMode:()->Int={0}){
     private val dao=db.identityIndex()
-    companion object{const val ALGORITHM=6;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}
+    companion object{const val ALGORITHM=7;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}
     private fun rowKey(r:VisibleCatalog)=stableId("identity-member",r.source,r.kind,r.id)
     private fun locator(r:VisibleCatalog)=MetadataFilterIdentity(r.source,r.id,r.title,r.kind,r.releaseDate)
-    private data class Approved(val token:String,val verified:String?,val year:Int?,val soft:Boolean=false)
+    private data class Approved(val token:String,val verified:String?,val year:Int?,val soft:Boolean=false,val neutral:Boolean=false)
     private data class Snapshot(val evidence:String,val rows:List<VisibleCatalog>,
         val items:List<IdentityEvidence>,val oversized:Boolean,val reviews:List<LogicalReview> = emptyList(),val edges:List<ReviewEdge> = emptyList(),val posters:Map<String,PosterFingerprint> = emptyMap(),val mode:Int=0,val hardItems:List<IdentityEvidence> = items)
     private fun remember(r:MetadataMatchRow,kind:String,year:Int?):Approved{
         val value= requireNotNull(RememberedMetadataMatch.decode(crypto.open("metadata-match:"+r.key,r.sealed)))
         require(value.kind==kind && value.sourceYear==year)
         return Approved(crypto.identityToken("approved",value.provider,value.externalId),
-            crypto.identityToken("verified",value.component,value.fingerprint,value.provider,value.externalId),value.year,!value.isProtected)
+            crypto.identityToken("verified",value.component,value.fingerprint,value.provider,value.externalId),value.year,!value.isProtected,value.neutral)
     }
     private fun legacy(r:MetadataCacheRow,kind:String):Approved{
         val j=JSONObject(crypto.open("metadata:"+r.key,r.sealed))
@@ -57,6 +57,11 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                     }
                 }
             }
+            // Received knowledge without a local capability adopts the namespace proof of an equal
+            // locally verified ID. It can never overrule or introduce a competing namespace.
+            for((key,value) in found.toMap())if(value.neutral)
+                found.values.filter{!it.neutral && it.token==value.token && it.verified!=null}.mapNotNull{it.verified}.distinct().singleOrNull()
+                    ?.let{found[key]=value.copy(verified=it)}
             found to invalid
         }
         fun evidence(hardOnly:Boolean)=rows.map{r->
@@ -181,6 +186,8 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                 }
                 if(old?.isProtected==true || (old!=null && !old.trusted(choice)))continue
                 val (group,match)=want
+                // Background evaluation may only replace received knowledge on local human evidence.
+                if(old?.peer==true && !match.isProtected)continue
                 if(old!=null && token(old)==token(match) && !old.derived)continue
                 val retained=cache.readState(target)
                 if(old==null && retained!=null)continue // legacy payload without provenance
@@ -350,10 +357,10 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             }
             val candidate=runCatching{crypto.media(row)}.getOrNull() ?: return@mapNotNull null
             val imageMatch=if(s.mode==0)null else s.posters[key]?.let{a->s.posters[other]?.let{b->when{
-                PosterMatching.strong(a,b)->"Sterke poster-overeenkomst"
-                PosterMatching.possible(a,b)->"Mogelijke poster-overeenkomst"
-                else->"Poster vergeleken · geen sterke overeenkomst"
-            }}} ?: if(s.mode!=0)"Posterbewijs nog niet beschikbaar" else null
+                PosterMatching.strong(a,b)->tr("Sterke poster-overeenkomst")
+                PosterMatching.possible(a,b)->tr("Mogelijke poster-overeenkomst")
+                else->tr("Poster vergeleken · geen sterke overeenkomst")
+            }}} ?: if(s.mode!=0)tr("Posterbewijs nog niet beschikbaar") else null
             LocalStreamVersion(candidate,confidence,reviewAllowed=pairCompatible(first,evidence),posterHint=imageMatch,
                 canonicalPeer=canonicalUnit?.first?.keys?.contains(other)==true && confidence in setOf(LocalVersionConfidence.CONFIRMED,LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED))
         }
@@ -372,7 +379,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                 if(rowKey(row) !in allowedKeys || PhysicalCatalogKey(row.source,row.id) !in peerVisible)continue
                 val candidate=runCatching{crypto.media(row)}.getOrNull() ?: continue
                 cross+=LocalStreamVersion(candidate,LocalVersionConfidence.CONFIRMED,reviewAllowed=false,
-                    posterHint="Geverifieerde metadata-identiteit over titeltalen",canonicalPeer=true)
+                    posterHint=tr("Geverifieerde metadata-identiteit over titeltalen"),canonicalPeer=true)
             }
         }
         local+cross
@@ -380,9 +387,9 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
     /** Read actual decisions, including candidates filtered out by conflicting evidence. */
     suspend fun explainMatching(reference:Media,sources:List<String>):List<String> = IdentityPublication.read{
         val s=snapshot(reference.kind.name,reference.identity().key,sources)
-        if(s.oversized)return@read listOf("Titelgroep te groot voor automatische beoordeling")
+        if(s.oversized)return@read listOf(tr("Titelgroep te groot voor automatische beoordeling"))
         val key=mediaKey(reference)
-        val first=s.items.find{it.key==key} ?: return@read listOf("Referentie niet meer beschikbaar")
+        val first=s.items.find{it.key==key} ?: return@read listOf(tr("Referentie niet meer beschikbaar"))
         val groups=groups(s)
         val same=groups.find{key in it.keys}
         val visible=dao.visibleKeys(reference.kind.name,reference.identity().key,sources).toSet()
@@ -390,33 +397,34 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         val canonical=canonicalUnits(s).firstOrNull{key in it.first.keys}?.second
         val crossCount=if(canonical==null)0 else dao.canonicalPeers(reference.kind.name,canonical,sources,it,identitySourceScope(sources))
             .count{row->row.identityTitle!=reference.identity().key}
-        listOf(when(s.mode){0->"Automatische posterherkenning staat uit";1->"Observeren: geen automatische groepswijzigingen";else->"Automatische posterherkenning staat aan"},
-            if(crossCount>0)"Geverifieerde identiteit: "+crossCount+" versies uit andere titelgroepen" else "Geen gepubliceerde koppeling naar andere titelgroepen")+
+        listOf(when(s.mode){0->tr("Automatische posterherkenning staat uit");1->tr("Observeren: geen automatische groepswijzigingen");else->tr("Automatische posterherkenning staat aan")},
+            if(crossCount>0)tr("Geverifieerde identiteit: ")+crossCount+tr(" versies uit andere titelgroepen") else tr("Geen gepubliceerde koppeling naar andere titelgroepen"))+
             rows.take(24).map{row->
                 val other=rowKey(row);val item=s.items.first{it.key==other}
                 val edge=s.edges.find{setOf(it.left,it.right)==setOf(key,other)}
                 val a=s.posters[key];val b=s.posters[other]
                 val reason=when{
-                    edge?.decision=="REJECT"->"Eerder afgewezen"
-                    edge?.decision=="REVIEW_REQUIRED"->"Eerdere beslissing vereist herbeoordeling"
-                    !pairCompatible(first,item)->"Tegenstrijdig releasejaar, metadata-ID of onzekere identiteit; automatische koppelingen worden door de index herbeoordeeld"
-                    same?.keys?.contains(other)==true && same.confidence!="PROVISIONAL"->"Bevestigd"
-                    s.mode!=PosterMatching.AUTO->"Geen automatische bevestiging in deze modus"
-                    a==null || b==null->"Posterbewijs ontbreekt"
-                    !PosterMatching.possible(a,b)->"Geen voldoende poster-overeenkomst"
-                    else->"Overige groepsleden: conflict of geen directe gemeenschappelijke referentie"
+                    edge?.decision=="REJECT"->tr("Eerder afgewezen")
+                    edge?.decision=="REVIEW_REQUIRED"->tr("Eerdere beslissing vereist herbeoordeling")
+                    !pairCompatible(first,item)->tr("Tegenstrijdig releasejaar, metadata-ID of onzekere identiteit; automatische koppelingen worden door de index herbeoordeeld")
+                    same?.keys?.contains(other)==true && same.confidence!="PROVISIONAL"->tr("Bevestigd")
+                    s.mode!=PosterMatching.AUTO->tr("Geen automatische bevestiging in deze modus")
+                    a==null || b==null->tr("Posterbewijs ontbreekt")
+                    !PosterMatching.possible(a,b)->tr("Geen voldoende poster-overeenkomst")
+                    else->tr("Overige groepsleden: conflict of geen directe gemeenschappelijke referentie")
                 }
                 val cache=MetadataCache(metadata,crypto)
                 val origins=metadataLanguages.keys.mapNotNull{lang->cache.match(locator(row).key(lang))?.origin}.distinct()
                 val metadataReason=origins.joinToString(", "){when(it){
-                    "LEGACY"->"oude koppeling: herkomst onbekend, beschermd"
-                    "MANUAL"->"handmatig bevestigd, beschermd"
-                    "AUTO_VISUAL"->"automatische beeldmatch, herbeoordeelbaar"
-                    "AUTO_TITLE"->"automatische titelmatch, herbeoordeelbaar"
-                    else->"afgeleide metadata"
+                    "LEGACY"->tr("oude koppeling: herkomst onbekend, beschermd")
+                    "MANUAL"->tr("handmatig bevestigd, beschermd")
+                    "AUTO_VISUAL"->tr("automatische beeldmatch, herbeoordeelbaar")
+                    "AUTO_TITLE"->tr("automatische titelmatch, herbeoordeelbaar")
+                    "PEER","PEER_RELATED"->tr("ontvangen van vertrouwd apparaat")
+                    else->tr("afgeleide metadata")
                 }}
                 row.title.take(100)+": "+reason+if(metadataReason.isBlank())"" else " · "+metadataReason
-            }+if(rows.size>24)listOf("Meer kandidaten: "+(rows.size-24)) else emptyList()
+            }+if(rows.size>24)listOf(tr("Meer kandidaten: ")+(rows.size-24)) else emptyList()
     }
 
     /** Caller holds the publication lease; revalidate the exact current physical rows and group. */
@@ -447,9 +455,9 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             require(keys[0]!=keys[1])
             val a=s.rows.first{rowKey(it)==keys[0]};val b=s.rows.first{rowKey(it)==keys[1]}
             val ea=s.items.first{it.key==keys[0]};val eb=s.items.first{it.key==keys[1]}
-            require(decision!="CONFIRM" || pairCompatible(ea,eb)){"Tegenstrijdige matchgegevens"}
+            require(decision!="CONFIRM" || pairCompatible(ea,eb)){tr("Tegenstrijdige matchgegevens")}
             db.withTransaction{
-                require(dao.activeStamp()==stamp){"Catalogus gewijzigd"}
+                require(dao.activeStamp()==stamp){tr("Catalogus gewijzigd")}
                 val visible=dao.visibleKeys(kind,title,sources).toSet()
                 require(PhysicalCatalogKey(a.source,a.id) in visible && PhysicalCatalogKey(b.source,b.id) in visible)
                 if(decision=="RESET")dao.removeReview(kind,title,keys[0],keys[1])

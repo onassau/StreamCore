@@ -35,13 +35,11 @@ internal class CapturePolicy(context:Context,storage:String="device-policy",priv
     val policy=remember(context){CapturePolicy(context)}
     var allowed by remember{mutableStateOf(policy.allowed())}
     var confirm by remember{mutableStateOf(false)}
-    DetailSection("Beleid, privacy en wetgeving"){
-        SettingsToggle("Screenshots en schermopnames toestaan",allowed){value->
-            if(value)confirm=true else{policy.setAllowed(false);allowed=false}
-        }
-        Text("Beschermde StreamCore-schermen kunnen persoonlijke gegevens en providerinformatie bevatten. Android- en DRM-beperkingen blijven gelden.",style=MaterialTheme.typography.bodySmall)
+    SettingsToggle(tr("Screenshots en schermopnames toestaan"),allowed){value->
+        if(value)confirm=true else{policy.setAllowed(false);allowed=false}
     }
-    if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text("Schermopnames toestaan?")},text={Text("Je kunt gevoelige gegevens zichtbaar maken in screenshots en opnames. Deel nooit providercredentials.")},
-        confirmButton={TextButton(onClick={policy.setAllowed(true);allowed=true;confirm=false}){Text("Toestaan")}},
-        dismissButton={TextButton(onClick={confirm=false}){Text("Annuleren")}})
+    SettingsNote(tr("Beschermde StreamCore-schermen kunnen persoonlijke gegevens en providerinformatie bevatten. Android- en DRM-beperkingen blijven gelden."))
+    if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text(tr("Schermopnames toestaan?"))},text={Text(tr("Je kunt gevoelige gegevens zichtbaar maken in screenshots en opnames. Deel nooit providercredentials."))},
+        confirmButton={TextButton(onClick={policy.setAllowed(true);allowed=true;confirm=false}){Text(tr("Toestaan"))}},
+        dismissButton={TextButton(onClick={confirm=false}){Text(tr("Annuleren"))}})
 }

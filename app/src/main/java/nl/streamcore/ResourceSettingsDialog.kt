@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun ResourceSettingsDialog(vm:MainModel,back:(()->Unit)?=null,close:()->Unit){
+@Composable internal fun IdentitySettingsPage(vm:MainModel,back:()->Unit,close:()->Unit){
     val app=LocalContext.current.applicationContext
     val prefs=vm.resources
     var budget by remember{mutableIntStateOf(prefs.budgetMiB())}
@@ -34,76 +34,66 @@ import kotlinx.coroutines.*
         catch(e:CancellationException){throw e}catch(_:Exception){failure=true}
     }
     fun mib(bytes:Long)=String.format(java.util.Locale.getDefault(),"%.1f MiB",bytes.toDouble()/MIB)
-    AlertDialog(onDismissRequest={if(!resetting)(back ?: close)()},title={SettingsHeader("Catalogus & resources",back ?: close,close,enabled=!resetting)} ,text={
-        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            if(vm.ownsDevice){
-                SettingsToggle("Lokale streammatching (PMII)",vm.identityEnabled,vm::enableIdentityIndex)
-                Text("Herkent en onthoudt versies van dezelfde film of serie op dit apparaat, zonder extra streams te openen. Uit: automatische matching pauzeert; bestaande relaties blijven bewaard.",style=MaterialTheme.typography.bodySmall)
-                HorizontalDivider()
-                Text("Automatic Poster Matching",style=MaterialTheme.typography.titleSmall)
-                Text("Vergelijk originele posters lokaal. Observeren geeft alleen suggesties. Automatisch verwerkt ook titelgroepen buiten beeld, haalt begrensd ontbrekend posterbewijs op en herbeoordeelt automatische metadatakoppelingen. Handmatige keuzes blijven beschermd.",style=MaterialTheme.typography.bodySmall)
-                FlowRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                    for((mode,label) in listOf(0 to "Uit",1 to "Observeren",2 to "Automatisch")){
-                        FilterChip(selected=posterMode==mode,enabled=vm.identityEnabled && !posterUpdating,label={Text(label)},onClick={
-                            posterUpdating=true
-                            scope.launch{
-                                try{
-                                    withContext(Dispatchers.IO){IdentityPublication.mutate{prefs.setPosterMode(mode)}}
-                                    posterMode=mode;vm.resourcesChanged();refresh++
-                                }finally{posterUpdating=false}
-                            }
-                        })
+    SettingsPage(tr("Titels en posters herkennen"),back,close,enabled=!resetting){
+        SettingsToggle(tr("Lokale streammatching (PMII)"),vm.identityEnabled,vm::enableIdentityIndex)
+        Text(tr("Herkent en onthoudt versies van dezelfde film of serie op dit apparaat, zonder extra streams te openen. Uit: automatische matching pauzeert; bestaande relaties blijven bewaard."),style=MaterialTheme.typography.bodySmall)
+        HorizontalDivider()
+        Text(tr("Automatic Poster Matching"),style=MaterialTheme.typography.titleSmall)
+        Text(tr("Vergelijk originele posters lokaal. Observeren geeft alleen suggesties. Automatisch verwerkt ook titelgroepen buiten beeld, haalt begrensd ontbrekend posterbewijs op en herbeoordeelt automatische metadatakoppelingen. Handmatige keuzes blijven beschermd."),style=MaterialTheme.typography.bodySmall)
+        FlowRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+            for((mode,label) in listOf(0 to tr("Uit"),1 to tr("Observeren"),2 to tr("Automatisch"))){
+                FilterChip(selected=posterMode==mode,enabled=vm.identityEnabled && !posterUpdating,label={Text(label)},onClick={
+                    posterUpdating=true
+                    scope.launch{
+                        try{
+                            withContext(Dispatchers.IO){IdentityPublication.mutate{prefs.setPosterMode(mode)}}
+                            posterMode=mode;vm.resourcesChanged();refresh++
+                        }finally{posterUpdating=false}
                     }
-                }
-                TextButton(onClick={expanded=!expanded},modifier=Modifier.fillMaxWidth()){Text(if(expanded)"Instellingen en statistieken verbergen ▲" else "Instellingen en statistieken openen ▼")}
-                if(expanded){
-                    Text("PMII-opslagbudget (zachte grens)",style=MaterialTheme.typography.titleSmall)
-                    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                        for(value in listOf(25,50,100))FilterChip(selected=budget==value,enabled=vm.identityEnabled,onClick={
-                            budget=value;prefs.setBudget(value);vm.resourcesChanged();refresh++
-                        },label={Text("$value MiB")})
-                    }
-                    Text("Pauzeer groei bij de geschatte grens; bestaande relaties en beslissingen blijven bewaard.",style=MaterialTheme.typography.bodySmall)
-                    Row(verticalAlignment=Alignment.CenterVertically){
-                        Checkbox(checked=background,enabled=vm.identityEnabled,onCheckedChange={background=it;prefs.setBackground(it);vm.resourcesChanged()})
-                        Text("Wachtrij buiten de app verwerken")
-                    }
-                    Row(verticalAlignment=Alignment.CenterVertically){
-                        Checkbox(checked=charging,enabled=background && vm.identityEnabled,onCheckedChange={charging=it;prefs.setCharging(it);vm.resourcesChanged()})
-                        Text("Alleen tijdens opladen")
-                    }
-                    Text("Android plant kleine lokale batches naar vermogen, niet continu. Geen externe lookup of extra streamverbindingen.",style=MaterialTheme.typography.bodySmall)
-                    HorizontalDivider()
-                    Text("PMII-statistieken",style=MaterialTheme.typography.titleSmall)
-                    stats?.let{s->
-                        Text("Onderzochte items: ${s.examined} · titelgroepen: ${s.buckets}")
-                        Text("Relaties: ${s.members} · logische groepen: ${s.groups}")
-                        Text("Wachtrij: ${s.pending} · beslissingen: ${s.reviews}")
-                        Text("Posterfingerprints: ${s.posters}")
-                        Text("Publicatierecords: ${s.published} (ook oude sessies)")
-                        for(c in s.confidence)Text("${c.confidence}: ${c.count}")
-                        Text("Geschatte index: "+mib(s.estimate)+" / $budget MiB")
-                        s.measuredIndex?.let{Text("Gemeten indexpagina's: "+mib(it))}
-                        Text("Hele catalogus: "+mib(s.allocated)+" · WAL: "+mib(s.wal))
-                        if(s.estimate>=budget*MIB)Text("Opslaggrens bereikt; uitbreiding gepauzeerd.",color=MaterialTheme.colorScheme.tertiary)
-                    } ?: Text(if(failure)"Statistieken niet beschikbaar." else "Statistieken laden…")
-                    TextButton(onClick={refresh++}){Text("Statistieken vernieuwen")}
-                    TextButton(onClick={confirm=true},enabled=!resetting){Text("Afgeleide index herstellen")}
-                }
-                HorizontalDivider()
+                })
             }
-            SettingsToggle("Slim films en series bundelen",vm.bundleEnabled,vm::setBundleEnabled)
-            Text("Toont bekende versies als één titel met meerdere streams. Uit: iedere stream verschijnt afzonderlijk; lokale matching en opgeslagen relaties blijven onafhankelijk.",style=MaterialTheme.typography.bodySmall)
-            SmartPlaybackSettings(vm.profile,vm.ownsDevice)
-            HorizontalDivider()
-            Text("Metadata: na 7 dagen verouderd, maar behouden totdat de begrensde cache ruimte nodig heeft. Vernieuwing bij volledige details.",style=MaterialTheme.typography.bodySmall)
         }
-    },confirmButton={})
-    if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text("Index herstellen?")},text={Text("Wis uitsluitend afgeleide relaties en de wachtrij. Bronnen, metadata, favorieten en bevestigde/afgewezen gebruikersbeslissingen blijven intact. SQLite kan vrijgekomen ruimte hergebruiken.")},confirmButton={
+        TextButton(onClick={expanded=!expanded},modifier=Modifier.fillMaxWidth()){Text(if(expanded)tr("Instellingen en statistieken verbergen ▲") else tr("Instellingen en statistieken openen ▼"))}
+        if(expanded){
+            Text(tr("PMII-opslagbudget (zachte grens)"),style=MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                for(value in listOf(25,50,100))FilterChip(selected=budget==value,enabled=vm.identityEnabled,onClick={
+                    budget=value;prefs.setBudget(value);vm.resourcesChanged();refresh++
+                },label={Text("$value MiB")})
+            }
+            Text(tr("Pauzeer groei bij de geschatte grens; bestaande relaties en beslissingen blijven bewaard."),style=MaterialTheme.typography.bodySmall)
+            Row(verticalAlignment=Alignment.CenterVertically){
+                Checkbox(checked=background,enabled=vm.identityEnabled,onCheckedChange={background=it;prefs.setBackground(it);vm.resourcesChanged()})
+                Text(tr("Wachtrij buiten de app verwerken"))
+            }
+            Row(verticalAlignment=Alignment.CenterVertically){
+                Checkbox(checked=charging,enabled=background && vm.identityEnabled,onCheckedChange={charging=it;prefs.setCharging(it);vm.resourcesChanged()})
+                Text(tr("Alleen tijdens opladen"))
+            }
+            Text(tr("Android plant kleine lokale batches naar vermogen, niet continu. Geen externe lookup of extra streamverbindingen."),style=MaterialTheme.typography.bodySmall)
+            HorizontalDivider()
+            Text(tr("PMII-statistieken"),style=MaterialTheme.typography.titleSmall)
+            stats?.let{s->
+                Text(tr("Onderzochte items: {0} · titelgroepen: {1}",s.examined,s.buckets))
+                Text(tr("Relaties: {0} · logische groepen: {1}",s.members,s.groups))
+                Text(tr("Wachtrij: {0} · beslissingen: {1}",s.pending,s.reviews))
+                Text(tr("Posterfingerprints: {0}",s.posters))
+                Text(tr("Publicatierecords: {0} (ook oude sessies)",s.published))
+                for(c in s.confidence)Text("${c.confidence}: ${c.count}")
+                Text(tr("Geschatte index: ")+mib(s.estimate)+" / $budget MiB")
+                s.measuredIndex?.let{Text(tr("Gemeten indexpagina's: ")+mib(it))}
+                Text(tr("Hele catalogus: ")+mib(s.allocated)+" · WAL: "+mib(s.wal))
+                if(s.estimate>=budget*MIB)Text(tr("Opslaggrens bereikt; uitbreiding gepauzeerd."),color=MaterialTheme.colorScheme.tertiary)
+            } ?: Text(if(failure)tr("Statistieken niet beschikbaar.") else tr("Statistieken laden…"))
+            TextButton(onClick={refresh++}){Text(tr("Statistieken vernieuwen"))}
+            TextButton(onClick={confirm=true},enabled=!resetting){Text(tr("Afgeleide index herstellen"))}
+        }
+    }
+    if(confirm)AlertDialog(onDismissRequest={confirm=false},title={Text(tr("Index herstellen?"))},text={Text(tr("Wis uitsluitend afgeleide relaties en de wachtrij. Bronnen, metadata, favorieten en bevestigde/afgewezen gebruikersbeslissingen blijven intact. SQLite kan vrijgekomen ruimte hergebruiken."))},confirmButton={
         TextButton(onClick={confirm=false;resetting=true;scope.launch{
             try{withContext(Dispatchers.IO){resetDerivedIndex(vm.engine.db);app.getSharedPreferences("logical_catalog",0).edit().remove("sweep_scope").apply()};vm.resourcesChanged();refresh++}
             catch(e:CancellationException){throw e}catch(_:Exception){failure=true}
             finally{resetting=false}
-        }}){Text("Herstellen")}
-    },dismissButton={TextButton(onClick={confirm=false}){Text("Annuleren")}})
+        }}){Text(tr("Herstellen"))}
+    },dismissButton={TextButton(onClick={confirm=false}){Text(tr("Annuleren"))}})
 }

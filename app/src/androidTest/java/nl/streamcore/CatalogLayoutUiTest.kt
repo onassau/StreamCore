@@ -232,7 +232,7 @@ class CatalogLayoutUiTest {
         compose.onNodeWithText("Handmatig").performClick()
         compose.onNodeWithText(BrowseSort.MANUAL.label).assertExists()
     }
-    @Test fun seasonListHasCollapsibleHeadersAndQuickNavigation(){
+    @Test fun seasonTabsShowOneSeasonAtATime(){
         val episodes=listOf(
             Media("1","source","Lost S01E01",MediaKind.EPISODE),
             Media("2","source","Lost 1x02",MediaKind.EPISODE),
@@ -243,11 +243,12 @@ class CatalogLayoutUiTest {
         }
         compose.onNodeWithText("Lost S01E01").assertExists()
         compose.onNodeWithText("Lost Season 2 Episode 1").assertDoesNotExist()
-        compose.onNodeWithText("Seizoen 1").performClick()
-        compose.onNodeWithText("Lost S01E01").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Seizoenen kiezen").performClick()
-        compose.onNodeWithText("Seizoen 2 · 1").performClick()
+        compose.onNodeWithText("2 afleveringen").assertExists()
+        compose.onNodeWithText("Seizoen 2").performClick()
         compose.onNodeWithText("Lost Season 2 Episode 1").assertExists()
+        compose.onNodeWithText("Lost S01E01").assertDoesNotExist()
+        compose.onNodeWithText("Seizoen 1").performClick()
+        compose.onNodeWithText("Lost 1x02").assertExists()
     }
     @Test fun epgGroupSelectionCanUseTheCollapsedFineTunePanel(){
         compose.setContent {

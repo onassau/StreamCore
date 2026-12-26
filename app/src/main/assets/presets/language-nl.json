@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "settings": {
+    "metadata_preferences": {
+      "language": "nl-NL"
+    },
+    "player-preferences": {
+      "language-enabled": true,
+      "audio": "",
+      "audio2": "en",
+      "text": "en",
+      "text2": "nl",
+      "textOff": false
+    }
+  }
+}

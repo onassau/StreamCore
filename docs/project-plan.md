@@ -2,12 +2,20 @@
 
 **Baseline: 22 December 2026 — v0.6.7, versionCode 86, signed release published.** [Exact evidence](releases/v0.6.7.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.6.7). Main integration tracked in PR #30. Historical physical UAT stays separately documented; repeat UAT of build 86 explicitly waived.
 
+**In progress: v0.7.8, versionCode 108.** [Trailers that open outside StreamCore by the user's choice](companion-trailers.md#youtube), on top of v0.7.7: [Streaming to a TV](stream-to-device.md), on top of v0.7.4: [External collections, discovery and swipe](external-discovery-collections.md), and [swiping together on own devices](live-swipe.md) with Synced Devices Mesh v0.7.0-alpha. Built on a separate branch; the v0.6.19 release line is unchanged. Physical test is open.
+
+**v0.6.19, versionCode 99.** Synchronizing from the detail view never worked on the owner's phone and tablet. It now shares the metadata a device has, without manual confirmation; pairing by touch or one scan is in Mesh v0.6.0-alpha. Physical retest is open.
+
+**v0.6.18, versionCode 98.** Corrections from the owner's phone test of v0.6.17: rails failed to load, playback stopped with error 2004 and trailers had no full screen. Physical retest is open.
+
+**Development line: 24 December 2026 — v0.6.17, versionCode 97, on `develop`.** Trailers through the Companion, the cinematic interface and grouped settings are integrated with all required checks green. Physical phone acceptance is open for v0.6.14 to v0.6.17. No release has been made from it. [Current roadmap](roadmap.md).
+
 ## Product vision
 
 Product direction (owner decision, 22 December 2026): StreamCore is an IPTV Media Library, not a media downloader, Plex/Jellyfin/Silo-style server or content provider. Its selling point is a feature-rich IPTV streaming experience with automation, rich optional metadata, control over viewing and local-first, privacy-preserving multi-device optimization. Core stays generic and independently usable; F-Droid AntiFeatures motivate separately optional service integrations, not a guarantee of acceptance. No advertising, tracking or paid feature gates. Planned multi-device knowledge coordination must minimize duplicate provider/API calls and respect quotas. Earlier offline-media download/self-hosted server ideas are not current product scope; do not implement or advertise them without a new explicit owner decision. Roadmap features may be featured prominently as planned, never as released.
 
 
-![Released v0.6.7 architecture](diagrams/system-map-v067.svg)
+![Current architecture, v0.6.16 development](diagrams/system-map-v0616.svg)
 
 ## Baseline and technical scope
 
@@ -39,7 +47,7 @@ Development code 57: [automatic poster matching](automatic-poster-matching.md) a
 | 0.10.0 Player refinements and statistics | Playback robustness, import statistics and user control. |
 | 1.0.0 Stable | Compatibility/governance, repeatable signed releases and validated quality targets. |
 | 1.1.0 Advanced Live TV/EPG | Deferred DVR/timeshift/multiview evaluation as separately scoped optional functionality. |
-| 1.2.x Distributed Stream Intelligence & Knowledge Orchestration | [Dedicated release train](distributed-stream-intelligence-roadmap.md): local Deep Stream Inspection, optional Synced Device Knowledge, distributed deduplication and provider/account quota governance, generic companion lookup coordination and shared technical intelligence. Gated by real-source integrity acceptance; no v1.0 blocker. |
+| 1.2.x Distributed Stream Intelligence & Knowledge Orchestration | [Dedicated release train](distributed-stream-intelligence-roadmap.md): local Deep Stream Inspection, optional Synced Devices Mesh, distributed deduplication and provider/account quota governance, generic companion lookup coordination and shared technical intelligence. Gated by real-source integrity acceptance; no v1.0 blocker. |
 | 1.3.x Family Controls & Statistics | [Dedicated release train](family-controls-statistics-roadmap.md): profile authentication/PIN, centralized family eligibility, family management and profile-isolated statistics; optional authenticated policy distribution. Moved from v0.6.7 by owner. |
 
 Do not infer completion of planned work from this roadmap. Open: global unique title paging beyond bounded windows; further device/provider coverage; signed physical upgrade/data preservation; dependency and licensing/source provenance review; F-Droid recipe/AntiFeatures review, no guarantee of acceptance; periodic audit operational monitoring. The owner selected Seamless for v0.5.13.
@@ -75,7 +83,7 @@ Earlier plans, baseline measurements and detailed historical proposals remain re
 
 ## Stream import integrity gate — 20 December 2026
 
-Owner requires real-source validation and reviewed legacy duplicate reconciliation before Synced Device Knowledge or Community Companion implementation. See [stream import integrity](stream-import-integrity.md) for the initial movie gate, diagnosis and acceptance criteria. No synthetic green build alone closes the gate.
+Owner requires real-source validation and reviewed legacy duplicate reconciliation before Synced Devices Mesh or Community Companion implementation. See [stream import integrity](stream-import-integrity.md) for the initial movie gate, diagnosis and acceptance criteria. No synthetic green build alone closes the gate.
 
 Code 51 exact movie admission push CI green at 85acabd; code 52 owner-only local movie audit push CI green at c098cba, integrated via PR #17. The real-source and safe reconciliation gate remains open.
 

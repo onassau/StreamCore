@@ -54,42 +54,45 @@ internal suspend fun originalLanguage(context:Context,media:Media):String? {
     var profile by remember{mutableStateOf(playbackPreferences(app,owner).profile)}
     var message by remember{mutableStateOf("")}
     val scope=rememberCoroutineScope()
-    HorizontalDivider()
-    SettingsToggle("Slim afspelen",enabled){enabled=it;prefs.edit().putBoolean("smart-enabled",it).apply()}
-    Text("Kies wat bij meerdere bevestigde versies telt. Uit: je kiest zelf een stream.",style=MaterialTheme.typography.bodySmall)
+    SettingsToggle(tr("Slim afspelen"),enabled){enabled=it;prefs.edit().putBoolean("smart-enabled",it).apply()}
+    Text(tr("Kies wat bij meerdere bevestigde versies telt. Uit: je kiest zelf een stream."),style=MaterialTheme.typography.bodySmall)
     for(p in PlaybackProfile.entries)Row(verticalAlignment=Alignment.CenterVertically){
         RadioButton(selected=profile==p,enabled=enabled,onClick={profile=p;prefs.edit().putString("smart-profile",p.name).apply()})
         Text(p.label,color=if(enabled)LocalContentColor.current else MaterialTheme.colorScheme.onSurface.copy(alpha=.38f))
     }
-    Text("Alleen lokaal. De laatste 7 dagen tellen mee. Er worden geen andere streams geopend.",style=MaterialTheme.typography.bodySmall)
+    Text(tr("Alleen lokaal. De laatste 7 dagen tellen mee. Er worden geen andere streams geopend."),style=MaterialTheme.typography.bodySmall)
     if(canClearEvidence)TextButton(onClick={
         scope.launch{
-            try{withContext(Dispatchers.IO){Store(app).clearPlaybackEvidence()};message="Afspeelmetingen gewist. Kijkposities zijn bewaard."}
+            try{withContext(Dispatchers.IO){Store(app).clearPlaybackEvidence()};message=tr("Afspeelmetingen gewist. Kijkposities zijn bewaard.")}
             catch(e:CancellationException){throw e}
-            catch(_:Exception){message="Wissen mislukt."}
+            catch(_:Exception){message=tr("Wissen mislukt.")}
         }
-    }){Text("Lokale afspeelmetingen wissen")}
+    }){Text(tr("Lokale afspeelmetingen wissen"))}
     if(message.isNotEmpty())Text(message,style=MaterialTheme.typography.bodySmall)
-    HorizontalDivider()
+}
+/** Profile-scoped audio and subtitle order; also read by smart playback. */
+@Composable internal fun LanguageSettings(owner:ProfileContext=ProfileContext.LOCAL){
+    val app=LocalContext.current.applicationContext
+    val prefs=remember(app,owner){profilePrefs(app,"player-preferences",owner)}
     var languages by remember{mutableStateOf(languagePreferencesEnabled(app,owner))}
     var audio by remember{mutableStateOf(prefs.getString("audio","").orEmpty())}
     var audio2 by remember{mutableStateOf(prefs.getString("audio2","").orEmpty())}
     var subtitles by remember{mutableStateOf(if(prefs.getBoolean("textOff",false))"off" else prefs.getString("text","").orEmpty())}
     var subtitles2 by remember{mutableStateOf(prefs.getString("text2","").orEmpty())}
-    SettingsToggle("Voorkeur taal & ondertiteling",languages){languages=it;prefs.edit().putBoolean("language-enabled",it).apply()}
-    Text("De speler probeert eerst voorkeur 1 en daarna voorkeur 2. Origineel gebruikt bekende lokale metadata. Bij slim afspelen tellen de voorkeuren ook mee in de score.",style=MaterialTheme.typography.bodySmall)
-    LanguageMenu("Audio 1",audio,languages,true,false){audio=it;prefs.edit().putString("audio",it).apply()}
-    LanguageMenu("Audio 2",audio2,languages,true,false){audio2=it;prefs.edit().putString("audio2",it).apply()}
-    LanguageMenu("Ondertiteling 1",subtitles,languages,false,true){
+    SettingsToggle(tr("Voorkeur taal & ondertiteling"),languages){languages=it;prefs.edit().putBoolean("language-enabled",it).apply()}
+    Text(tr("De speler probeert eerst voorkeur 1 en daarna voorkeur 2. Origineel gebruikt bekende lokale metadata. Bij slim afspelen tellen de voorkeuren ook mee in de score."),style=MaterialTheme.typography.bodySmall)
+    LanguageMenu(tr("Audio 1"),audio,languages,true,false){audio=it;prefs.edit().putString("audio",it).apply()}
+    LanguageMenu(tr("Audio 2"),audio2,languages,true,false){audio2=it;prefs.edit().putString("audio2",it).apply()}
+    LanguageMenu(tr("Ondertiteling 1"),subtitles,languages,false,true){
         subtitles=it;prefs.edit().putBoolean("textOff",it=="off").putString("text",if(it=="off")"" else it).apply()
     }
-    LanguageMenu("Ondertiteling 2",subtitles2,languages && subtitles!="off",false,false){subtitles2=it;prefs.edit().putString("text2",it).apply()}
+    LanguageMenu(tr("Ondertiteling 2"),subtitles2,languages && subtitles!="off",false,false){subtitles2=it;prefs.edit().putString("text2",it).apply()}
 }
 
 @Composable private fun LanguageMenu(label:String,selected:String,enabled:Boolean,original:Boolean,canDisable:Boolean,change:(String)->Unit){
     var open by remember{mutableStateOf(false)}
-    val options=languageOptions()+(if(original)listOf("original" to "Origineel") else emptyList())+
-        (if(canDisable)listOf("off" to "Uit") else emptyList())
+    val options=languageOptions()+(if(original)listOf("original" to tr("Origineel")) else emptyList())+
+        (if(canDisable)listOf("off" to tr("Uit")) else emptyList())
     Box{
         OutlinedButton(onClick={open=true},enabled=enabled,modifier=Modifier.fillMaxWidth()){
             Text(label+" · "+(options.find{it.first==selected}?.second ?: selected))

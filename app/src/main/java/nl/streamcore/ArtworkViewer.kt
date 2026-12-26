@@ -48,17 +48,17 @@ import kotlinx.coroutines.launch
                     if(page==pager.currentPage){scaleX=zoom;scaleY=zoom;translationX=pan.x;translationY=pan.y}
                 },contentAlignment=Alignment.Center){
                     val image=if(page==0)visual?.poster else backdrop
-                    if(image!=null)Image(image,if(page==0)"Poster" else "Achtergrondillustratie",Modifier.fillMaxSize(),contentScale=ContentScale.Fit)
+                    if(image!=null)Image(image,if(page==0)tr("Poster") else tr("Achtergrondillustratie"),Modifier.fillMaxSize(),contentScale=ContentScale.Fit)
                     else ProviderArtwork(media,source,Modifier.fillMaxSize())
                 }
             }
-            IconButton(onClick=onClose,modifier=Modifier.align(Alignment.TopEnd)){Icon(Icons.Default.Close,"Sluiten",tint=Color.White)}
+            IconButton(onClick=onClose,modifier=Modifier.align(Alignment.TopEnd)){Icon(Icons.Default.Close,tr("Sluiten"),tint=Color.White)}
             if(count>1){
                 IconButton(onClick={scope.launch{pager.animateScrollToPage(pager.currentPage-1)}},enabled=pager.currentPage>0,modifier=Modifier.align(Alignment.CenterStart)){
-                    Icon(Icons.Default.ChevronLeft,"Vorige afbeelding",tint=Color.White.copy(alpha=if(pager.currentPage>0)1f else .3f))
+                    Icon(Icons.Default.ChevronLeft,tr("Vorige afbeelding"),tint=Color.White.copy(alpha=if(pager.currentPage>0)1f else .3f))
                 }
                 IconButton(onClick={scope.launch{pager.animateScrollToPage(pager.currentPage+1)}},enabled=pager.currentPage<count-1,modifier=Modifier.align(Alignment.CenterEnd)){
-                    Icon(Icons.Default.ChevronRight,"Volgende afbeelding",tint=Color.White.copy(alpha=if(pager.currentPage<count-1)1f else .3f))
+                    Icon(Icons.Default.ChevronRight,tr("Volgende afbeelding"),tint=Color.White.copy(alpha=if(pager.currentPage<count-1)1f else .3f))
                 }
             }
         }

@@ -26,39 +26,39 @@ import kotlinx.coroutines.CancellationException
     val filtered=entries.orEmpty().filter{
         when(mode){1->it.seen;2->!it.seen;else->it.recorded}
     }.sortedByDescending{if(mode==0)it.lastPlayed else it.revision}
-    AlertDialog(onDismissRequest=close,title={Text("Kijkgeschiedenis")},text={
+    AlertDialog(onDismissRequest=close,title={Text(tr("Kijkgeschiedenis"))},text={
         Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
             Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                listOf("Recent","Bekeken","Onbekeken").forEachIndexed{i,label->
+                listOf(tr("Recent"),tr("Bekeken"),tr("Onbekeken")).forEachIndexed{i,label->
                     FilterChip(selected=mode==i,onClick={mode=i},label={Text(label)})
                 }
             }
             if(entries==null)LinearProgressIndicator(Modifier.fillMaxWidth())
-            else if(filtered.isEmpty())Text("Geen kijkitems in deze selectie.")
+            else if(filtered.isEmpty())Text(tr("Geen kijkitems in deze selectie."))
             else LazyColumn(Modifier.heightIn(max=450.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                 items(filtered,key={watchKey(it.source,it.id)}){entry->
                     Card(Modifier.fillMaxWidth()){
                         Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
                             Text(entry.title,style=MaterialTheme.typography.titleMedium)
                             if(entry.kind==MediaKind.EPISODE)Text("S${entry.season} · A${entry.episode}")
-                            Text(if(entry.seen)"Bekeken" else "Onbekeken",style=MaterialTheme.typography.labelMedium)
+                            Text(if(entry.seen)tr("Bekeken") else tr("Onbekeken"),style=MaterialTheme.typography.labelMedium)
                             if(entry.recorded)Text(java.time.Instant.ofEpochMilli(entry.lastPlayed).atZone(java.time.ZoneId.systemDefault()).format(java.time.format.DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm")),style=MaterialTheme.typography.bodySmall)
                             if(vm.continuityEnabled)DetailWatchProgress(entry.position,entry.fraction(),entry.duration)
-                            TextButton(onClick={vm.openWatchProgress(entry,false,::stillHere)},enabled=!vm.busy){Text("Afspelen")}
+                            TextButton(onClick={vm.openWatchProgress(entry,false,::stillHere)},enabled=!vm.busy){Text(tr("Afspelen"))}
                             TextButton(onClick={vm.editHistory(entry,if(entry.seen)WatchEdit.UNSEEN else WatchEdit.SEEN)}){
-                                Text(if(entry.seen)"Markeer onbekeken" else "Markeer bekeken")
+                                Text(if(entry.seen)tr("Markeer onbekeken") else tr("Markeer bekeken"))
                             }
-                            TextButton(onClick={confirm=entry}){Text("Verwijder uit geschiedenis")}
+                            TextButton(onClick={confirm=entry}){Text(tr("Verwijder uit geschiedenis"))}
                         }
                     }
                 }
             }
         }
-    },confirmButton={TextButton(onClick=close){Text("Sluiten")}})
+    },confirmButton={TextButton(onClick=close){Text(tr("Sluiten"))}})
     confirm?.let{entry->
-        AlertDialog(onDismissRequest={confirm=null},title={Text("Kijkgegevens verwijderen?")},
-            text={Text("De kijkstatus en afspeelpositie voor deze fysieke stream worden gewist.")},
-            confirmButton={TextButton(onClick={vm.editHistory(entry,WatchEdit.REMOVE);confirm=null}){Text("Verwijderen")}},
-            dismissButton={TextButton(onClick={confirm=null}){Text("Annuleren")}})
+        AlertDialog(onDismissRequest={confirm=null},title={Text(tr("Kijkgegevens verwijderen?"))},
+            text={Text(tr("De kijkstatus en afspeelpositie voor deze fysieke stream worden gewist."))},
+            confirmButton={TextButton(onClick={vm.editHistory(entry,WatchEdit.REMOVE);confirm=null}){Text(tr("Verwijderen"))}},
+            dismissButton={TextButton(onClick={confirm=null}){Text(tr("Annuleren"))}})
     }
 }

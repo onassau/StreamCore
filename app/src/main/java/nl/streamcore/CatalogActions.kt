@@ -2,7 +2,9 @@ package nl.streamcore
 
 import android.content.Context
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -65,7 +67,7 @@ internal class CatalogActions{
     IconButton(onClick=open,modifier=modifier.size(48.dp)){
         Surface(shape=CircleShape,color=MaterialTheme.colorScheme.surface.copy(alpha=0.88f)){
             Box(Modifier.size(30.dp),contentAlignment=Alignment.Center){
-                Icon(Icons.Default.Info,"Details en versies",Modifier.size(20.dp))
+                Icon(Icons.Default.Info,tr("Details en versies"),Modifier.size(20.dp))
             }
         }
     }
@@ -74,9 +76,9 @@ internal class CatalogActions{
 @OptIn(ExperimentalFoundationApi::class)
 @Composable internal fun Modifier.catalogEntryAction(
     m:Media,vm:MainModel?,scope:CatalogBrowseScope?,details:()->Unit,play:()->Unit,
-    availability:(suspend ()->Boolean)?=null
+    interaction:MutableInteractionSource?=null,availability:(suspend ()->Boolean)?=null
 ):Modifier{
-    if(!m.hasDetails())return clickable(onClick=play)
+    if(!m.hasDetails())return clickable(interactionSource=interaction,indication=LocalIndication.current,onClick=play)
     val context=LocalContext.current.applicationContext
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val requests=vm?.entryActions ?: remember{CatalogActions()}
@@ -94,8 +96,8 @@ internal class CatalogActions{
                 stillHere={lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)})
         }
     }
-    return combinedClickable(onClick={act(false)},onLongClick={act(true)},
-        onLongClickLabel=if(m.kind==MediaKind.SERIES)"Afleveringen openen" else "Direct afspelen")
+    return combinedClickable(interactionSource=interaction,indication=LocalIndication.current,onClick={act(false)},onLongClick={act(true)},
+        onLongClickLabel=if(m.kind==MediaKind.SERIES)tr("Afleveringen openen") else tr("Direct afspelen"))
 }
 
 internal suspend fun MainModel.checkedRow(m:Media):Media?{
@@ -129,18 +131,20 @@ internal suspend fun MainModel.resolveMovie(m:Media,scope:CatalogBrowseScope?,sm
 /** Shared card action menu. It is a sibling of the card's tap/hold target, not a nested gesture. */
 @Composable internal fun MediaOverflow(m:Media,vm:MainModel,modifier:Modifier=Modifier,play:()->Unit,details:()->Unit){
     var menu by remember(m.source,m.kind,m.id){mutableStateOf(false)}
+    val shareable=m.kind==MediaKind.MOVIE || m.kind==MediaKind.SERIES
     Box(modifier){
         IconButton(onClick={vm.entryActions.cancel();menu=true},modifier=Modifier.size(48.dp)){
-            Surface(shape=CircleShape,color=MaterialTheme.colorScheme.surface.copy(alpha=.88f)){
-                Icon(Icons.Default.MoreVert,"Media-opties",Modifier.padding(5.dp).size(20.dp))
+            Surface(shape=CircleShape,color=androidx.compose.ui.graphics.Color.Black.copy(alpha=.5f),contentColor=androidx.compose.ui.graphics.Color.White){
+                Icon(Icons.Default.MoreVert,tr("Media-opties"),Modifier.padding(4.dp).size(18.dp))
             }
         }
         DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
-            if(m.hasDetails())DropdownMenuItem(text={Text("Details")},onClick={menu=false;details()})
-            DropdownMenuItem(text={Text("Afspelen")},onClick={menu=false;play()})
-            DropdownMenuItem(text={Text(if(vm.isWatchlisted(m))"Van watchlist verwijderen" else "Op watchlist zetten")},onClick={menu=false;vm.watchlist(m)})
-            DropdownMenuItem(text={Text(if(vm.isFavorite(m))"Favoriet verwijderen" else "Favoriet toevoegen")},onClick={menu=false;vm.favorite(m)})
+            if(m.hasDetails())DropdownMenuItem(text={Text(tr("Details"))},onClick={menu=false;details()})
+            DropdownMenuItem(text={Text(tr("Afspelen"))},onClick={menu=false;play()})
+            DropdownMenuItem(text={Text(if(vm.isWatchlisted(m))tr("Van watchlist verwijderen") else tr("Op watchlist zetten"))},onClick={menu=false;vm.watchlist(m)})
+            DropdownMenuItem(text={Text(if(vm.isFavorite(m))tr("Favoriet verwijderen") else tr("Favoriet toevoegen"))},onClick={menu=false;vm.favorite(m)})
             WatchMenuItems(vm,m){menu=false}
+            if(shareable && menu && rememberKnowledgeCapability())DropdownMenuItem(text={Text(trResource(R.string.knowledge_action))},onClick={menu=false;vm.requestKnowledgeSync(m);details()})
         }
     }
 }

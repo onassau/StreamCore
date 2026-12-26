@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "settings": {
+    "metadata_preferences": {
+      "automatic": true,
+      "visible_automatic": true,
+      "minimized_automatic": true,
+      "stream_inspection": true,
+      "manual_header_kib": 0,
+      "manual_interval_ms": 0
+    },
+    "logical_catalog": {
+      "progressive_matching": true,
+      "budget_mib": 100,
+      "background": true,
+      "charging_only": true,
+      "poster_matching": 2,
+      "bundle_enabled": true,
+      "outside_browse": false
+    },
+    "process_queue": {
+      "priority_level": 5,
+      "terminal_priorities": [],
+      "execution_paused": [
+        "3",
+        "4"
+      ]
+    },
+    "personal_library": {
+      "continuity": true,
+      "history": true,
+      "series_intelligence": true,
+      "failover": true,
+      "movie_watch_filter": 0
+    },
+    "player-preferences": {
+      "smart-enabled": true,
+      "language-enabled": true,
+      "smart-profile": "BALANCED",
+      "autoNext": true
+    },
+    "catalog_timeline": {
+      "recording": true,
+      "days": 30,
+      "interval": 12,
+      "unmetered": true,
+      "charging": false,
+      "startup_new": 15
+    },
+    "swipe": {
+      "filter": "ALL",
+      "hide_seen": false,
+      "hide_rated": true,
+      "maximum": 15,
+      "judged_return": 0,
+      "random": true,
+      "age": 0,
+      "autoplay": true,
+      "sound": true
+    },
+    "film_series_v1": {
+      "check": "WEEKLY"
+    },
+    "series-own": {
+      "suggest": true
+    },
+    "import-diagnostics": {
+      "enabled": true
+    },
+    "discovery": {
+      "notify": true,
+      "recommend_history": true,
+      "follow": true
+    },
+    "extras_preferences": {
+      "enabled": true
+    },
+    "knowledge_auto_v1": {
+      "enabled": true
+    },
+    "device-policy": {
+      "allow-protected-capture": true
+    }
+  }
+}

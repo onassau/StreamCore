@@ -15,12 +15,15 @@ internal suspend fun releaseAfterCleanup(cleanup:suspend ()->Unit,release:()->Un
     try{cleanup()}finally{release()}
 }
 
+/** Background levels: switched on by whoever wants them. */
+internal val DEFAULT_PAUSED=setOf("3","4")
+
 internal object PriorityExecution {
     val paused=MutableStateFlow<Set<Int>>(emptySet())
     @Volatile private var lastHigh=SystemClock.elapsedRealtime()
     fun load(context:Context){
         paused.value=context.getSharedPreferences("process_queue",Context.MODE_PRIVATE)
-            .getStringSet("execution_paused",emptySet()).orEmpty().mapNotNull{it.toIntOrNull()?.takeIf{p->p in 0..4}}.toSet()
+            .getStringSet("execution_paused",DEFAULT_PAUSED).orEmpty().mapNotNull{it.toIntOrNull()?.takeIf{p->p in 0..4}}.toSet()
     }
     fun set(context:Context,priority:Int,value:Boolean){
         val next=if(value)paused.value+priority else paused.value-priority
@@ -39,7 +42,7 @@ internal object PriorityExecution {
             if(q.ahead>0 || q.viewportActive==2)add(2)
             q.buckets.filter{it.count>0}.forEach{add(bucketPriority(it.kind,it.priority,current))}
             q.identityActive?.let{add(ProcessTrace.identityPriority(it,current))}
-            trace.active.filter{it.phase!="Wacht op beoordeling"}.mapNotNullTo(this){it.priority.removePrefix("P").toIntOrNull()}
+            trace.active.filter{it.phase!=tr("Wacht op beoordeling")}.mapNotNullTo(this){it.priority.removePrefix("P").toIntOrNull()}
         }
     }
     fun enabled(priority:Int)=priority !in paused.value && !ProcessTrace.executionPaused.value

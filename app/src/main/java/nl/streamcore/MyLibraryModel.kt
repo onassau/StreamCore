@@ -1,8 +1,9 @@
 package nl.streamcore
 
-internal enum class LibrarySection(val label:String){
+internal enum class LibrarySection(private val nl:String){
     CONTINUE("Verder kijken"), WATCHLIST("Watchlist"), FAVORITES("Favorieten"),
-    RECENT("Recent bekeken"), WATCHED("Bekeken"), RECOVER("Oude favorieten")
+    RECENT("Recent bekeken"), WATCHED("Bekeken"), RECOVER("Oude favorieten");
+    val label get()=tr(nl)
 }
 internal fun libraryWatchSelection(entries:Collection<WatchProgress>,section:LibrarySection,kind:String,search:String):List<WatchProgress>{
     return entries.filter{entry->

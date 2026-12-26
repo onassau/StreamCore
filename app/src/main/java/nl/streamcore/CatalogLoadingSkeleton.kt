@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
     Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
             CircularProgressIndicator(Modifier.size(18.dp),strokeWidth=2.dp)
-            Text("Catalogus laden…",style=MaterialTheme.typography.labelMedium)
+            Text(tr("Catalogus laden…"),style=MaterialTheme.typography.labelMedium)
         }
         if(layout==CatalogLayout.GRID){
             val expanded=density==CardDensity.LARGE && kind in setOf(MediaKind.MOVIE,MediaKind.SERIES)

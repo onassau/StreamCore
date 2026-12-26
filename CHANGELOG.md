@@ -1,5 +1,143 @@
 # StreamCore changelog
 
+## v0.8.0 — First start, help and app language (code 112)
+
+- **App language.** Dutch or English for the whole app, separate from metadata, audio and subtitles. [How it works](docs/app-language.md).
+- **First start.** Choose your language and name, then take a tour with the demo or set it up yourself: everything automatic, bare, or from a file. Add-ons are paired in the same place.
+- **Help.** Tap anything and see what it does, as a short story while the rest dims. Start it from the settings or from a details page. [Help and first start](docs/help-and-first-start.md).
+- **Better defaults.** Swipe 15 titles, MKV information and import diagnostics on, automatic poster matching, processing outside the app, background levels P3 and P4 paused, metadata from 300 ms. Values you chose yourself stay.
+- **Judged titles can return** in a swipe after a month, three months or six months.
+- **Watchlist notification** is on, and a tap opens the title with the reason.
+- **Your own source replaces the demo** after its first successful sync.
+
+The two-device test now gives every app its own certificate, like the released apps, and checks that a counterfeit StreamCore or Mesh is refused. [How the apps trust each other](docs/bundle-knowledge-sync.md#trust).
+
+Use this build together with Metadata Companion v0.7.0-alpha and Synced Devices Mesh v0.8.0. Not yet tested on a physical phone. [Release notes](docs/releases/v0.8.0.md).
+
+## v0.7.11 — One development line (development · code 111)
+
+All separate builds are now one: your own order in film series (v0.7.10), the demo provider (v0.7.9), film series and collections, trailers that open where you choose, and streaming to a TV. Use this build together with Metadata Companion v0.6.2-alpha and Synced Devices Mesh v0.7.0-alpha.
+
+## v0.7.11 — YouTube trailers open where you choose (development · code 111)
+
+YouTube trailers no longer play inside StreamCore. In Metadata Companion v0.5.0-alpha you choose, also during its first setup, whether they may open in the YouTube app or your browser. It is off by default. Leave it off and StreamCore does not show them at all. If you used YouTube trailers before, turn the new choice on once. Trailers from the other sources and your own files still play inside StreamCore, also while swiping.
+
+StreamCore contains no YouTube address and never sees the link. The strict separation between StreamCore and its add-ons is now a written [design principle](AGENTS.md#non-negotiable-architecture). Requires both updates. [How it works and what is not proven](docs/companion-trailers.md#youtube).
+
+## v0.7.10 — Your own order in film series (development · code 110)
+
+Next to **Op jaartal** and **Tijdlijn** there is now **Mijn volgorde**. Drag the films, or use the arrows, and the order is saved at once for your profile. Nothing that is fetched can overwrite it. The next film to watch follows it too.
+
+When a film has no place in the timeline yet, the collection suggests one: after the film that came out before it. You accept, place it yourself or ignore it. **Instellingen › Voorkeuren › Filmreeksen** holds the default order, the suggestions, and how often StreamCore looks for new films: off, weekly or monthly.
+
+With Metadata Companion v0.6.1-alpha, timelines are updated without an app update, and a changed timeline arrives within a day instead of a week. Not yet tested on a physical phone. [How it works](docs/film-series.md).
+
+## v0.7.9 — The demo provider (development · code 109)
+
+A complete, fictional provider is now inside the app. One tap on **Demo provider inschakelen** under Connecties gives you 49 films in 116 streams, 15 series, 14 channels and a guide, in seconds, without an account and without internet. Every feature runs its normal code: bundles of up to six streams, film series by year or by timeline, Smart Play, failover, the Time Machine and swiping together with three demo devices. Every stream plays Big Buck Bunny.
+
+The demo stays a source like any other: switch it off or remove it whenever you like. It sends only what a provider sends. For ratings, actors, film series and trailers, use it with Metadata Companion v0.6.0-alpha, which has its own demo data.
+
+The APK grows by about 22 MB. Not yet tested on a physical phone. [How it works](docs/demo-provider.md) · [The data](Demo-data/README.md).
+
+## v0.7.8 — Film series and collections (development · code 108)
+
+Open a film that belongs to a series and see all its films in order: "Deel 3 van 8". Switch between **Op jaartal** and **Tijdlijn**, the order in which the story takes place. A film that you have opens like any other; one that you miss is dimmed and opens the search with its title filled in. Back returns to where you were.
+
+The film catalog has a new category, **Collecties**: one card per series, with how many films you have and have seen. A collection opens on its own page with your progress, average score, running time and the next film to watch. **Bekijk alles** shows every collection, with filters for number of films, score, popularity, genre, progress, complete series and series with a timeline. The metadata of films in a collection is completed first, with one request per film. The category can be moved or hidden like any other.
+
+Requires Metadata Companion v0.5.0-alpha, which knows the series and the order of their stories. Catalog schema 19 adds three tables. Not yet tested on a physical phone. [How it works](docs/film-series.md).
+
+## v0.7.7 — Streaming over open standards (development · code 107)
+
+Streaming now uses DLNA, the player that most TVs already have, instead of a page in the TV browser. The list therefore shows more than LG TVs. FCast receivers work too, and one button opens Android's own screen sharing (Miracast/WiDi). When a TV cannot fetch a stream itself, your phone passes it on; the app tries this by itself and remembers what worked. Pause, seek, volume, subtitle files and progress work as before. A webOS TV also gets arrow keys in the remote, for the audio tracks and subtitles inside a file.
+
+Google Cast is not included: its receivers load their player from Google, which does not fit Core. Tested with a real DLNA player in software, not yet on a real TV.
+
+## v0.7.6 — Finding the TV (development · code 106)
+
+The first test on a real network found no TV. The app now searches in two ways at once: the question to the whole network, which many routers hold back, and a short greeting to each address next to your phone. When nothing answers, the list shows your phone's address and what to check on the TV.
+
+## v0.7.5 — Stream to your TV (development · code 105)
+
+Tap the cast icon in the player, or **Streamen naar TV** in the menu of a title, and choose your LG TV. The TV asks for permission once and continues where you were. Your phone becomes the remote: pause, seek, volume, subtitles, audio track, next episode and stop. You can add an SRT or WebVTT file and shift its timing. Used TVs are remembered. Your progress returns to the app, and if your phone leaves, the TV plays on.
+
+This is a first test version: it has not run on a real TV yet, and the stream address crosses your own network unencrypted. [How it works and what the limits are](docs/stream-to-device.md).
+
+## v0.7.4 — Swipe together, each on your own device (development · code 104)
+
+Choose the paired devices under *Wie doen er mee?* and press **Uitnodigen**. The others join with one tap and everyone swipes at the same time. The pile holds only titles that everybody can play from the same provider. You see how far the others are, and a title that everybody likes appears at once as a match; who refused what stays hidden until all are done. Your own swipe is always shown and saved first, so the pile never waits for the connection. After a lost connection or a restart the devices continue where they were. Choices travel directly and encrypted between your devices, without titles, provider details or profile names. Requires Synced Devices Mesh v0.7.0-alpha on all devices and one new confirmation there; swiping on one device works without it. No schema change. [Design, rules and evidence](docs/live-swipe.md). Physical test open.
+
+Trailers: Metadata Companion v0.4.0-alpha adds YouTube as an optional source, off by default, without its player, account, cookies, ads or scripts. Core is unchanged and still receives only a name and a local stream. [What YouTube sees and what is not proven](docs/companion-trailers.md#youtube).
+
+## v0.7.3 — Series on stage, swiping with everything on the card (development · code 103)
+
+A series is now one page: the picture, title and facts, one button that plays the episode you are at, and the seasons as tabs that stay in view. Only the chosen season is listed, starting with the one you are in. Episodes show their number, title, length, summary and progress, and open with the same picture. The swipe page asks only what, who and start; all other choices moved to **Instellingen → Voorkeuren → Swipen**, which the gear in the swipe opens directly. The card shows year, length, seasons, classification, genres, rating, summary and people. A slider sets trailers to play or pause at any moment; it is off by default and trailers have no sound unless you choose it. The pile follows the finger while drawing only, keeps the next cards ready and accepts a quick flick; ratings are saved in the background. Whole series can be swiped the same way as films. No schema change. Physical test open.
+
+## v0.7.2 — For you, with the reason (development · code 102)
+
+A new page, **Voor jou**, suggests titles from your own catalog and says why: suggested by the source of a title you like, the same maker, the same actor or a genre you clearly prefer. It uses the watchlist, favorites and saved metadata. Watched titles count only after you turn that on; swipe ratings never count. Everything is calculated on the device, without network requests. The page can be added as a category and used as a swipe pile or as part of a collection. Physical test open.
+
+## v0.7.1 — Complete seasons and a release calendar (development · code 101)
+
+A series shows how many released episodes your sources have, what is missing per season, when the next one is due and whether another source has the gap. Only a request by you fetches a schedule or reads another source. The release calendar shows films and episodes of what you follow, by day or month. Following series automatically is off by default. Lists can also be filtered by score, length and spoken language. Catalog schema 18 adds two tables. Requires Companion v0.3.0-alpha for schedules. Physical test open.
+
+## v0.7.0 — Discover, collect and swipe (development · code 100)
+
+Lists from outside become a way to look at your own library. Browse public lists, film series and changing selections, add them as a category, and see at once how many titles you can watch: "84 van 120 beschikbaar". Collections stand between your channels and genres; one page orders, hides and edits all of them. The editor combines lists with channels, genres, provider categories, watchlist and favorites, without duplicates. Each rail opens in full and can be swiped, alone or with others who take turns on the same device; StreamCore shows what everybody wants to watch. A title that you cannot play yet can go on the watchlist, with an optional local notification. Available titles are the existing bundles with the same card, details and playback. An import updates availability without fetching lists again, and links you confirm or reject are kept. Lists need Metadata Companion v0.2.0-alpha; own collections and swipe work without it. The extension receives no provider details, streams, catalog, watch history or profile data. Catalog schema 17 and metadata cache schema 6 only add tables. [Design, decisions and acceptance](docs/external-discovery-collections.md). Physical test open.
+
+## v0.6.19 — Press synchronize, no questions asked (development · code 99)
+
+Synchronizing a movie from the detail view now works for the metadata a device has, automatic or confirmed. Before, only a manual confirmation counted, and a film that the provider lists without a year could never be confirmed for sharing, whatever the user did. Paired devices receive the recognition, description and artwork. A push replaces automatic matches; a match confirmed by hand on the receiving device stays. Equal listings of one film are updated together. The receiver finds the film in one fast pass over its catalog, so a large catalog no longer runs into the time limit. New option, off by default: **Automatisch synchroniseren** shares all found matches in groups of 64 while StreamCore is open. Playback error HTTP 456 now points to an active VPN, the confirmed cause of the reported error 2004. Requires Synced Devices Mesh v0.6.0-alpha on both devices. [Sync](docs/bundle-knowledge-sync.md). Physical test open.
+
+## v0.6.18 — Playback, rails and full-screen trailers (development · code 98)
+
+Corrections from the owner's phone test. Channel and genre rails failed on large catalogs: Android repeated the complete query for every 2 MB of results, about twenty times for 100,000 titles, and the 12-second limit was never met. The index is now read in one pass, refreshes adapt to the read time and genre words are evaluated once per category. Playback now follows a provider that hands a stream over between HTTPS and HTTP; without the source's HTTP permission no request is sent over HTTP. Playback identifies itself to the provider like catalog import. A playback error names the HTTP status and a next step, never an address. The reported error 2004 was caused by an active VPN (confirmed after the test). Trailers open full screen, rotate to landscape and have a full-screen button. Physical acceptance pending.
+
+## v0.6.17 — Settings in groups (development · code 97)
+
+Settings are one full screen with seven groups that fold open: profile and privacy, preferences, appearance, metadata/trailers/processes, catalog and recognition, synchronization, and add-ons. Pages slide in horizontally and always have a back button; import/export moved to an icon at the top. The introduction is reduced to the logo and version. Add-on setup is in one place, by function, with a small configured mark and a link to find add-ons on GitHub. All options, defaults and stored values are unchanged. [Rules and checks](docs/settings-navigation.md). Physical acceptance pending.
+
+## v0.6.16 — Cinematic interface (development · code 96)
+
+Artwork now runs full-bleed behind the root bars, search and title information. Movies and series open with a swipeable billboard above edge-to-edge poster rails; details, series and flat lists share the same stage. One near-black theme in every system mode, with the logo's cyan and violet. Page, scroll and parallax are read while drawing, not while composing; decoded posters, backdrops and resolved rail cards stay in bounded RAM, so returning cards appear without a new decode. Nothing new is fetched for a backdrop: only accepted local metadata is used, with the provider poster or brand light as fallback. Profiles that never chose a catalog view now start with channel rails; stored choices are kept. [Scope and checks](docs/cinematic-interface.md). Physical performance acceptance pending.
+
+## v0.6.15 — Private trailers through an extension (development · code 95)
+
+Films and series can show and play trailers supplied by a paired extension, in the embedded player. Core opens no connection to trailer sources: it receives a temporary content stream. Off by default, with separate consent. Source order is respected and failures are shown per source. No YouTube or Google endpoints. Requires Companion v0.1.8-alpha. [Privacy, IPC and coverage](docs/companion-trailers.md). Physical UAT pending.
+
+## v0.6.14 — Synchronize movie bundles with paired devices (development · code 94)
+
+One action, "Synchroniseren met apparaten", in the bundle menu and the detail view shares confirmed movie recognition through any installed compatible knowledge capability. Core exports only evidence for a locally confirmed identity, resolves received tokens against its own visible catalog, applies non-conflicting knowledge automatically and protects local confirmations and refusals. Received knowledge keeps its own origin and is never exported as a local confirmation. Requests survive restarts; success is shown only after the receiving Core committed. Fixes confirmations that were not recognized as manual: the external chooser route now verifies the choice through the pinned metadata service and can no longer erase an existing confirmation, and evidence is found on every stream of the bundle in every metadata language. Metadata cache migration 3→4. A two-device end-to-end workflow tests real Core and Mesh APKs. [Scope, policy and tests](docs/bundle-knowledge-sync.md). Physical Wi-Fi acceptance pending.
+
+## v0.6.13 — Actual scoped knowledge pilot UAT correction (development · code 93)
+
+Physical paired-device UAT reported successful synthetic exchange, persistent epochs, equal Merkle roots, scoped isolation and task reservation/release; real-item overlap also reported success, but the Core did not expose a manual metadata ID. Align the local validation and IPC eligibility predicate; permit explicit pinned-service metadata confirmation directly on the selected physical item (not its bundle representative); verify durable confirmation after guarded cache writes. Legacy chooser payloads, automatic/derived matches, changed or untrusted evidence remain ineligible. No wire or synthetic protocol changes; physical metadata transfer and CI pending.
+
+## v0.6.13 — Actual scoped knowledge pilot (development · code 92)
+
+Owner confirmed real-source import integrity checked and approved proceeding. One explicitly selected unique eligible movie/series; live pinned Binder scope challenge, exact provider and item token, signed metadata-ID observation, encrypted bounded local review candidate and explicitly approved local metadata retrieval using existing guarded cache. No automatic overwrite, catalog replication or credentials. [Pilot](docs/real-knowledge-pilot.md). CI and physical acceptance pending.
+
+## v0.6.12 — Foreground catalog discovery and channel editor (development · code 91)
+
+Fix category views indefinitely waiting on the optional background-read gate. Read eligible local locators on a separate cancellable WAL reader; reduce published bundle counts in memory and read poster payloads individually. Add profile-local channel mapping editor with category picker and explicit alias precedence; existing language normalization and genre editor retained. Timeout and retry for category and unavailable card states. CI, signing and physical UAT pending.
+
+## v0.6.11 — Generic knowledge capability IPC pilot (development · code 90)
+
+Owner-only capability discovery, explicit current signer review and host authorization, bounded Messenger STATUS and isolated synthetic receipt delivery; production catalog application stays blocked pending real-source integrity evidence. No add-on is required. [Pilot](docs/knowledge-capability-ipc.md). CI and physical acceptance pending.
+
+## v0.6.10 — Catalog discovery rails (development · code 89)
+
+Movies and series: independently remembered flat, channel and genre views; horizontally scrollable bundled poster cards, normalized language/category labels, configurable local genre aliases and unknown-genre fallback. Retains search, physical eligibility and local metadata; works without add-ons. [Scope and validation](docs/catalog-discovery.md). CI, signed publication and physical performance acceptance pending.
+
+## v0.6.9 — Generic extension foundations (development · code 88)
+
+Exact configured DNS hostname matching, keyed opaque provider/item token helpers and intersection validation, plus durable local bundle revision storage with atomic expected-revision checks, no-op detection and permanent retirement. Room migration 15→16 and regression fixtures. These primitives are not yet wired to actual catalog publication or IPC. No real peer data, connection, or catalog synchronization. CI and physical acceptance pending.
+
+## v0.6.8 — Title rule register and detail experience (development · code 87)
+
+Bounded user-defined title patterns with provider language claims, alternate title and year extraction, visual preview; preserve raw physical identity and review decisions. Default-collapsed stream cards, compact preferred languages, other-year catalog candidates, local related-title artwork, measured process queue layout and manual metadata dialog dismissal. Encrypted explicit poster choices for confirmed local versions. [Scope and acceptance](docs/title-rules-detail.md). Physical catalog reindex for custom rules and multi-reference poster matching remain follow-up work. Exact feature push 932c455 passed Android CI #335 and Catalog integration #285; physical acceptance not performed.
+
 ## v0.6.7 — Detail MKV inspection and durable matching (signed release · code 86)
 
 Per-stream bounded range/prefix probe, P95 Auto/manual header budget, corrected negative-cache admission and shared search publication. Owner accepted code 85 / Companion code 10 and waived repeated physical UAT after exact green CI; real-provider probe outcome remains unverified. [Scope](docs/metadata-reliability.md). [Signed APK and evidence](docs/releases/v0.6.7.md).
@@ -247,9 +385,7 @@ Earlier v0.5.13 [commit 26b42b7](https://github.com/onassau/StreamCore/commit/26
 
 Owner acceptance 2026-12-15: Clean Media Titles v0.5.5.3-titleexp.1, commit 5e72454, with companion 0.1.3-alpha. Seven of eight device checks passed: Movies grid/list, Series/episodes, land/group filters, normalized metadata lookup, existing matches, favorites/playback. TV/EPG remains open: group-brand prefixes may survive; no broad deletion of channel names. Accepted for integration. [Tested APK ZIP](https://github.com/onassau/StreamCore/actions/runs/49644176360/artifacts/16929137528). Both experimental CI workflows passed.
 
-
 CI repair (workflow only): original v0.5.5.4.1 commit 7b817c2 passed debug compilation, lint, unit tests, Core neutrality, companion and Android integration. Android CI failed at APK naming because the previous version regex allowed at most four numeric components; v0.5.5.4.1-alpha has five. Shared fail-closed version parser now accepts 3–6 numeric components with a safe optional prerelease suffix, checks fixtures and literal Gradle versions before Android jobs, and validates actual APK manifest version for both Core and companion. App versionCode 26 and application code unchanged. New workflow validation pending; no previous failed artifact presented as a verified APK.
-
 
 ## Previous version branch provenance
 

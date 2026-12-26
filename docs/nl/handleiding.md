@@ -1,4 +1,6 @@
-# Handleiding StreamCore v0.6.7
+# Handleiding StreamCore
+
+Uitgebrachte versie: v0.6.7. Onderdelen met "ontwikkelversie" zitten daar nog niet in.
 
 [Terug naar de rondleiding](README.md) · [Documentatie (Engels)](../README.md) · [Wijzigingen](CHANGELOG.md)
 
@@ -11,6 +13,20 @@
 
 Werk een bestaande officiële installatie bij zonder te verwijderen. Dezelfde ondertekenaar en pakketnaam zijn vereist. Bij een fout: controleer [ondertekening](../signing.md) en wis geen appgegevens.
 
+## Ontdekken (ontwikkelversie v0.6.16)
+
+Films en series openen met een uitgelicht blok en posterrijen. Met de ronde weergaveknop naast de filters kies je **Alles onder elkaar**, **Gegroepeerd per kanaal** of **Genres**. Films en series onthouden elk hun eigen keuze.
+
+<table><tr>
+<td align="center"><img src="../images/movies.webp" alt="Uitgelicht blok boven een posterrij" width="230"><br><sub>Uitgelicht</sub></td>
+<td align="center"><img src="../images/rails.webp" alt="Posterrijen per kanaal" width="230"><br><sub>Rijen</sub></td>
+</tr></table>
+
+## Trailers en synchroniseren (ontwikkelversie)
+
+- **Trailers:** ga naar Instellingen → **Add-ons** → **Trailers**, zet externe trailerbronnen aan en koppel de Companion. Dat staat los van de metadatakoppeling. Kies daarna een bron in de Companion.
+- **Synchroniseren met apparaten:** koppel je apparaten in Synced Devices Mesh, kies die onder Instellingen → **Add-ons** → **Synchronisatie tussen apparaten** en sta StreamCore toe. Daarna staat de actie bij een film. Eén druk stuurt de metadata naar je andere apparaten; je hoeft niets te bevestigen. Koppelen doe je door beide apparaten met Synced Devices Mesh open tegen elkaar te houden, of door één code te scannen. Bij **Synchronisatie tussen apparaten** kun je **Automatisch synchroniseren** aanzetten.
+
 ## Bladeren en kijken
 
 De vier weergaveknoppen zijn grote lijst (2 regels), kleine lijst (4 regels), grote grid (4 vakjes) en kleine grid (9 vakjes). Zoek, filter en sorteer. Geef favorieten een ster. Tik op een film voor details bij een gekoppelde beschikbare add-on; anders start doorgaans de film. Bij een gebundelde film zonder Slim afspelen kies je zelf de stream. Lang indrukken biedt rechtstreeks afspelen/afleveringselectie; de infoknop opent altijd details. Tv/EPG opent de zender.
@@ -19,16 +35,34 @@ Terug vanuit de speler gaat naar het vorige scherm inclusief scrollanker zolang 
 
 ## Instellingen
 
+In de ontwikkelversie (v0.6.17) staan de instellingen in groepen. Klap een groep uit, tik op een onderdeel en ga met **←** altijd weer terug.
+
+<table><tr>
+<td align="center"><img src="../images/settings.webp" alt="Instellingen met zeven ingeklapte groepen" width="200"><br><sub>Groepen</sub></td>
+<td align="center"><img src="../images/settings-groups.webp" alt="Twee uitgeklapte groepen" width="200"><br><sub>Uitgeklapt</sub></td>
+<td align="center"><img src="../images/settings-addons.webp" alt="De groep Add-ons" width="200"><br><sub>Add-ons</sub></td>
+</tr></table>
+
+| Groep | Wat je er vindt |
+| --- | --- |
+| Profiel en privacy | Profielen, verder kijken en geschiedenis, schermopnames |
+| Voorkeuren | Talen en ondertiteling, Slim afspelen en scores |
+| Uiterlijk | Films en series bundelen, procesbalk, zoekfilters herstellen |
+| Metadata, trailers en processen | Metadata ophalen, streaminformatie, trailers, processen en tempo |
+| Catalogus en herkenning | Titels en posters herkennen, titelregels, importdiagnostiek |
+| Synchronisatie | Bronnen bij opstarten, Catalog Time Machine, tussen apparaten |
+| Add-ons | Een add-on kiezen en koppelen, of zoeken op GitHub |
+
 | Instelling | Functie |
 | --- | --- |
 | Slim films bundelen | Toont bevestigde film-/serieversies samen; uit toont losse streams, zonder relaties te wissen. |
 | Lokale streammatching (PMII) | Onderhoudt lokale identiteitsrelaties; uit pauzeert automatische verwerking. Geavanceerde instellingen en statistieken zijn standaard ingeklapt. |
-| Automatic Poster Matching | Uit (standaard), Observeren (uitsluitend suggesties) of Automatisch (sterke, compatibele overeenkomsten). Vereist PMII. |
+| Automatic Poster Matching | Uit, Observeren (uitsluitend suggesties) of Automatisch (standaard sinds v0.8.0; sterke, compatibele overeenkomsten). Vereist PMII. |
 | Slim afspelen | Gebalanceerd, Beeldkwaliteit of Databesparing; uit verbergt scores, aanbevelingen en groepsafspeelknop. |
 | Voorkeur taal & ondertiteling | Eerste/tweede voorkeur per type; selecteert beschikbare tracks en telt mee in Slim afspelen indien actief. |
 | Metadata | Optionele koppeling/status; automatisch ophalen bij details en tijdens bladeren zijn afzonderlijke keuzes. |
 
-Bij PMII stel je 25/50/100 MiB als zachte grens in (50 standaard). Achtergrondverwerking is optioneel; bij inschakelen is laden oorspronkelijk vereist. Posters worden lokaal vergeleken, inclusief beperkte banners/verkleining. Geen cloud-AI of geopende teststreams. Verschillende posters bewijzen geen verschillende film; één gelijkenis bewijst ook geen identiteit. Bevestig of verwerp met het potlood. Automatisch uitbreiden controleert nieuw voorgestelde leden onderling; afwijzingen en conflicten blokkeren uitbreiding.
+Bij PMII stel je 25/50/100 MiB als zachte grens in (50 standaard). Verwerken buiten de app staat sinds v0.8.0 aan en loopt alleen tijdens het opladen. Posters worden lokaal vergeleken, inclusief beperkte banners/verkleining. Geen cloud-AI of geopende teststreams. Verschillende posters bewijzen geen verschillende film; één gelijkenis bewijst ook geen identiteit. Bevestig of verwerp met het potlood. Automatisch uitbreiden controleert nieuw voorgestelde leden onderling; afwijzingen en conflicten blokkeren uitbreiding.
 
 ## Problemen oplossen
 

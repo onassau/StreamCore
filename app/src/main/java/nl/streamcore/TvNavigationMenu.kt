@@ -33,11 +33,11 @@ import androidx.compose.ui.unit.dp
         LazyColumn(state=state,modifier=Modifier.fillMaxSize(),contentPadding=PaddingValues(4.dp)){
             item(key="all"){
                 TextButton(onClick={update(selection.copy(country=null,category=null))},modifier=Modifier.fillMaxWidth()){
-                    Text(if(selection.country==null)"✓ Alle zenders" else "Alle zenders",style=MaterialTheme.typography.labelMedium)
+                    Text(if(selection.country==null)tr("✓ Alle zenders") else tr("Alle zenders"),style=MaterialTheme.typography.labelMedium)
                 }
                 HorizontalDivider()
             }
-            if(groups.isEmpty())item{Text("Geen toegestane groepen",Modifier.padding(6.dp),style=MaterialTheme.typography.bodySmall)}
+            if(groups.isEmpty())item{Text(tr("Geen toegestane groepen"),Modifier.padding(6.dp),style=MaterialTheme.typography.bodySmall)}
             groups.groupBy{it.country}.forEach{(code,children)->
                 val open=code in selection.expanded
                 item(key=tvRegionKey(code)){
@@ -45,11 +45,11 @@ import androidx.compose.ui.unit.dp
                         IconButton(onClick={update(selection.copy(expanded=if(open)selection.expanded-code else selection.expanded+code))},
                             modifier=Modifier.size(48.dp)){
                             Icon(if(open)Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowRight,
-                                (if(open)"Inklappen " else "Uitklappen ")+countryLabel(code))
+                                (if(open)tr("Inklappen ") else tr("Uitklappen "))+countryLabel(code))
                         }
                         Column(Modifier.weight(1f).clickable{update(selection.copy(country=code,category=null,expanded=selection.expanded+code))}.padding(vertical=8.dp)){
                             Text((if(selection.country==code && selection.category==null)"✓ " else "")+countryLabel(code),style=MaterialTheme.typography.labelMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
-                            Text(children.sumOf{it.count}.toString()+" zenders",style=MaterialTheme.typography.labelSmall)
+                            Text(children.sumOf{it.count}.toString()+tr(" zenders"),style=MaterialTheme.typography.labelSmall)
                         }
                     }
                     HorizontalDivider()
@@ -66,23 +66,21 @@ import androidx.compose.ui.unit.dp
     }
 }
 
-@Composable internal fun ImportDiagnosticsDialog(sources:List<Source>,back:(()->Unit)?=null,close:()->Unit){
+@Composable internal fun ImportDiagnosticsPage(sources:List<Source>,back:()->Unit,close:()->Unit){
     var audit by remember{mutableStateOf(false)}
-    if(audit){MovieCatalogAuditDialog(sources){audit=false};return}
+    if(audit)MovieCatalogAuditDialog(sources){audit=false}
     val context=androidx.compose.ui.platform.LocalContext.current
     var enabled by remember{mutableStateOf(ImportDiagnostics.enabled(context))}
     var report by remember{mutableStateOf(ImportDiagnostics.last(context))}
-    AlertDialog(onDismissRequest=back ?: close,title={SettingsHeader("Importdiagnostiek",back ?: close,close,enabled=true)} ,text={
-        Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Row(verticalAlignment=Alignment.CenterVertically){
-                Checkbox(checked=enabled,onCheckedChange={enabled=it;ImportDiagnostics.setEnabled(context,it)})
-                Text("Meet volgende synchronisatie lokaal")
-            }
-            Text("Geen telemetrie of brongegevens. Voer een synchronisatie uit en open dit scherm opnieuw.",style=MaterialTheme.typography.bodySmall)
-            TextButton(onClick={audit=true}){Text("Filmcatalogus controleren")}
-            Text(report,style=MaterialTheme.typography.bodySmall)
-            TextButton(onClick={report=ImportDiagnostics.last(context)}){Text("Rapport vernieuwen")}
-            TextButton(onClick={ImportDiagnostics.clear(context);report=ImportDiagnostics.last(context)}){Text("Rapport wissen")}
+    SettingsPage(tr("Importdiagnostiek"),back,close){
+        Row(verticalAlignment=Alignment.CenterVertically){
+            Checkbox(checked=enabled,onCheckedChange={enabled=it;ImportDiagnostics.setEnabled(context,it)})
+            Text(tr("Meet volgende synchronisatie lokaal"))
         }
-    },confirmButton={})
+        Text(tr("Geen telemetrie of brongegevens. Voer een synchronisatie uit en open dit scherm opnieuw."),style=MaterialTheme.typography.bodySmall)
+        TextButton(onClick={audit=true}){Text(tr("Filmcatalogus controleren"))}
+        Text(report,style=MaterialTheme.typography.bodySmall)
+        TextButton(onClick={report=ImportDiagnostics.last(context)}){Text(tr("Rapport vernieuwen"))}
+        TextButton(onClick={ImportDiagnostics.clear(context);report=ImportDiagnostics.last(context)}){Text(tr("Rapport wissen"))}
+    }
 }

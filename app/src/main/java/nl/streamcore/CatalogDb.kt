@@ -92,6 +92,7 @@ private const val PHYSICAL_ORDER = "CASE WHEN :sort='PROVIDER_ORDER' THEN source
 internal const val MANUAL_WINDOW_SQL=METADATA_CTE + ", page_keys AS (SELECT source AS ks,generation AS kg,id AS ki FROM ordered_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND ((:groupName='' AND :groupRegion='') OR category=:groupName) AND (:groupRegion='' OR country=:groupRegion) AND country NOT IN (:excludedRegions) AND (:navCountry IS NULL OR country=:navCountry) AND (:navCategory IS NULL OR category=:navCategory) AND " + SEARCH_MATCH + " AND (:yearFrom IS NULL OR releaseYear>=:yearFrom) AND (:yearTo IS NULL OR releaseYear<=:yearTo) AND (:addedAfter IS NULL OR (providerAdded>=:addedAfter AND providerAdded<=:addedBefore)) AND (:onlyFavorites=0 OR (hex(source)||':'||hex(kind)||':'||hex(id)) IN (SELECT hex(source)||':'||hex(kind)||':'||hex(id) FROM personal_library_entries WHERE profile=:profile AND collection='FAVORITE'))" + METADATA_WHERE + WATCH_WHERE + " ORDER BY " + CATALOG_ORDER + " LIMIT :limit OFFSET :offset) SELECT " + MEDIA_COLUMNS + " FROM page_keys CROSS JOIN ordered_catalog WHERE source=ks AND generation=kg AND id=ki ORDER BY " + CATALOG_ORDER
 internal const val PHYSICAL_WINDOW_SQL=METADATA_CTE + ", page_keys AS (SELECT source AS ks,generation AS kg,id AS ki FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND ((:groupName='' AND :groupRegion='') OR category=:groupName) AND (:groupRegion='' OR country=:groupRegion) AND country NOT IN (:excludedRegions) AND (:navCountry IS NULL OR country=:navCountry) AND (:navCategory IS NULL OR category=:navCategory) AND " + SEARCH_MATCH + " AND (:yearFrom IS NULL OR releaseYear>=:yearFrom) AND (:yearTo IS NULL OR releaseYear<=:yearTo) AND (:addedAfter IS NULL OR (providerAdded>=:addedAfter AND providerAdded<=:addedBefore)) AND (:onlyFavorites=0 OR (hex(source)||':'||hex(kind)||':'||hex(id)) IN (SELECT hex(source)||':'||hex(kind)||':'||hex(id) FROM personal_library_entries WHERE profile=:profile AND collection='FAVORITE'))" + METADATA_WHERE + WATCH_WHERE + " ORDER BY " + PHYSICAL_ORDER + " LIMIT :limit OFFSET :offset) SELECT " + MEDIA_COLUMNS + " FROM page_keys CROSS JOIN visible_catalog WHERE source=ks AND generation=kg AND id=ki ORDER BY " + PHYSICAL_ORDER
 
+data class KnowledgeCatalogRow(val source:String,val id:String,val kind:String,val title:String,val releaseYear:Int?,val releaseDate:Long?)
 @DatabaseView(viewName="visible_catalog",value=VISIBLE_CATALOG_SQL)
 data class VisibleCatalog(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray,val providerOrder:Long?=null,val providerAdded:Long?=null,val releaseDate:Long?=null,val firstSeen:Long?=null,val normalizedTitle:String=SearchNormalizer.normalize(title),val releaseYear:Int?=catalogReleaseYear(kind,title,releaseDate),@ColumnInfo(defaultValue="''") val identityTitle:String=mediaIdentity(kind,title,releaseDate).key,val changeToken:String?=null)
 
@@ -120,6 +121,17 @@ private const val WINDOW_TITLES=" AND (identityTitle IN (:titles) OR identityTit
 private const val SEAMLESS_MEMBERS=GROUP_ELIGIBLE_PREFIX + WINDOW_TITLES + GROUP_RELATIONS + "SELECT k.source,k.id,k.presentationKey,g.variantCount FROM keyed k JOIN grouped g ON g.presentationKey=k.presentationKey WHERE k.id IN (:loadedIds) AND k.presentationKey LIKE 'g:%' AND g.variantCount>1"
 private const val SEAMLESS_LANGUAGE_ROWS=GROUP_ELIGIBLE_PREFIX + WINDOW_TITLES + GROUP_RELATIONS + "SELECT k.presentationKey,g.variantCount,o.title,o.category FROM keyed k JOIN grouped g ON g.presentationKey=k.presentationKey JOIN ordered_catalog o ON o.source=k.source AND o.id=k.id AND o.kind=k.kind WHERE k.presentationKey LIKE 'g:%' AND g.variantCount>1 AND k.presentationKey IN (SELECT presentationKey FROM keyed WHERE id IN (:loadedIds)) ORDER BY k.presentationKey,k.source,k.id LIMIT 2001"
 private const val GROUP_PAGE=GROUP_ELIGIBLE + "SELECT " + MEDIA_COLUMNS + ",presentationKey,variantCount FROM (SELECT o.*,g.presentationKey,g.variantCount FROM grouped g JOIN keyed k ON k.presentationKey=g.presentationKey AND k.physicalKey=g.representative JOIN ordered_catalog o ON o.source=k.source AND o.id=k.id AND o.kind=k.kind) ORDER BY " + CATALOG_ORDER
+// Lightweight discovery projection: no encrypted payloads or remote lookups until a card is composed.
+private const val RAIL_ROWS=GROUP_ELIGIBLE + "SELECT source,generation,id,title,category,releaseDate,presentationKey,variantCount FROM (SELECT o.*,CASE WHEN :bundled=1 THEN k.presentationKey ELSE 's:'||hex(k.source)||':'||hex(k.id) END AS presentationKey,CASE WHEN :bundled=1 THEN g.variantCount ELSE 1 END AS variantCount FROM keyed k JOIN grouped g ON g.presentationKey=k.presentationKey JOIN ordered_catalog o ON o.source=k.source AND o.id=k.id AND o.kind=k.kind WHERE k.matched=1) ORDER BY " + CATALOG_ORDER
+// Foreground discovery uses a single ordered locator scan and indexed membership joins.
+// Counts are reduced in memory; no repeated managed_catalog joins or optional read gate.
+internal const val RAIL_PROJECTION_SQL=METADATA_CTE +
+    ", eligible AS (SELECT source,generation,id,title,category,releaseDate,kind,identityTitle,providerOrder,providerAdded,firstSeen,country,countryRank,groupRank,itemRank,CASE WHEN "+SEARCH_MATCH+" THEN 1 ELSE 0 END AS matched FROM ordered_catalog WHERE "+BROWSE_FILTERS+METADATA_WHERE+WATCH_WHERE+
+    " AND ("+SEARCH_MATCH+" OR (:bundled=1 AND EXISTS (SELECT 1 FROM logical_member m WHERE m.source=ordered_catalog.source AND m.id=ordered_catalog.id AND m.kind=ordered_catalog.kind AND m.logicalId LIKE 'canonical:%')))) "+
+    "SELECT source,generation,id,title,category,releaseDate,presentationKey,matched FROM (SELECT e.*,CASE WHEN :bundled=1 AND p.evidence IS NOT NULL THEN 'g:'||m.logicalId ELSE 's:'||hex(e.source)||':'||hex(e.id) END AS presentationKey FROM eligible e LEFT JOIN logical_member m ON :bundled=1 AND m.source=e.source AND m.id=e.id AND m.kind=e.kind AND m.identityTitle=e.identityTitle LEFT JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence AND p.session=:session AND p.sourceScope=:sourceScope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")) ORDER BY "+CATALOG_ORDER
+internal const val RAIL_CARD_SQL="SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND source=:source AND kind=:kind AND generation=:generation AND id=:id LIMIT 1"
+data class RailProjectionRow(val source:String,val generation:String,val id:String,val title:String,val category:String,val releaseDate:Long?,val presentationKey:String,val matched:Boolean)
+data class CatalogRailRow(val source:String,val generation:String,val id:String,val title:String,val category:String,val releaseDate:Long?,val presentationKey:String,val variantCount:Int)
 data class GroupedCatalogRow(@Embedded val row:VisibleCatalog,val presentationKey:String,val variantCount:Int)
 data class PhysicalCatalogKey(val source:String,val id:String)
 data class SeamlessMember(val source:String,val id:String,val presentationKey:String,val variantCount:Int)
@@ -127,6 +139,9 @@ data class SeamlessLanguageRow(val presentationKey:String,val variantCount:Int,v
 
 @Dao
 interface CatalogDao {
+    @Query(RAIL_PROJECTION_SQL) suspend fun railProjection(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,session:String,sourceScope:String,bundled:Boolean,sort:String,watchMode:Int=0,watchTokens:String="",profile:String=DEFAULT_WATCH_PROFILE,queryTerms:String=SearchNormalizer.encodedTerms(search),searchAliasKeys:String=""):List<RailProjectionRow>
+    @Query(RAIL_CARD_SQL) suspend fun railCard(source:String,kind:String,generation:String,id:String):VisibleCatalog?
+    @Query(RAIL_ROWS) fun railRows(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,session:String,sourceScope:String,cutoff:Long=Long.MAX_VALUE,bundled:Boolean,sort:String,watchMode:Int=0,watchTokens:String="",profile:String=DEFAULT_WATCH_PROFILE,queryTerms:String=SearchNormalizer.encodedTerms(search),searchAliasKeys:String=""):Flow<List<CatalogRailRow>>
     @Query("SELECT title FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind IN ('MOVIE','SERIES') AND (title LIKE '%[%' OR title LIKE '%(%') ORDER BY source,kind,id LIMIT 512")
     suspend fun titleRuleSamples(sources:List<String>):List<String>
     @Query(GROUP_PAGE) fun groupedPage(sources:List<String>,kind:String,groupName:String,search:String,onlyFavorites:Boolean,sort:String="TITLE_ASC",excludedRegions:List<String> = emptyList(),groupRegion:String="",yearFrom:Int?=null,yearTo:Int?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,normalizedSearch:String=SearchNormalizer.normalize(search),metadataKeys:String?=null,session:String,sourceScope:String,cutoff:Long=Long.MAX_VALUE,watchMode:Int=0,watchTokens:String="",profile:String=DEFAULT_WATCH_PROFILE,queryTerms:String=SearchNormalizer.encodedTerms(search),searchAliasKeys:String=""):PagingSource<Int,GroupedCatalogRow>
@@ -143,6 +158,11 @@ interface CatalogDao {
     suspend fun searchAliasLocator(source:String,id:String,kind:String,title:String,releaseDate:Long?):SearchAliasLocator?
     @Query(SEARCH_ALIAS_CTE+"SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND (:kind='' OR kind=:kind OR (:kind='SERIES' AND kind='EPISODE')) AND " + SEARCH_MATCH + " AND ((:recover=0 AND (hex(source)||':'||hex(kind)||':'||hex(id)) IN (SELECT hex(source)||':'||hex(kind)||':'||hex(id) FROM personal_library_entries WHERE profile=:profile AND collection=:collection)) OR (:recover=1 AND :profile='local-default' AND id IN (SELECT id FROM favorites) AND (hex(source)||':'||hex(kind)||':'||hex(id)) NOT IN (SELECT hex(source)||':'||hex(kind)||':'||hex(id) FROM personal_library_entries WHERE profile=:profile AND collection='FAVORITE'))) ORDER BY title COLLATE NOCASE,source,kind,id")
     fun libraryPage(profile:String,collection:String,sources:List<String>,kind:String,search:String,recover:Boolean,normalizedSearch:String=SearchNormalizer.normalize(search),queryTerms:String=SearchNormalizer.encodedTerms(search),searchAliasKeys:String=""):PagingSource<Int,VisibleCatalog>
+    @Query("SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND normalizedTitle=:normalizedTitle AND releaseYear=:year ORDER BY source,id LIMIT 2")
+    suspend fun knowledgePilotRows(sources:List<String>,kind:String,normalizedTitle:String,year:Int):List<VisibleCatalog>
+    /** Keyset page over light identity columns; callers verify visibility for exact hits only. */
+    @Query("SELECT source,id,kind,title,releaseYear,releaseDate FROM visible_catalog WHERE source=:source AND kind=:kind AND id>:after ORDER BY id LIMIT :limit")
+    suspend fun knowledgeRows(source:String,kind:String,after:String,limit:Int):List<KnowledgeCatalogRow>
     @Query("SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND source=:source AND kind=:kind AND id=:id LIMIT 1")
     suspend fun playableRow(source:String,kind:String,id:String):VisibleCatalog?
     @Query("SELECT source,id FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND identityTitle=:title ORDER BY source,id")
@@ -253,13 +273,17 @@ interface CatalogDao {
     @Query("DELETE FROM migrated_sources WHERE source=:source") suspend fun deleteMigration(source:String)
 }
 
-@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class,LogicalMediaCheckpoint::class,LogicalMember::class,PendingIdentity::class,LogicalPublication::class,LogicalReview::class,PosterEvidenceRow::class,WatchProgressRow::class,LibraryEntryRow::class,LibraryMigrationRow::class,TimelineCommit::class,TimelineEvent::class,TimelineCursor::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=15,exportSchema=false)
+@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class,LogicalMediaCheckpoint::class,LogicalMember::class,PendingIdentity::class,LogicalPublication::class,LogicalReview::class,PosterEvidenceRow::class,WatchProgressRow::class,LibraryEntryRow::class,LibraryMigrationRow::class,TimelineCommit::class,TimelineEvent::class,TimelineCursor::class,BundleRevisionRow::class,MediaCollectionRow::class,MediaCollectionSourceRow::class,ExternalListRow::class,ExternalItemRow::class,ExternalTitleRow::class,ExternalLinkRow::class,ExternalDecisionRow::class,ExternalWatchRow::class,SwipeSessionRow::class,SwipeCandidateRow::class,SwipeVoteRow::class,ExternalScheduleRow::class,ExternalEpisodeRow::class,ExternalSeriesRow::class,ExternalSeriesItemRow::class,ExternalSeriesCheckRow::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=19,exportSchema=false)
 abstract class CatalogDb:RoomDatabase() {
+    abstract fun collections():CollectionDao
+    abstract fun schedules():ScheduleDao
+    abstract fun filmSeries():FilmSeriesDao
     abstract fun catalog():CatalogDao
     abstract fun identityIndex():ProgressiveIdentityDao
     abstract fun watchProgress():WatchProgressDao
     abstract fun personalLibrary():PersonalLibraryDao
     abstract fun timeline():CatalogTimelineDao
+    abstract fun bundleRevisions():BundleRevisionDao
     companion object {
         val MIGRATION_1_2=object:Migration(1,2){
             override fun migrate(db:SupportSQLiteDatabase) {
@@ -430,9 +454,17 @@ abstract class CatalogDb:RoomDatabase() {
                 db.execSQL("CREATE TABLE IF NOT EXISTS catalog_timeline_cursor (source TEXT NOT NULL,kind TEXT NOT NULL,fullAt INTEGER NOT NULL,PRIMARY KEY(source,kind))")
             }
         }
+        val MIGRATION_15_16=object:Migration(15,16){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("CREATE TABLE IF NOT EXISTS bundle_revisions (kind TEXT NOT NULL,logicalId TEXT NOT NULL,revision INTEGER NOT NULL,fingerprint TEXT,retired INTEGER NOT NULL,PRIMARY KEY(kind,logicalId))")
+            }
+        }
+        val MIGRATION_16_17=COLLECTION_MIGRATION
+        val MIGRATION_17_18=SCHEDULE_MIGRATION
+        val MIGRATION_18_19=FILM_SERIES_MIGRATION
         @Volatile private var instance:CatalogDb?=null
         fun open(context:Context):CatalogDb=instance ?: synchronized(this) {
-            instance ?: run { IdentityPublication.initialize(context); Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9,MIGRATION_9_10,MIGRATION_10_11,MIGRATION_11_12,MIGRATION_12_13,MIGRATION_13_14,MIGRATION_14_15).build().also{instance=it} }
+            instance ?: run { IdentityPublication.initialize(context); Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9,MIGRATION_9_10,MIGRATION_10_11,MIGRATION_11_12,MIGRATION_12_13,MIGRATION_13_14,MIGRATION_14_15,MIGRATION_15_16,MIGRATION_16_17,MIGRATION_17_18,MIGRATION_18_19).build().also{instance=it} }
         }
     }
 }

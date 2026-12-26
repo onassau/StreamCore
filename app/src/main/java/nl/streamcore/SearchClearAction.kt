@@ -12,6 +12,6 @@ import androidx.compose.ui.unit.dp
 /** Same accessible trailing clear action in all search fields; does not alter other filters. */
 @Composable internal fun SearchClearAction(value:String,clear:()->Unit,enabled:Boolean=true){
     if(value.isNotEmpty())IconButton(onClick=clear,enabled=enabled){
-        Icon(Icons.Default.Close,"Zoekopdracht wissen",Modifier.size(18.dp))
+        Icon(Icons.Default.Close,tr("Zoekopdracht wissen"),Modifier.size(18.dp))
     }
 }

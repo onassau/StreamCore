@@ -53,15 +53,15 @@ internal object PosterEvidence{
         scope.launch{
             try{PriorityExecution.run(1){
             if(has(app,media))return@run
-            val trace=ProcessTrace.begin(ProcessTrace.media(media,"P1",MetadataPreferences(app).language()).copy(type=TraceType.POSTER),"Zichtbare providerposter controleren")
-            var outcome=TraceResult.CANCELLED;var reason="Geen bruikbaar bewijs"
+            val trace=ProcessTrace.begin(ProcessTrace.media(media,"P1",MetadataPreferences(app).language()).copy(type=TraceType.POSTER),tr("Zichtbare providerposter controleren"))
+            var outcome=TraceResult.CANCELLED;var reason=tr("Geen bruikbaar bewijs")
             try{
                 val fp=runCatching{bitmapFingerprint(bitmap)}.getOrNull() ?: return@run
                 withContext(Dispatchers.IO){
                     val engine=CatalogEngine(app)
                     val row=engine.dao.playableRow(media.source,media.kind.name,media.id) ?: return@withContext
                     val saved=persist(app,engine,media,row.generation,fp,1)
-                    outcome=if(saved)TraceResult.SUCCESS else TraceResult.CANCELLED;reason=if(saved)"Posterbewijs beschikbaar" else "Scope / budget / mutex"
+                    outcome=if(saved)TraceResult.SUCCESS else TraceResult.CANCELLED;reason=if(saved)tr("Posterbewijs beschikbaar") else "Scope / budget / mutex"
                 }
             }catch(e:CancellationException){throw e}catch(e:Exception){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e)}
             finally{ProcessTrace.finish(trace,outcome,reason)}

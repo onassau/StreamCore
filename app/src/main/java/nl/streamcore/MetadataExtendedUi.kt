@@ -7,6 +7,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -25,10 +26,10 @@ internal fun metadataTrailerIntent(q:MetadataQuery,trailer:MetadataTrailer):Inte
     val summary=buildList{
         if(e.cast.isNotEmpty())add("${e.cast.size} cast")
         if(e.crew.isNotEmpty())add("${e.crew.size} crew")
-        if(e.companies.isNotEmpty())add("${e.companies.size} productiebedrijven")
-        if(e.related.isNotEmpty())add("${e.related.size} gerelateerde titels")
+        if(e.companies.isNotEmpty())add(tr("{0} productiebedrijven",e.companies.size))
+        if(e.related.isNotEmpty())add(tr("{0} gerelateerde titels",e.related.size))
         if(e.trailers.isNotEmpty())add("${e.trailers.size} trailers")
-        if(e.identifiers.isNotEmpty())add("${e.identifiers.size} externe referenties")
+        if(e.identifiers.isNotEmpty())add(tr("{0} externe referenties",e.identifiers.size))
     }
     if(summary.isNotEmpty())Text(summary.joinToString(" · "),style=MaterialTheme.typography.bodySmall)
 }
@@ -64,38 +65,49 @@ internal fun metadataTrailerIntent(q:MetadataQuery,trailer:MetadataTrailer):Inte
     if(e.crew.isNotEmpty())DetailSection("Crew · "+e.crew.size){
         e.crew.forEach{Text(it.name+if(it.role.isBlank())"" else " · "+it.role,style=MaterialTheme.typography.bodyMedium)}
     }
-    if(e.companies.isNotEmpty())DetailSection("Productiebedrijven"){
+    if(e.companies.isNotEmpty())DetailSection(tr("Productiebedrijven")){
         Text(e.companies.joinToString(" · "))
     }
-    if(e.identifiers.isNotEmpty())DetailSection("Externe referenties"){
-        Text("${e.identifiers.size} externe referenties lokaal opgeslagen.",style=MaterialTheme.typography.bodySmall)
+    if(e.identifiers.isNotEmpty())DetailSection(tr("Externe referenties")){
+        Text(tr("{0} externe referenties lokaal opgeslagen.",e.identifiers.size),style=MaterialTheme.typography.bodySmall)
     }
-    if(e.related.isNotEmpty())DetailSection("Gerelateerde titels · "+e.related.size){
-        Text("Zoek lokaal naar mogelijke versies; dit is geen bevestiging van beschikbaarheid.",style=MaterialTheme.typography.bodySmall)
+    if(e.related.isNotEmpty())DetailSection(tr("Gerelateerde titels · ")+e.related.size){
+        Text(tr("Zoek lokaal naar mogelijke versies; dit is geen bevestiging van beschikbaarheid."),style=MaterialTheme.typography.bodySmall)
         e.related.forEach{item->
-            OutlinedButton(onClick={related=item},modifier=Modifier.fillMaxWidth()){
-                Text(item.title+(item.year?.let{" ($it)"} ?: "")+" · "+(if(item.kind=="MOVIE")"Film" else "Serie"))
+            var localPoster by remember(item,ids){mutableStateOf<Media?>(null)}
+            LaunchedEffect(item,ids,vm.counts){
+                localPoster=try{withContext(Dispatchers.IO){
+                    if(ids.isEmpty() || item.year==null)null else vm.dao.detailCandidates(ids,item.kind,mediaIdentity(item.kind,item.title,null,item.year).key)
+                        .mapNotNull{runCatching{vm.engine.crypto.media(it)}.getOrNull()}
+                        .firstOrNull{m->m.identity().year==item.year && !m.identity().conflict && enabled.any{src->src.id==m.source && playableDetailSource(m,src)}}
+                }}catch(e:CancellationException){throw e}catch(_:Exception){null}
+            }
+            MatchSuggestionCard(recommended=false,onClick={related=item}){
+                Row(Modifier.fillMaxWidth().heightIn(min=24.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
+                    localPoster?.let{m->MetadataCardArtwork(m,enabled.find{it.id==m.source},rememberMetadataVisual(m),Modifier.width(24.dp).height(36.dp))}
+                    Text(item.title+(item.year?.let{" ($it)"} ?: "")+" · "+(if(item.kind=="MOVIE")tr("Film") else tr("Serie")),Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.primary)
+                }
             }
         }
     }
     related?.let{item->
-        AlertDialog(onDismissRequest={related=null},title={Text("Lokale resultaten · "+item.title)},text={
+        AlertDialog(onDismissRequest={related=null},title={Text(tr("Lokale resultaten · ")+item.title)},text={
             Column(Modifier.heightIn(max=340.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(6.dp)){
-                Text("Maximaal 100 exacte titel-kandidaten. Controleer titel, jaar en bron zelf.",style=MaterialTheme.typography.bodySmall)
+                Text(tr("Maximaal 100 exacte titel-kandidaten. Controleer titel, jaar en bron zelf."),style=MaterialTheme.typography.bodySmall)
                 when{
-                    failed->Text("Lokale zoekopdracht mislukt.")
+                    failed->Text(tr("Lokale zoekopdracht mislukt."))
                     matches==null->LinearProgressIndicator(Modifier.fillMaxWidth())
-                    matches!!.isEmpty()->Text("Geen lokale kandidaten gevonden.")
+                    matches!!.isEmpty()->Text(tr("Geen lokale kandidaten gevonden."))
                     else->matches!!.forEach{m->
                         val name=enabled.find{it.id==m.source}?.name ?: return@forEach
                         val year=m.identity().year
-                        Text(m.displayTitle()+" · "+(year?.toString() ?: "jaar onbekend")+" · "+name)
+                        Text(m.displayTitle()+" · "+(year?.toString() ?: tr("jaar onbekend"))+" · "+name)
                         TextButton(onClick={related=null;onClose();vm.play(m)}){
-                            Text(if(m.kind==MediaKind.SERIES)"Afleveringen openen" else "Afspelen")
+                            Text(if(m.kind==MediaKind.SERIES)tr("Afleveringen openen") else tr("Afspelen"))
                         }
                     }
                 }
             }
-        },confirmButton={TextButton(onClick={related=null}){Text("Sluiten")}})
+        },confirmButton={TextButton(onClick={related=null}){Text(tr("Sluiten"))}})
     }
 }

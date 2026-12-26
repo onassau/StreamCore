@@ -11,6 +11,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -81,7 +83,7 @@ private object ArtworkLoader {
                     override fun source():BufferedSource=bounded
                 }
                 response.newBuilder().body(limited).build()
-            }.build()
+            }.withDemoProvider().build()
         return ImageLoader.Builder(context)
             .okHttpClient(client)
             .memoryCache{MemoryCache.Builder(context).maxSizePercent(0.12).build()}
@@ -93,7 +95,7 @@ private object ArtworkLoader {
 }
 
 @Composable
-fun ProviderArtwork(media:Media,source:Source?,modifier:Modifier=Modifier) {
+fun ProviderArtwork(media:Media,source:Source?,modifier:Modifier=Modifier,scale:ContentScale=ContentScale.Fit) {
     val context=LocalContext.current
     val fallback=rememberVectorPainter(when(media.kind){
         MediaKind.TV->Icons.Default.LiveTv
@@ -112,18 +114,32 @@ fun ProviderArtwork(media:Media,source:Source?,modifier:Modifier=Modifier) {
             .build()
     }
     val loader=remember(context){ArtworkLoader.get(context)}
+    // The type icon stays small and quiet; only real artwork may fill or crop.
+    var loaded by remember(url){mutableStateOf(false)}
     AsyncImage(model=request,imageLoader=loader,contentDescription=null,
         modifier=modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant),
         placeholder=fallback,error=fallback,fallback=fallback,
         onSuccess={state->
+            loaded=true
             if(url==urls.getOrNull(index) && state.result.dataSource!=coil.decode.DataSource.MEMORY_CACHE)(state.result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.let{
                 PosterEvidence.observe(context,media,it)
             }
         },
         onError={if(url==urls.getOrNull(index) && index+1<urls.size)index++},
-        contentScale=ContentScale.Fit)
+        colorFilter=if(loaded)null else ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.55f)),
+        contentScale=if(loaded)scale else ContentScale.Inside)
 }
 
+/** Billboard fallback without metadata: the same authorized artwork its card shows, RAM only. */
+internal suspend fun loadProviderStage(context:Context,media:Media,source:Source?):androidx.compose.ui.graphics.ImageBitmap? =
+    withTimeoutOrNull(8000L){
+        val url=artworkUrl(media,source) ?: return@withTimeoutOrNull null
+        val request=ImageRequest.Builder(context).data(url).size(720,1080)
+            .memoryCacheKey(stableId("stage",artworkCacheKey(media,url)))
+            .diskCachePolicy(CachePolicy.DISABLED).allowHardware(false).build()
+        val result=ArtworkLoader.get(context).execute(request) as? SuccessResult ?: return@withTimeoutOrNull null
+        (result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.asImageBitmap()
+    }
 
 /** At most the first two authorized original artwork URLs, only from explicit detail work.
  * Generation-keyed RAM cache avoids accepting an old decoded poster after an import. */

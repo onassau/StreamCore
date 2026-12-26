@@ -28,11 +28,11 @@ The temporary PR branch for this governance update is outside this exact invento
 
 ## Development cadence
 
-1. Owner GO for next increment. Start a feature branch at the last verified develop commit. A feature must not start ahead of a predecessor that is red or not accepted.
+1. Owner GO once per work package. Start a feature branch at the last verified develop commit; do not start an unrelated increment from a red predecessor.
 2. Implement, document, increment code as required, run existing CI. Repair on the same feature ref; when a contaminated history cannot pass security, create a clean fix ref from a verified parent and preserve the failed ref.
 3. Require both exact push workflows green: `Android CI required gates` and `Catalog integration required gate`. Version-specific artifacts attach to the tested SHA, not to an arbitrary branch tip. Record UAT separately: pass, fail, not performed, or explicitly waived.
-4. After owner GO, PR to develop. Use a merge commit (never squash/rebase accepted milestone history). Require combined-tree checks on the PR, then both push checks on develop. A docs-only check is not a new APK verification. No UAT is inferred.
-5. Freeze the completed head, archive it, and create the next feature only from verified develop after GO. Avoid long-lived parallel feature work where Core contracts are changing. For independent add-ons use separate bounded feature branches based on the agreed Core capability contract; Core retains matching, state and authorization.
+4. After scope review, use one PR to develop; auto-merge when the owner-authorized scope and required checks are satisfied. Use a merge commit (never squash/rebase accepted milestone history). Require combined-tree checks on the PR, then both push checks on develop. A docs-only check is not a new APK verification. No UAT is inferred.
+5. Preserve exact completed heads; archival is optional and not a prerequisite. Create the next already-authorized increment from verified develop. Avoid long-lived parallel feature work where Core contracts are changing. For independent add-ons use separate bounded feature branches based on the agreed Core capability contract; Core retains matching, state and authorization.
 6. Release only on explicit owner request, from integrated develop with main history included. Use [release process](release-process.md). A published release is distinct from a development GO. Forward-integrate main documentation/security changes into develop, never direct-push main or move published tags.
 
 ## Current baseline and transition
@@ -128,3 +128,7 @@ These are pinned source snapshots. A row is neither a new tag nor evidence that 
 
 
 See [versioning](versioning.md), [CI policy](ci-policy.md), and [release policy](release-process.md).
+
+## Simplified operating model — 23 December 2026
+
+Owner approved auto-merge (enabled on Core and Companion), one branch for an increment and its fixes, one authorization per work package. Existing required checks, immutable tags, no force push and protected signing remain. No automatic publication. Only enable per-PR auto-merge for reviewed owner-authorized changes. Historical processes above remain evidence where applicable.

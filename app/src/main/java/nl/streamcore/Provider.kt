@@ -16,21 +16,21 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
 
 class Provider {
-    private val http = OkHttpClient.Builder().connectTimeout(15,TimeUnit.SECONDS).readTimeout(40,TimeUnit.SECONDS).callTimeout(8,TimeUnit.MINUTES).followRedirects(false).followSslRedirects(false).build()
+    private val http = OkHttpClient.Builder().connectTimeout(15,TimeUnit.SECONDS).readTimeout(40,TimeUnit.SECONDS).callTimeout(8,TimeUnit.MINUTES).followRedirects(false).followSslRedirects(false).withDemoProvider().build()
     internal fun cancelRequests(){http.dispatcher.cancelAll()}
     private fun <T> readResponse(url: String, source: Source, limit: Long, consume: (InputStream) -> T): T {
         var target = validateUrl(url,source.allowHttp)
         repeat(5) {
-            if(Thread.currentThread().isInterrupted)throw CancellationException("Import geannuleerd")
-            http.newCall(Request.Builder().url(target.toString()).header("User-Agent","StreamCore/0.1.1").build()).execute().use { r ->
+            if(Thread.currentThread().isInterrupted)throw CancellationException(tr("Import geannuleerd"))
+            http.newCall(Request.Builder().url(target.toString()).header("User-Agent",PROVIDER_USER_AGENT).build()).execute().use { r ->
                 if(r.code in listOf(301,302,303,307,308)) {
-                    val next = validateUrl(target.resolve(r.header("Location") ?: error("Redirect zonder locatie")).toString(),source.allowHttp)
+                    val next = validateUrl(target.resolve(r.header("Location") ?: error(tr("Redirect zonder locatie"))).toString(),source.allowHttp)
                     require(!(target.scheme.equals("https",true) && next.scheme.equals("http",true)))
                     require(next.host.equals(target.host,true) && next.port == target.port)
                     target = next
                 } else {
                     if(!r.isSuccessful) throw java.io.IOException("HTTP response rejected")
-                    val body = r.body ?: error("Lege response")
+                    val body = r.body ?: error(tr("Lege response"))
                     require(body.contentLength() <= limit)
                     val bounded = object: java.io.FilterInputStream(body.byteStream()) {
                         var count = 0L
@@ -41,7 +41,7 @@ class Provider {
                 }
             }
         }
-        error("Te veel redirects")
+        error(tr("Te veel redirects"))
     }
     private fun fetch(url: String, source: Source): ByteArray = readResponse(url,source,8L*1024*1024) { it.readBytes() }
     private fun playlist(s: Source): Playlist = readResponse(s.url,s,64L*1024*1024) { input ->
@@ -53,13 +53,13 @@ class Provider {
             JsonReader(input.bufferedReader(Charsets.UTF_8)).use { reader ->
                 reader.beginArray()
                 while(reader.hasNext()) {
-                    if(Thread.currentThread().isInterrupted)throw CancellationException("Import geannuleerd")
+                    if(Thread.currentThread().isInterrupted)throw CancellationException(tr("Import geannuleerd"))
                     if(reader.peek()!=JsonToken.BEGIN_OBJECT) { reader.skipValue(); continue }
                     val row=HashMap<String,String>()
                     reader.beginObject()
                     while(reader.hasNext()) {
                         if(Thread.currentThread().isInterrupted) {
-                            throw CancellationException("Import geannuleerd")
+                            throw CancellationException(tr("Import geannuleerd"))
                         }
                         val key=reader.nextName()
                         if(key !in wanted) { reader.skipValue(); continue }
@@ -84,7 +84,7 @@ class Provider {
     private fun JSONObject.count(key: String) = str(key).toIntOrNull()?.takeIf { it >= 0 }
     fun account(s: Source): Account? {
         val x = xtream(s) ?: return null
-        val u = json(x.api(),s).optJSONObject("user_info") ?: error("Geen Xtream-accountgegevens")
+        val u = json(x.api(),s).optJSONObject("user_info") ?: error(tr("Geen Xtream-accountgegevens"))
         val status = u.str("status").ifBlank { if(u.str("auth") == "1") "Active" else "Unknown" }
         return Account(status,u.count("active_cons"),u.count("max_connections"),expiryMillis(u.str("exp_date")),formats=u.optJSONArray("allowed_output_formats")?.let { f -> (0 until f.length()).map { f.optString(it) } }.orEmpty())
     }
@@ -122,21 +122,21 @@ class Provider {
     }
     fun streamGuide(s:Source,guide:String,ids:Set<String>,emit:(Programme)->Unit) {
         try { readResponse(guide,s,128L*1024*1024) { xmltv(it,ids,emit) } }
-        catch(ex:org.xmlpull.v1.XmlPullParserException) { throw GuideImportException("Ongeldige XMLTV-structuur") }
-        catch(ex:java.util.zip.ZipException) { throw GuideImportException("Ongeldig gzip-bestand") }
+        catch(ex:org.xmlpull.v1.XmlPullParserException) { throw GuideImportException(tr("Ongeldige XMLTV-structuur")) }
+        catch(ex:java.util.zip.ZipException) { throw GuideImportException(tr("Ongeldig gzip-bestand")) }
     }
     suspend fun sync(s: Source,old: Snapshot,checkpoint: suspend (Snapshot,String)->Unit): Snapshot {
         val x=xtream(s)
         val warnings=mutableListOf<String>()
-        var current=old.copy(synced=System.currentTimeMillis(),warning="Catalogussynchronisatie gestart")
-        checkpoint(current,"Accountstatus")
-        val a=if(x!=null) attempt { account(s) }.getOrElse { warnings+=syncError("Accountstatus",it as Exception); old.account } else null
+        var current=old.copy(synced=System.currentTimeMillis(),warning=tr("Catalogussynchronisatie gestart"))
+        checkpoint(current,tr("Accountstatus"))
+        val a=if(x!=null) attempt { account(s) }.getOrElse { warnings+=syncError(tr("Accountstatus"),it as Exception); old.account } else null
         var guide=s.epg.ifBlank { x?.epg() ?: old.guideUrl }
         current=current.copy(account=a,guideUrl=guide)
         val path=validateUrl(s.url,s.allowHttp).path.orEmpty().lowercase()
         val direct=s.kind==SourceKind.DIRECT || (s.kind==SourceKind.AUTO && x==null && path.substringAfterLast('.') in setOf("ts","mp4","mkv","mpd","aac","mp3"))
         suspend fun publish(stage: String) {
-            current=current.copy(warning=(warnings+"Synchronisatie: $stage").joinToString(" · "))
+            current=current.copy(warning=(warnings+tr("Synchronisatie: {0}",stage)).joinToString(" · "))
             checkpoint(current,stage)
         }
         if(direct) {
@@ -144,16 +144,16 @@ class Provider {
         } else if(x!=null && s.kind!=SourceKind.M3U) {
             var successes=0
             for(kind in listOf(MediaKind.TV,MediaKind.MOVIE,MediaKind.SERIES)) {
-                val label=when(kind) { MediaKind.TV -> "TV"; MediaKind.MOVIE -> "Movies"; else -> "Series" }
+                val label=when(kind) { MediaKind.TV -> "TV"; MediaKind.MOVIE -> tr("Films"); else -> tr("Series") }
                 publish(label)
                 val result=attempt { catalog(x,s,kind,if(a?.formats?.contains("ts")==false && a.formats.contains("m3u8")) "m3u8" else "ts") }
                 if(result.isSuccess) {
                     current=current.copy(items=mergeCategory(current.items,kind,result.getOrThrow()))
                     successes++
-                    publish("$label opgeslagen")
+                    publish(tr("{0} opgeslagen",label))
                 } else {
                     warnings+=syncError(label,result.exceptionOrNull() as Exception)
-                    publish("$label niet bijgewerkt")
+                    publish(tr("{0} niet bijgewerkt",label))
                 }
             }
             if(successes==0 && path.endsWith("get.php")) {
@@ -174,19 +174,19 @@ class Provider {
                 current=current.copy(items=parsed.media,guideUrl=guide)
             } else warnings+=syncError("M3U",result.exceptionOrNull() as Exception)
         }
-        if(current.items.isEmpty() && warnings.isEmpty()) warnings+="Provider retourneert een lege catalogus"
+        if(current.items.isEmpty() && warnings.isEmpty()) warnings+=tr("Provider retourneert een lege catalogus")
         current=current.copy(warning=warnings.joinToString(" · ").ifBlank{null},synced=System.currentTimeMillis())
-        checkpoint(current,"Catalogus gereed")
+        checkpoint(current,tr("Catalogus gereed"))
         return current
     }
     fun syncEpg(s: Source,old: Snapshot): Snapshot {
         val guide=s.epg.ifBlank { old.guideUrl.ifBlank { xtream(s)?.epg().orEmpty() } }
-        if(guide.isBlank()) return old.copy(warning="Geen EPG-URL beschikbaar")
+        if(guide.isBlank()) return old.copy(warning=tr("Geen EPG-URL beschikbaar"))
         val ids=old.items.asSequence().filter{it.kind==MediaKind.TV}.map{it.epgId}.filter{it.isNotBlank()}.toHashSet()
-        if(ids.isEmpty()) return old.copy(warning="Synchroniseer eerst TV-zenders met EPG-ID's")
+        if(ids.isEmpty()) return old.copy(warning=tr("Synchroniseer eerst TV-zenders met EPG-ID's"))
         return attempt { readResponse(guide,s,128L*1024*1024) { xmltv(it,ids) } }.fold(
-            onSuccess={old.copy(programmes=it,guideUrl=guide,warning=if(it.isEmpty()) "Geen overeenkomende EPG-programma's gevonden" else null)},
-            onFailure={old.copy(warning=syncError("EPG",it as Exception)+"; vorige gids behouden")}
+            onSuccess={old.copy(programmes=it,guideUrl=guide,warning=if(it.isEmpty()) tr("Geen overeenkomende EPG-programma's gevonden") else null)},
+            onFailure={old.copy(warning=syncError("EPG",it as Exception)+tr("; vorige gids behouden"))}
         )
     }
     fun episodes(s: Source, series: Media, snapshot: Snapshot): List<Media> {
@@ -199,7 +199,7 @@ class Provider {
         return eps.keys().asSequence().flatMap { season -> (eps.optJSONArray(season) ?: JSONArray()).objects().mapNotNull { j ->
             val id = j.str("id"); if(id.isBlank()) return@mapNotNull null
             val url = x.stream("series",id,j.str("container_extension").ifBlank { "mp4" })
-            Media(stableId(s.id,"episode",id),s.id,j.str("title").ifBlank { "Aflevering ${j.str("episode_num")}" },MediaKind.EPISODE,url,series.group,seriesId=series.id,season=j.str("season").toIntOrNull() ?: season.toIntOrNull() ?: 0,episode=j.str("episode_num").toIntOrNull() ?: 0)
+            Media(stableId(s.id,"episode",id),s.id,j.str("title").ifBlank { tr("Aflevering {0}",j.str("episode_num")) },MediaKind.EPISODE,url,series.group,seriesId=series.id,season=j.str("season").toIntOrNull() ?: season.toIntOrNull() ?: 0,episode=j.str("episode_num").toIntOrNull() ?: 0)
         } }.sortedWith(compareBy({it.season},{it.episode},{it.title})).toList()
     }
     fun xmltv(raw: InputStream, channelIds: Set<String>, emit:((Programme)->Unit)?=null): List<Programme> {
@@ -226,7 +226,7 @@ class Provider {
                         // Reject all internal subsets/entity declarations and non-tv declarations.
                         val declaration=p.text.orEmpty().trim()
                         val inert=Regex("""tv(?:\s+SYSTEM\s+(?:"[^"<>\[\]]*"|'[^'<>\[\]]*'))?""")
-                        if(!inert.matches(declaration)) throw GuideImportException("Onveilige XML-documenttypedeclaratie")
+                        if(!inert.matches(declaration)) throw GuideImportException(tr("Onveilige XML-documenttypedeclaratie"))
                     }
                     XmlPullParser.START_TAG -> when(p.name) {
                         "tv" -> if(p.depth==1) rootSeen=true
@@ -234,11 +234,11 @@ class Provider {
                         "title" -> if(inside) { val value=p.nextText(); if(title.isEmpty()) title=value }
                         "desc" -> if(inside) { val value=p.nextText(); if(desc.isEmpty() && channel in channelIds) desc=value.take(2048) }
                     }
-                    XmlPullParser.END_TAG -> if(p.name == "programme") { val a=start; val z=end; if(a != null && z != null && z>a && z>from && a<until && title.isNotBlank() && channel in channelIds) { require(count++<200000) { "EPG te groot" }; val programme=Programme(channel,title.take(1024),a,z,desc); if(emit==null) out+=programme else emit(programme) }; inside=false }
+                    XmlPullParser.END_TAG -> if(p.name == "programme") { val a=start; val z=end; if(a != null && z != null && z>a && z>from && a<until && title.isNotBlank() && channel in channelIds) { require(count++<200000) { tr("EPG te groot") }; val programme=Programme(channel,title.take(1024),a,z,desc); if(emit==null) out+=programme else emit(programme) }; inside=false }
                 }
                 p.nextToken()
             }
-            if(!rootSeen) throw GuideImportException("Response is geen XMLTV-programmagids")
+            if(!rootSeen) throw GuideImportException(tr("Response is geen XMLTV-programmagids"))
         }
         return out
     }
