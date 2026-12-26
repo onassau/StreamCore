@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
                 Icon(Icons.Default.Theaters,null)
                 Text(tr("Eerst rondkijken?"),style=MaterialTheme.typography.titleMedium)
             }
-            Text(tr("De demo provider zit in de app: films, series, zenders en een tv-gids. Werkt zonder account en zonder internet. Elke stream speelt Big Buck Bunny."),style=MaterialTheme.typography.bodyMedium)
+            Text(tr("De demo provider zit in de app: films, series, zenders en een tv-gids. Werkt zonder account en zonder internet. Elke stream speelt Big Buck Bunny; die video haal je apart op."),style=MaterialTheme.typography.bodyMedium)
             Button(onClick=start,enabled=enabled,modifier=Modifier.fillMaxWidth()){Text(tr("Demo provider inschakelen"))}
         }
     }

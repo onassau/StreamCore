@@ -1,6 +1,6 @@
 # Demo-data · StreamCore
 
-Everything that the built-in **demo provider** needs, versioned with the code. The app reads `catalog.json`, `posters/` and `video/` from its own APK. No server, no account and no internet connection is involved.
+Everything that the built-in **demo provider** needs, versioned with the code. The app reads `catalog.json` and `posters/` from its own APK, so looking around needs no server, no account and no internet connection. The video is not in the APK: the user fetches it once with a button.
 
 Switch it on in the app: **Connecties → Demo provider inschakelen**. Importing takes seconds instead of hours, and every feature runs its normal code: the demo answers the same requests as a real provider, inside the app. How that works is in [docs/demo-provider.md](../docs/demo-provider.md).
 
@@ -10,7 +10,7 @@ The provider knows only what a provider knows: a stream name, a category, a smal
 | --- | --- |
 | `catalog.json` | Films, series, channels, guide, demo devices. The only source of truth. |
 | `posters/` | Provider artwork, 500×750, and channel logos, 320×320. |
-| `video/` | Big Buck Bunny as MP4 (720p and 360p), MKV with two audio and two subtitle tracks, and a live loop with its index. |
+| `video/` | Big Buck Bunny as MP4 (720p and 360p), MKV with two audio and two subtitle tracks, and a live loop with its index. Only the index is in the APK. |
 | `artwork.json`, `tools/artwork.mjs` | The drawing instructions and the generator. Not in the APK. |
 
 ## What it demonstrates
@@ -42,6 +42,10 @@ The provider knows only what a provider knows: a stream name, a category, a smal
 - `companions[]` are the devices that can join a swipe. `likes` is how often they like a title.
 
 For a new feature, add an optional field and a title that shows it. `DemoProviderTest` checks identifiers, categories, pictures, streams and the guide.
+
+## Video
+
+`DemoVideo.kt` fetches the four files from this folder at the published tag `v0.8.0` and accepts only the exact size and SHA-256. To change a video: publish it under a new tag first, then update the tag and the values there. `DemoVideoTest` compares them with this folder. Keep the files here, because released apps fetch them from the tag.
 
 ## Artwork
 

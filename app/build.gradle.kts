@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "nl.streamcore"
     compileSdk = 35
-    defaultConfig { applicationId = "nl.streamcore"; minSdk = 29; targetSdk = 35; versionCode = 112; versionName = "0.8.0"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
+    defaultConfig { applicationId = "nl.streamcore"; minSdk = 29; targetSdk = 35; versionCode = 113; versionName = "0.8.1"; testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner" }
     buildTypes {
         // Ephemeral CI debug signers must never compete with the user's installed Core.
         debug { applicationIdSuffix = ".uat" }
@@ -19,24 +19,22 @@ android {
     }
     sourceSets.getByName("test").java.srcDir("src/sharedTest/java")
     sourceSets.getByName("androidTest").java.srcDir("src/sharedTest/java")
-    // Stored as they are, so a stream starts at any position without unpacking what comes before it.
-    androidResources { noCompress += listOf("mkv", "ts") }
     buildFeatures { compose = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
 }
 
-/** The demo provider: everything in Demo-data that the app reads. The documentation and the drawing tools stay out of the APK. */
+/** The demo provider: everything in Demo-data that the app needs at once. The video is fetched on request (DemoVideo.kt); the documentation and the drawing tools stay out of the APK. */
 abstract class DemoAssets : DefaultTask() {
     @get:InputFiles @get:PathSensitive(PathSensitivity.RELATIVE) abstract val source: ConfigurableFileCollection
     @get:Internal abstract val root: DirectoryProperty
     @get:OutputDirectory abstract val output: DirectoryProperty
     @get:javax.inject.Inject abstract val files: FileSystemOperations
-    @TaskAction fun copy() { files.sync { from(root) { include("catalog.json", "posters/*.jpg", "video/*"); }; into(output) } }
+    @TaskAction fun copy() { files.sync { from(root) { include("catalog.json", "posters/*.jpg", "video/*.json"); }; into(output) } }
 }
 val demoAssets = tasks.register<DemoAssets>("demoAssets") {
     root = rootProject.layout.projectDirectory.dir("Demo-data")
-    source.from(rootProject.fileTree("Demo-data") { include("catalog.json", "posters/*.jpg", "video/*") })
+    source.from(rootProject.fileTree("Demo-data") { include("catalog.json", "posters/*.jpg", "video/*.json") })
 }
 androidComponents { onVariants { it.sources.assets?.addGeneratedSourceDirectory(demoAssets, DemoAssets::output) } }
 dependencies {

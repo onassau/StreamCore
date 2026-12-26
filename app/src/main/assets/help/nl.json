@@ -82,6 +82,14 @@
         }
       ]
     },
+    "connections.demo.video": {
+      "steps": [
+        {
+          "title": "Video voor de demo",
+          "text": "Haal de video één keer op. Daarna speelt elke demostream, ook zonder internet. Verdwijnt de demo, dan verdwijnt de video mee."
+        }
+      ]
+    },
     "connections.demo": {
       "steps": [
         {

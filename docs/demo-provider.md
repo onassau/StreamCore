@@ -1,6 +1,6 @@
 # The demo provider
 
-StreamCore carries a complete, fictional provider inside its APK: 49 films in 116 streams, 15 series in 28 listings, 14 channels and a guide of nine days. Switch it on under **Bronnen → Demo provider inschakelen**. It works without an account and without internet.
+StreamCore carries a complete, fictional provider: 49 films in 116 streams, 15 series in 28 listings, 14 channels and a guide of nine days. Switch it on under **Bronnen → Demo provider inschakelen**. It works without an account. Browsing also works without internet; the video is fetched once, on request.
 
 It is meant for looking around, for trying a new debug APK without an import of hours, for tests and for screenshots.
 
@@ -17,12 +17,21 @@ So the import, catalog, search, bundling, poster matching, Smart Play, failover,
 | `player_api.php` | written from `catalog.json` at each request |
 | `xmltv.php` | calculated from yesterday up to and including seven days ahead |
 | posters and logos | files in the APK |
-| film and episode streams | Big Buck Bunny, with byte ranges, so seeking works |
+| film and episode streams | Big Buck Bunny, with byte ranges, so seeking works; read from the fetched files |
 | live streams | an endless HLS playlist over a loop of one minute |
 
 Two streams fail on purpose: one breaks off, one answers 404. Use them to see Seamless Failover at work.
 
 The demo provider can be switched off, renamed or removed like any source. Removing it brings the button back and starts the scenario of the Time Machine again.
+
+## The video is fetched on request
+
+Since v0.8.1 the video (20 MB) is no longer in the APK. **Demovideo ophalen** under Bronnen fetches it once; starting a demo title without it offers the same and then plays that title. Afterwards every stream works without internet.
+
+- Nothing is fetched without a tap. The files come from StreamCore's own public repository on GitHub, at a fixed published tag. GitHub sees the IP address, as with any download; no title, account or setting is sent.
+- Only files with the expected size and SHA-256 are used. A failed attempt keeps the files that were complete.
+- The video is stored outside backups and removed together with the demo provider.
+- The short trailer of the demo is part of the Metadata Companion and needs no download. Core works without the add-on.
 
 ## Together with the Metadata Companion
 
