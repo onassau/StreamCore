@@ -24,6 +24,7 @@ Core finds add-ons by capability and pins the reviewed signer. Each capability h
 | v0.6.15 | Trailers as a temporary content stream from the extension | [Trailers](companion-trailers.md) |
 | v0.6.16 | Billboard, full-width artwork and bounded image memory | [Cinematic interface](cinematic-interface.md) |
 | v0.6.17 | Settings in groups and pages; no stored value changed | [Settings navigation](settings-navigation.md) |
+| v0.7.9 | Demo provider: a fictional Xtream source answered inside the app; no new permission, transport or IPC | [Demo provider](demo-provider.md) |
 | v0.7.8 | Film series with progress and story order, generic contract `series.v1`; catalog schema 19 | [Film series](film-series.md) |
 | v0.7.0 | Collection engine, generic list contract `lists.v1`, swipe sessions; catalog schema 17, metadata cache schema 6 | [External collections](external-discovery-collections.md) |
 | v0.7.1 | Season schedules `episodes.v1`, episode comparison and calendar; catalog schema 18 | [External collections](external-discovery-collections.md) |

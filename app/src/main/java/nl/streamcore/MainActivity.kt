@@ -566,7 +566,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
         sources=sources.filterNot{it.id==s.id}+s
         reloadMetadata()
-        if(s.enabled) CatalogWorker.enqueue(getApplication(),s,SyncSelection(SyncSelection.CATALOG,portion))
+        // The guide of the demo is in the app as well, so there is nothing to ask for.
+        if(s.enabled) CatalogWorker.enqueue(getApplication(),s,SyncSelection(if(DemoProvider.matches(s))SyncSelection.CATALOG or SyncSelection.EPG else SyncSelection.CATALOG,portion))
     }
     /** One tap: the filled demo provider. Existing sources stay as they are. */
     internal fun startDemo(){DemoProvider.restart();saveSource(DemoProvider.source())}

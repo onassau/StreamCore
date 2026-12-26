@@ -1,5 +1,13 @@
 # Wijzigingen StreamCore
 
+## v0.7.9 — De demo provider (ontwikkeling · build 109)
+
+Een complete, verzonnen provider zit nu in de app. Eén tik op **Demo provider inschakelen** onder Connecties geeft je 49 films in 116 streams, 15 series, 14 zenders en een tv-gids, binnen enkele seconden, zonder account en zonder internet. Alle functies draaien hun gewone code: bundels tot zes streams, filmreeksen op jaartal of tijdlijn, Slim afspelen, failover, de Time Machine en samen swipen met drie demo-apparaten. Elke stream speelt Big Buck Bunny.
+
+De demo blijft een bron zoals elke andere: zet hem uit of verwijder hem wanneer je wilt. Hij stuurt alleen wat een provider stuurt. Voor cijfers, acteurs, filmreeksen en trailers gebruik je hem samen met Metadata Companion v0.6.0-alpha, die eigen demodata heeft.
+
+De APK wordt ongeveer 22 MB groter. Nog niet op een echte telefoon getest. [Hoe het werkt](../demo-provider.md) · [De data](../../Demo-data/README.md).
+
 ## v0.7.8 — Filmreeksen en collecties (ontwikkeling · build 108)
 
 Open een film uit een reeks en je ziet alle films op volgorde: "Deel 3 van 8". Wissel tussen **Op jaartal** en **Tijdlijn**, de volgorde waarin het verhaal zich afspeelt. Een film die je hebt, opent zoals altijd; een film die je mist is gedimd en opent de zoekfunctie met de titel al ingevuld. Met terug kom je weer uit waar je was.
