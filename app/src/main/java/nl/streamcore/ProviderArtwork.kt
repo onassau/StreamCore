@@ -83,7 +83,7 @@ private object ArtworkLoader {
                     override fun source():BufferedSource=bounded
                 }
                 response.newBuilder().body(limited).build()
-            }.build()
+            }.withDemoProvider().build()
         return ImageLoader.Builder(context)
             .okHttpClient(client)
             .memoryCache{MemoryCache.Builder(context).maxSizePercent(0.12).build()}

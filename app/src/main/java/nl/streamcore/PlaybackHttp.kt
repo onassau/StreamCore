@@ -16,7 +16,7 @@ internal fun playbackHttpClient(allowHttp:Boolean,configure:OkHttpClient.Builder
         if(!allowHttp && !chain.request().url.isHttps)throw StreamPolicyException()
         chain.proceed(chain.request())
     }
-    return OkHttpClient.Builder().followSslRedirects(true).addInterceptor(policy).addNetworkInterceptor(policy).apply(configure).build()
+    return OkHttpClient.Builder().followSslRedirects(true).addInterceptor(policy).withDemoProvider().addNetworkInterceptor(policy).apply(configure).build()
 }
 
 /** Never contains a URL: stream addresses hold account details. */

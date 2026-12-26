@@ -566,8 +566,11 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
         sources=sources.filterNot{it.id==s.id}+s
         reloadMetadata()
-        if(s.enabled) CatalogWorker.enqueue(getApplication(),s,SyncSelection(SyncSelection.CATALOG,portion))
+        // The guide of the demo is in the app as well, so there is nothing to ask for.
+        if(s.enabled) CatalogWorker.enqueue(getApplication(),s,SyncSelection(if(DemoProvider.matches(s))SyncSelection.CATALOG or SyncSelection.EPG else SyncSelection.CATALOG,portion))
     }
+    /** One tap: the filled demo provider. Existing sources stay as they are. */
+    internal fun startDemo(){DemoProvider.restart();saveSource(DemoProvider.source())}
     fun delete(s:Source)=task {
         if(!canManageSources)return@task
         if(syncing(s.id)) { problem="Annuleer eerst de actieve synchronisatie."; return@task }
@@ -960,6 +963,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         item { Row(verticalAlignment=Alignment.CenterVertically) { Text("Mijn bronnen",style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f)); TextButton(onClick=vm::refreshAccounts,enabled=!vm.busy && !vm.importing){Text("Status vernieuwen")} } }
         if(vm.sources.isEmpty()) item { Empty("Geen bronnen ingesteld","Voeg een M3U-, Xtream- of directe stream-URL toe.") }
         items(vm.sources,key={it.id}) { s -> SourceCard(s,vm.snapshots[s.id],vm,edit) }
+        if(vm.canManageSources && vm.sources.none(DemoProvider::matches))item(key="demo-provider"){DemoProviderCard(!vm.busy,vm::startDemo)}
     }
 }
 @Composable fun Metric(label:String,value:String,modifier:Modifier=Modifier) { Card(modifier) { Column(Modifier.padding(12.dp)) { Text(value,style=MaterialTheme.typography.headlineSmall); Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1) } } }

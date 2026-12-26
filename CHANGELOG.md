@@ -8,6 +8,14 @@ When a film has no place in the timeline yet, the collection suggests one: after
 
 With Metadata Companion v0.6.1-alpha, timelines are updated without an app update, and a changed timeline arrives within a day instead of a week. Not yet tested on a physical phone. [How it works](docs/film-series.md).
 
+## v0.7.9 — The demo provider (development · code 109)
+
+A complete, fictional provider is now inside the app. One tap on **Demo provider inschakelen** under Connecties gives you 49 films in 116 streams, 15 series, 14 channels and a guide, in seconds, without an account and without internet. Every feature runs its normal code: bundles of up to six streams, film series by year or by timeline, Smart Play, failover, the Time Machine and swiping together with three demo devices. Every stream plays Big Buck Bunny.
+
+The demo stays a source like any other: switch it off or remove it whenever you like. It sends only what a provider sends. For ratings, actors, film series and trailers, use it with Metadata Companion v0.6.0-alpha, which has its own demo data.
+
+The APK grows by about 22 MB. Not yet tested on a physical phone. [How it works](docs/demo-provider.md) · [The data](Demo-data/README.md).
+
 ## v0.7.8 — Film series and collections (development · code 108)
 
 Open a film that belongs to a series and see all its films in order: "Deel 3 van 8". Switch between **Op jaartal** and **Tijdlijn**, the order in which the story takes place. A film that you have opens like any other; one that you miss is dimmed and opens the search with its title filled in. Back returns to where you were.

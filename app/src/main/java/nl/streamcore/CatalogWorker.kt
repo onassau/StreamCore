@@ -74,7 +74,7 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
             val prefs=TimelinePreferences(context)
             val request=OneTimeWorkRequestBuilder<CatalogWorker>()
                 .setInputData(workDataOf("source" to source.id,"selection" to selection.mask,"portion" to selection.portion,"startup" to startup,"enqueueElapsed" to android.os.SystemClock.elapsedRealtimeNanos()))
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(if(startup && prefs.unmetered())NetworkType.UNMETERED else NetworkType.CONNECTED).setRequiresCharging(startup && prefs.charging()).build())
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(if(DemoProvider.matches(source))NetworkType.NOT_REQUIRED else if(startup && prefs.unmetered())NetworkType.UNMETERED else NetworkType.CONNECTED).setRequiresCharging(startup && prefs.charging()).build())
                 .addTag(TAG).addTag(name(source.id)).build()
             WorkManager.getInstance(context).enqueueUniqueWork(name(source.id),ExistingWorkPolicy.KEEP,request)
         }

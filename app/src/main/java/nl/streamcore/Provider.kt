@@ -16,7 +16,7 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
 
 class Provider {
-    private val http = OkHttpClient.Builder().connectTimeout(15,TimeUnit.SECONDS).readTimeout(40,TimeUnit.SECONDS).callTimeout(8,TimeUnit.MINUTES).followRedirects(false).followSslRedirects(false).build()
+    private val http = OkHttpClient.Builder().connectTimeout(15,TimeUnit.SECONDS).readTimeout(40,TimeUnit.SECONDS).callTimeout(8,TimeUnit.MINUTES).followRedirects(false).followSslRedirects(false).withDemoProvider().build()
     internal fun cancelRequests(){http.dispatcher.cancelAll()}
     private fun <T> readResponse(url: String, source: Source, limit: Long, consume: (InputStream) -> T): T {
         var target = validateUrl(url,source.allowHttp)

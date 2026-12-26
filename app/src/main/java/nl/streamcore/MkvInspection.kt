@@ -150,7 +150,7 @@ internal object MkvInspection{
     private val gate=Mutex()
     private val http=OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
         .connectTimeout(5,TimeUnit.SECONDS).readTimeout(7,TimeUnit.SECONDS).callTimeout(15,TimeUnit.SECONDS)
-        .retryOnConnectionFailure(false).build()
+        .retryOnConnectionFailure(false).withDemoProvider().build()
     suspend fun inspect(media:Media,source:Source,manualKiB:Int,learnedKiB:Int):MkvProbeResult=gate.withLock{
         if(!mkvEligible(media,source) || IdentityBackground.playing)return@withLock MkvProbeResult(null,"Stream niet geschikt")
         val budget=(if(manualKiB>0)manualKiB else MKV_MAX_KIB).coerceIn(MKV_STEP_KIB,MKV_MAX_KIB)*1024
