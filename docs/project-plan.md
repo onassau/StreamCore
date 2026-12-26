@@ -1,6 +1,6 @@
 # StreamCore — project plan and engineering roadmap
 
-**Baseline: 26 December 2026 — v0.8.0, versionCode 112, signed release published.** [Release notes](releases/v0.8.0.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.8.0). The Companion and Mesh have a signed v0.8.0 as well (both versionCode 21). The previous signed release is [v0.6.7](releases/v0.6.7.md), versionCode 86.
+**Baseline: 26 December 2026 — v0.8.1, versionCode 113, signed release published.** [Release notes](releases/v0.8.1.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.8.1). The Companion and Mesh have a signed v0.8.1 as well (both versionCode 22). The previous signed release is [v0.8.0](releases/v0.8.0.md), versionCode 112.
 
 **Open: physical test of everything since v0.6.7.** [First start and help](help-and-first-start.md), [film series](film-series.md), [external collections](external-discovery-collections.md), [swiping together](live-swipe.md), [streaming to a TV](stream-to-device.md) and [trailers](companion-trailers.md).
 
@@ -42,7 +42,7 @@ Development code 57: [automatic poster matching](automatic-poster-matching.md) a
 | 0.5.15 Automatic Poster Matching | [Scope](automatic-poster-matching.md), codes 37/38 CI verified; code 39 aligns banner variants and cross-checks existing groups. Signed code 39 CI, signing and emulator upgrade passed; full physical acceptance open. |
 | 0.6.x Personal Library | [Owner-directed incremental roadmap](personal-library-roadmap.md): Playback Continuity, Seamless Failover, Watch State, Series Intelligence, My Library, Time Machine, Profiles, Trailers/Extras & Companion Experience, Backup and Consolidation (older Offline Cinema download concept superseded by current IPTV streaming scope). Owner authorized 0.6.1 after corrected code 41 CI passed. Code 42 passed both applicable workflows on d0a9094; owner authorized proceeding without its physical UAT. v0.6.2 code 43 CI green on 0e7a58a; owner authorized proceeding without UAT; v0.6.3 code 44 CI green at 9d2baff; owner authorized Core foundation before 0.6.4 without physical UAT. [Pre-0.6.4 Core foundation](core-foundation.md) on `chore/v064-core-foundation`; CI green at 2558f26; owner authorized [v0.6.4 My Library](my-library.md) (code 45) without physical UAT. Code 45 CI green at cd3a56b; owner feedback correction code 48 on a clean fix branch from code 45; CI pending. No feature renumbering or add-on development. Later phases provisional. |
 | 0.7.0 Discovery | Local and optional integration-powered discovery, swipe-based individual/mutual selection, explicit consent and generic Core boundaries. |
-| 0.8.0 Voluntary support | Optional, unobtrusive support; no payment SDK, advertising, tracking or paid feature gates. [Core neutrality](core-neutrality-and-support.md). |
+| 0.8.0 Voluntary support | Delivered in v0.8.1. Optional, unobtrusive support; no payment SDK, advertising, tracking or paid feature gates. [Core neutrality](core-neutrality-and-support.md). |
 | 0.9.0 Release preparation / Android TV | Adaptive navigation, accessibility, distribution readiness and reproducibility. |
 | 0.10.0 Player refinements and statistics | Playback robustness, import statistics and user control. |
 | 1.0.0 Stable | Compatibility/governance, repeatable signed releases and validated quality targets. |

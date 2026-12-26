@@ -167,6 +167,7 @@ internal class SettingsNavigator{
                     if(it==SettingsPageId.RESET_FILTERS)resetFilters() else open(it)
                 }}
             }
+            if(owner)SupportNote()
         }
     }
 }

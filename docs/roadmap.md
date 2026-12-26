@@ -4,13 +4,13 @@
 
 Living roadmap, not a release claim. Updated 26 December 2026.
 
-![Now v0.8.0, next sharing without a button and series, later Android TV and family controls](diagrams/tour/roadmap.svg)
+![Now v0.8.1, next sharing without a button and series, later Android TV and family controls](diagrams/tour/roadmap.svg)
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.8.0 (build 112) | v0.8.0 (build 112) |
-| Metadata Companion | v0.8.0 (build 21) | v0.8.0 (build 21) |
-| Synced Devices Mesh | v0.8.0 (build 21) | v0.8.0 (build 21) |
+| StreamCore Core | v0.8.1 (build 113) | v0.8.1 (build 113) |
+| Metadata Companion | v0.8.1 (build 22) | v0.8.1 (build 22) |
+| Synced Devices Mesh | v0.8.1 (build 22) | v0.8.1 (build 22) |
 
 ![How the apps work together](diagrams/tour/apps.svg)
 
@@ -19,7 +19,7 @@ Living roadmap, not a release claim. Updated 26 December 2026.
 ## 1. Immediate priorities
 
 1. **Delivery simplification (Core and all add-ons):** one working branch per increment, no separate branches for corrections/docs, one authorized integration PR, automatic merge after required checks where explicitly approved and configured. No repeated owner GO for already authorized development; report only genuine blockers and release decisions. Keep existing protected release flow until an alternative has been implemented and verified.
-2. **Test v0.8.0 on physical phones:** the new interface with a large catalog, trailers with a real source, and device sync over Wi-Fi.
+2. **Test v0.8.1 on physical phones:** the optimized add-ons, the new interface with a large catalog, trailers with a real source, and device sync over Wi-Fi.
 3. Finish v0.6.8 title-rule reconciliation, multi-reference poster matching and regression fixes. Preserve manually confirmed/rejected evidence and original physical stream identity.
 4. Continue remaining Core and add-on roadmap. Separate independent add-on versions; increase each Android versionCode monotonically.
 
@@ -52,7 +52,7 @@ Living roadmap, not a release claim. Updated 26 December 2026.
 | v0.7.8–v0.7.10 | Film series, demo provider, own order per series | Released in v0.8.0; [film series](film-series.md), [demo](demo-provider.md), physical test open |
 | v0.8.0 | Guided first start, help on every control, Dutch and English | Released; [scope](help-and-first-start.md), physical test open |
 | Later | Personal lists with an account; swiping with friends outside the household | Planned; [phases](external-discovery-collections.md#phases) |
-| Later in v0.8.x | Voluntary Support (no payment SDM, ads or paid gates) | Planned |
+| v0.8.1 | Smaller app, demo video on request, voluntary support (no payment SDK, ads or paid gates) | Released; [scope](core-neutrality-and-support.md), physical test open |
 | v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned |
 | v0.10.x | Advanced Playback & Performance | Planned |
 | v1.0.0 | Stable Release | Planned |
@@ -71,6 +71,7 @@ The precise accelerated Core patch numbers are proposals implementing the owner'
 | v0.4.0–v0.6.2-alpha | Lists and season schedules, film series, demo data, timelines that update themselves | Released in v0.8.0; physical test open |
 | v0.7.0-alpha | One setup page during the first start of StreamCore, adaptive pace | Released in v0.8.0; physical test open |
 | v0.8.0 | From book to film and Anniversaries today | Released; [how the lists are made](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/lists.md), physical test open |
+| v0.8.1 | Optimized release: about 10 MB instead of 27 | Released; physical test open |
 | Later | Richer details and discovery | Planned |
 | Later | Distributed API lookups & shared knowledge | Planned |
 | v1.0.0 | Stable Release | Planned |
@@ -84,6 +85,7 @@ The precise accelerated Core patch numbers are proposals implementing the owner'
 | v0.6.0-alpha | Pairing by touch or one scan, descriptions and artwork | Released in v0.8.0; physical test open |
 | v0.7.0-alpha | Live rooms for swiping together | Released in v0.8.0; physical test open |
 | v0.8.0 | First signed release, pairing during the first start of StreamCore, Dutch and English | Released; physical test open |
+| v0.8.1 | Optimized release: about 3 MB instead of 22 | Released; physical test open |
 | Later | Series, sharing without a button, dividing lookups with quotas and task takeover | Planned |
 | Later | Optional off-LAN connectivity, store-and-forward, conflict review | Planned |
 | Later | Optional profile continuity and distributed stream inspection, separately scoped | Planned |

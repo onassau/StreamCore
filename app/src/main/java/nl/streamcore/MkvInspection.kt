@@ -152,7 +152,7 @@ internal object MkvInspection{
         .connectTimeout(5,TimeUnit.SECONDS).readTimeout(7,TimeUnit.SECONDS).callTimeout(15,TimeUnit.SECONDS)
         .retryOnConnectionFailure(false).withDemoProvider().build()
     suspend fun inspect(media:Media,source:Source,manualKiB:Int,learnedKiB:Int):MkvProbeResult=gate.withLock{
-        if(!mkvEligible(media,source) || IdentityBackground.playing)return@withLock MkvProbeResult(null,tr("Stream niet geschikt"))
+        if(!mkvEligible(media,source) || IdentityBackground.playing || DemoVideo.missing(source))return@withLock MkvProbeResult(null,tr("Stream niet geschikt"))
         val budget=(if(manualKiB>0)manualKiB else MKV_MAX_KIB).coerceIn(MKV_STEP_KIB,MKV_MAX_KIB)*1024
         val initial=(if(manualKiB>0)manualKiB else learnedKiB).coerceIn(MKV_STEP_KIB,MKV_MAX_KIB)*1024
         withTimeoutOrNull(20_000L){

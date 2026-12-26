@@ -98,6 +98,8 @@ jobs:
           debug_bytes=$(stat -c %s app/build/outputs/apk/debug/app-debug.apk)
           release_bytes=$(stat -c %s "$apk")
           test "$release_bytes" -lt "$debug_bytes"
+          # Forgotten shrinking or bundled video shows here, not at the user.
+          test "$release_bytes" -le 14000000 || { echo "Release APK is $release_bytes bytes, more than the agreed limit."; exit 1; }
           cp "$apk" "dist/StreamCore-v$APP_VERSION-unsigned.apk"
           printf 'debug_bytes=%s\nunsigned_release_bytes=%s\n' "$debug_bytes" "$release_bytes" > dist/apk-sizes.txt
           cat dist/apk-sizes.txt >> "$GITHUB_STEP_SUMMARY"

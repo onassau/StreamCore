@@ -6,14 +6,14 @@
 
 [![Android CI (develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalogusintegratie (develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
-[![Ondertekende release](../badges/release.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.8.0)
+[![Ondertekende release](../badges/release.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1)
 [![Ontwikkelversie](../badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
 
 [Read in English](../../README.md)
 
 **De IPTV Media Library voor Android.** Voor IPTV betaal je al. StreamCore maakt van die eindeloze lijst iets wat je elke avond wilt openen: grote beelden, één kaart per film, de juiste versie in één tik en een eerlijke manier om samen te kiezen.
 
-[**Download de ondertekende release v0.8.0**](https://github.com/onassau/StreamCore/releases/tag/v0.8.0) · [Testbuilds](#versies) · [Wat is er nieuw?](CHANGELOG.md) · [Architectuur](../architecture.md)
+[**Download de ondertekende release v0.8.1**](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) · [Testbuilds](#versies) · [Wat is er nieuw?](CHANGELOG.md) · [Architectuur](../architecture.md)
 
 Voor Android 10 en hoger. Gratis en open source. Geen reclame, geen tracking, geen StreamCore-account. In het Nederlands en Engels.
 
@@ -88,7 +88,7 @@ StreamCore is compleet op zichzelf. De optionele [Metadata Companion](https://gi
 
 ### Kijk zelf, nu meteen
 
-De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs mensen om mee te swipen. Alle titels zijn verzonnen en elke stream speelt Big Buck Bunny. De panelen op deze pagina tonen precies die demo.
+De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs mensen om mee te swipen. Alle titels zijn verzonnen en elke stream speelt Big Buck Bunny. Die video wordt één keer uit deze repository opgehaald, als jij dat vraagt. De panelen op deze pagina tonen precies die demo.
 
 ![Een lege app, en één tik later 49 films, 15 series en 14 zenders.](../diagrams/tour/demo-nl.svg)
 
@@ -110,7 +110,7 @@ De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs
 
 ![Installeer de app, voeg een bron of de demo toe, en kijk.](../diagrams/tour/start-nl.svg)
 
-1. Installeer de [ondertekende release v0.8.0](https://github.com/onassau/StreamCore/releases/tag/v0.8.0).
+1. Installeer de [ondertekende release v0.8.1](https://github.com/onassau/StreamCore/releases/tag/v0.8.1).
 2. Kies je taal en naam en volg de rondleiding met de demo, of voeg je eigen provideraccount (Xtream), afspeellijst (M3U of M3U8) of losse stream toe. StreamCore levert zelf geen echte zenders of abonnementen.
 3. Kies wat je wilt ophalen. Voor de programmatijden synchroniseer je eerst je tv-zenders en daarna de tv-gids (EPG).
 
@@ -121,16 +121,16 @@ De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs
 <!-- versions -->
 | App | Ondertekende release | Ontwikkelversie | Testbuild |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.0 (build 112)](https://github.com/onassau/StreamCore/releases/tag/v0.8.0) | **v0.8.0 (build 112)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.0 (build 21)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.0) | **v0.8.0 (build 21)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.0 (build 21)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.0) | **v0.8.0 (build 21)** | [nieuwste van develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.1 (build 113)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.1) | **v0.8.1 (build 22)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.1) | **v0.8.1 (build 22)** | [nieuwste van develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 <!-- /versions -->
 
 ![Getest, na akkoord van de eigenaar ondertekend, daarna een update voor je geïnstalleerde app.](../diagrams/tour/versions-nl.svg)
 
 Een testbuild is een debugversie en geen release. Open de nieuwste geslaagde run en download de APK onder **Artifacts**; daarvoor moet je bij GitHub zijn ingelogd. Elke testbuild heeft een eigen tijdelijke handtekening, dus Android installeert hem niet over de release of over een andere testbuild. Verwijder je de geïnstalleerde app, dan verdwijnen ook de lokale gegevens.
 
-**Laatste ondertekende release: v0.8.0 (build 112), 26 december 2026.** Signing, certificaatcontrole, emulator-upgrade vanaf v0.6.7 en beveiligingsscans zijn geslaagd. Bijwerken behoudt je bronnen, bibliotheek, geschiedenis en instellingen. Wat nieuw is sinds v0.6.7 moet nog worden getest op een echte telefoon en met echte providers. [Release-informatie](../releases/v0.8.0.md) · [Alle releases](https://github.com/onassau/StreamCore/releases)
+**Laatste ondertekende release: v0.8.1 (build 113), 26 december 2026.** Signing, certificaatcontrole, emulator-upgrade vanaf v0.8.0 en beveiligingsscans zijn geslaagd. Bijwerken behoudt je bronnen, bibliotheek, geschiedenis en instellingen. Wat nieuw is sinds v0.6.7 moet nog worden getest op een echte telefoon en met echte providers. [Release-informatie](../releases/v0.8.1.md) · [Alle releases](https://github.com/onassau/StreamCore/releases)
 
 > De panelen tonen de echte app op een testsysteem, met de demo provider; de getekende plaatjes zijn illustraties.
 
@@ -140,6 +140,7 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 
 | Versie | Wat je ervan merkt |
 | --- | --- |
+| v0.8.1 | Een download van ongeveer 10 MB in plaats van 29; de [demovideo](../demo-provider.md#the-video-is-fetched-on-request) haal je met één tik op |
 | v0.8.0 | [Een begeleide eerste start en uitleg bij alles wat je aantikt](../help-and-first-start.md), en de hele app in het Nederlands of Engels |
 | v0.7.9 | Alles proberen zonder abonnement: een complete demo provider in de app |
 | v0.7.8 | Filmreeksen met je voortgang, op jaartal of op de tijdlijn van het verhaal |
@@ -172,7 +173,7 @@ Externe diensten hebben eigen voorwaarden en privacybeleid; gebruik alleen geaut
 
 ## Waar StreamCore naartoe gaat — roadmap
 
-![Nu v0.8.0, hierna delen zonder knop en series, later Android TV en gezinsbeheer.](../diagrams/tour/roadmap-nl.svg)
+![Nu v0.8.1, hierna delen zonder knop en series, later Android TV en gezinsbeheer.](../diagrams/tour/roadmap-nl.svg)
 
 We willen een IPTV-beleving die veel verder gaat dan een traditionele zenderlijst. Op de planning: rijkere ontdekking en aanbevelingen, optimalisatie voor Android TV, geavanceerde live-tv en EPG, en gezinsprofielen met ouderlijk toezicht en kijkstatistieken.
 

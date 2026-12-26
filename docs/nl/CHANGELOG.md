@@ -1,5 +1,15 @@
 # Wijzigingen StreamCore
 
+## v0.8.1 — Een kleinere app (ondertekende release · build 113)
+
+- **De download is ongeveer 20 MB kleiner.** De video van de demo provider zit niet meer in de app. **Demovideo ophalen** onder Bronnen haalt hem één keer op, of start een demotitel en kies *Ophalen en afspelen*. Daarna speelt de demo zonder internet. Rondkijken in de demo kan altijd zonder internet.
+- De video verdwijnt samen met de demo.
+- **Een persoonlijk woord** onderaan de instellingen, met een knop naar de [steunpagina](../../SUPPORT.md). Vrijwillig, en het ontgrendelt niets.
+
+Werk je bij vanaf v0.8.0 met de demo aan, haal de video dan één keer op. Nog niet getest op een echte telefoon. [Hoe het werkt](../demo-provider.md#the-video-is-fetched-on-request).
+
+Gebruik hem samen met [Metadata Companion v0.8.1](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.1) en [Synced Devices Mesh v0.8.1](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.1); die zijn ook veel kleiner.
+
 ## v0.8.0 — Eerste start, uitleg en app-taal (ondertekende release · build 112)
 
 - **App-taal.** Nederlands of Engels voor de hele app, los van metadata, audio en ondertiteling.

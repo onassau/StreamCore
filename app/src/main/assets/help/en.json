@@ -82,6 +82,14 @@
         }
       ]
     },
+    "connections.demo.video": {
+      "steps": [
+        {
+          "title": "Video for the demo",
+          "text": "Fetch the video once. After that every demo stream plays, also without internet. When the demo goes, the video goes with it."
+        }
+      ]
+    },
     "connections.demo": {
       "steps": [
         {
