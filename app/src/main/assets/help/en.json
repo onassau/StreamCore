@@ -6,23 +6,23 @@
       "steps": [
         {
           "title": "The six screens",
-          "text": "At the bottom you switch between your sources, films, series, channels, the TV guide and your library."
+          "text": "At the bottom you switch between your sources, movies, series, channels, the TV guide and your library."
         }
       ]
     },
     "tab.connections": {
       "steps": [
         {
-          "title": "Connections",
-          "text": "These are the sources your films, series and channels come from."
+          "title": "Sources",
+          "text": "This is where your movies, series and channels come from."
         }
       ]
     },
     "tab.movies": {
       "steps": [
         {
-          "title": "Films",
-          "text": "All films from your sources, arranged in rows."
+          "title": "Movies",
+          "text": "All movies from your sources, arranged in rows."
         }
       ]
     },
@@ -30,7 +30,7 @@
       "steps": [
         {
           "title": "Series",
-          "text": "The same layout as films, with your progress for each series."
+          "text": "The same layout as movies, with your progress for each series."
         }
       ]
     },
@@ -54,7 +54,7 @@
       "steps": [
         {
           "title": "Library",
-          "text": "Everything that is yours: continue watching, watchlist, favourites and what you have seen."
+          "text": "Everything that is yours: continue watching, watchlist, favorites and what you have seen."
         }
       ]
     },
@@ -62,7 +62,7 @@
       "steps": [
         {
           "title": "Your sources",
-          "text": "A source is an address or account that provides films, series and channels. You can use several side by side."
+          "text": "A source is an address or account that provides movies, series and channels. You can use several side by side."
         }
       ]
     },
@@ -93,8 +93,8 @@
     "screen.movies": {
       "steps": [
         {
-          "title": "Films",
-          "text": "A featured film is at the top. Below it is a row for each channel or genre, which you scroll sideways."
+          "title": "Movies",
+          "text": "A featured movie is at the top. Below it is a row for each channel or genre, which you scroll sideways."
         }
       ]
     },
@@ -102,7 +102,7 @@
       "steps": [
         {
           "title": "Series",
-          "text": "Works just like films. A series opens at the episode where you left off."
+          "text": "Works just like movies. A series opens at the episode where you left off."
         }
       ]
     },
@@ -118,7 +118,7 @@
       "steps": [
         {
           "title": "TV guide",
-          "text": "Search for a channel or programme and browse by day."
+          "text": "Search for a channel or program and browse by day."
         }
       ]
     },
@@ -254,7 +254,7 @@
       "steps": [
         {
           "title": "Film series",
-          "text": "Films that form a series, with your progress. Watch by year, by timeline or in your own order."
+          "text": "Movies that form a series, with your progress. Watch by year, by timeline or in your own order."
         }
       ]
     },
@@ -294,7 +294,7 @@
       "steps": [
         {
           "title": "More options",
-          "text": "Add a title to your watchlist, make it a favourite or mark it as watched."
+          "text": "Add a title to your watchlist, make it a favorite or mark it as watched."
         }
       ]
     },
@@ -350,7 +350,7 @@
       "steps": [
         {
           "title": "Discover lists",
-          "text": "Public lists, such as award winners. Add one and it becomes a row among your films."
+          "text": "Public lists, such as award winners. Add one and it becomes a row among your movies."
         }
       ]
     },
@@ -366,7 +366,7 @@
       "steps": [
         {
           "title": "Release calendar",
-          "text": "When do the films and episodes you follow come out?"
+          "text": "When do the movies and episodes you follow come out?"
         }
       ]
     },
@@ -382,7 +382,7 @@
       "steps": [
         {
           "title": "Sections and search",
-          "text": "Switch between continue watching, watchlist, favourites and history, or search your library."
+          "text": "Switch between continue watching, watchlist, favorites and history, or search your library."
         }
       ]
     },
@@ -406,7 +406,7 @@
       "steps": [
         {
           "title": "All about this title",
-          "text": "Play it, compare versions and read about the film or series."
+          "text": "Play it, compare versions and read about the movie or series."
         }
       ]
     },
@@ -437,8 +437,8 @@
     "details.favorite": {
       "steps": [
         {
-          "title": "Favourite",
-          "text": "Favourites are kept together in your library."
+          "title": "Favorite",
+          "text": "Favorites are kept together in your library."
         }
       ]
     },
@@ -454,7 +454,7 @@
       "steps": [
         {
           "title": "Film series",
-          "text": "If this film belongs to a series, the other parts and what you have seen appear here."
+          "text": "If this movie belongs to a series, the other parts and what you have seen appear here."
         }
       ]
     },
@@ -488,7 +488,7 @@
       "screen": "movies",
       "topic": "billboard",
       "title": "This is your catalog",
-      "text": "The demo has been added. This is StreamCore with films, series and channels. Tap right to go on, left to go back."
+      "text": "The demo has been added. This is StreamCore with movies, series and channels. Tap right to go on, left to go back."
     },
     {
       "screen": "movies",
@@ -500,7 +500,7 @@
       "screen": "movies",
       "topic": "tabs",
       "title": "Six screens",
-      "text": "Sources, films, series, channels, the TV guide and your own library."
+      "text": "Sources, movies, series, channels, the TV guide and your own library."
     },
     {
       "screen": "movies",
@@ -512,7 +512,7 @@
       "screen": "movies",
       "topic": "card",
       "title": "Titles",
-      "text": "Tap for details, press and hold to watch at once. The same film from several sources is one card."
+      "text": "Tap for details, press and hold to watch at once. The same movie from several sources is one card."
     },
     {
       "screen": "series",
@@ -524,19 +524,19 @@
       "screen": "discover",
       "topic": "discover.swipe",
       "title": "Choose together",
-      "text": "Swipe through films, alone or with others on their own device. You see what you all want to watch."
+      "text": "Swipe through movies, alone or with others on their own device. You see what you all want to watch."
     },
     {
       "screen": "discover",
       "topic": "discover.lists",
       "title": "Lists and series",
-      "text": "Bring in public lists and film series. They become a row among your own films."
+      "text": "Bring in public lists and film series. They become a row among your own movies."
     },
     {
       "screen": "library",
       "topic": "screen.library",
       "title": "Yours",
-      "text": "Continue watching, your watchlist and your favourites, for each profile."
+      "text": "Continue watching, your watchlist and your favorites, for each profile."
     },
     {
       "screen": "connections",

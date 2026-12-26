@@ -144,7 +144,7 @@ class Provider {
         } else if(x!=null && s.kind!=SourceKind.M3U) {
             var successes=0
             for(kind in listOf(MediaKind.TV,MediaKind.MOVIE,MediaKind.SERIES)) {
-                val label=when(kind) { MediaKind.TV -> "TV"; MediaKind.MOVIE -> tr("Movies"); else -> tr("Series") }
+                val label=when(kind) { MediaKind.TV -> "TV"; MediaKind.MOVIE -> tr("Films"); else -> tr("Series") }
                 publish(label)
                 val result=attempt { catalog(x,s,kind,if(a?.formats?.contains("ts")==false && a.formats.contains("m3u8")) "m3u8" else "ts") }
                 if(result.isSuccess) {

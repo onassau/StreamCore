@@ -15,7 +15,7 @@ fun SelectiveSyncDialog(source:Source,close:()->Unit,sync:(SyncSelection)->Unit)
     AlertDialog(onDismissRequest=close,title={Text(tr("Selectief synchroniseren"))},text={
         Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
             Text(source.name,style=MaterialTheme.typography.titleMedium)
-            listOf(SyncSelection.TV to tr("Live TV"),SyncSelection.MOVIES to tr("Movies"),SyncSelection.SERIES to tr("Series"),SyncSelection.EPG to "EPG").forEach{(bit,label)->
+            listOf(SyncSelection.TV to tr("Live TV"),SyncSelection.MOVIES to tr("Films"),SyncSelection.SERIES to tr("Series"),SyncSelection.EPG to "EPG").forEach{(bit,label)->
                 Row(verticalAlignment=Alignment.CenterVertically){
                     Checkbox(checked=mask and bit!=0,onCheckedChange={enabled->mask=if(enabled)mask or bit else mask and bit.inv()})
                     Text(label)

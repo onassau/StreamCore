@@ -255,7 +255,9 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->tr("Films");"SERIES"->tr(
     var unmetered by remember{mutableStateOf(prefs.unmetered())}
     var charging by remember{mutableStateOf(prefs.charging())}
     var masks by remember(vm.sources){mutableStateOf(vm.sources.associate{it.id to prefs.startupMask(it.id)})}
-    Text(tr("Standaard uit. Kies per bron en mediatype; Android plant op een geschikte verbinding. Handmatige synchronisatie blijft onafhankelijk."))
+    Text(tr("Kies per bron en mediatype; Android plant op een geschikte verbinding. Handmatige synchronisatie blijft onafhankelijk."))
+    var fresh by remember{mutableIntStateOf(prefs.newSourceMask())}
+    SettingsToggle(tr("Nieuwe bronnen vanzelf meenemen"),fresh!=0){fresh=if(it)15 else 0;prefs.setNewSourceMask(fresh)}
     for(s in vm.sources){
         Text(s.name,style=MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){

@@ -97,9 +97,11 @@ internal fun billboardHeightDp(width:Int,height:Int):Float=if(width>height && he
     play:(Media)->Unit,details:(Media)->Unit,modifier:Modifier=Modifier){
     var touched by remember{mutableStateOf(false)}
     LaunchedEffect(pager){pager.interactionSource.interactions.collect{if(it is DragInteraction.Start)touched=true}}
+    // Whoever is reading an explanation keeps the title it is about.
+    val still=LocalHelp.current?.phase.let{it!=null && it!=HelpPhase.OFF}
     // One calm round; any swipe hands control to the viewer, and "remove animations" is respected.
-    LaunchedEffect(running,touched,heroes.size,pager.settledPage){
-        if(!running || touched || !motionEnabled() || pager.settledPage>=heroes.lastIndex)return@LaunchedEffect
+    LaunchedEffect(running,still,touched,heroes.size,pager.settledPage){
+        if(!running || still || touched || !motionEnabled() || pager.settledPage>=heroes.lastIndex)return@LaunchedEffect
         delay(7000L)
         pager.animateScrollToPage(pager.settledPage+1,animationSpec=tween(650,easing=FastOutSlowInEasing))
     }

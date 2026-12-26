@@ -38,7 +38,7 @@ internal fun countryLabel(code:String):String=when(code){
     "NORDIC"->tr("Scandinavië")
     else -> Locale("",code).getDisplayCountry(AppLanguage.locale).ifBlank{code}+" · "+code
 }
-private fun kindLabel(kind:MediaKind)=when(kind){MediaKind.TV->"TV";MediaKind.MOVIE->tr("Movies");MediaKind.SERIES->tr("Series");else->tr("Afleveringen")}
+private fun kindLabel(kind:MediaKind)=when(kind){MediaKind.TV->"TV";MediaKind.MOVIE->tr("Films");MediaKind.SERIES->tr("Series");else->tr("Afleveringen")}
 private data class RuleTarget(val scope:String,val target:String,val label:String)
 private data class OrderTarget(val group:String?,val target:String,val label:String,val countryLevel:Boolean=false)
 

@@ -7,13 +7,13 @@
 [![Android CI (develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalogusintegratie (develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
 [![Ondertekende release v0.6.7](../badges/preview.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7)
-[![Ontwikkelversie v0.7.11](../badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
+[![Ontwikkelversie v0.8.0](../badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
 
 [Read in English](../../README.md)
 
 **De IPTV Media Library voor Android.** Voor IPTV betaal je al. StreamCore maakt van die eindeloze lijst iets wat je elke avond wilt openen: grote beelden, één kaart per film, de juiste versie in één tik en een eerlijke manier om samen te kiezen.
 
-[**Test de ontwikkelversie v0.7.11**](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) · [Ondertekende release v0.6.7](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [Wat is er nieuw?](CHANGELOG.md) · [Architectuur](../architecture.md)
+[**Test de ontwikkelversie v0.8.0**](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) · [Ondertekende release v0.6.7](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [Wat is er nieuw?](CHANGELOG.md) · [Architectuur](../architecture.md)
 
 Voor Android 10 en hoger. Gratis en open source. Geen reclame, geen tracking, geen StreamCore-account.
 
@@ -50,7 +50,7 @@ Swipe alleen, geef één telefoon door, of nodig de andere toestellen in huis ui
 
 ### Je series weten waar je bent
 
-Voortgang per aflevering en seizoen, de volgende aflevering, afleveringen die je provider mist en een kalender met wat eraan komt. **My Library** bewaart Verder kijken, je watchlist en favorieten, per persoon met [persoonlijke profielen](../local-profiles.md). [Series Intelligence](../series-intelligence.md)
+Voortgang per aflevering en seizoen, de volgende aflevering, afleveringen die je provider mist en een kalender met wat eraan komt. **Bibliotheek** bewaart Verder kijken, je watchlist en favorieten, per persoon met [persoonlijke profielen](../local-profiles.md). [Series Intelligence](../series-intelligence.md)
 
 <img src="../images/showcase/nl/tv.webp" alt="Wat is er nu op tv? Zenders met het huidige programma en een tv-gids." width="100%">
 
@@ -85,7 +85,7 @@ De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs
 ## Zo begin je
 
 1. Kies hieronder een versie en installeer de APK.
-2. Tik op **Demo provider inschakelen** om rond te kijken (ontwikkelversie), of voeg je eigen provideraccount (Xtream), afspeellijst (M3U of M3U8) of losse stream toe. StreamCore levert zelf geen echte zenders of abonnementen.
+2. Kies je taal en naam en volg de rondleiding met de demo (ontwikkelversie), of voeg je eigen provideraccount (Xtream), afspeellijst (M3U of M3U8) of losse stream toe. StreamCore levert zelf geen echte zenders of abonnementen.
 3. Kies wat je wilt ophalen. Voor de programmatijden synchroniseer je eerst je tv-zenders en daarna de tv-gids (EPG).
 
 [Handleiding en instellingen](handleiding.md) · [Nederlandse changelog](CHANGELOG.md) · [Alle documentatie](../README.md)
@@ -94,15 +94,15 @@ De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs
 
 | App | Ondertekende release | Ontwikkelversie | Testbuild |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.6.7 (build 86)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) | **v0.7.11 (build 111)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) | **v0.6.2-alpha (build 19)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | nog geen | **v0.7.0-alpha (build 19)** | [nieuwste van develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.6.7 (build 86)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) | **v0.8.0 (build 112)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) | **v0.7.0-alpha (build 20)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | nog geen | **v0.8.0-alpha (build 20)** | [nieuwste van develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 
 Een testbuild is een debugversie en geen release. Open de nieuwste geslaagde run en download de APK onder **Artifacts**; daarvoor moet je bij GitHub zijn ingelogd. Elke testbuild heeft een eigen tijdelijke handtekening, dus Android installeert hem niet over de release of over een andere testbuild. Verwijder je de geïnstalleerde app, dan verdwijnen ook de lokale gegevens.
 
 **Laatste ondertekende release: v0.6.7 (build 86), 22 december 2026.** Signing, certificaatcontrole, emulator-upgrade en beveiligingsscans zijn geslaagd. Herhaalde fysieke acceptatie is overgeslagen met akkoord van de eigenaar; MKV-gedrag bij echte providers moet nog worden geverifieerd. [Release-informatie](../releases/v0.6.7.md) · [Alle releases](https://github.com/onassau/StreamCore/releases).
 
-> **Dit is de documentatie van de ontwikkelversie (v0.7.11).** De panelen tonen de echte app op een testsysteem, met de demo provider; de getekende plaatjes zijn illustraties. Het meeste hiervan zit nog niet in de ondertekende download en moet nog op een echte telefoon worden getest. Voor de uitgebrachte app: zie de [main-branch](https://github.com/onassau/StreamCore/blob/main/docs/nl/README.md).
+> **Dit is de documentatie van de ontwikkelversie (v0.8.0).** De panelen tonen de echte app op een testsysteem, met de demo provider; de getekende plaatjes zijn illustraties. Het meeste hiervan zit nog niet in de ondertekende download en moet nog op een echte telefoon worden getest. Voor de uitgebrachte app: zie de [main-branch](https://github.com/onassau/StreamCore/blob/main/docs/nl/README.md).
 
 StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het is geen contentaanbieder, mediadownloader of zelfgehost mediacenter.
 
@@ -110,6 +110,7 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 
 | Versie | Wat je ervan merkt |
 | --- | --- |
+| v0.8.0 | [Een begeleide eerste start en uitleg bij alles wat je aantikt](../help-and-first-start.md), en de hele app in het Nederlands of Engels |
 | v0.7.9 | Alles proberen zonder abonnement: een complete demo provider in de app |
 | v0.7.8 | Filmreeksen met je voortgang, op jaartal of op de tijdlijn van het verhaal |
 | v0.7.0 | Lijsten en collecties tussen je eigen categorieën, met wat beschikbaar is, en samen kiezen door te swipen |

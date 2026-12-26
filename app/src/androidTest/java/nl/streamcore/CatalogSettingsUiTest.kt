@@ -11,7 +11,8 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class CatalogSettingsUiTest {
-    @get:Rule val compose=createAndroidComposeRule<MainActivity>()
+    @get:Rule(order=0) val ready=ReadyApp()
+    @get:Rule(order=1) val compose=createAndroidComposeRule<MainActivity>()
 
     @Test fun metadataConfigurationIsAccessibleWithoutOpeningMedia(){
         openPage("Metadata, trailers en processen","Metadata ophalen")

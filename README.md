@@ -7,13 +7,13 @@
 [![Android CI (develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalog integration (develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
 [![Signed release v0.6.7](docs/badges/preview.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7)
-[![Development version v0.7.11](docs/badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
+[![Development version v0.8.0](docs/badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
 
 [Lees in het Nederlands](docs/nl/README.md)
 
 **The IPTV Media Library for Android.** You already pay for IPTV. StreamCore turns that endless list into something you want to open every evening: big pictures, one card per film, the right version in one tap, and a fair way to choose together.
 
-[**Try the development version v0.7.11**](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) · [Signed release v0.6.7](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [What’s new](CHANGELOG.md) · [Architecture](docs/architecture.md)
+[**Try the development version v0.8.0**](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) · [Signed release v0.6.7](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [What’s new](CHANGELOG.md) · [Architecture](docs/architecture.md)
 
 Android 10 or later. Free and open source. No ads, no tracking, no StreamCore account.
 
@@ -50,7 +50,7 @@ Swipe alone, pass one phone around, or invite the other devices in the house. Th
 
 ### Your series know where you are
 
-Progress per episode and season, the next episode, episodes that your provider lacks, and a calendar with what is coming. **My Library** keeps Continue Watching, your watchlist and favorites, per person with [personal profiles](docs/local-profiles.md). [Series Intelligence](docs/series-intelligence.md)
+Progress per episode and season, the next episode, episodes that your provider lacks, and a calendar with what is coming. **Library** keeps Continue Watching, your watchlist and favorites, per person with [personal profiles](docs/local-profiles.md). [Series Intelligence](docs/series-intelligence.md)
 
 <img src="docs/images/showcase/en/tv.webp" alt="What is on right now? TV channels with the current programme and a TV guide." width="100%">
 
@@ -85,7 +85,7 @@ The demo provider is inside the app: bundles, film series, channels, a guide and
 ## Start watching
 
 1. Choose a version below and install the APK.
-2. Tap **Demo provider inschakelen** to look around (development version), or add your own provider account (Xtream), playlist (M3U or M3U8) or direct stream. StreamCore comes without real channels or subscriptions.
+2. Choose your language and name, then follow the tour with the demo (development version), or add your own provider account (Xtream), playlist (M3U or M3U8) or direct stream. StreamCore comes without real channels or subscriptions.
 3. Choose what to sync. For programme times, sync your TV channels first, then the guide (EPG).
 
 [Getting started and user guides](docs/README.md) · [Settings reference](docs/guide/settings.md) · [Troubleshooting](docs/guide/troubleshooting.md)
@@ -94,15 +94,15 @@ The demo provider is inside the app: bundles, film series, channels, a guide and
 
 | App | Signed release | Development version | Test build |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.6.7 (build 86)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) | **v0.7.11 (build 111)** | [latest from develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) | **v0.6.2-alpha (build 19)** | [latest from develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | none yet | **v0.7.0-alpha (build 19)** | [latest from develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.6.7 (build 86)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) | **v0.8.0 (build 112)** | [latest from develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) | **v0.7.0-alpha (build 20)** | [latest from develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | none yet | **v0.8.0-alpha (build 20)** | [latest from develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 
 A test build is a debug build, not a release. Open the newest successful run and download the APK under **Artifacts**; this needs a GitHub login. Every test build has its own temporary signature, so Android will not install it over the release or over another test build. Removing the installed app also deletes its local data.
 
 **Latest signed release: v0.6.7 (build 86), 22 December 2026.** Signing, certificate pinning, emulator upgrade and security scans completed successfully. Physical re-acceptance was waived; real-provider MKV behavior remains unverified. [Release notes](docs/releases/v0.6.7.md) · [All releases](https://github.com/onassau/StreamCore/releases).
 
-> **You are reading the development documentation (v0.7.11).** The panels show the real app on a test system, with the demo provider; the drawn pictures are illustrations. Most of this is not in the signed download yet and still needs testing on a physical phone. For the released app, see the [main branch](https://github.com/onassau/StreamCore/blob/main/README.md). The app interface is currently mostly in Dutch.
+> **You are reading the development documentation (v0.8.0).** The panels show the real app on a test system, with the demo provider; the drawn pictures are illustrations. Most of this is not in the signed download yet and still needs testing on a physical phone. For the released app, see the [main branch](https://github.com/onassau/StreamCore/blob/main/README.md). The app is available in Dutch and English.
 
 StreamCore organizes and plays streams from authorized IPTV sources. It is not a content provider, media downloader, or self-hosted media server.
 
@@ -110,6 +110,7 @@ StreamCore organizes and plays streams from authorized IPTV sources. It is not a
 
 | Version | What changes for you |
 | --- | --- |
+| v0.8.0 | [A guided first start, help on anything you tap](docs/help-and-first-start.md), and the whole app in Dutch or English |
 | v0.7.9 | Try everything without a subscription: a complete demo provider inside the app |
 | v0.7.8 | Film series with your progress, by release or by the timeline of the story |
 | v0.7.0 | Lists and collections between your own categories, with what is available, and swiping to choose together |

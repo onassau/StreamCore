@@ -10,11 +10,12 @@ import org.junit.runner.RunWith
 /** Discovery without an add-on: reachable, explained and never a dead end. */
 @RunWith(AndroidJUnit4::class)
 class DiscoveryUiTest{
-    @get:Rule val compose=createAndroidComposeRule<MainActivity>()
+    @get:Rule(order=0) val ready=ReadyApp()
+    @get:Rule(order=1) val compose=createAndroidComposeRule<MainActivity>()
     private fun await(text:String)=compose.waitUntil(10_000){compose.onAllNodesWithText(text,substring=true).fetchSemanticsNodes().isNotEmpty()}
     private fun home()=compose.waitUntil(10_000){compose.onAllNodesWithTag("discover-home").fetchSemanticsNodes().isNotEmpty()}
     @Test fun everyPageOpensAndReturnsWithoutAnExtension(){
-        await("Movies");compose.onAllNodesWithText("Movies").onLast().performClick()
+        await("Films");compose.onAllNodesWithText("Films").onLast().performClick()
         compose.waitUntil(10_000){compose.onAllNodesWithContentDescription("Ontdekken").fetchSemanticsNodes().isNotEmpty()}
         compose.onNodeWithContentDescription("Ontdekken").performClick()
         await("Swipe en kies")

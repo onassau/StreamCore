@@ -25,7 +25,8 @@ import org.junit.runner.RunWith
 class KnowledgeE2eTest{
     /** The default unconfined test dispatcher resumes the recomposer on whichever thread finishes background work,
      * so it can compose while the main thread disposes the Activity. This one only runs on the main thread, like the app. */
-    @get:Rule val compose=createEmptyComposeRule(StandardTestDispatcher())
+    @get:Rule(order=0) val ready=ReadyApp()
+    @get:Rule(order=1) val compose=createEmptyComposeRule(StandardTestDispatcher())
     private val instrumentation=InstrumentationRegistry.getInstrumentation()
     private val context=instrumentation.targetContext
     private val args=InstrumentationRegistry.getArguments()
@@ -62,7 +63,7 @@ class KnowledgeE2eTest{
         file.outputStream().use{instrumentation.uiAutomation.takeScreenshot().compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)}
     }}
     /** The source card repeats the category name; the last node is the navigation item. */
-    private fun openMovies()=compose.onAllNodesWithText("Movies").onLast().performClick()
+    private fun openMovies()=compose.onAllNodesWithText("Films").onLast().performClick()
 
     /** provider, optional manual identity; explicitly trusts the installed capability once. */
     @Test fun seed(){
@@ -98,7 +99,7 @@ class KnowledgeE2eTest{
         step("sync")
         val expected=context.getString(peerStateText(PeerSyncState.valueOf(requireNotNull(args.getString("expect")))))
         app{
-            until(30_000){compose.onAllNodesWithText("Movies").fetchSemanticsNodes().isNotEmpty()}
+            until(30_000){compose.onAllNodesWithText("Films").fetchSemanticsNodes().isNotEmpty()}
             openMovies()
             until(30_000){compose.onAllNodesWithContentDescription("Media-opties").fetchSemanticsNodes().isNotEmpty()}
             compose.onAllNodesWithContentDescription("Media-opties").onFirst().performClick()
@@ -166,7 +167,7 @@ class KnowledgeE2eTest{
     @Test fun liveHost(){
         step("liveHost");liveCatalog()
         app{
-            until(30_000){compose.onAllNodesWithText("Movies").fetchSemanticsNodes().isNotEmpty()};openMovies()
+            until(30_000){compose.onAllNodesWithText("Films").fetchSemanticsNodes().isNotEmpty()};openMovies()
             until(30_000){shown(hasContentDescription("Ontdekken"))};compose.onNodeWithContentDescription("Ontdekken").performClick()
             until(30_000){shown(hasTestTag("discover-swipe"))};compose.onNodeWithTag("discover-swipe").performClick()
             until(60_000){shown(hasTestTag("live-device")) && shown(hasTestTag("start-swipe") and isEnabled())}
@@ -209,7 +210,7 @@ class KnowledgeE2eTest{
         step("standalone")
         runBlocking{assertEquals(KnowledgeAccess.ABSENT,KnowledgeSync.devices(context).access)}
         app{
-            until(30_000){compose.onAllNodesWithText("Movies").fetchSemanticsNodes().isNotEmpty()}
+            until(30_000){compose.onAllNodesWithText("Films").fetchSemanticsNodes().isNotEmpty()}
             openMovies()
             until(30_000){compose.onAllNodesWithContentDescription("Media-opties").fetchSemanticsNodes().isNotEmpty()}
             compose.onAllNodesWithContentDescription("Media-opties").onFirst().performClick()

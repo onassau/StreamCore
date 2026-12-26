@@ -264,11 +264,14 @@ internal class HelpAnchorNode(var topic:String,var enter:(()->Unit)?,var then:St
                 customActions=listOf(CustomAccessibilityAction(next){help.next();true},CustomAccessibilityAction(previous){help.previous();true})
             }.testTag("help-card"),shape=RoundedCornerShape(20.dp),color=MaterialTheme.colorScheme.surfaceContainer.copy(alpha=.96f),shadowElevation=12.dp){
                 Column(Modifier.padding(horizontal=20.dp,vertical=18.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-                    Text(c.step.title,style=MaterialTheme.typography.titleLarge)
+                    Text(c.step.title,style=MaterialTheme.typography.titleLarge,color=MaterialTheme.colorScheme.onSurface)
                     Text(c.step.text,style=MaterialTheme.typography.bodyLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
+        // The cross makes room when the thing being explained stands in the corner it would cover.
+        val corner=place!=null && with(density){place.top.toDp()<72.dp && (box.width-place.right).toDp()<56.dp && place.width.toDp()<96.dp}
+        val aside=if(corner)with(density){(box.width-place!!.left).toDp()} else 0.dp
         Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha=.6f),Color.Transparent))).statusBarsPadding().padding(start=12.dp,end=4.dp,top=8.dp)){
             Row(Modifier.fillMaxWidth().padding(end=8.dp).height(2.dp).semantics{contentDescription=tr("Stap {0} van {1}",help.index+1,help.cards.size)},horizontalArrangement=Arrangement.spacedBy(4.dp)){
                 help.cards.forEachIndexed{i,_->Box(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(Color.White.copy(alpha=.32f)).drawBehind{
@@ -276,7 +279,7 @@ internal class HelpAnchorNode(var topic:String,var enter:(()->Unit)?,var then:St
                     drawRect(Color.White,size=Size(size.width*done,size.height))
                 })}
             }
-            Row(verticalAlignment=Alignment.CenterVertically){
+            Row(Modifier.padding(end=aside),verticalAlignment=Alignment.CenterVertically){
                 Text(if(help.tour)tr("Rondleiding") else tr("Uitleg"),Modifier.weight(1f),style=MaterialTheme.typography.labelLarge,color=Color.White)
                 IconButton(onClick=help::close,modifier=Modifier.testTag("help-close")){Icon(Icons.Default.Close,if(help.tour)tr("Rondleiding sluiten") else tr("Hulp sluiten"),tint=Color.White)}
             }
