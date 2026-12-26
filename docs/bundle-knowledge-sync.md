@@ -78,15 +78,22 @@ Dividing metadata lookups between devices and announcing a provider refresh are 
 
 Planned, waiting, active, sent, applied and already synchronized are separate states. "Synchronized" appears only when the receiving StreamCore reported its commit. A delivered message without that answer returns to waiting. Requests and states survive restarts.
 
+## Trust
+
+StreamCore, Metadata Companion and Mesh are signed with different keys on purpose. StreamCore contains no fixed add-on name or certificate. The user chooses an add-on once, and StreamCore stores its component and complete current signer set. Every call checks these again, together with the calling user id. A different certificate means: not chosen, no data, and StreamCore works on without the add-on. Mesh checks StreamCore in the same way. [Both sides compared](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/host-ipc-pilot.md#trust-between-separately-signed-apps).
+
+After replacing a test build of an add-on by its signed release, choose it again and allow access once more.
+
 ## Tests
 
 | Layer | Where | Command |
 | --- | --- | --- |
 | Policy, wire, status text | `BundleKnowledgePolicyTest` | `gradle :app:testDebugUnitTest` |
 | Storage, migration, export, apply, conflict, restart | `BundleKnowledgeDeviceTest` | `gradle :app:connectedDebugAndroidTest` |
+| Package, user id and certificate of a caller | `SigningIdentityDeviceTest` | `gradle :app:connectedDebugAndroidTest` |
 | Real apps on two isolated emulators | `tools/e2e`, `KnowledgeE2eTest` | Workflow **Core and Mesh end-to-end** |
 
-The end-to-end workflow takes exact commits of both apps, builds them, pairs two emulators once and then drives the StreamCore user interface. Its report records commits, versions, contract versions and every scenario. `tools/e2e/mesh-ref` holds the Mesh commit used for StreamCore pull requests. To run it by hand on two running emulators, use the commands in the workflow file.
+The end-to-end workflow takes exact commits of both apps, builds them, gives every app its own throwaway certificate, pairs two emulators once and then drives the StreamCore user interface. It also replaces each app by a counterfeit with the right package name and another certificate, and expects a refusal. Its report records commits, versions, contract versions and every scenario. `tools/e2e/mesh-ref` holds the Mesh commit used for StreamCore pull requests. To run it by hand on two running emulators, use the commands in the workflow file.
 
 The emulators cannot see each other on a network. A debug-only adapter in the Mesh test build connects them through forwarded ports; release builds do not contain it. The workflow therefore does **not** prove Wi-Fi discovery, Bluetooth, vendor battery management or a real provider catalog. Those need a [physical check](#physical-check).
 

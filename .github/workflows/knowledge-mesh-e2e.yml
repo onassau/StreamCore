@@ -55,7 +55,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           gradle-version: '8.9'
-      - name: Build both apps with one ephemeral debug signer
+      - name: Build the apps
         run: |
           set -euo pipefail
           # Only a rate-limited dependency download is retried; every other failure stops at once.
@@ -68,6 +68,23 @@ jobs:
             done
           done
           gradle --stop
+      - name: Give every app its own throwaway certificate
+        run: |
+          set -euo pipefail
+          # Released apps have independent keys. The stranger signs copies with the right package name.
+          keys=$(mktemp -d); trap 'rm -rf "$keys"' EXIT; mkdir -p signed
+          export KEY_PASSWORD=$(openssl rand -hex 16)
+          for who in mesh companion stranger; do
+            keytool -genkeypair -keystore "$keys/$who.p12" -storetype PKCS12 -alias e2e -keyalg RSA -keysize 2048 -validity 2 \
+              -dname "CN=Throwaway $who" -storepass:env KEY_PASSWORD
+          done
+          resign() { "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$keys/$1.p12" --ks-type PKCS12 --ks-key-alias e2e \
+            --ks-pass env:KEY_PASSWORD --out "signed/$2.apk" "$3"; }
+          resign mesh mesh mesh/app/build/outputs/apk/debug/app-debug.apk
+          resign mesh mesh-test mesh/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          resign companion companion core/addons/tmdb/app/build/outputs/apk/debug/app-debug.apk
+          resign stranger stranger-mesh mesh/app/build/outputs/apk/debug/app-debug.apk
+          resign stranger stranger-core core/app/build/outputs/apk/debug/app-debug.apk
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -81,9 +98,9 @@ jobs:
           python3 core/tools/e2e/knowledge_sync_e2e.py \
             --core-apk core/app/build/outputs/apk/debug/app-debug.apk \
             --core-test-apk core/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk \
-            --mesh-apk mesh/app/build/outputs/apk/debug/app-debug.apk \
-            --mesh-test-apk mesh/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk \
-            --companion-apk core/addons/tmdb/app/build/outputs/apk/debug/app-debug.apk --companion-package nl.streamcore.metadata.tmdb \
+            --mesh-apk signed/mesh.apk --mesh-test-apk signed/mesh-test.apk \
+            --stranger-core-apk signed/stranger-core.apk --stranger-mesh-apk signed/stranger-mesh.apk \
+            --companion-apk signed/companion.apk --companion-package nl.streamcore.metadata.tmdb \
             --core-commit "$(git -C core rev-parse HEAD)" --mesh-commit "$(git -C mesh rev-parse HEAD)" --out e2e-report
       - name: Publish result
         if: always()
