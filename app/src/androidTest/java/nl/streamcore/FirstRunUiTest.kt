@@ -45,7 +45,8 @@ class FirstRunUiTest{
             // With an add-on on the device the main button pairs it; this test is about StreamCore alone.
             val later=compose.onAllNodesWithTag("onboarding-skip").fetchSemanticsNodes(false).isNotEmpty()
             compose.onNodeWithTag(if(later)"onboarding-skip" else "onboarding-next").performClick()
-            await("Bron toevoegen",hasText("Bron toevoegen"))
+            // The button has its name on the icon: Material hides the text of this kind of button from screen readers.
+            await("Bron toevoegen",hasContentDescription("Bron toevoegen"))
             Assert.assertEquals(FirstRunStage.DONE,FirstRun.stage)
         }
     }
