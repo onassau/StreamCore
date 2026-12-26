@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.8.0 — First start, help and app language (code 112)
+## v0.8.0 — First start, help and app language (signed release · code 112)
 
 - **App language.** Dutch or English for the whole app, separate from metadata, audio and subtitles. [How it works](docs/app-language.md).
 - **First start.** Choose your language and name, then take a tour with the demo or set it up yourself: everything automatic, bare, or from a file. Add-ons are paired in the same place.
@@ -12,7 +12,7 @@
 
 The two-device test now gives every app its own certificate, like the released apps, and checks that a counterfeit StreamCore or Mesh is refused. [How the apps trust each other](docs/bundle-knowledge-sync.md#trust).
 
-Use this build together with Metadata Companion v0.7.0-alpha and Synced Devices Mesh v0.8.0. Not yet tested on a physical phone. [Release notes](docs/releases/v0.8.0.md).
+Use it together with [Metadata Companion v0.8.0](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.0) and [Synced Devices Mesh v0.8.0](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.0). Not yet tested on a physical phone. [Release notes](docs/releases/v0.8.0.md).
 
 ## v0.7.11 — One development line (development · code 111)
 

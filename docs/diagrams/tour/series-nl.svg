@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300" viewBox="0 0 720 300" role="img" aria-labelledby="title description">
+<title id="title">Verder waar je stopte</title>
+<desc id="description">Aflevering één en twee zijn gezien, drie is half gezien, vier ontbreekt bij de provider. De app biedt aan om verder te gaan met drie.</desc>
+<rect width="720" height="300" rx="22" fill="#0c1917"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<text x="204" y="48" font-size="28" fill="#c0d3ca" font-weight="700" text-anchor="middle">Eén seizoen</text>
+<text x="577" y="48" font-size="28" fill="#a1e8c1" font-weight="700" text-anchor="middle">Eén knop</text>
+<rect x="18" y="68" width="372" height="212" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<rect x="452" y="68" width="250" height="212" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<path d="M401 174h40m-16 -16l16 16l-16 16" fill="none" stroke="#a1e8c1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="108" width="62" height="62" rx="9" fill="#23463b" stroke="#36584f" stroke-width="1"/>
+<text x="61" y="147" font-size="26" fill="#f2faf6" font-weight="700" text-anchor="middle">1</text>
+<path d="M53 196l6 6l11 -13" fill="none" stroke="#a1e8c1" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="101" y="108" width="62" height="62" rx="9" fill="#23463b" stroke="#36584f" stroke-width="1"/>
+<text x="132" y="147" font-size="26" fill="#f2faf6" font-weight="700" text-anchor="middle">2</text>
+<path d="M124 196l6 6l11 -13" fill="none" stroke="#a1e8c1" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="172" y="108" width="62" height="62" rx="9" fill="#23463b" stroke="#a1e8c1" stroke-width="3"/>
+<text x="203" y="147" font-size="26" fill="#f2faf6" font-weight="700" text-anchor="middle">3</text>
+<rect x="172" y="188" width="62" height="9" rx="4" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<rect x="172" y="188" width="34" height="9" rx="4" fill="#a1e8c1" stroke="none" stroke-width="0"/>
+<rect x="243" y="108" width="62" height="62" rx="9" fill="none" stroke="#f09a8c" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="274" y="147" font-size="26" fill="#f09a8c" font-weight="700" text-anchor="middle">4</text>
+<path d="M268 188l12 12m0 -12l-12 12" fill="none" stroke="#f09a8c" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="314" y="108" width="62" height="62" rx="9" fill="#23463b" stroke="#36584f" stroke-width="1"/>
+<text x="345" y="147" font-size="26" fill="#f2faf6" font-weight="700" text-anchor="middle">5</text>
+<text x="204" y="248" font-size="20" fill="#f09a8c" text-anchor="middle">Aflevering 4 ontbreekt</text>
+<rect x="480" y="92" width="194" height="98" rx="12" fill="#23463b" stroke="#a1e8c1" stroke-width="3"/>
+<path d="M560 120v42l36 -21z" fill="#a1e8c1" stroke="#a1e8c1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="577" y="222" font-size="21" fill="#f2faf6" font-weight="700" text-anchor="middle">Verder kijken</text>
+<text x="577" y="250" font-size="20" fill="#c0d3ca" text-anchor="middle">Aflevering 3, halverwege</text>
+</g>
+</svg>

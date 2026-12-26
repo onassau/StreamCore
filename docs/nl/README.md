@@ -6,16 +6,16 @@
 
 [![Android CI (develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalogusintegratie (develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
-[![Ondertekende release v0.6.7](../badges/preview.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7)
-[![Ontwikkelversie v0.8.0](../badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
+[![Ondertekende release](../badges/release.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.8.0)
+[![Ontwikkelversie](../badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
 
 [Read in English](../../README.md)
 
 **De IPTV Media Library voor Android.** Voor IPTV betaal je al. StreamCore maakt van die eindeloze lijst iets wat je elke avond wilt openen: grote beelden, één kaart per film, de juiste versie in één tik en een eerlijke manier om samen te kiezen.
 
-[**Test de ontwikkelversie v0.8.0**](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) · [Ondertekende release v0.6.7](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) · [Wat is er nieuw?](CHANGELOG.md) · [Architectuur](../architecture.md)
+[**Download de ondertekende release v0.8.0**](https://github.com/onassau/StreamCore/releases/tag/v0.8.0) · [Testbuilds](#versies) · [Wat is er nieuw?](CHANGELOG.md) · [Architectuur](../architecture.md)
 
-Voor Android 10 en hoger. Gratis en open source. Geen reclame, geen tracking, geen StreamCore-account.
+Voor Android 10 en hoger. Gratis en open source. Geen reclame, geen tracking, geen StreamCore-account. In het Nederlands en Engels.
 
 | | |
 | --- | --- |
@@ -38,37 +38,61 @@ Voor Android 10 en hoger. Gratis en open source. Geen reclame, geen tracking, ge
 
 ### Alle films van de reeks, en welke je mist
 
-Winter kwam als eerste uit, maar het verhaal begint in de lente. Wissel tussen **Op jaartal** en **Tijdlijn** en je ziet het meteen. Elke collectie laat zien wat je hebt, wat je hebt gezien en wat de volgende is. [Filmreeksen](../film-series.md)
+Winter kwam als eerste uit, maar het verhaal begint in de lente. Wissel tussen **Op jaartal** en **Tijdlijn** en je ziet het meteen. Elke collectie laat zien wat je hebt, wat je hebt gezien en wat de volgende is.
+
+![Vier films op jaartal en dezelfde vier op de tijdlijn van het verhaal.](../diagrams/tour/order-nl.svg)
+
+[Filmreeksen](../film-series.md)
 
 <img src="../images/showcase/nl/together.webp" alt="Niet scrollen maar swipen. Een uitnodiging aan twee toestellen, een filmkaart en zeven matches." width="100%">
 
 ### Vrijdagavond, geregeld in drie minuten
 
-Swipe alleen, geef één telefoon door, of nodig de andere toestellen in huis uit. De stapel bevat alleen films die iedereen kan afspelen. Wie wat heeft afgewezen, blijft verborgen tot iedereen klaar is. [Samen swipen](../live-swipe.md)
+Swipe alleen, geef één telefoon door, of nodig de andere toestellen in huis uit. De stapel bevat alleen films die iedereen kan afspelen. Wie wat heeft afgewezen, blijft verborgen tot iedereen klaar is.
+
+![Drie mensen vinden op hun eigen toestel dezelfde film leuk; die film is de match.](../diagrams/tour/together-nl.svg)
+
+[Samen swipen](../live-swipe.md)
 
 <img src="../images/showcase/nl/series.webp" alt="Verder waar je gebleven was. Een seriepagina met seizoenen en afleveringen." width="100%">
 
 ### Je series weten waar je bent
 
-Voortgang per aflevering en seizoen, de volgende aflevering, afleveringen die je provider mist en een kalender met wat eraan komt. **Bibliotheek** bewaart Verder kijken, je watchlist en favorieten, per persoon met [persoonlijke profielen](../local-profiles.md). [Series Intelligence](../series-intelligence.md)
+Voortgang per aflevering en seizoen, de volgende aflevering, afleveringen die je provider mist en een kalender met wat eraan komt. **Bibliotheek** bewaart Verder kijken, je watchlist en favorieten, per persoon met [persoonlijke profielen](../local-profiles.md).
+
+![Een seizoen met geziene, half geziene en ontbrekende afleveringen, en één knop om verder te kijken.](../diagrams/tour/series-nl.svg)
+
+[Series Intelligence](../series-intelligence.md)
 
 <img src="../images/showcase/nl/tv.webp" alt="Wat is er nu op tv? Zenders met het huidige programma en een tv-gids." width="100%">
 
 ### Live-tv zonder zappen
 
-Zoek op club, programma of zender en open die meteen vanuit de gids. Geef je favorieten een ster en verberg wat je nooit kijkt. Of stuur het naar het [grote scherm](../stream-to-device.md), met je telefoon als afstandsbediening.
+Zoek op club, programma of zender en open die meteen vanuit de gids. Geef je favorieten een ster en verberg wat je nooit kijkt. Of stuur het naar het grote scherm, met je telefoon als afstandsbediening.
+
+![Een lijst met zenders, en dezelfde zenders met wat er nu en straks is.](../diagrams/tour/tv-nl.svg)
+
+[Tv-gids](../guide/sources.md) · [Streamen naar een tv](../stream-to-device.md)
 
 <img src="../images/showcase/nl/addon.webp" alt="Werkt alleen, straalt samen. Dezelfde film zonder en met de optionele Metadata Companion." width="100%">
 
 ### Drie apps, en jij kiest welke
 
-StreamCore is compleet op zichzelf. De optionele [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion) voegt cijfers, acteurs, filmreeksen en trailers toe. De optionele [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh) verbindt je eigen toestellen rechtstreeks. Geen van beide krijgt ooit je streamadressen, wachtwoorden of kijkgeschiedenis. [Hoe de apps samenwerken](../architecture.md)
+StreamCore is compleet op zichzelf. De optionele [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion) voegt cijfers, acteurs, filmreeksen en trailers toe. De optionele [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh) verbindt je eigen toestellen rechtstreeks. Geen van beide krijgt ooit je streamadressen, wachtwoorden of kijkgeschiedenis.
+
+![StreamCore in het midden, de optionele Companion en Mesh ernaast, elk met één taak.](../diagrams/tour/apps-nl.svg)
+
+[Hoe de apps samenwerken](../architecture.md)
 
 <img src="../images/showcase/nl/demo.webp" alt="Geen abonnement? Probeer het toch. Eén knop vult de app met de demo provider." width="100%">
 
 ### Kijk zelf, nu meteen
 
-De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs mensen om mee te swipen. Alle titels zijn verzonnen en elke stream speelt Big Buck Bunny. De panelen op deze pagina tonen precies die demo. [Over de demo provider](../demo-provider.md)
+De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs mensen om mee te swipen. Alle titels zijn verzonnen en elke stream speelt Big Buck Bunny. De panelen op deze pagina tonen precies die demo.
+
+![Een lege app, en één tik later 49 films, 15 series en 14 zenders.](../diagrams/tour/demo-nl.svg)
+
+[Over de demo provider](../demo-provider.md)
 
 ## En er is meer
 
@@ -84,29 +108,35 @@ De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs
 
 ## Zo begin je
 
-1. Kies hieronder een versie en installeer de APK.
-2. Kies je taal en naam en volg de rondleiding met de demo (ontwikkelversie), of voeg je eigen provideraccount (Xtream), afspeellijst (M3U of M3U8) of losse stream toe. StreamCore levert zelf geen echte zenders of abonnementen.
+![Installeer de app, voeg een bron of de demo toe, en kijk.](../diagrams/tour/start-nl.svg)
+
+1. Installeer de [ondertekende release v0.8.0](https://github.com/onassau/StreamCore/releases/tag/v0.8.0).
+2. Kies je taal en naam en volg de rondleiding met de demo, of voeg je eigen provideraccount (Xtream), afspeellijst (M3U of M3U8) of losse stream toe. StreamCore levert zelf geen echte zenders of abonnementen.
 3. Kies wat je wilt ophalen. Voor de programmatijden synchroniseer je eerst je tv-zenders en daarna de tv-gids (EPG).
 
 [Handleiding en instellingen](handleiding.md) · [Nederlandse changelog](CHANGELOG.md) · [Alle documentatie](../README.md)
 
 ## Versies
 
+<!-- versions -->
 | App | Ondertekende release | Ontwikkelversie | Testbuild |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.6.7 (build 86)](https://github.com/onassau/StreamCore/releases/tag/v0.6.7) | **v0.8.0 (build 112)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) | **v0.7.0-alpha (build 20)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | nog geen | **v0.8.0-alpha (build 20)** | [nieuwste van develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.0 (build 112)](https://github.com/onassau/StreamCore/releases/tag/v0.8.0) | **v0.8.0 (build 112)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.0 (build 21)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.0) | **v0.8.0 (build 21)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.0 (build 21)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.0) | **v0.8.0 (build 21)** | [nieuwste van develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+<!-- /versions -->
+
+![Getest, na akkoord van de eigenaar ondertekend, daarna een update voor je geïnstalleerde app.](../diagrams/tour/versions-nl.svg)
 
 Een testbuild is een debugversie en geen release. Open de nieuwste geslaagde run en download de APK onder **Artifacts**; daarvoor moet je bij GitHub zijn ingelogd. Elke testbuild heeft een eigen tijdelijke handtekening, dus Android installeert hem niet over de release of over een andere testbuild. Verwijder je de geïnstalleerde app, dan verdwijnen ook de lokale gegevens.
 
-**Laatste ondertekende release: v0.6.7 (build 86), 22 december 2026.** Signing, certificaatcontrole, emulator-upgrade en beveiligingsscans zijn geslaagd. Herhaalde fysieke acceptatie is overgeslagen met akkoord van de eigenaar; MKV-gedrag bij echte providers moet nog worden geverifieerd. [Release-informatie](../releases/v0.6.7.md) · [Alle releases](https://github.com/onassau/StreamCore/releases).
+**Laatste ondertekende release: v0.8.0 (build 112), 26 december 2026.** Signing, certificaatcontrole, emulator-upgrade vanaf v0.6.7 en beveiligingsscans zijn geslaagd. Bijwerken behoudt je bronnen, bibliotheek, geschiedenis en instellingen. Wat nieuw is sinds v0.6.7 moet nog worden getest op een echte telefoon en met echte providers. [Release-informatie](../releases/v0.8.0.md) · [Alle releases](https://github.com/onassau/StreamCore/releases)
 
-> **Dit is de documentatie van de ontwikkelversie (v0.8.0).** De panelen tonen de echte app op een testsysteem, met de demo provider; de getekende plaatjes zijn illustraties. Het meeste hiervan zit nog niet in de ondertekende download en moet nog op een echte telefoon worden getest. Voor de uitgebrachte app: zie de [main-branch](https://github.com/onassau/StreamCore/blob/main/docs/nl/README.md).
+> De panelen tonen de echte app op een testsysteem, met de demo provider; de getekende plaatjes zijn illustraties.
 
 StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het is geen contentaanbieder, mediadownloader of zelfgehost mediacenter.
 
-## Nieuw sinds v0.6.7, in ontwikkeling
+## Nieuw sinds v0.6.7
 
 | Versie | Wat je ervan merkt |
 | --- | --- |
@@ -130,17 +160,9 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 
 [Alle wijzigingen](CHANGELOG.md) · [Hoe de apps samenwerken](../architecture.md)
 
-## Optionele add-ons en nieuw in v0.6.7
-
-- **Metadata Companion:** installeer de losse [ondertekende Metadata Companion v0.1.7-alpha (build 11)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.1.7-alpha) en koppel hem met een compatibele Core-versie. De add-on levert optioneel posters, beoordelingen en verhaalinformatie met je eigen accountgegevens. Core werkt ook zonder. De integratie is getest tegen build 86, niet gegarandeerd met iedere oudere versie.
-- **Zoeken en bundelen:** zoeken op titelwoorden gebruikt dezelfde bevestigde bundels als de catalogus. Recente beoordelingen en ongewijzigd beeldmateriaal worden hergebruikt; bij tegenstrijdig bewijs blijft handmatige beoordeling mogelijk.
-- **Streamdetails:** optionele, begrensde MKV-inspectie kan per versie audio- en ondertitelsporen vinden zonder de film af te spelen. Onvolledige of niet-ondersteunde gegevens blijven onbekend. Gedrag bij echte providers moet nog fysiek worden geverifieerd.
-- **Instellingen en achtergrondwerk:** exporteer/importeer geselecteerde voorkeuren als JSON, zonder inloggegevens, kijkhistorie of volledige back-up. Prioriteiten, gezamenlijke afkoeltijd bij API-limieten en aparte pauzeknoppen voor weergave en uitvoering beperken dubbel werk.
-- **Trailers:** v0.6.7 speelt alleen lokale trailerbestanden af. Online trailers horen bij de ontwikkelversie.
-
-[Metadata-betrouwbaarheid](../metadata-reliability.md) · [Procesprioriteiten](../priority-execution.md) · [Changelog](../../CHANGELOG.md)
-
 ## Privacy en modulariteit als ontwerpprincipes
+
+![Catalogus, geschiedenis, wachtwoorden en keuzes blijven op je toestel; alleen wat je aanzet, vraagt iets buiten het toestel.](../diagrams/tour/privacy-nl.svg)
 
 Pure functionaliteit, zonder reclame, tracking, betaalmuren voor functies of verplicht account. Catalogi, matchingbeslissingen, kijkgegevens en voorkeuren worden local-first verwerkt. De generieke Core blijft zelfstandig bruikbaar; optionele dienstspecifieke add-ons leveren rijkere functies via afgebakende interfaces. Deze scheiding is bewust ontworpen met F-Droid AntiFeatures in gedachten: gebruikers kiezen externe integraties zelf. F-Droid-toelating/classificatie is nog niet bevestigd.
 
@@ -150,9 +172,11 @@ Externe diensten hebben eigen voorwaarden en privacybeleid; gebruik alleen geaut
 
 ## Waar StreamCore naartoe gaat — roadmap
 
+![Nu v0.8.0, hierna delen zonder knop en series, later Android TV en gezinsbeheer.](../diagrams/tour/roadmap-nl.svg)
+
 We willen een IPTV-beleving die veel verder gaat dan een traditionele zenderlijst. Op de planning: rijkere ontdekking en aanbevelingen, optimalisatie voor Android TV, geavanceerde live-tv en EPG, en gezinsprofielen met ouderlijk toezicht en kijkstatistieken.
 
-**Synced Devices Mesh** deelt in de ontwikkelversie al bevestigde films. Daarna volgen automatisch delen zonder knop, en series. **Distributed Stream Intelligence (v1.2.x)** moet metadata-opzoekingen en streamanalyse verdelen over gekoppelde toestellen, met respect voor accountlimieten, lokale toestemming en privacy. Elk toestel blijft zelfstandig bruikbaar.
+**Synced Devices Mesh** deelt al bevestigde films. Daarna volgen automatisch delen zonder knop, en series. **Distributed Stream Intelligence (v1.2.x)** moet metadata-opzoekingen en streamanalyse verdelen over gekoppelde toestellen, met respect voor accountlimieten, lokale toestemming en privacy. Elk toestel blijft zelfstandig bruikbaar.
 
 Dit zijn geplande functies, niet de mogelijkheden van de huidige APK. [Core- en add-onroadmap](../roadmap.md) · [Projectplan](../project-plan.md) · [Distributed intelligence](../distributed-stream-intelligence-roadmap.md) · [Family Controls en statistieken](../family-controls-statistics-roadmap.md).
 
