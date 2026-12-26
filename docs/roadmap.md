@@ -111,7 +111,7 @@ All planned, after SDM readiness and separate authorization. Consent, revocation
 
 | Add-on | Scope |
 | --- | --- |
-| Trailer Companion | Privacy-conscious authorized trailer discovery/playback; no player, account or tracking; YouTube optional and off by default |
+| Trailer Companion | Privacy-conscious authorized trailer discovery/playback; no account or tracking; YouTube trailers only open outside StreamCore, by the user's choice, off by default |
 | TVDB Companion | Optional series metadata |
 | IMDb Companion | Optional movie metadata and ratings |
 | Trakt Companion | Optional watch history and discovery |

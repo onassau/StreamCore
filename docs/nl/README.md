@@ -141,7 +141,11 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 
 ## Privacy en modulariteit als ontwerpprincipes
 
-Pure functionaliteit, zonder reclame, tracking, betaalmuren voor functies of verplicht account. Catalogi, matchingbeslissingen, kijkgegevens en voorkeuren worden local-first verwerkt. De generieke Core blijft zelfstandig bruikbaar; optionele dienstspecifieke add-ons leveren rijkere functies via afgebakende interfaces. Deze scheiding is bewust ontworpen met F-Droid AntiFeatures in gedachten: gebruikers kiezen externe integraties zelf. F-Droid-toelating/classificatie is nog niet bevestigd. Externe diensten hebben eigen voorwaarden en privacybeleid; gebruik alleen geautoriseerde IPTV-toegang.
+Pure functionaliteit, zonder reclame, tracking, betaalmuren voor functies of verplicht account. Catalogi, matchingbeslissingen, kijkgegevens en voorkeuren worden local-first verwerkt. De generieke Core blijft zelfstandig bruikbaar; optionele dienstspecifieke add-ons leveren rijkere functies via afgebakende interfaces. Deze scheiding is bewust ontworpen met F-Droid AntiFeatures in gedachten: gebruikers kiezen externe integraties zelf. F-Droid-toelating/classificatie is nog niet bevestigd.
+
+**StreamCore en de add-ons blijven strikt gescheiden.** StreamCore zelf kent geen enkele externe dienst. In de add-on kies je welke diensten je gebruikt; alles staat standaard uit. Wat je uit laat, wordt niet aan StreamCore doorgegeven, dus daar zie je het ook niet. Een andere app of website openen is je eigen keuze, en onze apps volgen je nooit en tonen geen reclame. [Het volledige principe](../../AGENTS.md#non-negotiable-architecture).
+
+Externe diensten hebben eigen voorwaarden en privacybeleid; gebruik alleen geautoriseerde IPTV-toegang.
 
 ## Waar StreamCore naartoe gaat — roadmap
 

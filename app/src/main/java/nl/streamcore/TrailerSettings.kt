@@ -40,7 +40,7 @@ internal class TrailerPreferences(private val context:Context,profile:ProfileCon
     var enabled by remember{mutableStateOf(prefs.enabled())}
     SettingsPage("Trailers",back,close){
         SettingsToggle("Externe trailerbronnen",enabled){enabled=it;prefs.enable(it)}
-        SettingsNote("Bij het openen van een film of serie zoekt de gekozen add-on naar trailers. StreamCore maakt zelf geen verbinding met trailerbronnen. Bronnen en IP-bescherming stel je in de add-on in.")
+        SettingsNote("Bij het openen van een film of serie zoekt de gekozen add-on naar trailers. StreamCore maakt zelf geen verbinding met trailerbronnen. Bronnen, IP-bescherming en of trailers buiten StreamCore mogen openen stel je in de add-on in. Wat daar uit staat, zie je hier niet.")
         TrailerProviderOrder(prefs,enabled)
         addon?.let{SettingsLink("Add-on instellen",it)}
     }
@@ -84,7 +84,7 @@ internal class TrailerPreferences(private val context:Context,profile:ProfileCon
         scope.launch{
             busy=true;status=null
             val client=MetadataServiceClient(context,selected)
-            try{client.connect();providers=client.extrasProviders();status="Bronstatus bijgewerkt."}
+            try{client.connect();providers=client.extrasProviders();status=if(providers.isEmpty())"In de add-on staat geen trailerbron aan." else "Bronstatus bijgewerkt."}
             catch(e:CancellationException){throw e}
             catch(_:Exception){providers=emptyList();status="Trailerstatus niet beschikbaar. Controleer koppeling of update de add-on."}
             finally{client.close();busy=false}

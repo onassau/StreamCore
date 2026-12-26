@@ -1,6 +1,10 @@
 package nl.streamcore
 
+import android.app.ActivityOptions
+import android.app.PendingIntent
+import android.content.Context
 import android.net.Uri
+import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -32,12 +36,19 @@ internal fun rankedTrailers(videos:List<ExtrasVideo>,order:List<String>,language
 }
 internal fun trailerSummary(v:ExtrasVideo,source:String)=listOfNotNull(
     when(v.type){"teaser"->"Teaser";"clip"->"Clip";"featurette"->"Featurette";"spot"->"TV-spot";else->"Trailer"},
-    v.season?.let{"Seizoen $it"},v.seconds?.let{"%d:%02d".format(it/60,it%60)},v.language?.uppercase(),source).joinToString(" · ")
+    v.season?.let{"Seizoen $it"},v.seconds?.let{"%d:%02d".format(it/60,it%60)},v.language?.uppercase(),source,if(v.external)"opent buiten StreamCore" else null).joinToString(" · ")
+/** What plays inside StreamCore goes first; a video in another app is the fallback for the main button. */
+internal fun bestTrailer(videos:List<ExtrasVideo>)=videos.filter{it.type in setOf("trailer","teaser")}.let{all->all.firstOrNull{!it.external} ?: all.firstOrNull()}
+/** Only directly after a tap. Since Android 14 the visible app has to allow the start explicitly. */
+internal fun openOutside(context:Context,link:PendingIntent){
+    val options=if(Build.VERSION.SDK_INT>=34)ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle() else null
+    link.send(context,0,null,null,null,null,options)
+}
 internal fun trailerTitles(media:Media,record:MetadataRecord?):List<String> =
     listOfNotNull(record?.title,media.identity().title).map{it.trim().take(MetadataProtocol.MAX_TITLE)}.filter{it.isNotBlank()}.distinctBy{SearchNormalizer.normalize(it)}
 
 /** Main thread only. The connection stays open while the details are visible: streams depend on it. */
-@Stable internal class RemoteTrailers(private val scope:CoroutineScope){
+@Stable internal class RemoteTrailers(private val scope:CoroutineScope,private val outside:(PendingIntent)->Unit={}){
     var active by mutableStateOf(false)
     var searching by mutableStateOf(false)
     var videos by mutableStateOf(emptyList<ExtrasVideo>())
@@ -46,14 +57,14 @@ internal fun trailerTitles(media:Media,record:MetadataRecord?):List<String> =
     var opening by mutableStateOf<String?>(null)
     var playing by mutableStateOf<TrailerStream?>(null)
     var client:MetadataServiceClient?=null
-    val best get()=videos.firstOrNull{it.type in setOf("trailer","teaser")}
+    val best get()=bestTrailer(videos)
     fun stop(){playing=null}
     fun play(video:ExtrasVideo){
         val c=client ?: return
         if(opening!=null)return
         opening=video.ref;message=null
         scope.launch{
-            try{playing=c.extrasOpen(video.ref)}
+            try{if(video.external)outside(c.extrasLink(video.ref)) else playing=c.extrasOpen(video.ref)}
             catch(e:TimeoutCancellationException){message="De trailerbron reageert niet."}
             catch(e:CancellationException){throw e}
             catch(_:Exception){message="Deze trailer is nu niet beschikbaar."}
@@ -77,7 +88,7 @@ internal fun trailerTitles(media:Media,record:MetadataRecord?):List<String> =
     val scope=rememberCoroutineScope()
     val titles=trailerTitles(media,record)
     val year=record?.year ?: media.identity().year
-    val state=remember(profile,media.source,media.id,titles,year,record?.externalId){RemoteTrailers(scope)}
+    val state=remember(profile,media.source,media.id,titles,year,record?.externalId){RemoteTrailers(scope){openOutside(context,it)}}
     DisposableEffect(state){onDispose{state.playing=null;state.client?.close();state.client=null}}
     LaunchedEffect(state){
         val prefs=TrailerPreferences(context,profile)
@@ -93,7 +104,7 @@ internal fun trailerTitles(media:Media,record:MetadataRecord?):List<String> =
             val providers=client.extrasProviders()
             // An opaque ID goes back only to the extension that supplied it.
             val external=record?.externalId?.takeIf{metadata==choice}
-            state.accept(client.extrasSearch(titles,media.kind.name,year,language,external),providers,prefs.order(),language)
+            state.accept(client.extrasSearch(titles,media.kind.name,year,language,external,links=true),providers,prefs.order(),language)
         }catch(e:TimeoutCancellationException){state.message="De trailerbron reageert niet."}
         catch(e:CancellationException){throw e}
         catch(e:Exception){

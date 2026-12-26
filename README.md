@@ -141,7 +141,11 @@ StreamCore organizes and plays streams from authorized IPTV sources. It is not a
 
 ## Privacy and modularity by design
 
-Features first, without advertising, tracking, paid feature gates or a required account. Catalogs, matching decisions, viewing state and preferences are local-first. The generic Core remains independently useful; optional service-specific add-ons supply richer functionality through scoped interfaces. This separation is deliberately designed around F-Droid AntiFeatures: users can choose external integrations rather than inherit their dependencies. F-Droid acceptance/classification is not yet confirmed. Optional services have their own terms and privacy practices; only use authorized IPTV access.
+Features first, without advertising, tracking, paid feature gates or a required account. Catalogs, matching decisions, viewing state and preferences are local-first. The generic Core remains independently useful; optional service-specific add-ons supply richer functionality through scoped interfaces. This separation is deliberately designed around F-Droid AntiFeatures: users can choose external integrations rather than inherit their dependencies. F-Droid acceptance/classification is not yet confirmed.
+
+**StreamCore and its add-ons stay strictly separate.** StreamCore itself knows no external service. You choose in the add-on which services you use; everything is off by default. What you leave off is not passed to StreamCore, so you do not see it there either. Opening another app or website is your own choice, and our apps never track you or show ads. [The full principle](AGENTS.md#non-negotiable-architecture).
+
+Optional services have their own terms and privacy practices; only use authorized IPTV access.
 
 ## Where StreamCore is going — roadmap
 

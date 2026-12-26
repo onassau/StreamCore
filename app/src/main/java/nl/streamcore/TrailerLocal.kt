@@ -96,7 +96,7 @@ internal class TrailerLocalPreferences(context:Context,profile:ProfileContext){
     val remote=rememberRemoteTrailers(media,record,vm.profile)
     remote.best?.let{best->
         OutlinedButton(onClick={remote.play(best)},enabled=remote.opening==null,modifier=Modifier.fillMaxWidth()){
-            Text(if(remote.opening==best.ref)"Trailer laden…" else "Trailer bekijken")
+            Text(if(remote.opening==best.ref)"Trailer laden…" else if(best.external)"Trailer openen buiten StreamCore" else "Trailer bekijken")
         }
     }
     DetailSection("Trailers & extra's",initiallyOpen=false){
