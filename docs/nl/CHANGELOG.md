@@ -1,5 +1,15 @@
 # Wijzigingen StreamCore
 
+## v0.7.11 — Eén ontwikkellijn (ontwikkeling · build 111)
+
+Alle losse builds zijn nu één geheel: je eigen volgorde in filmreeksen (v0.7.10), de demo provider (v0.7.9), filmreeksen en collecties, trailers die openen waar jij wilt, en streamen naar een tv. Gebruik deze build samen met Metadata Companion v0.6.2-alpha en Synced Devices Mesh v0.7.0-alpha.
+
+## v0.7.11 — YouTube-trailers openen waar jij wilt (ontwikkeling · build 111)
+
+YouTube-trailers spelen niet meer binnen StreamCore. In Metadata Companion v0.5.0-alpha kies je, ook bij de eerste installatie, of ze mogen openen in de YouTube-app of je browser. Standaard staat dit uit. Laat je het uit, dan toont StreamCore ze helemaal niet. Gebruikte je al YouTube-trailers, zet de nieuwe keuze dan één keer aan. Trailers van de andere bronnen en je eigen bestanden spelen nog steeds binnen StreamCore, ook tijdens het swipen.
+
+StreamCore bevat geen YouTube-adres en ziet de link nooit. De strikte scheiding tussen StreamCore en de add-ons is nu een vastgelegd [ontwerpprincipe](../../AGENTS.md#non-negotiable-architecture). Beide updates zijn nodig. [Hoe het werkt en wat nog niet bewezen is](../companion-trailers.md#youtube).
+
 ## v0.7.10 — Je eigen volgorde in filmreeksen (ontwikkeling · build 110)
 
 Naast **Op jaartal** en **Tijdlijn** is er nu **Mijn volgorde**. Versleep de films of gebruik de pijlen; de volgorde wordt meteen bewaard voor jouw profiel. Niets wat wordt opgehaald kan die overschrijven. Ook de volgende film om te kijken houdt zich eraan.
@@ -23,12 +33,6 @@ Open een film uit een reeks en je ziet alle films op volgorde: "Deel 3 van 8". W
 De filmcatalogus heeft een nieuwe categorie, **Collecties**: één kaart per reeks, met hoeveel films je hebt en hebt gezien. Een collectie opent op een eigen pagina met je voortgang, het gemiddelde cijfer, de speelduur en de volgende film. **Bekijk alles** toont alle collecties, met filters voor aantal films, cijfer, populariteit, genre, voortgang, complete reeksen en reeksen met een tijdlijn. De metadata van films in een collectie wordt als eerste aangevuld, met één verzoek per film. Je kunt de categorie verplaatsen of verbergen, net als elke andere.
 
 Hiervoor is Metadata Companion v0.5.0-alpha nodig: die kent de reeksen en hun verhaalvolgorde. Catalogusschema 19 voegt drie tabellen toe. Nog niet op een echte telefoon getest. [Hoe het werkt](../film-series.md).
-
-## v0.7.8 — YouTube-trailers openen waar jij wilt (ontwikkeling · build 108)
-
-YouTube-trailers spelen niet meer binnen StreamCore. In Metadata Companion v0.5.0-alpha kies je, ook bij de eerste installatie, of ze mogen openen in de YouTube-app of je browser. Standaard staat dit uit. Laat je het uit, dan toont StreamCore ze helemaal niet. Gebruikte je al YouTube-trailers, zet de nieuwe keuze dan één keer aan. Trailers van de andere bronnen en je eigen bestanden spelen nog steeds binnen StreamCore, ook tijdens het swipen.
-
-StreamCore bevat geen YouTube-adres en ziet de link nooit. De strikte scheiding tussen StreamCore en de add-ons is nu een vastgelegd [ontwerpprincipe](../../AGENTS.md#non-negotiable-architecture). Beide updates zijn nodig. [Hoe het werkt en wat nog niet bewezen is](../companion-trailers.md#youtube).
 
 ## v0.7.7 — Streamen via open standaarden (ontwikkeling · build 107)
 
