@@ -1,0 +1,1856 @@
+{
+  "schema": 1,
+  "version": "1.0.0",
+  "provider": {
+    "name": "Demo provider",
+    "status": "Active",
+    "activeConnections": 1,
+    "maxConnections": 4,
+    "expiresInDays": 365,
+    "liveFormats": [
+      "m3u8"
+    ]
+  },
+  "videos": {
+    "hd": {"file": "video/bbb-720p.mp4"},
+    "sd": {"file": "video/bbb-360p.mp4"},
+    "tracks": {"file": "video/bbb-480p.mkv"},
+    "live": {"file": "video/bbb-live.ts", "segments": "video/bbb-live.json"}
+  },
+  "categories": {
+    "movie": [
+      {"id": "nl-4k", "name": "NL | Films 4K UHD"},
+      {"id": "nl", "name": "NL | Films"},
+      {"id": "nl-subs", "name": "NL | Films (NL SUBS)"},
+      {"id": "kids", "name": "NL | Kids & Familie"},
+      {"id": "docs", "name": "NL | Documentaires"},
+      {"id": "en-4k", "name": "EN | Movies 4K"},
+      {"id": "en", "name": "EN | Movies"},
+      {"id": "classics", "name": "EN | Classics"},
+      {"id": "multi", "name": "MULTI | Movies"},
+      {"id": "de", "name": "DE | Filme"},
+      {"id": "fr", "name": "FR | Films"}
+    ],
+    "series": [
+      {"id": "nl-4k", "name": "NL | Series 4K"},
+      {"id": "nl", "name": "NL | Series"},
+      {"id": "nl-subs", "name": "NL | Series (NL SUBS)"},
+      {"id": "kids", "name": "NL | Kids"},
+      {"id": "docs", "name": "NL | Documentaires"},
+      {"id": "en", "name": "EN | Series"},
+      {"id": "multi", "name": "MULTI | Series"}
+    ],
+    "live": [
+      {"id": "nl", "name": "NL | Algemeen"},
+      {"id": "news", "name": "NL | Nieuws"},
+      {"id": "sport", "name": "NL | Sport"},
+      {"id": "kids", "name": "NL | Kids"},
+      {"id": "docs", "name": "NL | Documentaires"},
+      {"id": "en", "name": "EN | Entertainment"}
+    ]
+  },
+  "movies": [
+    {
+      "title": "Asfaltkoning",
+      "released": "2024-03-14",
+      "addedDaysAgo": 3,
+      "plot": "Een oud-coureur bezorgt nog één keer een pakket dwars door een stad die 's nachts van niemand is. Halverwege ontdekt hij dat hijzelf de lading is.",
+      "poster": "asfaltkoning",
+      "streams": [
+        {
+          "id": 1001,
+          "name": "NL | Asfaltkoning (2024) [4K]",
+          "category": "nl-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1002,
+          "name": "NL | Asfaltkoning (2024) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        },
+        {
+          "id": 1003,
+          "name": "NL SUBS | Asfaltkoning (2024) [1080P]",
+          "category": "nl-subs",
+          "video": "tracks"
+        },
+        {
+          "id": 1004,
+          "name": "EN | Asphalt King (2024) [4K]",
+          "category": "en-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1005,
+          "name": "MULTI | Asfaltkoning (2024) [HEVC]",
+          "category": "multi",
+          "video": "tracks"
+        },
+        {
+          "id": 1006,
+          "name": "FR | Le Roi de l'asphalte (2024) [1080P]",
+          "category": "fr",
+          "video": "hd"
+        }
+      ],
+      "scenario": "Zes streams: 4K, 1080p, ondertiteld, Engels, multi-audio en een Franse titel."
+    },
+    {
+      "title": "Blauwdruk",
+      "released": "2023-10-05",
+      "addedDaysAgo": 9,
+      "plot": "Een architect vindt in de tekeningen van haar overleden vader een kamer die in geen enkel gebouw bestaat. Tot ze er zelf binnenstapt.",
+      "poster": "blauwdruk",
+      "streams": [
+        {
+          "id": 1007,
+          "name": "NL | Blauwdruk (2023) [4K]",
+          "category": "nl-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1008,
+          "name": "NL | Blauwdruk (2023) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        },
+        {
+          "id": 1009,
+          "name": "EN | Blueprint (2023) [1080P]",
+          "category": "en",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "Neonrivier",
+      "released": "2016-09-22",
+      "addedDaysAgo": 140,
+      "plot": "In een ondergelopen stad wordt licht als betaalmiddel gebruikt. Een rivierpolitieman volgt een spoor van gestolen kleuren.",
+      "poster": "neonrivier",
+      "streams": [
+        {
+          "id": 1010,
+          "name": "NL | Neonrivier (2016) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        },
+        {
+          "id": 1011,
+          "name": "NL | Neonrivier (2016) [720P]",
+          "category": "nl",
+          "video": "sd"
+        }
+      ]
+    },
+    {
+      "title": "Stof en Sterren",
+      "released": "2017-05-11",
+      "addedDaysAgo": 150,
+      "plot": "Een astronoom keert terug naar de boerderij van haar vader, waar de droogte de akkers opeet en de hemel elke nacht helderder wordt.",
+      "poster": "stof-en-sterren",
+      "streams": [
+        {
+          "id": 1012,
+          "name": "NL | Stof en Sterren (2017) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "Violet Protocol",
+      "released": "2018-11-08",
+      "addedDaysAgo": 60,
+      "plot": "Een beveiligingssysteem dat dromen leest, slaat alarm voor een misdaad die nog moet worden bedacht.",
+      "poster": "violet-protocol",
+      "streams": [
+        {
+          "id": 1013,
+          "name": "NL | Violet Protocol (2018) [1080P]",
+          "category": "nl",
+          "video": "hd",
+          "fault": "drops"
+        },
+        {
+          "id": 1014,
+          "name": "EN | Violet Protocol (2018) [4K HDR]",
+          "category": "en-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1015,
+          "name": "EN | Violet Protocol (2018) [1080P]",
+          "category": "en",
+          "video": "hd"
+        },
+        {
+          "id": 1016,
+          "name": "MULTI | Violet Protocol (2018) [HEVC]",
+          "category": "multi",
+          "video": "tracks"
+        }
+      ],
+      "scenario": "De eerste NL-stream valt halverwege weg: Seamless Failover zoekt een andere. De 4K HDR-stream komt pas met automatische postermatching in de bundel."
+    },
+    {
+      "title": "Onder het IJs",
+      "released": "2019-01-17",
+      "addedDaysAgo": 32,
+      "plot": "Een duikteam in de poolnacht hoort geklop van onder de ijslaag. Het volgt een ritme dat iemand aan boord herkent.",
+      "poster": "onder-het-ijs",
+      "streams": [
+        {
+          "id": 1017,
+          "name": "NL | Onder het IJs (2019) [4K]",
+          "category": "nl-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1018,
+          "name": "NL | Onder het IJs (2019) [720P]",
+          "category": "nl",
+          "video": "sd"
+        },
+        {
+          "id": 1019,
+          "name": "DE | Unter dem Eis (2019) [1080P]",
+          "category": "de",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "Gouden Uur",
+      "released": "2022-06-02",
+      "addedDaysAgo": 44,
+      "plot": "Twee fotografen bestellen per ongeluk dezelfde zonsondergang en hebben precies één uur om te bepalen van wie hij is.",
+      "poster": "gouden-uur",
+      "streams": [
+        {
+          "id": 1020,
+          "name": "NL | Gouden Uur (2022) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        },
+        {
+          "id": 1021,
+          "name": "NL SUBS | Gouden Uur (2022) [1080P]",
+          "category": "nl-subs",
+          "video": "tracks"
+        }
+      ]
+    },
+    {
+      "title": "Northbound",
+      "released": "2021-02-18",
+      "addedDaysAgo": 75,
+      "plot": "Een postbode zonder brieven rijdt met een geleende trein naar het noorden om de laatste belofte van zijn broer te bezorgen.",
+      "poster": "northbound",
+      "streams": [
+        {
+          "id": 1022,
+          "name": "EN | Northbound (2021) [4K]",
+          "category": "en-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1023,
+          "name": "EN | Northbound (2021) [1080P]",
+          "category": "en",
+          "video": "hd"
+        },
+        {
+          "id": 1024,
+          "name": "NL SUBS | Northbound (2021) [1080P]",
+          "category": "nl-subs",
+          "video": "tracks"
+        }
+      ]
+    },
+    {
+      "title": "Harborline",
+      "released": "2020-08-27",
+      "addedDaysAgo": 90,
+      "plot": "Elke container in de haven heeft een nummer. Op een ochtend is er één te veel.",
+      "poster": "harborline",
+      "streams": [
+        {
+          "id": 1025,
+          "name": "EN | Harborline (2020) [1080P]",
+          "category": "en",
+          "video": "hd"
+        },
+        {
+          "id": 1026,
+          "name": "MULTI | Harborline (2020) [HEVC]",
+          "category": "multi",
+          "video": "tracks"
+        }
+      ]
+    },
+    {
+      "title": "De Klokkenmaker van Delft",
+      "released": "2014-12-04",
+      "addedDaysAgo": 310,
+      "plot": "In 1661 bouwt een klokkenmaker een uurwerk dat een uur voorloopt op de waarheid. De stad begint ernaar te leven.",
+      "poster": "de-klokkenmaker-van-delft",
+      "streams": [
+        {
+          "id": 1027,
+          "name": "NL | De Klokkenmaker van Delft (2014) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        },
+        {
+          "id": 1028,
+          "name": "NL SUBS | De Klokkenmaker van Delft (2014) [1080P]",
+          "category": "nl-subs",
+          "video": "tracks"
+        }
+      ]
+    },
+    {
+      "title": "Kapitein Kruimel",
+      "released": "2025-10-09",
+      "addedDaysAgo": 5,
+      "plot": "Het kleinste schip van de keukentafel zet koers naar de koektrommel. Er is storm voorspeld: het is bijna bedtijd.",
+      "poster": "kapitein-kruimel",
+      "streams": [
+        {"id": 1029, "name": "NL GESPROKEN | Kapitein Kruimel (2025)", "category": "kids", "video": "sd"},
+        {"id": 1030, "name": "NL | Kapitein Kruimel (2025)", "category": "kids", "video": "hd"},
+        {
+          "id": 1031,
+          "name": "MULTI | Kapitein Kruimel (2025) [HEVC]",
+          "category": "multi",
+          "video": "tracks"
+        }
+      ]
+    },
+    {
+      "title": "Het Geheime Eekhoornfeest",
+      "released": "2023-11-16",
+      "addedDaysAgo": 21,
+      "plot": "Iedereen in het bos krijgt een uitnodiging, behalve de eekhoorn die het feest heeft bedacht.",
+      "poster": "het-geheime-eekhoornfeest",
+      "streams": [
+        {"id": 1032, "name": "NL GESPROKEN | Het Geheime Eekhoornfeest (2023)", "category": "kids", "video": "sd"},
+        {"id": 1033, "name": "NL | Het Geheime Eekhoornfeest (2023)", "category": "kids", "video": "hd"}
+      ]
+    },
+    {
+      "title": "Middernacht op Spoor 9",
+      "released": "2019-10-31",
+      "addedDaysAgo": 120,
+      "plot": "De nachttrein stopt op een station dat al veertig jaar gesloten is. Er stapt iemand in.",
+      "poster": "middernacht-op-spoor-9",
+      "streams": [
+        {
+          "id": 1034,
+          "name": "NL | Middernacht op Spoor 9 (2019) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        },
+        {
+          "id": 1035,
+          "name": "NL | Middernacht op Spoor 9 (2019) [720P]",
+          "category": "nl",
+          "video": "sd"
+        },
+        {
+          "id": 1036,
+          "name": "EN | Midnight on Platform 9 (2019) [1080P]",
+          "category": "en",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "Duet voor Twee Fietsen",
+      "released": "2024-05-23",
+      "addedDaysAgo": 14,
+      "plot": "Een pianiste en een fietsenmaker krijgen per vergissing elkaars bagage en elkaars leven.",
+      "poster": "duet-voor-twee-fietsen",
+      "streams": [
+        {
+          "id": 1037,
+          "name": "NL | Duet voor Twee Fietsen (2024) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "Kookpunt",
+      "released": "2022-02-10",
+      "addedDaysAgo": 101,
+      "plot": "Een sterrenchef verliest zijn smaak op de dag dat de recensent komt. De afwasser proeft voor hem.",
+      "poster": "kookpunt",
+      "streams": [
+        {
+          "id": 1038,
+          "name": "NL | Kookpunt (2022) [HEVC 1080P]",
+          "category": "nl",
+          "video": "hd"
+        },
+        {
+          "id": 1039,
+          "name": "NL | Kookpunt (2022) [720P]",
+          "category": "nl",
+          "video": "sd"
+        }
+      ]
+    },
+    {
+      "title": "Paper Moons",
+      "released": "2013-04-19",
+      "addedDaysAgo": 400,
+      "plot": "Een meisje vouwt elke avond een maan voor haar broertje in het ziekenhuis. Op een nacht hangt er een aan de hemel.",
+      "poster": "paper-moons",
+      "streams": [
+        {
+          "id": 1040,
+          "name": "EN | Paper Moons (2013) [1080P]",
+          "category": "en",
+          "video": "hd"
+        },
+        {
+          "id": 1041,
+          "name": "FR | Lunes de papier (2013) [1080P]",
+          "category": "fr",
+          "video": "hd"
+        },
+        {
+          "id": 1042,
+          "name": "NL SUBS | Paper Moons (2013) [1080P]",
+          "category": "nl-subs",
+          "video": "tracks"
+        }
+      ]
+    },
+    {
+      "title": "Koraal",
+      "released": "2021-06-08",
+      "addedDaysAgo": 33,
+      "plot": "Honderd dagen op één rif, zonder commentaar op wat er verdwijnt en met alle aandacht voor wat er terugkomt.",
+      "poster": "koraal",
+      "streams": [
+        {
+          "id": 1043,
+          "name": "NL | Koraal (2021) [4K]",
+          "category": "docs",
+          "video": "hd"
+        },
+        {
+          "id": 1044,
+          "name": "EN | Coral (2021) [1080P]",
+          "category": "en",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "The Long Orbit",
+      "released": "2011-07-21",
+      "addedDaysAgo": 420,
+      "plot": "De bemanning van een ruimtestation krijgt elke negentig minuten een nieuwe dag, en elke dag dezelfde vraag van de aarde.",
+      "poster": "the-long-orbit",
+      "streams": [
+        {
+          "id": 1045,
+          "name": "EN | The Long Orbit (2011) [4K]",
+          "category": "en-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1046,
+          "name": "EN | The Long Orbit (2011) [1080P]",
+          "category": "en",
+          "video": "hd"
+        },
+        {
+          "id": 1047,
+          "name": "NL SUBS | The Long Orbit (2011) [1080P]",
+          "category": "nl-subs",
+          "video": "tracks"
+        },
+        {
+          "id": 1048,
+          "name": "MULTI | The Long Orbit (2011) [HEVC]",
+          "category": "multi",
+          "video": "tracks"
+        },
+        {
+          "id": 1049,
+          "name": "DE | Die lange Umlaufbahn (2011) [1080P]",
+          "category": "de",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "Lantern Street",
+      "released": "1948-09-03",
+      "addedDaysAgo": 700,
+      "plot": "Een detective, een lege jas en een straat waarvan alle lantaarns op hetzelfde moment uitgaan. Een klassieker in zwart-wit.",
+      "poster": null,
+      "streams": [
+        {"id": 1050, "name": "EN | Lantern Street (1948)", "category": "classics", "video": "sd"}
+      ],
+      "scenario": "De provider heeft hier geen poster; de metadata vult hem aan."
+    },
+    {
+      "title": "Zomerstorm",
+      "released": "2026-12-04",
+      "addedDaysAgo": 1,
+      "plot": "Drie zussen, één strandhuis en een storm die alles wat onuitgesproken was naar binnen blaast.",
+      "poster": "zomerstorm",
+      "streams": [
+        {
+          "id": 1051,
+          "name": "NL | Zomerstorm (2026) [4K]",
+          "category": "nl-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1052,
+          "name": "NL | Zomerstorm (2026) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "De Laatste Walvis",
+      "released": "2018-04-26",
+      "addedDaysAgo": 210,
+      "plot": "Een meisje en haar opa volgen een lied dat alleen zij kunnen horen, van de Waddenzee tot voorbij de kaart.",
+      "poster": "de-laatste-walvis",
+      "streams": [
+        {"id": 1053, "name": "NL GESPROKEN | De Laatste Walvis (2018)", "category": "kids", "video": "sd"},
+        {
+          "id": 1054,
+          "name": "NL | De Laatste Walvis (2018) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        },
+        {
+          "id": 1055,
+          "name": "EN | The Last Whale (2018) [1080P]",
+          "category": "en",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "Nachtegaal",
+      "released": "2026-11-20",
+      "addedDaysAgo": 0,
+      "plot": "In een bezette stad geeft een zangeres elke avond hetzelfde concert. Alleen de tweede noot is telkens anders.",
+      "poster": "nachtegaal",
+      "streams": [
+        {
+          "id": 1056,
+          "name": "NL | Nachtegaal (2026) [4K]",
+          "category": "nl-4k",
+          "video": "hd",
+          "fromSync": 2
+        },
+        {
+          "id": 1057,
+          "name": "NL | Nachtegaal (2026) [1080P]",
+          "category": "nl",
+          "video": "hd",
+          "fromSync": 2
+        },
+        {
+          "id": 1058,
+          "name": "NL SUBS | Nachtegaal (2026) [1080P]",
+          "category": "nl-subs",
+          "video": "tracks",
+          "fromSync": 2
+        }
+      ],
+      "scenario": "Verschijnt pas bij de tweede synchronisatie, zodat Time Machine iets te tonen heeft."
+    },
+    {
+      "title": "Vals Plat",
+      "released": "2020-09-10",
+      "addedDaysAgo": 260,
+      "plot": "Een wielrenner die nooit won, moet één dag doen alsof hij nooit verloor.",
+      "poster": "vals-plat",
+      "streams": [
+        {
+          "id": 1059,
+          "name": "NL | Vals Plat (2020) [1080P]",
+          "category": "nl",
+          "video": "hd",
+          "untilSync": 3
+        }
+      ],
+      "scenario": "Verdwijnt bij de derde synchronisatie, zodat Time Machine een verwijderde titel kan tonen."
+    },
+    {
+      "title": "De Laatste Vuurtoren",
+      "released": "2015-03-12",
+      "addedDaysAgo": 90,
+      "plot": "Op Kaap Noord brandt in 1961 het laatste licht. De wachter weigert het te doven, want iemand op zee rekent erop.",
+      "poster": "de-laatste-vuurtoren",
+      "streams": [
+        {
+          "id": 1060,
+          "name": "NL | De Laatste Vuurtoren (2015) [4K]",
+          "category": "nl-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1061,
+          "name": "NL | De Laatste Vuurtoren (2015) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        },
+        {
+          "id": 1062,
+          "name": "DE | Der letzte Leuchtturm (2015) [1080P]",
+          "category": "de",
+          "video": "hd"
+        }
+      ],
+      "scenario": "De Duitse titel hoort bij dezelfde film: posters en metadata brengen ze samen."
+    },
+    {
+      "title": "De Wachter van Kaap Noord",
+      "released": "2018-10-11",
+      "addedDaysAgo": 85,
+      "plot": "1912: de eerste winter van een jonge vuurtorenwachter, en de nacht waarin hij besloot nooit meer te slapen.",
+      "poster": "de-wachter-van-kaap-noord",
+      "streams": [
+        {
+          "id": 1063,
+          "name": "NL | De Wachter van Kaap Noord (2018) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "Het Zwijgende Baken",
+      "released": "2019-11-07",
+      "addedDaysAgo": 80,
+      "plot": "1940: het licht moet uit. Hendrik leert dat ook donker een signaal kan zijn.",
+      "poster": "het-zwijgende-baken",
+      "streams": [
+        {
+          "id": 1064,
+          "name": "NL | Het Zwijgende Baken (2019) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        },
+        {
+          "id": 1065,
+          "name": "NL SUBS | Het Zwijgende Baken (2019) [1080P]",
+          "category": "nl-subs",
+          "video": "tracks"
+        }
+      ]
+    },
+    {
+      "title": "Storm op Komst",
+      "released": "2023-10-12",
+      "addedDaysAgo": 25,
+      "plot": "1953: de zee neemt terug wat van haar was. De vuurtoren is het enige dat boven water blijft.",
+      "poster": "storm-op-komst",
+      "streams": [
+        {
+          "id": 1066,
+          "name": "NL | Storm op Komst (2023) [4K]",
+          "category": "nl-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1067,
+          "name": "NL | Storm op Komst (2023) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "Het Laatste Signaal",
+      "released": "2025-10-02",
+      "addedDaysAgo": 6,
+      "plot": "2001: een automatische vuurtoren begint uit zichzelf te seinen, in het handschrift van Hendrik.",
+      "poster": "het-laatste-signaal",
+      "streams": [
+        {
+          "id": 1068,
+          "name": "NL | Het Laatste Signaal (2025) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        },
+        {
+          "id": 1069,
+          "name": "EN | The Final Signal (2025) [1080P]",
+          "category": "en",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "Noorderlicht",
+      "released": "2010-11-25",
+      "addedDaysAgo": 500,
+      "plot": "Wanneer het noorderlicht een nacht wegblijft, gaat Siri het zoeken.",
+      "poster": "noorderlicht",
+      "streams": [
+        {
+          "id": 1070,
+          "name": "NL | Noorderlicht (2010) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        },
+        {
+          "id": 1071,
+          "name": "NL | Noorderlicht (2010) [720P]",
+          "category": "nl",
+          "video": "sd"
+        }
+      ]
+    },
+    {
+      "title": "Noorderlicht: Poolnacht",
+      "released": "2012-11-22",
+      "addedDaysAgo": 480,
+      "plot": "De langste nacht van het jaar wil niet meer eindigen. Iemand heeft de ochtend verstopt.",
+      "poster": "noorderlicht-poolnacht",
+      "streams": [
+        {
+          "id": 1072,
+          "name": "NL | Noorderlicht: Poolnacht (2012) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "Noorderlicht: Dageraad",
+      "released": "2014-11-27",
+      "addedDaysAgo": 460,
+      "plot": "Siri brengt het licht thuis, en ontdekt wat het onderweg is kwijtgeraakt.",
+      "poster": "noorderlicht-dageraad",
+      "streams": [
+        {
+          "id": 1073,
+          "name": "NL | Noorderlicht: Dageraad (2014) [4K]",
+          "category": "nl-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1074,
+          "name": "NL SUBS | Noorderlicht: Dageraad (2014) [1080P]",
+          "category": "nl-subs",
+          "video": "tracks"
+        }
+      ]
+    },
+    {
+      "title": "Zandzee",
+      "released": "2020-03-05",
+      "addedDaysAgo": 70,
+      "plot": "Schepen varen er op duinen en de kaart verandert elke nacht. Een gids zoekt de haven die zijn moeder tekende.",
+      "poster": "zandzee",
+      "streams": [
+        {
+          "id": 1075,
+          "name": "NL | Zandzee (2020) [4K]",
+          "category": "nl-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1076,
+          "name": "NL | Zandzee (2020) [1080P]",
+          "category": "nl",
+          "video": "hd"
+        },
+        {
+          "id": 1077,
+          "name": "EN | Sand Sea (2020) [1080P]",
+          "category": "en",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "Rood Zand",
+      "released": "2023-03-09",
+      "addedDaysAgo": 28,
+      "plot": "De haven is gevonden, maar de zee eronder is wakker geworden.",
+      "poster": "rood-zand",
+      "streams": [
+        {
+          "id": 1078,
+          "name": "NL | Rood Zand (2023) [4K]",
+          "category": "nl-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1079,
+          "name": "MULTI | Rood Zand (2023) [HEVC]",
+          "category": "multi",
+          "video": "tracks"
+        }
+      ]
+    },
+    {
+      "title": "The Frozen Rampart",
+      "released": "2011-04-17",
+      "addedDaysAgo": 330,
+      "plot": "In het hoge noorden bewaakt een vergeten orde een muur van ijs. Wanneer de koning zelf op bezoek komt, begint het spel om de kroon.",
+      "poster": "the-frozen-rampart",
+      "streams": [
+        {
+          "id": 1080,
+          "name": "EN | The Frozen Rampart (2011) [4K]",
+          "category": "en-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1081,
+          "name": "EN | The Frozen Rampart (2011) [1080P]",
+          "category": "en",
+          "video": "hd"
+        },
+        {
+          "id": 1082,
+          "name": "NL SUBS | The Frozen Rampart (2011) [1080P]",
+          "category": "nl-subs",
+          "video": "tracks"
+        },
+        {
+          "id": 1083,
+          "name": "MULTI | The Frozen Rampart (2011) [HEVC]",
+          "category": "multi",
+          "video": "tracks"
+        }
+      ]
+    },
+    {
+      "title": "A Crown of Embers",
+      "released": "2012-04-01",
+      "addedDaysAgo": 328,
+      "plot": "Vijf huizen, vijf koningen en één stoel. De hoofdstad wapent zich met wildvuur en leugens.",
+      "poster": "a-crown-of-embers",
+      "streams": [
+        {
+          "id": 1084,
+          "name": "EN | A Crown of Embers (2012) [4K]",
+          "category": "en-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1085,
+          "name": "EN | A Crown of Embers (2012) [1080P]",
+          "category": "en",
+          "video": "hd"
+        },
+        {
+          "id": 1086,
+          "name": "NL SUBS | A Crown of Embers (2012) [1080P]",
+          "category": "nl-subs",
+          "video": "tracks"
+        }
+      ]
+    },
+    {
+      "title": "The Crimson Feast",
+      "released": "2013-03-31",
+      "addedDaysAgo": 326,
+      "plot": "Een bruiloft moet de oorlog beëindigen. De muzikanten kennen maar één lied.",
+      "poster": "the-crimson-feast",
+      "streams": [
+        {
+          "id": 1087,
+          "name": "EN | The Crimson Feast (2013) [1080P]",
+          "category": "en",
+          "video": "hd"
+        },
+        {
+          "id": 1088,
+          "name": "MULTI | The Crimson Feast (2013) [HEVC]",
+          "category": "multi",
+          "video": "tracks"
+        }
+      ]
+    },
+    {
+      "title": "The Dragon Heiress",
+      "released": "2014-04-06",
+      "addedDaysAgo": 324,
+      "plot": "Aan de overkant van de zee broedt een verbannen erfgename op drie eieren en een vraag: wie ben je zonder troon?",
+      "poster": "the-dragon-heiress",
+      "streams": [
+        {
+          "id": 1089,
+          "name": "EN | The Dragon Heiress (2014) [4K]",
+          "category": "en-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1090,
+          "name": "EN | The Dragon Heiress (2014) [1080P]",
+          "category": "en",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "Field of Broken Banners",
+      "released": "2016-06-19",
+      "addedDaysAgo": 318,
+      "plot": "Twee legers, één modderig veld en een jongen die geleerd heeft de lange weg te kiezen.",
+      "poster": "field-of-broken-banners",
+      "streams": [
+        {
+          "id": 1091,
+          "name": "EN | Field of Broken Banners (2016) [4K]",
+          "category": "en-4k",
+          "video": "hd",
+          "fault": "gone"
+        },
+        {
+          "id": 1092,
+          "name": "EN | Field of Broken Banners (2016) [1080P]",
+          "category": "en",
+          "video": "hd"
+        },
+        {
+          "id": 1093,
+          "name": "NL SUBS | Field of Broken Banners (2016) [1080P]",
+          "category": "nl-subs",
+          "video": "tracks"
+        },
+        {
+          "id": 1094,
+          "name": "MULTI | Field of Broken Banners (2016) [HEVC]",
+          "category": "multi",
+          "video": "tracks"
+        }
+      ],
+      "scenario": "De 4K-stream geeft 404; de andere drie werken gewoon."
+    },
+    {
+      "title": "The Long Dark",
+      "released": "2018-04-14",
+      "addedDaysAgo": 316,
+      "plot": "De nacht komt van achter de muur, en hij onthoudt namen.",
+      "poster": "the-long-dark",
+      "streams": [
+        {
+          "id": 1095,
+          "name": "EN | The Long Dark (2018) [1080P]",
+          "category": "en",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "The Last Throne",
+      "released": "2019-05-19",
+      "addedDaysAgo": 314,
+      "plot": "Wie het spel wint, moet daarna ook nog regeren. Niemand had daaraan gedacht.",
+      "poster": "the-last-throne",
+      "streams": [
+        {
+          "id": 1096,
+          "name": "EN | The Last Throne (2019) [4K]",
+          "category": "en-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1097,
+          "name": "EN | The Last Throne (2019) [1080P]",
+          "category": "en",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "House of the First Flame",
+      "released": "2022-08-21",
+      "addedDaysAgo": 45,
+      "plot": "Tweehonderd jaar vóór het spel: een koningin, een oom en de draak waarover niemand mocht spreken.",
+      "poster": "house-of-the-first-flame",
+      "streams": [
+        {
+          "id": 1098,
+          "name": "EN | House of the First Flame (2022) [4K]",
+          "category": "en-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1099,
+          "name": "NL SUBS | House of the First Flame (2022) [1080P]",
+          "category": "nl-subs",
+          "video": "tracks"
+        }
+      ],
+      "scenario": "Als laatste uitgebracht, maar het verhaal begint hier."
+    },
+    {
+      "title": "The Lattice",
+      "released": "2001-05-04",
+      "addedDaysAgo": 600,
+      "plot": "Een programmeur ontdekt dat zijn dag uit 256 vlakken bestaat, en dat hij er één kan openen.",
+      "poster": "the-lattice",
+      "streams": [
+        {
+          "id": 1100,
+          "name": "EN | The Lattice (2001) [4K]",
+          "category": "en-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1101,
+          "name": "EN | The Lattice (2001) [1080P]",
+          "category": "en",
+          "video": "hd"
+        },
+        {
+          "id": 1102,
+          "name": "NL SUBS | The Lattice (2001) [1080P]",
+          "category": "nl-subs",
+          "video": "tracks"
+        },
+        {
+          "id": 1103,
+          "name": "MULTI | The Lattice (2001) [HEVC]",
+          "category": "multi",
+          "video": "tracks"
+        }
+      ]
+    },
+    {
+      "title": "The Lattice 2",
+      "released": "2003-05-16",
+      "addedDaysAgo": 598,
+      "plot": "Het rooster heeft een maker, en de maker heeft een deadline.",
+      "poster": "the-lattice-2",
+      "streams": [
+        {
+          "id": 1104,
+          "name": "EN | The Lattice 2 (2003) [4K]",
+          "category": "en-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1105,
+          "name": "EN | The Lattice 2 (2003) [1080P]",
+          "category": "en",
+          "video": "hd"
+        },
+        {
+          "id": 1106,
+          "name": "NL SUBS | The Lattice 2 (2003) [1080P]",
+          "category": "nl-subs",
+          "video": "tracks"
+        }
+      ]
+    },
+    {
+      "title": "The Lattice 3",
+      "released": "2005-11-11",
+      "addedDaysAgo": 596,
+      "plot": "De laatste stad draait nog negen minuten op noodstroom. Gelukkig duurt negen minuten hier een jaar.",
+      "poster": "the-lattice-3",
+      "streams": [
+        {
+          "id": 1107,
+          "name": "EN | The Lattice 3 (2005) [1080P]",
+          "category": "en",
+          "video": "hd"
+        },
+        {
+          "id": 1108,
+          "name": "MULTI | The Lattice 3 (2005) [HEVC]",
+          "category": "multi",
+          "video": "tracks"
+        }
+      ]
+    },
+    {
+      "title": "The Lattice 4",
+      "released": "2021-12-22",
+      "addedDaysAgo": 58,
+      "plot": "Twintig jaar later wordt het rooster als nostalgie verkocht. Eén vlak is nooit teruggegeven.",
+      "poster": "the-lattice-4",
+      "streams": [
+        {
+          "id": 1109,
+          "name": "EN | The Lattice 4 (2021) [4K]",
+          "category": "en-4k",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "Time Examples: Winter",
+      "released": "2016-12-01",
+      "addedDaysAgo": 270,
+      "plot": "Vierde seizoen van één straat, maar als eerste verteld. Alles is er al gebeurd, onder een laag sneeuw.",
+      "poster": "time-examples-winter",
+      "streams": [
+        {
+          "id": 1110,
+          "name": "EN | Time Examples: Winter (2016) [1080P]",
+          "category": "en",
+          "video": "hd"
+        },
+        {
+          "id": 1111,
+          "name": "NL SUBS | Time Examples: Winter (2016) [1080P]",
+          "category": "nl-subs",
+          "video": "tracks"
+        }
+      ],
+      "scenario": "Als eerste uitgebracht en als laatste in de tijdlijn: precies het verschil tussen Jaartal en Tijdlijn."
+    },
+    {
+      "title": "Time Examples: Summer",
+      "released": "2018-07-05",
+      "addedDaysAgo": 268,
+      "plot": "Lange avonden, open ramen en een ijscowagen die elk jaar één huis verder komt.",
+      "poster": "time-examples-summer",
+      "streams": [
+        {
+          "id": 1112,
+          "name": "EN | Time Examples: Summer (2018) [1080P]",
+          "category": "en",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "Time Examples: Spring",
+      "released": "2020-04-09",
+      "addedDaysAgo": 266,
+      "plot": "Hier begint het: twee verhuiswagens, één oprit en een boom die niemand heeft geplant.",
+      "poster": "time-examples-spring",
+      "streams": [
+        {
+          "id": 1113,
+          "name": "EN | Time Examples: Spring (2020) [4K]",
+          "category": "en-4k",
+          "video": "hd"
+        },
+        {
+          "id": 1114,
+          "name": "EN | Time Examples: Spring (2020) [1080P]",
+          "category": "en",
+          "video": "hd"
+        }
+      ]
+    },
+    {
+      "title": "Time Examples: Autumn",
+      "released": "2022-10-06",
+      "addedDaysAgo": 264,
+      "plot": "De bladeren vallen omhoog en iemand heeft al een tijd geen licht meer aan.",
+      "poster": "time-examples-autumn",
+      "streams": [
+        {
+          "id": 1115,
+          "name": "EN | Time Examples: Autumn (2022) [1080P]",
+          "category": "en",
+          "video": "hd"
+        },
+        {
+          "id": 1116,
+          "name": "MULTI | Time Examples: Autumn (2022) [HEVC]",
+          "category": "multi",
+          "video": "tracks"
+        }
+      ]
+    }
+  ],
+  "series": [
+    {
+      "title": "Interstellar Dawn",
+      "released": "2008-01-20",
+      "addedDaysAgo": 12,
+      "plot": "Een kolonieschip ontwaakt honderd jaar te vroeg. De bemanning moet kiezen: doorslapen of een nieuwe ochtend beginnen.",
+      "poster": "interstellar-dawn",
+      "listings": [
+        {
+          "id": 5001,
+          "name": "NL | Interstellar Dawn (2008) [4K]",
+          "category": "nl-4k"
+        },
+        {"id": 5002, "name": "NL SUBS | Interstellar Dawn (2008)", "category": "nl-subs"},
+        {"id": 5003, "name": "EN | Interstellar Dawn (2008)", "category": "en"}
+      ],
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            "Het eerste licht",
+            "Mist",
+            "De brief",
+            "Onder water",
+            "Stilstand",
+            "Tweede zon",
+            "De stem van Aster",
+            "Ochtend"
+          ]
+        },
+        {
+          "number": 2,
+          "episodes": [
+            "Honderd jaar",
+            "Zaadbank",
+            "Echo",
+            "De tuin op dek 9",
+            "Scherven",
+            "Tegenlicht",
+            "De slapers",
+            "Omkeerpunt"
+          ]
+        },
+        {
+          "number": 3,
+          "episodes": [
+            "Landfall",
+            "Rode regen",
+            "Het eerste kind",
+            "Grenslijn",
+            "Zonder kaart",
+            "De oude aarde",
+            "Thuis",
+            "Interstellaire dageraad"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Glass City",
+      "released": "2012-09-10",
+      "addedDaysAgo": 130,
+      "plot": "In een stad van glas ziet iedereen alles. Toch heeft niemand de moord gezien.",
+      "poster": "glass-city",
+      "listings": [
+        {"id": 5004, "name": "NL | Glass City (2012)", "category": "nl"},
+        {"id": 5005, "name": "EN | Glass City (2012)", "category": "en"}
+      ],
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            "Transparant",
+            "Haarscheur",
+            "Spiegelbeeld",
+            "Gehard",
+            "Blinde vlek",
+            "Scherf"
+          ]
+        },
+        {
+          "number": 2,
+          "episodes": [
+            "Dubbel glas",
+            "Vensterbank",
+            "Condens",
+            "Lood",
+            "Breekpunt",
+            "Helder"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Silent Orbit",
+      "released": "2018-10-03",
+      "addedDaysAgo": 50,
+      "plot": "Een satelliet die niemand heeft gelanceerd, zendt elke nacht één woord uit.",
+      "poster": "silent-orbit",
+      "listings": [
+        {"id": 5006, "name": "NL | Silent Orbit (2018)", "category": "nl"},
+        {"id": 5007, "name": "EN | Silent Orbit (2018)", "category": "en"},
+        {"id": 5008, "name": "MULTI | Silent Orbit (2018)", "category": "multi"}
+      ],
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            "Eén woord",
+            "Apogeum",
+            "Ruis",
+            "Schaduwzijde",
+            "Ontvangst",
+            "Antwoord"
+          ]
+        },
+        {
+          "number": 2,
+          "episodes": [
+            "Tweede woord",
+            "Drift",
+            "Brandstof",
+            "Stiltezone",
+            "Terugkeer",
+            "Een zin"
+          ],
+          "missing": [4]
+        }
+      ],
+      "scenario": "Aflevering S02E04 ontbreekt bij de provider: Series Intelligence laat het gat zien."
+    },
+    {
+      "title": "Winter Atlas",
+      "released": "2016-01-11",
+      "addedDaysAgo": 160,
+      "plot": "Een cartograaf tekent dorpen die pas in het voorjaar tevoorschijn komen.",
+      "poster": "winter-atlas",
+      "listings": [
+        {"id": 5009, "name": "NL | Winter Atlas (2016)", "category": "nl"},
+        {"id": 5010, "name": "NL SUBS | Winter Atlas (2016)", "category": "nl-subs"}
+      ],
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            "Sneeuwgrens",
+            "Het witte vel",
+            "Hoogtelijn",
+            "Dooi",
+            "Legenda",
+            "Lente"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Northern Line",
+      "released": "2020-02-06",
+      "addedDaysAgo": 88,
+      "plot": "Zes haltes, zes reizigers en één koffer die van hand tot hand gaat.",
+      "poster": "northern-line",
+      "listings": [
+        {"id": 5011, "name": "EN | Northern Line (2020)", "category": "en"}
+      ],
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            "Vertrek",
+            "Overstap",
+            "Tussenstop",
+            "Vertraging",
+            "Eindpunt",
+            "Retour"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Signal Lost",
+      "released": "2021-03-19",
+      "addedDaysAgo": 47,
+      "plot": "Een poolstation verliest het contact met de wereld. Een week later neemt de wereld contact op.",
+      "poster": "signal-lost",
+      "listings": [
+        {"id": 5012, "name": "NL | Signal Lost (2021)", "category": "nl"},
+        {"id": 5013, "name": "EN | Signal Lost (2021)", "category": "en"}
+      ],
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            "Stilte",
+            "Kanaal 16",
+            "Wit",
+            "De tweede stem",
+            "Generator",
+            "Over en uit"
+          ]
+        },
+        {
+          "number": 2,
+          "episodes": [
+            "Ontvangst",
+            "Vals signaal",
+            "Het team",
+            "Kern",
+            "Uitzending",
+            "Dageraad"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Iron Garden",
+      "released": "2015-05-07",
+      "addedDaysAgo": 175,
+      "plot": "Na de oorlog groeien er bloemen van metaal. Een smid leert ze te snoeien.",
+      "poster": "iron-garden",
+      "listings": [
+        {
+          "id": 5014,
+          "name": "NL | Iron Garden (2015) [4K]",
+          "category": "nl-4k"
+        },
+        {"id": 5015, "name": "EN | Iron Garden (2015)", "category": "en"}
+      ],
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            "Roest",
+            "Kiem",
+            "Het hek",
+            "Snoei",
+            "Vonk",
+            "Bloei"
+          ]
+        },
+        {
+          "number": 2,
+          "episodes": [
+            "Vorst",
+            "Wortels",
+            "De bij van koper",
+            "Doorn",
+            "Oogst",
+            "Zaad"
+          ]
+        },
+        {
+          "number": 3,
+          "episodes": [
+            "Onkruid",
+            "Smelt",
+            "Het laatste blad",
+            "Grond"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "De Polderpolitie",
+      "released": "2019-09-02",
+      "addedDaysAgo": 140,
+      "plot": "Twee agenten, één roeiboot en een dorp waar iedereen altijd een alibi heeft: melktijd.",
+      "poster": "de-polderpolitie",
+      "listings": [
+        {"id": 5016, "name": "NL | De Polderpolitie (2019)", "category": "nl"}
+      ],
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            "De verdwenen koe",
+            "Dijkbewaking",
+            "Klompen",
+            "Het tractorcomplot"
+          ]
+        },
+        {
+          "number": 2,
+          "episodes": [
+            "Mist op de N9",
+            "Kaas",
+            "De burgemeester is zoek",
+            "Hooi"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Duinhuis",
+      "released": "2022-09-04",
+      "addedDaysAgo": 36,
+      "plot": "Elk jaar komt de familie één week samen in hetzelfde huis. Elke aflevering is een ander jaar.",
+      "poster": "duinhuis",
+      "listings": [
+        {"id": 5017, "name": "NL | Duinhuis (2022)", "category": "nl"},
+        {"id": 5018, "name": "NL SUBS | Duinhuis (2022)", "category": "nl-subs"}
+      ],
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            "1998",
+            "2003",
+            "2007",
+            "2012",
+            "2016",
+            "2021"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Kleine Kosmos",
+      "released": "2021-01-04",
+      "addedDaysAgo": 19,
+      "plot": "Stip is drie centimeter groot en onderzoekt het heelal onder de bank.",
+      "poster": "kleine-kosmos",
+      "listings": [
+        {"id": 5019, "name": "NL | Kleine Kosmos (2021)", "category": "kids"},
+        {"id": 5020, "name": "MULTI | Kleine Kosmos (2021)", "category": "multi"}
+      ],
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            "De stofplaneet",
+            "Knikker",
+            "De komeet Kat",
+            "Zwart gat: de stofzuiger",
+            "Sokkenmelkweg",
+            "Lego op links",
+            "De batterij",
+            "Lichtjaren naar de keuken"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Nachtdienst",
+      "released": "2024-01-08",
+      "addedDaysAgo": 8,
+      "plot": "Tussen middernacht en zes uur hoort het ziekenhuis van niemand anders.",
+      "poster": "nachtdienst",
+      "listings": [
+        {
+          "id": 5021,
+          "name": "NL | Nachtdienst (2024) [4K]",
+          "category": "nl-4k"
+        },
+        {"id": 5022, "name": "NL | Nachtdienst (2024)", "category": "nl"}
+      ],
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            "00:00",
+            "01:00",
+            "02:00",
+            "03:00",
+            "04:00",
+            "05:00"
+          ]
+        },
+        {
+          "number": 2,
+          "episodes": [
+            "Volle maan",
+            "Stroomstoring",
+            "Wisseldienst",
+            "Kerstnacht",
+            "Overdracht",
+            "Ochtendkoffie"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Keukenbaas",
+      "released": "2023-03-06",
+      "addedDaysAgo": 55,
+      "plot": "Acht thuiskoks, één fornuis en geen recepten.",
+      "poster": "keukenbaas",
+      "listings": [
+        {"id": 5023, "name": "NL | Keukenbaas (2023)", "category": "nl"}
+      ],
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            "Aardappel",
+            "Vuur",
+            "Restjes",
+            "Zoet",
+            "Finale"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "The Cartographers",
+      "released": "2025-09-11",
+      "addedDaysAgo": 2,
+      "plot": "Vier kaartenmakers krijgen elk een kwart van een onbekend land, en het verbod om met elkaar te praten.",
+      "poster": "the-cartographers",
+      "listings": [
+        {"id": 5024, "name": "EN | The Cartographers (2025)", "category": "en"},
+        {"id": 5025, "name": "NL SUBS | The Cartographers (2025)", "category": "nl-subs"},
+        {
+          "id": 5026,
+          "name": "NL | The Cartographers (2025) [4K]",
+          "category": "nl-4k"
+        }
+      ],
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            "Noord",
+            "Oost",
+            "Zuid",
+            "West",
+            "Het midden",
+            "Wat ontbreekt"
+          ]
+        },
+        {
+          "number": 2,
+          "episodes": [
+            "Een vijfde windstreek",
+            "Zonder schaal",
+            "De rivier die draaide",
+            "Wit",
+            "De kopiist",
+            "Meridiaan",
+            "Ferrants tafel",
+            "De hele kaart"
+          ],
+          "missing": [2],
+          "weekly": {"firstWeek": -4, "weekday": 4}
+        }
+      ],
+      "scenario": "Loopt nu: elke donderdag een nieuwe aflevering, berekend vanaf vandaag."
+    },
+    {
+      "title": "Het Archief",
+      "released": "2017-02-14",
+      "addedDaysAgo": 200,
+      "plot": "Elke aflevering opent één doos die nooit bekeken had mogen worden. Er zit altijd iets alledaags in.",
+      "poster": null,
+      "listings": [
+        {"id": 5027, "name": "NL | Het Archief (2017)", "category": "docs"}
+      ],
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            "Doos 14",
+            "Doos 203",
+            "Doos zonder nummer",
+            "Doos 77",
+            "De lege doos"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Station Zuid",
+      "released": "2023-11-06",
+      "addedDaysAgo": 0,
+      "plot": "Een klein station dreigt te sluiten. De reizigers besluiten te blijven zitten.",
+      "poster": "station-zuid",
+      "listings": [
+        {"id": 5028, "name": "NL | Station Zuid (2023)", "category": "nl", "fromSync": 2}
+      ],
+      "seasons": [
+        {
+          "number": 1,
+          "episodes": [
+            "Spoorboekje",
+            "Wachtkamer",
+            "Koffie",
+            "Omroep",
+            "Blijven",
+            "De laatste trein"
+          ]
+        }
+      ],
+      "scenario": "Verschijnt bij de tweede synchronisatie."
+    }
+  ],
+  "channels": [
+    {
+      "id": 101,
+      "name": "NL | Noordzee 1",
+      "category": "nl",
+      "epgId": "noordzee-1.demo",
+      "logo": "channel-noordzee-1",
+      "programmes": [
+        {"title": "Ochtendlicht", "minutes": 60, "description": "Wakker worden met weer, verkeer en koffie."},
+        {"title": "De Dijk: middagjournaal", "minutes": 30, "description": "Het nieuws van de kust."},
+        {"title": "Buren van Boven", "minutes": 30, "description": "Comedy over een flat zonder lift."},
+        {"title": "Asfaltkoning", "minutes": 120, "description": "Film. Een oud-coureur, een pakket en een lange nacht."},
+        {"title": "Laat op Noordzee", "minutes": 60, "description": "Talkshow met uitzicht op zee."},
+        {"title": "Station Zuid", "minutes": 45, "description": "Serie. De reizigers blijven zitten."},
+        {"title": "Nachtfilm: Neonrivier", "minutes": 110, "description": "Film. Licht is geld."}
+      ]
+    },
+    {
+      "id": 102,
+      "name": "NL | Noordzee 2",
+      "category": "nl",
+      "epgId": "noordzee-2.demo",
+      "logo": "channel-noordzee-2",
+      "programmes": [
+        {"title": "Duinhuis", "minutes": 50, "description": "Serie. Een week, elk jaar."},
+        {"title": "Kookpunt thuis", "minutes": 40, "description": "Koken zonder recept."},
+        {"title": "Winter Atlas", "minutes": 50, "description": "Serie. Dorpen onder de sneeuw."},
+        {"title": "De Klokkenmaker van Delft", "minutes": 110, "description": "Film uit 2014."},
+        {"title": "Muziek op het Wad", "minutes": 70, "description": "Concertregistratie."}
+      ]
+    },
+    {
+      "id": 103,
+      "name": "NL | Regio Oost",
+      "category": "nl",
+      "epgId": "regio-oost.demo",
+      "logo": "channel-regio-oost",
+      "programmes": [
+        {"title": "Regiojournaal", "minutes": 30, "description": "Nieuws van om de hoek."},
+        {"title": "Langs de IJssel", "minutes": 45, "description": "Wandelen met een verhaal."},
+        {"title": "De Polderpolitie", "minutes": 30, "description": "Comedy. Melktijd is een alibi."},
+        {"title": "Weer en wegen", "minutes": 15, "description": "Het weer in het oosten."}
+      ]
+    },
+    {
+      "id": 104,
+      "name": "NL | Nieuws 24",
+      "category": "news",
+      "epgId": "nieuws-24.demo",
+      "logo": "channel-nieuws-24",
+      "programmes": [
+        {"title": "Journaal", "minutes": 30, "description": "Het laatste nieuws, elk half uur."},
+        {"title": "Economie Nu", "minutes": 30, "description": "Beurs en bedrijven."},
+        {"title": "Journaal", "minutes": 30, "description": "Het laatste nieuws, elk half uur."},
+        {"title": "De Achtergrond", "minutes": 60, "description": "Verdieping bij het nieuws van vandaag."}
+      ]
+    },
+    {
+      "id": 105,
+      "name": "NL | Weer & Water",
+      "category": "news",
+      "epgId": "weer-water.demo",
+      "logo": "channel-weer-water",
+      "programmes": [
+        {"title": "Weerbericht", "minutes": 15, "description": "Verwachting voor de komende uren."},
+        {"title": "Getij en golven", "minutes": 15, "description": "Waterstanden langs de kust."}
+      ]
+    },
+    {
+      "id": 106,
+      "name": "NL | Sportkanaal",
+      "category": "sport",
+      "epgId": "sportkanaal.demo",
+      "logo": "channel-sportkanaal",
+      "programmes": [
+        {"title": "Samenvattingen", "minutes": 60, "description": "Alle doelpunten van gisteren."},
+        {"title": "Live: Vuurtorenloop", "minutes": 120, "description": "Hardlopen langs de kust."},
+        {"title": "Vals Plat: het wielermagazine", "minutes": 45, "description": "Alles over de koers."},
+        {"title": "Studio Sport & Zand", "minutes": 75, "description": "Napraten met modder aan de schoenen."},
+        {"title": "Live: Eredivisie Dammen", "minutes": 90, "description": "Denksport op het scherpst van de snede."}
+      ]
+    },
+    {
+      "id": 107,
+      "name": "NL | Kids Planeet",
+      "category": "kids",
+      "epgId": "kids-planeet.demo",
+      "logo": "channel-kids-planeet",
+      "programmes": [
+        {"title": "Kleine Kosmos", "minutes": 15, "description": "Stip onderzoekt het heelal onder de bank."},
+        {"title": "Kapitein Kruimel vaart uit", "minutes": 25, "description": "Avontuur op de keukentafel."},
+        {"title": "Knutsellab", "minutes": 20, "description": "Een raket van een wc-rol."},
+        {"title": "Slaapliedjes van de maan", "minutes": 30, "description": "Rustig naar bed."}
+      ]
+    },
+    {
+      "id": 108,
+      "name": "EN | Film Klassiek",
+      "category": "en",
+      "epgId": "film-klassiek.demo",
+      "logo": "channel-film-klassiek",
+      "programmes": [
+        {"title": "Lantern Street", "minutes": 95, "description": "Film noir uit 1948."},
+        {"title": "Achter het doek", "minutes": 25, "description": "Hoe een klassieker ontstond."},
+        {"title": "The Long Orbit", "minutes": 140, "description": "Film uit 2011."}
+      ]
+    },
+    {
+      "id": 109,
+      "name": "NL | Natuur HD",
+      "category": "docs",
+      "epgId": "natuur-hd.demo",
+      "logo": "channel-natuur-hd",
+      "programmes": [
+        {"title": "Koraal", "minutes": 85, "description": "Honderd dagen op één rif."},
+        {"title": "De tuin om middernacht", "minutes": 50, "description": "Wie leeft er als wij slapen?"},
+        {"title": "Walvissen van het Noorden", "minutes": 55, "description": "Een lied over duizend kilometer."}
+      ]
+    },
+    {
+      "id": 110,
+      "name": "NL | Het Geheugen",
+      "category": "docs",
+      "epgId": "het-geheugen.demo",
+      "logo": "channel-het-geheugen",
+      "programmes": [
+        {"title": "Het Archief", "minutes": 50, "description": "Elke aflevering één doos."},
+        {"title": "Negentig jaar vuurtoren", "minutes": 60, "description": "Documentaire bij De Vuurtorenkronieken."},
+        {"title": "Gisteren in kleur", "minutes": 40, "description": "Oude beelden, nieuw licht."}
+      ]
+    },
+    {
+      "id": 111,
+      "name": "NL | Keuken TV",
+      "category": "nl",
+      "epgId": "keuken-tv.demo",
+      "logo": "channel-keuken-tv",
+      "programmes": [
+        {"title": "Keukenbaas", "minutes": 50, "description": "Acht koks, één fornuis."},
+        {"title": "Brood", "minutes": 30, "description": "Alleen maar brood."},
+        {"title": "Soep van de dag", "minutes": 20, "description": "Wat ligt er nog in de koelkast?"}
+      ]
+    },
+    {
+      "id": 112,
+      "name": "NL | Muziek Non-Stop",
+      "category": "nl",
+      "epgId": "muziek-non-stop.demo",
+      "logo": "channel-muziek-non-stop",
+      "programmes": [
+        {"title": "Wakker met muziek", "minutes": 120, "description": "Clips zonder praatjes."},
+        {"title": "Top 40 van morgen", "minutes": 60, "description": "De lijst die nog niet bestaat."},
+        {"title": "Akoestisch", "minutes": 45, "description": "Zonder stekker."}
+      ]
+    },
+    {
+      "id": 113,
+      "name": "EN | World One",
+      "category": "en",
+      "epgId": "world-one.demo",
+      "logo": "channel-world-one",
+      "programmes": [
+        {"title": "World Report", "minutes": 30, "description": "Headlines from everywhere."},
+        {"title": "The Cartographers", "minutes": 55, "description": "Series. Four mapmakers, one land."},
+        {"title": "Signal Lost", "minutes": 50, "description": "Series. The world gets in touch."},
+        {"title": "Late Movie: Northbound", "minutes": 115, "description": "Film from 2021."}
+      ],
+      "fromSync": 1
+    },
+    {
+      "id": 114,
+      "name": "EN | Big Buck Bunny TV",
+      "category": "en",
+      "epgId": "big-buck-bunny-tv.demo",
+      "logo": "channel-big-buck-bunny-tv",
+      "programmes": [
+        {"title": "Big Buck Bunny", "minutes": 10, "description": "De hele dag hetzelfde konijn, en het verveelt nooit."},
+        {"title": "Making of a Bunny", "minutes": 20, "description": "Achter de schermen van een open film."}
+      ]
+    }
+  ],
+  "companions": [
+    {"id": "de30000000000001", "label": "Tablet Kelly", "likes": 0.7},
+    {"id": "de30000000000002", "label": "Telefoon Sam", "likes": 0.6},
+    {"id": "de30000000000003", "label": "Woonkamer Robin", "likes": 0.5}
+  ]
+}

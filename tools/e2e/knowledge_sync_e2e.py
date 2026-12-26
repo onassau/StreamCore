@@ -8,6 +8,7 @@ signatures, host grants, Core policy and storage are production code. This prove
 discovery and no Bluetooth behaviour.
 """
 import argparse, json, re, shlex, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 CORE, MESH = "nl.streamcore.uat", "nl.streamcore.mesh"
@@ -135,8 +136,16 @@ def main():
             seed(B, provider="provider-b"); start_mesh(B)
             core(A, "sync", expect="NO_MATCH"); core(B, "verify", expect="none")
         scenario("Another provider domain receives nothing", [6], provider)
+        def live():
+            seed(A); seed(B); start_mesh(A); start_mesh(B)
+            # Both apps are on screen at the same time. Device B lacks two of the six extra titles.
+            with ThreadPoolExecutor(2) as pool:
+                guest = pool.submit(core, B, "liveGuest", titles=4); host = pool.submit(core, A, "liveHost", titles=6)
+                problems = [f"{name}: {e}" for name, f in (("host", host), ("guest", guest)) if (e := f.exception())]
+            if problems: raise RuntimeError("\n".join(problems))
+        scenario("Two devices swipe one pile of common titles live and see the same matches", [], live)
         def revoked():
-            seed(B); mesh(B, "revoke"); start_mesh(B)
+            seed(A, manual="id-1"); seed(B); mesh(B, "revoke"); start_mesh(B)
             core(A, "sync", expect="WAITING"); time.sleep(20); core(B, "verify", expect="none")
         scenario("Revoked trust blocks delivery", [24], revoked)
         def companion_only():
@@ -147,7 +156,7 @@ def main():
         scenario("Core works without any add-on", [1], alone)
 
     failed = [r for r in results if r["status"] != "PASS"]
-    report = {"core_commit": o.core_commit, "mesh_commit": o.mesh_commit, "ipc": {"core_host": 1, "capability": 1, "session": "SCB1/2"},
+    report = {"core_commit": o.core_commit, "mesh_commit": o.mesh_commit, "ipc": {"core_host": 1, "capability": 1, "session": "SCB1/2", "live": "SCL1/1"},
         "core_version": version(CORE), "devices": [adb(d, "shell", "getprop", "ro.build.fingerprint").strip() for d in (A, B)],
         "transport": "debug loopback adapter; Wi-Fi discovery and Bluetooth not exercised", "fixtures": "synthetic", "results": results,
         "compatible": not failed}

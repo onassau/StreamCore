@@ -24,6 +24,8 @@ class BrowsePreferences(context:Context,profile:ProfileContext=ProfileContext.LO
     internal fun writeGenreRules(rules:List<GenreRailRule>){prefs.edit().putString("genreRails",formatGenreRules(rules)).apply()}
     internal fun channelRules():List<ChannelRailRule> = prefs.getString("channelRails",null)?.let(::parseChannelRules) ?: defaultChannelRules
     internal fun writeChannelRules(rules:List<ChannelRailRule>){prefs.edit().putString("channelRails",formatChannelRules(rules)).apply()}
+    internal fun railLayout(kind:MediaKind,mode:CatalogRailMode):RailLayout=parseRailLayout(prefs.getString(kind.name+":railLayout:"+mode.name,null).orEmpty())
+    internal fun writeRailLayout(kind:MediaKind,mode:CatalogRailMode,layout:RailLayout){prefs.edit().putString(kind.name+":railLayout:"+mode.name,formatRailLayout(layout)).apply()}
     fun source(kind:MediaKind):String=prefs.getString(kind.name+":source","").orEmpty()
     fun setSource(kind:MediaKind,source:String){prefs.edit().putString(kind.name+":source",source).apply()}
     fun readTvNavigation(source:String):TvNavigation{

@@ -1,0 +1,52 @@
+package nl.streamcore
+
+import android.content.Context
+import android.content.res.AssetFileDescriptor
+import okhttp3.Interceptor
+import okhttp3.OkHttpClient
+import java.io.IOException
+import java.io.InputStream
+
+/**
+ * The built-in demo provider: a normal source with a reserved address. RFC 6761 guarantees that ".invalid" never exists
+ * on the internet, so a request can only be answered here or fail. See Demo-data/README.md for the data.
+ */
+internal object DemoProvider{
+    const val HOST="demo.streamcore.invalid"
+    /** The account name and, as this is no secret, also its password. */
+    const val USER="demo"
+    const val SOURCE="demo"
+    @Volatile private var server:DemoServer?=null
+    @Volatile private var preferences:android.content.SharedPreferences?=null
+    fun attach(context:Context){
+        val app=context.applicationContext ?: context
+        val prefs=app.getSharedPreferences("demo_provider",Context.MODE_PRIVATE);preferences=prefs
+        server=DemoServer(AssetFiles(app),object:DemoRounds{
+            @Synchronized override fun next(kind:String)=(prefs.getInt("round:$kind",0)+1).also{prefs.edit().putInt("round:$kind",it).apply()}
+        })
+    }
+    fun source()=Source(SOURCE,"Demo provider","https://$HOST",SourceKind.XTREAM,USER,USER)
+    fun matches(source:Source)=runCatching{java.net.URI(source.url).host.equals(HOST,true)}.getOrDefault(false)
+    /** The story of the catalogue starts again: the first synchronisation, then what changed since. */
+    fun restart(){preferences?.edit()?.clear()?.apply()}
+    val companions get()=runCatching{server?.catalog?.companions}.getOrNull().orEmpty()
+    /** First in every client that may talk to a provider. Another address passes unchanged. */
+    val interceptor=Interceptor{chain->
+        val request=chain.request()
+        if(!request.url.host.equals(HOST,true))chain.proceed(request)
+        else server?.handle(request) ?: throw IOException("Demo provider unavailable")
+    }
+    private class AssetFiles(private val context:Context):DemoFiles{
+        private fun descriptor(path:String):AssetFileDescriptor=context.assets.openFd(path)
+        override fun size(path:String)=descriptor(path).use{it.length}
+        override fun open(path:String,from:Long):InputStream{
+            // Video and pictures are stored uncompressed, so any position is reached without reading what comes before it.
+            val file=try{descriptor(path)}catch(e:IOException){if(from!=0L)throw e;return context.assets.open(path)}
+            return file.createInputStream().also{input->
+                try{var left=from;while(left>0){val n=input.skip(left);if(n<=0)throw IOException("Demo data");left-=n}}
+                catch(e:Exception){input.close();throw e}
+            }
+        }
+    }
+}
+internal fun OkHttpClient.Builder.withDemoProvider()=addInterceptor(DemoProvider.interceptor)

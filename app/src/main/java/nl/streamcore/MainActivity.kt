@@ -90,8 +90,9 @@ private object WatchWriter {
 }
 class MainActivity : ComponentActivity() {
     private val knowledgePresence by lazy{KnowledgePresence(this)}
-    override fun onStart(){super.onStart();knowledgePresence.start(lifecycleScope)}
-    override fun onStop(){knowledgePresence.stop();super.onStop()}
+    private var collections:kotlinx.coroutines.Job?=null
+    override fun onStart(){super.onStart();knowledgePresence.start(lifecycleScope);collections=lifecycleScope.launch{Collections.run(applicationContext)}}
+    override fun onStop(){collections?.cancel();knowledgePresence.stop();super.onStop()}
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val bars=androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
@@ -119,7 +120,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal val profileDirectory:ProfileDirectory get()=directory
     internal val ownsDevice:Boolean get()=profile==ProfileContext.LOCAL
     internal val canManageSources:Boolean get()=directory.profiles.first{it.context==profile}.manageSources
-    internal val canSwitchProfile:Boolean get()=initialized && !busy && !importing && playing==null && pendingFailover==null && selectedSeries==null
+    internal val canSwitchProfile:Boolean get()=initialized && !busy && !importing && playing==null && pendingFailover==null && selectedSeries==null && tv==null
     private val libraryWrites=mutableListOf<kotlinx.coroutines.Job>()
     private var switchingProfile=false
     internal fun saveProfile(target:ProfileContext?,name:String,manageSources:Boolean){
@@ -158,6 +159,11 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal var outsideBrowse by mutableStateOf(logicalPreferences.getBoolean("outside_browse",false)); private set
     internal fun setOutsideBrowse(value:Boolean){logicalPreferences.edit().putBoolean("outside_browse",value).apply();outsideBrowse=value}
     internal val entryActions=CatalogActions()
+    /** Searches for films that are missing from the catalog, the last one on top. */
+    internal var titleSearches by mutableStateOf<List<TitleSearch>>(emptyList()); private set
+    internal fun searchTitle(title:String,ref:String){entryActions.cancel();titleSearches=titleSearches.take(MAX_TITLE_SEARCHES-1)+TitleSearch(title,ref)}
+    internal fun closeTitleSearch(){titleSearches=titleSearches.dropLast(1)}
+    internal val shelves=mutableStateMapOf<MediaKind,CatalogShelf>()
     private var playbackRequest=0L
     internal suspend fun playChecked(m:Media,scope:CatalogBrowseScope?=null,smart:Boolean=false,
         stillHere:()->Boolean={true},onAccepted:()->Unit={},failoverScope:CatalogBrowseScope?=scope){
@@ -286,7 +292,20 @@ class MainModel(app:Application):AndroidViewModel(app) {
         val raw=dao.episodes(source.id,parent.id)
         val entries=if(raw.isNotEmpty())dao.playableEpisodes(source.id,parent.id).map{engine.crypto.media(it)}
             else provider.episodes(source,parent,Snapshot())
-        return physicalEpisodes(parent,entries)
+        return physicalEpisodes(parent,entries).also{readEpisodes[watchKey(parent)]=watchLocator(parent) to numberedEpisodes(it)}
+    }
+    /** Episode numbers per series as last read from its source: in this session, or remembered with the series. */
+    private val readEpisodes=androidx.compose.runtime.mutableStateMapOf<String,Pair<String,Set<EpisodeKey>>>()
+    private fun numberedEpisodes(items:List<Media>)=items.mapNotNull{val n=episodeNumber(it);if((n.season ?: 0)>0 && (n.episode ?: 0)>0)EpisodeKey(n.season!!,n.episode!!) else null}.toSet()
+    internal val episodeRevision get()=readEpisodes.toMap()
+    internal fun observedEpisodes(m:Media):Set<EpisodeKey>?=readEpisodes[watchKey(m)]?.takeIf{it.first==watchLocator(m)}?.second
+        ?: seriesObservation(m)?.current?.mapNotNull{e->if((e.season ?: 0)>0 && (e.number ?: 0)>0)EpisodeKey(e.season!!,e.number!!) else null}?.toSet()
+    /** Reads the episode list of one other source, only when the user asks for it. */
+    internal suspend fun checkEpisodes(m:Media):Boolean{
+        val source=sources.firstOrNull{it.id==m.source && it.enabled} ?: return false
+        val list=try{withContext(Dispatchers.IO){checkedRow(m)?.let{loadPlayableEpisodes(source,it)}}}catch(e:CancellationException){throw e}catch(_:Exception){null} ?: return false
+        saveObservedSeries(m,list)
+        return true
     }
     private var playingScope:CatalogBrowseScope?=null
     private var failoverUsed=false
@@ -428,6 +447,12 @@ class MainModel(app:Application):AndroidViewModel(app) {
     var episodes by mutableStateOf<List<Media>>(emptyList()); private set
     var selectedSeries by mutableStateOf<Media?>(null); private set
     var playing by mutableStateOf<Media?>(null); private set
+    internal var tv by mutableStateOf(StreamTo.session.value); private set
+    internal var tvPick by mutableStateOf<TvRequest?>(null)
+    internal var tvChoice by mutableStateOf<TvRequest?>(null)
+    internal var tvRemoteOpen by mutableStateOf(false)
+    private var tvSeries:Pair<Media,List<Media>>?=null
+    private var lastPosition:Pair<Media,Long>?=null
     var initialized by mutableStateOf(false); private set
     var counts by mutableStateOf<List<CatalogCount>>(emptyList()); private set
     var guideCounts by mutableStateOf<List<GuideCount>>(emptyList()); private set
@@ -446,6 +471,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             try{IdentityPublication.session.collect{invalidateIdentityIndex()}}
             catch(e:CancellationException){throw e}catch(_:Exception){/* Optional index */}
         }
+        viewModelScope.launch { followTv() }
         viewModelScope.launch { IdentityPublication.scopedChanges.collect{identityRunner.wake()} }
         viewModelScope.launch { library.observe(LibraryCollection.FAVORITE).collect{rows->favorites=rows.map{it.ref()}.toSet()} }
         viewModelScope.launch { library.observe(LibraryCollection.WATCHLIST).collect{rows->watchlist=rows.map{it.ref()}.toSet()} }
@@ -540,8 +566,11 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
         sources=sources.filterNot{it.id==s.id}+s
         reloadMetadata()
-        if(s.enabled) CatalogWorker.enqueue(getApplication(),s,SyncSelection(SyncSelection.CATALOG,portion))
+        // The guide of the demo is in the app as well, so there is nothing to ask for.
+        if(s.enabled) CatalogWorker.enqueue(getApplication(),s,SyncSelection(if(DemoProvider.matches(s))SyncSelection.CATALOG or SyncSelection.EPG else SyncSelection.CATALOG,portion))
     }
+    /** One tap: the filled demo provider. Existing sources stay as they are. */
+    internal fun startDemo(){DemoProvider.restart();saveSource(DemoProvider.source())}
     fun delete(s:Source)=task {
         if(!canManageSources)return@task
         if(syncing(s.id)) { problem="Annuleer eerst de actieve synchronisatie."; return@task }
@@ -577,8 +606,10 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
         reloadMetadata()
     }
+    internal var seriesOpened by mutableIntStateOf(0);private set
     fun openSeries(m:Media) {
         if(busy) return
+        seriesOpened++
         selectedSeries=m; episodes=emptyList()
         task {
             val s=sources.firstOrNull{it.id==m.source && it.enabled} ?: return@task
@@ -642,7 +673,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
         Pager(PagingConfig(pageSize=25,prefetchDistance=5,enablePlaceholders=false,maxSize=100)) {
             dao.guidePage(ids,search,start,end,choice.excludedRegions.sorted(),choice.group,choice.groupRegion)
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
-    fun play(m:Media,restart:Boolean=false,scope:CatalogBrowseScope?=null) {
+    fun play(m:Media,restart:Boolean=false,scope:CatalogBrowseScope?=null)=play(m,restart,scope,null)
+    /** [ready] takes the checked title somewhere else than the player on this device. */
+    private fun play(m:Media,restart:Boolean,scope:CatalogBrowseScope?,ready:((Media)->Unit)?) {
         if(switchingProfile)return
         val request=++playbackRequest
         if(m.kind==MediaKind.SERIES){openSeries(m);return}
@@ -660,14 +693,81 @@ class MainModel(app:Application):AndroidViewModel(app) {
             if(request!=playbackRequest)return@launch
             if(current==null){problem="Deze stream is gewijzigd of niet meer beschikbaar.";return@launch}
             if(current.kind==MediaKind.EPISODE && (selectedSeries!=parent || episodes.none{watchLocator(it)==watchLocator(current)}))return@launch
-            startPlayback(current,restart,scope)
+            if(ready!=null)ready(current) else startPlayback(current,restart,scope)
         }
     }
     private fun startPlayback(m:Media,restart:Boolean,scope:CatalogBrowseScope?){
         if(m.kind==MediaKind.SERIES){openSeries(m);return}
         corePlaybackBlock(m,sources.find{it.id==m.source},snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
+        tv?.let{s->
+            tvChoice=TvRequest(m,restart,scope,device=s.device.name,sameSource=s.item.media.source==m.source)
+            return
+        }
+        playLocal(m,restart,scope)
+    }
+    private fun playLocal(m:Media,restart:Boolean,scope:CatalogBrowseScope?){
         cancelFailover();failoverUsed=false;playingScope=scope
         startAtZero=restart;playing=m
+    }
+    /** Opens the list of TVs for a title that may be played now. */
+    internal fun pickTv(m:Media)=play(m,false,null){tvPick=TvRequest(it,false,null)}
+    internal fun pickTvFromPlayer(m:Media){tvPick=TvRequest(m,false,null,fromPlayer=true)}
+    internal fun streamTo(device:StreamToDevice){
+        val request=tvPick ?: return
+        tvPick=null
+        viewModelScope.launch{
+            // One connection per account: the player here lets go before the TV starts.
+            if(request.fromPlayer && playing!=null){stop();kotlinx.coroutines.delay(700)}
+            sendToTv(device,request.media,request.restart)
+        }
+    }
+    private fun sendToTv(device:StreamToDevice,m:Media,restart:Boolean){
+        corePlaybackBlock(m,sources.find{it.id==m.source},snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
+        val at=if(restart || m.kind==MediaKind.TV)0L else lastPosition?.takeIf{it.first==m}?.second ?: resumePosition(m)
+        val parent=selectedSeries
+        if(m.kind!=MediaKind.EPISODE)tvSeries=null
+        else if(parent!=null && parent.source==m.source && parent.id==m.seriesId)tvSeries=parent to episodes
+        val item=StreamToItem(m,m.displayTitle(),receiverUrls(m,snapshots[m.source]?.account?.formats.orEmpty()),at,profile,sources.find{it.id==m.source}?.allowHttp==true)
+        val now=tv
+        if(now!=null && now.device.id==device.id && now.stage==StreamToStage.ACTIVE && now.online)StreamTo.play(item)
+        else StreamTo.start(getApplication(),device,item)
+        tvRemoteOpen=true
+    }
+    internal fun playOnTv(choice:TvRequest){tvChoice=null;val s=tv;if(s==null)playLocal(choice.media,choice.restart,choice.scope) else sendToTv(s.device,choice.media,choice.restart)}
+    internal fun playHere(choice:TvRequest){
+        tvChoice=null
+        viewModelScope.launch{
+            if(choice.sameSource && tv!=null){StreamTo.stop();kotlinx.coroutines.delay(1_200)}
+            playLocal(choice.media,choice.restart,choice.scope)
+        }
+    }
+    internal fun reopenOnTv(s:StreamToSession){
+        StreamTo.start(getApplication(),s.device,s.item.from(if(s.item.live)0L else s.position),s.route)
+    }
+    internal fun continueHere(s:StreamToSession){
+        if(!s.item.live && s.duration>0)position(s.item.media,s.position,s.duration)
+        playHere(TvRequest(s.item.media,false,null,sameSource=true))
+    }
+    internal fun nextOnTv(current:Media):Media?{
+        val (parent,items)=tvSeries?.takeIf{current.kind==MediaKind.EPISODE && it.first.id==current.seriesId && it.first.source==current.source} ?: return null
+        return if(seriesIntelligenceEnabled && historyEnabled)nextUnseenEpisode(parent,items,watchProgress,current) else followingEpisode(current,items)
+    }
+    internal fun playNextOnTv(current:Media){val s=tv ?: return;if(s.item.media==current)nextOnTv(current)?.let{sendToTv(s.device,it,false)}}
+    /** Watching on a TV counts as watching here: same checkpoints, same next episode. */
+    private suspend fun followTv(){
+        var saved=0L;var phase:ReceiverPhase?=null;var ended:StreamToItem?=null
+        StreamTo.session.collect{s->
+            tv=s
+            if(s==null){tvRemoteOpen=false;phase=null;return@collect}
+            val r=s.receiver ?: return@collect
+            if(s.item.live || s.item.profile!=profile || r.duration<=0 || r.phase in setOf(ReceiverPhase.LOADING,ReceiverPhase.IDLE,ReceiverPhase.ERROR))return@collect
+            val now=android.os.SystemClock.elapsedRealtime()
+            if(r.phase!=phase || now-saved>=5_000L){saved=now;phase=r.phase;position(s.item.media,r.position,r.duration)}
+            if(r.phase==ReceiverPhase.ENDED && ended!==s.item){
+                ended=s.item;completed(s.item.media)
+                if(profilePrefs(getApplication(),"player-preferences",profile).getBoolean("autoNext",true))playNextOnTv(s.item.media)
+            }
+        }
     }
     fun stop(){playbackRequest++;playing=null;cancelFailover()}
     fun nextEpisode(current:Media):Media? {
@@ -681,6 +781,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         if(selectedSeries?.let{it.source==current.source && it.id==current.seriesId}==true)play(next)
     }
     fun position(m:Media,pos:Long,duration:Long){
+        lastPosition=m to pos
         if(!continuityEnabled && !historyEnabled)return
         val key=watchKey(m)
         val old=watchProgress[key]
@@ -717,6 +818,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     var browseReset by remember{mutableIntStateOf(0)}
     var confirmBrowseReset by remember{mutableStateOf(false)}
     var timeline by rememberSaveable{mutableStateOf(false)}
+    val discovery=rememberSaveable(saver=DiscoveryNavigator.Saver){DiscoveryNavigator()}
     var librarySection by rememberSaveable{mutableStateOf(LibrarySection.CONTINUE.name)}
     val playing=vm.playing; val series=vm.selectedSeries
     val pending=vm.pendingFailover
@@ -761,7 +863,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)){
     if(!playbackActive && (series!=null || !timeline))CinematicBackdrop(stage)
     LaunchedEffect(tab,timeline,series,playbackActive,settings.open,add,editing){lastExitBack=0L}
-    BackHandler(!playbackActive && series==null && !timeline && !settings.open){
+    BackHandler(!playbackActive && series==null && !timeline && !settings.open && !discovery.isOpen && vm.titleSearches.isEmpty()){
         if(tab==5 && libraryReturnTab in 1..2)returnFromLibrary()
         else{
             val now=android.os.SystemClock.elapsedRealtime()
@@ -770,17 +872,19 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
     }
     BackHandler(series!=null && !playbackActive) { vm.closeSeries() }
-    Scaffold(modifier=if(playbackActive || settings.open)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,containerColor=Color.Transparent,contentColor=MaterialTheme.colorScheme.onBackground,topBar={ TopAppBar(colors=TopAppBarDefaults.topAppBarColors(containerColor=Color.Transparent,scrolledContainerColor=Color.Transparent),title={ Column { Text(if(series!=null) series.displayTitle() else "StreamCore",style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Row(verticalAlignment=Alignment.CenterVertically){
+    // The page carries its own large title; the bar takes over once that has scrolled away.
+    var seriesScrolled by remember(series?.source,series?.id){mutableStateOf(false)}
+    Scaffold(modifier=if(playbackActive || settings.open || (discovery.isOpen || vm.titleSearches.isNotEmpty()) && series==null)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,containerColor=Color.Transparent,contentColor=MaterialTheme.colorScheme.onBackground,topBar={ TopAppBar(colors=TopAppBarDefaults.topAppBarColors(containerColor=Color.Transparent,scrolledContainerColor=Color.Transparent),title={ Column { Text(if(series!=null)(if(seriesScrolled)series.displayTitle() else "") else "StreamCore",style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Row(verticalAlignment=Alignment.CenterVertically){
         Text(if(timeline)"Catalog Time Machine" else tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
         if(vm.profileDirectory.profiles.size>1){Icon(Icons.Default.Person,null,Modifier.padding(start=5.dp).size(12.dp));Text(vm.profileName,style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis)}
-    } } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } else if(timeline) IconButton(onClick={timeline=false}){Icon(Icons.Default.ArrowBack,"Terug")} else if(tab==5 && libraryReturnTab in 1..2)IconButton(onClick={returnFromLibrary()}){Icon(Icons.Default.ArrowBack,"Terug")} },actions={ if(series==null && !timeline && tab in listOf(0,5))IconButton(onClick={settings.start(SettingsPageId.PROFILES)},enabled=vm.canSwitchProfile){Icon(Icons.Default.Person,"Profielen")}; if(series==null && tab in listOf(0,5) && !timeline)IconButton(onClick={timeline=true},enabled=vm.initialized){Icon(Icons.Default.History,"Catalog Time Machine")}; if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.RECENT.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,"Kijkgeschiedenis")}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.CONTINUE.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.History,"Verder kijken")}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy && vm.canManageSources) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings.start()}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(vm.canManageSources && tab==0 && series==null && !timeline && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ if(showRootBars)NavigationBar(containerColor=MaterialTheme.colorScheme.background.copy(alpha=.94f),tonalElevation=0.dp) { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={timeline=false;libraryReturnTab=-1;tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(if(index==5)"Library" else title,style=MaterialTheme.typography.labelSmall,letterSpacing=(-.2).sp,maxLines=1,softWrap=false)}) } } }) { padding ->
+    } } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,"Terug") } else if(timeline) IconButton(onClick={timeline=false}){Icon(Icons.Default.ArrowBack,"Terug")} else if(tab==5 && libraryReturnTab in 1..2)IconButton(onClick={returnFromLibrary()}){Icon(Icons.Default.ArrowBack,"Terug")} },actions={ if(series==null && !timeline && tab in listOf(0,5))IconButton(onClick={settings.start(SettingsPageId.PROFILES)},enabled=vm.canSwitchProfile){Icon(Icons.Default.Person,"Profielen")}; if(series==null && tab in listOf(0,5) && !timeline)IconButton(onClick={timeline=true},enabled=vm.initialized){Icon(Icons.Default.History,"Catalog Time Machine")}; if(series==null && !timeline && tab in listOf(1,2,5))IconButton(onClick={discovery.open(if(tab==2)MediaKind.SERIES else MediaKind.MOVIE,DiscoveryRoute.Home)},enabled=vm.initialized){Icon(Icons.Default.Explore,"Ontdekken")}; if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.RECENT.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,"Kijkgeschiedenis")}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.CONTINUE.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.History,"Verder kijken")}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy && vm.canManageSources) { Icon(Icons.Default.Refresh,"Synchroniseren") }; IconButton(onClick={settings.start()}) { Icon(Icons.Default.Settings,"Instellingen") } }) },floatingActionButton={ if(vm.canManageSources && tab==0 && series==null && !timeline && !vm.busy && vm.initialized) ExtendedFloatingActionButton(onClick={add=true},icon={Icon(Icons.Default.Add,null)},text={Text("Bron toevoegen")},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ if(showRootBars)NavigationBar(containerColor=MaterialTheme.colorScheme.background.copy(alpha=.94f),tonalElevation=0.dp) { tabs.forEachIndexed { index,title -> NavigationBarItem(selected=tab==index,onClick={timeline=false;libraryReturnTab=-1;tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(if(index==5)"Library" else title,style=MaterialTheme.typography.labelSmall,letterSpacing=(-.2).sp,maxLines=1,softWrap=false)}) } } }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if(vm.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); vm.syncStage?.let { Text(it,Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.labelMedium) } }
             Box(Modifier.weight(1f).fillMaxWidth()){
                 val enter=remember(tab){androidx.compose.animation.core.Animatable(0f)}
                 LaunchedEffect(enter){enter.animateTo(1f,androidx.compose.animation.core.tween(200))}
                 Box(if(series!=null)Modifier.fillMaxSize().alpha(0f).clearAndSetSemantics{} else Modifier.fillMaxSize().graphicsLayer{alpha=enter.value;translationY=(1f-enter.value)*10.dp.toPx()}){
-                stateHolder.SaveableStateProvider("$browseReset:$tab") { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null && !timeline); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null && !timeline); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null); 4 -> Guide(vm); 5 -> MyLibraryScreen(vm,librarySection,{librarySection=it},!playbackActive && series==null) } }
+                stateHolder.SaveableStateProvider("$browseReset:$tab") { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null); 4 -> Guide(vm); 5 -> MyLibraryScreen(vm,librarySection,{librarySection=it},!playbackActive && series==null) } }
                 }
                 if(timeline){
                     BackHandler(!playbackActive && series==null){timeline=false}
@@ -792,20 +896,41 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                     var choice by remember{mutableStateOf(vm.browsePreferences.readDisplay("episodes"))}
                     var detail by remember{mutableStateOf<Media?>(null)}
                     val visual=rememberMetadataVisual(series)
-                    TitleStage(visual)
-                    SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy,summary=vm.liveSeriesSummary(vm.episodes),
-                        seasonSummary=vm::liveSeriesSummary,next=vm.recommendedEpisode(),onNext={vm.play(it)},
-                        onAcknowledge=vm::acknowledgeNewEpisodes,choice=choice,onDisplay={choice=it;vm.browsePreferences.writeDisplay("episodes",it)}){
-                        EpisodeCard(it,vm,choice,episodeMetadata(visual?.record?.details?.episodes.orEmpty(),it)){detail=it}
+                    val list=androidx.compose.foundation.lazy.rememberLazyListState()
+                    TitleStage(visual){if(list.firstVisibleItemIndex==0)list.firstVisibleItemScrollOffset.toFloat() else Float.MAX_VALUE/4}
+                    var info by remember{mutableStateOf(false)}
+                    val next=vm.recommendedEpisode()
+                    val known=visual?.record?.details?.episodes.orEmpty()
+                    SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy,seasonSummary=vm::liveSeriesSummary,next=next,choice=choice,list=list,onScrolled={seriesScrolled=it},
+                        controls={EpisodeDisplayMenu(choice,(vm.liveSeriesSummary(vm.episodes)?.fresh ?: 0)>0,vm::acknowledgeNewEpisodes){choice=it;vm.browsePreferences.writeDisplay("episodes",it)}},
+                        header={SeriesHero(series,vm,visual?.record,next){info=true}}){
+                        EpisodeCard(it,vm,choice,episodeMetadata(known,it),it.source==next?.source && it.id==next?.id){detail=it}
                     }
+                    LaunchedEffect(vm.seriesOpened){info=false}
+                    if(info)MediaDetailsDialog(series,vm,visibleDialog=!playbackActive){info=false}
                     detail?.let{m->EpisodeDetailDialog(m,series,vm,!playbackActive){detail=null}}
                 }}
                 if(!playbackActive)ProcessQueueBar(vm.progress,vm.importing,Modifier.align(Alignment.BottomCenter)){settings.start(SettingsPageId.PROCESSES)}
             }
+            vm.tv?.let{StreamToBar(vm,it)}
         }
     }
     if(add || editing!=null) SourceDialog(editing,nextProviderName(vm.sources.map{it.name}),{add=false;editing=null},{source,portion->vm.saveSource(source,portion);add=false;editing=null})
     vm.problem?.let { msg -> AlertDialog(onDismissRequest=vm::dismissProblem,title={Text("StreamCore")},text={Text(msg)},confirmButton={TextButton(onClick=vm::dismissProblem){Text("OK")}}) }
+    if(discovery.isOpen && !playbackActive && series==null && !settings.open)stateHolder.SaveableStateProvider("discovery"){
+        DiscoveryScreen(vm,discovery){settings.start(it)}
+    }
+    if(vm.titleSearches.isNotEmpty() && !playbackActive && series==null && !settings.open)vm.titleSearches.forEachIndexed{i,search->
+        val top=i==vm.titleSearches.lastIndex
+        key(i,search){CompositionLocalProvider(LocalSearchLayer provides i+1){
+            BackHandler(top){vm.closeTitleSearch()}
+            TitleSearchLayer(search,vm,top,vm::closeTitleSearch)
+        }}
+    }
+    LaunchedEffect(vm.profile){LiveSwipe.use(vm.getApplication(),vm.profile)}
+    if(!playbackActive && vm.initialized)LiveInvitationDialog{series->
+        settings.close();timeline=false;vm.closeSeries();discovery.open(if(series)MediaKind.SERIES else MediaKind.MOVIE,DiscoveryRoute.Live)
+    }
     if(settings.open && !playbackActive)SettingsScreen(vm,settings,canResetFilters=tab in 1..4 && series==null,resetFilters={confirmBrowseReset=true}){settings.close();onProfileChanged()}
     if(confirmBrowseReset)AlertDialog(onDismissRequest={confirmBrowseReset=false},title={Text("Zoekfilters herstellen?")},text={Text("Herstel de zoekfilters en sortering van de huidige bron en tab. Providerzichtbaarheid en weergave blijven behouden.")},confirmButton={TextButton(onClick={
         if(tab==4){val source=vm.browsePreferences.guideSource().takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.writeGuide(source,vm.browsePreferences.readGuide(source).resetFilters())}
@@ -823,9 +948,10 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             Playback(playing,vm.sources.find { it.id==playing.source }?.allowHttp ?: false,vm.playerResume(playing),{ pos,dur -> vm.position(playing,pos,dur) },{ vm.stop() },vm.nextEpisode(playing)?.displayTitle(), { vm.playNext(playing) },series ?: playing,
                 failoverEnabled=vm.failoverEnabled,handoff=vm.activeHandoff,
                 findAlternative={pos,dur->vm.findFailover(playing,pos,dur)},
-                switchAlternative={offer->vm.beginFailover(playing,offer)},onReleased={vm.playbackReleased(playing)},onCompleted={vm.completed(playing)},originSource=vm.sources.find{it.id==playing.source},profile=vm.profile)
+                switchAlternative={offer->vm.beginFailover(playing,offer)},onReleased={vm.playbackReleased(playing)},onCompleted={vm.completed(playing)},originSource=vm.sources.find{it.id==playing.source},profile=vm.profile,streamTo={vm.pickTvFromPlayer(playing)})
         }
     }
+    StreamToLayer(vm)
     }
     }
 }
@@ -837,6 +963,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         item { Row(verticalAlignment=Alignment.CenterVertically) { Text("Mijn bronnen",style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f)); TextButton(onClick=vm::refreshAccounts,enabled=!vm.busy && !vm.importing){Text("Status vernieuwen")} } }
         if(vm.sources.isEmpty()) item { Empty("Geen bronnen ingesteld","Voeg een M3U-, Xtream- of directe stream-URL toe.") }
         items(vm.sources,key={it.id}) { s -> SourceCard(s,vm.snapshots[s.id],vm,edit) }
+        if(vm.canManageSources && vm.sources.none(DemoProvider::matches))item(key="demo-provider"){DemoProviderCard(!vm.busy,vm::startDemo)}
     }
 }
 @Composable fun Metric(label:String,value:String,modifier:Modifier=Modifier) { Card(modifier) { Column(Modifier.padding(12.dp)) { Text(value,style=MaterialTheme.typography.headlineSmall); Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1) } } }
@@ -895,8 +1022,8 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(http,{http=it}); Text("Sta onversleutelde HTTP toe") }; if(http) Text("Inloggegevens kunnen onderweg leesbaar zijn.",color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall); if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)
     } },confirmButton={TextButton(onClick={ val candidate=Source(existing?.id ?: java.util.UUID.randomUUID().toString(),name.trim(),url.trim(),kind,user,pass,epg.trim(),http,existing?.enabled ?: true); val valid=runCatching { require(name.isNotBlank()); validateUrl(candidate.url,http); if(epg.isNotBlank()) validateUrl(epg,http); if(kind==SourceKind.XTREAM) require(xtream(candidate)!=null) }.isSuccess; if(valid) save(candidate,portion) else error="Vul een naam, geldige URL en indien nodig inloggegevens in." }) {Text("Opslaan en testen")}},dismissButton={TextButton(onClick=close){Text("Annuleren")}})
 }
-@Composable fun Catalog(vm:MainModel,kind:MediaKind,active:Boolean=true) {
-    var searchInput by rememberSaveable(kind){mutableStateOf("")}
+@Composable internal fun Catalog(vm:MainModel,kind:MediaKind,active:Boolean=true,discovery:DiscoveryNavigator?=null,initialSearch:String="") {
+    var searchInput by rememberSaveable(kind){mutableStateOf(initialSearch)}
     var search by remember(kind){mutableStateOf(searchInput)}
     LaunchedEffect(searchInput){
         if(searchInput.isNotBlank())kotlinx.coroutines.delay(180L)
@@ -933,6 +1060,9 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     var channelRules by remember(kind){mutableStateOf(vm.browsePreferences.channelRules())}
     var editChannels by remember(kind){mutableStateOf(false)}
     var railRetry by remember(kind){mutableIntStateOf(0)}
+    var manageRails by remember(kind){mutableStateOf(false)}
+    var railLayout by remember(kind,railMode){mutableStateOf(vm.browsePreferences.railLayout(kind,railMode))}
+    var external by rememberSaveable(kind){mutableStateOf<String?>(null)}
     val railHolder=androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     LaunchedEffect(active){if(active){genreRules=vm.browsePreferences.genreRules();channelRules=vm.browsePreferences.channelRules()}}
     val showRails=canShowRails && railMode!=CatalogRailMode.FLAT
@@ -988,6 +1118,12 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val browseScope=remember(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens,vm.profile,aliases){CatalogBrowseScope(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens,vm.profile,aliases)}
     val railLoad=if(canShowRails)key(railRetry){rememberCatalogRails(vm,browseScope,session,sourceScope,seamless,genreRules,channelRules,
         active && showRails && !watchLoading && !filterState.loading && !filterState.failed)} else RailLoad()
+    // One snapshot for the rails and for managing them: the order is never saved without the collections in it.
+    val managedCollections=if(canShowRails && showRails)rememberCollectionRails(vm,railLoad.index,kind,search,includeEmpty=true).filter{it.collection?.visible==true} else emptyList()
+    val allSeries=rememberFilmSeries(canShowRails && showRails && kind==MediaKind.MOVIE && discovery!=null)
+    val seriesRail=remember(allSeries,search){allSeries?.let{seriesRail(it,search)}}
+    val collectionRails=remember(managedCollections,seriesRail){managedCollections.filter{it.entries.isNotEmpty()}+listOfNotNull(seriesRail)}
+    LaunchedEffect(railLoad.index,browseScope){if(active)railLoad.index?.let{vm.shelves.keys.retainAll(setOf(kind));vm.shelves[kind]=CatalogShelf(browseScope,it)}}
     var opened by remember(kind){mutableStateOf<Pair<Media,Boolean>?>(null)}
     var returnAnchor by remember(browseScope){mutableStateOf<CatalogReturnAnchor?>(null)}
     var restorePending by remember(browseScope){mutableStateOf(false)}
@@ -1051,11 +1187,12 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     },scrolling={listState.isScrollInProgress || gridState.isScrollInProgress})
     // Rails run edge to edge; everything else keeps the regular margin.
     val margin=Modifier.padding(horizontal=16.dp)
+    val emptyText=if(initialSearch.isNotBlank() && search==initialSearch)"'$search' staat niet in je catalogus. Controleer de filters of pas de zoektekst aan." else "Synchroniseer je bronnen of wijzig de filters."
     Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Column(margin,verticalArrangement=Arrangement.spacedBy(8.dp)){
         CatalogSearchPanel(searchInput,{searchInput=it},"Zoeken",sources,effectiveSource,::selectSource,
             favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
-            additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,{mode->railMode=mode;vm.browsePreferences.setRailMode(kind,mode)},{editGenres=true},{editChannels=true})}) else null){
+            additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,{mode->railMode=mode;vm.browsePreferences.setRailMode(kind,mode)},{editGenres=true},{editChannels=true},if(showRails)({manageRails=true}) else null)}) else null){
             CatalogGroupSortControls(choice,onGroup={chooseGroup=true},onSort={update(choice.copy(sort=it))})
             AdvancedCatalogFilters(kind,choice,::update)
             if(kind==MediaKind.MOVIE || kind==MediaKind.SERIES) MetadataFilterControls(choice.metadata){update(choice.copy(metadata=it))}
@@ -1079,8 +1216,10 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         when {
             watchLoading || filterState.loading -> CatalogLoadingSkeleton(choice.layout,if(tv&&menuOpen)CardDensity.LARGE else choice.density,kind)
             filterState.failed -> TextButton(onClick={filterRetry++}){Text("Metadatafilters laden mislukt · opnieuw proberen")}
-            showRails -> CatalogRailContent(railLoad,railMode,vm,browseScope,::openDetails,{railRetry++},railHolder,railViewport,active,paused=opened!=null)
-            else -> CatalogRefreshFrame(media.itemCount,if(firstPageLoading && media.itemCount==0 && media.loadState.refresh !is LoadState.Error)LoadState.Loading else media.loadState.refresh,true,{media.retry()},empty={Empty("Geen resultaten",if(filters.active())"Alleen bekende, goedgekeurde metadata in de gekozen taal telt mee. Wijzig of wis de metadatafilters." else "Synchroniseer je bronnen of wijzig de filters.")},loading={CatalogLoadingSkeleton(choice.layout,if(tv&&menuOpen)CardDensity.LARGE else choice.density,kind)}){
+            showRails -> CatalogRailContent(railLoad,railMode,vm,browseScope,::openDetails,{railRetry++},railHolder,railViewport,active,paused=opened!=null || external!=null || manageRails,
+                collections=collectionRails,layout=railLayout,openRail=discovery?.let{d->{rail->vm.entryActions.cancel();d.open(kind,if(rail.key==SERIES_RAIL)DiscoveryRoute.SeriesOverview else DiscoveryRoute.Rail(rail.key))}},
+                swipeRail=discovery?.let{d->{rail->vm.entryActions.cancel();d.open(kind,DiscoveryRoute.SwipeSetup(listOf(rail.key),true))}},openExternal={external=it},openSeries={vm.entryActions.cancel();discovery?.open(kind,DiscoveryRoute.Series(it))},emptyText=emptyText)
+            else -> CatalogRefreshFrame(media.itemCount,if(firstPageLoading && media.itemCount==0 && media.loadState.refresh !is LoadState.Error)LoadState.Loading else media.loadState.refresh,true,{media.retry()},empty={Empty("Geen resultaten",if(filters.active())"Alleen bekende, goedgekeurde metadata in de gekozen taal telt mee. Wijzig of wis de metadatafilters." else emptyText)},loading={CatalogLoadingSkeleton(choice.layout,if(tv&&menuOpen)CardDensity.LARGE else choice.density,kind)}){
                 if(choice.layout==CatalogLayout.GRID)CatalogGrid(media,if(tv&&menuOpen)CardDensity.LARGE else choice.density,vm,browseScope,::openDetails,gridState,projection)
                 else {
                 LaunchedEffect(media,listState,vm.identityEnabled,projection){
@@ -1112,7 +1251,12 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     if(active && editChannels)ChannelRailEditor(vm,kind,ids,channelRules,{channelRules=it;vm.browsePreferences.writeChannelRules(it)},{editChannels=false})
     if(active && editGenres)GenreRailEditor(genreRules,{genreRules=it;vm.browsePreferences.writeGenreRules(it)},{editGenres=false})
     if(active && chooseGroup) RegionGroupPicker(groups,choice,::update,{chooseGroup=false})
-    opened?.let{(item,compact)->MediaDetailsDialog(item,vm,browseScope,compact,visibleDialog=active){opened=null;restorePending=returnAnchor!=null}}
+    external?.let{ref->ExternalTitleDialog(ref,vm,active,{external=null;opened=it to false}){external=null}}
+    if(active && manageRails && discovery!=null)RailManager(vm,kind,railMode,(if(railMode==CatalogRailMode.GENRE)railLoad.index?.genres else railLoad.index?.channels).orEmpty()+managedCollections+listOfNotNull(seriesRail),
+        railLayout,{railLayout=it;vm.browsePreferences.writeRailLayout(kind,railMode,it)},addList={manageRails=false;discovery.open(kind,DiscoveryRoute.Lists)},
+        addOwn={manageRails=false;discovery.open(kind,DiscoveryRoute.Edit(null))},edit={manageRails=false;discovery.open(kind,DiscoveryRoute.Edit(it.id))},
+        editLocal={manageRails=false;if(railMode==CatalogRailMode.GENRE)editGenres=true else editChannels=true}){manageRails=false}
+    opened?.let{(item,compact)->MediaDetailsDialog(item,vm,browseScope,compact,visibleDialog=active || vm.titleSearches.size>LocalSearchLayer.current){opened=null;restorePending=returnAnchor!=null}}
 }
 @OptIn(ExperimentalFoundationApi::class)
 @Composable fun MediaRow(m:Media,vm:MainModel,showArtwork:Boolean=false,scope:CatalogBrowseScope?=null,openDetails:((Media,Boolean)->Unit)?=null,compact:Boolean=false,large:Boolean=false,playOverride:(()->Unit)?=null,compactActions:Boolean=false,badge:@Composable ()->Unit={}) { val favorite=vm.isFavorite(m); val current by remember(m.source,m.epgId,m.kind){if(m.kind==MediaKind.TV && m.epgId.isNotBlank()) vm.dao.current(m.source,m.epgId,System.currentTimeMillis()) else flowOf(null)}.collectAsState(initial=null)
@@ -1166,7 +1310,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
     }
 }
-private fun dateTime(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd-MM HH:mm"))
+internal fun dateTime(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd-MM HH:mm"))
 private fun time(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
 @Composable fun Guide(vm:MainModel) {
     var day by rememberSaveable{mutableIntStateOf(0)}

@@ -21,6 +21,13 @@ internal object BundleWire{
     const val SYNC_STATUS=112
     const val DEVICES=113
     const val PRESENCE=114
+    // Live rooms: opaque frames between StreamCore on two devices.
+    const val LIVE_ATTACH=115
+    const val LIVE_OPEN=116
+    const val LIVE_SEND=117
+    const val LIVE_CLOSE=118
+    /** Add-on -> Core, on the reply target of LIVE_ATTACH. */
+    const val LIVE_EVENT=130
     const val CAPABILITY="bundle-sync"
     // Add-on -> Core, on the Core host service.
     const val HOST_SERVICE="nl.streamcore.action.KNOWLEDGE_HOST"

@@ -3,9 +3,10 @@ package nl.streamcore
 import android.content.*
 import android.content.pm.PackageManager
 import android.os.*
+import nl.streamcore.ipc.*
 import nl.streamcore.ipc.ExtrasWire as X
+import nl.streamcore.ipc.ListsWire as L
 import nl.streamcore.ipc.MetadataWire as W
-import nl.streamcore.ipc.SigningIdentity
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -21,7 +22,8 @@ internal data class ExtensionChoice(val component:ComponentName,val fingerprint:
 internal fun discoverMetadataServices(context:Context):List<ExtensionChoice>{
     return context.packageManager.queryIntentServices(Intent(W.SERVICE),0).mapNotNull{info->
         val s=info.serviceInfo ?: return@mapNotNull null
-        if(!s.exported || !s.enabled || s.packageName==context.packageName)return@mapNotNull null
+        // The query already leaves out disabled components. ServiceInfo.enabled is only the manifest default.
+        if(!s.exported || s.packageName==context.packageName)return@mapNotNull null
         val fingerprint=SigningIdentity.fingerprint(context,s.packageName) ?: return@mapNotNull null
         val uid=SigningIdentity.uid(context,s.packageName) ?: return@mapNotNull null
         if(!SigningIdentity.ownsUid(context,s.packageName,uid))return@mapNotNull null
@@ -157,7 +159,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
                     traceId?.let{ProcessTrace.retryFailure(it,e)}
                     traceId?.let{ProcessTrace.phase(it,"Rate limit · nieuwe poging over $wait s")}
                     delay(wait*1000)
-                }else if(e.status==W.BUSY && busyRetries++<8 && (metered || op==W.STATUS || op==X.SEARCH || op==X.OPEN)){
+                }else if(e.status==W.BUSY && busyRetries++<8 && (metered || op==W.STATUS || op in listOps || op==X.SEARCH || op==X.OPEN)){
                     delay(250)
                 }else throw e
             }
@@ -169,7 +171,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         val id=UUID.randomUUID().toString()
         val p=Pending(id,op,CompletableDeferred())
         pending=p
-        traceId?.let{ProcessTrace.phase(it,when(op){W.STATUS->"Companion status";W.SEARCH->"Companion zoeken";W.ARTWORK->"Companion poster ophalen";W.DETAILS->"Companion details ophalen";W.REFRESH->"Companion vernieuwen";else->"Companion IPC"})}
+        traceId?.let{ProcessTrace.phase(it,when(op){W.STATUS->"Companion status";W.SEARCH->"Companion zoeken";W.ARTWORK->"Companion poster ophalen";W.DETAILS->"Companion details ophalen";W.REFRESH->"Companion vernieuwen";in listOps->"Lijst ophalen";else->"Companion IPC"})}
         try{
             send(op,Bundle(fields).apply{putInt("version",W.VERSION);putString("id",id);putInt(W.API_INTERVAL,MetadataPreferences(context).manualInterval())})
             val result=withTimeout(timeout){p.result.await()}
@@ -182,7 +184,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
             throw e
         }finally{
             if(!p.result.isCompleted)runCatching{
-                send(if(op in extrasOps)X.RELEASE else W.CANCEL,Bundle().apply{putInt("version",W.VERSION);putString("id",UUID.randomUUID().toString());putString("target",id)})
+                send(if(op in extrasOps)X.RELEASE else if(op in listOps)L.CANCEL else W.CANCEL,Bundle().apply{putInt("version",W.VERSION);putString("id",UUID.randomUUID().toString());putString("target",id)})
             }
             pending=null
         }
@@ -191,20 +193,20 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
     private var extrasUsed=false
     private var extrasStreaming=false
     suspend fun extrasProviders():List<nl.streamcore.ipc.ExtrasProviderDescriptor>{
-        val response=call(W.EXTRAS_STATUS,timeout=5000L)
+        val response=call(W.EXTRAS_STATUS,Bundle().apply{putString(X.FEATURES,X.FEATURE_LINK)},timeout=5000L)
         require(response.getString("extrasVersion")=="1")
         extrasStreaming=X.FEATURE_STREAM in response.getString(X.FEATURES).orEmpty().split(",")
         return nl.streamcore.ipc.ExtrasProviderCodec.decode(requireNotNull(response.getString("providers")))
     }
-    /** [externalId] only for the extension that issued it. The first request can fetch a source list. */
-    suspend fun extrasSearch(titles:List<String>,kind:String,year:Int?,language:String,externalId:String?):nl.streamcore.ipc.ExtrasResult{
+    /** [externalId] only for the extension that issued it. The first request can fetch a source list. [links]: also videos that open in another app. */
+    suspend fun extrasSearch(titles:List<String>,kind:String,year:Int?,language:String,externalId:String?,links:Boolean=false):nl.streamcore.ipc.ExtrasResult{
         if(!extrasStreaming)throw MetadataServiceError(W.INCOMPATIBLE)
         extrasUsed=true
         val response=call(X.SEARCH,Bundle().apply{
             putStringArrayList("titles",ArrayList(titles.take(X.MAX_TITLES)));putString("kind",kind);putInt("year",year ?: 0)
-            putString("language",language);externalId?.let{putString("externalId",it)}
+            putString("language",language);externalId?.let{putString("externalId",it)};if(links)putString(X.FEATURES,X.FEATURE_LINK)
         },timeout=120_000L)
-        return nl.streamcore.ipc.ExtrasResultCodec.decode(requireNotNull(response.getString("result")))
+        return nl.streamcore.ipc.ExtrasResultCodec.decode(requireNotNull(response.getString("result"))).also{require(links || it.videos.none{v->v.external})}
     }
     /** A stream is accepted only from the pinned package itself; valid until this client closes. */
     suspend fun extrasOpen(ref:String):TrailerStream{
@@ -216,6 +218,73 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         val owner=context.packageManager.resolveContentProvider(requireNotNull(uri.authority),0)?.packageName
         if(owner!=choice.component.packageName || !choice.trusted(context))throw MetadataServiceError(W.UNPAIRED)
         return TrailerStream(uri,mime=="application/x-mpegURL")
+    }
+    /** An opaque handover of the extension itself. Core can start it, but does not know what it opens. */
+    suspend fun extrasLink(ref:String):android.app.PendingIntent{
+        require(W.validId(ref) && extrasUsed)
+        val response=call(X.OPEN,Bundle().apply{putString("ref",ref)},timeout=60_000L)
+        @Suppress("DEPRECATION") val link=requireNotNull(response.getParcelable<android.app.PendingIntent>(X.LINK))
+        if(link.creatorPackage!=choice.component.packageName || !choice.trusted(context))throw MetadataServiceError(W.UNPAIRED)
+        require(Build.VERSION.SDK_INT<31 || link.isActivity && link.isImmutable)
+        return link
+    }
+    private val listOps=L.STATUS..L.SERIES_INDEX
+    /** Every reference goes back only to the extension that issued it; the answer is data, never an address to open. */
+    suspend fun listSources(language:String):List<ListSourceInfo>{
+        val data=try{call(L.STATUS,Bundle().apply{putString("language",language)},timeout=60_000L)}
+            // An older extension does not know this operation.
+            catch(e:MetadataServiceError){throw if(e.status==W.INVALID)MetadataServiceError(W.INCOMPATIBLE) else e}
+        if(L.FEATURE !in data.getString(L.FEATURES).orEmpty().split(","))throw MetadataServiceError(W.INCOMPATIBLE)
+        return ListsCodec.sources(requireNotNull(data.getString("sources")))
+    }
+    suspend fun browseLists(source:String,query:String,options:Map<String,String>,language:String):List<ExternalListInfo>{
+        val data=call(L.BROWSE,Bundle().apply{putString("source",source);putString("query",query.take(L.MAX_QUERY));putString("options",ListsCodec.options(options));putString("language",language)},timeout=60_000L)
+        return ListsCodec.lists(requireNotNull(data.getString("lists"))).onEach{require(it.source==source)}
+    }
+    suspend fun list(source:String,id:String,language:String):ExternalListInfo{
+        val data=call(L.GET,Bundle().apply{putString("source",source);putString("list",id);putString("language",language)},timeout=60_000L)
+        return ListsCodec.lists(requireNotNull(data.getString("lists"))).single().also{require(it.source==source && it.id==id)}
+    }
+    suspend fun listItems(source:String,id:String,page:Int,language:String):ExternalListPage{
+        val data=call(L.ITEMS,Bundle().apply{putString("source",source);putString("list",id);putInt("page",page);putString("language",language)},timeout=60_000L)
+        return ListsCodec.page(requireNotNull(data.getString("page"))).also{require(it.page==page)}
+    }
+    suspend fun listArtwork(refs:List<String>,landscape:Boolean,large:Boolean):Map<String,ByteArray>{
+        require(refs.size in 1..L.MAX_ARTWORK && refs.all{L.validRef(it)})
+        val data=call(L.ARTWORK,Bundle().apply{putStringArrayList("artwork",ArrayList(refs));putBoolean("landscape",landscape);putBoolean("large",large)},timeout=40_000L)
+        return withContext(Dispatchers.Default){refs.withIndex().mapNotNull{(i,ref)->safePosterBytes(data.getByteArray("image$i"),landscape)?.let{ref to it}}.toMap()}
+    }
+    suspend fun titleServices(kind:String,id:String,language:String):Pair<List<String>,String>{
+        val data=call(L.SERVICES,Bundle().apply{putString("kind",kind);putString("list",id);putString("language",language)},timeout=30_000L)
+        return ListsCodec.names(requireNotNull(data.getString("services"))) to data.getString("attribution").orEmpty().also{require(L.validText(it,300))}
+    }
+    private suspend fun requireSeries(language:String,e:MetadataServiceError):Nothing{
+        // An older extension does not know these operations; a current one does not know this series.
+        if(e.status==W.INVALID && L.FEATURE_SERIES !in call(L.STATUS,Bundle().apply{putString("language",language)},timeout=60_000L).getString(L.FEATURES).orEmpty().split(","))throw MetadataServiceError(W.INCOMPATIBLE)
+        throw e
+    }
+    suspend fun seriesIndex(language:String)=seriesOverview(language).first
+    /** Known series and, from extensions that offer it, a mark per series that changes with its contents. */
+    suspend fun seriesOverview(language:String):Pair<List<ExternalSeriesRef>,Map<String,String>> =try{
+        val data=call(L.SERIES_INDEX,Bundle().apply{putString("language",language)},timeout=60_000L)
+        ListsCodec.seriesIndex(requireNotNull(data.getString("index"))) to data.getString("revisions")?.let(ListsCodec::revisions).orEmpty()
+    }catch(e:MetadataServiceError){requireSeries(language,e)}
+    /** A long series takes many paced requests. */
+    suspend fun series(id:String,language:String):ExternalSeries?=
+        call(L.SERIES,Bundle().apply{putString("list",id);putString("language",language)},timeout=120_000L).getString("series")?.let(ListsCodec::series)?.also{require(it.id==id)}
+    /** The series that contains one identified film; null when it is in none. */
+    suspend fun seriesOf(namespace:String,externalId:String,language:String):ExternalSeries?=try{
+        call(L.SERIES,Bundle().apply{putString("namespace",namespace);putString("externalId",externalId);putString("language",language)},timeout=120_000L).getString("series")?.let(ListsCodec::series)
+            ?.also{s->require(s.items.any{it.namespace==namespace && it.externalId==externalId})}
+    }catch(e:MetadataServiceError){requireSeries(language,e)}
+    /** The identifier goes back only as part of its own namespace, so another extension cannot mistake it. */
+    suspend fun episodes(namespace:String,id:String,language:String):ExternalSchedule{
+        val data=try{call(L.EPISODES,Bundle().apply{putString("namespace",namespace);putString("list",id);putString("language",language)},timeout=120_000L)}catch(e:MetadataServiceError){
+            // An older extension does not know this operation; a current one does not know this series.
+            if(e.status==W.INVALID && L.FEATURE_EPISODES !in call(L.STATUS,Bundle().apply{putString("language",language)},timeout=60_000L).getString(L.FEATURES).orEmpty().split(","))throw MetadataServiceError(W.INCOMPATIBLE)
+            throw e
+        }
+        return ListsCodec.schedule(requireNotNull(data.getString("schedule")))
     }
     suspend fun status(){
         val response=call(W.STATUS,timeout=5000L)
@@ -272,7 +341,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         closed=true
         posterSession=null;posterReceiver=null
         if(extrasUsed)runCatching{send(X.RELEASE,Bundle().apply{putInt("version",W.VERSION);putString("id",UUID.randomUUID().toString())})}
-        pending?.let{p->if(p.op !in extrasOps)runCatching{send(W.CANCEL,Bundle().apply{
+        pending?.let{p->if(p.op !in extrasOps)runCatching{send(if(p.op in listOps)L.CANCEL else W.CANCEL,Bundle().apply{
             putInt("version",W.VERSION);putString("id",UUID.randomUUID().toString());putString("target",p.id)
         })};p.result.cancel()}
         pending=null

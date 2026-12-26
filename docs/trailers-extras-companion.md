@@ -1,5 +1,7 @@
 # v0.6.7 — Trailers, Extras & Companion Experience
 
+**Revised 25 December 2026:** our apps do not play YouTube trailers. The user can choose in the Companion to open them outside StreamCore, see [YouTube](companion-trailers.md#youtube). The text below records the earlier decision.
+
 Owner direction, 22 December 2026. **Approved direction; initial native foundation under experimental validation.** Replaces Family Controls & Statistics (now [v1.3.x](family-controls-statistics-roadmap.md)). Owner GO to proceed was given after exact-head code 80 CI passed. [Initial foundation scope and validation](uat-v067-foundation.md). No release authorized. Next increment follows accepted v0.6.6. The owner has approved the preparation of a multi-provider Metadata Companion and generic Core trailer policy; see [live API evidence, IPC and onboarding](trailer-provider-feasibility.md).
 
 ![Proposed boundaries](diagrams/trailers-extras-companion.svg)

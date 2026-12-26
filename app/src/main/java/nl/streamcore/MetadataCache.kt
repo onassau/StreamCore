@@ -56,10 +56,11 @@ internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:M
 }
 @Database(entities=[MetadataCacheRow::class,MetadataMatchRow::class,MetadataCheckRow::class,
     KnowledgeRequestRow::class,KnowledgePeerRow::class,KnowledgeDecisionRow::class,KnowledgeAuditRow::class,
-    KnowledgeChangeRow::class],version=5,exportSchema=false)
+    KnowledgeChangeRow::class,MetadataLinkRow::class],version=6,exportSchema=false)
 internal abstract class MetadataCacheDb:RoomDatabase(){
     abstract fun cache():MetadataCacheDao
     abstract fun knowledge():KnowledgeDao
+    abstract fun links():MetadataLinkDao
     companion object {
         val MIGRATION_1_2=object:Migration(1,2){
             override fun migrate(db:SupportSQLiteDatabase){db.execSQL("CREATE TABLE IF NOT EXISTS metadata_match (`key` TEXT NOT NULL PRIMARY KEY, savedAt INTEGER NOT NULL, sealed BLOB NOT NULL)")}
@@ -85,9 +86,10 @@ internal abstract class MetadataCacheDb:RoomDatabase(){
                 db.execSQL("CREATE TABLE IF NOT EXISTS knowledge_change (kind TEXT NOT NULL, source TEXT NOT NULL, id TEXT NOT NULL, `at` INTEGER NOT NULL, PRIMARY KEY(kind,source,id))")
             }
         }
+        val MIGRATION_5_6=METADATA_LINK_MIGRATION
         @Volatile private var instance:MetadataCacheDb?=null
         fun get(context:Context):MetadataCacheDb=instance ?: synchronized(this){
-            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5).build().also{instance=it}
+            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6).build().also{instance=it}
         }
     }
 }
@@ -106,6 +108,17 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
                 dao.putPending(listOf(PendingIdentity(identity.kind,title,2,System.currentTimeMillis())))
                 dao.trimQueue()
             }
+        }
+    }
+    private suspend fun link(key:String,identity:MetadataFilterIdentity?,match:RememberedMetadataMatch){
+        if(identity==null)db.links().remove(key)
+        else db.links().put(MetadataLinkRow(key,crypto.externalRef(match.provider,match.kind,match.externalId),crypto.externalSpace(match.provider),identity.source,identity.kind,identity.id))
+    }
+    /** Matches from before the link table. A match has no locator; its item is found through the visible catalog. */
+    suspend fun backfillLinks(rows:List<MetadataFilterIdentity>,unlinked:Set<String>){
+        for(identity in rows)for(language in metadataLanguages.keys){
+            val key=identity.key(language)
+            if(key in unlinked)match(key)?.let{link(key,identity,it)}
         }
     }
     suspend fun read(key:String,now:Long=System.currentTimeMillis()):MetadataRecord?{
@@ -173,6 +186,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
             if(match==null)db.cache().removeMatch(key)
             else {
                 db.cache().putMatch(MetadataMatchRow(key,now,crypto.seal("metadata-match:"+key,match.json())))
+                link(key,identity,match)
                 if(identity!=null && match.origin in OWN_ORIGINS && (before==null || !before.sameIdentity(match) || before.origin!=match.origin))
                     db.knowledge().putChange(KnowledgeChangeRow(identity.kind,identity.source,identity.id,now))
             }
@@ -204,6 +218,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
                 for(w in writes){
                     val key=w.identity.key(w.language)
                     db.cache().putMatch(MetadataMatchRow(key,now,crypto.seal("metadata-match:"+key,w.match.json())))
+                    link(key,w.identity,w.match)
                 }
                 decisions.forEach{db.knowledge().putDecision(it)}
                 audit.forEach{db.knowledge().audit(it)}
@@ -223,6 +238,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
             db.withTransaction{
                 for(l in metadataLanguages.keys){db.cache().remove(identity.key(l));db.cache().removeMatch(identity.key(l))}
                 db.cache().putMatch(MetadataMatchRow(key,System.currentTimeMillis(),crypto.seal("metadata-match:"+key,match.json())))
+                link(key,identity,match)
                 db.knowledge().putDecision(decision)
                 db.knowledge().audit(KnowledgeAuditRow(at=System.currentTimeMillis(),action="REVIEW",outcome="ACCEPTED",amount=1))
             }

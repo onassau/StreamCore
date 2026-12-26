@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.*
 import nl.streamcore.ipc.MetadataWire as W
 
 /** A bounded opt-in, foreground-only visible-card worker. Never scans the catalog or prompts for ambiguous matches. */
-@Composable internal fun VisibleCardEnrichment(active:Boolean,media:LazyPagingItems<Media>,projection:List<PresentedCard>?,
+@Composable internal fun VisibleCardEnrichment(active:Boolean,media:LazyPagingItems<Media>?,projection:List<PresentedCard>?,
     grid:LazyGridState,sources:List<String>,list:LazyListState?=null,paused:Boolean=false,railCandidates:(()->List<Media>)?=null){
     val context=LocalContext.current.applicationContext
     val revision by MetadataPreferences.changes.collectAsState()
@@ -44,6 +44,7 @@ import nl.streamcore.ipc.MetadataWire as W
                 val rails=latestRails
                 if(rails!=null)rails().filter{it.source in sources}.distinctBy{metadataCacheKey(it,language)}.take(12).map{1 to it}
                 else if(list?.isScrollInProgress ?: grid.isScrollInProgress)emptyList<Pair<Int,Media>>()
+                else if(media==null)emptyList()
                 else (list?.layoutInfo?.visibleItemsInfo?.map{it.index to it.key}
                     ?: grid.layoutInfo.visibleItemsInfo.map{it.index to it.key}).mapNotNull{(index,key)->
                     val candidate=peekPresented(media,latestProjection,index)

@@ -14,6 +14,7 @@ Real app screens with fictional titles.
 ## What the viewer sees
 
 - **Stage.** One picture behind the status bar, title bar, search field and content. It fades into the background, drifts slower than the content and disappears while scrolling.
+- **Series page** (v0.7.3). One page: picture, title, facts, play or continue, and the seasons as tabs that stay visible while scrolling. Only the chosen season is listed; it opens at the season you are in. An episode shows its number, title, length, summary and progress, and opens with the same picture. Display options are behind one small button.
 - **Billboard.** Up to five titles from the first four rails that already have a local backdrop. Swipe, play or open details. It advances every seven seconds for one round, stops at the first swipe, and stays still when Android's animations are off. It makes way while searching.
 - **Details.** Picture behind the back button, title and poster; the bar becomes solid when text scrolls underneath. Landscape keeps title and actions visible on a phone.
 - **Flat lists and series.** A softer picture of the first title in view, or of the opened series.

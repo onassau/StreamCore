@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
     }
 }
 @Composable internal fun WatchMenuItems(vm:MainModel,media:Media,close:()->Unit){
+    if(media.kind!=MediaKind.SERIES)DropdownMenuItem(text={Text("Streamen naar TV")},leadingIcon={Icon(Icons.Default.Cast,null)},onClick={close();vm.pickTv(media)})
     if(vm.historyEnabled && media.kind in setOf(MediaKind.MOVIE,MediaKind.EPISODE)){
         DropdownMenuItem(text={Text("Markeer bekeken")},onClick={close();vm.editWatch(media,WatchEdit.SEEN)})
         DropdownMenuItem(text={Text("Markeer niet bekeken")},onClick={close();vm.editWatch(media,WatchEdit.UNSEEN)})

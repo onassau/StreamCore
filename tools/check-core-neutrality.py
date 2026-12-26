@@ -119,7 +119,7 @@ def main():
     self_test()
     hits = []
     if args.root:
-        roots = [args.root / "app/src", args.root / "fastlane/metadata/android"]
+        roots = [args.root / "app/src", args.root / "fastlane/metadata/android", args.root / "Demo-data"]
         files = [args.root / f for f in ("app/build.gradle.kts", "app/proguard-rules.pro",
                  "settings.gradle.kts", "build.gradle.kts", "gradle.properties")]
         for root in roots:

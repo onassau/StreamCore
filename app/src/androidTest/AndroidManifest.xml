@@ -2,5 +2,9 @@
     <application>
         <!-- Synthetic extension stream in the separate test package. -->
         <provider android:name="nl.streamcore.SyntheticTrailerProvider" android:authorities="nl.streamcore.test.trailers" android:exported="true"/>
+        <!-- Synthetic list extension. Disabled so that it never counts as an installed add-on; one test enables it. -->
+        <service android:name="nl.streamcore.SyntheticListService" android:enabled="false" android:exported="true">
+            <intent-filter><action android:name="nl.streamcore.action.METADATA_SERVICE"/></intent-filter>
+        </service>
     </application>
 </manifest>

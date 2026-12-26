@@ -176,12 +176,12 @@ internal suspend fun localHero(context:Context,media:Media,language:String):Hero
 }
 
 /** A single known title, for example an opened series. */
-@Composable internal fun TitleStage(visual:MetadataVisual?){
+@Composable internal fun TitleStage(visual:MetadataVisual?,scroll:()->Float={0f}){
     val stage=LocalCinematicStage.current ?: return
     val token=remember{Any()}
     val image=rememberBackdrop(visual?.record?.details?.backdropBase64) ?: visual?.poster
     DisposableEffect(stage,image){
-        if(image!=null)stage.show(token,StageScene(listOf(image),.7f))
+        if(image!=null)stage.show(token,StageScene(listOf(image),.7f,scroll=scroll))
         onDispose{stage.clear(token)}
     }
 }

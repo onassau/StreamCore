@@ -1,0 +1,268 @@
+package nl.streamcore
+
+import android.content.Context
+import android.graphics.BitmapFactory
+import android.util.LruCache
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
+import nl.streamcore.ipc.ExternalListItem
+import nl.streamcore.ipc.ListsWire
+import java.io.File
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+/** Pictures of titles that are not in the catalog: only what is on screen, in small batches, kept locally. */
+internal object ExternalArt{
+    private data class Key(val ref:String,val landscape:Boolean,val large:Boolean){val file get()=ref+(if(landscape)"-b" else if(large)"-l" else "-p")}
+    private data class Wanted(val key:Key,val path:String,val result:CompletableDeferred<ByteArray?>)
+    private const val MAX_DISK=64L*1024*1024
+    private val memory=LruCache<String,ImageBitmap>(80)
+    private val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
+    private val queue=Channel<Wanted>(Channel.UNLIMITED)
+    private val missing=LruCache<String,Long>(400)
+    private var worker:Job?=null
+    private fun folder(context:Context)=File(context.cacheDir,"list-art").apply{mkdirs()}
+    fun peek(ref:String,landscape:Boolean=false,large:Boolean=false)=memory.get(Key(ref,landscape,large).file)
+    suspend fun load(context:Context,ref:String,landscape:Boolean=false,large:Boolean=false):ImageBitmap?{
+        val key=Key(ref,landscape,large);memory.get(key.file)?.let{return it}
+        val bytes=withContext(Dispatchers.IO){
+            val file=File(folder(context),key.file)
+            if(file.isFile)runCatching{file.readBytes().also{file.setLastModified(System.currentTimeMillis())}}.getOrNull()?.let{safePosterBytes(it,landscape)}?.let{return@withContext it}
+            // Do not ask again and again while the extension is away.
+            if((missing.get(key.file) ?: 0L)>System.currentTimeMillis())return@withContext null
+            val item=Collections.engine(context).title(ref)?.item ?: return@withContext null
+            fetch(context,key,(if(landscape)item.backdrop else item.poster) ?: return@withContext null)
+        } ?: return null
+        return withContext(Dispatchers.Default){runCatching{BitmapFactory.decodeByteArray(bytes,0,bytes.size)?.asImageBitmap()}.getOrNull()}?.also{memory.put(key.file,it)}
+    }
+    suspend fun bytes(context:Context,ref:String,landscape:Boolean):ByteArray?{
+        load(context,ref,landscape)
+        return withContext(Dispatchers.IO){runCatching{File(folder(context),Key(ref,landscape,false).file).takeIf{it.isFile}?.readBytes()}.getOrNull()}
+    }
+    private suspend fun fetch(context:Context,key:Key,path:String):ByteArray?{
+        val wanted=Wanted(key,path,CompletableDeferred())
+        synchronized(this){if(worker?.isActive!=true)worker=scope.launch{work(context.applicationContext)}}
+        queue.send(wanted)
+        // A card that scrolled away no longer waits, so its picture is skipped.
+        return try{wanted.result.await()}catch(e:CancellationException){wanted.result.cancel();throw e}
+    }
+    private suspend fun work(context:Context){
+        while(true){
+            val batch=mutableListOf(queue.receive());delay(40)
+            while(batch.size<ListsWire.MAX_ARTWORK)batch+=queue.tryReceive().getOrNull() ?: break
+            for((shape,rows) in batch.filter{!it.result.isCompleted}.groupBy{it.key.landscape to it.key.large}){
+                val found=try{Collections.request(context){it.listArtwork(rows.map{r->r.path}.distinct(),shape.first,shape.second)}}
+                    catch(e:TimeoutCancellationException){emptyMap()}catch(e:CancellationException){if(!currentCoroutineContext().isActive)throw e;emptyMap()}catch(_:Exception){emptyMap<String,ByteArray>()}
+                for(row in rows){
+                    val bytes=found[row.path]
+                    if(bytes==null)missing.put(row.key.file,System.currentTimeMillis()+60_000L)
+                    else runCatching{File(folder(context),row.key.file+".tmp").let{it.writeBytes(bytes);it.renameTo(File(folder(context),row.key.file))}}
+                    row.result.complete(bytes)
+                }
+                trim(context)
+            }
+        }
+    }
+    private var writes=0
+    private fun trim(context:Context){
+        if(writes++%40!=0)return
+        var total=0L
+        for(file in folder(context).listFiles().orEmpty().sortedByDescending{it.lastModified()}){total+=file.length();if(total>MAX_DISK)file.delete()}
+    }
+}
+@Composable internal fun rememberExternalArt(ref:String?,landscape:Boolean=false,large:Boolean=false):ImageBitmap?{
+    val context=LocalContext.current.applicationContext
+    var image by remember(ref,landscape,large){mutableStateOf(ref?.let{ExternalArt.peek(it,landscape,large)})}
+    LaunchedEffect(ref,landscape,large){if(ref!=null && image==null)try{image=ExternalArt.load(context,ref,landscape,large)}catch(e:CancellationException){throw e}catch(_:Exception){}}
+    return image
+}
+
+internal val AvailableGreen=Color(0xFF3DDC97)
+@Composable internal fun Availability.color():Color=when(this){
+    Availability.AVAILABLE->AvailableGreen
+    Availability.POSSIBLE->Color(0xFFFFB74D)
+    Availability.SOON->MaterialTheme.colorScheme.tertiary
+    Availability.REMOVED->MaterialTheme.colorScheme.error
+    Availability.MISSING->MaterialTheme.colorScheme.onSurfaceVariant
+}
+internal fun Availability.icon()=when(this){
+    Availability.AVAILABLE->Icons.Default.CheckCircle
+    Availability.POSSIBLE->Icons.Default.HelpOutline
+    Availability.SOON->Icons.Default.Schedule
+    Availability.REMOVED->Icons.Default.RemoveCircleOutline
+    Availability.MISSING->Icons.Default.RadioButtonUnchecked
+}
+/** Colour is never the only signal: every state has its own symbol and text. */
+@Composable internal fun AvailabilityBadge(state:Availability,modifier:Modifier=Modifier,filled:Boolean=true){
+    val color=state.color()
+    Row(modifier.then(if(filled)Modifier.background(Color.Black.copy(alpha=.72f),MaterialTheme.shapes.small).padding(horizontal=5.dp,vertical=3.dp) else Modifier),
+        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
+        Icon(state.icon(),null,Modifier.size(11.dp),tint=color)
+        Text(state.label,style=MaterialTheme.typography.labelSmall.copy(letterSpacing=0.sp),color=if(filled)Color.White else color,maxLines=1,overflow=TextOverflow.Ellipsis)
+    }
+}
+@Composable internal fun ExternalPoster(ref:String?,title:String,modifier:Modifier=Modifier,large:Boolean=false){
+    val image=rememberExternalArt(ref,large=large)
+    Surface(modifier,shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){
+        if(image!=null)Image(image,null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+        else Box(Modifier.fillMaxSize().padding(8.dp),contentAlignment=Alignment.Center){Text(title,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=5,overflow=TextOverflow.Ellipsis)}
+    }
+}
+/** A title without a playable version. Same size and position as a regular card, clearly not playable. */
+@Composable internal fun ExternalTitleCard(title:ExternalEntry,watched:Boolean,modifier:Modifier=Modifier,open:()->Unit){
+    Column(modifier.fillMaxWidth().clickable(onClickLabel="Details",onClick=open).semantics(mergeDescendants=true){}.testTag("external:"+title.ref)){
+        Box{
+            ExternalPoster(title.ref,title.title,Modifier.fillMaxWidth().aspectRatio(2f/3f).alpha(if(title.state==Availability.POSSIBLE)1f else .55f))
+            AvailabilityBadge(title.state,Modifier.align(Alignment.BottomStart).padding(3.dp))
+            if(watched)Icon(Icons.Default.Bookmark,"Op watchlist",Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp),tint=MaterialTheme.colorScheme.primary)
+        }
+        Text(title.title,Modifier.padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
+        Text(title.year?.toString() ?: "Jaar onbekend",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+/** The regular catalog card, resolved from its row. Used by rails, collections and swipe results alike. */
+@Composable internal fun CatalogRowCard(row:CatalogRailRow,kind:MediaKind,vm:MainModel,scope:CatalogBrowseScope?,known:LruCache<CatalogRailRow,Media>,openDetails:(Media,Boolean)->Unit){
+    var media by remember(row,known){mutableStateOf(known.get(row))}
+    var resolved by remember(row,known){mutableStateOf(false)}
+    LaunchedEffect(row,known){if(media==null)media=vm.railMedia(row,kind)?.also{known.put(row,it)};resolved=true}
+    val m=media
+    if(m==null)Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){if(resolved)Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text("Niet beschikbaar",style=MaterialTheme.typography.labelSmall)}}
+    else MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails,poster=true)
+}
+
+private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
+    val details=MetadataDetails(genres=genres,backdropBase64=safePosterBase64(backdrop,true))
+    return MetadataRecord(namespace,externalId,title,kind,year,overview,rating,votes,details=details).takeIf{it.valid()}
+}
+/** Details of a title that is not, or not certainly, in the catalog. Found versions always open the regular details. */
+@Composable internal fun ExternalTitleDialog(ref:String,vm:MainModel,visible:Boolean=true,openMedia:(Media)->Unit,close:()->Unit){
+    val context=LocalContext.current.applicationContext
+    val engine=remember(context){Collections.engine(context)}
+    val coroutine=rememberCoroutineScope()
+    var info by remember(ref){mutableStateOf<ExternalTitleInfo?>(null)}
+    var links by remember(ref){mutableStateOf<List<PossibleLink>>(emptyList())}
+    var attribution by remember(ref){mutableStateOf("")}
+    var backdrop by remember(ref){mutableStateOf<ByteArray?>(null)}
+    var services by remember(ref){mutableStateOf<Pair<List<String>,String>?>(null)}
+    var serviceError by remember(ref){mutableStateOf<String?>(null)}
+    var loading by remember(ref){mutableStateOf(false)}
+    var revision by remember(ref){mutableIntStateOf(0)}
+    val watched by remember(engine,vm.profile){engine.dao.observeWatch(vm.profile.id)}.collectAsState(initial=emptyList())
+    LaunchedEffect(ref,revision){withContext(Dispatchers.IO){info=engine.title(ref);links=engine.links(ref);attribution=engine.dao.attribution(ref).orEmpty()}}
+    LaunchedEffect(ref){try{backdrop=ExternalArt.bytes(context,ref,true)}catch(e:CancellationException){throw e}catch(_:Exception){}}
+    if(!visible)return
+    val poster=rememberExternalArt(ref)
+    BackScreenChrome()
+    Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
+        Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){
+            val title=info
+            val scroll=rememberScrollState()
+            Column(Modifier.fillMaxSize().safeDrawingPadding()){
+                Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
+                    IconButton(onClick=close){Icon(Icons.Default.ArrowBack,"Terug")}
+                    Text("Details",Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
+                }
+                if(title==null){LinearProgressIndicator(Modifier.fillMaxWidth());return@Column}
+                val item=title.item
+                val record=remember(item,backdrop){item.record(backdrop)}
+                val media=remember(item){Media(ref,"",item.title,MediaKind.valueOf(item.kind),releaseDate=releaseMillis(item.released),providerYear=item.year)}
+                Column(Modifier.weight(1f).verticalScroll(scroll)){
+                    ImmersiveDetailsHeader(media,null,record?.let{MetadataVisual(it,poster)},false){scroll.value}
+                    Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+                        AvailabilityBadge(title.state,filled=false)
+                        Text(when(title.state){
+                            Availability.AVAILABLE->"Gevonden in je catalogus."
+                            Availability.POSSIBLE->"Er is een titel die hierop lijkt. Kies hieronder zelf of het dezelfde is."
+                            Availability.SOON->"Verschijnt "+(item.released?.let{LocalDate.parse(it).format(DateTimeFormatter.ofPattern("d MMMM yyyy",java.util.Locale("nl")))} ?: "binnenkort")+"."
+                            Availability.REMOVED->"Stond eerder in je catalogus, maar je bronnen bieden deze titel nu niet aan."
+                            Availability.MISSING->"Niet gevonden bij je bronnen. Zodra een synchronisatie deze titel vindt, verandert dit vanzelf."
+                        },style=MaterialTheme.typography.bodyMedium)
+                        links.firstOrNull{it.confirmed}?.let{found->
+                            Button(onClick={openMedia(vm.engine.crypto.media(found.row))},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(8.dp));Text("Bekijk versies")}
+                        }
+                        val saved=ref in watched
+                        if(saved)OutlinedButton(onClick={coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,false)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Bookmark,null);Spacer(Modifier.width(8.dp));Text("Van watchlist verwijderen")}
+                        else FilledTonalButton(onClick={coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,true)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.BookmarkBorder,null);Spacer(Modifier.width(8.dp));Text("Op watchlist zetten")}
+                        if(saved && title.state!=Availability.AVAILABLE)WatchlistNotice(vm.profile)
+                        if(item.overview.isNotBlank())Text(item.overview,style=MaterialTheme.typography.bodyMedium)
+                        if(links.isNotEmpty())DetailSection("Gevonden bij je bronnen · "+links.size,initiallyOpen=title.state==Availability.POSSIBLE){
+                            links.forEach{link->
+                                val m=remember(link.row){vm.engine.crypto.media(link.row)}
+                                Row(Modifier.fillMaxWidth().clickable{openMedia(m)}.padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
+                                    Column(Modifier.weight(1f)){
+                                        Text(m.title,style=MaterialTheme.typography.bodyMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
+                                        Text(listOf(vm.sources.find{it.id==m.source}?.name.orEmpty(),m.group,if(link.byUser)"door jou bevestigd" else if(link.confirmed)"herkend" else "mogelijk").filter{it.isNotBlank()}.joinToString(" · "),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
+                                    }
+                                    fun decide(value:Boolean){coroutine.launch{withContext(Dispatchers.IO){engine.decide(ref,link.row,value)};revision++}}
+                                    if(!link.confirmed)IconButton(onClick={decide(true)}){Icon(Icons.Default.Check,"Dit is dezelfde titel",tint=AvailableGreen)}
+                                    IconButton(onClick={decide(false)}){Icon(Icons.Default.Close,"Dit is een andere titel")}
+                                }
+                            }
+                        }
+                        if(item.kind=="SERIES")DetailSection("Seizoenen en afleveringen"){EpisodeOverview(ref,vm,null,openMedia)}
+                        LocalTrailerSection(media,record,vm,emptyList(),true)
+                        DetailSection("Te zien bij streamingdiensten"){
+                            val now=services
+                            if(now==null){
+                                Text("Opgevraagd via de gekoppelde add-on, alleen als je hierop tikt.",style=MaterialTheme.typography.bodySmall)
+                                TextButton(enabled=!loading,onClick={coroutine.launch{
+                                    loading=true;serviceError=null
+                                    try{services=Collections.request(context){it.titleServices(item.kind,item.externalId,Collections.language(context))}}
+                                    catch(e:TimeoutCancellationException){serviceError=listProblem(e)}catch(e:CancellationException){throw e}catch(e:Exception){serviceError=listProblem(e)}finally{loading=false}
+                                }}){Text(if(loading)"Opvragen…" else "Opvragen")}
+                                serviceError?.let{Text(it,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.error)}
+                            }else{
+                                Text(now.first.joinToString(" · ").ifBlank{"Geen streamingdienst bekend in jouw regio."})
+                                if(now.second.isNotBlank())SettingsNote(now.second)
+                            }
+                        }
+                        if(attribution.isNotBlank())SettingsNote(attribution)
+                    }
+                }
+            }
+        }
+    }
+}
+/** Off until the user asks for it; Android then asks for its own permission. */
+@Composable internal fun WatchlistNotice(profile:ProfileContext){
+    val context=LocalContext.current
+    var on by remember(profile){mutableStateOf(WatchlistNews.enabled(context,profile) && WatchlistNews.permitted(context))}
+    val ask=androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()){ok->on=ok;WatchlistNews.set(context,profile,ok)}
+    fun change(value:Boolean){
+        if(value && !WatchlistNews.permitted(context))ask.launch("android.permission.POST_NOTIFICATIONS")
+        else{on=value;WatchlistNews.set(context,profile,value)}
+    }
+    Row(Modifier.fillMaxWidth().clickable{change(!on)},verticalAlignment=Alignment.CenterVertically){
+        Column(Modifier.weight(1f)){
+            Text("Meld als een titel beschikbaar komt",style=MaterialTheme.typography.bodyMedium)
+            Text("Geldt voor je hele watchlist. Gecontroleerd op dit apparaat, na een synchronisatie.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(on,{change(it)},Modifier.semantics{contentDescription="Meldingen voor de watchlist"})
+    }
+}

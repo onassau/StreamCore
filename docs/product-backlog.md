@@ -21,6 +21,8 @@ See the [owner-directed detailed v0.6.x roadmap](personal-library-roadmap.md), i
 
 ## v0.7 — Discovery Engine
 
+v0.7.0 covers the list browser with presets, genre, period, sort and streaming service, local availability without sending the catalog, links to existing versions, detail pages, the watchlist, optional notifications, and swiping on one device. Remaining items are in the [phases](external-discovery-collections.md#phases). The boxes below are ticked after the physical test.
+
 - [ ] **S** Individual or mutual swipe-based film/series selection, including age-appropriate lists and opt-in per-contact or household selection sessions through generic optional capabilities. [Design direction](personal-library-roadmap.md#v07x--discovery-and-shared-selection).
 
 - [ ] **M** Separate Discover section within Movies/Series; presets: Popular, In Theatres, Coming Soon, New Releases, Top Rated, Hidden Gems, Critically Acclaimed, New on Streaming; TV: Airing Tonight, New Series, Returning This Week, Currently Airing, completed series.
@@ -62,7 +64,7 @@ See the [owner-directed detailed v0.6.x roadmap](personal-library-roadmap.md), i
 - [ ] Configurable buffer presets and hardware/software decoder preferences.
 - [ ] Extended diagnostics (dropped frames, connection timing and measured throughput).
 - [ ] Intro/recap/credit skipping with reliable markers; configurable seek interval and additional aspect-ratio modes.
-- [ ] Optional external player, casting and sleep timer after privacy and compatibility review.
+- [ ] Optional external player, casting to other brands than [LG](stream-to-device.md) and sleep timer after privacy and compatibility review.
 
 **Exit:** agreed refinements validated, full release-candidate regression and security checks repeated. Optional items may be deferred further by the owner.
 

@@ -1,0 +1,352 @@
+package nl.streamcore
+
+import android.content.Context
+import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.sync.withLock
+import nl.streamcore.ipc.*
+import org.json.JSONObject
+import java.time.Instant
+import java.time.ZoneOffset
+import java.util.Locale
+import nl.streamcore.ipc.MetadataWire as W
+
+/** [rank] orders the well-known series of an extension; UNRANKED was found through a film. [sealed] holds its origin. */
+@Entity(tableName="external_series")
+data class ExternalSeriesRow(@PrimaryKey val key:String,val rank:Int,val title:String,val description:String,val note:String,val attribution:String,
+    val language:String,val complete:Boolean,val fetchedAt:Long,val attemptedAt:Long,val sealed:ByteArray)
+/** [position]: order of release. [story]: order of the story, null when unknown. */
+@Entity(tableName="external_series_item",primaryKeys=["seriesKey","ref"],indices=[Index(value=["ref"])])
+data class ExternalSeriesItemRow(val seriesKey:String,val ref:String,val position:Int,val story:Int?,val label:String)
+/** A film that was asked for and is in no series, so opening it again costs nothing. */
+@Entity(tableName="external_series_check")
+data class ExternalSeriesCheckRow(@PrimaryKey val ref:String,val checkedAt:Long)
+data class SeriesItemView(val seriesKey:String,val position:Int,val story:Int?,val label:String,val ref:String,val kind:String,val title:String,val titleKey:String,
+    val year:Int?,val releaseDate:Long?,val state:String,val updatedAt:Long,val sealed:ByteArray)
+data class SeriesLinkView(val ref:String,val source:String,val id:String)
+
+@Dao interface FilmSeriesDao{
+    @Query("SELECT * FROM external_series WHERE `key`=:key") suspend fun series(key:String):ExternalSeriesRow?
+    @Query("SELECT * FROM external_series WHERE fetchedAt>0 ORDER BY rank,title COLLATE NOCASE") suspend fun known():List<ExternalSeriesRow>
+    @Query("SELECT * FROM external_series") suspend fun all():List<ExternalSeriesRow>
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun put(row:ExternalSeriesRow)
+    @Query("UPDATE external_series SET attemptedAt=:at WHERE `key`=:key") suspend fun attempted(key:String,at:Long)
+    /** Shown as before, and read again at the next opportunity. */
+    @Query("UPDATE external_series SET fetchedAt=1,attemptedAt=0 WHERE fetchedAt>1 AND `key` IN (:keys)") suspend fun expire(keys:List<String>)
+    @Query("DELETE FROM external_series_item WHERE seriesKey=:key") suspend fun clearItems(key:String)
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putItems(rows:List<ExternalSeriesItemRow>)
+    @Query("SELECT i.seriesKey,i.position,i.story,i.label,t.ref,t.kind,t.title,t.titleKey,t.year,t.releaseDate,t.state,t.updatedAt,t.sealed FROM external_series_item i JOIN external_title t ON t.ref=i.ref ORDER BY i.seriesKey,i.position") suspend fun items():List<SeriesItemView>
+    @Query("SELECT DISTINCT l.ref,l.source,l.id FROM external_series_item i JOIN external_link l ON l.ref=i.ref WHERE l.confirmed=1 ORDER BY l.source,l.id") suspend fun links():List<SeriesLinkView>
+    @Query("SELECT i.seriesKey FROM external_series_item i JOIN external_series s ON s.`key`=i.seriesKey WHERE i.ref=:ref ORDER BY s.rank LIMIT 1") suspend fun seriesOf(ref:String):String?
+    @Query("SELECT l.ref FROM external_link l JOIN external_series_item i ON i.ref=l.ref WHERE l.confirmed=1 AND l.source=:source AND l.id=:id LIMIT 1") suspend fun refOf(source:String,id:String):String?
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun checked(row:ExternalSeriesCheckRow)
+    @Query("SELECT checkedAt FROM external_series_check WHERE ref=:ref") suspend fun checkedAt(ref:String):Long?
+    @Query("DELETE FROM external_series_check WHERE checkedAt<:before") suspend fun pruneChecks(before:Long)
+}
+/** Tables only: nothing existing is read, changed or removed. */
+internal val FILM_SERIES_MIGRATION=object:Migration(18,19){
+    override fun migrate(db:SupportSQLiteDatabase){
+        db.execSQL("CREATE TABLE IF NOT EXISTS external_series (`key` TEXT NOT NULL,rank INTEGER NOT NULL,title TEXT NOT NULL,description TEXT NOT NULL,note TEXT NOT NULL,attribution TEXT NOT NULL,language TEXT NOT NULL,complete INTEGER NOT NULL,fetchedAt INTEGER NOT NULL,attemptedAt INTEGER NOT NULL,sealed BLOB NOT NULL,PRIMARY KEY(`key`))")
+        db.execSQL("CREATE TABLE IF NOT EXISTS external_series_item (seriesKey TEXT NOT NULL,ref TEXT NOT NULL,position INTEGER NOT NULL,story INTEGER,label TEXT NOT NULL,PRIMARY KEY(seriesKey,ref))")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_external_series_item_ref ON external_series_item(ref)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS external_series_check (ref TEXT NOT NULL,checkedAt INTEGER NOT NULL,PRIMARY KEY(ref))")
+    }
+}
+
+// --- what the screens show -------------------------------------------------------------------------------------
+/** One film of a series. [links] are the physical items of its bundle, empty when it is not in the catalog. */
+internal data class SeriesFilm(val entry:ExternalEntry,val position:Int,val story:Int?,val label:String="",val rating:Double?=null,val votes:Int?=null,
+    val genres:List<String> = emptyList(),val backdrop:Boolean=false,val links:List<PhysicalCatalogKey> = emptyList()){
+    val ref get()=entry.ref
+    val available get()=links.isNotEmpty()
+    fun upcoming(now:Long=System.currentTimeMillis())=entry.releaseDate?.let{it>now}==true
+}
+internal enum class SeriesOrder(val label:String){RELEASE("Op jaartal"),STORY("Tijdlijn"),OWN("Mijn volgorde")}
+internal data class FilmSeries(val key:String,val title:String,val description:String,val rank:Int,val note:String,val attribution:String,val films:List<SeriesFilm>){
+    val hasStory get()=films.any{it.story!=null}
+    /** Films without a known place in the story keep their order of release, at the end. */
+    fun ordered(order:SeriesOrder)=if(order!=SeriesOrder.STORY || !hasStory)films.sortedBy{it.position} else films.sortedWith(compareBy({it.story ?: Int.MAX_VALUE},{it.position}))
+    val unplaced get()=if(hasStory)films.count{it.story==null} else 0
+    val available get()=films.count{it.available}
+    val average:Double? get()=films.mapNotNull{it.rating}.takeIf{it.isNotEmpty()}?.average()
+    /** Votes per film, so a long series does not win on its length alone. */
+    val reach get()=films.mapNotNull{it.votes}.takeIf{it.isNotEmpty()}?.average()?.toInt() ?: 0
+    val genres get()=films.flatMap{it.genres}.groupingBy{it}.eachCount().entries.sortedByDescending{it.value}.map{it.key}
+    val years get()=films.mapNotNull{it.entry.year}.let{if(it.isEmpty())"" else if(it.min()==it.max())it.min().toString() else "${it.min()}–${it.max()}"}
+    /** The best known film with a wide picture stands for the series; one that can be played comes first. */
+    val cover get()=(films.filter{it.backdrop}.ifEmpty{films}).maxWithOrNull(compareBy<SeriesFilm>{it.available}.thenBy{it.votes ?: 0})
+    val newest get()=films.mapNotNull{it.entry.releaseDate}.maxOrNull() ?: 0L
+    companion object{const val UNRANKED=1_000_000}
+}
+internal data class SeriesProgress(val total:Int,val released:Int,val available:Int,val seen:Int,val next:SeriesFilm?){
+    val fraction get()=if(released==0)0f else (seen.toFloat()/released).coerceIn(0f,1f)
+    val finished get()=released in 1..seen
+    val completeCatalog get()=released in 1..available
+    fun label()="$available van $total beschikbaar"+if(seen>0)" · $seen gezien" else ""
+}
+internal fun seriesProgress(s:FilmSeries,seen:Set<PhysicalCatalogKey>,order:SeriesOrder=SeriesOrder.RELEASE,now:Long=System.currentTimeMillis(),films:List<SeriesFilm> =s.ordered(order)):SeriesProgress{
+    val watched=if(seen.isEmpty())emptySet() else s.films.filter{f->f.links.any{it in seen}}.map{it.ref}.toSet()
+    // A film that can be watched has been released, whatever the registered date says.
+    val released=s.films.count{it.available || !it.upcoming(now)}
+    return SeriesProgress(s.films.size,released,s.available,watched.size,films.firstOrNull{it.available && it.ref !in watched})
+}
+internal enum class SeriesSort(val label:String){POPULAR("Populairste"),RATING("Hoogste cijfer"),FILMS("Meeste films"),PROGRESS("Verst gevorderd"),NEWEST("Nieuwste film"),TITLE("Titel A–Z")}
+internal enum class SeriesWatch(val label:String){ALL("Alles"),STARTED("Begonnen"),FRESH("Nog niet begonnen"),FINISHED("Uitgekeken")}
+internal data class SeriesFilter(val query:String="",val minFilms:Int=0,val minRating:Double=0.0,val popular:Boolean=false,val complete:Boolean=false,val inCatalog:Boolean=false,
+    val story:Boolean=false,val watch:SeriesWatch=SeriesWatch.ALL,val genre:String="",val sort:SeriesSort=SeriesSort.POPULAR){
+    val active get()=copy(query="",sort=SeriesSort.POPULAR)!=SeriesFilter()
+    companion object{const val POPULAR_REACH=5000}
+}
+internal fun filterSeries(all:List<FilmSeries>,seen:Set<PhysicalCatalogKey>,f:SeriesFilter,now:Long=System.currentTimeMillis()):List<FilmSeries>{
+    val kept=all.map{it to seriesProgress(it,seen,now=now)}.filter{(s,p)->
+        s.films.size>=f.minFilms && (f.minRating<=0.0 || (s.average ?: 0.0)>=f.minRating) && (!f.popular || s.reach>=SeriesFilter.POPULAR_REACH) &&
+            (!f.complete || p.completeCatalog) && (!f.inCatalog || p.available>0) && (!f.story || s.hasStory) && (f.genre.isBlank() || f.genre in s.genres) &&
+            when(f.watch){SeriesWatch.ALL->true;SeriesWatch.STARTED->p.seen>0 && !p.finished;SeriesWatch.FRESH->p.seen==0;SeriesWatch.FINISHED->p.finished} && matchesSeries(s,f.query)
+    }
+    return when(f.sort){
+        SeriesSort.POPULAR->kept.sortedWith(compareBy({it.first.rank},{-it.first.reach}))
+        SeriesSort.RATING->kept.sortedByDescending{it.first.average ?: 0.0}
+        SeriesSort.FILMS->kept.sortedByDescending{it.first.films.size}
+        SeriesSort.PROGRESS->kept.sortedWith(compareByDescending<Pair<FilmSeries,SeriesProgress>>{it.second.fraction}.thenBy{it.first.rank})
+        SeriesSort.NEWEST->kept.sortedByDescending{it.first.newest}
+        SeriesSort.TITLE->kept.sortedBy{it.first.title.lowercase(Locale.ROOT)}
+    }.map{it.first}
+}
+internal fun matchesSeries(s:FilmSeries,query:String)=query.isBlank() || SearchNormalizer.matches(query,s.title) || s.films.any{SearchNormalizer.matches(query,it.entry.title)}
+internal const val SERIES_RAIL="s:series"
+internal const val SERIES_RAIL_LIMIT=20
+/** Only series with something to watch, and a single loose film comes after a real set. */
+internal fun seriesRail(all:List<FilmSeries>,search:String=""):CatalogRail?{
+    val shown=all.filter{it.available>0 && matchesSeries(it,search)}.sortedBy{if(it.available>1)0 else 1}
+    return if(shown.isEmpty())null else CatalogRail("Collecties",emptyList(),SERIES_RAIL,note=if(shown.size==1)"1 filmreeks met je voortgang" else "${shown.size} filmreeksen met je voortgang",series=shown)
+}
+
+// --- storage ---------------------------------------------------------------------------------------------------
+/** Film series on top of the titles, links and availability that lists already use; there is no second matcher. */
+internal class SeriesLibrary(private val db:CatalogDb,private val crypto:CatalogCrypto,private val engine:CollectionEngine,private val clock:()->Long=System::currentTimeMillis){
+    val dao=db.filmSeries()
+    fun key(extension:String,id:String)=crypto.identityToken("external-series-v1",extension,id)
+    private fun seal(key:String,extension:String,id:String)=crypto.seal("external-series:$key",JSONObject().put("extension",extension).put("id",id).toString())
+    /** Extension and reference. */
+    fun origin(row:ExternalSeriesRow):Pair<String,String>?=runCatching{JSONObject(crypto.open("external-series:${row.key}",row.sealed)).let{it.getString("extension") to it.getString("id")}}.getOrNull()
+    /** The overview only decides which series are wanted and their rank; known contents stay. */
+    suspend fun storeIndex(extension:String,refs:List<ExternalSeriesRef>,language:String)=db.withTransaction{
+        val old=dao.all().associateBy{it.key}
+        val wanted=refs.mapIndexed{i,r->key(extension,r.id) to (i to r)}.toMap()
+        for((k,v) in wanted){
+            val (rank,ref)=v;val before=old[k]
+            if(before==null)dao.put(ExternalSeriesRow(k,rank,ref.title,"","","",language,true,0L,0L,seal(k,extension,ref.id)))
+            else if(before.rank!=rank)dao.put(before.copy(rank=rank))
+        }
+        for(row in old.values)if(row.key !in wanted && row.rank!=FilmSeries.UNRANKED && origin(row)?.first==extension)dao.put(row.copy(rank=FilmSeries.UNRANKED))
+    }
+    suspend fun store(extension:String,s:ExternalSeries,language:String):String{
+        require(s.valid());val k=key(extension,s.id)
+        val refs=db.withTransaction{
+            val story=s.timeline.withIndex().associate{it.value.externalId to (it.index to it.value.label)}
+            val refs=engine.putTitles(s.items)
+            val now=clock()
+            dao.clearItems(k)
+            dao.putItems(s.items.mapIndexed{i,item->ExternalSeriesItemRow(k,refs[i],i,story[item.externalId]?.first,story[item.externalId]?.second.orEmpty())})
+            dao.put(ExternalSeriesRow(k,dao.series(k)?.rank ?: FilmSeries.UNRANKED,s.title,s.description,s.note,s.attribution,language,s.complete,now,now,seal(k,extension,s.id)))
+            refs
+        }
+        engine.resolve(refs)
+        return k
+    }
+    /** Series whose mark differs from the last time are read again. Returns the marks to remember. */
+    suspend fun changed(extension:String,marks:Map<String,String>,before:Map<String,String>):Map<String,String>{
+        val now=marks.mapKeys{key(extension,it.key)}
+        now.filter{(k,v)->before[k]!=v}.keys.chunked(200).forEach{dao.expire(it)}
+        return now
+    }
+    /** Never read before or changed first, then what is older than [age]; null leaves complete series as they are. An incomplete answer is tried again after a day. */
+    suspend fun due(extension:String,language:String,limit:Int,age:Long?=WEEK):List<Pair<ExternalSeriesRow,String>>{
+        val now=clock()
+        return dao.all().filter{r->(now-r.attemptedAt !in 0L..RETRY) && (r.fetchedAt<=1L || r.language!=language || if(r.complete)age!=null && now-r.fetchedAt !in 0L..age else now-r.fetchedAt !in 0L..DAY)}
+            .sortedWith(compareBy({if(it.fetchedAt<=1L)0 else 1},{it.rank},{it.fetchedAt})).mapNotNull{r->origin(r)?.takeIf{it.first==extension}?.let{r to it.second}}.take(limit)
+    }
+    private class Known(val updatedAt:Long,val rating:Double?,val votes:Int?,val genres:List<String>,val backdrop:Boolean)
+    private val opened=java.util.concurrent.ConcurrentHashMap<String,Known>()
+    suspend fun read():List<FilmSeries>{
+        val rows=dao.known();if(rows.isEmpty())return emptyList()
+        val links=dao.links().groupBy({it.ref},{PhysicalCatalogKey(it.source,it.id)})
+        val films=dao.items().groupBy({it.seriesKey},{v->
+            val more=opened[v.ref]?.takeIf{it.updatedAt==v.updatedAt} ?: (runCatching{ListsCodec.item(JSONObject(crypto.open("external-title:${v.ref}",v.sealed)))}.getOrNull()
+                .let{Known(v.updatedAt,it?.rating,it?.votes,it?.genres.orEmpty(),it?.backdrop!=null)}).also{opened[v.ref]=it}
+            val state=runCatching{Availability.valueOf(v.state)}.getOrDefault(Availability.MISSING)
+            SeriesFilm(ExternalEntry(v.ref,v.kind,v.title,v.titleKey,v.year,v.releaseDate,state),v.position,v.story,v.label,more.rating,more.votes,more.genres,more.backdrop,links[v.ref].orEmpty())
+        })
+        return rows.mapNotNull{r->films[r.key]?.takeIf{it.size>1}?.let{FilmSeries(r.key,r.title,r.description,r.rank,r.note,r.attribution,it)}}
+    }
+    fun observe():Flow<List<FilmSeries>> =db.invalidationTracker.createFlow("external_series","external_series_item","external_title","external_link").conflate().map{read()}.onEach{delay(400)}
+    /** The card of a film: the version that was started, otherwise the first that a current source still offers. */
+    suspend fun media(film:SeriesFilm,sources:List<String>,prefer:Set<PhysicalCatalogKey> =emptySet()):Media?{
+        for(l in film.links.filter{it.source in sources}.sortedBy{if(it in prefer)0 else 1})db.catalog().playableRow(l.source,film.entry.kind,l.id)?.let{return crypto.media(it)}
+        return null
+    }
+    companion object{
+        const val DAY=86_400_000L
+        const val WEEK=7*DAY
+        const val RETRY=30*60_000L
+    }
+}
+
+/** Process-wide access. The extension knows which series exist; everything about the catalog is decided here. */
+internal object SeriesSync{
+    @Volatile private var instance:SeriesLibrary?=null
+    fun library(context:Context):SeriesLibrary=instance ?: synchronized(this){instance ?: context.applicationContext.let{app->
+        SeriesLibrary(CatalogDb.open(app),Store(app).catalogCrypto(),Collections.engine(app)).also{instance=it}}}
+    private fun prefs(context:Context)=context.getSharedPreferences("film_series_v1",Context.MODE_PRIVATE)
+    fun order(context:Context,profile:ProfileContext)=runCatching{SeriesOrder.valueOf(profilePrefs(context,"discovery",profile).getString("series-order",null).orEmpty())}.getOrNull()?.takeIf{it!=SeriesOrder.OWN} ?: SeriesOrder.RELEASE
+    fun setOrder(context:Context,profile:ProfileContext,value:SeriesOrder){profilePrefs(context,"discovery",profile).edit().putString("series-order",value.name).apply()}
+
+    fun check(context:Context)=runCatching{SeriesCheck.valueOf(prefs(context).getString("check",null).orEmpty())}.getOrDefault(SeriesCheck.WEEKLY)
+    fun check(context:Context,value:SeriesCheck){prefs(context).edit().putString("check",value.name).apply()}
+    /** When the list of series was last read; 0 when that still has to happen. */
+    fun checkedAt(context:Context)=prefs(context).getLong("at",0L)
+    /** Everything again at the next pass, whatever the interval says. */
+    suspend fun checkNow(context:Context){library(context).dao.let{d->d.all().map{it.key}.chunked(200).forEach{d.expire(it)}};prefs(context).edit().putLong("at",0L).apply()}
+    private fun marks(raw:String?)=runCatching{JSONObject(raw ?: "{}").let{o->o.keys().asSequence().associateWith{o.getString(it)}}}.getOrDefault(emptyMap())
+
+    /** The film as its own metadata identifies it, or as a stored series already links to it. */
+    private suspend fun identity(context:Context,media:Media,record:MetadataRecord?):Pair<String,MetadataRecord?>?{
+        val library=library(context)
+        library.dao.refOf(media.source,media.id)?.let{return it to record}
+        return record?.takeIf{it.kind=="MOVIE"}?.let{Store(context).catalogCrypto().externalRef(it.provider,it.kind,it.externalId) to it}
+    }
+    /** Series and own place of one film. Asks the extension at most once per month when it is in no known series. */
+    suspend fun of(context:Context,media:Media,record:MetadataRecord?):Pair<String,String>?{
+        val library=library(context)
+        val (ref,known)=withContext(Dispatchers.IO){identity(context,media,record)} ?: return null
+        withContext(Dispatchers.IO){library.dao.seriesOf(ref)}?.let{return it to ref}
+        if(known==null || withContext(Dispatchers.IO){library.dao.checkedAt(ref)}?.let{System.currentTimeMillis()-it in 0L..30*SeriesLibrary.DAY}==true)return null
+        val extension=withContext(Dispatchers.IO){Collections.extension(context)} ?: return null
+        val language=Collections.language(context)
+        val series=Collections.request(context){it.seriesOf(known.provider,known.externalId,language)}
+        return withContext(Dispatchers.IO){
+            if(series==null){library.dao.checked(ExternalSeriesCheckRow(ref,System.currentTimeMillis()));null}
+            else library.store(extension.component.packageName,series,language).let{key->if(library.dao.seriesOf(ref)==null)null else key to ref}
+        }
+    }
+    /** While StreamCore is on screen: contents of every series first, then the details of the films that can be played. */
+    suspend fun run(context:Context)=coroutineScope{
+        withContext(Dispatchers.IO){library(context).dao.pruneChecks(System.currentTimeMillis()-60*SeriesLibrary.DAY)}
+        delay(3000)
+        launch{complete(context)}
+        while(isActive){
+            val again=try{pass(context)}catch(e:TimeoutCancellationException){60_000L}catch(e:CancellationException){throw e}
+                catch(e:MetadataServiceError){if(e.status==W.RATE_LIMIT)e.retrySeconds.coerceIn(5L,3600L)*1000L else 60_000L}catch(_:Exception){60_000L}
+            delay(again)
+        }
+    }
+    private suspend fun pass(context:Context):Long{
+        if(ProcessTrace.executionPaused.value)return 5000L
+        val choice=withContext(Dispatchers.IO){Collections.extension(context)} ?: return 30_000L
+        val library=library(context);val language=Collections.language(context);val name=choice.component.packageName
+        val stamp=name+":"+withContext(Dispatchers.IO){runCatching{context.packageManager.getPackageInfo(name,0).longVersionCode}.getOrDefault(0L)}
+        val prefs=prefs(context)
+        val check=check(context);val at=prefs.getLong("at",0L)
+        // Reading the list is one local question to the extension, so a changed order is noticed within a day.
+        if(prefs.getString("stamp",null)!=stamp || at==0L || check!=SeriesCheck.OFF && System.currentTimeMillis()-at !in 0L..(if(check==SeriesCheck.MONTHLY)check.days else 1)*SeriesLibrary.DAY){
+            val (refs,revisions)=try{Collections.request(context){it.seriesOverview(language)}}
+                // An older extension: nothing to do until it is updated.
+                catch(e:MetadataServiceError){if(e.status!=W.INCOMPATIBLE)throw e;emptyList<ExternalSeriesRef>() to emptyMap()}
+            val known=withContext(Dispatchers.IO){library.storeIndex(name,refs,language);library.changed(name,revisions,marks(prefs.getString("marks",null)))}
+            prefs.edit().putString("marks",JSONObject(known).toString()).putString("stamp",stamp).putLong("at",System.currentTimeMillis()).apply()
+        }
+        val due=withContext(Dispatchers.IO){library.due(name,language,BATCH,check.days.takeIf{it>0}?.times(SeriesLibrary.DAY))}
+        if(due.isEmpty())return 60_000L
+        // One connection for the whole batch; the extension itself paces its requests.
+        Collections.request(context){client->
+            for((row,id) in due){
+                while(!PriorityExecution.allowed(2)){currentCoroutineContext().ensureActive();delay(150)}
+                PriorityExecution.run(2){ProcessTrace.run(TraceTask("series:${row.key}","P2",TraceType.METADATA,row.title),"Filmreeks ophalen",{ok:Boolean->(if(ok)TraceResult.SUCCESS else TraceResult.FAILED) to if(ok)"Filmreeks bijgewerkt" else "Filmreeks niet bijgewerkt"}){
+                    try{
+                        val series=client.series(id,language)
+                        withContext(Dispatchers.IO){if(series==null)library.dao.attempted(row.key,System.currentTimeMillis()) else library.store(name,series,language)}
+                        series!=null
+                    }catch(e:MetadataServiceError){
+                        // One series that cannot be read does not hold up the others; a limit or refusal does.
+                        if(e.status !in setOf(W.FAILED,W.INVALID))throw e
+                        withContext(Dispatchers.IO){library.dao.attempted(row.key,System.currentTimeMillis())};false
+                    }
+                }}
+            }
+        }
+        return 200L
+    }
+    /** Titles, ratings and pictures of the films themselves: the best known series first. */
+    private suspend fun complete(context:Context){
+        while(true){
+            try{
+                val sources=withContext(Dispatchers.IO){Store(context).sources().filter{it.enabled}.map{it.id}}
+                val library=library(context)
+                val films=withContext(Dispatchers.IO){library.read()}.flatMap{s->s.films.filter{it.available}}.distinctBy{it.ref}
+                SeriesMetadata.complete(context,films,sources,3)
+            }catch(e:CancellationException){throw e}catch(_:Exception){}
+            delay(60_000)
+        }
+    }
+    private const val BATCH=20
+}
+
+/**
+ * Completes the metadata of films whose identity a series already proved. That saves the search: one request per film.
+ * It follows the user's choice for automatic metadata, stores through the same guarded path and never touches a match
+ * that exists.
+ */
+internal object SeriesMetadata{
+    private val failed=java.util.concurrent.ConcurrentHashMap<String,Long>()
+    suspend fun complete(context:Context,films:List<SeriesFilm>,sources:List<String>,priority:Int){
+        val prefs=MetadataPreferences(context)
+        if(!prefs.visibleAutomatic() || films.isEmpty())return
+        val choice=withContext(Dispatchers.IO){ExtensionPreference(context).read()} ?: return
+        val language=prefs.language();val db=CatalogDb.open(context);val crypto=Store(context).catalogCrypto()
+        val cache=withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),crypto,db)}
+        val library=SeriesSync.library(context);val engine=Collections.engine(context)
+        for(film in films){
+            currentCoroutineContext().ensureActive()
+            val now=android.os.SystemClock.elapsedRealtime()
+            val media=withContext(Dispatchers.IO){library.media(film,sources)} ?: continue
+            val key=metadataCacheKey(media,language)
+            if((failed[key] ?: 0L)>now)continue
+            if(DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))return
+            val learned=TitleRulePreferences(context).read()
+            if(media.identity().conflict || requiresTitleReview(media,learned))continue
+            if(withContext(Dispatchers.IO){cache.readState(key)!=null || cache.match(key)!=null})continue
+            val item=withContext(Dispatchers.IO){engine.title(film.ref)}?.item ?: continue
+            val match=RememberedMetadataMatch(choice.component.flattenToString(),choice.fingerprint,item.namespace,item.externalId,item.title,item.kind,item.year,media.identity().year,"AUTO_TITLE")
+            if(!match.valid())continue
+            while(!PriorityExecution.allowed(priority)){currentCoroutineContext().ensureActive();if(!PriorityExecution.enabled(priority))return;delay(150)}
+            PriorityExecution.run(priority){
+                val trace=ProcessTrace.begin(ProcessTrace.media(media,"P$priority",language),"Filmreeks aanvullen")
+                var outcome=TraceResult.CANCELLED;var reason="Geannuleerd of gewijzigd"
+                val connection=MetadataServiceClient(context,choice,trace)
+                try{
+                    DetailLookupGate.mutex.withLock{
+                        val row=withContext(Dispatchers.IO){db.catalog().playableRow(media.source,media.kind.name,media.id)} ?: return@withLock
+                        if(withContext(Dispatchers.IO){cache.readState(key)!=null || cache.match(key)!=null})return@withLock
+                        connection.connect();connection.status()
+                        val record=connection.refresh(match,language)
+                        withContext(Dispatchers.IO){cache.save(key,record,identity=MetadataFilterIdentity.from(media),language=language,
+                            match=RememberedMetadataMatch.from(choice,record,media.identity().year,"AUTO_TITLE"),requireUnchanged=true,guard={
+                                val current=db.catalog().playableRow(media.source,media.kind.name,media.id)
+                                prefs.visibleAutomatic() && prefs.language()==language && choice==ExtensionPreference(context).read() && current!=null && current.generation==row.generation
+                            })}
+                    }
+                    outcome=TraceResult.SUCCESS;reason="Metadata verwerkt"
+                }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);failed[key]=now+600_000L}
+                catch(e:CancellationException){throw e}
+                catch(e:Exception){
+                    outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);failed[key]=now+600_000L
+                    if(e is MetadataServiceError && e.status==W.RATE_LIMIT)DetailLookupGate.suppress(DetailLookupGate.rateKey(choice),e.retrySeconds.coerceIn(1L,3600L)*1000L)
+                }finally{withContext(NonCancellable+Dispatchers.Main.immediate){connection.close()};ProcessTrace.finish(trace,outcome,reason)}
+            }
+            delay(150)
+        }
+    }
+}

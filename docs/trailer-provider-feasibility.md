@@ -1,5 +1,7 @@
 # v0.6.7 — Trailer provider feasibility, IPC and Companion onboarding
 
+**Revised 25 December 2026:** YouTube is now an optional Companion source for video data only, see [YouTube](companion-trailers.md#youtube). The text below records the earlier decision.
+
 Owner direction 22 December 2026. **Approved scope; implementation staged in separate functional increments.** Build 79 (v0.6.6, 98b5e45) is the recorded UAT candidate, not proof of physical acceptance. This work stays on the roadmap branch, not develop or the active v0.6.6 feature. Preserve the existing release gate. [Parent scope](trailers-extras-companion.md).
 
 ## Live API evidence (22 Dec 2026)

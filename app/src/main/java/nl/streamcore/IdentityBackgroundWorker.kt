@@ -10,7 +10,9 @@ internal object IdentityBackground{
     private const val NAME="streamcore-pmii-local"
     private const val NOW="streamcore-pmii-minimized"
     @Volatile var foreground=false
+    /** A TV that plays for this device uses the same provider connection. */
     @Volatile var playing=false
+        get()=field || StreamTo.active
     @Volatile var busy=false
     @Volatile var browseLoading=false
         private set

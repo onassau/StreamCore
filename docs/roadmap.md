@@ -6,9 +6,9 @@ Living roadmap, not a release claim. Updated 24 December 2026.
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.6.7 (build 86) | v0.6.19 (build 99) |
-| Metadata Companion | v0.1.7-alpha (build 11) | v0.1.8-alpha |
-| Synced Devices Mesh | Not published | v0.6.0-alpha (build 18) |
+| StreamCore Core | v0.6.7 (build 86) | v0.7.7 (build 107) |
+| Metadata Companion | v0.1.7-alpha (build 11) | v0.4.0-alpha (build 15) |
+| Synced Devices Mesh | Not published | v0.7.0-alpha (build 19) |
 
 ![How the apps work together](diagrams/system-map-v0616.svg)
 
@@ -41,7 +41,13 @@ Living roadmap, not a release claim. Updated 24 December 2026.
 | v0.6.18 | Corrections from the phone test: rails, playback redirects and errors, full-screen trailers | On its feature branch; [rails](catalog-discovery.md#v0618-correction), physical test open |
 | Next | Distribute newly confirmed knowledge automatically, without the button; series bundles | Planned |
 | Later in v0.6.x | Encrypted Backup & Restore (number not assigned) | Planned |
-| v0.7.x | Discovery Engine, Recommendations & Swipe to Watch | Planned |
+| v0.7.0 | External collections in the rails, list browser, collection editor, availability, swipe on one device | On its feature branch; [design and phases](external-discovery-collections.md), physical test open |
+| v0.7.1 | Completeness per season and episode, release calendar, more discover filters | On its feature branch; physical test open |
+| v0.7.2 | Local suggestions with a reason, as a page, rail and swipe pile | On its feature branch; physical test open |
+| v0.7.3 | Cinematic series page; swipe card with metadata and trailers; swipe settings in one place | On its feature branch; physical test open |
+| v0.7.4 | Swipe together on own devices, live through Mesh v0.7.0-alpha | On its feature branch; [design and rules](live-swipe.md), physical test open |
+| v0.7.5 | Stream to a TV over open standards with this device as the remote | On its feature branch; [design and limits](stream-to-device.md), physical test open |
+| v0.7.x | Personal lists with an account; swiping with friends outside the household | Planned; [phases](external-discovery-collections.md#phases) |
 | v0.8.x | Voluntary Support (no payment SDM, ads or paid gates) | Planned |
 | v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned |
 | v0.10.x | Advanced Playback & Performance | Planned |
@@ -105,7 +111,7 @@ All planned, after SDM readiness and separate authorization. Consent, revocation
 
 | Add-on | Scope |
 | --- | --- |
-| Trailer Companion | Privacy-conscious authorized trailer discovery/playback; no mandatory YouTube/Google |
+| Trailer Companion | Privacy-conscious authorized trailer discovery/playback; no account or tracking; YouTube trailers only open outside StreamCore, by the user's choice, off by default |
 | TVDB Companion | Optional series metadata |
 | IMDb Companion | Optional movie metadata and ratings |
 | Trakt Companion | Optional watch history and discovery |

@@ -299,6 +299,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     var posterChoice by remember(media.source,media.id){mutableStateOf<Media?>(null)}
     var posterChoiceError by remember{mutableStateOf(false)}
     var otherDetail by remember(media.source,media.id){mutableStateOf<Media?>(null)}
+    var openedSeries by rememberSaveable(media.source,media.id){mutableStateOf<String?>(null)}
     val coroutine=rememberCoroutineScope()
     val knowledgeCapability=rememberKnowledgeCapability()
     val publication by IdentityPublication.session.collectAsState()
@@ -397,8 +398,11 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     val compare=ranks.count{it.score!=null}>1
     var processSettings by remember{mutableStateOf(false)}
     val detailScroll=rememberScrollState()
+    KeepScroll(detailScroll,vm.titleSearches.size>LocalSearchLayer.current)
     val detailState=rememberSaveableStateHolder()
     if(!visibleDialog)return
+    // A search for a missing film lies on top: this window waits, and everything that was opened from it as well.
+    if(vm.titleSearches.size<=LocalSearchLayer.current){
     BackScreenChrome()
     detailState.SaveableStateProvider("detail"){
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=true)){
@@ -530,6 +534,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     DetailSection("Samenvatting",initiallyOpen=true){
                         Text(overview ?: "Geen samenvatting beschikbaar.")
                     }
+                    if(media.kind==MediaKind.MOVIE && depth<8)FilmSeriesSection(media,record,vm,{otherDetail=it}){openedSeries=it}
                     if(record?.details!=null)DetailSection("Film- en serie-informatie"){MetadataFacts(record.details)}
                     LocalTrailerSection(media,record,vm,ids,local?.currentVisible==true && (local?.currentOutside!=true || vm.outsideBrowse))
                     record?.extended?.let{ExtendedMetadataSection(media,record,language,vm,onClose)}
@@ -565,6 +570,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
             ProcessQueueBar(vm.progress,vm.importing){processSettings=true}
             }
         }
+    }
     }
     }
     posterChoice?.let{chosen->
@@ -609,6 +615,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
             }
         }
     }
+    openedSeries?.let{FilmSeriesDialog(it,vm,depth){openedSeries=null}}
     otherDetail?.let{other->MediaDetailsDialog(other,vm,depth=depth+1){otherDetail=null}}
     if(processSettings)AlertDialog(onDismissRequest={processSettings=false},title={Text("Processen & resources queue")},text={Column(Modifier.verticalScroll(rememberScrollState())){ProcessDisplaySettings(vm.progress,vm.importing);ProcessExecutionSettings()}},confirmButton={TextButton(onClick={processSettings=false}){Text("Sluiten")}})
     if(matchingInfo)AlertDialog(onDismissRequest={matchingInfo=false},title={Text("Matchingblokkade uitleggen")},text={

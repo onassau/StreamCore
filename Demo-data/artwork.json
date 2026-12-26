@@ -1,0 +1,3429 @@
+{
+ "schema": 1,
+ "about": "Instructions for tools/artwork.mjs. colors: sky top, middle, horizon, silhouette, light.",
+ "titles": {
+  "asfaltkoning": {"light": 1.7, 
+   "title": "Asfalt|koning",
+   "colors": [
+    "#150a2e",
+    "#5b1a5e",
+    "#ff6a3d",
+    "#0b0614",
+    "#ffb347"
+   ],
+   "type": [
+    "bebas",
+    0.235,
+    {
+     "at": 0.045,
+     "leading": 0.86
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     60
+    ],
+    [
+     "sun",
+     0.2
+    ],
+    [
+     "city",
+     0.44,
+     2,
+     0.3
+    ],
+    [
+     "road",
+     0.6
+    ],
+    [
+     "car",
+     0.5,
+     0.83
+    ]
+   ],
+   "y": 0.4,
+   "tag": "EEN LAATSTE RIT"
+  },
+  "blauwdruk": {"light": 1.7, 
+   "title": "Blauwdruk",
+   "colors": [
+    "#0b2a5c",
+    "#12407f",
+    "#0e346b",
+    "#061a3b",
+    "#ffd166"
+   ],
+   "type": [
+    "josefin",
+    0.135,
+    {
+     "at": 0.8,
+     "space": ".12em",
+     "caps": true
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "blueprint"
+    ]
+   ]
+  },
+  "neonrivier": {
+   "title": "Neon|rivier",
+   "colors": [
+    "#0a0420",
+    "#3a0f6b",
+    "#d61f8c",
+    "#07031a",
+    "#27f2ff"
+   ],
+   "type": [
+    "righteous",
+    0.19,
+    {
+     "at": 0.05,
+     "leading": 0.95,
+     "color": "#8ffbff",
+     "shadow": "#d61f8c"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     40
+    ],
+    [
+     "moon",
+     0.15
+    ],
+    [
+     "city",
+     0.5,
+     3,
+     0.55
+    ],
+    [
+     "sea",
+     0.76
+    ],
+    [
+     "rain"
+    ]
+   ],
+   "y": 0.36
+  },
+  "stof-en-sterren": {
+   "title": "Stof en|Sterren",
+   "colors": [
+    "#050b24",
+    "#1c2b5e",
+    "#c97b4a",
+    "#120a10",
+    "#ffe2a8"
+   ],
+   "type": [
+    "cormorant",
+    0.17,
+    {
+     "at": 0.07,
+     "leading": 0.92
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     260
+    ],
+    [
+     "hills",
+     3,
+     0.7
+    ],
+    [
+     "windmill"
+    ],
+    [
+     "figure",
+     0.32,
+     0.86,
+     0.75
+    ]
+   ],
+   "x": 0.7,
+   "y": 0.62
+  },
+  "violet-protocol": {
+   "title": "Violet|Protocol",
+   "colors": [
+    "#12052e",
+    "#4b1a9b",
+    "#b14cff",
+    "#0b0320",
+    "#e0a3ff"
+   ],
+   "type": [
+    "orbitron",
+    0.125,
+    {
+     "at": 0.08,
+     "caps": true
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "grid",
+     0.62
+    ],
+    [
+     "sun",
+     0.19
+    ],
+    [
+     "figure",
+     0.5,
+     0.9,
+     1.15
+    ]
+   ],
+   "y": 0.44
+  },
+  "onder-het-ijs": {
+   "title": "Onder het|IJs",
+   "colors": [
+    "#03132b",
+    "#0f4c75",
+    "#9fd8ef",
+    "#02101f",
+    "#c9f4ff"
+   ],
+   "type": [
+    "oswald",
+    0.15,
+    {
+     "at": 0.06,
+     "caps": true
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     90
+    ],
+    [
+     "mountains",
+     3,
+     0.3,
+     0.14
+    ],
+    [
+     "icehole"
+    ],
+    [
+     "figure",
+     0.27,
+     0.72,
+     0.55
+    ]
+   ]
+  },
+  "gouden-uur": {
+   "title": "Gouden|Uur",
+   "colors": [
+    "#5a2a6e",
+    "#f0725c",
+    "#ffc46b",
+    "#3a1428",
+    "#ffe08a"
+   ],
+   "type": [
+    "abril",
+    0.18,
+    {
+     "at": 0.06,
+     "leading": 0.95
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.24
+    ],
+    [
+     "sea",
+     0.62
+    ],
+    [
+     "figure",
+     0.4,
+     0.9,
+     0.8
+    ],
+    [
+     "figure",
+     0.6,
+     0.9,
+     0.76
+    ]
+   ],
+   "y": 0.5
+  },
+  "northbound": {
+   "title": "Northbound",
+   "colors": [
+    "#10243f",
+    "#3f6f8f",
+    "#e8b08a",
+    "#0c1826",
+    "#ffe9c9"
+   ],
+   "type": [
+    "bebas",
+    0.21,
+    {
+     "at": 0.05,
+     "space": ".05em"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.12
+    ],
+    [
+     "mountains",
+     4,
+     0.36,
+     0.24
+    ],
+    [
+     "pines",
+     0.8,
+     30,
+     0.8
+    ],
+    [
+     "train",
+     0.72,
+     0.8
+    ],
+    [
+     "snow",
+     70
+    ]
+   ],
+   "y": 0.3,
+   "x": 0.72
+  },
+  "harborline": {
+   "title": "Harborline",
+   "colors": [
+    "#13202b",
+    "#3c5a63",
+    "#e39b5a",
+    "#0a1116",
+    "#ffcf8a"
+   ],
+   "type": [
+    "oswald",
+    0.165,
+    {
+     "at": 0.05,
+     "caps": true
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.12
+    ],
+    [
+     "sea",
+     0.5
+    ],
+    [
+     "containers"
+    ],
+    [
+     "rain",
+     60
+    ]
+   ],
+   "y": 0.42,
+   "x": 0.35
+  },
+  "de-klokkenmaker-van-delft": {
+   "title": "De Klokkenmaker|van Delft",
+   "colors": [
+    "#1b1310",
+    "#4e3321",
+    "#a7703a",
+    "#120b07",
+    "#e9b65f"
+   ],
+   "type": [
+    "playfair",
+    0.095,
+    {
+     "at": 0.8,
+     "leading": 1.1
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "gears"
+    ],
+    [
+     "clock",
+     0.5,
+     0.38,
+     1.15
+    ]
+   ]
+  },
+  "kapitein-kruimel": {
+   "title": "Kapitein|Kruimel",
+   "colors": [
+    "#2f9fd6",
+    "#7fd3f2",
+    "#ffe3a3",
+    "#1d5f8a",
+    "#ff6b5e"
+   ],
+   "type": [
+    "baloo",
+    0.19,
+    {
+     "at": 0.03,
+     "leading": 0.88,
+     "shadow": "rgba(20,70,110,.7)"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.13
+    ],
+    [
+     "crumbship"
+    ],
+    [
+     "waves",
+     0.72,
+     4
+    ]
+   ],
+   "x": 0.2,
+   "y": 0.32
+  },
+  "het-geheime-eekhoornfeest": {
+   "title": "Het Geheime|Eekhoornfeest",
+   "colors": [
+    "#1e3b5a",
+    "#3f7f6a",
+    "#f2c469",
+    "#17301f",
+    "#ffd166"
+   ],
+   "type": [
+    "baloo",
+    0.125,
+    {
+     "at": 0.79,
+     "leading": 0.95
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "moon",
+     0.1
+    ],
+    [
+     "pines",
+     0.72,
+     20,
+     1.1
+    ],
+    [
+     "lampions",
+     9
+    ],
+    [
+     "squirrel",
+     0.5,
+     0.76
+    ]
+   ],
+   "x": 0.8,
+   "y": 0.2
+  },
+  "middernacht-op-spoor-9": {
+   "title": "Middernacht|op Spoor 9",
+   "colors": [
+    "#04070d",
+    "#142631",
+    "#3a5a54",
+    "#030506",
+    "#c8ffe0"
+   ],
+   "type": [
+    "elite",
+    0.105,
+    {
+     "at": 0.055,
+     "leading": 1.1
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "rails",
+     0.56
+    ],
+    [
+     "platform"
+    ],
+    [
+     "figure",
+     0.5,
+     0.72,
+     0.62,
+     {
+      "hat": 1
+     }
+    ],
+    [
+     "rain",
+     50
+    ]
+   ]
+  },
+  "duet-voor-twee-fietsen": {
+   "title": "Duet voor|Twee Fietsen",
+   "colors": [
+    "#ff9a8b",
+    "#ffc3a0",
+    "#fff1d0",
+    "#54344f",
+    "#ff5e78"
+   ],
+   "type": [
+    "abril",
+    0.12,
+    {
+     "at": 0.07,
+     "color": "#5b2747",
+     "shadow": "rgba(255,255,255,.4)"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.17
+    ],
+    [
+     "bike",
+     0.5,
+     0.7,
+     1.05
+    ],
+    [
+     "piano"
+    ]
+   ],
+   "y": 0.42
+  },
+  "kookpunt": {
+   "title": "Kookpunt",
+   "colors": [
+    "#2a0a0a",
+    "#8f1d14",
+    "#ff6a2b",
+    "#140505",
+    "#ff8a3c"
+   ],
+   "type": [
+    "bebas",
+    0.26,
+    {
+     "at": 0.05
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "pan"
+    ]
+   ]
+  },
+  "paper-moons": {
+   "title": "Paper|Moons",
+   "colors": [
+    "#0b1440",
+    "#33408f",
+    "#d79ad0",
+    "#0a0d2b",
+    "#fff0b8"
+   ],
+   "type": [
+    "cormorant",
+    0.2,
+    {
+     "at": 0.72,
+     "leading": 0.86
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     160
+    ],
+    [
+     "paper",
+     10
+    ],
+    [
+     "hills",
+     2,
+     0.86
+    ],
+    [
+     "figure",
+     0.5,
+     0.7,
+     0.0001
+    ]
+   ]
+  },
+  "koraal": {
+   "title": "Koraal",
+   "colors": [
+    "#7fe3ea",
+    "#1b93b8",
+    "#0a4b78",
+    "#052a4a",
+    "#ff7f6e"
+   ],
+   "type": [
+    "josefin",
+    0.19,
+    {
+     "at": 0.06,
+     "space": ".14em",
+     "caps": true
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "rays"
+    ],
+    [
+     "bubbles",
+     36
+    ],
+    [
+     "reef"
+    ]
+   ]
+  },
+  "the-long-orbit": {
+   "title": "The Long|Orbit",
+   "colors": [
+    "#01020a",
+    "#0a1435",
+    "#1f3b73",
+    "#01030c",
+    "#6fb7ff"
+   ],
+   "type": [
+    "josefin",
+    0.145,
+    {
+     "at": 0.06,
+     "space": ".12em",
+     "caps": true
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     300
+    ],
+    [
+     "planet",
+     0.6,
+     0.98,
+     0.62,
+     false
+    ],
+    [
+     "station",
+     0.45,
+     0.47
+    ]
+   ]
+  },
+  "lantern-street": {
+   "title": "Lantern|Street",
+   "colors": [
+    "#1a1a1a",
+    "#4a4a4a",
+    "#8a8a8a",
+    "#0c0c0c",
+    "#dddddd"
+   ],
+   "type": [
+    "limelight",
+    0.165,
+    {
+     "at": 0.055,
+     "leading": 1
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "city",
+     0.62,
+     2,
+     0.12
+    ],
+    [
+     "streetlamp"
+    ],
+    [
+     "figure",
+     0.34,
+     0.93,
+     1,
+     {
+      "hat": 1
+     }
+    ],
+    [
+     "rain",
+     70
+    ]
+   ],
+   "provider": false
+  },
+  "zomerstorm": {
+   "title": "Zomer|storm",
+   "colors": [
+    "#1f2b44",
+    "#5a6a8c",
+    "#f2a65e",
+    "#141b2b",
+    "#ffd9a0"
+   ],
+   "type": [
+    "playfair",
+    0.185,
+    {
+     "at": 0.055,
+     "leading": 0.95
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.12
+    ],
+    [
+     "sea",
+     0.58
+    ],
+    [
+     "house",
+     0.62,
+     0.74
+    ],
+    [
+     "dunes",
+     0.76
+    ],
+    [
+     "rain",
+     90
+    ]
+   ],
+   "x": 0.25,
+   "y": 0.47
+  },
+  "de-laatste-walvis": {
+   "title": "De Laatste|Walvis",
+   "colors": [
+    "#06223f",
+    "#0f5e8c",
+    "#4fb7c9",
+    "#04172b",
+    "#a5e8f0"
+   ],
+   "type": [
+    "baloo",
+    0.15,
+    {
+     "at": 0.055,
+     "leading": 0.92
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "rays"
+    ],
+    [
+     "bubbles",
+     46
+    ],
+    [
+     "whale",
+     0.5,
+     0.55
+    ],
+    [
+     "figure",
+     0.5,
+     0.95,
+     0.55
+    ]
+   ]
+  },
+  "nachtegaal": {
+   "title": "Nachtegaal",
+   "colors": [
+    "#0d0a12",
+    "#3a1520",
+    "#7d1f2f",
+    "#080508",
+    "#ffd8a0"
+   ],
+   "type": [
+    "playfair",
+    0.142,
+    {
+     "at": 0.065
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stage"
+    ],
+    [
+     "figure",
+     0.5,
+     0.85,
+     1.25,
+     {
+      "cloak": 1
+     }
+    ]
+   ]
+  },
+  "vals-plat": {
+   "title": "Vals|Plat",
+   "colors": [
+    "#2b7a78",
+    "#7ccba2",
+    "#f9e79f",
+    "#153b3a",
+    "#ff7b54"
+   ],
+   "type": [
+    "righteous",
+    0.23,
+    {
+     "at": 0.045,
+     "leading": 0.9
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.14
+    ],
+    [
+     "mountains",
+     3,
+     0.42,
+     0.16
+    ],
+    [
+     "hills",
+     2,
+     0.74
+    ],
+    [
+     "bike",
+     0.5,
+     0.78,
+     1.05,
+     1
+    ]
+   ],
+   "x": 0.75,
+   "y": 0.36
+  },
+  "glazen-horizon": {
+   "title": "Glazen|Horizon",
+   "colors": [
+    "#0b1e3a",
+    "#4f8fc0",
+    "#e7f7ff",
+    "#0a1a2c",
+    "#a9ecff"
+   ],
+   "type": [
+    "orbitron",
+    0.125,
+    {
+     "at": 0.06
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     60
+    ],
+    [
+     "planet",
+     0.68,
+     0.34,
+     0.17
+    ],
+    [
+     "glass"
+    ],
+    [
+     "figure",
+     0.42,
+     0.93,
+     0.7
+    ]
+   ],
+   "provider": false
+  },
+  "kleine-reus": {
+   "title": "Kleine|Reus",
+   "colors": [
+    "#4fb3bf",
+    "#a8e0c8",
+    "#fdf3c0",
+    "#1f4d46",
+    "#ffb84d"
+   ],
+   "type": [
+    "baloo",
+    0.21,
+    {
+     "at": 0.035,
+     "leading": 0.88
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.12
+    ],
+    [
+     "mountains",
+     4,
+     0.42,
+     0.2
+    ],
+    [
+     "hills",
+     2,
+     0.78
+    ],
+    [
+     "figure",
+     0.55,
+     0.92,
+     1.7
+    ]
+   ],
+   "x": 0.22,
+   "y": 0.36,
+   "provider": false
+  },
+  "de-laatste-vuurtoren": {
+   "title": "De Laatste|Vuurtoren",
+   "colors": [
+    "#0a1730",
+    "#28486e",
+    "#e08e6d",
+    "#070d18",
+    "#ffd98a"
+   ],
+   "type": [
+    "cormorant",
+    0.135,
+    {
+     "at": 0.06,
+     "leading": 0.94
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     90
+    ],
+    [
+     "moon",
+     0.09
+    ],
+    [
+     "sea",
+     0.66
+    ],
+    [
+     "lighthouse",
+     0.64,
+     0.68,
+     1.15
+    ],
+    [
+     "waves",
+     0.84,
+     3
+    ]
+   ],
+   "x": 0.22,
+   "y": 0.36,
+   "tag": "1961"
+  },
+  "het-verdronken-eiland": {
+   "title": "Het Verdronken|Eiland",
+   "colors": [
+    "#0c2b33",
+    "#2e6e74",
+    "#b9d6c0",
+    "#061619",
+    "#e8f7d8"
+   ],
+   "type": [
+    "cormorant",
+    0.115,
+    {
+     "at": 0.06
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.11
+    ],
+    [
+     "sea",
+     0.5
+    ],
+    [
+     "house",
+     0.5,
+     0.6,
+     0.9
+    ],
+    [
+     "waves",
+     0.62,
+     5
+    ]
+   ],
+   "y": 0.36,
+   "tag": "1938",
+   "provider": false
+  },
+  "de-wachter-van-kaap-noord": {
+   "title": "De Wachter|van Kaap Noord",
+   "colors": [
+    "#101a33",
+    "#3d4f7c",
+    "#cfa3a0",
+    "#080d18",
+    "#ffe7b8"
+   ],
+   "type": [
+    "cormorant",
+    0.11,
+    {
+     "at": 0.06
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     120
+    ],
+    [
+     "mountains",
+     3,
+     0.4,
+     0.2
+    ],
+    [
+     "sea",
+     0.7
+    ],
+    [
+     "lighthouse",
+     0.3,
+     0.72,
+     0.95
+    ],
+    [
+     "figure",
+     0.72,
+     0.92,
+     0.85,
+     {
+      "staff": 1
+     }
+    ],
+    [
+     "snow",
+     120
+    ]
+   ],
+   "tag": "1912",
+   "x": 0.7,
+   "y": 0.3
+  },
+  "het-zwijgende-baken": {
+   "title": "Het Zwijgende|Baken",
+   "colors": [
+    "#050608",
+    "#1c242e",
+    "#4a4f55",
+    "#030405",
+    "#8fa3b5"
+   ],
+   "type": [
+    "cormorant",
+    0.12,
+    {
+     "at": 0.06
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     160
+    ],
+    [
+     "sea",
+     0.64
+    ],
+    [
+     "lighthouse",
+     0.55,
+     0.68,
+     1.2,
+     0
+    ],
+    [
+     "waves",
+     0.84,
+     3
+    ]
+   ],
+   "tag": "1940"
+  },
+  "terug-naar-de-kust": {
+   "title": "Terug naar|de Kust",
+   "colors": [
+    "#2c6e8f",
+    "#8cc6cf",
+    "#ffdfae",
+    "#1d3b45",
+    "#ffc777"
+   ],
+   "type": [
+    "cormorant",
+    0.135,
+    {
+     "at": 0.06,
+     "leading": 0.94
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.13
+    ],
+    [
+     "sea",
+     0.56
+    ],
+    [
+     "lighthouse",
+     0.76,
+     0.6,
+     0.75,
+     0
+    ],
+    [
+     "dunes",
+     0.68
+    ],
+    [
+     "figure",
+     0.36,
+     0.9,
+     0.8
+    ]
+   ],
+   "x": 0.3,
+   "y": 0.4,
+   "tag": "1984",
+   "provider": false
+  },
+  "de-tweede-nacht": {
+   "title": "De Tweede|Nacht",
+   "colors": [
+    "#07111f",
+    "#173c4a",
+    "#3f8f7c",
+    "#03080f",
+    "#b8ffd9"
+   ],
+   "type": [
+    "cormorant",
+    0.135,
+    {
+     "at": 0.06,
+     "leading": 0.94
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     120
+    ],
+    [
+     "crescent",
+     0.1
+    ],
+    [
+     "sea",
+     0.58
+    ],
+    [
+     "ship",
+     0.45,
+     0.66,
+     1.2
+    ],
+    [
+     "waves",
+     0.76,
+     4
+    ]
+   ],
+   "x": 0.7,
+   "y": 0.33,
+   "tag": "1962",
+   "sail": "#8fd0b8",
+   "provider": false
+  },
+  "storm-op-komst": {
+   "title": "Storm|op Komst",
+   "colors": [
+    "#161b25",
+    "#3f4c5e",
+    "#93a0a6",
+    "#0a0e14",
+    "#ffe9a8"
+   ],
+   "type": [
+    "cormorant",
+    0.16,
+    {
+     "at": 0.05,
+     "leading": 0.9
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sea",
+     0.5
+    ],
+    [
+     "lighthouse",
+     0.6,
+     0.66,
+     1.1
+    ],
+    [
+     "waves",
+     0.62,
+     6
+    ],
+    [
+     "rain",
+     200
+    ]
+   ],
+   "tag": "1953"
+  },
+  "het-laatste-signaal": {
+   "title": "Het Laatste|Signaal",
+   "colors": [
+    "#0b1033",
+    "#33357d",
+    "#ff8f6b",
+    "#070920",
+    "#9fe8ff"
+   ],
+   "type": [
+    "cormorant",
+    0.135,
+    {
+     "at": 0.06,
+     "leading": 0.94
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     150
+    ],
+    [
+     "sea",
+     0.66
+    ],
+    [
+     "antenna"
+    ],
+    [
+     "lighthouse",
+     0.24,
+     0.7,
+     0.7
+    ],
+    [
+     "waves",
+     0.86,
+     2
+    ]
+   ],
+   "tag": "2001"
+  },
+  "noorderlicht": {
+   "title": "Noorderlicht",
+   "colors": [
+    "#04101f",
+    "#0c2b45",
+    "#1d5f63",
+    "#03090f",
+    "#5cf2b8"
+   ],
+   "type": [
+    "cinzel",
+    0.1,
+    {
+     "at": 0.07
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     200
+    ],
+    [
+     "aurora"
+    ],
+    [
+     "mountains",
+     3,
+     0.58,
+     0.18
+    ],
+    [
+     "pines",
+     0.84,
+     24,
+     0.8
+    ],
+    [
+     "figure",
+     0.5,
+     0.9,
+     0.6
+    ]
+   ]
+  },
+  "noorderlicht-poolnacht": {
+   "title": "",
+   "colors": [
+    "#03040f",
+    "#141a45",
+    "#3a3b85",
+    "#02030a",
+    "#a18bff"
+   ],
+   "type": [
+    "cinzel",
+    0.1,
+    {
+     "at": 0.07
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     260
+    ],
+    [
+     "aurora"
+    ],
+    [
+     "mountains",
+     4,
+     0.5,
+     0.24
+    ],
+    [
+     "snow",
+     140
+    ],
+    [
+     "figure",
+     0.5,
+     0.92,
+     0.7,
+     {
+      "staff": 1
+     }
+    ]
+   ],
+   "lines": [
+    "Noorderlicht",
+    [
+     "Poolnacht",
+     0.8
+    ]
+   ]
+  },
+  "noorderlicht-dageraad": {
+   "title": "",
+   "colors": [
+    "#0f2a4a",
+    "#4a6fa0",
+    "#ffb58a",
+    "#0a1420",
+    "#ffe08a"
+   ],
+   "type": [
+    "cinzel",
+    0.1,
+    {
+     "at": 0.07
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "aurora"
+    ],
+    [
+     "sun",
+     0.17
+    ],
+    [
+     "mountains",
+     4,
+     0.5,
+     0.22
+    ],
+    [
+     "pines",
+     0.86,
+     18,
+     0.7
+    ]
+   ],
+   "y": 0.52,
+   "lines": [
+    "Noorderlicht",
+    [
+     "Dageraad",
+     0.8
+    ]
+   ]
+  },
+  "zandzee": {
+   "title": "Zandzee",
+   "colors": [
+    "#3a2352",
+    "#c65f4a",
+    "#ffc37a",
+    "#2a1420",
+    "#ffe3a1"
+   ],
+   "type": [
+    "josefin",
+    0.165,
+    {
+     "at": 0.06,
+     "space": ".08em",
+     "caps": true
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.19
+    ],
+    [
+     "ship",
+     0.5,
+     0.585,
+     1.05
+    ],
+    [
+     "dunes",
+     0.6
+    ]
+   ],
+   "y": 0.4
+  },
+  "rood-zand": {
+   "title": "Rood|Zand",
+   "colors": [
+    "#2a0a14",
+    "#a3261f",
+    "#ff7a45",
+    "#1c0508",
+    "#ffb56b"
+   ],
+   "type": [
+    "josefin",
+    0.165,
+    {
+     "at": 0.06,
+     "space": ".08em",
+     "caps": true
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "moon",
+     0.16
+    ],
+    [
+     "mountains",
+     3,
+     0.42,
+     0.18
+    ],
+    [
+     "dunes",
+     0.6
+    ],
+    [
+     "figure",
+     0.44,
+     0.86,
+     0.85,
+     {
+      "cloak": 1,
+      "staff": 1
+     }
+    ]
+   ],
+   "y": 0.36,
+   "x": 0.68
+  },
+  "zandstorm": {
+   "title": "Zandstorm",
+   "colors": [
+    "#5a4632",
+    "#b98a55",
+    "#e8c48c",
+    "#2e2115",
+    "#fff0c8"
+   ],
+   "type": [
+    "josefin",
+    0.125,
+    {
+     "at": 0.065,
+     "space": ".05em",
+     "caps": true
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.12
+    ],
+    [
+     "ship",
+     0.6,
+     0.59,
+     0.85
+    ],
+    [
+     "dunes",
+     0.6
+    ],
+    [
+     "leaves",
+     70
+    ]
+   ],
+   "y": 0.38,
+   "x": 0.3,
+   "provider": false
+  },
+  "the-frozen-rampart": {
+   "title": "The Frozen|Rampart",
+   "colors": [
+    "#0c1c33",
+    "#466a8c",
+    "#cfe3ee",
+    "#0a1420",
+    "#d6f2ff"
+   ],
+   "type": [
+    "cinzel",
+    0.1,
+    {
+     "at": 0.755,
+     "leading": 1.05
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     70
+    ],
+    [
+     "wall",
+     0.3
+    ],
+    [
+     "pines",
+     0.72,
+     30,
+     0.85
+    ],
+    [
+     "figure",
+     0.5,
+     0.79,
+     0.75,
+     {
+      "cloak": 1,
+      "sword": 1
+     }
+    ],
+    [
+     "snow",
+     160
+    ]
+   ],
+   "tag": "THE GAME OF CROWNS"
+  },
+  "a-crown-of-embers": {
+   "title": "A Crown|of Embers",
+   "colors": [
+    "#0d0606",
+    "#4a130c",
+    "#c23a12",
+    "#080303",
+    "#ffb03a"
+   ],
+   "type": [
+    "cinzel",
+    0.115,
+    {
+     "at": 0.755,
+     "leading": 1.05
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "crown",
+     0.5,
+     0.4,
+     1.15
+    ],
+    [
+     "castle",
+     0.5,
+     0.74,
+     0.8
+    ],
+    [
+     "leaves",
+     50
+    ]
+   ],
+   "tag": "THE GAME OF CROWNS"
+  },
+  "the-crimson-feast": {
+   "title": "The Crimson|Feast",
+   "colors": [
+    "#14040a",
+    "#5c0f1e",
+    "#a81c2c",
+    "#0a0205",
+    "#ffcb7d"
+   ],
+   "type": [
+    "cinzel",
+    0.1,
+    {
+     "at": 0.755,
+     "leading": 1.05
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "castle",
+     0.5,
+     0.6,
+     1.15
+    ],
+    [
+     "lampions",
+     11
+    ],
+    [
+     "leaves",
+     34
+    ]
+   ],
+   "tag": "THE GAME OF CROWNS"
+  },
+  "the-dragon-heiress": {
+   "title": "The Dragon|Heiress",
+   "colors": [
+    "#1a0f33",
+    "#8a3a5e",
+    "#ff9d5c",
+    "#120818",
+    "#ffd08a"
+   ],
+   "type": [
+    "cinzel",
+    0.105,
+    {
+     "at": 0.755,
+     "leading": 1.05
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.2
+    ],
+    [
+     "dragon",
+     0.5,
+     0.27,
+     1.1
+    ],
+    [
+     "dunes",
+     0.6
+    ],
+    [
+     "figure",
+     0.5,
+     0.77,
+     0.7,
+     {
+      "cloak": 1
+     }
+    ]
+   ],
+   "tag": "THE GAME OF CROWNS",
+   "y": 0.42
+  },
+  "the-salt-oath": {
+   "title": "The Salt|Oath",
+   "colors": [
+    "#0a1c22",
+    "#2d6066",
+    "#a8c3b4",
+    "#061013",
+    "#e6efc9"
+   ],
+   "type": [
+    "cinzel",
+    0.12,
+    {
+     "at": 0.755,
+     "leading": 1.05
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "moon",
+     0.12
+    ],
+    [
+     "sea",
+     0.5
+    ],
+    [
+     "ship",
+     0.36,
+     0.56,
+     1
+    ],
+    [
+     "ship",
+     0.72,
+     0.52,
+     0.55
+    ],
+    [
+     "waves",
+     0.62,
+     5
+    ]
+   ],
+   "tag": "THE GAME OF CROWNS",
+   "y": 0.28,
+   "sail": "#d8c9a0",
+   "provider": false
+  },
+  "field-of-broken-banners": {
+   "title": "Field of|Broken Banners",
+   "colors": [
+    "#23262b",
+    "#6d6a62",
+    "#c9b28a",
+    "#121212",
+    "#a3271d"
+   ],
+   "type": [
+    "cinzel",
+    0.092,
+    {
+     "at": 0.755,
+     "leading": 1.05
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "mountains",
+     2,
+     0.46,
+     0.14
+    ],
+    [
+     "hills",
+     2,
+     0.66
+    ],
+    [
+     "banners",
+     0.7,
+     11
+    ],
+    [
+     "figure",
+     0.5,
+     0.79,
+     0.7,
+     {
+      "sword": 1
+     }
+    ],
+    [
+     "rain",
+     90
+    ]
+   ],
+   "tag": "THE GAME OF CROWNS"
+  },
+  "the-long-dark": {
+   "title": "The Long|Dark",
+   "colors": [
+    "#020308",
+    "#0a1a2e",
+    "#1d4a66",
+    "#010204",
+    "#6fd6ff"
+   ],
+   "type": [
+    "cinzel",
+    0.125,
+    {
+     "at": 0.755,
+     "leading": 1.05
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     220
+    ],
+    [
+     "mountains",
+     3,
+     0.44,
+     0.2
+    ],
+    [
+     "figure",
+     0.5,
+     0.78,
+     1.25,
+     {
+      "cloak": 1,
+      "sword": 1,
+      "halo": 1
+     }
+    ],
+    [
+     "snow",
+     240
+    ]
+   ],
+   "tag": "THE GAME OF CROWNS"
+  },
+  "the-last-throne": {
+   "title": "The Last|Throne",
+   "colors": [
+    "#0b0b10",
+    "#33323d",
+    "#8a8078",
+    "#060608",
+    "#ffdf9e"
+   ],
+   "type": [
+    "cinzel",
+    0.12,
+    {
+     "at": 0.755,
+     "leading": 1.05
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "throne",
+     0.5,
+     0.72,
+     1.15
+    ],
+    [
+     "snow",
+     90
+    ]
+   ],
+   "tag": "THE GAME OF CROWNS"
+  },
+  "house-of-the-first-flame": {
+   "title": "House of the|First Flame",
+   "colors": [
+    "#1a0505",
+    "#7a1a0a",
+    "#ff7a1f",
+    "#0f0303",
+    "#ffcf5a"
+   ],
+   "type": [
+    "cinzel",
+    0.092,
+    {
+     "at": 0.755,
+     "leading": 1.05
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.22
+    ],
+    [
+     "dragon",
+     0.5,
+     0.3,
+     1.35
+    ],
+    [
+     "castle",
+     0.5,
+     0.72,
+     0.95
+    ]
+   ],
+   "tag": "THE GAME OF CROWNS",
+   "y": 0.38
+  },
+  "the-lattice": {
+   "title": "",
+   "colors": [
+    "#020604",
+    "#04170d",
+    "#0a3a20",
+    "#010302",
+    "#3dff9e"
+   ],
+   "type": [
+    "orbitron",
+    0.115,
+    {
+     "at": 0.685,
+     "space": ".06em",
+     "caps": true,
+     "color": "#3dff9e"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "code",
+     30
+    ],
+    [
+     "tiles",
+     12,
+     1
+    ],
+    [
+     "figure",
+     0.5,
+     0.72,
+     0.8
+    ]
+   ],
+   "lines": [
+    "The",
+    "Lattice"
+   ]
+  },
+  "the-lattice-2": {
+   "title": "",
+   "colors": [
+    "#02050c",
+    "#051a33",
+    "#0c3f77",
+    "#01030a",
+    "#4fc3ff"
+   ],
+   "type": [
+    "orbitron",
+    0.115,
+    {
+     "at": 0.685,
+     "space": ".06em",
+     "caps": true,
+     "color": "#4fc3ff"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "code",
+     30
+    ],
+    [
+     "tiles",
+     12,
+     2
+    ],
+    [
+     "figure",
+     0.5,
+     0.72,
+     0.8
+    ]
+   ],
+   "lines": [
+    "The",
+    "Lattice",
+    [
+     "2",
+     1.25
+    ]
+   ]
+  },
+  "the-lattice-3": {
+   "title": "",
+   "colors": [
+    "#0a0402",
+    "#2c1205",
+    "#7a340b",
+    "#050201",
+    "#ff9a3d"
+   ],
+   "type": [
+    "orbitron",
+    0.115,
+    {
+     "at": 0.685,
+     "space": ".06em",
+     "caps": true,
+     "color": "#ff9a3d"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "code",
+     30
+    ],
+    [
+     "tiles",
+     12,
+     3
+    ],
+    [
+     "figure",
+     0.5,
+     0.72,
+     0.8
+    ]
+   ],
+   "lines": [
+    "The",
+    "Lattice",
+    [
+     "3",
+     1.25
+    ]
+   ]
+  },
+  "the-lattice-4": {
+   "title": "",
+   "colors": [
+    "#08020c",
+    "#2a0a3d",
+    "#6d1f9a",
+    "#040107",
+    "#e07bff"
+   ],
+   "type": [
+    "orbitron",
+    0.115,
+    {
+     "at": 0.685,
+     "space": ".06em",
+     "caps": true,
+     "color": "#e07bff"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "code",
+     30
+    ],
+    [
+     "tiles",
+     12,
+     4
+    ],
+    [
+     "figure",
+     0.5,
+     0.72,
+     0.8
+    ]
+   ],
+   "lines": [
+    "The",
+    "Lattice",
+    [
+     "4",
+     1.25
+    ]
+   ]
+  },
+  "the-lattice-5": {
+   "title": "",
+   "colors": [
+    "#0a0a0a",
+    "#242424",
+    "#6b6b6b",
+    "#050505",
+    "#ffffff"
+   ],
+   "type": [
+    "orbitron",
+    0.115,
+    {
+     "at": 0.685,
+     "space": ".06em",
+     "caps": true,
+     "color": "#ffffff"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "code",
+     30
+    ],
+    [
+     "tiles",
+     12,
+     5
+    ],
+    [
+     "figure",
+     0.5,
+     0.72,
+     0.8
+    ]
+   ],
+   "lines": [
+    "The",
+    "Lattice",
+    [
+     "5",
+     1.25
+    ]
+   ],
+   "provider": false
+  },
+  "time-examples-winter": {
+   "title": "",
+   "colors": [
+    "#1b2f55",
+    "#5f86b5",
+    "#dbeaf5",
+    "#14233c",
+    "#ffffff"
+   ],
+   "type": [
+    "abril",
+    0.2,
+    {
+     "at": 0.05,
+     "leading": 1,
+     "color": "#ffffff",
+     "shadow": "rgba(0,0,0,.45)"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "moon",
+     0.1
+    ],
+    [
+     "hills",
+     3,
+     0.66
+    ],
+    [
+     "tree",
+     0.5,
+     0.84,
+     1.25
+    ],
+    [
+     "house",
+     0.78,
+     0.76,
+     0.45
+    ],
+    [
+     "snow",
+     260
+    ]
+   ],
+   "lines": [
+    [
+     "Time Examples",
+     0.36
+    ],
+    "Winter"
+   ],
+   "x": 0.76,
+   "y": 0.3
+  },
+  "time-examples-summer": {
+   "title": "",
+   "colors": [
+    "#1c8fd1",
+    "#7fd3ea",
+    "#fff0a8",
+    "#1c5a3a",
+    "#ffd23f"
+   ],
+   "type": [
+    "abril",
+    0.2,
+    {
+     "at": 0.05,
+     "leading": 1,
+     "color": "#ffffff",
+     "shadow": "rgba(0,0,0,.45)"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.17
+    ],
+    [
+     "hills",
+     3,
+     0.66
+    ],
+    [
+     "tree",
+     0.5,
+     0.84,
+     1.25,
+     1
+    ],
+    [
+     "house",
+     0.78,
+     0.76,
+     0.45
+    ]
+   ],
+   "lines": [
+    [
+     "Time Examples",
+     0.36
+    ],
+    "Summer"
+   ],
+   "x": 0.76,
+   "y": 0.32
+  },
+  "time-examples-spring": {
+   "title": "",
+   "colors": [
+    "#8fc9e8",
+    "#ffd9e6",
+    "#eaf7c9",
+    "#3f6b3f",
+    "#ff8fb8"
+   ],
+   "type": [
+    "abril",
+    0.2,
+    {
+     "at": 0.05,
+     "leading": 1,
+     "color": "#8a2f5b",
+     "shadow": "rgba(255,255,255,.6)"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.1
+    ],
+    [
+     "hills",
+     3,
+     0.66
+    ],
+    [
+     "tree",
+     0.5,
+     0.84,
+     1.25,
+     1
+    ],
+    [
+     "house",
+     0.78,
+     0.76,
+     0.45
+    ],
+    [
+     "leaves",
+     30
+    ]
+   ],
+   "lines": [
+    [
+     "Time Examples",
+     0.36
+    ],
+    "Spring"
+   ],
+   "x": 0.76,
+   "y": 0.3
+  },
+  "time-examples-autumn": {
+   "title": "",
+   "colors": [
+    "#4a2b4f",
+    "#c9653f",
+    "#ffcf7d",
+    "#33180f",
+    "#ff9a3d"
+   ],
+   "type": [
+    "abril",
+    0.2,
+    {
+     "at": 0.05,
+     "leading": 1,
+     "color": "#ffffff",
+     "shadow": "rgba(0,0,0,.45)"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.13
+    ],
+    [
+     "hills",
+     3,
+     0.66
+    ],
+    [
+     "tree",
+     0.5,
+     0.84,
+     1.25,
+     1
+    ],
+    [
+     "house",
+     0.78,
+     0.76,
+     0.45
+    ],
+    [
+     "leaves",
+     70
+    ]
+   ],
+   "lines": [
+    [
+     "Time Examples",
+     0.36
+    ],
+    "Autumn"
+   ],
+   "x": 0.76,
+   "y": 0.36
+  },
+  "time-examples-leap-day": {
+   "title": "",
+   "colors": [
+    "#2b1a5e",
+    "#8a5ad6",
+    "#ffd6f2",
+    "#1b1038",
+    "#ffe27a"
+   ],
+   "type": [
+    "abril",
+    0.2,
+    {
+     "at": 0.05,
+     "leading": 1,
+     "color": "#ffffff",
+     "shadow": "rgba(0,0,0,.45)"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     120
+    ],
+    [
+     "clock",
+     0.5,
+     0.5,
+     1,
+     12,
+     0
+    ],
+    [
+     "hills",
+     2,
+     0.8
+    ],
+    [
+     "figure",
+     0.5,
+     0.93,
+     0.6
+    ]
+   ],
+   "lines": [
+    [
+     "Time Examples",
+     0.36
+    ],
+    "Leap Day"
+   ],
+   "provider": false
+  },
+  "interstellar-dawn": {
+   "title": "Interstellar|Dawn",
+   "colors": [
+    "#02030f",
+    "#1a1c52",
+    "#ff8a5c",
+    "#04040f",
+    "#ffd9a0"
+   ],
+   "type": [
+    "josefin",
+    0.115,
+    {
+     "at": 0.07,
+     "space": ".1em",
+     "caps": true
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     260
+    ],
+    [
+     "sun",
+     0.13
+    ],
+    [
+     "planet",
+     0.5,
+     1.02,
+     0.66,
+     false
+    ],
+    [
+     "figure",
+     0.5,
+     0.7,
+     0.0001
+    ],
+    [
+     "mountains",
+     2,
+     0.78,
+     0.12
+    ],
+    [
+     "figure",
+     0.5,
+     0.93,
+     0.75,
+     {
+      "halo": 1
+     }
+    ]
+   ],
+   "y": 0.56
+  },
+  "glass-city": {
+   "title": "Glass|City",
+   "colors": [
+    "#0e2033",
+    "#3f7f9e",
+    "#cfeef2",
+    "#0a1724",
+    "#8fe9ff"
+   ],
+   "type": [
+    "josefin",
+    0.2,
+    {
+     "at": 0.06,
+     "leading": 0.95,
+     "caps": true
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.12
+    ],
+    [
+     "city",
+     0.52,
+     2,
+     0.2
+    ],
+    [
+     "glass"
+    ],
+    [
+     "figure",
+     0.5,
+     0.93,
+     0.8,
+     {
+      "hat": 1
+     }
+    ]
+   ],
+   "y": 0.38
+  },
+  "silent-orbit": {
+   "title": "Silent|Orbit",
+   "colors": [
+    "#03040c",
+    "#141a3a",
+    "#3a4c8a",
+    "#02030a",
+    "#9fb8ff"
+   ],
+   "type": [
+    "orbitron",
+    0.14,
+    {
+     "at": 0.76
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     300
+    ],
+    [
+     "planet",
+     0.5,
+     0.36,
+     0.24
+    ]
+   ]
+  },
+  "winter-atlas": {
+   "title": "Winter|Atlas",
+   "colors": [
+    "#3b5578",
+    "#9dbbd3",
+    "#f3f7fa",
+    "#24364f",
+    "#ffffff"
+   ],
+   "type": [
+    "playfair",
+    0.185,
+    {
+     "at": 0.055,
+     "leading": 0.95
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.09
+    ],
+    [
+     "mountains",
+     5,
+     0.36,
+     0.26
+    ],
+    [
+     "pines",
+     0.86,
+     22,
+     0.7
+    ],
+    [
+     "snow",
+     160
+    ]
+   ],
+   "x": 0.72,
+   "y": 0.3
+  },
+  "northern-line": {
+   "title": "Northern|Line",
+   "colors": [
+    "#1a1330",
+    "#5e3a6e",
+    "#f08a5d",
+    "#0d0918",
+    "#ffd98a"
+   ],
+   "type": [
+    "oswald",
+    0.165,
+    {
+     "at": 0.05,
+     "caps": true
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "moon",
+     0.11
+    ],
+    [
+     "city",
+     0.5,
+     2,
+     0.4
+    ],
+    [
+     "train",
+     0.7,
+     1.05
+    ]
+   ],
+   "y": 0.36,
+   "x": 0.7
+  },
+  "signal-lost": {
+   "title": "Signal|Lost",
+   "colors": [
+    "#0a0f14",
+    "#24404a",
+    "#8aa7a6",
+    "#05080a",
+    "#ff5a4f"
+   ],
+   "type": [
+    "elite",
+    0.17,
+    {
+     "at": 0.045
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "mountains",
+     3,
+     0.5,
+     0.16
+    ],
+    [
+     "antenna"
+    ],
+    [
+     "snow",
+     260
+    ]
+   ]
+  },
+  "iron-garden": {"light": 1.7, 
+   "title": "Iron|Garden",
+   "colors": [
+    "#1c2422",
+    "#4e6a5e",
+    "#d9b98a",
+    "#0e1413",
+    "#ffb35c"
+   ],
+   "type": [
+    "cinzel",
+    0.15,
+    {
+     "at": 0.06
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.15
+    ],
+    [
+     "city",
+     0.6,
+     1,
+     0.05
+    ],
+    [
+     "flowers"
+    ]
+   ],
+   "y": 0.4
+  },
+  "de-polderpolitie": {
+   "title": "De Polder|politie",
+   "colors": [
+    "#5fb0dc",
+    "#a9dcef",
+    "#f4f0b8",
+    "#3c6b32",
+    "#ffd23f"
+   ],
+   "type": [
+    "righteous",
+    0.16,
+    {
+     "at": 0.05,
+     "color": "#173a7a",
+     "shadow": "rgba(255,255,255,.5)"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.1
+    ],
+    [
+     "windmill"
+    ],
+    [
+     "hills",
+     3,
+     0.7
+    ],
+    [
+     "cow"
+    ]
+   ],
+   "x": 0.25,
+   "y": 0.35
+  },
+  "duinhuis": {
+   "title": "Duinhuis",
+   "colors": [
+    "#6fa3b8",
+    "#cfdccb",
+    "#f8e3b4",
+    "#6a5236",
+    "#fff1c9"
+   ],
+   "type": [
+    "playfair",
+    0.17,
+    {
+     "at": 0.06
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.1
+    ],
+    [
+     "sea",
+     0.52
+    ],
+    [
+     "house",
+     0.52,
+     0.7,
+     1.15
+    ],
+    [
+     "dunes",
+     0.66
+    ]
+   ],
+   "x": 0.25,
+   "y": 0.33
+  },
+  "kleine-kosmos": {
+   "title": "Kleine|Kosmos",
+   "colors": [
+    "#2a1a6e",
+    "#6a3fb5",
+    "#ff9ad5",
+    "#1a0f45",
+    "#7bdff2"
+   ],
+   "type": [
+    "baloo",
+    0.21,
+    {
+     "at": 0.03,
+     "leading": 0.86
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "stars",
+     120
+    ],
+    [
+     "dots"
+    ],
+    [
+     "dot"
+    ]
+   ]
+  },
+  "nachtdienst": {
+   "title": "Nacht|dienst",
+   "colors": [
+    "#061420",
+    "#12394f",
+    "#2f7f8f",
+    "#030a10",
+    "#8ff0ff"
+   ],
+   "type": [
+    "oswald",
+    0.18,
+    {
+     "at": 0.72,
+     "caps": true,
+     "leading": 1
+    }
+   ],
+   "scene": [
+    [
+     "corridor"
+    ],
+    [
+     "cross"
+    ],
+    [
+     "figure",
+     0.5,
+     0.7,
+     0.0001
+    ]
+   ]
+  },
+  "keukenbaas": {
+   "title": "Keuken|baas",
+   "colors": [
+    "#f2a33c",
+    "#ffcf70",
+    "#fff1cf",
+    "#7a3412",
+    "#ff5a36"
+   ],
+   "type": [
+    "righteous",
+    0.19,
+    {
+     "at": 0.04,
+     "leading": 0.92,
+     "color": "#7a2410",
+     "shadow": "rgba(255,255,255,.5)"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "pan"
+    ]
+   ]
+  },
+  "the-cartographers": {
+   "title": "The|Cartographers",
+   "colors": [
+    "#e9d8b0",
+    "#dcc391",
+    "#c6a366",
+    "#3a2817",
+    "#b5472f"
+   ],
+   "type": [
+    "cinzel",
+    0.093,
+    {
+     "at": 0.72,
+     "color": "#3a2817",
+     "shadow": "rgba(255,255,255,.5)"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "mapgrid"
+    ]
+   ],
+   "credits": false
+  },
+  "het-archief": {
+   "title": "Het Archief",
+   "colors": [
+    "#1a1510",
+    "#3a2c1c",
+    "#5a4228",
+    "#0f0b07",
+    "#ffd27a"
+   ],
+   "type": [
+    "elite",
+    0.13,
+    {
+     "at": 0.075
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "boxes"
+    ]
+   ],
+   "provider": false
+  },
+  "station-zuid": {
+   "title": "Station|Zuid",
+   "colors": [
+    "#f28f6b",
+    "#ffc48c",
+    "#ffe9c4",
+    "#4b2a3a",
+    "#ffe08a"
+   ],
+   "type": [
+    "righteous",
+    0.17,
+    {
+     "at": 0.045,
+     "color": "#5a2340",
+     "shadow": "rgba(255,255,255,.45)"
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.16
+    ],
+    [
+     "clock",
+     0.76,
+     0.42,
+     0.38,
+     9,
+     12
+    ],
+    [
+     "train",
+     0.64,
+     1.15
+    ],
+    [
+     "figure",
+     0.24,
+     0.9,
+     0.7
+    ]
+   ],
+   "y": 0.44,
+   "x": 0.35
+  },
+  "tidebreak": {
+   "title": "Tidebreak",
+   "colors": [
+    "#081d2b",
+    "#1f5a70",
+    "#7cc0bd",
+    "#04101a",
+    "#ffdf9a"
+   ],
+   "type": [
+    "bebas",
+    0.235,
+    {
+     "at": 0.045
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "sun",
+     0.12
+    ],
+    [
+     "ship",
+     0.5,
+     0.55,
+     1.25
+    ],
+    [
+     "waves",
+     0.56,
+     6
+    ]
+   ],
+   "y": 0.33,
+   "provider": false
+  },
+  "paper-empire": {
+   "title": "Paper|Empire",
+   "colors": [
+    "#171411",
+    "#4a4034",
+    "#a8946e",
+    "#0d0b09",
+    "#f3e3ba"
+   ],
+   "type": [
+    "limelight",
+    0.16,
+    {
+     "at": 0.06
+    }
+   ],
+   "scene": [
+    [
+     "sky"
+    ],
+    [
+     "city",
+     0.55,
+     2,
+     0.3
+    ],
+    [
+     "paper",
+     7
+    ],
+    [
+     "figure",
+     0.5,
+     0.93,
+     0.9,
+     {
+      "hat": 1
+     }
+    ]
+   ],
+   "provider": false
+  }
+ },
+ "channels": {
+  "channel-noordzee-1": {
+   "mark": "N1",
+   "colors": [
+    "#0b3c78",
+    "#2fa8e0"
+   ],
+   "line": "NOORDZEE",
+   "size": 160,
+   "font": "bebas"
+  },
+  "channel-noordzee-2": {
+   "mark": "N2",
+   "colors": [
+    "#7a1f5c",
+    "#f2668b"
+   ],
+   "line": "NOORDZEE",
+   "size": 160,
+   "font": "bebas"
+  },
+  "channel-regio-oost": {
+   "mark": "OOST",
+   "colors": [
+    "#2f6b3a",
+    "#a6d25b"
+   ],
+   "line": "REGIO",
+   "size": 112,
+   "font": "bebas"
+  },
+  "channel-nieuws-24": {
+   "mark": "24",
+   "colors": [
+    "#8c1117",
+    "#e8453c"
+   ],
+   "line": "NIEUWS",
+   "size": 165,
+   "font": "bebas"
+  },
+  "channel-weer-water": {
+   "mark": "W&amp;W",
+   "colors": [
+    "#0c5e78",
+    "#6bd3d8"
+   ],
+   "line": "WEER WATER",
+   "size": 112,
+   "font": "bebas"
+  },
+  "channel-sportkanaal": {
+   "mark": "SPORT",
+   "colors": [
+    "#111827",
+    "#f59e0b"
+   ],
+   "line": "KANAAL",
+   "size": 104,
+   "font": "bebas"
+  },
+  "channel-kids-planeet": {
+   "mark": "KIDS",
+   "colors": [
+    "#7c3aed",
+    "#f472b6"
+   ],
+   "line": "PLANEET",
+   "size": 104,
+   "font": "baloo"
+  },
+  "channel-film-klassiek": {
+   "mark": "FILM",
+   "colors": [
+    "#1c1917",
+    "#a16207"
+   ],
+   "line": "KLASSIEK",
+   "size": 92,
+   "font": "limelight"
+  },
+  "channel-natuur-hd": {
+   "mark": "NATUUR",
+   "colors": [
+    "#14532d",
+    "#65a30d"
+   ],
+   "line": "HD",
+   "size": 86,
+   "font": "bebas"
+  },
+  "channel-het-geheugen": {
+   "mark": "HG",
+   "colors": [
+    "#44342a",
+    "#b08c5a"
+   ],
+   "line": "HET GEHEUGEN",
+   "size": 130,
+   "font": "playfair"
+  },
+  "channel-keuken-tv": {
+   "mark": "KEUKEN",
+   "colors": [
+    "#c2410c",
+    "#fdba74"
+   ],
+   "line": "TV",
+   "size": 84,
+   "font": "bebas"
+  },
+  "channel-muziek-non-stop": {
+   "mark": "&#9834;&#9835;",
+   "colors": [
+    "#0f172a",
+    "#22d3ee"
+   ],
+   "line": "NON-STOP",
+   "size": 130,
+   "font": "bebas"
+  },
+  "channel-world-one": {
+   "mark": "W1",
+   "colors": [
+    "#1e1b4b",
+    "#6366f1"
+   ],
+   "line": "WORLD ONE",
+   "size": 150,
+   "font": "bebas"
+  },
+  "channel-big-buck-bunny-tv": {
+   "mark": "BBB",
+   "colors": [
+    "#166534",
+    "#f9a8d4"
+   ],
+   "line": "BUNNY TV",
+   "size": 130,
+   "font": "baloo"
+  }
+ }
+}

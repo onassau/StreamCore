@@ -1,5 +1,77 @@
 # Wijzigingen StreamCore
 
+## v0.7.11 — Eén ontwikkellijn (ontwikkeling · build 111)
+
+Alle losse builds zijn nu één geheel: je eigen volgorde in filmreeksen (v0.7.10), de demo provider (v0.7.9), filmreeksen en collecties, trailers die openen waar jij wilt, en streamen naar een tv. Gebruik deze build samen met Metadata Companion v0.6.2-alpha en Synced Devices Mesh v0.7.0-alpha.
+
+## v0.7.11 — YouTube-trailers openen waar jij wilt (ontwikkeling · build 111)
+
+YouTube-trailers spelen niet meer binnen StreamCore. In Metadata Companion v0.5.0-alpha kies je, ook bij de eerste installatie, of ze mogen openen in de YouTube-app of je browser. Standaard staat dit uit. Laat je het uit, dan toont StreamCore ze helemaal niet. Gebruikte je al YouTube-trailers, zet de nieuwe keuze dan één keer aan. Trailers van de andere bronnen en je eigen bestanden spelen nog steeds binnen StreamCore, ook tijdens het swipen.
+
+StreamCore bevat geen YouTube-adres en ziet de link nooit. De strikte scheiding tussen StreamCore en de add-ons is nu een vastgelegd [ontwerpprincipe](../../AGENTS.md#non-negotiable-architecture). Beide updates zijn nodig. [Hoe het werkt en wat nog niet bewezen is](../companion-trailers.md#youtube).
+
+## v0.7.10 — Je eigen volgorde in filmreeksen (ontwikkeling · build 110)
+
+Naast **Op jaartal** en **Tijdlijn** is er nu **Mijn volgorde**. Versleep de films of gebruik de pijlen; de volgorde wordt meteen bewaard voor jouw profiel. Niets wat wordt opgehaald kan die overschrijven. Ook de volgende film om te kijken houdt zich eraan.
+
+Heeft een film nog geen plek in de tijdlijn, dan doet de collectie een voorstel: na de film die ervoor uitkwam. Je neemt het over, plaatst de film zelf of negeert het. Bij **Instellingen › Voorkeuren › Filmreeksen** kies je de standaardvolgorde, de voorstellen en hoe vaak StreamCore naar nieuwe films zoekt: uit, wekelijks of maandelijks.
+
+Met Metadata Companion v0.6.1-alpha worden tijdlijnen bijgewerkt zonder app-update, en een gewijzigde tijdlijn komt binnen een dag binnen in plaats van een week. Nog niet op een echte telefoon getest. [Hoe het werkt](../film-series.md).
+
+## v0.7.9 — De demo provider (ontwikkeling · build 109)
+
+Een complete, verzonnen provider zit nu in de app. Eén tik op **Demo provider inschakelen** onder Connecties geeft je 49 films in 116 streams, 15 series, 14 zenders en een tv-gids, binnen enkele seconden, zonder account en zonder internet. Alle functies draaien hun gewone code: bundels tot zes streams, filmreeksen op jaartal of tijdlijn, Slim afspelen, failover, de Time Machine en samen swipen met drie demo-apparaten. Elke stream speelt Big Buck Bunny.
+
+De demo blijft een bron zoals elke andere: zet hem uit of verwijder hem wanneer je wilt. Hij stuurt alleen wat een provider stuurt. Voor cijfers, acteurs, filmreeksen en trailers gebruik je hem samen met Metadata Companion v0.6.0-alpha, die eigen demodata heeft.
+
+De APK wordt ongeveer 22 MB groter. Nog niet op een echte telefoon getest. [Hoe het werkt](../demo-provider.md) · [De data](../../Demo-data/README.md).
+
+## v0.7.8 — Filmreeksen en collecties (ontwikkeling · build 108)
+
+Open een film uit een reeks en je ziet alle films op volgorde: "Deel 3 van 8". Wissel tussen **Op jaartal** en **Tijdlijn**, de volgorde waarin het verhaal zich afspeelt. Een film die je hebt, opent zoals altijd; een film die je mist is gedimd en opent de zoekfunctie met de titel al ingevuld. Met terug kom je weer uit waar je was.
+
+De filmcatalogus heeft een nieuwe categorie, **Collecties**: één kaart per reeks, met hoeveel films je hebt en hebt gezien. Een collectie opent op een eigen pagina met je voortgang, het gemiddelde cijfer, de speelduur en de volgende film. **Bekijk alles** toont alle collecties, met filters voor aantal films, cijfer, populariteit, genre, voortgang, complete reeksen en reeksen met een tijdlijn. De metadata van films in een collectie wordt als eerste aangevuld, met één verzoek per film. Je kunt de categorie verplaatsen of verbergen, net als elke andere.
+
+Hiervoor is Metadata Companion v0.5.0-alpha nodig: die kent de reeksen en hun verhaalvolgorde. Catalogusschema 19 voegt drie tabellen toe. Nog niet op een echte telefoon getest. [Hoe het werkt](../film-series.md).
+
+## v0.7.7 — Streamen via open standaarden (ontwikkeling · build 107)
+
+Streamen gaat nu via DLNA, de speler die de meeste TV's al hebben, in plaats van via een pagina in de TV-browser. De lijst toont daarom meer dan alleen LG-TV's. FCast-ontvangers werken ook, en één knop opent het schermdelen van Android zelf (Miracast/WiDi). Kan een TV een stream niet zelf ophalen, dan geeft je telefoon hem door; de app probeert dat vanzelf en onthoudt wat werkte. Pauze, spoelen, volume, ondertitelbestanden en je kijkpositie werken zoals eerst. Een webOS-TV krijgt ook pijltjestoetsen in de afstandsbediening, voor de audiosporen en ondertitels in het bestand zelf.
+
+Google Cast zit er niet in: die ontvangers laden hun speler bij Google, en dat past niet bij Core. Getest met een echte DLNA-speler in software, nog niet op een echte TV.
+
+## v0.7.6 — De TV vinden (ontwikkeling · build 106)
+
+De eerste test op een echt netwerk vond geen TV. De app zoekt nu op twee manieren tegelijk: met de oproep aan het hele netwerk, die veel routers tegenhouden, en met een korte groet aan elk adres naast je telefoon. Antwoordt er niets, dan toont de lijst het adres van je telefoon en wat je op de TV kunt nakijken.
+
+## v0.7.5 — Streamen naar je TV (ontwikkeling · build 105)
+
+Tik in de speler op het cast-icoon, of kies **Streamen naar TV** in het menu van een titel, en kies je LG-TV. De TV vraagt één keer om toestemming en gaat verder waar je was. Je telefoon wordt de afstandsbediening: pauze, spoelen, volume, ondertitels, audiospoor, volgende aflevering en stoppen. Je kunt een SRT- of WebVTT-bestand toevoegen en de timing verschuiven. Gebruikte TV's worden onthouden. Je kijkpositie komt terug in de app, en als je telefoon weggaat speelt de TV door.
+
+Dit is een eerste testversie: hij heeft nog niet op een echte TV gedraaid, en het streamadres gaat onversleuteld over je eigen netwerk. [Hoe het werkt en wat de grenzen zijn](../stream-to-device.md).
+
+## v0.7.4 — Samen swipen, ieder op een eigen toestel (ontwikkeling · build 104)
+
+Kies bij *Wie doen er mee?* de gekoppelde apparaten en druk op **Uitnodigen**. De anderen doen met één tik mee en iedereen swipet tegelijk. In de stapel zitten alleen titels die jullie allemaal bij dezelfde provider kunnen afspelen. Je ziet hoe ver de anderen zijn, en een titel die iedereen leuk vindt verschijnt meteen als match; wie wat afwees zie je pas als iedereen klaar is. Je eigen swipe wordt altijd eerst getoond en opgeslagen, dus de stapel wacht nooit op de verbinding. Na een verbroken verbinding of herstart gaan de apparaten verder waar ze waren. Keuzes gaan rechtstreeks en versleuteld tussen je apparaten, zonder titels, providergegevens of profielnamen. Vereist Synced Devices Mesh v0.7.0-alpha op alle apparaten en daar één nieuwe bevestiging; swipen op één toestel werkt zonder. Geen databasewijziging. [Ontwerp, regels en bewijs](../live-swipe.md). Fysieke test open.
+
+Trailers: Metadata Companion v0.4.0-alpha krijgt YouTube als optionele bron, standaard uit, zonder speler, account, cookies, advertenties of scripts. Core is niet gewijzigd en krijgt nog steeds alleen een naam en een lokale stream. [Wat YouTube ziet en wat nog niet bewezen is](../companion-trailers.md#youtube).
+
+## v0.7.3 — Series op het podium, swipen met alles op de kaart (ontwikkeling · build 103)
+
+Een serie is nu één pagina: beeld, titel en feiten, één knop die de aflevering afspeelt waar je bent, en de seizoenen als tabs die in beeld blijven. Je ziet alleen het gekozen seizoen, te beginnen met dat waar je bent. Afleveringen tonen nummer, titel, lengte, samenvatting en voortgang, en openen met hetzelfde beeld. De swipepagina vraagt alleen wat, wie en start; alle andere keuzes staan bij **Instellingen → Voorkeuren → Swipen**, waar het tandwiel in de swipe direct naartoe gaat. De kaart toont jaar, lengte, seizoenen, leeftijd, genres, score, samenvatting en mensen. Met een schuif zet je trailers op elk moment op afspelen of pauze; hij staat standaard uit, en trailers hebben alleen geluid als je dat kiest. De stapel volgt je vinger zonder schermopbouw, houdt de volgende kaarten klaar en herkent een snelle veeg; beoordelingen worden op de achtergrond opgeslagen. Hele series swipe je net als films. Geen databasewijziging. Fysieke test open.
+
+## v0.7.2 — Voor jou, met de reden erbij (ontwikkeling · build 102)
+
+De nieuwe pagina **Voor jou** stelt titels uit je eigen catalogus voor en zegt waarom: aanbevolen bij een titel die je goed vindt, dezelfde maker, dezelfde acteur of een genre dat je duidelijk graag kijkt. Dit gebeurt op basis van je watchlist, favorieten en bewaarde filmgegevens. Wat je hebt bekeken telt pas mee als je dat aanzet; swipes tellen nooit mee. Alles wordt op het apparaat berekend, zonder netwerkverzoeken. Je kunt de pagina als categorie toevoegen, erdoor swipen of haar in een collectie gebruiken. Test op een telefoon staat nog open.
+
+## v0.7.1 — Complete seizoenen en een releasekalender (ontwikkeling · build 101)
+
+Bij een serie zie je hoeveel uitgebrachte afleveringen je bronnen hebben, wat er per seizoen ontbreekt, wanneer de volgende komt en of een andere bron het gat vult. Een schema ophalen of een andere bron lezen gebeurt alleen als je erom vraagt. De releasekalender toont films en afleveringen van wat je volgt, per dag of maand. Series automatisch bijhouden staat standaard uit. Lijsten zijn ook te filteren op score, lengte en gesproken taal. Catalogusschema 18 voegt twee tabellen toe. Voor schema's is Companion v0.3.0-alpha nodig. Test op een telefoon staat nog open.
+
+## v0.7.0 — Ontdekken, verzamelen en swipen (ontwikkeling · build 100)
+
+Lijsten van buiten worden een manier om naar je eigen bibliotheek te kijken. Blader door openbare lijsten, filmreeksen en wisselende selecties, voeg ze toe als categorie en zie meteen wat je kunt kijken: "84 van 120 beschikbaar". Collecties staan tussen je kanalen en genres; op één pagina bepaal je volgorde en zichtbaarheid van allemaal. De editor combineert lijsten met kanalen, genres, providercategorieën, watchlist en favorieten, zonder dubbele titels. Elke rij opent volledig en is te swipen, alleen of om de beurt met anderen op hetzelfde toestel; StreamCore toont wat iedereen wil kijken. Een titel die je nog niet kunt afspelen kan op de watchlist, met een lokale melding als je die aanzet. Beschikbare titels zijn de bestaande bundels, met dezelfde kaart, details en weergave. Een import werkt de beschikbaarheid bij zonder lijsten opnieuw op te halen, en koppelingen die je bevestigt of afwijst blijven staan. Voor lijsten is Metadata Companion v0.2.0-alpha nodig; eigen collecties en swipen werken zonder. De add-on krijgt geen providergegevens, streams, catalogus, kijkgeschiedenis of profielgegevens. [Ontwerp, besluiten en acceptatie](../external-discovery-collections.md). Fysieke test staat nog open.
+
 ## v0.6.19 — Druk op synchroniseren, klaar (ontwikkeling · build 99)
 
 Synchroniseren vanuit een film deelt nu de metadata die het apparaat heeft, automatisch gevonden of bevestigd. Eerst telde alleen een handmatige bevestiging. Een film die de provider zonder jaartal aanlevert, kon daardoor nooit worden gedeeld, wat je ook deed. Gekoppelde apparaten krijgen de herkenning, beschrijving en afbeeldingen. Automatische matches worden vervangen; een match die je daar zelf hebt bevestigd, blijft staan. Dubbele vermeldingen van dezelfde film gaan samen mee. Een grote catalogus loopt niet meer tegen de tijdslimiet aan. Nieuwe keuze, standaard uit: **Automatisch synchroniseren** deelt alle gevonden matches in groepen van 64 zolang StreamCore open is. Afspeelfout HTTP 456 wijst nu op een actieve VPN, de bevestigde oorzaak van de gemelde foutcode 2004. Vereist Synced Devices Mesh v0.6.0-alpha op beide apparaten. Fysieke test staat nog open.
