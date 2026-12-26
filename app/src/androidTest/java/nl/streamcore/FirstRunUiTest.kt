@@ -33,7 +33,11 @@ class FirstRunUiTest{
             tap("language-nl");compose.onNodeWithText("Welkom bij StreamCore").assertExists()
             compose.onNodeWithTag("onboarding-next").performClick()
             tap("onboarding-self");tap("preset-bare")
-            await("onboarding-next");compose.onNodeWithTag("onboarding-next").performClick()
+            await("addon-METADATA")
+            compose.waitUntil(15_000){compose.onAllNodes(hasTestTag("onboarding-next") and isEnabled()).fetchSemanticsNodes(false).isNotEmpty()}
+            // With an add-on on the device the main button pairs it; this test is about StreamCore alone.
+            val later=compose.onAllNodesWithTag("onboarding-skip").fetchSemanticsNodes(false).isNotEmpty()
+            compose.onNodeWithTag(if(later)"onboarding-skip" else "onboarding-next").performClick()
             compose.waitUntil(15_000){compose.onAllNodesWithText("Bron toevoegen").fetchSemanticsNodes(false).isNotEmpty()}
             Assert.assertEquals(FirstRunStage.DONE,FirstRun.stage)
         }

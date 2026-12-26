@@ -99,7 +99,7 @@ private enum class OnboardingPage{HELLO,PATH,SETTINGS,ADDONS}
                         val linker=rememberAddonLinker(demo)
                         val open=linker.addons.orEmpty().let{all->all.filter{a->!a.linked && all.none{it.role==a.role && it.linked}}.distinctBy{it.role}}
                         Page(tr("Uitbreidingen"),tr("StreamCore werkt ook zonder. Een add-on is een aparte app en vraagt zelf toestemming voor wat die doet."),
-                            action=if(open.isNotEmpty())tr("Vertrouwen en koppelen") else tr("Naar StreamCore"),enabled=!busy && linker.current==null,next={if(open.isNotEmpty())linker.link(open) else done()},
+                            action=if(open.isNotEmpty())tr("Vertrouwen en koppelen") else tr("Naar StreamCore"),enabled=!busy && linker.addons!=null && linker.current==null,next={if(open.isNotEmpty())linker.link(open) else done()},
                             second=if(open.isNotEmpty())tr("Later koppelen") else null,skip=done){AddonRows(linker)}
                     }
                 }
