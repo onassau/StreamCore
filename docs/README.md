@@ -1,8 +1,8 @@
 # StreamCore documentation
 
-**Current signed release: [v0.8.0 (build 112)](releases/v0.8.0.md)** · Android 10+ · Alpha/Early Access.
+**Current signed release: [v0.8.1 (build 113)](releases/v0.8.1.md)** · Android 10+ · Alpha/Early Access.
 
-[Download](https://github.com/onassau/StreamCore/releases/tag/v0.8.0) · [What's new](../CHANGELOG.md) · [Nederlandse handleiding](nl/handleiding.md)
+[Download](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) · [What's new](../CHANGELOG.md) · [Nederlandse handleiding](nl/handleiding.md)
 
 Since v0.6.7 the signed release has a [guided first start and help](help-and-first-start.md), the [app language](app-language.md), the [demo provider](demo-provider.md), [external collections and swipe](external-discovery-collections.md), [film series](film-series.md), the [cinematic interface](cinematic-interface.md), [trailers through an extension](companion-trailers.md) and [device sync](bundle-knowledge-sync.md). All of it still needs testing on a physical phone.
 
@@ -20,8 +20,8 @@ StreamCore plays your own authorized sources. Start without integrations; add op
 ## Configuration and help
 - [Settings reference](guide/settings.md) — what each switch does, defaults and dependencies.
 - [Troubleshooting](guide/troubleshooting.md) — diagnose import, matching, metadata, playback and updates.
-- [Privacy, trust and support](core-neutrality-and-support.md) — boundaries and distribution.
-- [Release notes and verification](releases/v0.8.0.md) — known limits and exact build evidence.
+- [Privacy, trust and support](core-neutrality-and-support.md) — boundaries and distribution. [Support the project](../SUPPORT.md).
+- [Release notes and verification](releases/v0.8.1.md) — known limits and exact build evidence.
 
 ## Developer documentation
 - [Title and language recognition](title-language-recognition.md) — interpretation, grouped labels, reversible rules and schema boundaries.

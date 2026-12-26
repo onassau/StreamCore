@@ -14,7 +14,7 @@ Acceptance: audit Core source/resources/manifest, dependency graph, built APK (i
 - [ ] Prefer project website support page, verified upstream funding metadata and a F-Droid-friendly free/open-source donation option (see F-Droid developer FAQ). No account, URL, funding.yml or payment integration fabricated; owner must approve actual destination. Evaluate store-specific rules before enablement; if necessary omit external CTA from incompatible builds while keeping Core free.
 - [ ] Test offline behavior, no available browser, dismissal persistence, reduced motion, accessibility, localization, no unsolicited network, no impact on playback/catalog, and absence of monetization dependencies. F-Droid review of actual build and links required.
 
-### Built for v0.8.1 — owner request, 26 December 2026
+### Delivered in v0.8.1 — owner request, 26 December 2026
 
 A short personal note from oNassau closes the settings of Core and the overview of both add-ons, with one button. It opens [SUPPORT.md](../SUPPORT.md) in the browser. The owner chose Liberapay and Buy Me a Coffee. The page lists the open platform first; the owner confirmed both accounts on 26 December 2026, and `.github/FUNDING.yml` in the three repositories names the same two. Not included: the animation, the invitation after repeated use, any reminder and any payment code. Profiles that do not manage the device do not see it in Core.
 
