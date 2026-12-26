@@ -57,10 +57,8 @@ jobs:
           api-level: 29
           arch: x86_64
           target: default
-          # The image itself gives an app 16 MB. Every supported phone gives more; this is still tight.
-          heap-size: 96M
           disable-animations: true
-          script: bash -e -c 'if [ "${{ needs.impact.outputs.companion }}" = "true" ]; then gradle --no-daemon -p addons/tmdb :app:assembleDebug && adb install -r addons/tmdb/app/build/outputs/apk/debug/app-debug.apk && gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireCompanion=true; else gradle --no-daemon :app:connectedDebugAndroidTest; fi'
+          script: bash -e -c 'bash tools/emulator-heap.sh; if [ "${{ needs.impact.outputs.companion }}" = "true" ]; then gradle --no-daemon -p addons/tmdb :app:assembleDebug && adb install -r addons/tmdb/app/build/outputs/apk/debug/app-debug.apk && gradle --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.requireCompanion=true; else gradle --no-daemon :app:connectedDebugAndroidTest; fi'
       - name: Scan device test reports before upload
         if: always()
         id: report_scan
