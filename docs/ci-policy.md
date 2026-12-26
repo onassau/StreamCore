@@ -49,3 +49,5 @@ Companion compilation, unit tests, lint, signature checks, emulator checks and p
 ## Branch protection and archive governance — 20 December 2026
 
 See [branch strategy](branches.md) and [proposed repository rulesets](governance/rulesets/README.md). Both named aggregate gates are required on main, develop and release lines, with strict combined-tree PR validation and push CI on the integrated revision. The manual archive workflow is separate from build/release workflows, defaults to read-only plan, uses a scoped repository token only for confirmed archive phases and never signs or publishes. Historical archive ref events from this token do not launch historical push workflows. No effective repository setting is inferred from configuration files; verify in GitHub settings. No existing rule or security gate is weakened.
+
+The API 29 emulator runs with a 96 MB app heap. Its image gives 16 MB, less than any supported phone, and the test with 24,000 titles then failed or passed by chance. The size of that test did not change.
