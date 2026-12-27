@@ -38,7 +38,7 @@ Android 10 or later. Free and open source. No ads, no tracking, no StreamCore ac
 
 ### Every film of the series, and the one you miss
 
-Winter came out first, but the story starts in spring. Switch between **By year** and **Timeline** and see it at once. Each collection shows what you have, what you have seen and what is next.
+Winter came out first, but the story starts in spring. Switch between **By year** and **Timeline** and see it at once, or drag the films into an order of your own under **My order**. Each collection shows what you have, what you have seen and what is next.
 
 ![Four films by release and the same four by the timeline of the story.](docs/diagrams/tour/order.svg)
 
@@ -143,6 +143,7 @@ StreamCore organizes and plays streams from authorized IPTV sources. It is not a
 | v0.8.2 (development) | A film once per search, related titles with play and details, [a page for films that are still to come](docs/film-series.md#a-film-that-is-still-to-come), and [metadata for the open page first](docs/priority-execution.md) |
 | v0.8.1 | A download of about 10 MB instead of 29; you fetch the [demo video](docs/demo-provider.md#the-video-is-fetched-on-request) with one tap |
 | v0.8.0 | [A guided first start, help on anything you tap](docs/help-and-first-start.md), and the whole app in Dutch or English |
+| v0.7.10 | [Your own order for a film series](docs/film-series.md#own-order-and-suggestions), and a suggested place for a new film |
 | v0.7.9 | Try everything without a subscription: a complete demo provider inside the app |
 | v0.7.8 | Film series with your progress, by release or by the timeline of the story |
 | v0.7.0 | Lists and collections between your own categories, with what is available, and swiping to choose together |
