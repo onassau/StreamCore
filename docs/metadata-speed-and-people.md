@@ -97,3 +97,35 @@ Measure step 1 on a real phone before starting step 3: the time per title, refus
 - Whether [IMDb's terms](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX) allow this in a publicly distributed app. Keeping only scores of the own catalog helps to stay away from a film database, but does not settle it.
 - How long TMDB allows its data to be kept. Its [terms](https://www.themoviedb.org/api-terms-of-use) could not be read automatically and must be checked before titles are kept longer.
 - The current size of the IMDb ratings file; the figure above is from 2023.
+
+## Terms of IMDb and TMDB, checked 27 December 2026
+
+This is a reading of the published help and developer pages, not legal advice. IMDb's full Conditions of Use and TMDB's API terms block automated reading; the owner should read both before a release that depends on them.
+
+**IMDb: yes, under conditions.** IMDb allows [limited non-commercial use of its files in software](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX), and [local copies](https://data.imdb.com/non-commercial-datasets).
+
+| Way | Verdict | Why |
+| --- | --- | --- |
+| Each user downloads the file on the own device, for own use | Fits, with some uncertainty | Personal and non-commercial; a personal database is the exception that IMDb names |
+| We ship scores in the app, or host them on GitHub or a server | No | That republishes the data |
+| Scores travel to another device through Mesh | No | Passing on may count as republishing. Each device downloads the file itself |
+| Reading the IMDb website | No | Forbidden |
+
+Conditions for building it:
+
+- Off by default; the user switches it on and first sees that the data is for personal, non-commercial use.
+- Show "Information courtesy of IMDb (https://www.imdb.com). Used with permission." next to the switch and in the credits.
+- Keep the source with every IMDb score, so Core leaves it out of everything that Mesh sends, and removes it when the user switches IMDb off.
+- Fall back to TMDB without an app update when the file is gone. IMDb may withdraw permission at any time.
+- Never tie it to a donation, and unlock nothing with it.
+
+Uncertain: IMDb does not say whether an app for the public that lets each user download the file is personal use, nor how it sees voluntary donations. Asking IMDb through its [contact page](https://help.imdb.com/contact/developer/) before the public release is worthwhile. No answer is not permission.
+
+Without IMDb: keep TMDB's own score and votes. OMDb is no way around it: its [terms](https://omdbapi.com/legal.htm) are also personal and non-commercial, and it is not affiliated with IMDb. IMDb's paid data goes through AWS; no price is published.
+
+**TMDB: refresh or delete within six months.** Two independent projects ([1](https://github.com/hyprsh/kestrel/issues/63), [2](https://github.com/Elhan-Salaji/Media-Tracker/issues/109)) cite section 1.C of the [API terms](https://www.themoviedb.org/api-terms-of-use) for this; the original text is still to be confirmed by the owner. For the storage plan above this means:
+
+- "Always" becomes: at most 150 days without a refresh, then delete. This leaves a margin. It covers text, scores and images, also when the Companion is no longer installed.
+- Refreshing after 30 to 90 days stays within it.
+- v0.8.3 has no such limit: old records stay visible until 1,000 newer ones or 100 MiB push them out. Add the age limit together with the larger storage.
+- A record received through Mesh keeps the date on which TMDB delivered it. Whether TMDB allows sharing between own devices is part of what the owner should check in the terms.
