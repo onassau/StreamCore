@@ -95,7 +95,7 @@ Owner request, 27 December 2026. In the owner's experience, IMDb has better fill
 - **Exact match only.** The link is the IMDb ID that TMDB already supplies with the details. Without that ID the title keeps its TMDB rating; there is no search by title. IMDb adds better scores, not speed; see the [advice on speed and storage](metadata-speed-and-people.md).
 - **Proposed source:** the daily ratings file from the [IMDb Non-Commercial Datasets](https://data.imdb.com/non-commercial-datasets), which holds the title ID, average rating and vote count. Only scores of titles in the own catalog are kept, and no title is sent to IMDb. No scraping of the website.
 
-Terms checked on 27 December 2026: possible when each user downloads the file on the own device; not when we ship the scores or share them through Mesh. See the [conditions and what stays uncertain](metadata-speed-and-people.md#terms-of-imdb-and-tmdb-checked-27-december-2026).
+Terms checked on 27 December 2026: possible when each user downloads the file on the own device; not when we ship the scores or share them through Mesh. No IMDb logo. See the [conditions and what stays uncertain](metadata-speed-and-people.md#terms-of-imdb-and-tmdb-checked-27-december-2026).
 
 To settle before building: whether [IMDb's terms](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX) allow this in a publicly distributed app (personal and non-commercial use only, no republished database, required attribution, permission can be withdrawn); the download size on a phone (7 MB in 2023); and whether TMDB lists that sort or filter by rating keep using TMDB scores.
 

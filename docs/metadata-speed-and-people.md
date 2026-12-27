@@ -100,32 +100,49 @@ Measure step 1 on a real phone before starting step 3: the time per title, refus
 
 ## Terms of IMDb and TMDB, checked 27 December 2026
 
-This is a reading of the published help and developer pages, not legal advice. IMDb's full Conditions of Use and TMDB's API terms block automated reading; the owner should read both before a release that depends on them.
+A reading of the full IMDb Conditions of Use, the IMDb help and developer pages, and the TMDB API Terms of Use (last updated 20 October 2023). It is not legal advice.
 
-**IMDb: yes, under conditions.** IMDb allows [limited non-commercial use of its files in software](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX), and [local copies](https://data.imdb.com/non-commercial-datasets).
+### IMDb: possible under conditions, permission still wise
+
+The general [conditions](https://www.imdb.com/conditions) allow personal and non-commercial use and forbid downloading without written consent, unless more specific terms apply. For the data files IMDb has specific pages: [limited non-commercial use in software](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX) and [local copies](https://data.imdb.com/non-commercial-datasets) are allowed.
 
 | Way | Verdict | Why |
 | --- | --- | --- |
 | Each user downloads the file on the own device, for own use | Fits, with some uncertainty | Personal and non-commercial; a personal database is the exception that IMDb names |
 | We ship scores in the app, or host them on GitHub or a server | No | That republishes the data |
-| Scores travel to another device through Mesh | No | Passing on may count as republishing. Each device downloads the file itself |
+| Scores travel to another device through Mesh | No | The licence cannot be passed on. Each device downloads the file itself |
 | Reading the IMDb website | No | Forbidden |
 
 Conditions for building it:
 
 - Off by default; the user switches it on and first sees that the data is for personal, non-commercial use.
 - Show "Information courtesy of IMDb (https://www.imdb.com). Used with permission." next to the switch and in the credits.
+- **No IMDb logo, colors or star badge.** Use the name only as plain text that says where a score comes from, never in the name of an app or in promotion.
 - Keep the source with every IMDb score, so Core leaves it out of everything that Mesh sends, and removes it when the user switches IMDb off.
 - Fall back to TMDB without an app update when the file is gone. IMDb may withdraw permission at any time.
 - Never tie it to a donation, and unlock nothing with it.
 
-Uncertain: IMDb does not say whether an app for the public that lets each user download the file is personal use, nor how it sees voluntary donations. Asking IMDb through its [contact page](https://help.imdb.com/contact/developer/) before the public release is worthwhile. No answer is not permission.
+Uncertain: whether a public app that lets each user download the file is still personal use, how IMDb sees voluntary donations, and use of the name in an app. For non-personal use, IMDb asks for written permission. Ask through its [contact page](https://help.imdb.com/contact/developer/) before a public release with IMDb. No answer is not permission.
 
 Without IMDb: keep TMDB's own score and votes. OMDb is no way around it: its [terms](https://omdbapi.com/legal.htm) are also personal and non-commercial, and it is not affiliated with IMDb. IMDb's paid data goes through AWS; no price is published.
 
-**TMDB: refresh or delete within six months.** Two independent projects ([1](https://github.com/hyprsh/kestrel/issues/63), [2](https://github.com/Elhan-Salaji/Media-Tracker/issues/109)) cite section 1.C of the [API terms](https://www.themoviedb.org/api-terms-of-use) for this; the original text is still to be confirmed by the owner. For the storage plan above this means:
+### TMDB: what the terms require
 
-- "Always" becomes: at most 150 days without a refresh, then delete. This leaves a margin. It covers text, scores and images, also when the Companion is no longer installed.
-- Refreshing after 30 to 90 days stays within it.
-- v0.8.3 has no such limit: old records stay visible until 1,000 newer ones or 100 MiB push them out. Add the age limit together with the larger storage.
-- A record received through Mesh keeps the date on which TMDB delivered it. Whether TMDB allows sharing between own devices is part of what the owner should check in the terms.
+Source: [API Terms of Use](https://www.themoviedb.org/api-terms-of-use). Each user has an own token, and so an own licence.
+
+| Term | What StreamCore must do |
+| --- | --- |
+| 1.C: keep no information longer than 6 months | Refresh or delete after at most 150 days, also when the Companion is no longer installed. Covers text, scores, images, lists and people |
+| 1.D: delete everything when the use ends | Removing the token or the pairing also deletes the stored TMDB data |
+| 3: show the logo, less prominent than our own | Already part of the Companion setup; keep it |
+| 3: fixed notice | Use the current text: "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB." The apps still show an older one |
+| 1.C: no use in connection with AI or machine learning | Give no TMDB data to an AI service, and do not combine the two in one feature |
+| 1.A and 10.E: the licence is personal and cannot be passed on | See Mesh below |
+| 1.C and 2: no revenue from TMDB, directly or indirectly | Unlock nothing with a donation; see below |
+| 1.C: no excessive use | At most 10 requests per second, and slow down after a refusal |
+
+- **v0.8.3 has no age limit**: old records stay visible until 1,000 newer ones or 100 MiB push them out. "Always" in the storage table above therefore becomes "at most 150 days without a refresh".
+- **Matches**: read strictly, a stored TMDB ID is also information from TMDB. Refresh matched titles in time and delete automatic matches that could not be refreshed. Keep a choice the user made by hand, so it is not lost; this is a small remaining risk.
+- **Mesh** already sends descriptions, scores and images. Between devices of one person with one account this is defensible. Sending them to another person is doubtful, because the licence cannot be passed on. The safe form is to send only the match and let every device fetch the content with its own token. A record received through Mesh keeps the date on which TMDB delivered it.
+- **Donations**: the terms do not mention voluntary donations, and TMDB decides what is commercial. The support button in the Companion stands closest to TMDB data. Ask TMDB, or keep the button only in Core.
+- **AI**: this also limits later plans, such as programme information written by an AI. That would need another source than TMDB, and TMDB may still object to one app that has both.
