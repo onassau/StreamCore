@@ -121,7 +121,7 @@ The demo provider is inside the app: bundles, film series, channels, a guide and
 <!-- versions -->
 | App | Signed release | Development version | Test build |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.1 (build 113)** | [latest from develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.2 (build 114)** | [latest from develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.1) | **v0.8.1 (build 22)** | [latest from develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.1) | **v0.8.1 (build 22)** | [latest from develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 <!-- /versions -->
@@ -140,6 +140,7 @@ StreamCore organizes and plays streams from authorized IPTV sources. It is not a
 
 | Version | What changes for you |
 | --- | --- |
+| v0.8.2 (development) | A film once per search, related titles with play and details, and [metadata for the open page first](docs/priority-execution.md) |
 | v0.8.1 | A download of about 10 MB instead of 29; you fetch the [demo video](docs/demo-provider.md#the-video-is-fetched-on-request) with one tap |
 | v0.8.0 | [A guided first start, help on anything you tap](docs/help-and-first-start.md), and the whole app in Dutch or English |
 | v0.7.9 | Try everything without a subscription: a complete demo provider inside the app |

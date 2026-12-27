@@ -42,7 +42,7 @@ Living roadmap, not a release claim. Updated 27 December 2026.
 | Next | Divide metadata lookups between devices; announce provider refreshes to the other devices | Planned after the physical sync test, in the owner's order |
 | v0.6.18 | Corrections from the phone test: rails, playback redirects and errors, full-screen trailers | Released in v0.8.0; [rails](catalog-discovery.md#v0618-correction), physical test open |
 | Next | Distribute newly confirmed knowledge automatically, without the button; series bundles | Planned |
-| Next | Faster metadata: no fixed pause between titles, text before images, no limit of 1,000 titles | Proposed; [advice](metadata-speed-and-people.md) |
+| Next | Faster metadata: text before images, no limit of 1,000 titles (the fixed pause between titles is gone in v0.8.2) | Proposed; [advice](metadata-speed-and-people.md) |
 | Later | Cast and crew with photos, a filmography per person and how much of it the own catalog has | Proposed; [advice](metadata-speed-and-people.md#cast-and-crew) |
 | Later in v0.6.x | Encrypted Backup & Restore (number not assigned) | Planned |
 | v0.7.0 | External collections in the rails, list browser, collection editor, availability, swipe on one device | Released in v0.8.0; [design and phases](external-discovery-collections.md), physical test open |
@@ -55,6 +55,7 @@ Living roadmap, not a release claim. Updated 27 December 2026.
 | v0.8.0 | Guided first start, help on every control, Dutch and English | Released; [scope](help-and-first-start.md), physical test open |
 | Later | Personal lists with an account; swiping with friends outside the household | Planned; [phases](external-discovery-collections.md#phases) |
 | v0.8.1 | Smaller app, demo video on request, voluntary support (no payment SDK, ads or paid gates) | Released; [scope](core-neutrality-and-support.md), physical test open |
+| v0.8.2 | One search result per main genre, related titles as full pages, metadata for the open page first | In development; [priority](priority-execution.md), physical test open |
 | v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned |
 | v0.10.x | Advanced Playback & Performance | Planned |
 | v1.0.0 | Stable Release | Planned |

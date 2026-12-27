@@ -40,6 +40,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -113,11 +114,16 @@ import kotlinx.coroutines.sync.withLock
 private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val episodes:List<Media>,
     val evidence:PlaybackEvidence,val truncated:Boolean,val currentVisible:Boolean,val currentOutside:Boolean,val otherVersions:List<Media>)
 
+/** Sections opened or closed by hand. A dialog window loses its own saved state when a search replaces it. */
+private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,Boolean>?>{null}
+
 @Composable internal fun DetailSection(title:String,initiallyOpen:Boolean=false,topic:String?=null,content:@Composable ()->Unit){
-    var open by rememberSaveable(title){mutableStateOf(initiallyOpen)}
+    val sections=LocalOpenSections.current
+    var saved by rememberSaveable(title){mutableStateOf(initiallyOpen)}
+    val open=sections?.get(title) ?: saved
     Column(if(topic!=null)Modifier.helpTopic(topic) else Modifier,verticalArrangement=Arrangement.spacedBy(6.dp)){
         HorizontalDivider()
-        Row(Modifier.fillMaxWidth().clickable{open=!open}.padding(vertical=10.dp),
+        Row(Modifier.fillMaxWidth().clickable{val next=!open;saved=next;sections?.put(title,next)}.padding(vertical=10.dp),
             verticalAlignment=Alignment.CenterVertically){
             Text(title,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
             Icon(if(open)Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
@@ -346,6 +352,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     val allowed=allVersions.filter{!it.outsideFilters || vm.outsideBrowse}
     val versions=allowed.filter{it.confidence!=LocalVersionConfidence.REJECTED && it.confidence!=LocalVersionConfidence.REVIEW_REQUIRED}
     val rejected=allowed.filter{it !in versions}
+    DisposableEffect(media.source,media.id){onDispose{vm.detailClosed()}}
     val inspectionEnabled=remember(context,revision){MetadataPreferences(context).inspection()}
     val inspectionStatus=rememberMkvDetailInspection(versions.map{it.media},vm,visibleDialog && !chooserOnly){refresh++}
     val posterCandidates=(listOf(media)+versions.filter{!it.outsideFilters}.map{it.media}.sortedWith(compareBy<Media>{it.source}.thenBy{it.id})).distinctBy{it.source to it.id}.take(8)
@@ -401,11 +408,12 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
     val detailScroll=rememberScrollState()
     KeepScroll(detailScroll,vm.titleSearches.size>LocalSearchLayer.current)
     val detailState=rememberSaveableStateHolder()
+    val openSections=remember(media.source,media.id){mutableStateMapOf<String,Boolean>()}
     if(!visibleDialog)return
     // A search for a missing film lies on top: this window waits, and everything that was opened from it as well.
     if(vm.titleSearches.size<=LocalSearchLayer.current){
     BackScreenChrome()
-    detailState.SaveableStateProvider("detail"){
+    detailState.SaveableStateProvider("detail"){CompositionLocalProvider(LocalOpenSections provides openSections){
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=true)){
         val help=remember{HelpController()}
         val enter=remember{Animatable(0f)}
@@ -533,7 +541,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     if(failed)Text(tr("Extra lokale versies konden niet worden geladen."),style=MaterialTheme.typography.bodySmall)
                     if(local?.truncated==true)Text(tr("Lokale resultaten zijn begrensd; de lijst kan onvolledig zijn."),style=MaterialTheme.typography.bodySmall)
                     if(!compact){
-                    if(!edit && !manualOpened && source!=null)AutomaticMetadataPanel(media,language,ids,onDiagnostic={metadataReason=it}){manualOpened=true;edit=true}
+                    if(!edit && !manualOpened && source!=null)AutomaticMetadataPanel(media,language,ids,covered=otherDetail!=null || openedSeries!=null,onDiagnostic={metadataReason=it}){manualOpened=true;edit=true}
                     val overview=record?.overview?.takeIf{it.isNotBlank()} ?: media.description.takeIf{it.isNotBlank()}
                     DetailSection(tr("Samenvatting"),initiallyOpen=true,topic="details.summary"){
                         Text(overview ?: tr("Geen samenvatting beschikbaar."))
@@ -541,7 +549,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
                     if(media.kind==MediaKind.MOVIE && depth<8)FilmSeriesSection(media,record,vm,{otherDetail=it}){openedSeries=it}
                     if(record?.details!=null)DetailSection(tr("Film- en serie-informatie")){MetadataFacts(record.details)}
                     LocalTrailerSection(media,record,vm,ids,local?.currentVisible==true && (local?.currentOutside!=true || vm.outsideBrowse))
-                    record?.extended?.let{ExtendedMetadataSection(media,record,language,vm,onClose)}
+                    if(depth<8)record?.extended?.let{ExtendedMetadataSection(media,record,language,vm){otherDetail=it}}
                     local?.episodes?.takeIf{it.isNotEmpty()}?.let{episodes->
                         DetailSection(tr("Lokaal geïmporteerde afleveringen")){
                             episodes.groupBy{it.season}.toSortedMap().forEach{(season,items)->
@@ -576,7 +584,7 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
             }
         }
     }
-    }
+    }}
     }
     posterChoice?.let{chosen->
         val candidates=versions.filter{it.confidence in setOf(LocalVersionConfidence.CURRENT,LocalVersionConfidence.CONFIRMED,LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED)}.map{it.media}.plus(media).distinctBy{it.source to it.id}

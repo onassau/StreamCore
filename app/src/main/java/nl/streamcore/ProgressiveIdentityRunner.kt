@@ -40,6 +40,8 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
         }
         signal.trySend(Unit)
     }
+    /** A closed page no longer goes before the one that is open now. */
+    suspend fun closed()=withContext(Dispatchers.IO){engine.db.identityIndex().lowerPending();signal.trySend(Unit)}
     suspend fun run(sources:List<String>)=withContext(Dispatchers.IO){
         if(sources.isEmpty() || sources.size>900 || !enabled())return@withContext
         val dao=engine.db.identityIndex()
@@ -65,7 +67,7 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                     coroutineScope{
                         val job=async{if(!needsBucketEvidence(app,engine,prepared,sources))false else ProcessTrace.run(ProcessTrace.identity(prepared,preferred,TraceType.POSTER),tr("Origineel artwork / bewijs verzamelen"),
                             {more->TraceResult.SUCCESS to if(more)tr("Meer bewijs gepland") else tr("Bewijsronde afgerond")}){collectBucketEvidence(app,engine,prepared,sources)}}
-                        val watcher=launch{while(job.isActive){if(IdentityBackground.browseLoading || IdentityBackground.busy || IdentityBackground.playing){job.cancel();break};delay(100)}}
+                        val watcher=launch{while(job.isActive){if(IdentityBackground.browseLoading || IdentityBackground.busy || IdentityBackground.playing || DetailLookupGate.mutex.wanted()){job.cancel();break};delay(100)}}
                         try{job.await()}finally{watcher.cancel()}
                     }
                 }}finally{ProcessQueueState.identityActive(null)}

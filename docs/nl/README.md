@@ -121,7 +121,7 @@ De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs
 <!-- versions -->
 | App | Ondertekende release | Ontwikkelversie | Testbuild |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.1 (build 113)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.2 (build 114)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.1) | **v0.8.1 (build 22)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.1) | **v0.8.1 (build 22)** | [nieuwste van develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 <!-- /versions -->
@@ -140,6 +140,7 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 
 | Versie | Wat je ervan merkt |
 | --- | --- |
+| v0.8.2 (ontwikkelversie) | Een film één keer per zoekopdracht, gerelateerde titels met afspelen en details, en [metadata voor de geopende pagina eerst](../priority-execution.md) |
 | v0.8.1 | Een download van ongeveer 10 MB in plaats van 29; de [demovideo](../demo-provider.md#the-video-is-fetched-on-request) haal je met één tik op |
 | v0.8.0 | [Een begeleide eerste start en uitleg bij alles wat je aantikt](../help-and-first-start.md), en de hele app in het Nederlands of Engels |
 | v0.7.9 | Alles proberen zonder abonnement: een complete demo provider in de app |

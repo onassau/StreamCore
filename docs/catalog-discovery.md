@@ -8,6 +8,8 @@ Movies and series each remember a separate display mode. The circular view butto
 
 Since v0.7.0 [external and own collections](external-discovery-collections.md) are rails too. Every rail opens in full, can be swiped, and has its place and visibility in **Categorieën beheren**, per display mode.
 
+Since v0.8.2 a search shows a title in one genre at most: the first genre of its metadata that has a row, otherwise the row with most of its versions. A provider category counts as a genre only when its name says nothing else ("Action & Adventure", not "Studio Family"). All other categories may repeat a title.
+
 ## Architecture
 
 An independent local SQL discovery projection applies the existing physical browse predicates and current identity publication lease. It returns lightweight locators, not encrypted media payloads. A confirmed bundle is listed once per rail, potentially in multiple rails; counts describe the full eligible bundle, not just the active rail. When bundling is disabled each physical stream retains a separate card. No new matching policy, network request, IPC, or schema migration. Genres use retained locator-bound metadata and provider labels; not every title has known genres. The rail index is built off the UI thread, retained while switching in a browse session, and refreshed on bounded intervals; poster payloads are read only as cards compose. The existing flat pager is unchanged. Existing opt-in viewport enrichment uses a bounded set of composed rail cards.

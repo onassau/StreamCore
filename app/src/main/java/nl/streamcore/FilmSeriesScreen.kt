@@ -41,8 +41,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import java.util.Locale
 
-/** A search that was opened for one film that is not in the catalog. [ref] still leads to its details. */
-internal data class TitleSearch(val title:String,val ref:String)
+/** A search that was opened for one title that is not, or not certainly, in the catalog. A [ref] still leads to its details. */
+internal data class TitleSearch(val title:String,val ref:String?,val kind:MediaKind=MediaKind.MOVIE)
 /** How many of those searches lie under the current screen. Dialogs of a lower layer wait, with their state, until it is closed. */
 internal val LocalSearchLayer=staticCompositionLocalOf{0}
 internal const val MAX_TITLE_SEARCHES=5
@@ -169,7 +169,8 @@ internal const val MAX_TITLE_SEARCHES=5
     val progress=remember(films,seen){seriesProgress(series,seen,order,films=films)}
     val sources=vm.sources.filter{it.enabled}.map{it.id}
     // Opening a collection puts its films in front of everything that waits.
-    LaunchedEffect(series.key,series.available,sources){try{SeriesMetadata.complete(context,films,sources,1)}catch(e:CancellationException){throw e}catch(_:Exception){}}
+    val searching=vm.titleSearches.size>LocalSearchLayer.current
+    LaunchedEffect(series.key,series.available,sources,searching){if(!searching)try{SeriesMetadata.complete(context,films,sources,1)}catch(e:CancellationException){throw e}catch(_:Exception){}}
     var runtimes by remember(series.key){mutableStateOf(emptyMap<String,Int>())}
     LaunchedEffect(series,sources){
         runtimes=try{withContext(Dispatchers.IO){
@@ -371,10 +372,10 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
     var opened by remember{mutableStateOf<Media?>(null)}
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
         Column(Modifier.fillMaxSize().safeDrawingPadding().testTag("title-search")){
-            SettingsBar(tr("Zoeken"),close,close){IconButton(onClick={details=true}){Icon(Icons.Default.Info,tr("Details van {0}",search.title))}}
-            Box(Modifier.weight(1f)){Catalog(vm,MediaKind.MOVIE,active,initialSearch=search.title)}
+            SettingsBar(tr("Zoeken"),close,close){if(search.ref!=null)IconButton(onClick={details=true}){Icon(Icons.Default.Info,tr("Details van {0}",search.title))}}
+            Box(Modifier.weight(1f)){Catalog(vm,search.kind,active,initialSearch=search.title)}
         }
     }
-    if(details)ExternalTitleDialog(search.ref,vm,active,openMedia={details=false;opened=it}){details=false}
+    if(details && search.ref!=null)ExternalTitleDialog(search.ref,vm,active,openMedia={details=false;opened=it}){details=false}
     opened?.let{MediaDetailsDialog(it,vm){opened=null}}
 }

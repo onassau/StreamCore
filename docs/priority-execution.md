@@ -8,6 +8,15 @@ P0 (details), P1 (visible), P2 (ahead), P3 (category), P4 (rest) use strict prio
 
 Resources: independent persistent execution pause per level, Play resumes; Stop cancels the active cooperative attempt and keeps that level paused. Queue records are not deleted. Display filters/opacity are separate; provider sync is independent. A human-review wait releases the metadata gate. Manual lookup uses the same gate.
 
+## v0.8.2 — what is on screen goes first
+
+- The single metadata turn is a priority queue instead of first come, first served: details (P0), then the list on screen (P1), then the rest. Equal levels keep their order.
+- Of two pages on top of each other only the upper one looks up metadata; matches that wait for a choice stay. A closed page gives its place at the front of the matching queue back.
+- Matching in the background does not start a lookup while the open page or list still has some, and gives its turn back when one waits.
+- `busy` means that a cancelled request is still ending in the extension. Lookups wait up to 20 seconds for it and never count it as a failure of the title.
+- Details have their own pause after a failure. A failed or uncertain background lookup of the same title does not close them, and a retry by hand always runs.
+- The fixed 1.5 seconds after every visible title is gone. `MetadataRateControl` still spaces the requests, and the limits of the provider still apply.
+
 ## Acceptance
 - P4 IPC in progress, P1 becomes runnable: P4 yields/cancels, P1 proceeds without a contention timeout or stale active trace.
 - P0 interrupts P1/P2; P1 must precede P2, and P3 must precede P4 among enabled pending work.

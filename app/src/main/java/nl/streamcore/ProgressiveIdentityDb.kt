@@ -117,6 +117,7 @@ interface ProgressiveIdentityDao{
     suspend fun complete(kind:String,title:String)
     @Query("DELETE FROM pending_identity WHERE rowid IN (SELECT rowid FROM pending_identity ORDER BY priority DESC,queuedAt ASC,kind,identityTitle LIMIT -1 OFFSET 512)")
     suspend fun trimQueue()
+    @Query("UPDATE pending_identity SET priority=1 WHERE priority>1") suspend fun lowerPending()
     @Query("SELECT COUNT(*) FROM pending_identity") suspend fun pendingCount():Int
     @Query("SELECT kind,priority,COUNT(*) AS count FROM pending_identity GROUP BY kind,priority")
     suspend fun queueCounts():List<IdentityQueueCount>

@@ -12,6 +12,8 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import nl.streamcore.ipc.MetadataWire as W
 
+/** Every card that a screen full of rails can show, also on a tablet. */
+private const val RAIL_WINDOW=40
 /** A bounded opt-in, foreground-only visible-card worker. Never scans the catalog or prompts for ambiguous matches. */
 @Composable internal fun VisibleCardEnrichment(active:Boolean,media:LazyPagingItems<Media>?,projection:List<PresentedCard>?,
     grid:LazyGridState,sources:List<String>,list:LazyListState?=null,paused:Boolean=false,railCandidates:(()->List<Media>)?=null){
@@ -42,7 +44,7 @@ import nl.streamcore.ipc.MetadataWire as W
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){
             snapshotFlow{
                 val rails=latestRails
-                if(rails!=null)rails().filter{it.source in sources}.distinctBy{metadataCacheKey(it,language)}.take(12).map{1 to it}
+                if(rails!=null)rails().filter{it.source in sources}.distinctBy{metadataCacheKey(it,language)}.take(RAIL_WINDOW).map{1 to it}
                 else if(list?.isScrollInProgress ?: grid.isScrollInProgress)emptyList<Pair<Int,Media>>()
                 else if(media==null)emptyList()
                 else (list?.layoutInfo?.visibleItemsInfo?.map{it.index to it.key}
@@ -105,7 +107,7 @@ import nl.streamcore.ipc.MetadataWire as W
                     val connection=MetadataServiceClient(context,choice,trace)
                     try{
                         IdentityBackground.visibleDemand=true
-                        DetailLookupGate.mutex.lock();locked=true
+                        DetailLookupGate.mutex.lock(priority);locked=true
                         if(DetailLookupGate.blocked(gateKey))return@execution true
                         if(withContext(Dispatchers.IO){RecentMetadataChecks.recent(MetadataCacheDb.get(context),checkKeys)})return@execution true
                         ProcessQueueState.viewportActive(priority)
@@ -178,6 +180,8 @@ import nl.streamcore.ipc.MetadataWire as W
                     catch(e:Exception){
                         outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e)
                         if(e is MetadataServiceError && e.status==W.EXPIRED)return@execution false
+                        // Not about this title: the second pass takes it again.
+                        if(e is MetadataServiceError && e.status==W.BUSY){pausedUntil=android.os.SystemClock.elapsedRealtime()+1500L;return@execution true}
                         val wait=if(e is MetadataServiceError && e.status==W.RATE_LIMIT)e.retrySeconds.coerceIn(1L,3600L)*1000L else 30_000L
                         DetailLookupGate.suppress(gateKey,maxOf(wait,300_000L));rememberAttempt(key,android.os.SystemClock.elapsedRealtime())
                         if(e is MetadataServiceError && e.status==W.RATE_LIMIT)DetailLookupGate.suppress(DetailLookupGate.rateKey(choice),wait)
@@ -188,7 +192,7 @@ import nl.streamcore.ipc.MetadataWire as W
                     if(completed==true)break
                     delay(100)
                     }
-                    delay(1500)
+                    // No pause of our own: every request already keeps the interval of MetadataRateControl.
                     }finally{
                         planned.remove(priority to m)
                         ProcessTrace.plan("viewport",planned.map{ProcessTrace.media(it.second,"P"+it.first,language)})
