@@ -21,7 +21,7 @@ Status: advice, 27 December 2026. Nothing here is built. It is based on the sour
 
 What slows this down in the code:
 
-1. `VisibleCardEnrichment.kt` waits 1.5 seconds after every lookup, also when the service has room.
+1. `VisibleCardEnrichment.kt` waited 1.5 seconds after every lookup, also when the service had room. Removed in v0.8.2.
 2. One lookup at a time: a lock in Core, one active operation in the Companion, and one API request at a time in `TmdbClient`.
 3. The Companion starts at most one request per 0.3 seconds and 240 per minute. TMDB describes its upper limit as [about 40 per second](https://developer.themoviedb.org/docs/rate-limiting), which may change.
 4. The text of a title is only delivered after its poster and backdrop are ready.
@@ -83,7 +83,7 @@ Everything is linked as text; images are temporary.
 
 ## Order of building
 
-1. Remove the fixed pause and let the existing pace control decide. Small change in Core, largest gain.
+1. Remove the fixed pause and let the existing pace control decide. Done in v0.8.2; the gain is not measured yet.
 2. Store text apart from images, deliver text first, and drop the limit of 1,000 titles. Needs a careful migration.
 3. Several titles at once, in Core and the Companion, with a new optional capability.
 4. Pass on person references and photo paths; cast and crew row.

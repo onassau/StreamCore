@@ -42,7 +42,7 @@ Living roadmap, not a release claim. Updated 27 December 2026.
 | Next | Divide metadata lookups between devices; announce provider refreshes to the other devices | Planned after the physical sync test, in the owner's order |
 | v0.6.18 | Corrections from the phone test: rails, playback redirects and errors, full-screen trailers | Released in v0.8.0; [rails](catalog-discovery.md#v0618-correction), physical test open |
 | Next | Distribute newly confirmed knowledge automatically, without the button; series bundles | Planned |
-| Next | Faster metadata: no fixed pause between titles, text before images, no limit of 1,000 titles | Proposed; [advice](metadata-speed-and-people.md) |
+| Next | Faster metadata: text before images, no limit of 1,000 titles (the fixed pause between titles is gone in v0.8.2) | Proposed; [advice](metadata-speed-and-people.md) |
 | Later | Cast and crew with photos, a filmography per person and how much of it the own catalog has | Proposed; [advice](metadata-speed-and-people.md#cast-and-crew) |
 | Later in v0.6.x | Encrypted Backup & Restore (number not assigned) | Planned |
 | v0.7.0 | External collections in the rails, list browser, collection editor, availability, swipe on one device | Released in v0.8.0; [design and phases](external-discovery-collections.md), physical test open |
