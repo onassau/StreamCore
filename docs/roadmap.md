@@ -2,7 +2,7 @@
 
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-Living roadmap, not a release claim. Updated 26 December 2026.
+Living roadmap, not a release claim. Updated 27 December 2026.
 
 ![Now v0.8.1, next sharing without a button and series, later Android TV and family controls](diagrams/tour/roadmap.svg)
 
@@ -42,6 +42,8 @@ Living roadmap, not a release claim. Updated 26 December 2026.
 | Next | Divide metadata lookups between devices; announce provider refreshes to the other devices | Planned after the physical sync test, in the owner's order |
 | v0.6.18 | Corrections from the phone test: rails, playback redirects and errors, full-screen trailers | Released in v0.8.0; [rails](catalog-discovery.md#v0618-correction), physical test open |
 | Next | Distribute newly confirmed knowledge automatically, without the button; series bundles | Planned |
+| Next | Faster metadata: no fixed pause between titles, text before images, no limit of 1,000 titles | Proposed; [advice](metadata-speed-and-people.md) |
+| Later | Cast and crew with photos, a filmography per person and how much of it the own catalog has | Proposed; [advice](metadata-speed-and-people.md#cast-and-crew) |
 | Later in v0.6.x | Encrypted Backup & Restore (number not assigned) | Planned |
 | v0.7.0 | External collections in the rails, list browser, collection editor, availability, swipe on one device | Released in v0.8.0; [design and phases](external-discovery-collections.md), physical test open |
 | v0.7.1 | Completeness per season and episode, release calendar, more discover filters | Released in v0.8.0; physical test open |
@@ -73,9 +75,24 @@ The precise accelerated Core patch numbers are proposals implementing the owner'
 | v0.7.0-alpha | One setup page during the first start of StreamCore, adaptive pace | Released in v0.8.0; physical test open |
 | v0.8.0 | From book to film and Anniversaries today | Released; [how the lists are made](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/lists.md), physical test open |
 | v0.8.1 | Optimized release: about 10 MB instead of 27 | Released; physical test open |
+| Later | Several titles at once; person references and photos for cast and crew | Proposed; [advice](metadata-speed-and-people.md) |
 | Later | Richer details and discovery | Planned |
+| Later | IMDb ratings and vote counts, with IMDb and TMDB in the order you choose | Planned; [scope](#planned-imdb-ratings-and-source-order) |
 | Later | Distributed API lookups & shared knowledge | Planned |
 | v1.0.0 | Stable Release | Planned |
+
+### Planned: IMDb ratings and source order
+
+Owner request, 27 December 2026. In the owner's experience, IMDb has better filled ratings and vote counts than TMDB.
+
+- **Only the rating and the number of votes** can come from IMDb. Posters, backdrops, titles, summaries, people, trailers and lists stay with TMDB.
+- **Order the sources** the way trailer sources are ordered now: the add-on reports which rating sources are on, and the user puts them in order in StreamCore. The first source that has a rating for the title is used; the next one fills the gap.
+- **Rating and votes stay together.** Both come from the same source, with its name shown. They are never averaged or mixed.
+- **Generic in Core.** Core handles rating sources as opaque IDs with a label, so another source can be added later without a change in Core. IMDb is asked, stored and enforced in the Companion, off by default, and offered during onboarding.
+- **Exact match only.** The link is the IMDb ID that TMDB already supplies with the details. Without that ID the title keeps its TMDB rating; there is no search by title. IMDb adds better scores, not speed; see the [advice on speed and storage](metadata-speed-and-people.md).
+- **Proposed source:** the daily ratings file from the [IMDb Non-Commercial Datasets](https://data.imdb.com/non-commercial-datasets), which holds the title ID, average rating and vote count. Only scores of titles in the own catalog are kept, and no title is sent to IMDb. No scraping of the website.
+
+To settle before building: whether [IMDb's terms](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX) allow this in a publicly distributed app (personal and non-commercial use only, no republished database, required attribution, permission can be withdrawn); the download size on a phone (7 MB in 2023); and whether TMDB lists that sort or filter by rating keep using TMDB scores.
 
 ## 4. Synced Devices Mesh (SDM)
 
@@ -122,7 +139,6 @@ All planned, after SDM readiness and separate authorization. Consent, revocation
 | --- | --- |
 | Trailer Companion | Privacy-conscious authorized trailer discovery/playback; no account or tracking; YouTube trailers only open outside StreamCore, by the user's choice, off by default |
 | TVDB Companion | Optional series metadata |
-| IMDb Companion | Optional movie metadata and ratings |
 | Trakt Companion | Optional watch history and discovery |
 | Family Companion | Optional cross-device family-policy transport; local Core enforcement remains independent |
 
