@@ -1,5 +1,14 @@
 # Wijzigingen StreamCore
 
+## v0.8.4 — Beoordelingen in jouw volgorde (ontwikkelversie · build 120)
+
+- **Kies welke beoordeling telt.** Biedt je add-on meer dan één bron, dan zet je ze in volgorde onder **Metadata ophalen → Beoordelingen**. De eerste bron met een cijfer telt, met het eigen aantal stemmen en de naam erbij. Dat geldt ook voor filters en suggesties. Lijsten uit de add-on houden hun eigen cijfers.
+- **Gekoppelde apparaten krijgen de cijfers ook** als je een film synchroniseert, zelfs zonder eigen add-on.
+- **Metadata blijft hooguit 150 dagen bewaard zonder vernieuwing.** Daarna verdwijnen teksten, afbeeldingen en cijfers, ook als de add-on weg is. Je matches, watchlist, favorieten en geschiedenis blijven, dus een titel vult zich vanzelf weer als je hem ziet.
+- **Eén metadata-engine** achter de kaarten, details, het achtergrondwerk, films die nog komen en filmreeksen. Ze gaan nu overal hetzelfde om met een mislukking, een onduidelijk antwoord en je eigen keuze.
+
+De metadatacache krijgt één extra tabel; bestaande gegevens veranderen niet. IMDb-beoordelingen vragen Metadata Companion v0.8.2 (build 23). Nog niet getest op een echte telefoon. [Hoe het werkt](../ratings-and-retention.md).
+
 ## v0.8.3 — De tv-gids als tijdlijn (ontwikkelversie · build 115)
 
 - **Alle zenders op één tijdlijn.** Zenders blijven links staan, de uren bovenaan, en vegen in één rij verschuift ze allemaal. Een lijn geeft de tijd aan en wat nu op tv is, is blauw. Met **Nu** ga je terug.

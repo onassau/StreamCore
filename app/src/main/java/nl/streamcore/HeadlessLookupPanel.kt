@@ -150,18 +150,9 @@ internal fun extensionError(e:Exception):String=when{
                 var outcome=TraceResult.CANCELLED;var traceReason=tr("Geannuleerd")
                         try{
                             val record=DetailLookupGate.mutex.withLock(0){connection.details(s,c)}
-                            withContext(Dispatchers.IO){
-                                val cache=MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))
-                                val key=metadataCacheKey(media,query.language)
-                                val approved=RememberedMetadataMatch.from(item,record,media.identity().year)
-                                val current=cache.readState(key)
-                                val prior=cache.match(key)
-                                val committed=cache.save(key,record,identity=MetadataFilterIdentity.from(media),language=query.language,
-                                    match=approved,refreshOf=current,expectedMatch=prior,requireUnchanged=true,
-                                    guard={ExtensionPreference(context).read()==item && item.trusted(context) &&
-                                        (guard?.invoke() ?: true)})
-                                check(committed && cache.match(key)==approved) { "Manual confirmation not persisted" }
-                            }
+                            val engine=MetadataEngine.open(context)
+                            val subject=engine.subject(media,query.language,item,TitleRulePreferences(context).read(),emptyList())
+                            check(engine.commit(subject,MetadataAnswer.Found(record,"MANUAL")){item.trusted(context) && (guard?.invoke() ?: true)}){"Manual confirmation not persisted"}
                             outcome=TraceResult.SUCCESS;traceReason=tr("Handmatig bevestigd")
                             if(client===connection){onSaved(record);message=tr("Match opgeslagen.")}
                         }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;traceReason=ProcessTrace.failure(e);if(client===connection)message=extensionError(e)}

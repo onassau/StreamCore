@@ -7,6 +7,7 @@ import nl.streamcore.ipc.*
 import nl.streamcore.ipc.ExtrasWire as X
 import nl.streamcore.ipc.ListsWire as L
 import nl.streamcore.ipc.MetadataWire as W
+import nl.streamcore.ipc.RatingsWire as R
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -230,7 +231,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         require(Build.VERSION.SDK_INT<31 || link.isActivity && link.isImmutable)
         return link
     }
-    private val listOps=L.STATUS..L.SERIES_INDEX
+    private val listOps=L.STATUS..R.LOOKUP
     /** Every reference goes back only to the extension that issued it; the answer is data, never an address to open. */
     suspend fun listSources(language:String):List<ListSourceInfo>{
         val data=try{call(L.STATUS,Bundle().apply{putString("language",language)},timeout=60_000L)}
@@ -287,6 +288,19 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
             throw e
         }
         return ListsCodec.schedule(requireNotNull(data.getString("schedule")))
+    }
+    /** Scores of other sources. An extension without them, or with all of them switched off, has nothing to add. */
+    suspend fun ratingSources():List<RatingSourceInfo>{
+        val data=try{call(R.STATUS,timeout=10_000L)}
+            // An older extension does not know this operation.
+            catch(e:MetadataServiceError){throw if(e.status==W.INVALID)MetadataServiceError(W.INCOMPATIBLE) else e}
+        if(R.FEATURE !in data.getString(R.FEATURES).orEmpty().split(","))throw MetadataServiceError(W.INCOMPATIBLE)
+        return RatingsCodec.sources(requireNotNull(data.getString("sources")))
+    }
+    suspend fun ratings(source:String,ids:List<String>):List<ExternalScore>{
+        require(ids.size in 1..R.MAX_IDS)
+        val data=call(R.LOOKUP,Bundle().apply{putString("source",source);putStringArrayList("ids",ArrayList(ids))},timeout=60_000L)
+        return RatingsCodec.scores(requireNotNull(data.getString("scores"))).onEach{require(it.id in ids)}
     }
     suspend fun status(){
         val response=call(W.STATUS,timeout=5000L)

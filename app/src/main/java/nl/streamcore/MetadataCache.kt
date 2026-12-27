@@ -44,6 +44,7 @@ internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:M
     @Query("DELETE FROM metadata_cache WHERE expiresAt<=:now") suspend fun prune(now:Long)
     @Query("DELETE FROM metadata_cache WHERE `key` IN (SELECT `key` FROM metadata_cache ORDER BY savedAt DESC LIMIT -1 OFFSET 1000)")
     suspend fun trim()
+    @Query("SELECT `key` FROM metadata_cache WHERE savedAt<:before") suspend fun olderThan(before:Long):List<String>
     @Query("DELETE FROM metadata_cache") suspend fun clear()
     @Query("SELECT * FROM metadata_match WHERE `key`=:key") suspend fun match(key:String):MetadataMatchRow?
     @Query("SELECT * FROM metadata_match WHERE `key` IN (:keys)") suspend fun matches(keys:List<String>):List<MetadataMatchRow>
@@ -56,11 +57,12 @@ internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:M
 }
 @Database(entities=[MetadataCacheRow::class,MetadataMatchRow::class,MetadataCheckRow::class,
     KnowledgeRequestRow::class,KnowledgePeerRow::class,KnowledgeDecisionRow::class,KnowledgeAuditRow::class,
-    KnowledgeChangeRow::class,MetadataLinkRow::class],version=6,exportSchema=false)
+    KnowledgeChangeRow::class,MetadataLinkRow::class,MetadataRatingRow::class],version=7,exportSchema=false)
 internal abstract class MetadataCacheDb:RoomDatabase(){
     abstract fun cache():MetadataCacheDao
     abstract fun knowledge():KnowledgeDao
     abstract fun links():MetadataLinkDao
+    abstract fun ratings():MetadataRatingDao
     companion object {
         val MIGRATION_1_2=object:Migration(1,2){
             override fun migrate(db:SupportSQLiteDatabase){db.execSQL("CREATE TABLE IF NOT EXISTS metadata_match (`key` TEXT NOT NULL PRIMARY KEY, savedAt INTEGER NOT NULL, sealed BLOB NOT NULL)")}
@@ -87,9 +89,10 @@ internal abstract class MetadataCacheDb:RoomDatabase(){
             }
         }
         val MIGRATION_5_6=METADATA_LINK_MIGRATION
+        val MIGRATION_6_7=RATING_MIGRATION
         @Volatile private var instance:MetadataCacheDb?=null
         fun get(context:Context):MetadataCacheDb=instance ?: synchronized(this){
-            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6).build().also{instance=it}
+            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7).build().also{instance=it}
         }
     }
 }
@@ -248,7 +251,19 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
         invalidateLocator(identity,invalidateAll)
         db.withTransaction{db.cache().remove(key);db.cache().removeMatch(key)}
     }
-    suspend fun clear()=IdentityPublication.mutate{db.withTransaction{db.cache().clear();db.cache().clearMatches();db.cache().clearChecks()}}
+    /** Removes descriptions that were delivered before [before]. The match stays, so the title is fetched again when it is shown. */
+    suspend fun expire(before:Long):Int{
+        val old=db.cache().olderThan(before);if(old.isEmpty())return 0
+        IdentityPublication.mutateScoped{invalidateAll->db.withTransaction{
+            for(batch in old.chunked(128)){
+                // A description without a match can be the only identity evidence of a title.
+                if(db.cache().matches(batch).size<batch.size)invalidateAll()
+                db.cache().removePayloads(batch)
+            }
+        }}
+        return old.size
+    }
+    suspend fun clear()=IdentityPublication.mutate{db.withTransaction{db.cache().clear();db.cache().clearMatches();db.cache().clearChecks();db.ratings().clear()}}
     companion object{
         /** Record only: no locator, provider item, account or profile. */
         fun encodeJson(record:MetadataRecord)=JSONObject().put("provider",record.provider).put("externalId",record.externalId)

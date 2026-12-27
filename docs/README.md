@@ -17,6 +17,7 @@ StreamCore plays your own authorized sources. Start without integrations; add op
 - [Browse your library](guide/catalog.md) — movies, series, TV, filters, layout and matching.
 - [Watch and resume](guide/playback.md) — select streams, languages and smart playback.
 - [Optional metadata](guide/metadata.md) — connect a companion before import, configure enrichment.
+- [Ratings and how long metadata is kept](ratings-and-retention.md) — order the sources of ratings; what goes after 150 days and what stays.
 
 ## Configuration and help
 - [Settings reference](guide/settings.md) — what each switch does, defaults and dependencies.

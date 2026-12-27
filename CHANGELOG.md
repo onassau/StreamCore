@@ -1,5 +1,14 @@
 # StreamCore changelog
 
+## v0.8.4 — Ratings in your order (development · code 120)
+
+- **Choose which rating counts.** When your add-on offers more than one source, you put them in order under **Metadata ophalen → Beoordelingen**. The first source with a score counts, with its own number of votes and its name. It also counts in filters and suggestions. Lists of the add-on keep their own scores.
+- **Paired devices receive the scores too** when you synchronize a film, also without an add-on of their own.
+- **Metadata is kept for at most 150 days without a refresh.** After that texts, pictures and scores go, also without the add-on. Your matches, watchlist, favorites and history stay, so a title fills itself again when you see it.
+- **One metadata engine** behind the cards, details, background work, upcoming films and film series. They now treat a failure, an unclear answer and your own choice in the same way.
+
+The metadata cache gets one extra table; nothing existing changes. IMDb ratings need Metadata Companion v0.8.2 (build 23). Not yet tested on a physical phone. [How it works](docs/ratings-and-retention.md).
+
 ## v0.8.3 — The TV guide as a timeline (development · code 115)
 
 - **All channels on one timeline.** Channels stay at the left, hours at the top, and a swipe in any row moves all of them. A line marks the time and what is on now is blue. **Nu** brings you back.

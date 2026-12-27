@@ -71,6 +71,7 @@ internal fun metadataCardText(media:Media,record:MetadataRecord?,full:Boolean=fa
         year?.let{add(it.toString())}
         accepted?.rating?.takeIf{accepted.votes!=0}?.let{add("★ "+String.format(Locale.getDefault(),"%.1f",it)+(if(expanded)"/10" else ""))}
         if(expanded || !media.hasDetails())accepted?.votes?.let{add(if(expanded)NumberFormat.getIntegerInstance().format(it)+tr(" stemmen") else compactVotes(it))}
+        if(expanded && accepted?.rating!=null)accepted.scoreSource?.let{add(it)}
     }.joinToString(" · ")
     return MetadataCardText(accepted?.title ?: if(media.kind==MediaKind.MOVIE || media.kind==MediaKind.SERIES)identity.title else media.displayTitle(),label(full),label(true))
 }
@@ -98,7 +99,7 @@ private fun acceptedFor(media:Media,record:MetadataRecord?,remembered:Remembered
 internal suspend fun acceptedMetadata(context:Context,media:Media,language:String):MetadataRecord?{
     val cache=VisibleMetadataCache.get(context)
     val key=metadataCacheKey(media,language)
-    return acceptedFor(media,cache.read(key),cache.match(key))
+    return acceptedFor(media,cache.read(key),cache.match(key))?.let{TitleRatings.state.value.apply(key,it)}
 }
 
 /** Only composed movie/series cards observe a single indexed key. Never scan or enrich a whole catalog. */
@@ -130,7 +131,8 @@ internal suspend fun acceptedMetadata(context:Context,media:Media,language:Strin
         }catch(e:CancellationException){throw e}
         catch(_:Exception){VisualMemory.put(memoryKey,null);visual=null}
     }
-    return visual
+    val ratings by TitleRatings.state.collectAsState()
+    return remember(visual,ratings.sources,ratings.scores[key]){visual?.let{it.copy(record=ratings.apply(key,it.record))}}
 }
 
 @Composable internal fun MetadataCardArtwork(media:Media,source:Source?,visual:MetadataVisual?,modifier:Modifier=Modifier,scale:ContentScale=ContentScale.Fit){
