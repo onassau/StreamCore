@@ -8,7 +8,7 @@
 - **Searching still lists the hits per channel**, starting at what is on now or still comes.
 - Holes and overlaps in a guide no longer shift the programmes after them.
 
-No change to the database. Not yet tested on a physical phone. [How the guide works](docs/tv-guide.md).
+No change to the database. Not yet tested on a physical phone. [How the guide works](docs/tv-guide.md) · [Release notes](docs/releases/v0.8.3.md).
 
 ## v0.8.2 — Clearer search and suggestions, metadata for what you see (development · code 114)
 
