@@ -38,7 +38,7 @@ import java.time.LocalDate
 
 /** Pictures of titles that are not in the catalog: only what is on screen, in small batches, kept locally. */
 internal object ExternalArt{
-    private data class Key(val ref:String,val landscape:Boolean,val large:Boolean){val file get()=ref+(if(landscape)"-b" else if(large)"-l" else "-p")}
+    private data class Key(val ref:String,val landscape:Boolean,val large:Boolean,val portrait:Boolean=false){val file get()=ref+(if(portrait)(if(large)"-h" else "-s") else if(landscape)"-b" else if(large)"-l" else "-p")}
     private data class Wanted(val key:Key,val path:String,val result:CompletableDeferred<ByteArray?>)
     private const val MAX_DISK=64L*1024*1024
     private val memory=LruCache<String,ImageBitmap>(80)
@@ -47,14 +47,16 @@ internal object ExternalArt{
     private val missing=LruCache<String,Long>(400)
     private var worker:Job?=null
     private fun folder(context:Context)=File(context.cacheDir,"list-art").apply{mkdirs()}
-    fun peek(ref:String,landscape:Boolean=false,large:Boolean=false)=memory.get(Key(ref,landscape,large).file)
-    suspend fun load(context:Context,ref:String,landscape:Boolean=false,large:Boolean=false):ImageBitmap?{
-        val key=Key(ref,landscape,large);memory.get(key.file)?.let{return it}
+    fun peek(ref:String,landscape:Boolean=false,large:Boolean=false,portrait:Boolean=false)=memory.get(Key(ref,landscape,large,portrait).file)
+    /** [path]: the artwork key of something that is not one of the stored titles, such as a person. Empty when it has none. */
+    suspend fun load(context:Context,ref:String,landscape:Boolean=false,large:Boolean=false,portrait:Boolean=false,path:String?=null):ImageBitmap?{
+        val key=Key(ref,landscape,large,portrait);memory.get(key.file)?.let{return it}
         val bytes=withContext(Dispatchers.IO){
             val file=File(folder(context),key.file)
             if(file.isFile)runCatching{file.readBytes().also{file.setLastModified(System.currentTimeMillis())}}.getOrNull()?.let{safePosterBytes(it,landscape)}?.let{return@withContext it}
             // Do not ask again and again while the extension is away.
             if((missing.get(key.file) ?: 0L)>System.currentTimeMillis())return@withContext null
+            if(path!=null)return@withContext path.ifEmpty{null}?.let{fetch(context,key,it)}
             val item=Collections.engine(context).title(ref)?.item ?: return@withContext null
             fetch(context,key,(if(landscape)item.backdrop else item.poster) ?: return@withContext null)
         } ?: return null
@@ -75,8 +77,8 @@ internal object ExternalArt{
         while(true){
             val batch=mutableListOf(queue.receive());delay(40)
             while(batch.size<ListsWire.MAX_ARTWORK)batch+=queue.tryReceive().getOrNull() ?: break
-            for((shape,rows) in batch.filter{!it.result.isCompleted}.groupBy{it.key.landscape to it.key.large}){
-                val found=try{Collections.request(context){it.listArtwork(rows.map{r->r.path}.distinct(),shape.first,shape.second)}}
+            for((shape,rows) in batch.filter{!it.result.isCompleted}.groupBy{Triple(it.key.landscape,it.key.large,it.key.portrait)}){
+                val found=try{Collections.request(context){it.listArtwork(rows.map{r->r.path}.distinct(),shape.first,shape.second,shape.third)}}
                     catch(e:TimeoutCancellationException){emptyMap()}catch(e:CancellationException){if(!currentCoroutineContext().isActive)throw e;emptyMap()}catch(_:Exception){emptyMap<String,ByteArray>()}
                 for(row in rows){
                     val bytes=found[row.path]
@@ -95,10 +97,10 @@ internal object ExternalArt{
         for(file in folder(context).listFiles().orEmpty().sortedByDescending{it.lastModified()}){total+=file.length();if(total>MAX_DISK)file.delete()}
     }
 }
-@Composable internal fun rememberExternalArt(ref:String?,landscape:Boolean=false,large:Boolean=false):ImageBitmap?{
+@Composable internal fun rememberExternalArt(ref:String?,landscape:Boolean=false,large:Boolean=false,portrait:Boolean=false,path:String?=null):ImageBitmap?{
     val context=LocalContext.current.applicationContext
-    var image by remember(ref,landscape,large){mutableStateOf(ref?.let{ExternalArt.peek(it,landscape,large)})}
-    LaunchedEffect(ref,landscape,large){if(ref!=null && image==null)try{image=ExternalArt.load(context,ref,landscape,large)}catch(e:CancellationException){throw e}catch(_:Exception){}}
+    var image by remember(ref,landscape,large,portrait){mutableStateOf(ref?.let{ExternalArt.peek(it,landscape,large,portrait)})}
+    LaunchedEffect(ref,landscape,large,portrait,path){if(ref!=null && image==null)try{image=ExternalArt.load(context,ref,landscape,large,portrait,path)}catch(e:CancellationException){throw e}catch(_:Exception){}}
     return image
 }
 
@@ -126,8 +128,8 @@ internal fun Availability.icon()=when(this){
         Text(state.label,style=MaterialTheme.typography.labelSmall.copy(letterSpacing=0.sp),color=if(filled)Color.White else color,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
 }
-@Composable internal fun ExternalPoster(ref:String?,title:String,modifier:Modifier=Modifier,large:Boolean=false){
-    val image=rememberExternalArt(ref,large=large)
+@Composable internal fun ExternalPoster(ref:String?,title:String,modifier:Modifier=Modifier,large:Boolean=false,path:String?=null){
+    val image=rememberExternalArt(ref,large=large,path=path)
     Surface(modifier,shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){
         if(image!=null)Image(image,null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
         else Box(Modifier.fillMaxSize().padding(8.dp),contentAlignment=Alignment.Center){Text(title,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=5,overflow=TextOverflow.Ellipsis)}
@@ -156,7 +158,12 @@ internal fun Availability.icon()=when(this){
 }
 
 /** Details of a title that is not, or not certainly, in the catalog. Found versions always open the regular details. An announced title leads with its trailer and facts. */
-@Composable internal fun ExternalTitleDialog(ref:String,vm:MainModel,visible:Boolean=true,openMedia:(Media)->Unit,notice:String?=null,close:()->Unit){
+@Composable internal fun ExternalTitleDialog(ref:String,vm:MainModel,visible:Boolean=true,openMedia:(Media)->Unit,notice:String?=null,depth:Int=0,close:()->Unit){
+    var person by remember(ref){mutableStateOf<CreditedPerson?>(null)}
+    ExternalTitlePage(ref,vm,visible,openMedia,notice,if(depth<8){{person=it}} else null,close)
+    person?.let{PersonDialog(it,vm,Collections.language(LocalContext.current.applicationContext),depth){person=null}}
+}
+@Composable private fun ExternalTitlePage(ref:String,vm:MainModel,visible:Boolean,openMedia:(Media)->Unit,notice:String?,openPerson:((CreditedPerson)->Unit)?,close:()->Unit){
     val context=LocalContext.current.applicationContext
     val askNotice=rememberWatchlistPermission(vm.profile)
     val engine=remember(context){Collections.engine(context)}
@@ -178,7 +185,9 @@ internal fun Availability.icon()=when(this){
     val covered=!visible || vm.titleSearches.size>LocalSearchLayer.current
     KeepScroll(scroll,covered)
     var retry by remember(ref){mutableIntStateOf(0)}
-    val more=rememberUpcomingDetails(ref,info?.item,upcoming && !covered,retry)
+    // A title from a person's page came with little more than its name.
+    val sparse=info?.item?.overview?.isBlank()==true
+    val more=rememberUpcomingDetails(ref,info?.item,!covered,retry)
     if(covered)return
     val poster=rememberExternalArt(ref)
     BackScreenChrome()
@@ -220,7 +229,7 @@ internal fun Availability.icon()=when(this){
                         if(saved)OutlinedButton(onClick={coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,false)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Bookmark,null);Spacer(Modifier.width(8.dp));Text(tr("Van watchlist verwijderen"))}
                         else FilledTonalButton(onClick={askNotice();coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,true)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.BookmarkBorder,null);Spacer(Modifier.width(8.dp));Text(tr("Op watchlist zetten"))}
                         if(saved && title.state!=Availability.AVAILABLE)WatchlistNotice(vm.profile)
-                        if(upcoming){
+                        if(upcoming || sparse){
                             DetailSection(tr("Samenvatting"),initiallyOpen=true){
                                 val overview=record?.overview.orEmpty()
                                 if(overview.isBlank() && more.loading)PlaceholderText() else Text(overview.ifBlank{tr("Nog geen samenvatting beschikbaar.")},style=MaterialTheme.typography.bodyMedium)
@@ -242,8 +251,11 @@ internal fun Availability.icon()=when(this){
                             }
                         }
                         if(item.kind=="SERIES")DetailSection(tr("Seizoenen en afleveringen")){EpisodeOverview(ref,vm,null,openMedia)}
-                        if(upcoming)more.record?.extended?.let{ExtendedMetadataSection(media,more.record,Collections.language(context),vm,openMedia)}
-                        else LocalTrailerSection(media,record,vm,emptyList(),true)
+                        if(!upcoming)LocalTrailerSection(media,basic,vm,emptyList(),true)
+                        if(openPerson!=null){
+                            PeopleSections(more.record,more.loading,Collections.language(context),vm,openPerson)
+                            more.record?.let{ExtendedMetadataSection(media,it,Collections.language(context),vm,openMedia)}
+                        }
                         if(!upcoming)DetailSection(tr("Te zien bij streamingdiensten")){
                             val now=services
                             if(now==null){

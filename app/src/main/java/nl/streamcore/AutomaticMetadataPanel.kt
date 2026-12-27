@@ -28,7 +28,7 @@ internal object DetailLookupGate{
     }
     @Synchronized fun clear(key:String){negative.remove(key)}
 }
-@Composable internal fun AutomaticMetadataPanel(media:Media,language:String,sources:List<String>,covered:Boolean=false,onDiagnostic:(String)->Unit={},onConfigure:()->Unit){
+@Composable internal fun AutomaticMetadataPanel(media:Media,language:String,sources:List<String>,covered:Boolean=false,onDiagnostic:(String)->Unit={},onBusy:(Boolean)->Unit={},onConfigure:()->Unit){
     val context=LocalContext.current.applicationContext
     val revision by MetadataPreferences.changes.collectAsState()
     val learned=rememberTitleRules()
@@ -54,6 +54,11 @@ internal object DetailLookupGate{
     val rejected=remember(key){mutableStateListOf<String>()}
     var visualProof by remember(key){mutableStateOf<List<PosterFingerprint>?>(null)}
     LaunchedEffect(enabled,status,busy,visualReason){onDiagnostic(if(!enabled)tr("Automatische metadata uit") else visualReason.ifBlank{status ?: if(busy)tr("Metadata ophalen") else tr("Geen actieve metadatakeuze")})}
+    // Longer than [busy]: from the first look at what is stored until there is an answer. What just arrived needs a moment to appear.
+    var turn by remember(key){mutableStateOf<Any?>(null)}
+    var quiet by remember(key){mutableStateOf(false)}
+    val working=enabled && turn!=null && choices.isEmpty()
+    LaunchedEffect(working){if(!working)delay(400);onBusy(working)}
     if(!enabled)return
     val offered=posters.toMap()
     LaunchedEffect(key,choices,offered,posterRevision,selection,learned,prefetchComplete,sources,review,rejected.toList()){
@@ -92,7 +97,9 @@ internal object DetailLookupGate{
     val waits=covered && choices.isEmpty()
     LaunchedEffect(key,retry,enabled,cancelled,revision,learned,0 in pausedLevels,executionPaused,waits){
         status=null;busy=false;choices=emptyList();recommended=null;visualRecommended=null;visualReason="";prefetchComplete=false;visualProof=null;posters.clear();selection=null
-        if(cancelled || waits || 0 in pausedLevels || executionPaused)return@LaunchedEffect
+        if(cancelled || waits || 0 in pausedLevels || executionPaused){turn=null;return@LaunchedEffect}
+        val me=Any();turn=me;quiet=false
+        currentCoroutineContext().job.invokeOnCompletion{if(turn===me)turn=null}
         val choice=try{withContext(Dispatchers.IO){ExtensionPreference(context).read()}}
         catch(e:CancellationException){throw e}catch(_:Exception){status=tr("Metadata-app kon niet worden gecontroleerd.");return@LaunchedEffect}
         if(!presentationMetadataQuery(media,language,learned).valid())return@LaunchedEffect
@@ -104,7 +111,10 @@ internal object DetailLookupGate{
             status=tr("Releasejaar gewijzigd. Controleer de opgeslagen match.");return@LaunchedEffect
         }
         if(cached.first?.stale==false){
-            visualReason=when(cached.second?.origin){"MANUAL"->tr("Handmatig bevestigd");"PEER","PEER_RELATED"->tr("Kennis ontvangen van vertrouwd apparaat");"AUTO_TITLE"->tr("Automatisch gekoppeld op titelbewijs");"AUTO_VISUAL"->tr("Automatisch gekoppeld op posterbewijs");"DERIVED"->tr("Overgenomen van bevestigde identiteit");else->""};return@LaunchedEffect
+            visualReason=when(cached.second?.origin){"MANUAL"->tr("Handmatig bevestigd");"PEER","PEER_RELATED"->tr("Kennis ontvangen van vertrouwd apparaat");"AUTO_TITLE"->tr("Automatisch gekoppeld op titelbewijs");"AUTO_VISUAL"->tr("Automatisch gekoppeld op posterbewijs");"DERIVED"->tr("Overgenomen van bevestigde identiteit");else->""}
+            // An add-on that was updated since can say who the people in this title are. A failure costs nothing that is shown.
+            quiet=choice!=null && cached.second?.trusted(choice)==true && cached.first?.let{People.canComplete(context,choice,it)}==true
+            if(!quiet)return@LaunchedEffect
         }
         if(cached.first!=null && cached.second==null){status=tr("Opgeslagen metadata is verouderd. Vernieuw de match handmatig.");return@LaunchedEffect}
         if(choice==null){status=tr("Koppel een metadata-app om automatisch te verrijken.");return@LaunchedEffect}
@@ -209,7 +219,7 @@ internal object DetailLookupGate{
         })
     }
     if(busy || choices.isNotEmpty())TextButton(onClick={cancelled=true}){Text(tr("Metadata annuleren"))}
-    if(cancelled || status!=null){
+    if(cancelled || status!=null && !quiet){
         status?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
         Row{
             TextButton(onClick={cancelled=false;retry++}){Text(tr("Opnieuw proberen"))}

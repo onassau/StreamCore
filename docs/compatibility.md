@@ -2,7 +2,7 @@
 
 This is the overview for StreamCore and all of its add-ons. It lives here because StreamCore defines the contracts between the apps. The add-ons link to this page and do not keep a list of their own.
 
-**Checked up to:** StreamCore build 120 · Metadata Companion build 23 · Synced Devices Mesh build 22.
+**Checked up to:** StreamCore build 121 · Metadata Companion build 24 · Synced Devices Mesh build 22.
 
 A version name can cover several builds, so the **build number** decides. You find it in the Settings of StreamCore, and for every app in the Android app info or the name of the download.
 
@@ -25,13 +25,16 @@ A version name can cover several builds, so the **build number** decides. You fi
 
 ### StreamCore and Metadata Companion
 
-| | Companion build 11 (v0.1.7-alpha) | Companion builds 21–22 (v0.8.0–v0.8.1) | Companion build 23 (v0.8.2, development) |
-| --- | --- | --- | --- |
-| **StreamCore build 39** (v0.5.15) | Metadata | Metadata | Metadata |
-| **StreamCore build 86** (v0.6.7) | Metadata | Metadata | Metadata |
-| **StreamCore builds 112–113** (v0.8.0–v0.8.1) | Metadata; for lists and trailers StreamCore asks to update the add-on | Everything | Everything except IMDb ratings |
-| **StreamCore builds 114–115** (v0.8.2–v0.8.3, development) | The same as 112–113 | Everything | Everything except IMDb ratings |
-| **StreamCore build 120** (v0.8.4, development) | The same as 112–113 | Everything except IMDb ratings | Everything |
+| | Companion build 11 (v0.1.7-alpha) | Companion builds 21–22 (v0.8.0–v0.8.1) | Companion build 23 (v0.8.2, development) | Companion build 24 (v0.8.3, development) |
+| --- | --- | --- | --- | --- |
+| **StreamCore build 39** (v0.5.15) | Metadata | Metadata | Metadata | Metadata |
+| **StreamCore build 86** (v0.6.7) | Metadata | Metadata | Metadata | Metadata |
+| **StreamCore builds 112–113** (v0.8.0–v0.8.1) | Metadata; for lists and trailers StreamCore asks to update the add-on | Everything | Everything except IMDb ratings | Everything except IMDb ratings and people |
+| **StreamCore builds 114–115** (v0.8.2–v0.8.3, development) | The same as 112–113 | Everything | Everything except IMDb ratings | Everything except IMDb ratings and people |
+| **StreamCore build 120** (v0.8.4, development) | The same as 112–113 | Everything except IMDb ratings | Everything | Everything except people |
+| **StreamCore build 121** (v0.8.5, development) | The same as 112–113 | Everything except IMDb ratings and people | Everything except people | Everything |
+
+"People" means photos, counts and the page of a person. Names and roles are there in every combination.
 
 StreamCore build 13 (v0.4.3) has no connection for this add-on.
 
@@ -41,18 +44,18 @@ StreamCore build 13 (v0.4.3) has no connection for this add-on.
 | --- | --- |
 | **StreamCore builds 13, 39 and 86** (v0.4.3, v0.5.15, v0.6.7) | No connection; Mesh does nothing for StreamCore |
 | **StreamCore builds 112–113** (v0.8.0–v0.8.1) | Everything |
-| **StreamCore builds 114–115 and 120** (v0.8.2–v0.8.4, development) | Everything |
+| **StreamCore builds 114–115 and 120–121** (v0.8.2–v0.8.5, development) | Everything |
 
 ### Two devices with each other
 
 | | Builds that work together |
 | --- | --- |
-| StreamCore on both devices | 112–115 and 120, in any combination. Scores of other sources arrive only from and on build 120 |
+| StreamCore on both devices | 112–115 and 120–121, in any combination. Scores of other sources arrive only from and on builds 120–121, references to people only from and on build 121 |
 | Mesh on both devices | 21–22, in any combination |
 
 ## From which build per function
 
-Both sides need at least the build in their column. "Every build from" matters for test builds only: some versions were developed next to each other, so a test build in between can lack the function. All signed releases from v0.8.0 have every function in these tables, except the rows that start at StreamCore build 120.
+Both sides need at least the build in their column. "Every build from" matters for test builds only: some versions were developed next to each other, so a test build in between can lack the function. All signed releases from v0.8.0 have every function in these tables, except the rows that start at StreamCore build 120 or 121.
 
 ### With the Metadata Companion
 
@@ -68,6 +71,7 @@ Both sides need at least the build in their column. "Every build from" matters f
 | Trailers that open in another app | `link.v1` | 108 (v0.7.8), every build from 111 | 16 (v0.5.0-alpha), every build from 19 |
 | Setup in one step | Optional setup extras | 111 (v0.7.11), every build from 112 | 20 (v0.7.0-alpha) |
 | Ratings of other sources, such as IMDb | `ratings.v1`, operations 22–23 | 120 (v0.8.4) | 23 (v0.8.2) |
+| Photos, films and series of people in the credits | `people.v1`, operation 24 and capability `people` | 121 (v0.8.5) | 24 (v0.8.3) |
 | Lists in the language of the app | `appLanguage`, optional | 112 (v0.8.0) | 20 (v0.7.0-alpha) |
 
 ¹ The oldest build in the current Companion repository. Earlier builds came from this repository and are not covered here.
@@ -93,7 +97,7 @@ Both sides need at least the build in their column. "Every build from" matters f
 | StreamCore builds 94–98, Mesh from build 18 | Mesh falls back to the identity of the film, without description and artwork |
 | StreamCore from build 99, Mesh builds 16–17 | The same: only the identity is delivered |
 
-Since Metadata IPC 2 and Mesh IPC 1 no operation was removed or renumbered. The contract files between StreamCore and the Companion are identical in v0.8.0, v0.8.1 and both development versions. `RatingsWire.kt` was added in StreamCore build 120 and Companion build 23; the existing files did not change.
+Since Metadata IPC 2 and Mesh IPC 1 no operation was removed or renumbered. The contract files between StreamCore and the Companion are identical in v0.8.0, v0.8.1 and the development versions. `RatingsWire.kt` was added in StreamCore build 120 and Companion build 23, `PeopleWire.kt` in StreamCore build 121 and Companion build 24; the existing files did not change. From build 24 a credit in the details has two extra fields, for the person and the photo. Every older StreamCore ignores them.
 
 ### What does not work together
 
@@ -113,6 +117,7 @@ Since Metadata IPC 2 and Mesh IPC 1 no operation was removed or renumbered. The 
 
 Not established:
 
+- StreamCore 121 with Companion 24 ran together only in the screenshot test on demo data, in one process and with invented people.
 - StreamCore 120 with Companion 23 ran together only in the screenshot test on demo data, in one process and with invented scores.
 - StreamCore 113–115 with Companion 22 did not run together in CI. The contract files are identical to those of build 112.
 - Combinations with StreamCore 39 and 86, and with Companion 11, follow from the code only.

@@ -1,5 +1,16 @@
 # Wijzigingen StreamCore
 
+## v0.8.5 — Cast en crew met foto's (ontwikkelversie · build 121)
+
+- **Mensen krijgen een gezicht.** De details van een film of serie tonen cast en crew met een ronde foto en hun rol. Wie geen foto heeft, krijgt initialen.
+- **Zie wat je van iemand hebt.** Onder de foto staat 🎞️ 3/16 🎬 6/7: 3 van de 16 films en 6 van de 7 series staan in je catalogus. Elke titel telt één keer, ook als iemand erin speelde én hem regisseerde.
+- **Tik op iemand voor alle films en series**, met wat je hebt voorop. Een titel die je mist, opent een eigen pagina, voor je watchlist.
+- **Titels buiten je catalogus tonen nu ook hun cast** en gerelateerde titels.
+- **Placeholders houden de rij op zijn plek** terwijl namen, foto's en tellingen onderweg zijn.
+- **Zuinig met aanvragen en opslag.** Eén aanvraag per persoon, alleen voor wie in beeld is, 30 dagen bewaard als tekst. Foto's delen de bestaande afbeeldingencache.
+
+Talkshows, nieuws en titels die nog moeten uitkomen tellen niet mee. De metadatacache krijgt één extra tabel; bestaande gegevens veranderen niet. Vraagt Metadata Companion v0.8.3 (build 24); met een oudere zie je namen en rollen. Nog niet getest op een echte telefoon. [Hoe het werkt](../cast-and-crew.md).
+
 ## v0.8.4 — Beoordelingen in jouw volgorde (ontwikkelversie · build 120)
 
 - **Kies welke beoordeling telt.** Biedt je add-on meer dan één bron, dan zet je ze in volgorde onder **Metadata ophalen → Beoordelingen**. De eerste bron met een cijfer telt, met het eigen aantal stemmen en de naam erbij. Dat geldt ook voor filters en suggesties. Lijsten uit de add-on houden hun eigen cijfers.

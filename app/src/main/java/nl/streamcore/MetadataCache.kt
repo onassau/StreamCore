@@ -57,12 +57,13 @@ internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:M
 }
 @Database(entities=[MetadataCacheRow::class,MetadataMatchRow::class,MetadataCheckRow::class,
     KnowledgeRequestRow::class,KnowledgePeerRow::class,KnowledgeDecisionRow::class,KnowledgeAuditRow::class,
-    KnowledgeChangeRow::class,MetadataLinkRow::class,MetadataRatingRow::class],version=7,exportSchema=false)
+    KnowledgeChangeRow::class,MetadataLinkRow::class,MetadataRatingRow::class,PersonRow::class],version=8,exportSchema=false)
 internal abstract class MetadataCacheDb:RoomDatabase(){
     abstract fun cache():MetadataCacheDao
     abstract fun knowledge():KnowledgeDao
     abstract fun links():MetadataLinkDao
     abstract fun ratings():MetadataRatingDao
+    abstract fun people():PersonDao
     companion object {
         val MIGRATION_1_2=object:Migration(1,2){
             override fun migrate(db:SupportSQLiteDatabase){db.execSQL("CREATE TABLE IF NOT EXISTS metadata_match (`key` TEXT NOT NULL PRIMARY KEY, savedAt INTEGER NOT NULL, sealed BLOB NOT NULL)")}
@@ -90,9 +91,10 @@ internal abstract class MetadataCacheDb:RoomDatabase(){
         }
         val MIGRATION_5_6=METADATA_LINK_MIGRATION
         val MIGRATION_6_7=RATING_MIGRATION
+        val MIGRATION_7_8=PERSON_MIGRATION
         @Volatile private var instance:MetadataCacheDb?=null
         fun get(context:Context):MetadataCacheDb=instance ?: synchronized(this){
-            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7).build().also{instance=it}
+            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8).build().also{instance=it}
         }
     }
 }
@@ -263,7 +265,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
         }}
         return old.size
     }
-    suspend fun clear()=IdentityPublication.mutate{db.withTransaction{db.cache().clear();db.cache().clearMatches();db.cache().clearChecks();db.ratings().clear()}}
+    suspend fun clear()=IdentityPublication.mutate{db.withTransaction{db.cache().clear();db.cache().clearMatches();db.cache().clearChecks();db.ratings().clear();db.people().clear()}}
     companion object{
         /** Record only: no locator, provider item, account or profile. */
         fun encodeJson(record:MetadataRecord)=JSONObject().put("provider",record.provider).put("externalId",record.externalId)

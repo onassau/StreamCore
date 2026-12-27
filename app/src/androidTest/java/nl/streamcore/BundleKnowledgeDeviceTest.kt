@@ -161,7 +161,7 @@ class BundleKnowledgeDeviceTest{
                 }
                 sql.execSQL("INSERT INTO metadata_match VALUES('kept',1,x'0102')");sql.version=3
             }
-            val md=Room.databaseBuilder(context,MetadataCacheDb::class.java,name).addMigrations(MetadataCacheDb.MIGRATION_3_4,MetadataCacheDb.MIGRATION_4_5,MetadataCacheDb.MIGRATION_5_6,MetadataCacheDb.MIGRATION_6_7).build()
+            val md=Room.databaseBuilder(context,MetadataCacheDb::class.java,name).addMigrations(MetadataCacheDb.MIGRATION_3_4,MetadataCacheDb.MIGRATION_4_5,MetadataCacheDb.MIGRATION_5_6,MetadataCacheDb.MIGRATION_6_7,MetadataCacheDb.MIGRATION_7_8).build()
             try{assertEquals(1,md.cache().matchCount());assertEquals(listOf("kept"),md.links().unlinked());md.knowledge().putRequest(KnowledgeRequestRow("r","MOVIE","s","i",1,1,"PLANNED"));assertEquals("r",md.knowledge().unsubmitted().single().ref)}finally{md.close()}
         }finally{context.deleteDatabase(name)}
     }

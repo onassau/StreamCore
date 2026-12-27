@@ -21,6 +21,9 @@ Approved cached information stays visible when stale and can refresh after seven
 
 Search sends title, kind, year and language to the selected companion; not stream URLs, credentials or viewing history. The companion may contact its own external service under its own policy.
 
+## Cast and crew
+*Development version (StreamCore v0.8.5 and Companion v0.8.3).* The details show people with a photo and what you have of them: 🎞️ 3/16 means 3 of the 16 films. Tap somebody for all their films and series. [What the numbers mean](../cast-and-crew.md).
+
 ## Trailers
 *Development version (StreamCore v0.6.15 and Companion v0.1.8-alpha).* Open Settings → **Add-ons** → **Trailers**, turn on external trailer sources, pair the Companion separately from metadata and enable a source there. Trailers then appear in the details of a film or series.
 

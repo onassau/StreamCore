@@ -1,5 +1,7 @@
 package nl.streamcore
 
+import nl.streamcore.ipc.ListsWire
+import nl.streamcore.ipc.PeopleWire
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -64,8 +66,11 @@ internal fun sameApprovedIdentity(a:MetadataRecord,b:MetadataRecord):Boolean =
     (a.year==null || b.year==null || a.year==b.year)
 
 /** Optional bounded descriptive data, never a URL, component name or executable instruction. */
-internal data class MetadataCredit(val name:String,val role:String){
-    fun valid()=name.isNotBlank() && name.length<=120 && role.length<=120
+internal data class MetadataCredit(val name:String,val role:String,
+    /** Opaque reference and artwork key of the add-on. Both are missing with an older one. */
+    val person:String?=null,val photo:String?=null){
+    fun valid()=name.isNotBlank() && name.length<=120 && role.length<=120 && (person==null || PeopleWire.reference.matches(person)) &&
+        (photo==null || photo.length<=200 && ListsWire.validRef(photo))
 }
 internal data class MetadataRelated(val title:String,val kind:String,val year:Int?=null){
     fun valid()=title.isNotBlank() && title.length<=MetadataProtocol.MAX_TITLE &&
@@ -108,7 +113,9 @@ internal object MetadataExtendedCodec{
                 return (0 until a.length()).map{read(a,it)}
             }
             fun credits(key:String,limit:Int)=items(key,limit){a,i->
-                val o=a.getJSONObject(i);MetadataCredit(o.getString("name"),o.optString("role",""))
+                val o=a.getJSONObject(i);MetadataCredit(o.getString("name"),o.optString("role",""),
+                    // Something else in these two never costs the title its names.
+                    o.optString("person").takeIf{PeopleWire.reference.matches(it)},o.optString("photo").takeIf{it.length<=200 && ListsWire.validRef(it)})
             }
             MetadataExtended(credits("cast",30),credits("crew",20),
                 items("companies",20){a,i->a.getString(i)},
@@ -119,7 +126,7 @@ internal object MetadataExtendedCodec{
         }.getOrNull()
     }
     fun encode(e:MetadataExtended):String{
-        fun credits(c:List<MetadataCredit>)=JSONArray(c.map{JSONObject().put("name",it.name).put("role",it.role)})
+        fun credits(c:List<MetadataCredit>)=JSONArray(c.map{JSONObject().put("name",it.name).put("role",it.role).apply{it.person?.let{p->put("person",p)};it.photo?.let{p->put("photo",p)}}})
         return JSONObject().put("cast",credits(e.cast)).put("crew",credits(e.crew))
             .put("companies",JSONArray(e.companies))
             .put("related",JSONArray(e.related.map{JSONObject().put("title",it.title).put("kind",it.kind).put("year",it.year ?: JSONObject.NULL)}))

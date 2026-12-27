@@ -310,6 +310,8 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
     var posterChoiceError by remember{mutableStateOf(false)}
     var otherDetail by remember(media.source,media.id){mutableStateOf<Media?>(null)}
     var openedSeries by rememberSaveable(media.source,media.id){mutableStateOf<String?>(null)}
+    var openedPerson by remember(media.source,media.id){mutableStateOf<CreditedPerson?>(null)}
+    var metadataBusy by remember(media.source,media.id){mutableStateOf(true)}
     val coroutine=rememberCoroutineScope()
     val knowledgeCapability=rememberKnowledgeCapability()
     val publication by IdentityPublication.session.collectAsState()
@@ -544,7 +546,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     if(failed)Text(tr("Extra lokale versies konden niet worden geladen."),style=MaterialTheme.typography.bodySmall)
                     if(local?.truncated==true)Text(tr("Lokale resultaten zijn begrensd; de lijst kan onvolledig zijn."),style=MaterialTheme.typography.bodySmall)
                     if(!compact){
-                    if(!edit && !manualOpened && source!=null)AutomaticMetadataPanel(media,language,ids,covered=otherDetail!=null || openedSeries!=null,onDiagnostic={metadataReason=it}){manualOpened=true;edit=true}
+                    if(!edit && !manualOpened && source!=null)AutomaticMetadataPanel(media,language,ids,covered=otherDetail!=null || openedSeries!=null || openedPerson!=null,onDiagnostic={metadataReason=it},onBusy={metadataBusy=it}){manualOpened=true;edit=true}
                     val overview=record?.overview?.takeIf{it.isNotBlank()} ?: media.description.takeIf{it.isNotBlank()}
                     DetailSection(tr("Samenvatting"),initiallyOpen=true,topic="details.summary"){
                         Text(overview ?: tr("Geen samenvatting beschikbaar."))
@@ -552,6 +554,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     if(media.kind==MediaKind.MOVIE && depth<8)FilmSeriesSection(media,record,vm,{otherDetail=it}){openedSeries=it}
                     if(record?.details!=null)DetailSection(tr("Film- en serie-informatie")){MetadataFacts(record.details)}
                     LocalTrailerSection(media,record,vm,ids,local?.currentVisible==true && (local?.currentOutside!=true || vm.outsideBrowse))
+                    if(depth<8 && (record?.extended!=null || record==null && remember{ExtensionPreference(context).hasSelection()}))PeopleSections(record,metadataBusy && source!=null && !edit && !manualOpened,language,vm){openedPerson=it}
                     if(depth<8)record?.extended?.let{ExtendedMetadataSection(media,record,language,vm){otherDetail=it}}
                     local?.episodes?.takeIf{it.isNotEmpty()}?.let{episodes->
                         DetailSection(tr("Lokaal geïmporteerde afleveringen")){
@@ -631,6 +634,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
             }
         }
     }
+    openedPerson?.let{PersonDialog(it,vm,language,depth){openedPerson=null}}
     openedSeries?.let{FilmSeriesDialog(it,vm,depth){openedSeries=null}}
     otherDetail?.let{other->MediaDetailsDialog(other,vm,depth=depth+1){otherDetail=null}}
     if(processSettings)AlertDialog(onDismissRequest={processSettings=false},title={Text(tr("Processen & resources queue"))},text={Column(Modifier.verticalScroll(rememberScrollState())){ProcessDisplaySettings(vm.progress,vm.importing);ProcessExecutionSettings()}},confirmButton={TextButton(onClick={processSettings=false}){Text(tr("Sluiten"))}})

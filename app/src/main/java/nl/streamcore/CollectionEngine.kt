@@ -135,11 +135,27 @@ internal class CollectionEngine(private val db:CatalogDb,private val md:Metadata
     suspend fun resolve(refs:List<String>):Int=refs.distinct().chunked(BATCH).sumOf{resolvePage(dao.matchRows(it))}
     private suspend fun resolvePage(rows:List<ExternalMatchRow>):Int{
         var changed=0
+        val found=match(rows)
+        val old=rows.map{it.ref}.chunked(400).flatMap{dao.linksOf(it)}.groupBy{it.ref}
+        val now=clock()
+        db.withTransaction{for((t,links) in found){
+            val before=old[t.ref].orEmpty()
+            val add=links.filter{it !in before}
+            if(add.isNotEmpty())dao.putLinks(add)
+            before.filter{o->links.none{it.source==o.source && it.id==o.id}}.forEach{dao.removeLink(it.ref,it.source,it.id)}
+            val state=externalState(links.map{if(it.confirmed)LinkBasis.CONFIRMED else LinkBasis.POSSIBLE},t.everAvailable,t.releaseDate,now)
+            val ever=t.everAvailable || state==Availability.AVAILABLE
+            if(state.name!=t.state || ever!=t.everAvailable){dao.state(t.ref,state.name,ever,now);changed++}
+        }}
+        return changed
+    }
+    /** What the catalog has of these titles, without storing anything. [also]: titles that are ambiguous among themselves. */
+    private suspend fun match(rows:List<ExternalMatchRow>,also:Set<AmbiguousTitle> = emptySet()):List<Pair<ExternalMatchRow,List<ExternalLinkRow>>>{
         val enabled=sources().take(200)
-        for((kind,titles) in rows.groupBy{it.kind}){
+        return rows.groupBy{it.kind}.flatMap{(kind,titles)->
             val refs=titles.map{it.ref}
             val keys=titles.flatMap{listOf(it.titleKey,it.originalKey)}.filter{it.isNotBlank()}.distinct()
-            val linked=md.links().byRef(refs)
+            val linked=refs.chunked(400).flatMap{md.links().byRef(it)}
             val byTitle=if(enabled.isEmpty())emptyList() else keys.chunked(400).flatMap{dao.candidatesByTitle(kind,enabled,it)}
             val decisions=refs.chunked(400).flatMap{dao.decisions(it)}
             val ids=(linked.map{it.id}+decisions.map{it.id}).distinct()
@@ -156,11 +172,9 @@ internal class CollectionEngine(private val db:CatalogDb,private val md:Metadata
             for((c,links) in valid)for(l in links)linkIndex.getOrPut(l.ref){mutableListOf()}+=c
             val itemIndex=all.associateBy{PhysicalCatalogKey(it.source,it.id)}
             val decided=decisions.groupBy{it.ref}
-            val ambiguous=keys.chunked(400).flatMap{dao.ambiguous(kind,it)}.toSet()
+            val ambiguous=keys.chunked(400).flatMap{dao.ambiguous(kind,it)}.toSet()+also
             val rejected=titles.map{it.titleKey}.distinct().chunked(400).flatMap{dao.rejectedPairs(kind,it)}.flatMap{listOf(it.leftKey to it.rightKey,it.rightKey to it.leftKey)}.groupBy({it.first},{it.second})
-            val old=refs.chunked(400).flatMap{dao.linksOf(it)}.groupBy{it.ref}
-            val now=clock()
-            db.withTransaction{for(t in titles){
+            titles.map{t->
                 val wanted=setOf(t.titleKey,t.originalKey).filter{it.isNotBlank()}.toSet()
                 val candidates=(linkIndex[t.ref].orEmpty()+decided[t.ref].orEmpty().mapNotNull{itemIndex[PhysicalCatalogKey(it.source,it.id)]}+wanted.flatMap{titleIndex[it].orEmpty()}).distinctBy{it.source to it.id}
                 val same=candidates.filter{c->valid[c].orEmpty().any{it.ref==t.ref}}
@@ -172,17 +186,34 @@ internal class CollectionEngine(private val db:CatalogDb,private val md:Metadata
                         different=known.any{it.space==t.space && it.ref!=t.ref},decision=decision,rejectedPeer=memberKey(c) in blocked),AmbiguousTitle(t.titleKey,t.year) in ambiguous)
                     if(basis==LinkBasis.NONE)null else ExternalLinkRow(t.ref,c.source,c.id,basis==LinkBasis.CONFIRMED)
                 }.sortedByDescending{it.confirmed}.take(MAX_LINKS)
-                val before=old[t.ref].orEmpty()
-                val add=links.filter{it !in before}
-                if(add.isNotEmpty())dao.putLinks(add)
-                before.filter{o->links.none{it.source==o.source && it.id==o.id}}.forEach{dao.removeLink(it.ref,it.source,it.id)}
-                val state=externalState(links.map{if(it.confirmed)LinkBasis.CONFIRMED else LinkBasis.POSSIBLE},t.everAvailable,t.releaseDate,now)
-                val ever=t.everAvailable || state==Availability.AVAILABLE
-                if(state.name!=t.state || ever!=t.everAvailable){dao.state(t.ref,state.name,ever,now);changed++}
-            }}
+                t to links
+            }
         }
-        return changed
     }
+    /** The work of a person beside the catalog, by the same rules as every list. Nothing is added to the lists or their titles. */
+    suspend fun shelf(namespace:String,work:PersonWork):PersonShelf{
+        val now=clock();val space=crypto.externalSpace(namespace)
+        val rows=work.titles.map{t->
+            val item=t.item(namespace);val released=releaseMillis(t.released);val key=mediaIdentity(t.kind,t.title,released,t.year).key
+            t to ExternalMatchRow(ref(item),space,t.kind,key,t.originalTitle?.let{mediaIdentity(t.kind,it,released,t.year).key}?.takeIf{it!=key}.orEmpty(),t.year,released,"",false)
+        }
+        // Two titles of one person with the same name and year cannot both be the one in the catalog.
+        val twice=rows.groupBy{(t,r)->Triple(t.kind,r.titleKey,r.year)}.filterValues{it.size>1}.keys
+        val found=rows.map{it.second}.chunked(BATCH).flatMap{page->match(page,page.filter{Triple(it.kind,it.titleKey,it.year) in twice}.map{AmbiguousTitle(it.titleKey,it.year)}.toSet())}.associate{it.first.ref to it.second}
+        return PersonShelf.of(rows.map{(t,r)->
+            val links=found[r.ref].orEmpty()
+            WorkEntry(t,r.ref,externalState(links.map{if(it.confirmed)LinkBasis.CONFIRMED else LinkBasis.POSSIBLE},false,r.releaseDate,now),r.releaseDate,links.firstOrNull{it.confirmed}?.let{PhysicalCatalogKey(it.source,it.id)})
+        },work,now)
+    }
+    /** A title that somebody opened from a person's page. */
+    suspend fun openTitle(item:ExternalListItem):String{
+        val ref=ref(item)
+        if(dao.titles(listOf(ref)).isEmpty())keep(item)
+        resolve(listOf(ref))
+        return ref
+    }
+    /** Names a picture on disk without saying whose it is. */
+    fun pictureRef(namespace:String,path:String)=crypto.identityToken("external-picture-v1",namespace,path)
     private fun memberKey(c:CatalogCandidateRow)=stableId("identity-member",c.source,c.kind,c.id)
     /** Once per match that predates this version. Matches of items that no longer exist simply stay unlinked. */
     private suspend fun backfillLinks(){
