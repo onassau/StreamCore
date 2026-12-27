@@ -1,0 +1,99 @@
+# Faster metadata, IMDb ratings, cast and crew
+
+![TMDB gives text and image paths in one answer; images come separately; IMDb gives only ratings, as one file](diagrams/metadata-speed-and-people.svg)
+
+Status: advice, 27 December 2026. Nothing here is built. It is based on the source of v0.8.1 and on public documentation. Times are calculated, not measured on a phone.
+
+## Outcome
+
+- **TMDB stays the only source per title.** One details request already returns text, score, cast, crew, trailers and the *paths* of the poster and backdrop. The image files are separate downloads.
+- **IMDb does not make lookups faster.** It has no images, and TMDB's answer includes a score anyway. IMDb adds better scores, in one file for all titles, next to the TMDB work.
+- **The time is lost in our own queue**: a fixed pause, one title at a time, and text that waits for images.
+- **Cast photos need no extra request to find.** Their paths are in the answer we already receive; the Companion drops them today.
+
+## What a title costs now
+
+| Step | Requests | Remark |
+| --- | --- | --- |
+| Search by title and year | 1, or 2 when the year gives nothing | Skipped when the title is already matched |
+| Details | 1 | `append_to_response` adds credits, videos, recommendations, IDs and certification to the same request |
+| Poster and backdrop | 2 downloads | Side by side, but only after the details; from the image server, not the API |
+
+What slows this down in the code:
+
+1. `VisibleCardEnrichment.kt` waits 1.5 seconds after every lookup, also when the service has room.
+2. One lookup at a time: a lock in Core, one active operation in the Companion, and one API request at a time in `TmdbClient`.
+3. The Companion starts at most one request per 0.3 seconds and 240 per minute. TMDB describes its upper limit as [about 40 per second](https://developer.themoviedb.org/docs/rate-limiting), which may change.
+4. The text of a title is only delivered after its poster and backdrop are ready.
+5. `MetadataCache.kt` keeps 1,000 titles or 100 MiB, with the images inside the record. In a larger catalog, new titles push out old ones, which must then be fetched again.
+6. Everything expires after 7 days, also a film from 1974.
+
+## Calculated time for 1,000 new titles
+
+Assumes 0.15 s per API answer, 0.3 s for the two images, one search per title, and no time for the database or matching. Real times will be higher; the proportions matter.
+
+| Situation | Per title | 1,000 titles |
+| --- | --- | --- |
+| Now, in the queue of visible titles | 2.25 s | about 38 min |
+| Without the fixed pause | 0.75 s | about 13 min |
+| And text no longer waits for images | 0.6 s | about 10 min |
+| And several at once, 10 requests per second | 0.2 s | about 3.5 min |
+
+Refreshing a title that is already matched needs one request, so half of the last row. Ten per second is a quarter of TMDB's stated upper range and leaves room for other use.
+
+## Best division of the work
+
+| Track | Source | When |
+| --- | --- | --- |
+| 1. Text, IDs and image paths | TMDB, several titles at once | First visible titles, then the next ones, then the rest of the catalog |
+| 2. Images | TMDB image server | Only for what is on screen or about to be |
+| 3. Scores and votes | IMDb file, once a day at most | At the same time; linked by the IMDb ID from track 1 |
+| 4. A person's filmography | TMDB, one request per person | Only when somebody opens the person, or the cast row is on screen |
+
+Track 1 keeps the existing brake: slow down after a refusal, respect `Retry-After`, and pause during playback.
+
+**What not to hand to IMDb:** cast, crew and titles. Its [files](https://data.imdb.com/non-commercial-datasets) hold no images. Those files were hundreds of megabytes compressed in [2023](https://zindilis.com/posts/imdb-non-commercial-datasets-schema/): 172 MB for titles, 245 MB for names and 436 MB for roles. The ratings file was 7 MB.
+
+## Memory and storage
+
+Everything is linked as text; images are temporary.
+
+| Data | Keep | Expected size for 10,000 titles |
+| --- | --- | --- |
+| Title text, IDs, image paths | Always, separate from images | Tens of MB |
+| People: ID, name, photo path | Once per person, however many titles they are in | Included above |
+| Links: title, person, role | Always | Included above |
+| IMDb score and votes | Only for titles in the own catalog. Read the file line by line, keep the matches and discard the rest | Less than 1 MB |
+| Posters, backdrops, photos on disk | Up to a fixed limit that the user can change, 150 MB to start | The limit |
+| Images in memory | Only what is on screen and just around it | A small, fixed share, as now |
+
+- **Which images stay:** those seen most recently, plus titles in the library and on the watchlist. "Popular worldwide" is a poor measure; what this household opens is a better one. The rest is fetched again when needed.
+- **Small photos:** TMDB offers 45, 185 and 632 pixel versions. Use 185 for the cast row and 632 only on the page of a person.
+- **Refresh by age:** 7 days for new and running titles, 30 to 90 days for older ones. That leaves more requests for titles without metadata.
+
+## Cast and crew
+
+- **Row on the detail page:** round photo, name and role. Initials when there is no photo. A tap opens the filmography. This also works for a director or writer.
+- **Summary under the photo:** 🎞 3/16 🎬 6/7. The first number is what the own catalog has, the second is everything TMDB lists; 🎞 is films, 🎬 is series.
+- **One title counts once.** Someone who acted in a film and also directed it has one film. Count unique titles over cast and crew together, films and series separately.
+- **Cost:** the row itself costs no API request. The totals cost one per person. Ask only for people on screen, keep the result for 30 days, and show the photo and name first. Until the answer arrives there is no count, not a zero.
+- **"In the own catalog" follows the existing rule:** a confirmed identity first, then exact title and year. A title that is only possibly the same does not count. The number can grow while the catalog is still being matched.
+- **Talk shows and news** would make the series count meaningless. Leave them out, as the person lists in the Companion already do. Titles that are not released yet do not count either.
+- **Generic in Core:** Core receives an opaque person reference and an image reference, never an address or the name of the service.
+
+## Order of building
+
+1. Remove the fixed pause and let the existing pace control decide. Small change in Core, largest gain.
+2. Store text apart from images, deliver text first, and drop the limit of 1,000 titles. Needs a careful migration.
+3. Several titles at once, in Core and the Companion, with a new optional capability.
+4. Pass on person references and photo paths; cast and crew row.
+5. IMDb scores with the order of sources.
+6. Person page and counts.
+
+Measure step 1 on a real phone before starting step 3: the time per title, refusals, battery and scrolling.
+
+## To settle first
+
+- Whether [IMDb's terms](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX) allow this in a publicly distributed app. Keeping only scores of the own catalog helps to stay away from a film database, but does not settle it.
+- How long TMDB allows its data to be kept. Its [terms](https://www.themoviedb.org/api-terms-of-use) could not be read automatically and must be checked before titles are kept longer.
+- The current size of the IMDb ratings file; the figure above is from 2023.
