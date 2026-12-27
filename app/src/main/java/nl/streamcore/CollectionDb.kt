@@ -61,8 +61,8 @@ private const val CANDIDATE="source,id,kind,title,identityTitle,releaseYear,rele
     @Query("SELECT * FROM external_list WHERE `key` IN (:keys)") suspend fun lists(keys:List<String>):List<ExternalListRow>
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putList(row:ExternalListRow)
     @Query("UPDATE external_list SET attemptedAt=:at,problem=:problem WHERE `key`=:key") suspend fun attempted(key:String,at:Long,problem:String)
-    /** A list follows the shortest interval of the collections that use it; 0 means only by hand. */
-    @Query("SELECT l.`key`,MIN(CASE WHEN c.refreshHours>0 THEN c.refreshHours ELSE 100000 END) AS hours FROM external_list l JOIN media_collection_source s ON s.type='EXTERNAL' AND s.value=l.`key` JOIN media_collection c ON c.id=s.collectionId WHERE (l.attemptedAt=0 OR l.attemptedAt+:retry<=:now OR l.attemptedAt>:now) GROUP BY l.`key` HAVING l.fetchedAt=0 OR (hours<100000 AND l.fetchedAt+hours*3600000<=:now) ORDER BY l.fetchedAt LIMIT 1")
+    /** A list follows the shortest interval of the collections that use it; 0 means by hand, and after 120 days on its own: see [MetadataRetention]. */
+    @Query("SELECT l.`key`,MIN(CASE WHEN c.refreshHours>0 THEN c.refreshHours ELSE 2880 END) AS hours FROM external_list l JOIN media_collection_source s ON s.type='EXTERNAL' AND s.value=l.`key` JOIN media_collection c ON c.id=s.collectionId WHERE (l.attemptedAt=0 OR l.attemptedAt+:retry<=:now OR l.attemptedAt>:now) GROUP BY l.`key` HAVING l.fetchedAt=0 OR l.fetchedAt+hours*3600000<=:now ORDER BY l.fetchedAt LIMIT 1")
     suspend fun due(now:Long,retry:Long):DueList?
     @Query("DELETE FROM external_item WHERE listKey=:key") suspend fun clearItems(key:String)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putItems(rows:List<ExternalItemRow>)
@@ -71,6 +71,8 @@ private const val CANDIDATE="source,id,kind,title,identityTitle,releaseYear,rele
     @Query("DELETE FROM external_list WHERE NOT EXISTS(SELECT 1 FROM media_collection_source s WHERE s.type='EXTERNAL' AND s.value=external_list.`key`) AND attemptedAt<:before") suspend fun pruneLists(before:Long)
     @Query("DELETE FROM external_item WHERE NOT EXISTS(SELECT 1 FROM external_list l WHERE l.`key`=external_item.listKey)") suspend fun pruneItems()
     @Query("DELETE FROM external_title WHERE NOT EXISTS(SELECT 1 FROM external_item i WHERE i.ref=external_title.ref) AND NOT EXISTS(SELECT 1 FROM external_series_item f WHERE f.ref=external_title.ref) AND NOT EXISTS(SELECT 1 FROM external_watch w WHERE w.ref=external_title.ref) AND NOT EXISTS(SELECT 1 FROM external_decision d WHERE d.ref=external_title.ref) AND NOT EXISTS(SELECT 1 FROM swipe_candidate c WHERE c.ref=external_title.ref) AND NOT EXISTS(SELECT 1 FROM external_schedule e WHERE e.ref=external_title.ref)") suspend fun pruneTitles()
+    @Query("DELETE FROM external_item WHERE listKey IN (SELECT `key` FROM external_list WHERE fetchedAt>0 AND fetchedAt<:before)") suspend fun expireItems(before:Long)
+    @Query("UPDATE external_list SET fetchedAt=0 WHERE fetchedAt>0 AND fetchedAt<:before") suspend fun expireLists(before:Long)
     @Query("DELETE FROM external_link WHERE NOT EXISTS(SELECT 1 FROM external_title t WHERE t.ref=external_link.ref)") suspend fun pruneLinks()
 
     @Query("SELECT "+ENTRY+" FROM external_item i JOIN external_title t ON t.ref=i.ref WHERE i.listKey=:key ORDER BY i.position") suspend fun entries(key:String):List<ExternalEntryRow>

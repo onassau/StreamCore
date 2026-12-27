@@ -36,6 +36,9 @@ data class SeriesLinkView(val ref:String,val source:String,val id:String)
     @Query("UPDATE external_series SET attemptedAt=:at WHERE `key`=:key") suspend fun attempted(key:String,at:Long)
     /** Shown as before, and read again at the next opportunity. */
     @Query("UPDATE external_series SET fetchedAt=1,attemptedAt=0 WHERE fetchedAt>1 AND `key` IN (:keys)") suspend fun expire(keys:List<String>)
+    /** 0 is never read and 1 is waiting for new contents; both are fetched first. */
+    @Query("DELETE FROM external_series_item WHERE seriesKey IN (SELECT `key` FROM external_series WHERE fetchedAt>1 AND fetchedAt<:before)") suspend fun expireItems(before:Long)
+    @Query("UPDATE external_series SET fetchedAt=0,attemptedAt=0,description='',note='' WHERE fetchedAt>1 AND fetchedAt<:before") suspend fun expireSeries(before:Long)
     @Query("DELETE FROM external_series_item WHERE seriesKey=:key") suspend fun clearItems(key:String)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putItems(rows:List<ExternalSeriesItemRow>)
     @Query("SELECT i.seriesKey,i.position,i.story,i.label,t.ref,t.kind,t.title,t.titleKey,t.year,t.releaseDate,t.state,t.updatedAt,t.sealed FROM external_series_item i JOIN external_title t ON t.ref=i.ref ORDER BY i.seriesKey,i.position") suspend fun items():List<SeriesItemView>
@@ -258,7 +261,7 @@ internal object SeriesSync{
             val known=withContext(Dispatchers.IO){library.storeIndex(name,refs,language);library.changed(name,revisions,marks(prefs.getString("marks",null)))}
             prefs.edit().putString("marks",JSONObject(known).toString()).putString("stamp",stamp).putLong("at",System.currentTimeMillis()).apply()
         }
-        val due=withContext(Dispatchers.IO){library.due(name,language,BATCH,check.days.takeIf{it>0}?.times(SeriesLibrary.DAY))}
+        val due=withContext(Dispatchers.IO){library.due(name,language,BATCH,check.days.takeIf{it>0}?.times(SeriesLibrary.DAY) ?: MetadataRetention.REFRESH)}
         if(due.isEmpty())return 60_000L
         // One connection for the whole batch; the extension itself paces its requests.
         Collections.request(context){client->
@@ -305,9 +308,8 @@ internal object SeriesMetadata{
         val prefs=MetadataPreferences(context)
         if(!prefs.visibleAutomatic() || films.isEmpty())return
         val choice=withContext(Dispatchers.IO){ExtensionPreference(context).read()} ?: return
-        val language=prefs.language();val db=CatalogDb.open(context);val crypto=Store(context).catalogCrypto()
-        val cache=withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),crypto,db)}
-        val library=SeriesSync.library(context);val engine=Collections.engine(context)
+        val language=prefs.language();val engine=MetadataEngine.open(context)
+        val library=SeriesSync.library(context);val titles=Collections.engine(context)
         for(film in films){
             currentCoroutineContext().ensureActive()
             val now=android.os.SystemClock.elapsedRealtime()
@@ -317,34 +319,29 @@ internal object SeriesMetadata{
             if(DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))return
             val learned=TitleRulePreferences(context).read()
             if(media.identity().conflict || requiresTitleReview(media,learned))continue
-            if(withContext(Dispatchers.IO){cache.readState(key)!=null || cache.match(key)!=null})continue
-            val item=withContext(Dispatchers.IO){engine.title(film.ref)}?.item ?: continue
+            val subject=engine.subject(media,language,choice,learned,sources)
+            if(subject.state!=null || subject.match!=null)continue
+            val item=withContext(Dispatchers.IO){titles.title(film.ref)}?.item ?: continue
             val match=RememberedMetadataMatch(choice.component.flattenToString(),choice.fingerprint,item.namespace,item.externalId,item.title,item.kind,item.year,media.identity().year,"AUTO_TITLE")
             if(!match.valid())continue
             while(!PriorityExecution.allowed(priority)){currentCoroutineContext().ensureActive();if(!PriorityExecution.enabled(priority))return;delay(150)}
             PriorityExecution.run(priority){
-                val trace=ProcessTrace.begin(ProcessTrace.media(media,"P$priority",language),tr("Filmreeks aanvullen"))
-                var outcome=TraceResult.CANCELLED;var reason=tr("Geannuleerd of gewijzigd")
-                val connection=MetadataServiceClient(context,choice,trace)
                 try{
-                    DetailLookupGate.mutex.withLock(priority){
-                        val row=withContext(Dispatchers.IO){db.catalog().playableRow(media.source,media.kind.name,media.id)} ?: return@withLock
-                        if(withContext(Dispatchers.IO){cache.readState(key)!=null || cache.match(key)!=null})return@withLock
-                        connection.connect();connection.status()
-                        val record=connection.refresh(match,language)
-                        withContext(Dispatchers.IO){cache.save(key,record,identity=MetadataFilterIdentity.from(media),language=language,
-                            match=RememberedMetadataMatch.from(choice,record,media.identity().year,"AUTO_TITLE"),requireUnchanged=true,guard={
-                                val current=db.catalog().playableRow(media.source,media.kind.name,media.id)
-                                prefs.visibleAutomatic() && prefs.language()==language && choice==ExtensionPreference(context).read() && current!=null && current.generation==row.generation
-                            })}
+                    MetadataEngine.session(context,choice,ProcessTrace.media(media,"P$priority",language),priority,tr("Filmreeks aanvullen")){
+                        enter()
+                        val row=engine.row(subject)
+                        if(row!=null && engine.unchanged(subject)){
+                            open()
+                            engine.commit(subject,MetadataAnswer.Found(refresh(match,language),"AUTO_TITLE"),row){prefs.visibleAutomatic() && prefs.language()==language}
+                        }
+                        done(tr("Metadata verwerkt"))
                     }
-                    outcome=TraceResult.SUCCESS;reason=tr("Metadata verwerkt")
-                }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);failed[key]=now+600_000L}
-                catch(e:CancellationException){throw e}
-                catch(e:Exception){
-                    outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);if((e as? MetadataServiceError)?.status!=W.BUSY)failed[key]=now+600_000L
-                    if(e is MetadataServiceError && e.status==W.RATE_LIMIT)DetailLookupGate.suppress(DetailLookupGate.rateKey(choice),e.retrySeconds.coerceIn(1L,3600L)*1000L)
-                }finally{withContext(NonCancellable+Dispatchers.Main.immediate){connection.close()};ProcessTrace.finish(trace,outcome,reason)}
+                }catch(e:Exception){
+                    if(e is CancellationException && e !is TimeoutCancellationException)throw e
+                    val pause=lookupPause(e)
+                    if(pause.title>0 || pause.again)failed[key]=now+600_000L
+                    if(pause.limited)DetailLookupGate.suppress(DetailLookupGate.rateKey(choice),pause.all)
+                }
             }
             delay(150)
         }

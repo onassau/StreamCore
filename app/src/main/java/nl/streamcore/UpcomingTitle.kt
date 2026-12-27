@@ -68,12 +68,12 @@ private suspend fun requestUpcoming(context:Context,ref:String,item:ExternalList
     val choice=withContext(Dispatchers.IO){ExtensionPreference(context).read()} ?: throw MetadataServiceError(W.UNPAIRED)
     // Without a year: a release that moves to another year is still the same title.
     val match=RememberedMetadataMatch(choice.component.flattenToString(),choice.fingerprint,item.namespace,item.externalId,item.title,item.kind,null,null)
-    return PriorityExecution.run(0){ProcessTrace.run(TraceTask("upcoming:$ref","P0",TraceType.METADATA,item.title),tr("Wacht op metadata-mutex"),{_:MetadataRecord->TraceResult.SUCCESS to tr("Metadata verwerkt")}){
-        DetailLookupGate.mutex.withLock(0){
-            val client=MetadataServiceClient(context,choice)
-            try{client.connect();client.status();client.refresh(match,language)}finally{withContext(NonCancellable+Dispatchers.Main.immediate){client.close()}}
+    return PriorityExecution.run(0){
+        MetadataEngine.session(context,choice,TraceTask("upcoming:$ref","P0",TraceType.METADATA,item.title),0){
+            enter();open()
+            refresh(match,language).also{done(tr("Metadata verwerkt"))}
         }
-    }}
+    }
 }
 @Composable internal fun rememberUpcomingDetails(ref:String,item:ExternalListItem?,wanted:Boolean,retry:Int):UpcomingDetails{
     val context=LocalContext.current.applicationContext

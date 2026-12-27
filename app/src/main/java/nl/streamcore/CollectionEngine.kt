@@ -345,6 +345,8 @@ internal object Collections{
     /** While StreamCore is on screen: local changes first, then at most one list that is due. */
     suspend fun run(context:Context)=coroutineScope{
         launch{try{SeriesSync.run(context)}catch(e:CancellationException){throw e}catch(_:Exception){}}
+        launch{MetadataRetention.run(context)}
+        launch{try{TitleRatings.run(context)}catch(e:CancellationException){throw e}catch(_:Exception){}}
         launch{try{Schedules.run(context)}catch(e:CancellationException){throw e}catch(_:Exception){}}
         launch{
             val catalog=CatalogDb.open(context).invalidationTracker.createFlow("active_catalog","visibility_rules","logical_review")

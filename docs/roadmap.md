@@ -57,6 +57,7 @@ Living roadmap, not a release claim. Updated 27 December 2026.
 | v0.8.1 | Smaller app, demo video on request, voluntary support (no payment SDK, ads or paid gates) | Released; [scope](core-neutrality-and-support.md), physical test open |
 | v0.8.2 | One search result per main genre, related titles as full pages, a page for upcoming films, metadata for the open page first | In development; [priority](priority-execution.md), physical test open |
 | v0.8.3 | TV guide as one timeline for all channels, a page per programme, more fields of the guide | In development; brought forward from v1.1.x by the owner; [scope](tv-guide.md), physical test open |
+| v0.8.4 | One metadata engine; ratings from several sources in your own order; metadata kept at most 150 days without a refresh | In development; [scope](ratings-and-retention.md), physical test open |
 | Next | Richer programme details through the Companion; TV and guide in one place in the navigation | Planned; [steps](tv-guide.md#next-steps) |
 | v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned |
 | v0.10.x | Advanced Playback & Performance | Planned |
@@ -79,12 +80,12 @@ The precise accelerated Core patch numbers are proposals implementing the owner'
 | v0.8.1 | Optimized release: about 10 MB instead of 27 | Released; physical test open |
 | Later | Several titles at once; person references and photos for cast and crew | Proposed; [advice](metadata-speed-and-people.md) |
 | Later | Richer details and discovery | Planned |
-| Later | IMDb ratings and vote counts, with IMDb and TMDB in the order you choose | Planned; [scope](#planned-imdb-ratings-and-source-order) |
+| v0.8.2 | IMDb ratings and vote counts, with IMDb and TMDB in the order you choose | In development, with StreamCore v0.8.4; [how it works](ratings-and-retention.md), [scope](#in-development-imdb-ratings-and-source-order), physical test open |
 | Later | Details for TV guide programmes and episodes, from sources in the order you choose | Planned; [scope](#planned-tv-programme-details-and-source-order) |
 | Later | Distributed API lookups & shared knowledge | Planned |
 | v1.0.0 | Stable Release | Planned |
 
-### Planned: IMDb ratings and source order
+### In development: IMDb ratings and source order
 
 Owner request, 27 December 2026. In the owner's experience, IMDb has better filled ratings and vote counts than TMDB.
 
@@ -93,11 +94,11 @@ Owner request, 27 December 2026. In the owner's experience, IMDb has better fill
 - **Rating and votes stay together.** Both come from the same source, with its name shown. They are never averaged or mixed.
 - **Generic in Core.** Core handles rating sources as opaque IDs with a label, so another source can be added later without a change in Core. IMDb is asked, stored and enforced in the Companion, off by default, and offered during onboarding.
 - **Exact match only.** The link is the IMDb ID that TMDB already supplies with the details. Without that ID the title keeps its TMDB rating; there is no search by title. IMDb adds better scores, not speed; see the [advice on speed and storage](metadata-speed-and-people.md).
-- **Proposed source:** the daily ratings file from the [IMDb Non-Commercial Datasets](https://data.imdb.com/non-commercial-datasets), which holds the title ID, average rating and vote count. Only scores of titles in the own catalog are kept, and no title is sent to IMDb. No scraping of the website.
+- **Proposed source:** the daily ratings file from the [IMDb Non-Commercial Datasets](https://data.imdb.com/non-commercial-datasets), which holds the title ID, average rating and vote count. StreamCore keeps only scores of titles in the own catalog; the Companion keeps the file, because it does not know the catalog. No title is sent to IMDb. No scraping of the website.
 
-Terms checked on 27 December 2026: possible when each user downloads the file on the own device; not when we ship the scores or share them through Mesh. No IMDb logo. See the [conditions and what stays uncertain](metadata-speed-and-people.md#terms-of-imdb-and-tmdb-checked-27-december-2026).
+Terms checked on 27 December 2026: possible when each user downloads the file on the own device; not when we ship the scores; strictly read, also not through Mesh, but the owner decided that [paired devices share them](metadata-speed-and-people.md#owner-decision-27-december-2026). No IMDb logo. See the [conditions and what stays uncertain](metadata-speed-and-people.md#terms-of-imdb-and-tmdb-checked-27-december-2026).
 
-To settle before building: whether [IMDb's terms](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX) allow this in a publicly distributed app (personal and non-commercial use only, no republished database, required attribution, permission can be withdrawn); the download size on a phone (7 MB in 2023); and whether TMDB lists that sort or filter by rating keep using TMDB scores.
+Built: lists that sort or filter by rating keep TMDB scores. Still to settle: whether [IMDb's terms](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX) allow this in a publicly distributed app (personal and non-commercial use only, no republished database, required attribution, permission can be withdrawn); and the download size on a phone (7 MB in 2023).
 
 ### Planned: TV programme details and source order
 

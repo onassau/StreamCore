@@ -17,7 +17,7 @@ Configuration and status do not require a playlist or send media/account details
 ## Choose automatic enrichment
 Enable visible-card lookup if desired. In all four movie/series layouts, pause scrolling: after 450 ms of stillness, the foreground worker considers up to 12 distinct visible items, one request at a time. Scroll again to cancel the obsolete session. Ambiguous choices are not automatically accepted; open details to resolve them. Detail lookup is separately opt-in.
 
-Approved cached information stays visible when stale and can refresh after seven days. No bulk external catalog lookup is implied. With the optional feature disabled or companion unavailable, original provider artwork and local playback remain usable.
+Approved cached information stays visible when stale and can refresh after seven days. Since v0.8.4 it is removed after 150 days without a refresh; your match stays. When the companion offers more than one source of ratings, [you choose which one counts](../ratings-and-retention.md). No bulk external catalog lookup is implied. With the optional feature disabled or companion unavailable, original provider artwork and local playback remain usable.
 
 Search sends title, kind, year and language to the selected companion; not stream URLs, credentials or viewing history. The companion may contact its own external service under its own policy.
 

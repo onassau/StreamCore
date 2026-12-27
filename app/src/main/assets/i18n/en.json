@@ -1042,7 +1042,7 @@
   "Multi (bronlabel)": "Multi (source label)",
   "Muziek": "Music",
   "Mysterie": "Mystery",
-  "Na 7 dagen verouderd, maar behouden totdat de begrensde cache ruimte nodig heeft. Vernieuwing bij volledige details.": "Out of date after 7 days, but kept until the limited cache needs room. Refreshed with full details.",
+  "Na 7 dagen verouderd, maar behouden totdat de begrensde cache ruimte nodig heeft. Vernieuwing bij volledige details. Wat 150 dagen niet is vernieuwd, wordt verwijderd; de match blijft, zodat het vanzelf terugkomt.": "Out of date after 7 days, but kept until the limited cache needs room. Refreshed with full details. What has not been refreshed for 150 days is deleted; the match stays, so it comes back by itself.",
   "Na een halfjaar": "After six months",
   "Na een kwartaal": "After three months",
   "Na een maand": "After a month",
@@ -1701,7 +1701,6 @@
   "Zoek een reeks of film": "Find a series or film",
   "Zoeken": "Search",
   "Zoeken binnen StreamCore": "Search inside StreamCore",
-  "Zoeken en kandidaten beoordelen": "Searching and reviewing candidates",
   "Zoeken in bibliotheek": "Search in library",
   "Zoeken in deze collectie": "Search in this collection",
   "Zoeken naar {0}": "Search for {0}",
@@ -1838,6 +1837,9 @@
   "{0}: {1} van {2}, {3}": "{0}: {1} of {2}, {3}",
   "● LIVE": "● LIVE",
   "✓ Alle groepen": "✓ All groups",
-  "✓ Alle zenders": "✓ All channels"
+  "✓ Alle zenders": "✓ All channels",
+  "Beoordelingen": "Ratings",
+  "Cijfers komen nu van één bron. Zet in de add-on een extra bron aan om hier de volgorde te kiezen.": "Scores now come from one source. Switch on another source in the add-on to choose the order here.",
+  "De bovenste bron met een cijfer telt, met het aantal stemmen van diezelfde bron. Dit geldt ook voor filters en aanbevelingen. Lijsten uit de add-on houden hun eigen cijfers.": "The top source with a score counts, with the number of votes of that same source. This also applies to filters and recommendations. Lists from the add-on keep their own scores."
  }
 }

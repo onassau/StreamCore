@@ -17,7 +17,9 @@ internal data class MetadataQuery(val title:String,val kind:String,val year:Int?
         language.matches(Regex("[a-z]{2}(-[A-Z]{2})?"))
 }
 internal data class MetadataRecord(val provider:String,val externalId:String,val title:String,val kind:String,
-    val year:Int?,val overview:String,val rating:Double?,val votes:Int?,val posterBase64:String?=null,val details:MetadataDetails?=null,val extended:MetadataExtended?=null) {
+    val year:Int?,val overview:String,val rating:Double?,val votes:Int?,val posterBase64:String?=null,val details:MetadataDetails?=null,val extended:MetadataExtended?=null,
+    /** Whose score this is, for the screen. Never stored or shared: see [RatingState.apply]. */
+    val scoreSource:String?=null) {
     fun valid()=provider.isNotBlank() && provider.length<=100 && externalId.isNotBlank() &&
         externalId.length<=128 && title.isNotBlank() && title.length<=MetadataProtocol.MAX_TITLE &&
         kind in setOf("MOVIE","SERIES") && (year==null || year in 1800..2199) &&

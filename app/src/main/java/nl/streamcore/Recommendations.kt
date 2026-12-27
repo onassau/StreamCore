@@ -79,10 +79,10 @@ internal class RecommendationEngine(private val db:CatalogDb,private val md:Meta
         for(stamp in stamps){
             val e=cache.filterEntry(stamp.key,clock()) ?: continue;val id=e.identity ?: continue
             if(id.source !in enabled)continue
-            val x=e.record.extended
+            val x=e.record.extended;val scored=TitleRatings.state.value.apply(stamp.key,e.record)
             known.putIfAbsent(PhysicalCatalogKey(id.source,id.id),TasteTitle(PhysicalCatalogKey(id.source,id.id),id.kind,e.record.title,tasteIdentity(id.kind,e.record.title,null,e.record.year),
                 e.record.details?.genres.orEmpty().toSet(),x?.crew.orEmpty().filter{c->makerRoles.any{it in c.role.lowercase()}}.map{it.name}.toSet(),x?.cast.orEmpty().take(6).map{it.name}.toSet(),
-                x?.related.orEmpty().filter{it.year!=null}.map{tasteIdentity(it.kind,it.title,null,it.year)}.toSet(),e.record.rating,e.record.votes))
+                x?.related.orEmpty().filter{it.year!=null}.map{tasteIdentity(it.kind,it.title,null,it.year)}.toSet(),scored.rating,scored.votes))
         }
         val exclude=known.filterKeys{it in weights}.values.map{it.identity}.toMutableSet()
         for((key,kind) in kinds)if(key !in known)db.catalog().playableRow(key.source,kind,key.id)?.let{exclude+=tasteIdentity(kind,it.title,it.releaseDate)}
