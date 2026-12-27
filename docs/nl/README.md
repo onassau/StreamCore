@@ -134,6 +134,8 @@ Een testbuild is een debugversie en geen release. Open de nieuwste geslaagde run
 
 > De panelen tonen de echte app op een testsysteem, met de demo provider; de getekende plaatjes zijn illustraties.
 
+**Welke versies werken samen?** StreamCore werkt zonder add-ons, en de ondertekende releases vanaf v0.8.0 mag je mengen. [Compatibiliteit per build](../compatibility.md)
+
 StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het is geen contentaanbieder, mediadownloader of zelfgehost mediacenter.
 
 ## Nieuw sinds v0.6.7

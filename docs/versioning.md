@@ -22,6 +22,8 @@ Owner direction, 2026-12-15 (revised): use a simple three-component version numb
 | 0.6.3 | [Series Intelligence](series-intelligence.md), code 44, CI green at 9d2baff; physical UAT not performed |
 | 0.6.4 | [My Library](my-library.md), code 45 CI green at cd3a56b; code 48 owner feedback correction on a clean fix branch from the verified code 45 commit; foundation green at 2558f26 |
 
+Which builds of StreamCore and the add-ons work together stands in [compatibility](compatibility.md). The apps have independent version numbers.
+
 These increments describe development history. Only GitHub Releases establishes publication. If an intervening application fix consumes a version, advance subsequent milestones to the next available patch number; do not add another numeric level. 0.5.10 and later are valid versions, not decimal numbers. Retain the roadmap for 0.6.0 Personal Library, 0.7.0 Discovery, 0.8.0 voluntary donations and later milestones.
 
 - Android versionCode increases independently for every new distributable application revision within its application ID. After code 33 the next distributable application revision requires at least 34. Companions retain independent versionName/versionCode and change only when their source changes.
