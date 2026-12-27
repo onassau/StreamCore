@@ -78,7 +78,7 @@ Optional items do not automatically block 1.0 unless promoted to Must by explici
 
 ## v1.1 — Advanced Live TV & EPG (post-v1.0; optional extensions where appropriate)
 
-- [ ] **M** True time-aligned EPG grid with sticky channels/time, Now & Next, quick zap, previous channel and favorite channels.
+- [ ] **M** True time-aligned EPG grid with sticky channels/time, Now & Next, quick zap, previous channel and favorite channels. The aligned grid with sticky channels and time is in development in [v0.8.3](tv-guide.md); the rest stays here.
 - [ ] **M** Stream reconnect, channel change releases previous connection, no bypass of account quotas.
 - [ ] **S** Programme search, EPG offset/timezone, multiple guide sources, manual channel mapping, mapping confidence and stale-guide indication.
 - [ ] **S** Reminders, catch-up/archive and timeshift when provider and permitted playback capabilities support them.

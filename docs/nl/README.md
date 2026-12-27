@@ -72,7 +72,7 @@ Zoek op club, programma of zender en open die meteen vanuit de gids. Geef je fav
 
 ![Een lijst met zenders, en dezelfde zenders met wat er nu en straks is.](../diagrams/tour/tv-nl.svg)
 
-[Tv-gids](../guide/sources.md) · [Streamen naar een tv](../stream-to-device.md)
+[Tv-gids](../tv-guide.md) · [Gids koppelen](../guide/sources.md) · [Streamen naar een tv](../stream-to-device.md)
 
 <img src="../images/showcase/nl/addon.webp" alt="Werkt alleen, straalt samen. Dezelfde film zonder en met de optionele Metadata Companion." width="100%">
 
@@ -121,7 +121,7 @@ De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs
 <!-- versions -->
 | App | Ondertekende release | Ontwikkelversie | Testbuild |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.2 (build 114)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.3 (build 115)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.1) | **v0.8.1 (build 22)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.1) | **v0.8.1 (build 22)** | [nieuwste van develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 <!-- /versions -->
@@ -140,6 +140,7 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 
 | Versie | Wat je ervan merkt |
 | --- | --- |
+| v0.8.3 (ontwikkelversie) | De [tv-gids als één tijdlijn](../tv-guide.md) voor alle zenders, met een pagina per programma |
 | v0.8.2 (ontwikkelversie) | Een film één keer per zoekopdracht, gerelateerde titels met afspelen en details, [een pagina voor films die nog komen](../film-series.md#a-film-that-is-still-to-come) en [metadata voor de geopende pagina eerst](../priority-execution.md) |
 | v0.8.1 | Een download van ongeveer 10 MB in plaats van 29; de [demovideo](../demo-provider.md#the-video-is-fetched-on-request) haal je met één tik op |
 | v0.8.0 | [Een begeleide eerste start en uitleg bij alles wat je aantikt](../help-and-first-start.md), en de hele app in het Nederlands of Engels |

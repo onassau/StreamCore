@@ -942,7 +942,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                 val enter=remember(tab){androidx.compose.animation.core.Animatable(0f)}
                 LaunchedEffect(enter){enter.animateTo(1f,androidx.compose.animation.core.tween(200))}
                 CompositionLocalProvider(LocalHelpCovered provides (covered || series!=null || timeline)){Box((if(series!=null)Modifier.fillMaxSize().alpha(0f).clearAndSetSemantics{} else Modifier.fillMaxSize().graphicsLayer{alpha=enter.value;translationY=(1f-enter.value)*10.dp.toPx()}).helpTopic("screen."+HELP_SCREENS[tab])){
-                stateHolder.SaveableStateProvider("$browseReset:$tab") { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null); 4 -> Guide(vm); 5 -> MyLibraryScreen(vm,librarySection,{librarySection=it},!playbackActive && series==null) } }
+                stateHolder.SaveableStateProvider("$browseReset:$tab") { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null); 4 -> Guide(vm,!playbackActive && series==null); 5 -> MyLibraryScreen(vm,librarySection,{librarySection=it},!playbackActive && series==null) } }
                 }}
                 if(timeline){
                     BackHandler(!playbackActive && series==null){timeline=false}
@@ -1374,69 +1374,3 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
 }
 internal fun dateTime(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd-MM HH:mm"))
-private fun time(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
-@Composable fun Guide(vm:MainModel) {
-    var day by rememberSaveable{mutableIntStateOf(0)}
-    var search by rememberSaveable{mutableStateOf("")}
-    var filter by rememberSaveable{mutableStateOf(vm.browsePreferences.guideSource())}
-    val sources=vm.sources.filter{it.enabled}
-    val effectiveSource=filter.takeIf{candidate->sources.any{it.id==candidate}}.orEmpty()
-    val ids=sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.map{it.id}
-    var choice by remember(effectiveSource){mutableStateOf(vm.browsePreferences.readGuide(effectiveSource))}
-    var chooseGroup by rememberSaveable{mutableStateOf(false)}
-    fun update(next:BrowseChoice){choice=next;vm.browsePreferences.writeGuide(effectiveSource,next)}
-    val zone=ZoneId.systemDefault()
-    val date=java.time.LocalDate.now(zone).plusDays(day.toLong())
-    val start=date.atStartOfDay(zone).toInstant().toEpochMilli()
-    val end=date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-    val groups by remember(ids,start,end){vm.dao.guideGroups(ids,start,end)}.collectAsState(initial=emptyList())
-    val rows=remember(ids,search,start,end,choice){vm.guidePage(ids,search,start,end,choice)}.collectAsLazyPagingItems()
-    Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        CatalogSearchPanel(search,{search=it},tr("Zender of programma zoeken"),sources,effectiveSource,
-            {filter=it;vm.browsePreferences.setGuideSource(it)},additionalSummary=catalogFilterSummary(choice)){
-            CatalogGroupControl(choice){chooseGroup=true}
-        }
-        Row(verticalAlignment=Alignment.CenterVertically){
-            IconButton(onClick={day--},enabled=day>0,modifier=Modifier.helpTopic("guide.day")){Icon(Icons.Default.ChevronLeft,tr("Vorige dag"))}
-            Text(if(day==0)tr("Vandaag") else date.toString(),modifier=Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
-            IconButton(onClick={day++},enabled=day<6){Icon(Icons.Default.ChevronRight,tr("Volgende dag"))}
-        }
-        when{
-            rows.loadState.refresh is LoadState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            rows.loadState.refresh is LoadState.Error -> TextButton(onClick={rows.retry()}){Text(tr("Opnieuw proberen"))}
-            rows.itemCount==0 -> if(vm.guideCounts.any{it.source in ids && it.count>0})
-                Empty(tr("Geen overeenkomende programma's of zenders"),tr("Pas de zoekopdracht, landenfilter of dag aan."))
-            else Empty(tr("Geen EPG beschikbaar"),tr("Synchroniseer TV en daarna EPG via vernieuwen."))
-            else -> LazyColumn(contentPadding=PaddingValues(bottom=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                items(rows.itemCount,key=rows.itemKey{it.source+":"+it.id}){i->
-                    rows[i]?.let{GuideRow(vm,it,start,end,search)}
-                }
-            }
-        }
-    }
-    if(chooseGroup)RegionGroupPicker(groups,choice,::update,{chooseGroup=false})
-}
-@Composable fun GuideRow(vm:MainModel,m:Media,start:Long,end:Long,search:String=""){
-    val programmes by remember(m.source,m.epgId,start,end){vm.dao.programmes(m.source,m.epgId,start,end)}.collectAsState(initial=emptyList())
-    val terms=remember(search){SearchNormalizer.terms(search)}
-    val displayed=remember(programmes,terms,m.title){
-        if(SearchNormalizer.matches(search,m.title))programmes
-        else programmes.filter{p->terms.all{p.normalizedTitle.contains(it)}}
-    }
-    Card{
-        Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-            Text(m.displayTitle(),style=MaterialTheme.typography.titleMedium,modifier=Modifier.clickable{vm.play(m)})
-            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                displayed.forEach{p->
-                    val now=System.currentTimeMillis() in p.start until p.end
-                    Surface(color=if(now) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,shape=MaterialTheme.shapes.small,modifier=Modifier.width(((p.end-p.start)/60000f*1.7f).coerceIn(100f,320f).dp)){
-                        Column(Modifier.padding(8.dp)){
-                            Text("${time(p.start)} – ${time(p.end)}",style=MaterialTheme.typography.labelSmall)
-                            Text(stripMediaTitleTags(p.title),maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}

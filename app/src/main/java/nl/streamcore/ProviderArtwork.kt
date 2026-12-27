@@ -105,11 +105,12 @@ fun ProviderArtwork(media:Media,source:Source?,modifier:Modifier=Modifier,scale:
     val urls=remember(media.logo,media.artworkAlternatives,media.kind,media.source,source){artworkUrls(media,source)}
     var index by remember(media.id,media.source,urls){mutableIntStateOf(0)}
     val url=urls.getOrNull(index)
-    val request=remember(url,media.source,context){
+    val request=remember(url,media.source,context,scale){
         ImageRequest.Builder(context).data(url)
             .memoryCacheKey(url?.let{artworkCacheKey(media,it)})
             .diskCachePolicy(CachePolicy.DISABLED)
-            .crossfade(180)
+            // A cross-fade keeps the scale of the type icon it started from, so a picture that must fill goes without.
+            .crossfade(if(scale==ContentScale.Crop)0 else 180)
             .allowHardware(media.kind!=MediaKind.MOVIE && media.kind!=MediaKind.SERIES)
             .build()
     }
