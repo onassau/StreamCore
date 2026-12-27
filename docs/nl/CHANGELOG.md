@@ -6,8 +6,10 @@
 - **Gerelateerde titels staan netjes onder elkaar**, met de placeholder van de catalogus als er geen poster is. Een film of serie die je hebt, krijgt afspelen en details; een titel die ontbreekt of alleen mogelijk is, krijgt een vergrootglas. Details openen als volledige pagina en terug brengt je naar de titel waar je vandaan kwam.
 - **Metadata voor de geopende pagina gaat voor.** Eerst de details die je bekijkt, dan de lijst in beeld, dan de rest. Is de add-on nog bezig, dan wacht de app in plaats van te mislukken. Een onzekere zoekopdracht op de achtergrond blokkeert de details niet meer vijf minuten. **Opnieuw proberen** probeert het nu echt opnieuw.
 - **Geen vaste pauze van 1,5 seconde meer tussen titels.** Het aanvraaginterval blijft gelden.
+- **Een film die nog moet uitkomen heeft een eigen pagina.** Tik in een filmreeks of lijst op een film met *Binnenkort*: de trailer staat voorop, met releasedatum, samenvatting, regie, cast en meer. Niets over streams, want die zijn er nog niet. Je zet de film daar op je watchlist, of zoekt met het vergrootglas toch in je catalogus.
+- **Placeholders houden elk onderdeel van die pagina op zijn plek** en zeggen wat er aan de hand is: laden, nog niet bekend of niet beschikbaar. De details van een titel buiten je catalogus tonen nu ook de poster.
 
-Werkt met Metadata Companion v0.8.1. Nog niet getest op een echte telefoon. [Hoe de voorrang werkt](../priority-execution.md).
+Werkt met Metadata Companion v0.8.1. Nog niet getest op een echte telefoon. [Hoe de voorrang werkt](../priority-execution.md) · [Films die nog komen](../film-series.md#a-film-that-is-still-to-come).
 
 ## v0.8.1 — Een kleinere app (ondertekende release · build 113)
 

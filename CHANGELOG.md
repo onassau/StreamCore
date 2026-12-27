@@ -6,8 +6,10 @@
 - **Related titles line up**, with the placeholder of the catalog when there is no poster. A film or series that you have gets play and details; one that is missing or only possible gets a magnifying glass. Details open as a full page, and back returns to the title you came from.
 - **Metadata for the open page goes first.** The details that you look at take the next turn, then the list on screen, then everything else. An extension that is still busy is waited for instead of counted as a failure, and an uncertain lookup in the background no longer closes the details for five minutes. **Opnieuw proberen** now really tries again.
 - **No fixed pause of 1.5 seconds between titles any more.** The request interval still applies.
+- **A film that is still to come has its own page.** Tap a film marked *Binnenkort* in a film series or list: the trailer is in front, with the release date, summary, director, cast and more. Nothing about streams, because there are none yet. Put it on your watchlist from there, or search your catalog anyway with the magnifying glass.
+- **Placeholders keep every part of that page in its place** and say what is going on: loading, not known yet or not available. The details of a title outside your catalog now also show its poster.
 
-Works with Metadata Companion v0.8.1. Not yet tested on a physical phone. [How priority works](docs/priority-execution.md).
+Works with Metadata Companion v0.8.1. Not yet tested on a physical phone. [How priority works](docs/priority-execution.md) · [Upcoming films](docs/film-series.md#a-film-that-is-still-to-come).
 
 ## v0.8.1 — A smaller app (signed release · code 113)
 

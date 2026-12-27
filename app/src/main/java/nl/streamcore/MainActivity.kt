@@ -164,7 +164,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal val entryActions=CatalogActions()
     /** Searches for films that are missing from the catalog, the last one on top. */
     internal var titleSearches by mutableStateOf<List<TitleSearch>>(emptyList()); private set
-    internal fun searchTitle(title:String,ref:String?=null,kind:MediaKind=MediaKind.MOVIE){entryActions.cancel();titleSearches=titleSearches.take(MAX_TITLE_SEARCHES-1)+TitleSearch(title,ref,kind)}
+    internal fun searchTitle(title:String,ref:String?=null,kind:MediaKind=MediaKind.MOVIE,details:Boolean=false){entryActions.cancel();titleSearches=titleSearches.take(MAX_TITLE_SEARCHES-1)+TitleSearch(title,ref,kind,details && ref!=null)}
     internal fun detailClosed(){viewModelScope.launch{try{identityRunner.closed()}catch(e:CancellationException){throw e}catch(_:Exception){/* Only the order of waiting work. */}}}
     internal fun closeTitleSearch(){titleSearches=titleSearches.dropLast(1)}
     internal val shelves=mutableStateMapOf<MediaKind,CatalogShelf>()

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -51,6 +52,9 @@ internal fun trailerTitles(media:Media,record:MetadataRecord?):List<String> =
 @Stable internal class RemoteTrailers(private val scope:CoroutineScope,private val outside:(PendingIntent)->Unit={}){
     var active by mutableStateOf(false)
     var searching by mutableStateOf(false)
+    /** Trailers are switched off or have no extension; [answered] means that every source was reached. */
+    var off by mutableStateOf(false)
+    var answered by mutableStateOf(false)
     var videos by mutableStateOf(emptyList<ExtrasVideo>())
     var labels by mutableStateOf(emptyMap<String,String>())
     var message by mutableStateOf<String?>(null)
@@ -75,6 +79,7 @@ internal fun trailerTitles(media:Media,record:MetadataRecord?):List<String> =
         labels=providers.associate{it.id to it.label}
         videos=rankedTrailers(result.videos,orderedTrailerProviders(order,providers).map{it.id},language)
         val failed=result.outcomes.filterValues{it=="failed"}.keys.map{labels[it] ?: it}
+        answered=result.outcomes.isNotEmpty() && failed.isEmpty()
         message=when{
             result.outcomes.isEmpty()->tr("Er is geen trailerbron ingeschakeld in de uitbreiding.")
             failed.isNotEmpty()->tr("Niet bereikbaar: ")+failed.joinToString()
@@ -92,9 +97,9 @@ internal fun trailerTitles(media:Media,record:MetadataRecord?):List<String> =
     DisposableEffect(state){onDispose{state.playing=null;state.client?.close();state.client=null}}
     LaunchedEffect(state){
         val prefs=TrailerPreferences(context,profile)
-        if(!prefs.enabled() || titles.isEmpty())return@LaunchedEffect
+        if(!prefs.enabled() || titles.isEmpty()){state.off=true;return@LaunchedEffect}
         val (choice,metadata)=withContext(Dispatchers.IO){prefs.choice() to ExtensionPreference(context).read()}
-        if(choice==null)return@LaunchedEffect
+        if(choice==null){state.off=true;return@LaunchedEffect}
         val language=metadataLanguage(MetadataPreferences(context).language())
         state.active=true;state.searching=true
         val client=MetadataServiceClient(context,choice)
@@ -123,11 +128,25 @@ internal fun trailerTitles(media:Media,record:MetadataRecord?):List<String> =
         LinearProgressIndicator(Modifier.fillMaxWidth())
         Text(tr("Trailers zoeken… De eerste keer kan dit langer duren."),style=MaterialTheme.typography.bodySmall)
     }
-    state.videos.forEach{v->
-        Column(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable(enabled=state.opening==null){state.play(v)}.padding(vertical=6.dp)){
-            Text(v.title,style=MaterialTheme.typography.bodyMedium)
-            Text(if(state.opening==v.ref)tr("Laden…") else trailerSummary(v,state.labels[v.source] ?: v.source),style=MaterialTheme.typography.bodySmall)
-        }
-    }
+    state.videos.forEach{RemoteTrailerRow(state,it)}
     state.message?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
+}
+@Composable internal fun RemoteTrailerRow(state:RemoteTrailers,v:ExtrasVideo){
+    Column(Modifier.fillMaxWidth().heightIn(min=48.dp).clickable(enabled=state.opening==null){state.play(v)}.padding(vertical=6.dp)){
+        Text(v.title,style=MaterialTheme.typography.bodyMedium)
+        Text(if(state.opening==v.ref)tr("Laden…") else trailerSummary(v,state.labels[v.source] ?: v.source),style=MaterialTheme.typography.bodySmall)
+    }
+}
+/** The best trailer in front, large, with what is going on when there is none. Other videos follow below. */
+@Composable internal fun FeaturedTrailers(state:RemoteTrailers,image:ImageBitmap?,own:(()->Unit)?){
+    val best=state.best
+    when{
+        best!=null->TrailerStage(image,if(state.opening==best.ref)tr("Trailer laden…") else best.title,state.message ?: trailerSummary(best,state.labels[best.source] ?: best.source),state.opening==best.ref){state.play(best)}
+        own!=null->TrailerStage(image,tr("Trailer afspelen"),tr("Eigen trailerbestand"),false,own)
+        state.off->TrailerStage(image,tr("Trailers staan uit"),tr("Zet externe trailerbronnen aan bij Instellingen › Add-ons › Trailers."),false,null)
+        state.searching || !state.answered && state.message==null->TrailerStage(image,tr("Trailer zoeken…"),tr("De eerste keer kan dit langer duren."),true,null)
+        state.answered->TrailerStage(image,tr("Nog geen trailer beschikbaar"),state.message,false,null)
+        else->TrailerStage(image,tr("Trailer nu niet beschikbaar"),state.message,false,null)
+    }
+    state.videos.filter{it!=best}.forEach{RemoteTrailerRow(state,it)}
 }
