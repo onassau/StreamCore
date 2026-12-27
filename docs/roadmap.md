@@ -56,6 +56,8 @@ Living roadmap, not a release claim. Updated 27 December 2026.
 | Later | Personal lists with an account; swiping with friends outside the household | Planned; [phases](external-discovery-collections.md#phases) |
 | v0.8.1 | Smaller app, demo video on request, voluntary support (no payment SDK, ads or paid gates) | Released; [scope](core-neutrality-and-support.md), physical test open |
 | v0.8.2 | One search result per main genre, related titles as full pages, a page for upcoming films, metadata for the open page first | In development; [priority](priority-execution.md), physical test open |
+| v0.8.3 | TV guide as one timeline for all channels, a page per programme, more fields of the guide | In development; brought forward from v1.1.x by the owner; [scope](tv-guide.md), physical test open |
+| Next | Richer programme details through the Companion; TV and guide in one place in the navigation | Planned; [steps](tv-guide.md#next-steps) |
 | v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned |
 | v0.10.x | Advanced Playback & Performance | Planned |
 | v1.0.0 | Stable Release | Planned |

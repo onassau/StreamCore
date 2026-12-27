@@ -127,6 +127,14 @@ internal class DemoServer(private val files:DemoFiles,private val rounds:DemoRou
         val time=DateTimeFormatter.ofPattern("yyyyMMddHHmmss").withZone(ZoneOffset.UTC);val first=today().minusDays(1)
         fun esc(v:String)=v.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
         return buildString{
+            // A film or series of the catalog has its picture in the guide too, and a series its episode.
+            fun extra(p:DemoCatalog.Programme,start:Instant):String{
+                val name=p.title.substringAfter(": ")
+                catalog.movies.firstOrNull{it.title==name && it.poster!=null}?.let{return "<category>Film</category><date>${it.released.take(4)}</date><icon src=\"${esc(art(it.poster).toString())}\"/>"}
+                val s=catalog.series.firstOrNull{it.title==name && it.poster!=null} ?: return ""
+                val season=s.seasons.first();val e=(start.epochSecond/86_400%season.episodes.size).toInt()
+                return "<sub-title>${esc(season.episodes[e])}</sub-title><category>Serie</category><icon src=\"${esc(art(s.poster).toString())}\"/><episode-num system=\"xmltv_ns\">${season.number-1}.$e.</episode-num>"
+            }
             append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<tv>\n")
             for(c in catalog.channels)append("<channel id=\"${c.epgId}\"><display-name>${esc(c.name)}</display-name></channel>\n")
             for(c in catalog.channels)for(day in 0L..8L){
@@ -135,7 +143,7 @@ internal class DemoServer(private val files:DemoFiles,private val rounds:DemoRou
                 var i=((date.toEpochDay()+c.id)%c.programmes.size).toInt()
                 while(at<end){
                     val p=c.programmes[i++%c.programmes.size];val until=minOf(at.plusSeconds(p.minutes*60L),end)
-                    append("<programme start=\"${time.format(at)} +0000\" stop=\"${time.format(until)} +0000\" channel=\"${c.epgId}\"><title>${esc(p.title)}</title><desc>${esc(p.description)}</desc></programme>\n")
+                    append("<programme start=\"${time.format(at)} +0000\" stop=\"${time.format(until)} +0000\" channel=\"${c.epgId}\"><title>${esc(p.title)}</title><desc>${esc(p.description)}</desc>${extra(p,at)}</programme>\n")
                     at=until
                 }
             }

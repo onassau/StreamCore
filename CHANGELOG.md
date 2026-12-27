@@ -1,5 +1,15 @@
 # StreamCore changelog
 
+## v0.8.3 — The TV guide as a timeline (development · code 115)
+
+- **All channels on one timeline.** Channels stay at the left, hours at the top, and a swipe in any row moves all of them. A line marks the time and what is on now is blue. **Nu** brings you back.
+- **Tap a programme for its own page**: times, how long it still takes, the description, and what comes next on that channel. Tap a channel to watch it. Something that is over or still to come never looks playable.
+- **More from your guide.** Picture, episode title and number, genre and year are kept and shown when your source sends them. Refresh the guide once to see them; what is missing says so.
+- **Searching still lists the hits per channel**, starting at what is on now or still comes.
+- Holes and overlaps in a guide no longer shift the programmes after them.
+
+No change to the database. Not yet tested on a physical phone. [How the guide works](docs/tv-guide.md).
+
 ## v0.8.2 — Clearer search and suggestions, metadata for what you see (development · code 114)
 
 - **A film with several genres appears once in search**, under its main genre. The order of its metadata decides; without metadata, the genre with most versions. Channels and other categories can still repeat it, and browsing without a search stays as it was.

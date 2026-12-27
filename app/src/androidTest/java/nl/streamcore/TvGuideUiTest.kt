@@ -1,0 +1,61 @@
+package nl.streamcore
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+
+/** One timeline for all channels: the hours, the rows and the line of now move together. */
+class TvGuideUiTest{
+    @get:Rule val compose=createComposeRule()
+    private val hour=3600_000L
+    private val start=java.time.LocalDate.of(2026,12,27).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+    private val channels=listOf(Media("a","s","Eén",MediaKind.TV,epgId="a"),Media("b","s","Twee",MediaKind.TV,epgId="b"))
+    private fun day(id:String)=(0L until 24L).map{VisibleProgramme("s","g","$id$it",id,"$id om $it",start+it*hour,start+(it+1)*hour,ByteArray(0))}
+
+    private fun guide(now:Long,play:(Media)->Unit={},open:(Media,VisibleProgramme)->Unit={_,_->},programmes:@Composable (Media)->List<VisibleProgramme>?={m->remember(m){day(m.id)}}){
+        compose.setContent{StreamTheme{Box(Modifier.size(392.dp,400.dp)){
+            GuideTimeline(channels.size,{channels[it].id},{channels[it]},programmes,start,start+24*hour,now,remember{GuideScroll()},{_,m->Box(m)},{_,_->},play,open)
+        }}}
+    }
+    private fun left(text:String)=compose.onNodeWithText(text,useUnmergedTree=true).fetchSemanticsNode().positionInRoot.x
+
+    @Test fun opensAtNowAndMovesAllRowsTogether(){
+        guide(start+20*hour+37*60_000L)
+        compose.onNodeWithTag("guide-now",useUnmergedTree=true).assertTextEquals("20:37")
+        compose.onNodeWithText("a om 21").assertIsDisplayed();compose.onNodeWithText("b om 21").assertIsDisplayed()
+        val before=left("a om 21");assertEquals(before,left("b om 21"),1f);assertEquals(before,left("21:00")+with(compose.density){10.dp.toPx()},2f)
+        compose.onNodeWithText("b om 21").performTouchInput{down(center);repeat(10){moveBy(androidx.compose.ui.geometry.Offset(-20f,0f))};up()}
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithText("a om 22").fetchSemanticsNodes().isNotEmpty())
+        assertEquals(left("a om 22"),left("b om 22"),1f)
+    }
+    @Test fun aProgrammeOpensAndAChannelPlays(){
+        var played:String?=null;var opened:String?=null
+        guide(start+20*hour,{played=it.id},{m,p->opened=m.id+p.title})
+        compose.onNodeWithText("b om 20").performClick();assertEquals("bb om 20",opened);assertNull(played)
+        compose.onNodeWithContentDescription("Eén afspelen").performClick();assertEquals("a",played)
+    }
+    @Test fun loadingAndMissingKeepTheirPlace(){
+        compose.mainClock.autoAdvance=false
+        guide(start+20*hour){m->if(m.id=="a")null else emptyList()}
+        compose.mainClock.advanceTimeBy(200)
+        compose.onNodeWithContentDescription("Laden…").assertExists();compose.onNodeWithText("Geen informatie").assertHasNoClickAction()
+    }
+    @Test fun aProgrammeOfLaterDoesNotLookPlayable(){
+        val p=day("a")[21];var now by mutableStateOf(start+20*hour);var next:String?=null
+        compose.setContent{StreamTheme{GuideProgrammeContent(channels[0],p,now,ProgrammeDetails(subTitle="De storm",episodes=listOf(GuideNumber("xmltv_ns","1.3."))),listOf(day("a")[22]),{Box(it)},{_,m->Box(m)},{},{next=it.title},{})}}
+        compose.onNodeWithText("Begint om 21:00").assertExists();compose.onNodeWithText("Kijk live").assertDoesNotExist();compose.onNodeWithText("Kijk nu naar Eén").assertHasClickAction()
+        compose.onNodeWithText("De tv-gids van je bron geeft geen beschrijving.").assertExists()
+        compose.onNodeWithText("S2 · A4 · De storm").assertExists()
+        compose.onNodeWithText("a om 22").performScrollTo().performClick();assertEquals("a om 22",next)
+        compose.runOnIdle{now=start+21*hour+30*60_000L}
+        compose.onNodeWithText("Kijk live").assertExists();compose.onNodeWithText("Nog 30 min").assertExists()
+    }
+}

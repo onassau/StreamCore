@@ -126,7 +126,7 @@
       "steps": [
         {
           "title": "TV guide",
-          "text": "Search for a channel or program and browse by day."
+          "text": "All channels below each other on one timeline. Swipe sideways for earlier and later, or search for a channel or programme."
         }
       ]
     },
@@ -398,7 +398,31 @@
       "steps": [
         {
           "title": "Another day",
-          "text": "Browse up to a week ahead."
+          "text": "Choose a day, up to a week ahead. The time you are looking at stays the same."
+        }
+      ]
+    },
+    "guide.now": {
+      "steps": [
+        {
+          "title": "Back to now",
+          "text": "Jumps to today and to the line that marks the time."
+        }
+      ]
+    },
+    "guide.channel": {
+      "steps": [
+        {
+          "title": "Channel",
+          "text": "Tap to watch the channel right away."
+        }
+      ]
+    },
+    "guide.programme": {
+      "steps": [
+        {
+          "title": "Programme",
+          "text": "Blue is on now. Tap for the description, the times and what comes next."
         }
       ]
     },
