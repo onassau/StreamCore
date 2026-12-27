@@ -1,6 +1,5 @@
 package nl.streamcore
 
-import kotlinx.coroutines.sync.withLock
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -108,7 +107,7 @@ internal fun extensionError(e:Exception):String=when{
                 connection.trace(trace)
                 var outcome=TraceResult.CANCELLED;var traceReason=tr("Geannuleerd")
                 try{
-                    val found=DetailLookupGate.mutex.withLock{connection.connect();connection.status();connection.search(query)}
+                    val found=DetailLookupGate.mutex.withLock(0){connection.connect();connection.status();connection.search(query)}
                     if(client!==connection)return@launch
                     result=found
                     outcome=TraceResult.SUCCESS;traceReason=tr("Zoekresultaten: ")+found.candidates.size
@@ -136,7 +135,7 @@ internal fun extensionError(e:Exception):String=when{
             LaunchedEffect(s,stopped){
                 if(stopped)return@LaunchedEffect
                 try{val connection=client ?: return@LaunchedEffect
-                    ProcessTrace.run(ProcessTrace.media(media,"P0",query.language).copy(type=TraceType.POSTER),tr("Handmatige kandidaatposters"),{v->if(v.complete)TraceResult.SUCCESS to tr("Posters gecontroleerd") else TraceResult.FAILED to tr("Onvolledig posterantwoord")}){DetailLookupGate.mutex.withLock{collectCandidatePosters(connection,s,candidates){handle,encoded->posters[handle]=encoded}}}
+                    ProcessTrace.run(ProcessTrace.media(media,"P0",query.language).copy(type=TraceType.POSTER),tr("Handmatige kandidaatposters"),{v->if(v.complete)TraceResult.SUCCESS to tr("Posters gecontroleerd") else TraceResult.FAILED to tr("Onvolledig posterantwoord")}){DetailLookupGate.mutex.withLock(0){collectCandidatePosters(connection,s,candidates){handle,encoded->posters[handle]=encoded}}}
                 }catch(e:CancellationException){throw e}catch(_:Exception){}finally{fetching=false}
             }
             var review by remember(s){mutableStateOf<HeadlessCandidate?>(null)}
@@ -150,7 +149,7 @@ internal fun extensionError(e:Exception):String=when{
                         connection.trace(trace)
                 var outcome=TraceResult.CANCELLED;var traceReason=tr("Geannuleerd")
                         try{
-                            val record=DetailLookupGate.mutex.withLock{connection.details(s,c)}
+                            val record=DetailLookupGate.mutex.withLock(0){connection.details(s,c)}
                             withContext(Dispatchers.IO){
                                 val cache=MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))
                                 val key=metadataCacheKey(media,query.language)

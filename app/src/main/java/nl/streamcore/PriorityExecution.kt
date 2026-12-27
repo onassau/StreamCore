@@ -18,6 +18,27 @@ internal suspend fun releaseAfterCleanup(cleanup:suspend ()->Unit,release:()->Un
 /** Background levels: switched on by whoever wants them. */
 internal val DEFAULT_PAUSED=setOf("3","4")
 
+/** One metadata request at a time. When it is free, the screen the user looks at goes first; equal levels keep their order. */
+internal class PriorityGate{
+    private class Waiter(val priority:Int){val turn=CompletableDeferred<Unit>()}
+    private val waiters=mutableListOf<Waiter>()
+    private var held=false
+    fun tryLock():Boolean=synchronized(waiters){!held.also{held=true}}
+    suspend fun lock(priority:Int){
+        val me=synchronized(waiters){if(!held){held=true;null} else Waiter(priority).also{waiters+=it}} ?: return
+        try{me.turn.await()}
+        // Cancelled at the moment of its turn: the next one must not wait for ever.
+        catch(e:CancellationException){if(!synchronized(waiters){waiters.remove(me)})unlock();throw e}
+    }
+    fun unlock(){synchronized(waiters){
+        val next=waiters.minByOrNull{it.priority}
+        if(next==null)held=false else{waiters.remove(next);next.turn.complete(Unit)}
+    }}
+    /** Something on screen waits for work that is not. */
+    fun wanted():Boolean=synchronized(waiters){waiters.any{it.priority<=1}}
+    suspend fun <T> withLock(priority:Int,block:suspend ()->T):T{lock(priority);return try{block()}finally{unlock()}}
+}
+
 internal object PriorityExecution {
     val paused=MutableStateFlow<Set<Int>>(emptySet())
     @Volatile private var lastHigh=SystemClock.elapsedRealtime()

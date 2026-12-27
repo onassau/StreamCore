@@ -1,5 +1,14 @@
 # Wijzigingen StreamCore
 
+## v0.8.2 — Duidelijker zoeken en suggesties, metadata voor wat je ziet (ontwikkelversie · build 114)
+
+- **Een film met meerdere genres staat bij zoeken één keer in beeld**, onder het hoofdgenre. De volgorde in de metadata bepaalt dat; zonder metadata het genre met de meeste versies. In kanalen en andere categorieën kan de film wel vaker staan, en bladeren zonder zoektekst blijft zoals het was.
+- **Gerelateerde titels staan netjes onder elkaar**, met de placeholder van de catalogus als er geen poster is. Een film of serie die je hebt, krijgt afspelen en details; een titel die ontbreekt of alleen mogelijk is, krijgt een vergrootglas. Details openen als volledige pagina en terug brengt je naar de titel waar je vandaan kwam.
+- **Metadata voor de geopende pagina gaat voor.** Eerst de details die je bekijkt, dan de lijst in beeld, dan de rest. Is de add-on nog bezig, dan wacht de app in plaats van te mislukken. Een onzekere zoekopdracht op de achtergrond blokkeert de details niet meer vijf minuten. **Opnieuw proberen** probeert het nu echt opnieuw.
+- **Geen vaste pauze van 1,5 seconde meer tussen titels.** Het aanvraaginterval blijft gelden.
+
+Werkt met Metadata Companion v0.8.1. Nog niet getest op een echte telefoon. [Hoe de voorrang werkt](../priority-execution.md).
+
 ## v0.8.1 — Een kleinere app (ondertekende release · build 113)
 
 - **De download is ongeveer 20 MB kleiner.** De video van de demo provider zit niet meer in de app. **Demovideo ophalen** onder Bronnen haalt hem één keer op, of start een demotitel en kies *Ophalen en afspelen*. Daarna speelt de demo zonder internet. Rondkijken in de demo kan altijd zonder internet.

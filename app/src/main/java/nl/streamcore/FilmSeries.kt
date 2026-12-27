@@ -327,7 +327,7 @@ internal object SeriesMetadata{
                 var outcome=TraceResult.CANCELLED;var reason=tr("Geannuleerd of gewijzigd")
                 val connection=MetadataServiceClient(context,choice,trace)
                 try{
-                    DetailLookupGate.mutex.withLock{
+                    DetailLookupGate.mutex.withLock(priority){
                         val row=withContext(Dispatchers.IO){db.catalog().playableRow(media.source,media.kind.name,media.id)} ?: return@withLock
                         if(withContext(Dispatchers.IO){cache.readState(key)!=null || cache.match(key)!=null})return@withLock
                         connection.connect();connection.status()
@@ -342,7 +342,7 @@ internal object SeriesMetadata{
                 }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);failed[key]=now+600_000L}
                 catch(e:CancellationException){throw e}
                 catch(e:Exception){
-                    outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);failed[key]=now+600_000L
+                    outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);if((e as? MetadataServiceError)?.status!=W.BUSY)failed[key]=now+600_000L
                     if(e is MetadataServiceError && e.status==W.RATE_LIMIT)DetailLookupGate.suppress(DetailLookupGate.rateKey(choice),e.retrySeconds.coerceIn(1L,3600L)*1000L)
                 }finally{withContext(NonCancellable+Dispatchers.Main.immediate){connection.close()};ProcessTrace.finish(trace,outcome,reason)}
             }

@@ -77,6 +77,8 @@ internal fun parseHeadlessSearch(data:Bundle,kind:String):HeadlessSearch{
     return HeadlessSearch(requireNotNull(session),candidates)
 }
 
+/** A lookup that made way still has to end in the extension; 20 seconds covers its longest request. */
+private const val BUSY_LOOKUP=80
 /** A single interactive session. All client state is confined to the main dispatcher. */
 internal class MetadataServiceClient(context:Context,private val choice:ExtensionChoice,private var traceId:String?=null):AutoCloseable{
     private val context=context.applicationContext
@@ -159,7 +161,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
                     traceId?.let{ProcessTrace.retryFailure(it,e)}
                     traceId?.let{ProcessTrace.phase(it,tr("Rate limit · nieuwe poging over {0} s",wait))}
                     delay(wait*1000)
-                }else if(e.status==W.BUSY && busyRetries++<8 && (metered || op==W.STATUS || op in listOps || op==X.SEARCH || op==X.OPEN)){
+                }else if(e.status==W.BUSY && busyRetries++<(if(metered || op==W.STATUS)BUSY_LOOKUP else 8) && (metered || op==W.STATUS || op in listOps || op==X.SEARCH || op==X.OPEN)){
                     delay(250)
                 }else throw e
             }

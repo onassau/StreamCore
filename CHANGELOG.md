@@ -1,5 +1,14 @@
 # StreamCore changelog
 
+## v0.8.2 — Clearer search and suggestions, metadata for what you see (development · code 114)
+
+- **A film with several genres appears once in search**, under its main genre. The order of its metadata decides; without metadata, the genre with most versions. Channels and other categories can still repeat it, and browsing without a search stays as it was.
+- **Related titles line up**, with the placeholder of the catalog when there is no poster. A film or series that you have gets play and details; one that is missing or only possible gets a magnifying glass. Details open as a full page, and back returns to the title you came from.
+- **Metadata for the open page goes first.** The details that you look at take the next turn, then the list on screen, then everything else. An extension that is still busy is waited for instead of counted as a failure, and an uncertain lookup in the background no longer closes the details for five minutes. **Opnieuw proberen** now really tries again.
+- **No fixed pause of 1.5 seconds between titles any more.** The request interval still applies.
+
+Works with Metadata Companion v0.8.1. Not yet tested on a physical phone. [How priority works](docs/priority-execution.md).
+
 ## v0.8.1 — A smaller app (signed release · code 113)
 
 - **The download is about 20 MB smaller.** The video of the demo provider is no longer in the app. **Demovideo ophalen** under Bronnen fetches it once, or start a demo title and choose *Ophalen en afspelen*. After that the demo plays without internet. Looking around in the demo never needs internet.

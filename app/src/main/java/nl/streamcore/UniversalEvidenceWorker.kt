@@ -134,7 +134,8 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
     val keys=checkedKeys.getValue(key)
     val gateKey=gateFor(media)
     val rateKey=DetailLookupGate.rateKey(choice)
-    if(ProcessTrace.executionPaused.value || !DetailLookupGate.mutex.tryLock())return false
+    // The open page or list looks up its own titles; this must not take the turn in between.
+    if(ProcessQueueState.state.value.let{it.detail || it.visible>0} || ProcessTrace.executionPaused.value || !DetailLookupGate.mutex.tryLock())return false
     val trace=ProcessTrace.begin(ProcessTrace.media(media,"P"+ProcessTrace.identityPriority(task,IdentityBackground.activeKind),language),tr("Companion verbinden / status"))
     var outcome=TraceResult.CANCELLED
     var reason=tr("Geannuleerd of gewijzigd")

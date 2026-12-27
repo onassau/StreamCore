@@ -111,27 +111,68 @@ private val ownRailNames by lazy{parseGenreRules(defaultGenreRulesText).orEmpty(
 internal fun railName(label:String)=if(label in ownRailNames)tr(label) else label
 internal data class CatalogRailIndex(val channels:List<CatalogRail>,val genres:List<CatalogRail>,val rows:List<CatalogRailRow> = emptyList())
 
-/** One card per confirmed presentation key per rail; membership can come from any eligible variant. */
-internal fun buildCatalogRails(rows:List<CatalogRailRow>,rules:List<GenreRailRule>,genres:Map<MetadataFilterIdentity,List<String>>,kind:String,channelRules:List<ChannelRailRule> = defaultChannelRules):CatalogRailIndex{
+/** Words around a genre that do not make it another category. */
+private val genreFiller=setOf("en","and","et","und","film","films","movie","movies","serie","series","tv","vod")
+/** The genres in a name that says nothing else: "Action & Adventure" has two, "Studio Family" none. */
+internal class GenreNames(rules:List<GenreRailRule>){
+    private val names=(rules+parseGenreRules(defaultGenreRulesText).orEmpty()).flatMap{r->(listOf(r.label)+r.aliases).map{railWords(it).split(' ') to r.label}}
+        .distinctBy{it.first}.sortedByDescending{it.first.size}
+    fun of(value:String):List<String>{
+        var words=compactChannel(value).split(' ').filter{it.isNotBlank()}
+        val found=linkedSetOf<String>()
+        while(words.isNotEmpty()){
+            val name=names.firstOrNull{words.take(it.first.size)==it.first}
+            if(name!=null){found+=name.second;words=words.drop(name.first.size)}
+            else if(words.first() in genreFiller)words=words.drop(1)
+            else return emptyList()
+        }
+        return found.toList()
+    }
+}
+/** The rail of the main genre: the order of the metadata decides, then the rail that holds most versions. */
+internal fun mainGenreRail(rails:Map<String,List<String>>,known:List<String>,versions:Map<String,Int>):String?{
+    for(genre in known)rails.filterValues{genre in it}.keys.minByOrNull{rails.getValue(it).size}?.let{return it}
+    return rails.keys.maxByOrNull{versions[it] ?: 0}
+}
+
+/** One card per confirmed presentation key per rail; membership can come from any eligible variant.
+ * With [mainGenreOnly], for search results, a title stands in one genre at most; channels and other categories still repeat it. */
+internal fun buildCatalogRails(rows:List<CatalogRailRow>,rules:List<GenreRailRule>,genres:Map<MetadataFilterIdentity,List<String>>,kind:String,channelRules:List<ChannelRailRule> = defaultChannelRules,mainGenreOnly:Boolean=false):CatalogRailIndex{
     val channels=linkedMapOf<String,LinkedHashMap<String,CatalogRailRow>>()
     val genreRows=linkedMapOf<String,LinkedHashMap<String,CatalogRailRow>>()
     val genreMatchers=rules.map{r->r.label to (listOf(r.label)+r.aliases).map(::railWords).distinct()}
     val channelCache=mutableMapOf<String,String>()
     // Thousands of titles share one provider category: evaluate its words once.
     val categoryGenres=mutableMapOf<String,List<String>>()
+    val names=if(mainGenreOnly)GenreNames(rules) else null
+    val nameCache=mutableMapOf<String,List<String>>()
     val grouped=rows.groupBy{it.presentationKey}
     for(variants in grouped.values){
         val genresForBundle=linkedSetOf<String>()
         val representative=variants.first()
+        val described=linkedSetOf<String>()
+        val inChannel=linkedMapOf<String,Int>();val inGenre=mutableMapOf<String,Int>()
         for(row in variants){
             val channel=channelCache.getOrPut(row.category){channelRail(row.category,channelRules)}
             channels.getOrPut(channel){linkedMapOf()}.putIfAbsent(row.presentationKey,row)
+            inChannel[channel]=(inChannel[channel] ?: 0)+1
             val known=genres[MetadataFilterIdentity(row.source,row.id,row.title,kind,row.releaseDate)].orEmpty().map(::railWords)
-            genresForBundle+=categoryGenres.getOrPut(row.category){
+            names?.let{n->known.forEach{described+=nameCache.getOrPut(it){n.of(it)}}}
+            val fromCategory=categoryGenres.getOrPut(row.category){
                 val category=" "+railWords(row.category)+" "
                 genreMatchers.filter{(_,aliases)->aliases.any{category.contains(" $it ")}}.map{it.first}
             }
+            genresForBundle+=fromCategory
+            fromCategory.forEach{inGenre[it]=(inGenre[it] ?: 0)+1}
             if(known.isNotEmpty())genreMatchers.forEach{(label,aliases)->if(aliases.any{it in known})genresForBundle.add(label)}
+        }
+        if(names!=null){
+            val genreChannels=inChannel.keys.associateWith{c->nameCache.getOrPut(c){names.of(c)}}.filterValues{it.isNotEmpty()}
+            if(genreChannels.size>1){
+                val main=mainGenreRail(genreChannels,described.toList(),inChannel)
+                for(c in genreChannels.keys)if(c!=main){channels[c]?.remove(representative.presentationKey);if(channels[c]?.isEmpty()==true)channels.remove(c)}
+            }
+            if(genresForBundle.size>1)mainGenreRail(genresForBundle.associateWith{listOf(it)},described.toList(),inGenre)?.let{main->genresForBundle.retainAll{it==main}}
         }
         if(genresForBundle.isEmpty())genreRows.getOrPut("Overig / onbekend genre"){linkedMapOf()}[representative.presentationKey]=representative
         else genresForBundle.forEach{label->genreRows.getOrPut(label){linkedMapOf()}[representative.presentationKey]=representative}

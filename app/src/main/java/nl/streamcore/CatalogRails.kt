@@ -211,11 +211,11 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
             }
         }catch(e:CancellationException){throw e}catch(_:Exception){metadata=emptyMap()}
     }
-    LaunchedEffect(rows,rules,channelRules,metadata,scope.kind,enabled,eligibilityRevision){
+    LaunchedEffect(rows,rules,channelRules,metadata,scope.kind,scope.search.isNotBlank(),enabled,eligibilityRevision){
         if(!enabled)return@LaunchedEffect
         val snapshot=rows ?: return@LaunchedEffect
         val requestedRevision=eligibilityRevision
-        val result=withContext(Dispatchers.Default){buildCatalogRails(snapshot,rules,metadata,scope.kind.name,channelRules)}
+        val result=withContext(Dispatchers.Default){buildCatalogRails(snapshot,rules,metadata,scope.kind.name,channelRules,mainGenreOnly=scope.search.isNotBlank())}
         if(requestedRevision==eligibilityRevision){index=result;error=false}
     }
     return RailLoad(index,error)
