@@ -78,6 +78,7 @@ The precise accelerated Core patch numbers are proposals implementing the owner'
 | Later | Several titles at once; person references and photos for cast and crew | Proposed; [advice](metadata-speed-and-people.md) |
 | Later | Richer details and discovery | Planned |
 | Later | IMDb ratings and vote counts, with IMDb and TMDB in the order you choose | Planned; [scope](#planned-imdb-ratings-and-source-order) |
+| Later | Details for TV guide programmes and episodes, from sources in the order you choose | Planned; [scope](#planned-tv-programme-details-and-source-order) |
 | Later | Distributed API lookups & shared knowledge | Planned |
 | v1.0.0 | Stable Release | Planned |
 
@@ -93,6 +94,28 @@ Owner request, 27 December 2026. In the owner's experience, IMDb has better fill
 - **Proposed source:** the daily ratings file from the [IMDb Non-Commercial Datasets](https://data.imdb.com/non-commercial-datasets), which holds the title ID, average rating and vote count. Only scores of titles in the own catalog are kept, and no title is sent to IMDb. No scraping of the website.
 
 To settle before building: whether [IMDb's terms](https://help.imdb.com/article/imdb/general-information/can-i-use-imdb-data-in-my-software/G5JTRESSHJBBHTGX) allow this in a publicly distributed app (personal and non-commercial use only, no republished database, required attribution, permission can be withdrawn); the download size on a phone (7 MB in 2023); and whether TMDB lists that sort or filter by rating keep using TMDB scores.
+
+### Planned: TV programme details and source order
+
+Owner request, 27 December 2026. A programme in the TV guide gets a richer page: picture, summary, cast, season and episode, also for Dutch channels.
+
+- **Order the sources in StreamCore**, the way trailer sources are ordered now: the add-on reports which sources are on, and the user moves them up or down in Core. The first source that has a part is used; the next one fills the gap. The name of the source is shown with it.
+- **Starting order**, which the user can change:
+
+| Order | Source | Used for | Access |
+| --- | --- | --- | --- |
+| 1 | The user's own guide | Description, episode title and number, picture, when the guide sends them | Already in Core |
+| 2 | TMDB | Pictures, cast, information about the programme | Already in the Companion |
+| 3 | TVmaze | Episode titles and dates | [Free, CC BY-SA with attribution](https://www.tvmaze.com/api) |
+| 4 | TheTVDB | Episode summaries | [A contract, or a paid subscription per user](https://github.com/thetvdb/v4-api); optional |
+
+- **Channel, title and times always come from the guide.** Only the guide knows what is really broadcast. The order decides the rest.
+- **Generic in Core.** Core sees the add-on's sources as opaque IDs with a label, so a source can be added later without a change in Core. Each source is asked, stored and enforced in the Companion, off by default, and offered during onboarding.
+- **Only for the programme you open.** Nothing is looked up for the whole guide. A lookup sends the programme title and what is needed to find the episode, and the Companion says so before a source is turned on.
+- **Match episodes on broadcast date first.** Sources number seasons differently: the same run of a Dutch series is season 15 at one source and 16 at another. An uncertain match shows "not available", never a guess. Daily news and talk shows often have no episode text anywhere.
+- **Separate from the order of rating sources.** Posters and details of films and series in the catalog stay with TMDB, as described above.
+
+To settle before building: how well TMDB covers Dutch episodes (not measured yet, needs a test with an API token); what the ShareAlike condition of TVmaze means for data kept on the device; and whether TheTVDB allows a user's own subscription in an open source app, and on what terms.
 
 ## 4. Synced Devices Mesh (SDM)
 
