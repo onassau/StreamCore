@@ -8,7 +8,7 @@
 - **Zoeken toont de resultaten nog steeds per zender**, te beginnen bij wat nu bezig is of nog komt.
 - Gaten en overlap in een gids verschuiven de programma's erna niet meer.
 
-De database verandert niet. Nog niet getest op een echte telefoon. [Hoe de gids werkt](../tv-guide.md).
+De database verandert niet. Nog niet getest op een echte telefoon. [Hoe de gids werkt](../tv-guide.md) · [Releasenotes](../releases/v0.8.3.md).
 
 ## v0.8.2 — Duidelijker zoeken en suggesties, metadata voor wat je ziet (ontwikkelversie · build 114)
 
