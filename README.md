@@ -72,7 +72,7 @@ Search for a team, a show or a channel, and open it straight from the guide. Sta
 
 ![A list of channels, and the same channels with what is on now and next.](docs/diagrams/tour/tv.svg)
 
-[TV guide](docs/guide/sources.md) · [Stream to a TV](docs/stream-to-device.md)
+[TV guide](docs/tv-guide.md) · [Connect a guide](docs/guide/sources.md) · [Stream to a TV](docs/stream-to-device.md)
 
 <img src="docs/images/showcase/en/addon.webp" alt="Works alone, shines together. The same film without and with the optional Metadata Companion." width="100%">
 
@@ -121,7 +121,7 @@ The demo provider is inside the app: bundles, film series, channels, a guide and
 <!-- versions -->
 | App | Signed release | Development version | Test build |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.2 (build 114)** | [latest from develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.3 (build 115)** | [latest from develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.1) | **v0.8.1 (build 22)** | [latest from develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.1) | **v0.8.1 (build 22)** | [latest from develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 <!-- /versions -->
@@ -140,6 +140,7 @@ StreamCore organizes and plays streams from authorized IPTV sources. It is not a
 
 | Version | What changes for you |
 | --- | --- |
+| v0.8.3 (development) | The [TV guide as one timeline](docs/tv-guide.md) for all channels, with a page for every programme |
 | v0.8.2 (development) | A film once per search, related titles with play and details, [a page for films that are still to come](docs/film-series.md#a-film-that-is-still-to-come), and [metadata for the open page first](docs/priority-execution.md) |
 | v0.8.1 | A download of about 10 MB instead of 29; you fetch the [demo video](docs/demo-provider.md#the-video-is-fetched-on-request) with one tap |
 | v0.8.0 | [A guided first start, help on anything you tap](docs/help-and-first-start.md), and the whole app in Dutch or English |

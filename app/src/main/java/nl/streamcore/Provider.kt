@@ -218,7 +218,10 @@ class Provider {
         bounded.use { b ->
             val p = Xml.newPullParser(); p.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL,false); check(!p.getFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL)); p.setInput(b,null)
             var rootSeen=false
-            var channel = ""; var start: Long? = null; var end: Long? = null; var title = ""; var desc = ""; var inside = false
+            var channel = ""; var start: Long? = null; var end: Long? = null; var title = ""; var desc = ""; var inside = false; var level=0; var details=ProgrammeDetails()
+            // Optional parts may hold markup of their own; that must never stop the import of a guide.
+            fun words(limit:Int):String{val depth=p.depth;val out=StringBuilder();while(!(p.next()==XmlPullParser.END_TAG && p.depth==depth)){if(p.eventType==XmlPullParser.END_DOCUMENT)break;if(p.eventType==XmlPullParser.TEXT && out.length<limit)out.append(p.text)};return out.toString().trim().take(limit)}
+            fun mine()=inside && channel in channelIds && p.depth==level+1
             while(p.eventType != XmlPullParser.END_DOCUMENT) {
                 when(p.eventType) {
                     XmlPullParser.DOCDECL -> {
@@ -230,11 +233,16 @@ class Provider {
                     }
                     XmlPullParser.START_TAG -> when(p.name) {
                         "tv" -> if(p.depth==1) rootSeen=true
-                        "programme" -> { inside=true; channel=p.getAttributeValue(null,"channel").orEmpty(); start=timestamp(p.getAttributeValue(null,"start")); end=timestamp(p.getAttributeValue(null,"stop")); title=""; desc="" }
+                        "programme" -> { inside=true; channel=p.getAttributeValue(null,"channel").orEmpty(); start=timestamp(p.getAttributeValue(null,"start")); end=timestamp(p.getAttributeValue(null,"stop")); title=""; desc=""; level=p.depth; details=ProgrammeDetails() }
                         "title" -> if(inside) { val value=p.nextText(); if(title.isEmpty()) title=value }
                         "desc" -> if(inside) { val value=p.nextText(); if(desc.isEmpty() && channel in channelIds) desc=value.take(2048) }
+                        "sub-title" -> if(mine() && details.subTitle.isEmpty()) details=details.copy(subTitle=words(300))
+                        "episode-num" -> if(mine() && details.episodes.size<4) { val system=p.getAttributeValue(null,"system").orEmpty().take(40); val value=words(80); if(value.isNotEmpty()) details=details.copy(episodes=details.episodes+GuideNumber(system,value)) }
+                        "category" -> if(mine() && details.categories.size<6) { val value=words(80); if(value.isNotEmpty() && value !in details.categories) details=details.copy(categories=details.categories+value) }
+                        "date" -> if(mine()) details=details.copy(date=words(20))
+                        "icon" -> if(mine() && details.icon.isEmpty()) details=details.copy(icon=p.getAttributeValue(null,"src").orEmpty().trim().take(2048))
                     }
-                    XmlPullParser.END_TAG -> if(p.name == "programme") { val a=start; val z=end; if(a != null && z != null && z>a && z>from && a<until && title.isNotBlank() && channel in channelIds) { require(count++<200000) { tr("EPG te groot") }; val programme=Programme(channel,title.take(1024),a,z,desc); if(emit==null) out+=programme else emit(programme) }; inside=false }
+                    XmlPullParser.END_TAG -> if(p.name == "programme") { val a=start; val z=end; if(a != null && z != null && z>a && z>from && a<until && title.isNotBlank() && channel in channelIds) { require(count++<200000) { tr("EPG te groot") }; val programme=Programme(channel,title.take(1024),a,z,desc,details.copy(description=desc)); if(emit==null) out+=programme else emit(programme) }; inside=false }
                 }
                 p.nextToken()
             }

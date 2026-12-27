@@ -1,5 +1,15 @@
 # Wijzigingen StreamCore
 
+## v0.8.3 — De tv-gids als tijdlijn (ontwikkelversie · build 115)
+
+- **Alle zenders op één tijdlijn.** Zenders blijven links staan, de uren bovenaan, en vegen in één rij verschuift ze allemaal. Een lijn geeft de tijd aan en wat nu op tv is, is blauw. Met **Nu** ga je terug.
+- **Tik op een programma voor een eigen pagina**: tijden, hoelang het nog duurt, de beschrijving en wat er hierna op die zender komt. Tik op een zender om te kijken. Wat al geweest is of nog komt, lijkt nooit afspeelbaar.
+- **Meer uit je gids.** Afbeelding, afleveringstitel en -nummer, genre en jaar worden bewaard en getoond als je bron ze meestuurt. Ververs de gids één keer om ze te zien; wat ontbreekt, wordt gemeld.
+- **Zoeken toont de resultaten nog steeds per zender**, te beginnen bij wat nu bezig is of nog komt.
+- Gaten en overlap in een gids verschuiven de programma's erna niet meer.
+
+De database verandert niet. Nog niet getest op een echte telefoon. [Hoe de gids werkt](../tv-guide.md).
+
 ## v0.8.2 — Duidelijker zoeken en suggesties, metadata voor wat je ziet (ontwikkelversie · build 114)
 
 - **Een film met meerdere genres staat bij zoeken één keer in beeld**, onder het hoofdgenre. De volgorde in de metadata bepaalt dat; zonder metadata het genre met de meeste versies. In kanalen en andere categorieën kan de film wel vaker staan, en bladeren zonder zoektekst blijft zoals het was.

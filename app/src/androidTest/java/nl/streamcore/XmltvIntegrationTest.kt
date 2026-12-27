@@ -32,6 +32,15 @@ $declaration
             assertEquals("Test",result.single().description)
         }
     }
+    /** Optional parts are kept as they are sent; markup inside them or an icon of something else changes nothing. */
+    @Test fun optionalPartsAreKeptAndNeverStopTheImport() {
+        val extra="""<sub-title>De <b>storm</b></sub-title><category lang="nl">Drama</category><category>Drama</category><date>20241103</date><icon src="https://example.invalid/a.jpg"/><episode-num system="xmltv_ns">1.3.0/1</episode-num><episode-num system="onscreen">S02E04</episode-num><rating><icon src="https://example.invalid/kijkwijzer.png"/></rating></programme>"""
+        val p=provider.xmltv(guide().replaceFirst("</programme>",extra).byteInputStream(),setOf("demo")).single()
+        assertEquals("News & Weather",p.title);assertEquals("Test",p.details.description)
+        assertEquals("De storm",p.details.subTitle);assertEquals(listOf("Drama"),p.details.categories);assertEquals("20241103",p.details.date)
+        assertEquals("https://example.invalid/a.jpg",p.details.icon);assertEquals(listOf(GuideNumber("xmltv_ns","1.3.0/1"),GuideNumber("onscreen","S02E04")),p.details.episodes)
+        assertEquals(ProgrammeDetails("Test"),provider.xmltv(guide().byteInputStream(),setOf("demo")).single().details)
+    }
     @Test fun gzipIsAccepted() {
         val bytes=ByteArrayOutputStream()
         GZIPOutputStream(bytes).use{it.write(guide("""<!DOCTYPE tv SYSTEM "xmltv.dtd">""").toByteArray())}

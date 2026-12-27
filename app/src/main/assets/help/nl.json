@@ -126,7 +126,7 @@
       "steps": [
         {
           "title": "Tv-gids",
-          "text": "Zoek een zender of programma en blader per dag."
+          "text": "Alle zenders onder elkaar op één tijdlijn. Veeg opzij voor eerder en later, of zoek een zender of programma."
         }
       ]
     },
@@ -398,7 +398,31 @@
       "steps": [
         {
           "title": "Andere dag",
-          "text": "Blader tot een week vooruit."
+          "text": "Kies een dag, tot een week vooruit. De tijd waar je bent blijft staan."
+        }
+      ]
+    },
+    "guide.now": {
+      "steps": [
+        {
+          "title": "Terug naar nu",
+          "text": "Springt naar vandaag en naar de lijn die de tijd aangeeft."
+        }
+      ]
+    },
+    "guide.channel": {
+      "steps": [
+        {
+          "title": "Zender",
+          "text": "Tik om de zender meteen te bekijken."
+        }
+      ]
+    },
+    "guide.programme": {
+      "steps": [
+        {
+          "title": "Programma",
+          "text": "Blauw is nu op tv. Tik voor de beschrijving, de tijden en wat erna komt."
         }
       ]
     },

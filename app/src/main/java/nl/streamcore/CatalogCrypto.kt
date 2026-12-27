@@ -44,6 +44,9 @@ class CatalogCrypto(private val key:SecretKey) {
     }
     fun guide(source:String,gen:String,p:Programme):ProgrammeRow {
         val id=stableId(source,p.channel,p.start.toString(),p.end.toString(),p.title)
-        return ProgrammeRow(source,gen,id,p.channel,p.title,p.start,p.end,seal("guide:"+source+":"+id,p.description))
+        return ProgrammeRow(source,gen,id,p.channel,p.title,p.start,p.end,seal("guide-details:"+source+":"+id,p.details.encode()))
     }
+    /** A guide from before v0.8.3 holds the description alone, until its source is synchronized again. */
+    fun programme(p:VisibleProgramme):ProgrammeDetails=runCatching{programmeDetails(open("guide-details:"+p.source+":"+p.id,p.sealed))}
+        .getOrElse{ProgrammeDetails(open("guide:"+p.source+":"+p.id,p.sealed))}
 }
