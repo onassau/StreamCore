@@ -11,6 +11,7 @@ Since v0.6.7 the signed release has a [guided first start and help](help-and-fir
 StreamCore plays your own authorized sources. Start without integrations; add optional features when you need them.
 
 ## Getting started
+- [Which versions work together](compatibility.md) — StreamCore and the add-ons, per build.
 - [Install and update](guide/installation.md) — APK, compatibility, first launch and updates.
 - [Connect your media](guide/sources.md) — playlists, accounts, synchronization and TV guide.
 - [Browse your library](guide/catalog.md) — movies, series, TV, filters, layout and matching.

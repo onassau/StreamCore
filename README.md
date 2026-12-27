@@ -134,6 +134,8 @@ A test build is a debug build, not a release. Open the newest successful run and
 
 > The panels show the real app on a test system, with the demo provider; the drawn pictures are illustrations.
 
+**Which versions work together?** StreamCore works without add-ons, and the signed releases from v0.8.0 can be mixed. [Compatibility per build](docs/compatibility.md)
+
 StreamCore organizes and plays streams from authorized IPTV sources. It is not a content provider, media downloader, or self-hosted media server.
 
 ## New since v0.6.7
