@@ -10,6 +10,7 @@ Status: v0.7.10 (code 110) with Metadata Companion v0.6.1-alpha (code 18), relea
 
 - **Film details**: the films of the series in a row, the place of this film ("Deel 3 van 8"), and a switch between **Op jaartal**, **Tijdlijn** and **Mijn volgorde**. The first two are one choice per profile; the own order belongs to one series.
 - **A film that is missing**: dimmed, with a magnifying glass. A tap opens the regular catalog search with the title filled in, on top of the current page. Back returns to that page. The information icon shows what is known about the film, including the watchlist.
+- **A film that is still to come**: dimmed, with an information icon. A tap opens [its own page](#a-film-that-is-still-to-come).
 - **Collecties** in the film catalog, in the channel and genre display: series of which at least one film is available. Move or hide it in **Categorieën beheren**.
 - **Collection page**: seen and available films, average score, years, running time, time left, and the next film that can be played in the chosen order.
 - **Bekijk alles**: all collections, with search, order and filters.
@@ -25,6 +26,22 @@ Status: v0.7.10 (code 110) with Metadata Companion v0.6.1-alpha (code 18), relea
 | Seen means that any version of the film was seen | The bundle counts, not the file |
 | Availability uses the links that lists already use | One matcher, one decision |
 | Averages and running time use only what is known, and the label says so | No false precision |
+
+## A film that is still to come
+
+Since v0.8.2 every title that is not found and has a release date in the future opens a page about its trailer and facts, from a film series, a list, a rail or the watchlist.
+
+| Part | Loading | Known | Not known |
+| --- | --- | --- | --- |
+| Trailer, always the same size | Trailer zoeken… | The best trailer, large, with a play button; other videos below | Nog geen trailer beschikbaar, Trailers staan uit, or Trailer nu niet beschikbaar |
+| Release | | Date and days to go | |
+| Summary | Grey lines | Text | Nog geen samenvatting beschikbaar |
+| Date, genres, running time, language, classification, director, cast | Grey bar | Value | Nog niet bekend; Niet beschikbaar when the extension did not answer |
+
+- Streams and streaming services are left out. A possible match at a source is still listed.
+- The series or list already identifies the title, so the details take one request without a search, at the priority of an open details page. The answer stays in memory for an hour and is never linked to the catalog.
+- With automatic metadata off nothing is requested; what the list knows stays visible.
+- Trailers follow the existing trailer settings and consent in the extension.
 
 ## Own order and suggestions
 

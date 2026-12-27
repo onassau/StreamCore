@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -65,7 +66,7 @@ internal class TrailerLocalPreferences(context:Context,profile:ProfileContext){
     fun clear(key:String)=prefs.edit().remove(key).commit()
 }
 
-@Composable internal fun LocalTrailerSection(media:Media,record:MetadataRecord?,vm:MainModel,sourceIds:List<String>,eligible:Boolean){
+@Composable internal fun LocalTrailerSection(media:Media,record:MetadataRecord?,vm:MainModel,sourceIds:List<String>,eligible:Boolean,featured:Boolean=false,stage:ImageBitmap?=null){
     if(media.kind !in setOf(MediaKind.MOVIE,MediaKind.SERIES) || !eligible)return
     val context=LocalContext.current
     val prefs=remember(context,vm.profile){TrailerLocalPreferences(context,vm.profile)}
@@ -80,7 +81,7 @@ internal class TrailerLocalPreferences(context:Context,profile:ProfileContext){
         }catch(e:kotlinx.coroutines.CancellationException){throw e}catch(_:Exception){null}
         identityReady=true
     }
-    if(!identityReady)return
+    if(!identityReady){if(featured)TrailerStage(stage,tr("Trailer zoeken…"),tr("De eerste keer kan dit langer duren."),true,null);return}
     val key=trailerLocalKey(media,logicalId,record)
     var selected by remember(key){mutableStateOf(prefs.read(key))}
     var playing by remember(key){mutableStateOf<Uri?>(null)}
@@ -94,13 +95,14 @@ internal class TrailerLocalPreferences(context:Context,profile:ProfileContext){
         pickerKey=null
     }
     val remote=rememberRemoteTrailers(media,record,vm.profile)
-    remote.best?.let{best->
+    if(featured)FeaturedTrailers(remote,stage,selected?.let{uri->{playing=uri}})
+    else remote.best?.let{best->
         OutlinedButton(onClick={remote.play(best)},enabled=remote.opening==null,modifier=Modifier.fillMaxWidth()){
             Text(if(remote.opening==best.ref)tr("Trailer laden…") else if(best.external)tr("Trailer openen buiten StreamCore") else tr("Trailer bekijken"))
         }
     }
-    DetailSection(tr("Trailers & extra's"),initiallyOpen=false,topic="details.trailers"){
-        RemoteTrailerList(remote)
+    DetailSection(if(featured)tr("Eigen trailerbestand") else tr("Trailers & extra's"),initiallyOpen=false,topic="details.trailers"){
+        if(!featured)RemoteTrailerList(remote)
         if(selected!=null){
             Button(onClick={playing=selected},modifier=Modifier.fillMaxWidth()){Text(tr("Trailer afspelen"))}
             TextButton(onClick={if(prefs.clear(key)){selected=null;message=null}}){Text(tr("Lokale koppeling verwijderen"))}

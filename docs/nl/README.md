@@ -140,7 +140,7 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 
 | Versie | Wat je ervan merkt |
 | --- | --- |
-| v0.8.2 (ontwikkelversie) | Een film één keer per zoekopdracht, gerelateerde titels met afspelen en details, en [metadata voor de geopende pagina eerst](../priority-execution.md) |
+| v0.8.2 (ontwikkelversie) | Een film één keer per zoekopdracht, gerelateerde titels met afspelen en details, [een pagina voor films die nog komen](../film-series.md#a-film-that-is-still-to-come) en [metadata voor de geopende pagina eerst](../priority-execution.md) |
 | v0.8.1 | Een download van ongeveer 10 MB in plaats van 29; de [demovideo](../demo-provider.md#the-video-is-fetched-on-request) haal je met één tik op |
 | v0.8.0 | [Een begeleide eerste start en uitleg bij alles wat je aantikt](../help-and-first-start.md), en de hele app in het Nederlands of Engels |
 | v0.7.10 | [Je eigen volgorde voor een filmreeks](../film-series.md#own-order-and-suggestions), en een voorstel voor de plek van een nieuwe film |

@@ -41,8 +41,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import java.util.Locale
 
-/** A search that was opened for one title that is not, or not certainly, in the catalog. A [ref] still leads to its details. */
-internal data class TitleSearch(val title:String,val ref:String?,val kind:MediaKind=MediaKind.MOVIE)
+/** A search that was opened for one title that is not, or not certainly, in the catalog. A [ref] still leads to its details; with [details] those come first. */
+internal data class TitleSearch(val title:String,val ref:String?,val kind:MediaKind=MediaKind.MOVIE,val details:Boolean=false)
 /** How many of those searches lie under the current screen. Dialogs of a lower layer wait, with their state, until it is closed. */
 internal val LocalSearchLayer=staticCompositionLocalOf{0}
 internal const val MAX_TITLE_SEARCHES=5
@@ -88,7 +88,7 @@ internal const val MAX_TITLE_SEARCHES=5
         Box(if(current)Modifier.border(2.dp,MaterialTheme.colorScheme.primary,MaterialTheme.shapes.small).padding(4.dp) else Modifier){
             if(m!=null)MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,openDetails={x,_->if(!current)openMedia(x)},poster=true)
             else if(film.available && !resolved)Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){}
-            else MissingFilm(film){vm.searchTitle(film.entry.title,film.ref)}
+            else MissingFilm(film){vm.searchTitle(film.entry.title,film.ref,details=film.upcoming())}
             Row(Modifier.align(Alignment.TopStart).padding(4.dp).background(Color.Black.copy(alpha=.74f),MaterialTheme.shapes.small).padding(horizontal=7.dp,vertical=2.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
                 Text("$place",Modifier.semantics{contentDescription=tr("Deel {0}",place)},color=Color.White,style=MaterialTheme.typography.labelMedium,fontWeight=FontWeight.Bold)
                 if(seen)Icon(Icons.Default.Check,tr("Gezien"),Modifier.size(13.dp),tint=AvailableGreen)
@@ -97,12 +97,13 @@ internal const val MAX_TITLE_SEARCHES=5
         if(film.label.isNotBlank())Text(storyLabel(film.label),Modifier.padding(top=2.dp),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
 }
-@Composable private fun MissingFilm(film:SeriesFilm,search:()->Unit){
+/** Announced: its details, because a search cannot find anything yet. Otherwise: search for it. */
+@Composable private fun MissingFilm(film:SeriesFilm,open:()->Unit){
     val soon=film.upcoming()
-    Column(Modifier.fillMaxWidth().clickable(onClickLabel=tr("Zoeken naar {0}",film.entry.title),onClick=search).semantics(mergeDescendants=true){}.testTag("missing:"+film.ref)){
+    Column(Modifier.fillMaxWidth().clickable(onClickLabel=if(soon)tr("Details van {0}",film.entry.title) else tr("Zoeken naar {0}",film.entry.title),onClick=open).semantics(mergeDescendants=true){}.testTag("missing:"+film.ref)){
         Box{
             ExternalPoster(film.ref,film.entry.title,Modifier.fillMaxWidth().aspectRatio(2f/3f).alpha(.38f))
-            Icon(Icons.Default.Search,null,Modifier.align(Alignment.Center).background(Color.Black.copy(alpha=.6f),androidx.compose.foundation.shape.CircleShape).padding(10.dp).size(22.dp),tint=Color.White)
+            Icon(if(soon)Icons.Default.Info else Icons.Default.Search,null,Modifier.align(Alignment.Center).background(Color.Black.copy(alpha=.6f),androidx.compose.foundation.shape.CircleShape).padding(10.dp).size(22.dp),tint=Color.White)
             AvailabilityBadge(if(soon)Availability.SOON else if(film.available)Availability.REMOVED else film.entry.state,Modifier.align(Alignment.BottomStart).padding(3.dp))
         }
         Text(film.entry.title,Modifier.padding(top=6.dp).alpha(.7f),style=MaterialTheme.typography.labelLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
@@ -370,6 +371,12 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
 @Composable internal fun TitleSearchLayer(search:TitleSearch,vm:MainModel,active:Boolean,close:()->Unit){
     var details by rememberSaveable{mutableStateOf(false)}
     var opened by remember{mutableStateOf<Media?>(null)}
+    if(search.details && search.ref!=null){
+        Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){}
+        ExternalTitleDialog(search.ref,vm,active && opened==null,openMedia={opened=it},close=close)
+        opened?.let{MediaDetailsDialog(it,vm){opened=null}}
+        return
+    }
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
         Column(Modifier.fillMaxSize().safeDrawingPadding().testTag("title-search")){
             SettingsBar(tr("Zoeken"),close,close){if(search.ref!=null)IconButton(onClick={details=true}){Icon(Icons.Default.Info,tr("Details van {0}",search.title))}}

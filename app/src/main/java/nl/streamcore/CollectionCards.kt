@@ -35,7 +35,6 @@ import nl.streamcore.ipc.ExternalListItem
 import nl.streamcore.ipc.ListsWire
 import java.io.File
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 /** Pictures of titles that are not in the catalog: only what is on screen, in small batches, kept locally. */
 internal object ExternalArt{
@@ -156,11 +155,7 @@ internal fun Availability.icon()=when(this){
     else MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails,poster=true)
 }
 
-private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
-    val details=MetadataDetails(genres=genres,backdropBase64=safePosterBase64(backdrop,true))
-    return MetadataRecord(namespace,externalId,title,kind,year,overview,rating,votes,details=details).takeIf{it.valid()}
-}
-/** Details of a title that is not, or not certainly, in the catalog. Found versions always open the regular details. */
+/** Details of a title that is not, or not certainly, in the catalog. Found versions always open the regular details. An announced title leads with its trailer and facts. */
 @Composable internal fun ExternalTitleDialog(ref:String,vm:MainModel,visible:Boolean=true,openMedia:(Media)->Unit,notice:String?=null,close:()->Unit){
     val context=LocalContext.current.applicationContext
     val askNotice=rememberWatchlistPermission(vm.profile)
@@ -177,34 +172,47 @@ private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
     val watched by remember(engine,vm.profile){engine.dao.observeWatch(vm.profile.id)}.collectAsState(initial=emptyList())
     LaunchedEffect(ref,revision){withContext(Dispatchers.IO){info=engine.title(ref);links=engine.links(ref);attribution=engine.dao.attribution(ref).orEmpty()}}
     LaunchedEffect(ref){try{backdrop=ExternalArt.bytes(context,ref,true)}catch(e:CancellationException){throw e}catch(_:Exception){}}
-    if(!visible)return
+    val upcoming=info?.let{stillToCome(it.state,releaseMillis(it.item.released))}==true
+    val scroll=rememberScrollState()
+    // A search that was opened from this page lies on top of it.
+    val covered=!visible || vm.titleSearches.size>LocalSearchLayer.current
+    KeepScroll(scroll,covered)
+    var retry by remember(ref){mutableIntStateOf(0)}
+    val more=rememberUpcomingDetails(ref,info?.item,upcoming && !covered,retry)
+    if(covered)return
     val poster=rememberExternalArt(ref)
     BackScreenChrome()
     Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){
             val title=info
-            val scroll=rememberScrollState()
             Column(Modifier.fillMaxSize().safeDrawingPadding()){
                 Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
                     IconButton(onClick=close){Icon(Icons.Default.ArrowBack,tr("Terug"))}
                     Text(tr("Details"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
+                    if(title!=null && upcoming)IconButton(onClick={vm.searchTitle(title.item.title,ref,MediaKind.valueOf(title.item.kind))}){Icon(Icons.Default.Search,tr("Zoeken naar {0}",title.item.title))}
                 }
                 if(title==null){LinearProgressIndicator(Modifier.fillMaxWidth());return@Column}
                 val item=title.item
-                val record=remember(item,backdrop){item.record(backdrop)}
+                // The stored state is from the last import; the date decides whether it is still to come.
+                val state=currentState(title.state,releaseMillis(item.released))
+                val picture=remember(backdrop){safePosterBase64(backdrop,true)}
+                val basic=remember(item,picture){item.record(picture)}
+                val record=remember(item,picture,more.record){item.record(picture,more.record) ?: basic}
                 val media=remember(item){Media(ref,"",item.title,MediaKind.valueOf(item.kind),releaseDate=releaseMillis(item.released),providerYear=item.year)}
                 Column(Modifier.weight(1f).verticalScroll(scroll)){
-                    ImmersiveDetailsHeader(media,null,record?.let{MetadataVisual(it,poster)},false){scroll.value}
+                    ImmersiveDetailsHeader(media,null,record?.let{MetadataVisual(it,poster)},false,poster={ExternalPoster(ref,item.title,it)}){scroll.value}
                     Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                         notice?.let{ArrivalNote(it,item.title,title.state==Availability.AVAILABLE)}
-                        AvailabilityBadge(title.state,filled=false)
-                        Text(when(title.state){
+                        AvailabilityBadge(state,filled=false)
+                        Text(when(state){
                             Availability.AVAILABLE->tr("Gevonden in je catalogus.")
                             Availability.POSSIBLE->tr("Er is een titel die hierop lijkt. Kies hieronder zelf of het dezelfde is.")
-                            Availability.SOON->tr("Verschijnt ")+(item.released?.let{LocalDate.parse(it).format(DateTimeFormatter.ofPattern("d MMMM yyyy",AppLanguage.locale))} ?: tr("binnenkort"))+"."
+                            Availability.SOON->tr("Verschijnt ")+(item.released?.let{releaseCountdown(LocalDate.parse(it))} ?: tr("binnenkort"))+"."
                             Availability.REMOVED->tr("Stond eerder in je catalogus, maar je bronnen bieden deze titel nu niet aan.")
                             Availability.MISSING->tr("Niet gevonden bij je bronnen. Zodra een synchronisatie deze titel vindt, verandert dit vanzelf.")
                         },style=MaterialTheme.typography.bodyMedium)
+                        // The same title and year without the full answer, so that the search for trailers runs once.
+                        if(upcoming)LocalTrailerSection(media,basic,vm,emptyList(),true,featured=true,stage=rememberBackdrop(record?.details?.backdropBase64))
                         links.firstOrNull{it.confirmed}?.let{found->
                             Button(onClick={openMedia(vm.engine.crypto.media(found.row))},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(8.dp));Text(tr("Bekijk versies"))}
                         }
@@ -212,7 +220,13 @@ private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
                         if(saved)OutlinedButton(onClick={coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,false)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Bookmark,null);Spacer(Modifier.width(8.dp));Text(tr("Van watchlist verwijderen"))}
                         else FilledTonalButton(onClick={askNotice();coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,true)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.BookmarkBorder,null);Spacer(Modifier.width(8.dp));Text(tr("Op watchlist zetten"))}
                         if(saved && title.state!=Availability.AVAILABLE)WatchlistNotice(vm.profile)
-                        if(item.overview.isNotBlank())Text(item.overview,style=MaterialTheme.typography.bodyMedium)
+                        if(upcoming){
+                            DetailSection(tr("Samenvatting"),initiallyOpen=true){
+                                val overview=record?.overview.orEmpty()
+                                if(overview.isBlank() && more.loading)PlaceholderText() else Text(overview.ifBlank{tr("Nog geen samenvatting beschikbaar.")},style=MaterialTheme.typography.bodyMedium)
+                            }
+                            DetailSection(tr("Informatie"),initiallyOpen=true){UpcomingFacts(item,more){retry++}}
+                        }else if(item.overview.isNotBlank())Text(item.overview,style=MaterialTheme.typography.bodyMedium)
                         if(links.isNotEmpty())DetailSection(tr("Gevonden bij je bronnen · ")+links.size,initiallyOpen=title.state==Availability.POSSIBLE){
                             links.forEach{link->
                                 val m=remember(link.row){vm.engine.crypto.media(link.row)}
@@ -228,8 +242,9 @@ private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
                             }
                         }
                         if(item.kind=="SERIES")DetailSection(tr("Seizoenen en afleveringen")){EpisodeOverview(ref,vm,null,openMedia)}
-                        LocalTrailerSection(media,record,vm,emptyList(),true)
-                        DetailSection(tr("Te zien bij streamingdiensten")){
+                        if(upcoming)more.record?.extended?.let{ExtendedMetadataSection(media,more.record,Collections.language(context),vm,openMedia)}
+                        else LocalTrailerSection(media,record,vm,emptyList(),true)
+                        if(!upcoming)DetailSection(tr("Te zien bij streamingdiensten")){
                             val now=services
                             if(now==null){
                                 Text(tr("Opgevraagd via de gekoppelde add-on, alleen als je hierop tikt."),style=MaterialTheme.typography.bodySmall)
