@@ -1,5 +1,16 @@
 # StreamCore changelog
 
+## v0.8.5 — Cast and crew with photos (development · code 121)
+
+- **People have a face.** The details of a film or series show cast and crew with a round photo and their role. Somebody without a photo gets initials.
+- **See what you have of them.** Under the photo: 🎞️ 3/16 🎬 6/7, so 3 of the 16 films and 6 of the 7 series are in your catalog. Every title counts once, also when somebody both played in it and directed it.
+- **Tap a person for all their films and series**, what you have first. A title that you miss opens its own page, for the watchlist.
+- **Titles outside your catalog now show their cast** and related titles too.
+- **Placeholders keep the row in its place** while names, photos and counts are on their way.
+- **Careful with requests and storage.** One request per person, only for people on screen, kept for 30 days as text. Photos share the existing picture cache.
+
+Talk shows, news and titles that are still to come do not count. The metadata cache gets one extra table; nothing existing changes. Needs Metadata Companion v0.8.3 (build 24); with an older one you see names and roles. Not yet tested on a physical phone. [How it works](docs/cast-and-crew.md).
+
 ## v0.8.4 — Ratings in your order (development · code 120)
 
 - **Choose which rating counts.** When your add-on offers more than one source, you put them in order under **Metadata ophalen → Beoordelingen**. The first source with a score counts, with its own number of votes and its name. It also counts in filters and suggestions. Lists of the add-on keep their own scores.

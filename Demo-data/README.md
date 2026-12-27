@@ -54,7 +54,7 @@ npm install --prefix /tmp/fonts @fontsource/abril-fatface  # and the other fonts
 node Demo-data/tools/artwork.mjs Demo-data ../StreamCore-MetadataCompanion/Demo-data /tmp/fonts/node_modules [title…]
 ```
 
-Requires Node.js and Playwright with Chromium. The same `artwork.json` always gives the same pictures.
+Requires Node.js and Playwright with Chromium. The same `artwork.json` always gives the same pictures. The invented portraits of the companion come from `node Demo-data/tools/portraits.mjs ../StreamCore-MetadataCompanion/Demo-data`.
 
 ## Rights
 

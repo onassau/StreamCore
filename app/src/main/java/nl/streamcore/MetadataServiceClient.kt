@@ -7,6 +7,7 @@ import nl.streamcore.ipc.*
 import nl.streamcore.ipc.ExtrasWire as X
 import nl.streamcore.ipc.ListsWire as L
 import nl.streamcore.ipc.MetadataWire as W
+import nl.streamcore.ipc.PeopleWire as P
 import nl.streamcore.ipc.RatingsWire as R
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -231,7 +232,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         require(Build.VERSION.SDK_INT<31 || link.isActivity && link.isImmutable)
         return link
     }
-    private val listOps=L.STATUS..R.LOOKUP
+    private val listOps=L.STATUS..P.WORK
     /** Every reference goes back only to the extension that issued it; the answer is data, never an address to open. */
     suspend fun listSources(language:String):List<ListSourceInfo>{
         val data=try{call(L.STATUS,Bundle().apply{putString("language",language)},timeout=60_000L)}
@@ -252,9 +253,9 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         val data=call(L.ITEMS,Bundle().apply{putString("source",source);putString("list",id);putInt("page",page);putString("language",language)},timeout=60_000L)
         return ListsCodec.page(requireNotNull(data.getString("page"))).also{require(it.page==page)}
     }
-    suspend fun listArtwork(refs:List<String>,landscape:Boolean,large:Boolean):Map<String,ByteArray>{
+    suspend fun listArtwork(refs:List<String>,landscape:Boolean,large:Boolean,portrait:Boolean=false):Map<String,ByteArray>{
         require(refs.size in 1..L.MAX_ARTWORK && refs.all{L.validRef(it)})
-        val data=call(L.ARTWORK,Bundle().apply{putStringArrayList("artwork",ArrayList(refs));putBoolean("landscape",landscape);putBoolean("large",large)},timeout=40_000L)
+        val data=call(L.ARTWORK,Bundle().apply{putStringArrayList("artwork",ArrayList(refs));putBoolean("landscape",landscape);putBoolean("large",large);if(portrait)putBoolean(P.PORTRAIT,true)},timeout=40_000L)
         return withContext(Dispatchers.Default){refs.withIndex().mapNotNull{(i,ref)->safePosterBytes(data.getByteArray("image$i"),landscape)?.let{ref to it}}.toMap()}
     }
     suspend fun titleServices(kind:String,id:String,language:String):Pair<List<String>,String>{
@@ -302,6 +303,15 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         val data=call(R.LOOKUP,Bundle().apply{putString("source",source);putStringArrayList("ids",ArrayList(ids))},timeout=60_000L)
         return RatingsCodec.scores(requireNotNull(data.getString("scores"))).onEach{require(it.id in ids)}
     }
+    suspend fun personWork(namespace:String,person:String,language:String):PersonWork{
+        require(P.reference.matches(person))
+        val data=try{call(P.WORK,Bundle().apply{putString("namespace",namespace);putString("person",person);putString("language",language)},timeout=40_000L)}
+            // An older extension does not know this operation.
+            catch(e:MetadataServiceError){throw if(e.status==W.INVALID)MetadataServiceError(W.INCOMPATIBLE) else e}
+        return withContext(Dispatchers.Default){PeopleCodec.work(requireNotNull(data.getString("work")))}
+    }
+    /** Something optional that the extension named in its status. */
+    fun offers(capability:String)=capability in capabilities
     suspend fun status(){
         val response=call(W.STATUS,timeout=5000L)
         capabilities=response.getString("capabilities").orEmpty().split(",").toSet()

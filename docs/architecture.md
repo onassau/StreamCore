@@ -20,6 +20,7 @@ Core finds add-ons by capability and pins the reviewed signer. Each capability h
 
 | Version | Change | Specification |
 | --- | --- | --- |
+| v0.8.5 (development) | Opaque person references in credits; the work of a person as sealed text (metadata cache schema 8), compared with the catalog by the matching of the lists | [Cast and crew](cast-and-crew.md) |
 | v0.8.4 (development) | One `MetadataEngine` behind all lookups; ratings of several sources next to the record (metadata cache schema 7); age limit of 150 days | [Ratings and retention](ratings-and-retention.md) |
 | v0.8.3 (development) | TV guide on one time axis with a programme page; optional XMLTV fields in the encrypted part of a programme | [TV guide](tv-guide.md) |
 | v0.8.2 (development) | One search result per main genre, related titles as full pages, one metadata queue ordered by what is on screen | [Priority](priority-execution.md) · [Discovery](catalog-discovery.md) |

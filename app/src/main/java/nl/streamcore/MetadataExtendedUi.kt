@@ -86,12 +86,6 @@ private suspend fun findRelated(context:Context,vm:MainModel,current:Media,item:
     val e=record.extended ?: return
     val context=LocalContext.current.applicationContext
     val enabled=vm.sources.filter{it.enabled}
-    if(e.cast.isNotEmpty())DetailSection("Cast · "+e.cast.size){
-        e.cast.forEach{Text(it.name+(if(it.role.isBlank())"" else " · "+it.role),style=MaterialTheme.typography.bodyMedium)}
-    }
-    if(e.crew.isNotEmpty())DetailSection("Crew · "+e.crew.size){
-        e.crew.forEach{Text(it.name+if(it.role.isBlank())"" else " · "+it.role,style=MaterialTheme.typography.bodyMedium)}
-    }
     if(e.companies.isNotEmpty())DetailSection(tr("Productiebedrijven")){
         Text(e.companies.joinToString(" · "))
     }

@@ -25,6 +25,7 @@ internal object MetadataRetention{
     suspend fun sweep(cache:MetadataCache,md:MetadataCacheDb,db:CatalogDb,now:Long=System.currentTimeMillis()){
         cache.expire(now-KEEP)
         md.ratings().prune(now-KEEP)
+        md.people().prune(now-KEEP)
         db.withTransaction{
             // An emptied list is due at once, so it fills again as soon as its source answers.
             db.collections().expireItems(now-KEEP);db.collections().expireLists(now-KEEP)

@@ -2,7 +2,7 @@
 
 ![TMDB gives text and image paths in one answer; images come separately; IMDb gives only ratings, as one file](diagrams/metadata-speed-and-people.svg)
 
-Status: advice, 27 December 2026. Built since then: IMDb ratings with the order of sources, and the limit of 150 days, both in v0.8.4 ([how they work](ratings-and-retention.md)). Everything else here is not built. It is based on the source of v0.8.1 and on public documentation. Times are calculated, not measured on a phone.
+Status: advice, 27 December 2026. Built since then: IMDb ratings with the order of sources, and the limit of 150 days, both in v0.8.4 ([how they work](ratings-and-retention.md)), and cast and crew with photos, a page per person and counts, in v0.8.5 ([how it works](cast-and-crew.md)). Everything else here is not built. It is based on the source of v0.8.1 and on public documentation. Times are calculated, not measured on a phone.
 
 ## Outcome
 
@@ -86,9 +86,9 @@ Everything is linked as text; images are temporary.
 1. Remove the fixed pause and let the existing pace control decide. Done in v0.8.2; the gain is not measured yet.
 2. Store text apart from images, deliver text first, and drop the limit of 1,000 titles. Needs a careful migration.
 3. Several titles at once, in Core and the Companion, with a new optional capability.
-4. Pass on person references and photo paths; cast and crew row.
+4. Pass on person references and photo paths; cast and crew row. Done in v0.8.5 and Companion v0.8.3.
 5. IMDb scores with the order of sources. Done in v0.8.4 and Companion v0.8.2.
-6. Person page and counts.
+6. Person page and counts. Done in v0.8.5 and Companion v0.8.3.
 
 Measure step 1 on a real phone before starting step 3: the time per title, refusals, battery and scrolling.
 

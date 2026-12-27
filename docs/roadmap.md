@@ -43,7 +43,6 @@ Living roadmap, not a release claim. Updated 27 December 2026.
 | v0.6.18 | Corrections from the phone test: rails, playback redirects and errors, full-screen trailers | Released in v0.8.0; [rails](catalog-discovery.md#v0618-correction), physical test open |
 | Next | Distribute newly confirmed knowledge automatically, without the button; series bundles | Planned |
 | Next | Faster metadata: text before images, no limit of 1,000 titles (the fixed pause between titles is gone in v0.8.2) | Proposed; [advice](metadata-speed-and-people.md) |
-| Later | Cast and crew with photos, a filmography per person and how much of it the own catalog has | Proposed; [advice](metadata-speed-and-people.md#cast-and-crew) |
 | Later in v0.6.x | Encrypted Backup & Restore (number not assigned) | Planned |
 | v0.7.0 | External collections in the rails, list browser, collection editor, availability, swipe on one device | Released in v0.8.0; [design and phases](external-discovery-collections.md), physical test open |
 | v0.7.1 | Completeness per season and episode, release calendar, more discover filters | Released in v0.8.0; physical test open |
@@ -58,6 +57,7 @@ Living roadmap, not a release claim. Updated 27 December 2026.
 | v0.8.2 | One search result per main genre, related titles as full pages, a page for upcoming films, metadata for the open page first | In development; [priority](priority-execution.md), physical test open |
 | v0.8.3 | TV guide as one timeline for all channels, a page per programme, more fields of the guide | In development; brought forward from v1.1.x by the owner; [scope](tv-guide.md), physical test open |
 | v0.8.4 | One metadata engine; ratings from several sources in your own order; metadata kept at most 150 days without a refresh | In development; [scope](ratings-and-retention.md), physical test open |
+| v0.8.5 | Cast and crew with photos, a filmography per person and how much of it the own catalog has | In development; [scope](cast-and-crew.md), [advice before it](metadata-speed-and-people.md#cast-and-crew), physical test open |
 | Next | Richer programme details through the Companion; TV and guide in one place in the navigation | Planned; [steps](tv-guide.md#next-steps) |
 | v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned |
 | v0.10.x | Advanced Playback & Performance | Planned |
@@ -78,9 +78,10 @@ The precise accelerated Core patch numbers are proposals implementing the owner'
 | v0.7.0-alpha | One setup page during the first start of StreamCore, adaptive pace | Released in v0.8.0; physical test open |
 | v0.8.0 | From book to film and Anniversaries today | Released; [how the lists are made](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/lists.md), physical test open |
 | v0.8.1 | Optimized release: about 10 MB instead of 27 | Released; physical test open |
-| Later | Several titles at once; person references and photos for cast and crew | Proposed; [advice](metadata-speed-and-people.md) |
+| Later | Several titles at once | Proposed; [advice](metadata-speed-and-people.md) |
 | Later | Richer details and discovery | Planned |
 | v0.8.2 | IMDb ratings and vote counts, with IMDb and TMDB in the order you choose | In development, with StreamCore v0.8.4; [how it works](ratings-and-retention.md), [scope](#in-development-imdb-ratings-and-source-order), physical test open |
+| v0.8.3 | Person references, photos and the work of a person, for cast and crew in StreamCore | In development, with StreamCore v0.8.5; [how it works](cast-and-crew.md), physical test open |
 | Later | Details for TV guide programmes and episodes, from sources in the order you choose | Planned; [scope](#planned-tv-programme-details-and-source-order) |
 | Later | Distributed API lookups & shared knowledge | Planned |
 | v1.0.0 | Stable Release | Planned |

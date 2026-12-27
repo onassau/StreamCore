@@ -6,6 +6,12 @@
 
 Every section of the README has one product panel and one drawing in this style, in English and Dutch. The drawings live in [tour](tour/) and come from `tools/explain.py`; the older ones were drawn by hand. The panels come from `tools/showcase.mjs`.
 
+## v0.8.5 development
+
+![How the counts under a person are made](cast-and-crew.svg)
+
+[Cast and crew](../cast-and-crew.md)
+
 ## v0.7.0 development
 
 ![External collections](external-collections.svg)
