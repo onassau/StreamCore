@@ -38,7 +38,7 @@ Voor Android 10 en hoger. Gratis en open source. Geen reclame, geen tracking, ge
 
 ### Alle films van de reeks, en welke je mist
 
-Winter kwam als eerste uit, maar het verhaal begint in de lente. Wissel tussen **Op jaartal** en **Tijdlijn** en je ziet het meteen. Elke collectie laat zien wat je hebt, wat je hebt gezien en wat de volgende is.
+Winter kwam als eerste uit, maar het verhaal begint in de lente. Wissel tussen **Op jaartal** en **Tijdlijn** en je ziet het meteen, of sleep de films onder **Mijn volgorde** in je eigen volgorde. Elke collectie laat zien wat je hebt, wat je hebt gezien en wat de volgende is.
 
 ![Vier films op jaartal en dezelfde vier op de tijdlijn van het verhaal.](../diagrams/tour/order-nl.svg)
 
@@ -143,6 +143,7 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 | v0.8.2 (ontwikkelversie) | Een film één keer per zoekopdracht, gerelateerde titels met afspelen en details, en [metadata voor de geopende pagina eerst](../priority-execution.md) |
 | v0.8.1 | Een download van ongeveer 10 MB in plaats van 29; de [demovideo](../demo-provider.md#the-video-is-fetched-on-request) haal je met één tik op |
 | v0.8.0 | [Een begeleide eerste start en uitleg bij alles wat je aantikt](../help-and-first-start.md), en de hele app in het Nederlands of Engels |
+| v0.7.10 | [Je eigen volgorde voor een filmreeks](../film-series.md#own-order-and-suggestions), en een voorstel voor de plek van een nieuwe film |
 | v0.7.9 | Alles proberen zonder abonnement: een complete demo provider in de app |
 | v0.7.8 | Filmreeksen met je voortgang, op jaartal of op de tijdlijn van het verhaal |
 | v0.7.0 | Lijsten en collecties tussen je eigen categorieën, met wat beschikbaar is, en samen kiezen door te swipen |
