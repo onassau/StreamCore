@@ -66,7 +66,7 @@ import kotlinx.coroutines.sync.withLock
     details.seasons?.let{Text(tr("Seizoenen volgens metadata: {0}",it))}
 }
 /** Full mode: the picture runs behind the back button, the title and the poster, and drifts slower than the text. */
-@Composable internal fun ImmersiveDetailsHeader(media:Media,source:Source?,visual:MetadataVisual?,compact:Boolean,topSpace:Dp=0.dp,scroll:()->Int={0}){
+@Composable internal fun ImmersiveDetailsHeader(media:Media,source:Source?,visual:MetadataVisual?,compact:Boolean,topSpace:Dp=0.dp,poster:(@Composable (Modifier)->Unit)?=null,scroll:()->Int={0}){
     val record=visual?.record
     var viewer by remember(media.source,media.id){mutableStateOf<Int?>(null)}
     val backdrop=rememberBackdrop(record?.details?.backdropBase64)
@@ -94,7 +94,10 @@ import kotlinx.coroutines.sync.withLock
         }
         Row(Modifier.fillMaxWidth().padding(start=16.dp,end=16.dp,top=if(compact)topSpace else stageHeight-124.dp),
             horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.Bottom){
-            MetadataCardArtwork(media,source,visual,Modifier.width(104.dp).height(156.dp).clickable{viewer=0},ContentScale.Crop)
+            val place=Modifier.width(104.dp).height(156.dp)
+            // A title without a source has its own picture or, without one, a placeholder with its name.
+            if(poster!=null)poster(if(visual?.poster!=null)place.clickable{viewer=0} else place)
+            else MetadataCardArtwork(media,source,visual,place.clickable{viewer=0},ContentScale.Crop)
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
                 val text=rememberMetadataCardText(media,record,full=true)
                 Text(text.title,maxLines=4,overflow=TextOverflow.Ellipsis,

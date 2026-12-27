@@ -25,7 +25,7 @@ Status: v0.7.4 (code 104) with Metadata Companion v0.4.0-alpha (code 15), releas
 | Beschikbaar | A confirmed version is in the active catalog and opens like any other title |
 | Mogelijk beschikbaar | Something resembles it. Never played or counted as available before the user confirms |
 | Niet beschikbaar | Not found at the enabled sources |
-| Binnenkort | Not found, and the release date is in the future |
+| Binnenkort | Not found, and the release date is in the future. Its page leads with [the trailer and the facts](film-series.md#a-film-that-is-still-to-come) |
 | Verwijderd | Was available before; the sources no longer offer it |
 
 A title that is available but falls outside the current catalog filters is left out of that view. It is not called unavailable.

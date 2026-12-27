@@ -15,6 +15,10 @@ The README on `develop` is the standard for all three apps, at all times:
 - Versions, build numbers and badges come from `docs/versions.json`. After a version change or a release, in any of the three apps, edit that file in all three repositories and run `python3 tools/docs-check.py --write`. CI fails when a version, badge, link or drawing is missing.
 - `main` shows the same README after a release. Never claim a physical test that was not done.
 
+## Placeholders — owner decision, 27 December 2026
+
+Every part of a screen that loads or can be absent has a placeholder by default: it keeps the space and alignment of the real content, and tells what to expect ("is loading", "not known yet", "not available"). Use `Placeholders.kt`; never let a part appear, vanish or shift without one.
+
 ## Non-negotiable architecture
 
 - Native Kotlin/Jetpack Compose, Android 10+, Media3; local-first, Room + Paging 3; no mandatory cloud/account, ads or telemetry. Support authorized user-provided media only. Do not embed providers, credentials, playlists or unauthorized content. One exception by owner decision (25 December 2026): the fictional [demo provider](docs/demo-provider.md) with its data in `Demo-data/`. It uses the reserved host `demo.streamcore.invalid`, only synthetic titles and Big Buck Bunny (CC BY 3.0), and must keep running the normal code paths. Its video stays out of the APK (owner decision, 26 December 2026): fetched only after a tap, from this repository at a published tag, with a pinned size and SHA-256. Extend it with a title that shows each new feature; keep Core's half free of service-specific metadata.
