@@ -57,7 +57,7 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.2 | One search result per main genre, related titles as full pages, a page for upcoming films, metadata for the open page first | In development; [priority](priority-execution.md), physical test open |
 | v0.8.3 | TV guide as one timeline for all channels, a page per programme, more fields of the guide | In development; brought forward from v1.1.x by the owner; [scope](tv-guide.md), physical test open |
 | v0.8.4 | One metadata engine; ratings from several sources in your own order; metadata kept at most 150 days without a refresh | In development; [scope](ratings-and-retention.md), physical test open |
-| v0.8.5 | Cast and crew with photos, a filmography per person and how much of it the own catalog has | In development; [scope](cast-and-crew.md), [advice before it](metadata-speed-and-people.md#cast-and-crew), physical test open |
+| v0.8.5 | Cast and crew with photos, a filmography per person and how much of it the own catalog has | In development; [scope](cast-and-crew.md), [advice before it](metadata-speed-and-people.md#cast-and-crew), works on the owner's phone |
 | v0.8.6 | Watch without internet: films, episodes and seasons on the device through an optional add-on, an Offline library, Save locally | In development; [scope](offline.md), physical test open |
 | v0.8.8 | Titles made ready on another device through Synced Devices Mesh, also episodes | In development; [scope](offline.md#on-another-device), physical test open |
 | v0.8.9 | A stored title on the TV over the home network | In development; [scope](offline.md#on-the-tv), physical test open |
@@ -88,7 +88,7 @@ The precise accelerated Core patch numbers are proposals implementing the owner'
 | Later | Several titles at once | Proposed; [advice](metadata-speed-and-people.md) |
 | Later | Richer details and discovery | Planned |
 | v0.8.2 | IMDb ratings and vote counts, with IMDb and TMDB in the order you choose | In development, with StreamCore v0.8.4; [how it works](ratings-and-retention.md), [scope](#in-development-imdb-ratings-and-source-order), physical test open |
-| v0.8.3 | Person references, photos and the work of a person, for cast and crew in StreamCore | In development, with StreamCore v0.8.5; [how it works](cast-and-crew.md), physical test open |
+| v0.8.3 | Person references, photos and the work of a person, for cast and crew in StreamCore | In development, with StreamCore v0.8.5; [how it works](cast-and-crew.md), works on the owner's phone |
 | Later | Details for TV guide programmes and episodes, from sources in the order you choose | Planned; [scope](#planned-tv-programme-details-and-source-order) |
 | Later | Distributed API lookups & shared knowledge | Planned |
 | v1.0.0 | Stable Release | Planned |
