@@ -22,7 +22,8 @@ class FilmSeriesDeviceTest{
     private val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
     private var now=1_000_000_000_000L
     private val engine=CollectionEngine(db,md,crypto,{listOf("s","t")}){now}
-    private val library=SeriesLibrary(db,crypto,engine){now}
+    private val moves=mutableListOf<Pair<String,String>>()
+    private val library=SeriesLibrary(db,crypto,engine,{from,to->moves+=from to to}){now}
     @After fun close(){db.close();md.close()}
 
     private fun film(id:String,title:String,source:String="s")=Media(id,source,title,MediaKind.MOVIE,url="https://stream.invalid/$id",group="NL | Films")
@@ -87,6 +88,38 @@ class FilmSeriesDeviceTest{
         library.storeIndex("ext",emptyList(),"nl-NL");assertEquals(FilmSeries.UNRANKED,library.read().single().rank)
         library.store("ext",saga.copy(items=saga.items.take(2),timeline=emptyList()),"nl-NL")
         assertEquals(2,library.read().single().films.size);assertFalse(library.read().single().hasStory)
+    }
+    @Test fun anotherExtensionTakesTheSeriesOverInsteadOfAddingItAgain()=runBlocking{
+        catalog(film("a","Voorbeeldfilm (2000)"));val index=listOf(ExternalSeriesRef("f.saga","Voorbeeldreeks"))
+        library.storeIndex("ext",index,"nl-NL");val old=library.store("ext",saga,"nl-NL")
+        library.storeIndex("test",index,"nl-NL");val key=library.key("test","f.saga")
+        var s=library.read().single();assertEquals("Visible until it is read again",key,s.key);assertEquals(3,s.films.size);assertEquals(1,s.available)
+        assertEquals(listOf(old to key),moves);assertEquals(listOf("f.saga"),library.due("test","nl-NL",9).map{it.second})
+        library.store("test",saga,"nl-NL");assertEquals(key,library.read().single().key);assertEquals(key,library.dao.seriesOf(s.films[0].ref))
+        // And back again.
+        library.storeIndex("ext",index,"nl-NL");s=library.read().single();assertEquals(old,s.key);assertEquals(1,library.dao.all().size)
+    }
+    /** What earlier versions stored: the same series twice, both with contents. */
+    @Test fun seriesThatWereStoredTwiceBecomeOne()=runBlocking{
+        val index=listOf(ExternalSeriesRef("f.saga","Voorbeeldreeks"));library.storeIndex("test",index,"nl-NL");val key=library.store("test",saga,"nl-NL")
+        val old=library.key("ext","f.saga");val row=library.dao.series(key)!!
+        library.dao.put(row.copy(key=old,sealed=crypto.seal("external-series:$old",org.json.JSONObject().put("extension","ext").put("id","f.saga").toString())))
+        library.dao.putItems(library.dao.items().map{ExternalSeriesItemRow(old,it.ref,it.position,it.story,it.label)})
+        assertEquals(2,library.read().size)
+        library.storeIndex("test",index,"nl-NL")
+        assertEquals(key,library.read().single().key);assertEquals(3,library.dao.items().size);assertEquals(listOf(old to key),moves)
+    }
+    @Test fun aSeriesFoundThroughAFilmIsAlsoTakenOver()=runBlocking{
+        val old=library.store("ext",saga,"nl-NL");val key=library.store("test",saga.copy(items=saga.items.take(2),timeline=emptyList()),"nl-NL")
+        assertEquals(key,library.read().single().key);assertEquals(2,library.dao.items().size);assertEquals(listOf(old to key),moves)
+    }
+    @Test fun theOwnOrderMovesAlong(){
+        val mine=SeriesOwnOrders(context,ProfileContext.LOCAL);val keys=listOf("move-a","move-b","move-c");keys.forEach(mine::clear)
+        try{
+            mine.save("move-a",listOf("2","1"));mine.skip("move-a","3");SeriesOwnOrders.move(context,"move-a","move-b")
+            assertNull(mine.own("move-a"));assertEquals(listOf("2","1"),mine.own("move-b"));assertTrue(mine.active("move-b"));assertEquals(setOf("3"),mine.skipped("move-b"))
+            mine.save("move-c",listOf("1","2"));SeriesOwnOrders.move(context,"move-b","move-c");assertEquals("The newer order wins",listOf("1","2"),mine.own("move-c"))
+        }finally{keys.forEach(mine::clear)}
     }
     /** Room itself checks the created tables against its entities. */
     @Test fun version18OpensAsVersion19WithEveryRecord()=runBlocking{

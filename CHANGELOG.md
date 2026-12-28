@@ -1,5 +1,12 @@
 # StreamCore changelog
 
+## v0.8.12 — Every collection once (development · code 128)
+
+- **No more double collections.** After you changed the Metadata add-on, for example from the normal app to its test version, every film series stood in **Collecties** twice. A series now moves along to the add-on in use. Your own order and ignored suggestions move along too.
+- **Existing doubles disappear by themselves**, shortly after the update, as soon as the Metadata add-on answers. Nothing has to be cleared.
+
+Needs no newer add-on. Not yet tested on a physical phone. [How it works](docs/film-series.md#storage).
+
 ## v0.8.11 — Back home, where you were (development · code 127)
 
 - **Hier verder kijken.** You made a series ready on the tablet and it was watched there. Back home the Offline library on your phone tells where the tablet stopped, and one tap takes it over. Nothing is taken over by itself, because a child may have been watching.

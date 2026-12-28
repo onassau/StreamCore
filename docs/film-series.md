@@ -73,3 +73,5 @@ Series are read while the app is open, best known first, over one connection. Kn
 ## Storage
 
 Catalog schema 19 adds `external_series` (name, rank, refresh state), `external_series_item` (order of release, place in the story) and `external_series_check` (films that are in no series, so they are asked at most once a month). Titles and links stay in the tables of [external collections](external-discovery-collections.md). Own orders and ignored suggestions are preferences of the profile, outside the catalog.
+
+A series is stored per extension, but only one extension is in use. Since v0.8.12 a series that another extension stored under the same id continues under the one in use: its films stay visible, it is read again first, and the own order and ignored suggestions move along. If the extension in use already has the series, only that one stays, with its own order if there is one. This happens when the list of series is read, and once after the update.
