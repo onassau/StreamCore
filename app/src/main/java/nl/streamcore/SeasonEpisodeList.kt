@@ -98,7 +98,7 @@ internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boo
         Spacer(Modifier.height(if(wide)12.dp else (config.screenHeightDp*.2f).dp))
         Text(text.title,Modifier.semantics{heading()},style=if(text.title.length>22)MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displaySmall,color=Color.White,maxLines=3,overflow=TextOverflow.Ellipsis)
         val seasons=remember(episodes){seasonSections(episodes).count{(it.number ?: 0)>0}}
-        val facts=listOfNotNull(record?.rating?.takeIf{it>0}?.let{"★ %.1f".format(it)},(record?.year ?: series.identity().year)?.toString(),
+        val facts=listOfNotNull(if(record?.scorePending==true)"★ …" else record?.rating?.takeIf{it>0}?.let{"★ %.1f".format(it)},(record?.year ?: series.identity().year)?.toString(),
             seasons.takeIf{it>0}?.let{if(it==1)tr("1 seizoen") else tr("{0} seizoenen",it)},d?.certification,d?.genres?.take(3)?.joinToString(", ")?.takeIf{it.isNotBlank()})
         if(facts.isNotEmpty())Text(facts.joinToString("  ·  "),style=MaterialTheme.typography.labelLarge,color=Color.White.copy(alpha=.86f))
         val button=Modifier.height(48.dp)

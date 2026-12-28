@@ -16,6 +16,10 @@ An add-on can offer more than one source of ratings. Under Settings → **Metada
 
 Posters, texts, people and trailers do not change: only the score does.
 
+## One number, not two after each other
+
+Texts and scores come from different places, so a new title can arrive before its preferred score. Since v0.8.20 a card then shows **★ …** in the place of the score, until that source has answered. If it has no score, the next source counts. The placeholder only appears when an answer can be expected: the source is on, has scores, and knows this kind of identifier. When the add-on is away, fails twice or takes longer than 12 seconds, the known score is shown. Filters and suggestions do not wait and use what is known.
+
 ## How it works
 
 StreamCore knows no service. The add-on reports sources as an opaque id with a name, a notice, the kind of identifier that it knows and a mark that changes with the scores (`ratings.v1`, operations 22 and 23, `RatingsWire.kt`). StreamCore asks scores only with identifiers that the add-on itself delivered earlier with a title, at most 200 at a time. A title without that identifier keeps the score it had. There is no search by name.

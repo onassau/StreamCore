@@ -2173,6 +2173,7 @@
   "Toch een andere titel": "It is another title after all",
   "Bekijk een andere mogelijkheid": "View another possibility",
   "Bekijk {0} andere mogelijkheden": "View {0} other possibilities",
-  "Je keuze is bewaard. De informatie kon nog niet worden opgehaald: {0}": "Your choice is saved. The information could not be fetched yet: {0}"
+  "Je keuze is bewaard. De informatie kon nog niet worden opgehaald: {0}": "Your choice is saved. The information could not be fetched yet: {0}",
+  "Beoordeling laden…": "Rating loading…"
  }
 }

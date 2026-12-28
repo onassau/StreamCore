@@ -59,7 +59,7 @@ internal object PriorityExecution {
         val trace=ProcessTrace.state.value
         return buildSet{
             if(q.detail)add(0)
-            if(q.visible>0 || q.viewportActive==1)add(1)
+            if(q.visible>0 || q.viewportActive==1 || ExternalArt.wanted)add(1)
             if(q.ahead>0 || q.viewportActive==2)add(2)
             q.buckets.filter{it.count>0}.forEach{add(bucketPriority(it.kind,it.priority,current))}
             q.identityActive?.let{add(ProcessTrace.identityPriority(it,current))}

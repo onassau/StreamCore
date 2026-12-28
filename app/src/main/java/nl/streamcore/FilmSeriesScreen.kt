@@ -116,7 +116,7 @@ internal const val MAX_TITLE_SEARCHES=5
 
 // --- details of one film ---------------------------------------------------------------------------------------
 /** The series of the opened film. Absent when there is none, and silent when no extension can tell. */
-@Composable internal fun FilmSeriesSection(media:Media,record:MetadataRecord?,vm:MainModel,openMedia:(Media)->Unit,openSeries:(String)->Unit){
+@Composable internal fun FilmSeriesSection(media:Media,record:MetadataRecord?,vm:MainModel,covered:Boolean,openMedia:(Media)->Unit,openSeries:(String)->Unit){
     val context=LocalContext.current.applicationContext
     var found by remember(media.source,media.id){mutableStateOf<Pair<String,String>?>(null)}
     LaunchedEffect(media.source,media.id,record?.externalId){
@@ -134,7 +134,9 @@ internal const val MAX_TITLE_SEARCHES=5
     // Only when the place changes: whoever returns finds the row as it was.
     LaunchedEffect(at,order){val place="$order:$at";if(at>=0 && placed!=place){row.scrollToItem((at-1).coerceAtLeast(0));placed=place}}
     val sources=vm.sources.filter{it.enabled}.map{it.id}
-    LaunchedEffect(key,sources){try{SeriesMetadata.recognise(context,films,sources,2);SeriesMetadata.complete(context,films.filter{it.available},sources,2)}catch(e:CancellationException){throw e}catch(_:Exception){}}
+    // These posters go before background work; the details they belong to go before them.
+    LaunchedEffect(key,sources,covered){if(!covered)try{val onScreen={row.layoutInfo.visibleItemsInfo.mapNotNull{it.key as? String}.toSet()}
+        SeriesMetadata.recognise(context,films,sources,1,onScreen);SeriesMetadata.complete(context,films.filter{it.available},sources,1,onScreen)}catch(e:CancellationException){throw e}catch(_:Exception){}}
     Column(Modifier.fillMaxWidth().helpTopic("details.series").testTag("film-series"),verticalArrangement=Arrangement.spacedBy(8.dp)){
         HorizontalDivider()
         Row(Modifier.fillMaxWidth().clickable(onClickLabel=tr("Collectie openen")){openSeries(key)}.padding(top=6.dp),verticalAlignment=Alignment.CenterVertically){
@@ -153,7 +155,7 @@ internal const val MAX_TITLE_SEARCHES=5
 }
 
 // --- one series ------------------------------------------------------------------------------------------------
-@Composable internal fun FilmSeriesPage(key:String,vm:MainModel,back:()->Unit,close:()->Unit,openMedia:(Media)->Unit){
+@Composable internal fun FilmSeriesPage(key:String,vm:MainModel,back:()->Unit,close:()->Unit,covered:Boolean=false,openMedia:(Media)->Unit){
     val all=rememberFilmSeries()
     val series=all?.firstOrNull{it.key==key}
     if(series==null){
@@ -163,9 +165,9 @@ internal const val MAX_TITLE_SEARCHES=5
         }
         return
     }
-    FilmSeriesContent(series,vm,back,openMedia)
+    FilmSeriesContent(series,vm,back,covered,openMedia)
 }
-@Composable private fun FilmSeriesContent(series:FilmSeries,vm:MainModel,back:()->Unit,openMedia:(Media)->Unit){
+@Composable private fun FilmSeriesContent(series:FilmSeries,vm:MainModel,back:()->Unit,covered:Boolean,openMedia:(Media)->Unit){
     val context=LocalContext.current.applicationContext
     val arrangement=rememberSeriesArrangement(vm,series)
     val order=arrangement.order;val films=arrangement.films
@@ -173,11 +175,13 @@ internal const val MAX_TITLE_SEARCHES=5
     val progress=remember(films,seen){seriesProgress(series,seen,order,films=films)}
     val sources=vm.sources.filter{it.enabled}.map{it.id}
     // Opening a collection puts its films in front of everything that waits.
-    val searching=vm.titleSearches.size>LocalSearchLayer.current
+    val behind=covered || vm.titleSearches.size>LocalSearchLayer.current
+    val grid=rememberLazyGridState()
     val latest by rememberUpdatedState(films)
     // Every film that is recognised changes this page; that must not cancel the lookup of the next one.
-    LaunchedEffect(series.key,sources,searching){if(!searching)snapshotFlow{latest}.distinctUntilChangedBy{all->all.map{Triple(it.ref,it.available,it.possible)}.toSet()}.conflate().collect{
-        try{SeriesMetadata.recognise(context,it,sources,1);SeriesMetadata.complete(context,latest,sources,1)}catch(e:CancellationException){throw e}catch(_:Exception){}
+    LaunchedEffect(series.key,sources,behind){if(!behind)snapshotFlow{latest}.distinctUntilChangedBy{all->all.map{Triple(it.ref,it.available,it.possible)}.toSet()}.conflate().collect{
+        val onScreen={grid.layoutInfo.visibleItemsInfo.mapNotNull{i->i.key as? String}.toSet()}
+        try{SeriesMetadata.recognise(context,it,sources,1,onScreen);SeriesMetadata.complete(context,latest,sources,1,onScreen)}catch(e:CancellationException){throw e}catch(_:Exception){}
     }}
     var runtimes by remember(series.key){mutableStateOf(emptyMap<String,Int>())}
     LaunchedEffect(series,sources){
@@ -187,7 +191,6 @@ internal const val MAX_TITLE_SEARCHES=5
         }}catch(e:CancellationException){throw e}catch(_:Exception){emptyMap()}
     }
     val image=rememberExternalArt(series.cover?.ref,landscape=true,large=true)
-    val grid=rememberLazyGridState()
     val background=MaterialTheme.colorScheme.background
     val glow=stageGlow()
     val height=LocalConfiguration.current.let{if(it.screenWidthDp>it.screenHeightDp)minOf(it.screenHeightDp*.62f,380f) else minOf(it.screenWidthDp*.95f,it.screenHeightDp*.52f)}.dp
@@ -284,7 +287,7 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
         BackScreenChrome()
         Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
             Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
-                Box(Modifier.fillMaxSize().safeDrawingPadding()){holder.SaveableStateProvider(key){FilmSeriesPage(key,vm,close,close){opened=it}}}
+                Box(Modifier.fillMaxSize().safeDrawingPadding()){holder.SaveableStateProvider(key){FilmSeriesPage(key,vm,close,close,covered=opened!=null){opened=it}}}
             }
         }
     }

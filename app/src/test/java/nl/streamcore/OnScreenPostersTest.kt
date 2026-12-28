@@ -1,0 +1,32 @@
+package nl.streamcore
+
+import androidx.compose.ui.geometry.Rect
+import org.junit.Assert.*
+import org.junit.Test
+
+class OnScreenPostersTest{
+    private fun film(id:String)=Media(id,"s","Voorbeeldfilm $id",MediaKind.MOVIE,url="https://stream.invalid/$id",group="Films")
+    private fun at(x:Float,y:Float)=Rect(x,y,x+100f,y+150f)
+    @Test fun postersAreAskedInReadingOrder(){
+        val shelf=PosterShelf()
+        shelf.moved(1,film("below"),at(0f,300f));shelf.moved(2,film("right"),at(120f,0f));shelf.moved(3,film("left"),at(0f,0f))
+        assertEquals(listOf("left","right","below"),shelf.visible().map{it.id})
+        shelf.moved(1,film("below"),at(0f,-100f))
+        assertEquals("After scrolling",listOf("below","left","right"),shelf.visible().map{it.id})
+    }
+    @Test fun whatLeftTheScreenNoLongerCounts(){
+        val shelf=PosterShelf()
+        shelf.moved(1,film("a"),at(0f,0f));shelf.moved(2,film("b"),at(0f,200f));shelf.moved(3,film("c"),at(0f,400f))
+        shelf.gone(1);shelf.moved(2,film("b"),Rect.Zero)
+        assertEquals(listOf("c"),shelf.visible().map{it.id})
+        shelf.moved(3,film("d"),at(0f,400f))
+        assertEquals("The same place shows another title",listOf("d"),shelf.visible().map{it.id})
+    }
+    @Test fun theScreenDecidesWhatIsNextInAList(){
+        val left=mutableListOf("a","b","c","d")
+        assertEquals("c",takeOnScreenFirst(left,setOf("c","d")))
+        assertEquals("Scrolled back in between","b",takeOnScreenFirst(left,setOf("b")))
+        assertEquals("Nothing on screen: the order of the list","a",takeOnScreenFirst(left,emptySet()))
+        assertEquals(listOf("d"),left)
+    }
+}

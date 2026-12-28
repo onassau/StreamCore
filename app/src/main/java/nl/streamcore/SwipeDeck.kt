@@ -141,7 +141,7 @@ internal fun swipeFacts(kind:String,record:MetadataRecord?,year:Int?,genres:List
             Text(record?.title ?: candidate.title,style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Black,color=Color.White,maxLines=2,overflow=TextOverflow.Ellipsis)
             val facts=swipeFacts(candidate.kind,record,item?.year ?: media?.identity()?.year,item?.genres)
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically){
-                (record?.rating ?: item?.rating)?.takeIf{it>0}?.let{Text("★ %.1f".format(it),style=MaterialTheme.typography.titleMedium,color=Color(0xFFFFD166))}
+                (if(record?.scorePending==true)"★ …" else (record?.rating ?: item?.rating)?.takeIf{it>0}?.let{"★ %.1f".format(it)})?.let{Text(it,style=MaterialTheme.typography.titleMedium,color=Color(0xFFFFD166))}
                 if(facts.isNotEmpty())Text(facts.joinToString(" · "),style=MaterialTheme.typography.bodyMedium,color=Color.White.copy(alpha=.88f),maxLines=2,overflow=TextOverflow.Ellipsis)
             }
             (record?.overview ?: item?.overview)?.takeIf{it.isNotBlank()}?.let{Text(it,maxLines=5,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodyMedium,color=Color.White.copy(alpha=.84f))}

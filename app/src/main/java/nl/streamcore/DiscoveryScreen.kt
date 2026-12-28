@@ -63,7 +63,9 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     val pages=rememberSaveableStateHolder()
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
         Box(Modifier.fillMaxSize().safeDrawingPadding(),contentAlignment=Alignment.TopCenter){
-            pages.SaveableStateProvider(route.encode()+":"+kind.name){
+            // A film series and a swipe order their own lookups.
+            val lists=route !is DiscoveryRoute.Series && route !is DiscoveryRoute.Swipe && route!=DiscoveryRoute.Live
+            OnScreenPosters(vm,lists && !context.covered){pages.SaveableStateProvider(route.encode()+":"+kind.name){
                 when(route){
                     DiscoveryRoute.Home->DiscoveryHome(context)
                     is DiscoveryRoute.Rail->RailPage(context,route.key)
@@ -77,9 +79,9 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
                     is DiscoveryRoute.Swipe->SwipePage(context,route.session)
                     DiscoveryRoute.Live->LiveLobbyPage(context)
                     DiscoveryRoute.SeriesOverview->FilmSeriesOverview(vm,nav::back,nav::close){nav.push(DiscoveryRoute.Series(it))}
-                    is DiscoveryRoute.Series->FilmSeriesPage(route.key,vm,nav::back,nav::close){opened=it to false}
+                    is DiscoveryRoute.Series->FilmSeriesPage(route.key,vm,nav::back,nav::close,covered=context.covered){opened=it to false}
                 }
-            }
+            }}
         }
     }
     external?.let{ref->ExternalTitleDialog(ref,vm,openMedia={external=null;opened=it to false}){external=null}}
