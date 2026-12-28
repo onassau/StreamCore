@@ -883,6 +883,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal var offlineAway by mutableStateOf<Media?>(null)
     internal fun offlineOrder(block:suspend ()->Unit){viewModelScope.launch{block()}}
     internal fun removeStored(items:List<OfflineItem>){if(canManageSources)viewModelScope.launch{OfflineShelf.remove(getApplication(),items)}}
+    /** Extra subtitles are chosen for this title before it plays. */
+    internal var subtitlesFor by mutableStateOf<Media?>(null)
     /** Opens the list of TVs for a title that may be played now. */
     internal fun pickTv(m:Media)=play(m,false,null){tvPick=TvRequest(it,false,null)}
     internal fun pickTvFromPlayer(m:Media){tvPick=TvRequest(m,false,null,fromPlayer=true)}
@@ -1199,6 +1201,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     if(KidsMode.on && !playbackActive)KidsScreen(vm)
     StreamToLayer(vm)
+    vm.subtitlesFor?.let{m->SubtitlePicker(m,vm.profile){vm.subtitlesFor=null}}
     OfflineLayer(vm)
     if(arriving)TourImport(vm.counts.filter{it.kind=="MOVIE"}.sumOf{it.count},vm.counts.filter{it.kind=="SERIES"}.sumOf{it.count},vm.counts.filter{it.kind=="TV"}.sumOf{it.count})
     }

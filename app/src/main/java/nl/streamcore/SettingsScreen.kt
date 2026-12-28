@@ -34,7 +34,7 @@ import kotlinx.coroutines.withContext
 internal enum class SettingsPageId(private val nl:String,val owner:Boolean=false){
     ROOT("Instellingen"),
     PROFILES("Profielen"),PLAYBACK("Verder kijken en geschiedenis"),PRIVACY("Privacy en schermopnames",true),
-    LANGUAGES("Talen en ondertiteling"),SMART("Slim afspelen en scores"),SWIPE("Swipen"),SERIES("Filmreeksen"),
+    LANGUAGES("Talen en ondertiteling"),SUBTITLES("Extra ondertitels"),SMART("Slim afspelen en scores"),SWIPE("Swipen"),SERIES("Filmreeksen"),
     BUNDLES("Films en series bundelen"),PROCESS_DISPLAY("Procesbalk"),RESET_FILTERS("Zoekfilters herstellen"),
     METADATA("Metadata ophalen",true),STREAMS("Streaminformatie",true),TRAILERS("Trailers"),PROCESSES("Processen en tempo"),
     IDENTITY("Titels en posters herkennen",true),TITLE_RULES("Titelregels",true),IMPORT("Importdiagnostiek",true),
@@ -44,7 +44,7 @@ internal enum class SettingsPageId(private val nl:String,val owner:Boolean=false
 }
 internal enum class SettingsGroup(private val nl:String,val pages:List<SettingsPageId>){
     PERSONAL("Profiel en privacy",listOf(SettingsPageId.PROFILES,SettingsPageId.PLAYBACK,SettingsPageId.PRIVACY)),
-    PREFERENCES("Voorkeuren",listOf(SettingsPageId.LANGUAGES,SettingsPageId.SMART,SettingsPageId.SERIES,SettingsPageId.SWIPE)),
+    PREFERENCES("Voorkeuren",listOf(SettingsPageId.LANGUAGES,SettingsPageId.SUBTITLES,SettingsPageId.SMART,SettingsPageId.SERIES,SettingsPageId.SWIPE)),
     APPEARANCE("Uiterlijk",listOf(SettingsPageId.BUNDLES,SettingsPageId.PROCESS_DISPLAY,SettingsPageId.RESET_FILTERS)),
     ENRICHMENT("Metadata, trailers en processen",listOf(SettingsPageId.METADATA,SettingsPageId.STREAMS,SettingsPageId.TRAILERS,SettingsPageId.PROCESSES)),
     CATALOG("Catalogus en herkenning",listOf(SettingsPageId.IDENTITY,SettingsPageId.TITLE_RULES,SettingsPageId.IMPORT)),
@@ -97,8 +97,10 @@ internal class SettingsNavigator{
                         SettingsNote(tr("Geldt voor alle knoppen en teksten. De talen voor metadata, audio en ondertiteling kies je hieronder apart."))
                         HorizontalDivider()
                         LanguageSettings(vm.profile)
+                        SettingsLink(SettingsPageId.SUBTITLES.title,{open(SettingsPageId.SUBTITLES)})
                         if(owner){HorizontalDivider();MetadataLanguageSettings()}
                     }
+                    SettingsPageId.SUBTITLES->SubtitleSettingsPage(vm.profile,back,close,{open(SettingsPageId.LANGUAGES)},if(owner)({open(SettingsPageId.ADDON_METADATA)}) else null)
                     SettingsPageId.SMART->SettingsPage(page.title,back,close){SmartPlaybackSettings(vm.profile,owner)}
                     SettingsPageId.SWIPE->SwipeSettingsPage(vm.profile,back,close,{open(SettingsPageId.TRAILERS)},if(owner)({open(SettingsPageId.ADDON_DEVICES)}) else null)
                     SettingsPageId.SERIES->SeriesSettingsPage(vm,owner,back,close)

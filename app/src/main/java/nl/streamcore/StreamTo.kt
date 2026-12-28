@@ -31,7 +31,9 @@ internal data class StreamToSession(val device:StreamToDevice,val item:StreamToI
     val online:Boolean=false,val volume:Int?=null,val muted:Boolean=false,val subtitle:String?=null,val delay:Long=0L,val size:Double=4.4,
     val route:StreamToRoute?=null,val features:Set<StreamToFeature> =emptySet(),val otherRoute:Boolean=false,val matroska:Boolean=false,
     /** What a stored MKV holds; [text] and [sound] are the chosen numbers, [reading] is how far the subtitles are. */
-    val texts:List<MkvTrack> =emptyList(),val pictureTexts:Boolean=false,val sounds:List<MkvTrack> =emptyList(),val text:Long=0,val sound:Long=0,val reading:Float?=null){
+    val texts:List<MkvTrack> =emptyList(),val pictureTexts:Boolean=false,val sounds:List<MkvTrack> =emptyList(),val text:Long=0,val sound:Long=0,val reading:Float?=null,
+    /** Extra subtitles are looked for; [extra]: those are the ones on screen. */
+    val finding:Boolean=false,val extra:Boolean=false){
     /** What is known about this title; before the first report that is where it starts. */
     val position get()=receiver?.takeIf{it.phase!=ReceiverPhase.LOADING || it.position>0}?.position ?: item.at
     val duration get()=receiver?.duration ?: 0L
@@ -74,7 +76,7 @@ internal object StreamTo{
         val app=context.applicationContext
         val before=state.value?.takeIf{only!=null && it.item.media.id==item.media.id}
         end();trouble.value=null;cues=subtitle?.second.orEmpty();if(before==null)wish=null
-        state.value=StreamToSession(device,item,StreamToStage.CONNECTING,subtitle=subtitle?.first,text=before?.text ?: 0,sound=before?.sound ?: 0)
+        state.value=StreamToSession(device,item,StreamToStage.CONNECTING,subtitle=subtitle?.first,extra=subtitle!=null && before?.extra==true,text=before?.text ?: 0,sound=before?.sound ?: 0)
         StreamToService.start(app)
         job=scope.launch{
             try{run(app,device,item,only)}
@@ -122,10 +124,8 @@ internal object StreamTo{
         if(routes.isEmpty())throw NoReceiver()
         val language=playbackPreferences(app,item.profile).audio.takeIf{it!="original" && it!="off"}.orEmpty()
         state.update{it?.copy(device=device,otherRoute=routes.size>1,matroska=matroska)}
-        if(item.kept!=null && matroska){
-            describe(item)
-            if(cues.isEmpty())wishedText(app,item)?.let{ownText(item,it)}
-        }
+        if(item.kept!=null && matroska)describe(item)
+        if(cues.isEmpty() && routes.first()!=StreamToRoute.FCAST)firstText(app,item)
         var last:Exception=NotPlayable()
         val order=only?.let(::listOf)?.filter{it in routes}?.ifEmpty{null} ?: routes
         for(route in order){
@@ -213,18 +213,46 @@ internal object StreamTo{
     fun play(context:Context,item:StreamToItem){
         if(!active)return
         cues=emptyList()
-        state.update{it?.copy(item=item,receiver=null,subtitle=null,delay=0L,texts=emptyList(),pictureTexts=false,sounds=emptyList(),text=0,sound=0,reading=null)}
+        state.update{it?.copy(item=item,receiver=null,subtitle=null,extra=false,finding=false,delay=0L,texts=emptyList(),pictureTexts=false,sounds=emptyList(),text=0,sound=0,reading=null)}
         val app=context.applicationContext
         synchronized(this){
             textJob?.cancel()
             textJob=scope.launch{
                 val matroska=try{isMatroska(item)}catch(_:IOException){false}
                 state.update{it?.copy(matroska=matroska)}
-                if(item.kept!=null && matroska){describe(item);wishedText(app,item)?.let{ownText(item,it)}}
+                if(item.kept!=null && matroska)describe(item)
+                if(state.value?.route!=StreamToRoute.FCAST)firstText(app,item)
                 currentCoroutineContext().ensureActive()
                 order{(it as? DlnaLink)?.sound=0};load(item,item.at)
             }
         }
+    }
+    /** Subtitles to start with: chosen for this title, else from the title itself, else from a source of the add-on. */
+    private suspend fun firstText(app:Context,item:StreamToItem){
+        val kept=if(wish=="")null else ExtraSubtitles.kept(app,item.profile,item.media)
+        if(kept is KeptSubtitle.Text && kept.subtitle.chosen){show(item,kept.subtitle);return}
+        val own=if(state.value?.texts.isNullOrEmpty())null else wishedText(app,item)
+        if(own!=null && ownText(item,own))return
+        if(wish=="" || item.live || state.value?.texts.orEmpty().any{t->wish==null && subtitleWish(app,item.profile).any{it==subtitleLanguage(t.language)}})return
+        withoutText=false;state.update{it?.copy(finding=true)}
+        try{
+            val sound=state.value?.sounds?.let{l->l.firstOrNull{it.default} ?: l.firstOrNull()}?.language ?: Store(app).readStreamTracks(listOf(item.media)).values.firstOrNull()?.audio?.singleOrNull()
+            // The film does not wait long for them; the remote can still add them later.
+            withTimeoutOrNull(FIND_MILLIS){kotlinx.coroutines.coroutineScope{
+                val search=launch{ExtraSubtitles.automatic(app,item.profile,item.media,sound)?.let{if(wish!="" && cues.isEmpty())show(item,it)}}
+                while(search.isActive){if(withoutText)search.cancel();delay(150)}
+            }}
+        }finally{state.update{it?.copy(finding=false)}}
+    }
+    private const val FIND_MILLIS=20_000L
+    private fun show(item:StreamToItem,s:ExtraSubtitle){
+        if(state.value?.item!==item)return
+        cues=SubtitleFile.shifted(s.cues,s.delay);state.update{it?.copy(subtitle=s.title(),text=0,delay=0,extra=true)}
+    }
+    /** Extra subtitles picked on the remote; the next episode looks for the same language. */
+    fun extra(s:ExtraSubtitle){
+        if(wish=="")wish=null
+        subtitles(s.title(),SubtitleFile.shifted(s.cues,s.delay));state.update{it?.copy(extra=true)}
     }
     /** Finds the subtitles and sounds of a stored MKV. A film without them still plays. */
     private suspend fun describe(item:StreamToItem){
@@ -255,7 +283,7 @@ internal object StreamTo{
         }catch(_:IOException){null}finally{state.update{it?.copy(reading=null)}}
         currentCoroutineContext().ensureActive()
         if(list.isNullOrEmpty() || state.value?.item!==item)return false
-        cues=list;state.update{it?.copy(subtitle=track.title(),text=track.number,delay=0)};return true
+        cues=list;state.update{it?.copy(subtitle=track.title(),text=track.number,extra=false,delay=0)};return true
     }
     /** The film may start before its subtitles are read. */
     fun skipText(){withoutText=true}
@@ -295,10 +323,10 @@ internal object StreamTo{
     fun audio(index:Int)=order{(it as? PageLink)?.audio(index)}
     fun text(index:Int){
         if(index<0)wish="";synchronized(this){textJob?.cancel()}
-        val had=cues.isNotEmpty();cues=emptyList();state.update{it?.copy(subtitle=null,text=0,delay=0)}
+        val had=cues.isNotEmpty();cues=emptyList();state.update{it?.copy(subtitle=null,text=0,extra=false,delay=0)}
         if(link is PageLink)order{(it as? PageLink)?.text(index)} else if(had)again()
     }
-    fun subtitles(name:String,list:List<SubtitleCue>){synchronized(this){textJob?.cancel()};cues=list;state.update{it?.copy(subtitle=name,text=0,delay=0L)};changed()}
+    fun subtitles(name:String,list:List<SubtitleCue>){synchronized(this){textJob?.cancel()};cues=list;state.update{it?.copy(subtitle=name,text=0,extra=false,delay=0L)};changed()}
     fun shiftSubtitles(ms:Long){state.update{it?.copy(delay=(it.delay+ms).coerceIn(-60_000L,60_000L))};changed(1_500)}
     fun subtitleSize(value:Double){state.update{it?.copy(size=value)};changed()}
     /** A page takes new subtitles at once; other players only read them when a title starts. */
