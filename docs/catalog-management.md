@@ -87,7 +87,7 @@ Android CI 49463623851 failed one multilingual parser test while integration 494
 
 ## http or https of a source
 
-Development version v0.8.15 (code 131). Messaging apps and keyboards can turn `http://` into `https://` in an address you copy, while many providers only answer on http.
+Development version v0.8.16 (code 132). Messaging apps and keyboards can turn `http://` into `https://` in an address you copy, while many providers only answer on http.
 
 - The form shows http or https as a choice in front of the address and of the EPG address, outside the hidden field. A scheme in pasted text sets the choice; text without one leaves it. Another scheme is refused, as before.
 - An https address that is pasted, or that stands there while http is allowed, gets a message with **Change to http** and **https is right**. Opening an existing source shows none.
