@@ -770,15 +770,96 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun makeOffline(list:List<Media>,series:Media?,picture:androidx.compose.ui.graphics.ImageBitmap?){
         val first=list.firstOrNull() ?: return
         if(!canManageSources || demoVideoFirst(first){makeOffline(list,series,picture)})return
-        viewModelScope.launch{
-            val app=getApplication<Application>()
-            val poster=withContext(Dispatchers.IO){runCatching{offlinePoster(picture?.asAndroidBitmap() ?: offlineArtwork(app,series ?: first,sources.find{it.id==first.source}))}.getOrNull()}
-            for(m in list){
-                val source=sources.firstOrNull{it.id==m.source && it.enabled} ?: continue
-                if(OfflineShelf.add(app,m,series,source,poster))OfflineTrips.join(app,listOf(offlineId(m))) else{problem=tr("De add-on antwoordt niet. Open hem een keer en probeer het opnieuw.");return@launch}
+        offlineSound?.job?.cancel();offlineSound=null
+        val wish=offlineLanguage(getApplication(),profile,OfflineTrips.state.value.trip)
+        val ask=OfflineSound(list,series,picture,wish)
+        ask.job=viewModelScope.launch{
+            if(wish.isNotBlank()){
+                // Known at once for most titles; only a search that takes time shows itself.
+                val shown=launch{kotlinx.coroutines.delay(500);offlineSound=ask}
+                val better=kotlinx.coroutines.withTimeoutOrNull(30_000){soundOf(first,wish)}
+                shown.cancel()
+                if(better!=null){offlineSound=ask.copy(answered=true,better=better.media).also{it.job=null};return@launch}
+                offlineSound=null
             }
+            putOffline(list,series,picture)
         }
     }
+    /** Null when the title speaks the language, or when nobody knows; otherwise the version that does, if there is one. */
+    private suspend fun soundOf(m:Media,wish:String):Better?{
+        val app=getApplication<Application>()
+        fun free(s:Source)=accountBlock(snapshots[s.id]?.account,System.currentTimeMillis())==null
+        val open=sources.filter{it.enabled && !DemoVideo.missing(it)};val source=open.find{it.id==m.source}?.takeIf(::free) ?: return null
+        if(offlineSpeaks(offlineAudio(app,m,source),wish)!=false)return null
+        return Better(if(m.kind==MediaKind.MOVIE)offlineSpeaking(app,engine,m,open.filter(::free),wish) else null)
+    }
+    private class Better(val media:Media?)
+    /** A title without the wished sound, while another version is looked for and after that. */
+    internal var offlineSound by mutableStateOf<OfflineSound?>(null)
+    internal fun offlineSoundDone(choice:Media?){
+        val ask=offlineSound ?: return
+        ask.job?.cancel();offlineSound=null
+        if(choice!=null)viewModelScope.launch{putOffline(if(choice==ask.list.first())ask.list else listOf(choice),ask.series,ask.picture)}
+    }
+    private suspend fun putOffline(list:List<Media>,series:Media?,picture:androidx.compose.ui.graphics.ImageBitmap?=null):Boolean{
+        val app=getApplication<Application>();val first=list.first()
+        val poster=withContext(Dispatchers.IO){runCatching{offlinePoster(picture?.asAndroidBitmap() ?: offlineArtwork(app,series ?: first,sources.find{it.id==first.source}))}.getOrNull()}
+        for(m in list){
+            val source=sources.firstOrNull{it.id==m.source && it.enabled} ?: continue
+            if(OfflineShelf.add(app,m,series,source,poster))OfflineTrips.join(app,listOf(offlineId(m))) else{problem=tr("De add-on antwoordt niet. Open hem een keer en probeer het opnieuw.");return false}
+        }
+        return true
+    }
+    /** The series whose three dots asked to keep it ahead. */
+    internal var offlineAhead by mutableStateOf<Media?>(null)
+    internal fun keepAhead(series:Media,clear:Boolean){
+        if(!canManageSources || demoVideoFirst(series){keepAhead(series,clear)})return
+        viewModelScope.launch{OfflineAhead.keep(getApplication(),profile,series,clear)}
+    }
+    internal fun fillOffline(list:List<FillTitle>){
+        val first=list.firstOrNull()?.media ?: return
+        if(!canManageSources || demoVideoFirst(first){fillOffline(list)})return
+        viewModelScope.launch{
+            OfflineTrips.join(getApplication(),list.filter{it.why==FillWhy.HERE}.map{it.id})
+            for(t in list.filter{it.why!=FillWhy.HERE})if(!putOffline(listOf(t.media),t.series))return@launch
+        }
+    }
+    /** What a journey can be filled with: already here, the next of what is being watched, the watchlist and the favourites. */
+    internal suspend fun fillLists(trip:OfflineTrip):List<List<FillTitle>> = withContext(Dispatchers.IO){
+        val app=getApplication<Application>();val view=OfflineShelf.state.value;val watch=watchProgress
+        fun usable(m:Media)=!m.hls && sources.any{it.id==m.source && it.enabled}
+        suspend fun title(m:Media,series:Media?,why:FillWhy):FillTitle{
+            val row=watch[watchKey(m)]?.takeIf{!it.deleted}
+            val exact=row?.duration?.let{((it-row.resume()+30_000)/60_000).toInt().coerceAtLeast(1)} ?: knownMinutes(app,m)
+            return FillTitle(m,series,why,exact ?: if(m.kind==MediaKind.MOVIE)USUAL_FILM else USUAL_EPISODE,exact!=null)
+        }
+        suspend fun row(source:String,kind:MediaKind,id:String)=dao.playableRow(source,kind.name,id)?.let(engine.crypto::media)?.takeIf(::usable)
+        suspend fun next(source:String,id:String,why:FillWhy):List<FillTitle>{
+            val parent=row(source,MediaKind.SERIES,id) ?: return emptyList()
+            val list=try{loadPlayableEpisodes(sources.first{it.id==source},parent)}catch(e:CancellationException){throw e}catch(_:Exception){return emptyList()}
+            return aheadWindow(parent,list,watch).map{it.first()}.filter{view.item(it)==null}.map{title(it,parent,why)}
+        }
+        val here=view.items.filter{it.id !in trip.titles && it.state!=nl.streamcore.ipc.OfflineState.FAILED}.mapNotNull{i->offlineMedia(i)?.takeIf{!aheadSeen(watch[watchKey(it)])}?.let{m->title(m,m.seriesId.takeIf{it.isNotBlank()}?.let{Media(it,m.source,i.card.series,MediaKind.SERIES,"")},FillWhy.HERE)}}
+        val recent=watch.values.filter{!it.deleted && it.recorded && sources.any{s->s.id==it.source && s.enabled}}.sortedByDescending{it.lastPlayed}
+        val series=recent.filter{it.kind==MediaKind.EPISODE && it.seriesId.isNotBlank()}.distinctBy{it.source to it.seriesId}.take(5).flatMap{next(it.source,it.seriesId,FillWhy.NEXT)}
+        val films=recent.filter{it.kind==MediaKind.MOVIE && it.resume()>0 && !aheadSeen(it)}.take(5).mapNotNull{row(it.source,MediaKind.MOVIE,it.id)}.filter{view.item(it)==null}.map{title(it,null,FillWhy.NEXT)}
+        suspend fun saved(refs:Set<LibraryMediaRef>,why:FillWhy):List<FillTitle>{
+            var read=0
+            return refs.sortedWith(compareBy({it.kind},{it.id})).take(60).flatMap{r->when(r.kind){
+                MediaKind.MOVIE.name->listOfNotNull(row(r.source,MediaKind.MOVIE,r.id)?.takeIf{view.item(it)==null && !aheadSeen(watch[watchKey(it)])}?.let{title(it,null,why)})
+                MediaKind.SERIES.name->if(read++<4)next(r.source,r.id,why) else emptyList()
+                else->emptyList()
+            }}
+        }
+        listOf(here,films+series,saved(watchlist,FillWhy.WATCHLIST),saved(favorites,FillWhy.FAVORITE))
+    }
+    /** The proposal with the wished sound where another version has it. */
+    internal suspend fun fillSound(t:FillTitle,wish:String):Pair<FillTitle,Boolean?>{
+        if(wish.isBlank() || t.why==FillWhy.HERE)return t to null
+        val better=soundOf(t.media,wish) ?: return t to offlineAudioKnown(t.media,wish)
+        return better.media?.let{t.copy(media=it) to true} ?: (t to false)
+    }
+    private suspend fun offlineAudioKnown(m:Media,wish:String)=offlineSpeaks(withContext(Dispatchers.IO){Store(getApplication()).readStreamTracks(listOf(m)).values.firstOrNull()?.audio},wish)
     internal fun checkAgain(items:List<OfflineItem>)=viewModelScope.launch{OfflineTrips.forget(getApplication(),items.map{it.id})}
     /** Chosen in a menu: titles to remove after one question, and a film to make ready on another device. */
     internal var offlineRemove by mutableStateOf<List<OfflineItem>?>(null)
@@ -933,6 +1014,14 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val offline by OfflineShelf.state.collectAsState()
     LaunchedEffect(lifecycle){lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){OfflineShelf.follow(vm.getApplication<Application>())}}
     LaunchedEffect(lifecycle){lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){OfflineAway.follow(vm.getApplication<Application>())}}
+    // An episode that ends makes room for the next one; nobody has to come back to this list for it.
+    val ahead by OfflineAhead.state.collectAsState()
+    val aheadPlace=ahead.orEmpty().map{r->vm.watchProgress.values.filter{it.source==r.source && it.seriesId==r.id}.let{l->Triple(r.id,l.count(::aheadSeen),l.maxByOrNull{it.lastPlayed}?.id)}}
+    LaunchedEffect(lifecycle,aheadPlace,playing==null,offline.answered){lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){
+        val app=vm.getApplication<Application>();OfflineAhead.load(app)
+        // The place is on the disk a moment later than on the screen.
+        if(offline.answered && !ahead.isNullOrEmpty()){kotlinx.coroutines.delay(2_000);OfflineAhead.work(app);if(!hasInternet(app))OfflineAhead.schedule(app)}
+    }}
     // Watching comes first. A player that waits behind a dark screen is not watching; a TV that plays is.
     val onTv=vm.tv?.takeIf{it.item.kept==null}?.let{s->vm.sources.find{it.id==s.item.media.source}}
     val watched=playing?.takeIf{vm.stored==null}?.let{p->vm.sources.find{it.id==p.source}}

@@ -18,14 +18,14 @@ import org.json.JSONObject
 import java.io.File
 
 /** One journey: when it starts, how long it takes, and which stored titles go along. Only StreamCore knows it. */
-internal data class OfflineTrip(val name:String,val departure:Long,val minutes:Int,val titles:Set<String> = emptySet()){
+internal data class OfflineTrip(val name:String,val departure:Long,val minutes:Int,val titles:Set<String> = emptySet(),val language:String=""){
     val arrival get()=departure+minutes*60_000L
     fun under(now:Long)=now in departure until arrival
     fun over(now:Long)=now>=arrival
-    fun encode()=JSONObject().put("name",name).put("departure",departure).put("minutes",minutes).put("titles",JSONArray(titles.toList()))
+    fun encode()=JSONObject().put("name",name).put("departure",departure).put("minutes",minutes).put("titles",JSONArray(titles.toList())).put("language",language)
     companion object{
         val LENGTHS=5..2_880
-        fun decode(o:JSONObject)=OfflineTrip(o.getString("name").take(80),o.getLong("departure"),o.getInt("minutes").coerceIn(LENGTHS),o.getJSONArray("titles").let{a->(0 until a.length()).map(a::getString).toSet()})
+        fun decode(o:JSONObject)=OfflineTrip(o.getString("name").take(80),o.getLong("departure"),o.getInt("minutes").coerceIn(LENGTHS),o.getJSONArray("titles").let{a->(0 until a.length()).map(a::getString).toSet()},o.optString("language").takeIf{it.length<=8}.orEmpty())
     }
 }
 /** What a title showed when a piece of it really played from this device. [size] ties it to that one file. */
@@ -43,8 +43,8 @@ internal data class OfflineTravel(val trip:OfflineTrip?=null,val checks:Map<Stri
 
 /** Watching time of a list. [exact]: every length is known; otherwise the usual length of a film or an episode counts. */
 internal data class OfflineSpan(val minutes:Int,val exact:Boolean)
-private const val USUAL_FILM=100
-private const val USUAL_EPISODE=30
+internal const val USUAL_FILM=100
+internal const val USUAL_EPISODE=30
 internal fun offlineMinutes(item:OfflineItem,travel:OfflineTravel,progress:WatchProgress?):Int?=
     (travel.check(item)?.duration?.takeIf{it>0} ?: progress?.duration?.takeIf{it>0})?.let{((it+30_000)/60_000).toInt().coerceAtLeast(1)}
 internal fun offlineSpan(items:List<OfflineItem>,minutes:(OfflineItem)->Int?):OfflineSpan{

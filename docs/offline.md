@@ -1,6 +1,6 @@
 # Watch without internet
 
-*Development version (v0.8.6, v0.8.7 for a trip, v0.8.8 for another device, and v0.8.9 for the TV), with the optional add-on [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema).* [Documentation home](README.md)
+*Development version (v0.8.6, v0.8.7 for a trip, v0.8.8 for another device, v0.8.9 for the TV, and v0.8.10 for filling by itself), with the optional add-on [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema).* [Documentation home](README.md)
 
 ![StreamCore opens the stream of your provider; the add-on stores the film and gives it back to the player](diagrams/offline.svg)
 
@@ -33,6 +33,21 @@ Without the add-on none of this is visible.
 
 The trip and the checks are kept encrypted on this device. The add-on does not know about them.
 
+## A trip that fills itself
+
+![Three episodes ahead, a suggestion for the trip, and a warning about the sound](images/fill.webp)
+
+**Fill the trip for me.** On the trip page StreamCore makes a suggestion for the time that is still open. It takes turns between what is on the device already, the next episodes and the films you did not finish, your watchlist and your favorites, so that no single series fills the trip. Films you have seen stay out. Everything is chosen except what is known to lack the wished sound; tap a title to change that. The size follows title by title, because the provider sees no more than one connection.
+
+**Always three episodes ahead.** In the three dots of a season. The next three episodes that you did not watch are ready. When you have watched one, the next is added. With StreamCore open that happens at once; otherwise Android gives a turn when there is a network. The rules for Wi-Fi and charging count as always, and in a hotel its Wi-Fi is Wi-Fi. Two things to know:
+
+- **Watched episodes stay**, unless you switch on **Take watched episodes off this device**. Then only what you watched after that moment goes, and nothing goes while a stored title plays.
+- **An episode that you remove yourself does not come back**, until you switch it off and on again.
+
+StreamCore knows where you are from the positions of your own profile, so remembering positions must be on.
+
+**The right sound.** Choose a language on the trip page; without it, the language you set in the player counts. For a film StreamCore reads the first part of the stream before it is fetched, at most once a week and never while the account is in use. If the sound is missing, it looks at the confirmed versions of the same film and offers the one that has it. For a season only the first episode is checked. Languages can be read from MKV files. For other files, and for a track without a language, StreamCore does not know, and then it asks nothing.
+
 ## On another device
 
 ![Choosing a tablet for a film and for a season, and the progress for each device](images/away.webp)
@@ -56,7 +71,7 @@ Choose on your phone what the tablet must have. The tablet fetches it itself.
 | Not found | The tablet does not have this source or title, or its StreamCore is older than build 124 |
 | The rest is not available there | The source of the tablet does not have those episodes |
 
-What travels: which title, as a token that only means something to a device with the same source; the numbers of the episodes; and the name, departure and length of the trip. Back come the states. No address, account, password or video. Titles are never copied from tablet to tablet.
+What travels: which title, as a token that only means something to a device with the same source; the numbers of the episodes; and the name, departure, length and chosen language of the trip. Back come the states. No address, account, password or video. Titles are never copied from tablet to tablet.
 
 ## On the TV
 
@@ -95,6 +110,7 @@ StreamCore defines Offline IPC 1: `IOfflineCall.aidl` and `OfflineWire.kt`, iden
 - Both apps pin the signing certificate of the other and check it on every call.
 - `OfflineTrip` holds the trip, the check and the sums; `OfflineTripUi` and `KidsScreen` show them. The check uses the same player and the same file descriptor as watching.
 - `OfflineAway` holds the wishes and the answers, encrypted on the device, and does the work on the receiving side: on screen, and otherwise with WorkManager. `OfflineAwayUi` shows them. A wish is an ordinary [bundle](bundle-knowledge-sync.md) of Mesh, so linking, trust, queueing and retries are the same. Its tokens are made under a key derived for this purpose. An older StreamCore therefore finds nothing in common and stops, instead of taking a wish for metadata.
+- `OfflineAhead` keeps the series that stay ahead, encrypted, and works out what to add and what may go; WorkManager gives it a turn without a screen. `OfflineFill` holds the sums of the suggestion and the check of the sound. `OfflineExtrasUi` shows them.
 - Playback uses a seekable file descriptor of the add-on. Nothing is unsealed on disk.
 
 Storage, keys and the queue are described in the [architecture of the add-on](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/architecture.md).
@@ -107,4 +123,6 @@ The trip, the choice of titles for a child and the arrival have unit tests. A de
 
 For another device, unit tests cover the messages, the revisions and the states, and a device test checks that a wish finds the same title and leaves no metadata. The screenshot test follows a film and a season from the button to the answer, and a wish that arrives. The workflow with two emulators and the real Mesh sends a film and two episodes, one of which does not exist there; the shelf of the receiving device is a stand-in in that test.
 
-**Not tested: a physical phone with this version, a real provider, smooth playback (the emulator is too slow), Save locally from the first tap to the file, leaving the kids screen with a real screen lock, and a wish between two physical devices or with the real add-on on the receiving side.** Earlier trial apps of the owner on a phone did show a transfer of seven hours at night and playback from sealed storage.
+For filling by itself, unit tests cover the next episodes, what may go, the turns of the suggestion and the languages. The screenshot test switches on a series, watches an episode, fills a trip and answers the question about the sound, on demo data and with a shelf in memory.
+
+**Not tested: a physical phone with this version, a real provider, smooth playback (the emulator is too slow), Save locally from the first tap to the file, leaving the kids screen with a real screen lock, the languages of real streams before they are fetched, the next episode that comes in while StreamCore is closed, and a wish between two physical devices or with the real add-on on the receiving side.** Earlier trial apps of the owner on a phone did show a transfer of seven hours at night and playback from sealed storage.

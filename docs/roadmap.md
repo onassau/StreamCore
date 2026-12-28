@@ -61,6 +61,7 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.6 | Watch without internet: films, episodes and seasons on the device through an optional add-on, an Offline library, Save locally | In development; [scope](offline.md), physical test open |
 | v0.8.8 | Titles made ready on another device through Synced Devices Mesh, also episodes | In development; [scope](offline.md#on-another-device), physical test open |
 | v0.8.9 | A stored title on the TV over the home network | In development; [scope](offline.md#on-the-tv), physical test open |
+| v0.8.10 | A trip that fills itself, three episodes ahead, a check of the sound | In development; [scope](offline.md#a-trip-that-fills-itself), physical test open |
 | v0.8.7 | A trip with a departure check, and a simple screen for children | In development; [scope](offline.md#a-trip), physical test open |
 | Next | Richer programme details through the Companion; TV and guide in one place in the navigation | Planned; [steps](tv-guide.md#next-steps) |
 | v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned |
@@ -176,8 +177,9 @@ A separate, optional add-on with its own repository. Owner decision, 28 December
 | StreamCore v0.8.7 | A trip with a date, a check before you leave, a simple screen for children | In development; needs no newer add-on, physical test open |
 | StreamCore v0.8.8 | Preparing the tablet from your own phone through Synced Devices Mesh, also episodes | In development; needs no newer add-on, physical test open |
 | StreamCore v0.8.9 | Film night: a stored title on the TV over the home network | In development; needs no newer add-on, physical test open |
-| Next | Film night: an Android device keeps the film, the TV plays it over the home network; then storage on Android TV | Planned |
-| Later | Fill a trip by itself, the next episodes ahead, a check of the languages, watching together | Planned |
+| StreamCore v0.8.10 | Fill a trip by itself, the next episodes ahead, a check of the languages | In development; needs no newer add-on, physical test open |
+| Next | Storage on Android TV; positions that go back to the other devices after a trip | Planned |
+| Later | Watching together on two tablets | Planned |
 
 ## 7. Potential further add-ons
 
