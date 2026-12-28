@@ -63,6 +63,7 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.9 | A stored title on the TV over the home network | In development; [scope](offline.md#on-the-tv), physical test open |
 | v0.8.11 | Positions of titles on another device come back after a trip | In development; [scope](offline.md#on-another-device), physical test open |
 | v0.8.19 | Every list with posters looks up what is on screen before all other work, after the opened title | In development; [scope](priority-execution.md#v0819--every-list-with-posters), physical test open |
+| v0.8.21 | Back clears an active search, a tap on a tab starts it over, and the featured title has a placeholder while it loads | In development; [scope](cinematic-interface.md#starting-over), physical test open |
 | v0.8.20 | A score appears once instead of changing from one source to another | In development; [scope](ratings-and-retention.md#one-number-not-two-after-each-other), physical test open |
 | v0.8.18 | Possible titles on the page of a person open their regular details, can be confirmed there, and are recognised without opening them | In development; [scope](cast-and-crew.md#a-title-that-may-be-in-your-catalog), physical test open |
 | v0.8.17 | Extra subtitles through the Metadata add-on, by themselves or chosen with flags and filters, in the player and on the TV | In development; [scope](extra-subtitles.md), test with a real source and on the TV open |
@@ -74,7 +75,7 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.10 | A trip that fills itself, three episodes ahead, a check of the sound | In development; [scope](offline.md#a-trip-that-fills-itself), physical test open |
 | v0.8.7 | A trip with a departure check, and a simple screen for children | In development; [scope](offline.md#a-trip), physical test open |
 | Next | Richer programme details through the Companion; TV and guide in one place in the navigation | Planned; [steps](tv-guide.md#next-steps), order in [Watching on a TV](#planned-watching-on-a-tv) |
-| v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned; an own app on the TV comes after playing from the phone and the TV guide, see [the order](#planned-watching-on-a-tv) |
+| v0.9.x | The new TV guide, [profiles that travel](#planned-profiles-that-travel), then Android TV, Accessibility & F-Droid readiness | In development, starting with [watch on another device](watch-on.md) (v0.9.1); an own app on the TV comes after playing from the phone and the TV guide, see [the order](#planned-watching-on-a-tv) |
 | v0.10.x | Advanced Playback & Performance | Planned |
 | v1.0.0 | Stable Release | Planned |
 | v1.1.x | Advanced Live TV & EPG, multiview and timeshift evaluation | Planned |
@@ -165,7 +166,7 @@ To settle before building: how well TMDB covers Dutch episodes (not measured yet
 | v0.8.0 | First signed release, pairing during the first start of StreamCore, Dutch and English | Released; physical test open |
 | v0.8.1 | Optimized release: about 3 MB instead of 22 | Released; physical test open |
 | StreamCore v0.9.1 | [Watch on another device](watch-on.md): send a film, yes or not now, and continue watching per profile | In development; needs no newer add-on, physical test open |
-| Next | Profiles that travel, see below | Planned |
+| StreamCore v0.9.x | [Profiles that travel](#planned-profiles-that-travel) | Planned |
 | Later | Series, sharing without a button, dividing lookups with quotas and task takeover | Planned |
 | Later | Optional off-LAN connectivity, store-and-forward, conflict review | Planned |
 | Later | Optional profile continuity and distributed stream inspection, separately scoped | Planned |
@@ -173,7 +174,7 @@ To settle before building: how well TMDB covers Dutch episodes (not measured yet
 
 ### Planned: profiles that travel
 
-Owner request, 28 December 2026. Everybody has a profile, most have a device of their own, and anybody can pick up another device and go on in their own profile, for example when a battery is empty.
+Owner request, 28 December 2026, for v0.9.x. Everybody has a profile, most have a device of their own, and anybody can pick up another device and go on in their own profile, for example when a battery is empty.
 
 - **Bring a profile to another device.** Choose it from a linked device instead of typing the name again. Until then the same name means the same person.
 - **Favorites, watchlist, finished titles and places** go along with the profile, per part to switch off.

@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -938,7 +939,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     }
     internal fun watchPlace(k:WatchKnown){
         if(answering!=null || playing!=null)return
-        answering="place";viewModelScope.launch{try{openAt(k.kind,k.source,k.media,k.place.spot)}finally{answering=null}}
+        answering="place";viewModelScope.launch{try{openAt(k.kind,k.source,k.media,k.place.spot)}catch(e:CancellationException){throw e}catch(e:Exception){problem=syncError(tr("Verder kijken"),e)}finally{answering=null}}
     }
     /** True: it opens. False: this title is not here. Null: not now, and the user knows why. */
     private suspend fun openAt(kind:String,source:String,media:String,spot:WatchSpot):Boolean?{
@@ -1072,12 +1073,27 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val stateHolder=rememberSaveableStateHolder()
     val activity=generateSequence(LocalContext.current){(it as? android.content.ContextWrapper)?.baseContext?.takeIf{base->base!==it}}.filterIsInstance<android.app.Activity>().firstOrNull()
     fun returnFromLibrary(){tab=libraryReturnTab;libraryReturnTab=-1}
-    var browseReset by remember{mutableIntStateOf(0)}
+    // A new number gives a tab a fresh start; the films, series and channels in view start over in place instead.
+    var fresh by rememberSaveable{mutableStateOf(IntArray(HELP_SCREENS.size))}
+    var home by rememberSaveable{mutableIntStateOf(0)}
+    fun refreshTab(index:Int){stateHolder.removeState("${fresh[index]}:$index");fresh=fresh.copyOf().also{it[index]++}}
     var confirmBrowseReset by remember{mutableStateOf(false)}
     var timeline by rememberSaveable{mutableStateOf(false)}
     val discovery=rememberSaveable(saver=DiscoveryNavigator.Saver){DiscoveryNavigator()}
     var librarySection by rememberSaveable{mutableStateOf(LibrarySection.CONTINUE.name)}
     val playing=vm.playing; val series=vm.selectedSeries
+    fun press(index:Int){
+        timeline=false;libraryReturnTab=-1;vm.closeSeries()
+        when(index){
+            1->{vm.browsePreferences.startOver(MediaKind.MOVIE);vm.setMovieWatchFilter(0)}
+            2->vm.browsePreferences.startOver(MediaKind.SERIES)
+            3->vm.browsePreferences.startOver(MediaKind.TV)
+            4->vm.browsePreferences.startGuideOver()
+            5->librarySection=(if(OfflineShelf.state.value.ready.isNotEmpty() && !hasInternet(vm.getApplication<Application>()))LibrarySection.OFFLINE else LibrarySection.CONTINUE).name
+        }
+        if(index==tab && index in 1..3)home++ else refreshTab(index)
+        tab=index
+    }
     val pending=vm.pendingFailover
     val playbackActive=playing!=null || pending!=null
     val lifecycle=LocalLifecycleOwner.current.lifecycle
@@ -1193,7 +1209,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     CompositionLocalProvider(LocalHelpCovered provides covered){Scaffold(modifier=if(covered)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,containerColor=Color.Transparent,contentColor=MaterialTheme.colorScheme.onBackground,topBar={ TopAppBar(colors=TopAppBarDefaults.topAppBarColors(containerColor=Color.Transparent,scrolledContainerColor=Color.Transparent),title={ Column { Text(if(series!=null)(if(seriesScrolled)series.displayTitle() else "") else "StreamCore",style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Row(verticalAlignment=Alignment.CenterVertically){
         Text(if(timeline)tr("Catalog Time Machine") else tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
         if(vm.profileDirectory.profiles.size>1){Icon(Icons.Default.Person,null,Modifier.padding(start=5.dp).size(12.dp));Text(vm.profileName,style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis)}
-    } } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,tr("Terug")) } else if(timeline) IconButton(onClick={timeline=false}){Icon(Icons.Default.ArrowBack,tr("Terug"))} else if(tab==5 && libraryReturnTab in 1..2)IconButton(onClick={returnFromLibrary()}){Icon(Icons.Default.ArrowBack,tr("Terug"))} },actions={ if(series==null && !timeline && tab in listOf(0,5))IconButton(onClick={settings.start(SettingsPageId.PROFILES)},enabled=vm.canSwitchProfile,modifier=Modifier.helpTopic("bar.profiles")){Icon(Icons.Default.Person,tr("Profielen"))}; if(series==null && tab in listOf(0,5) && !timeline)IconButton(onClick={timeline=true},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.timeline")){Icon(Icons.Default.History,tr("Catalog Time Machine"))}; if(series==null && !timeline && tab in listOf(1,2,5))IconButton(onClick={discovery.open(if(tab==2)MediaKind.SERIES else MediaKind.MOVIE,DiscoveryRoute.Home)},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.discover")){Icon(Icons.Default.Explore,tr("Ontdekken"))}; if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.RECENT.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,tr("Kijkgeschiedenis"))}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.CONTINUE.name;tab=5},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.continue")){Icon(Icons.Default.History,tr("Verder kijken"))}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy && vm.canManageSources,modifier=Modifier.helpTopic("bar.sync")) { Icon(Icons.Default.Refresh,tr("Synchroniseren")) }; IconButton(onClick={settings.start()},modifier=Modifier.helpTopic("bar.settings")) { Icon(Icons.Default.Settings,tr("Instellingen")) } }) },floatingActionButton={ if(vm.canManageSources && tab==0 && series==null && !timeline && !vm.busy && vm.initialized) ExtendedFloatingActionButton(modifier=Modifier.helpTopic("connections.add"),onClick={add=true},icon={Icon(Icons.Default.Add,tr("Bron toevoegen"))},text={Text(tr("Bron toevoegen"))},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ if(showRootBars)NavigationBar(modifier=Modifier.helpTopic("tabs"),containerColor=MaterialTheme.colorScheme.background.copy(alpha=.94f),tonalElevation=0.dp) { tabs.forEachIndexed { index,title -> NavigationBarItem(modifier=Modifier.helpTopic("tab."+HELP_SCREENS[index],{go(HELP_SCREENS[index])},"screen."+HELP_SCREENS[index]),selected=tab==index,onClick={timeline=false;libraryReturnTab=-1;tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(title,style=MaterialTheme.typography.labelSmall,letterSpacing=(-.2).sp,maxLines=1,softWrap=false)}) } } }) { padding ->
+    } } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,tr("Terug")) } else if(timeline) IconButton(onClick={timeline=false}){Icon(Icons.Default.ArrowBack,tr("Terug"))} else if(tab==5 && libraryReturnTab in 1..2)IconButton(onClick={returnFromLibrary()}){Icon(Icons.Default.ArrowBack,tr("Terug"))} },actions={ if(series==null && !timeline && tab in listOf(0,5))IconButton(onClick={settings.start(SettingsPageId.PROFILES)},enabled=vm.canSwitchProfile,modifier=Modifier.helpTopic("bar.profiles")){Icon(Icons.Default.Person,tr("Profielen"))}; if(series==null && tab in listOf(0,5) && !timeline)IconButton(onClick={timeline=true},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.timeline")){Icon(Icons.Default.History,tr("Catalog Time Machine"))}; if(series==null && !timeline && tab in listOf(1,2,5))IconButton(onClick={discovery.open(if(tab==2)MediaKind.SERIES else MediaKind.MOVIE,DiscoveryRoute.Home)},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.discover")){Icon(Icons.Default.Explore,tr("Ontdekken"))}; if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.RECENT.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,tr("Kijkgeschiedenis"))}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.CONTINUE.name;tab=5},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.continue")){Icon(Icons.Default.History,tr("Verder kijken"))}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy && vm.canManageSources,modifier=Modifier.helpTopic("bar.sync")) { Icon(Icons.Default.Refresh,tr("Synchroniseren")) }; IconButton(onClick={settings.start()},modifier=Modifier.helpTopic("bar.settings")) { Icon(Icons.Default.Settings,tr("Instellingen")) } }) },floatingActionButton={ if(vm.canManageSources && tab==0 && series==null && !timeline && !vm.busy && vm.initialized) ExtendedFloatingActionButton(modifier=Modifier.helpTopic("connections.add"),onClick={add=true},icon={Icon(Icons.Default.Add,tr("Bron toevoegen"))},text={Text(tr("Bron toevoegen"))},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ if(showRootBars)NavigationBar(modifier=Modifier.helpTopic("tabs"),containerColor=MaterialTheme.colorScheme.background.copy(alpha=.94f),tonalElevation=0.dp) { tabs.forEachIndexed { index,title -> NavigationBarItem(modifier=Modifier.helpTopic("tab."+HELP_SCREENS[index],{go(HELP_SCREENS[index])},"screen."+HELP_SCREENS[index]),selected=tab==index,onClick={press(index)},icon={Icon(icons[index],null)},label={Text(title,style=MaterialTheme.typography.labelSmall,letterSpacing=(-.2).sp,maxLines=1,softWrap=false)}) } } }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if(vm.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); vm.syncStage?.let { Text(it,Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.labelMedium) } }
             if(tab in 1..2 && series==null && !timeline)OfflineHint(vm){libraryReturnTab=-1;librarySection=LibrarySection.OFFLINE.name;tab=5}
@@ -1201,7 +1217,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                 val enter=remember(tab){androidx.compose.animation.core.Animatable(0f)}
                 LaunchedEffect(enter){enter.animateTo(1f,androidx.compose.animation.core.tween(200))}
                 CompositionLocalProvider(LocalHelpCovered provides (covered || series!=null || timeline)){Box((if(series!=null)Modifier.fillMaxSize().alpha(0f).clearAndSetSemantics{} else Modifier.fillMaxSize().graphicsLayer{alpha=enter.value;translationY=(1f-enter.value)*10.dp.toPx()}).helpTopic("screen."+HELP_SCREENS[tab])){
-                stateHolder.SaveableStateProvider("$browseReset:$tab") { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null); 4 -> Guide(vm,!playbackActive && series==null); 5 -> MyLibraryScreen(vm,librarySection,{librarySection=it},!playbackActive && series==null,covered=timeline || discovery.isOpen){kind->libraryReturnTab=-1;tab=if(kind==MediaKind.SERIES)2 else 1} } }
+                stateHolder.SaveableStateProvider("${fresh[tab]}:$tab") { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery,home=home); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery,home=home); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null,home=home); 4 -> Guide(vm,!playbackActive && series==null); 5 -> MyLibraryScreen(vm,librarySection,{librarySection=it},!playbackActive && series==null,covered=timeline || discovery.isOpen){kind->libraryReturnTab=-1;tab=if(kind==MediaKind.SERIES)2 else 1} } }
                 }}
                 if(timeline){
                     BackHandler(!playbackActive && series==null){timeline=false}
@@ -1254,7 +1270,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     if(confirmBrowseReset)AlertDialog(onDismissRequest={confirmBrowseReset=false},title={Text(tr("Zoekfilters herstellen?"))},text={Text(tr("Herstel de zoekfilters en sortering van de huidige bron en tab. Providerzichtbaarheid en weergave blijven behouden."))},confirmButton={TextButton(onClick={
         if(tab==4){val source=vm.browsePreferences.guideSource().takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.writeGuide(source,vm.browsePreferences.readGuide(source).resetFilters())}
         else if(tab in 1..3){val kind=listOf(MediaKind.MOVIE,MediaKind.SERIES,MediaKind.TV)[tab-1];val source=vm.browsePreferences.source(kind).takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.write(kind,source,vm.browsePreferences.read(kind,source).resetFilters())}
-        stateHolder.removeState("$browseReset:$tab");browseReset++;confirmBrowseReset=false
+        refreshTab(tab);confirmBrowseReset=false
     }){Text(tr("Herstellen"))}},dismissButton={TextButton(onClick={confirmBrowseReset=false}){Text(tr("Annuleren"))}})
     if(pending!=null){
         BackHandler{vm.cancelFailover()}
@@ -1353,13 +1369,18 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(http,{allow=it},enabled=!needsHttp,modifier=Modifier.testTag("source-allow-http")); Text(tr("Sta onversleutelde HTTP toe")) }; if(http) Text(tr("Inloggegevens kunnen onderweg leesbaar zijn."),color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall); if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)
     } },confirmButton={TextButton(onClick={ val candidate=Source(existing?.id ?: java.util.UUID.randomUUID().toString(),name.trim(),url.trim(),kind,user,pass,epg.trim(),http,existing?.enabled ?: true); val valid=runCatching { require(name.isNotBlank()); validateUrl(candidate.url,http); if(epg.isNotBlank()) validateUrl(epg,http); if(kind==SourceKind.XTREAM) require(xtream(candidate)!=null) }.isSuccess; if(valid) save(candidate,portion) else error=tr("Vul een naam, geldige URL en indien nodig inloggegevens in.") }) {Text(tr("Opslaan en testen"))}},dismissButton={TextButton(onClick=close){Text(tr("Annuleren"))}})
 }
-@Composable internal fun Catalog(vm:MainModel,kind:MediaKind,active:Boolean=true,discovery:DiscoveryNavigator?=null,initialSearch:String="") {
+@Composable internal fun Catalog(vm:MainModel,kind:MediaKind,active:Boolean=true,discovery:DiscoveryNavigator?=null,initialSearch:String="",home:Int=0) {
     var searchInput by rememberSaveable(kind){mutableStateOf(initialSearch)}
     var search by remember(kind){mutableStateOf(searchInput)}
     LaunchedEffect(searchInput){
         if(searchInput.isNotBlank())kotlinx.coroutines.delay(180L)
         search=searchInput
     }
+    // Every number has its own scroll positions, so a new one starts at the top whatever the list holds by then.
+    var top by rememberSaveable(kind){mutableIntStateOf(0)}
+    fun clearSearch(){searchInput="";search="";top++}
+    // A search that was opened for one title closes as a whole.
+    val searchBack=rememberSearchBack(searchInput,active && initialSearch.isBlank(),::clearSearch)
     var source by remember(kind){mutableStateOf(vm.browsePreferences.source(kind))}
     val sources=vm.sources.filter{it.enabled}
     val effectiveSource=source.takeIf{candidate->sources.any{it.id==candidate}}.orEmpty()
@@ -1404,8 +1425,8 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     val navCountry=currentNav.country.takeIf{tv}
     val navCategory=currentNav.category.takeIf{tv}
-    val listState=rememberLazyListState()
-    val gridState=rememberLazyGridState()
+    val listState=rememberListFrom(top)
+    val gridState=rememberGridFrom(top)
     val closeOnScroll=remember(kind,effectiveSource){
         object:NestedScrollConnection{
             override fun onPreScroll(available:Offset,source:NestedScrollSource):Offset{
@@ -1516,13 +1537,21 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         val index=if(choice.layout==CatalogLayout.GRID)gridState.firstVisibleItemIndex else listState.firstVisibleItemIndex
         peekPresented(media,projection,index)
     },scrolling={listState.isScrollInProgress || gridState.isScrollInProgress})
+    val focus=LocalFocusManager.current
+    val arrivedAt=remember{home}
+    LaunchedEffect(home){
+        if(home==arrivedAt)return@LaunchedEffect
+        focus.clearFocus();clearSearch()
+        source=vm.browsePreferences.source(kind);choice=vm.browsePreferences.read(kind,source);nav=vm.browsePreferences.readTvNavigation(source)
+        railMode=vm.browsePreferences.railMode(kind);menuOpen=false;chooseGroup=false
+    }
     // Rails run edge to edge; everything else keeps the regular margin.
     val margin=Modifier.padding(horizontal=16.dp)
     val emptyText=if(initialSearch.isNotBlank() && search==initialSearch)tr("'{0}' staat niet in je catalogus. Controleer de filters of pas de zoektekst aan.",search) else tr("Synchroniseer je bronnen of wijzig de filters.")
     Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Column(margin,verticalArrangement=Arrangement.spacedBy(8.dp)){
-        CatalogSearchPanel(searchInput,{searchInput=it},tr("Zoeken"),sources,effectiveSource,::selectSource,
-            favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
+        CatalogSearchPanel(searchInput,{if(it.isEmpty())clearSearch() else searchInput=it},tr("Zoeken"),sources,effectiveSource,::selectSource,
+            fieldModifier=searchBack,fresh=home,favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
             additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,{mode->if(mode==CatalogRailMode.FLAT && railMode!=mode)update(vm.browsePreferences.flatChoice(choice));railMode=mode;vm.browsePreferences.setRailMode(kind,mode)},{editGenres=true},{editChannels=true},if(showRails)({manageRails=true}) else null)}) else null){
             CatalogGroupSortControls(choice,onGroup={chooseGroup=true},onSort={update(choice.copy(sort=it))})
             AdvancedCatalogFilters(kind,choice,::update)
@@ -1549,7 +1578,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             filterState.failed -> TextButton(onClick={filterRetry++}){Text(tr("Metadatafilters laden mislukt · opnieuw proberen"))}
             showRails -> CompositionLocalProvider(LocalPosterShelf provides railPosters){CatalogRailContent(railLoad,railMode,vm,browseScope,::openDetails,{railRetry++},railHolder,active,paused=opened!=null || external!=null || manageRails,
                 collections=collectionRails,layout=railLayout,openRail=discovery?.let{d->{rail->vm.entryActions.cancel();d.open(kind,if(rail.key==SERIES_RAIL)DiscoveryRoute.SeriesOverview else DiscoveryRoute.Rail(rail.key))}},
-                swipeRail=discovery?.let{d->{rail->vm.entryActions.cancel();d.open(kind,DiscoveryRoute.SwipeSetup(listOf(rail.key),true))}},openExternal={external=it},openSeries={vm.entryActions.cancel();discovery?.open(kind,DiscoveryRoute.Series(it))},emptyText=emptyText)}
+                swipeRail=discovery?.let{d->{rail->vm.entryActions.cancel();d.open(kind,DiscoveryRoute.SwipeSetup(listOf(rail.key),true))}},openExternal={external=it},openSeries={vm.entryActions.cancel();discovery?.open(kind,DiscoveryRoute.Series(it))},emptyText=emptyText,top=top)}
             else -> CatalogRefreshFrame(media.itemCount,if(firstPageLoading && media.itemCount==0 && media.loadState.refresh !is LoadState.Error)LoadState.Loading else media.loadState.refresh,true,{media.retry()},empty={Empty(tr("Geen resultaten"),if(filters.active())tr("Alleen bekende, goedgekeurde metadata in de gekozen taal telt mee. Wijzig of wis de metadatafilters.") else emptyText)},loading={CatalogLoadingSkeleton(choice.layout,if(tv&&menuOpen)CardDensity.LARGE else choice.density,kind)}){
                 if(choice.layout==CatalogLayout.GRID)CatalogGrid(media,if(tv&&menuOpen)CardDensity.LARGE else choice.density,vm,browseScope,::openDetails,gridState,projection)
                 else {

@@ -6,7 +6,7 @@
       "steps": [
         {
           "title": "The six screens",
-          "text": "At the bottom you switch between your sources, movies, series, channels, the TV guide and your library."
+          "text": "At the bottom you switch between your sources, movies, series, channels, the TV guide and your library. Every tap starts at the top, without a search or filters."
         }
       ]
     },
@@ -190,7 +190,7 @@
       "steps": [
         {
           "title": "Search",
-          "text": "Type part of the title. A typo or different spelling is usually fine."
+          "text": "Type part of the title. A typo or different spelling is usually fine. Back clears the search and returns to the top."
         }
       ]
     },

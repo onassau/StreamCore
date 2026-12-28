@@ -144,6 +144,7 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 | Versie | Wat je ervan merkt |
 | --- | --- |
 | v0.9.1 (ontwikkelversie) | [Kijken op een ander toestel](../watch-on.md): stuur een film naar een gekoppelde telefoon of tablet, die vraagt of iemand wil kijken en begint waar je was; elk profiel kan overal verder kijken |
+| v0.8.21 (ontwikkelversie) | [Terug wist je zoekopdracht, een tab begint opnieuw](../cinematic-interface.md#starting-over): met één druk of tik sta je weer bovenaan zonder filters, en de uitgelichte titel laat tijdens het laden zien wat er komt |
 | v0.8.20 (ontwikkelversie) | Een [cijfer](../ratings-and-retention.md#one-number-not-two-after-each-other) verschijnt één keer, van de bron van jouw voorkeur, en verspringt niet meer na een paar seconden |
 | v0.8.19 (ontwikkelversie) | [Elke lijst met posters gaat voor](../priority-execution.md#v0819--every-list-with-posters): na de titel die je opende krijgen de posters op je scherm hun informatie vóór al het andere werk, ook in Ontdekken en je bibliotheek |
 | v0.8.18 (ontwikkelversie) | [Mogelijke titels van een acteur](../cast-and-crew.md#a-title-that-may-be-in-your-catalog): ze openen hun normale details met de vraag of het dezelfde titel is, en de meeste worden vanzelf herkend |

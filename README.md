@@ -144,6 +144,7 @@ StreamCore organizes and plays streams from authorized IPTV sources. It is not a
 | Version | What changes for you |
 | --- | --- |
 | v0.9.1 (development) | [Watch on another device](docs/watch-on.md): send a film to a linked phone or tablet, which asks whether to watch and starts where you were; every profile can continue watching everywhere |
+| v0.8.21 (development) | [Back clears your search, a tab starts over](docs/cinematic-interface.md#starting-over): one press or tap brings you to the top without filters, and the featured title shows what is coming while it loads |
 | v0.8.20 (development) | A [score](docs/ratings-and-retention.md#one-number-not-two-after-each-other) appears once, from the source you prefer, instead of changing a few seconds later |
 | v0.8.19 (development) | [Every list with posters goes first](docs/priority-execution.md#v0819--every-list-with-posters): after the title you opened, the posters on your screen get their information before all other work, also in Discover and your library |
 | v0.8.18 (development) | [Possible titles of an actor](docs/cast-and-crew.md#a-title-that-may-be-in-your-catalog): they open their normal details with the question whether it is the same title, and most are recognised by themselves |

@@ -242,7 +242,7 @@ internal fun guideTarget(start:Long,now:Long,view:Float,perMilli:Float)=(now-sta
     val coroutine=rememberCoroutineScope()
     var opened by remember{mutableStateOf<Pair<Media,VisibleProgramme>?>(null)}
     Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        CatalogSearchPanel(search,{search=it},tr("Zender of programma zoeken"),sources,effectiveSource,
+        CatalogSearchPanel(search,{search=it},tr("Zender of programma zoeken"),sources,effectiveSource,fieldModifier=rememberSearchBack(search,visible){search=""},onSource=
             {filter=it;vm.browsePreferences.setGuideSource(it)},additionalSummary=catalogFilterSummary(choice)){
             CatalogGroupControl(choice){chooseGroup=true}
         }

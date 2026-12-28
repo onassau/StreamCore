@@ -20,12 +20,12 @@ import androidx.compose.ui.unit.dp
 internal fun CatalogSearchPanel(search:String,onSearch:(String)->Unit,placeholder:String,
     sources:List<Source>,selectedSource:String,onSource:(String)->Unit,
     favorites:Boolean=false,onFavorites:((Boolean)->Unit)?=null,
-    additionalSummary:List<String> = emptyList(),endAction:(@Composable ()->Unit)?=null,additionalFilters:@Composable ()->Unit = {}) {
-    var expanded by rememberSaveable{mutableStateOf(false)}
+    additionalSummary:List<String> = emptyList(),fieldModifier:Modifier=Modifier,fresh:Int=0,endAction:(@Composable ()->Unit)?=null,additionalFilters:@Composable ()->Unit = {}) {
+    var expanded by rememberSaveable(fresh){mutableStateOf(false)}
     val active=selectedSource.isNotBlank() || favorites || additionalSummary.isNotEmpty()
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)){
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
-            OutlinedTextField(search,onSearch,modifier=Modifier.weight(1f).helpTopic("catalog.search"),placeholder={Text(placeholder)},
+            OutlinedTextField(search,onSearch,modifier=Modifier.weight(1f).helpTopic("catalog.search").then(fieldModifier),placeholder={Text(placeholder)},
                 leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(search,{onSearch("")})},singleLine=true)
             FilledTonalIconButton(onClick={expanded=!expanded},modifier=Modifier.size(48.dp).helpTopic("catalog.filters"),
                 colors=IconButtonDefaults.filledTonalIconButtonColors(

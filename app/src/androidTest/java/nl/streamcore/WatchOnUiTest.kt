@@ -49,6 +49,7 @@ class WatchOnUiTest{
     @Test fun sendingShowsTheReplyOfTheOtherDevice()=app{
         until("films"){shown(hasText("Films"))};compose.onAllNodesWithText("Films").onLast().performClick()
         until("the film"){shown(hasContentDescription("Media-opties"))};compose.onAllNodesWithContentDescription("Media-opties").onFirst().performClick()
+        until("the menu"){shown(hasText("Details"))};compose.onAllNodesWithText("Details").onLast().performClick()
         until("the details"){shown(hasContentDescription("Afspeelopties"))};compose.onAllNodesWithContentDescription("Afspeelopties").onFirst().performClick()
         until("the choice"){shown(hasTestTag("watch-on-add"))};compose.onNodeWithTag("watch-on-add").performClick()
         until("the device"){shown(hasTestTag("watch-on-send"))};compose.onNodeWithTag("watch-on-send").performClick()
@@ -72,7 +73,8 @@ class WatchOnUiTest{
         until("the app"){shown(hasText("Films"))}
         arrives(WatchOnWire.ASK,ask().encode())
         until("the question"){shown(hasTestTag("watch-call"))};compose.onNodeWithTag("watch-call-yes").performClick()
-        until("the player and the reply"){WatchOn.state.value.calls.single().reply==WatchReply.WATCHING && !shown(hasTestTag("watch-call")) && IdentityBackground.playing}
+        until("the reply"){WatchOn.state.value.calls.single().reply==WatchReply.WATCHING}
+        until("the player"){!shown(hasTestTag("watch-call")) && IdentityBackground.playing}
         assertNotNull(runBlocking{WatchOn.parcel(context,posted.first().id)})
     }
     @Test fun nothingArrivesWhereTheOwnerDoesNotWantIt()=runBlocking{
