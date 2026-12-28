@@ -144,6 +144,7 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 | Versie | Wat je ervan merkt |
 | --- | --- |
 | v0.8.17 (ontwikkelversie) | [Ondertitels in jouw taal](../extra-subtitles.md), ook als de stream ze niet heeft: opgehaald via de Metadata Companion, te kiezen met vlaggetjes en filters, in de speler en op de tv |
+| v0.8.16 (ontwikkelversie) | [http of https in beeld](../catalog-management.md#http-or-https-of-a-source): je ziet meteen als een app een geplakt adres heeft veranderd, en herstelt dat met één tik |
 | v0.8.15 (ontwikkelversie) | [Mogelijke films vanzelf herkend](../film-series.md#a-film-that-may-be-in-your-catalog): een filmreeks zoekt elke film op die misschien in je catalogus staat, zodat je ze niet meer een voor een hoeft te openen |
 | v0.8.14 (ontwikkelversie) | [MKV op elke tv](../stream-to-device.md#mkv-for-a-tv-that-does-not-know-it): je telefoon pakt de film om tijdens het afspelen, zonder verlies, onthoudt welke tv dat nodig heeft, en stuurt de ondertitels uit de film mee |
 | v0.8.13 (ontwikkelversie) | [Filmavond met uitleg](../stream-to-device.md#what-the-tv-is-told): de tv hoort wat een opgeslagen film echt is, en je ziet waarom als hij weigert |

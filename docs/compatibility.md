@@ -33,7 +33,7 @@ A version name can cover several builds, so the **build number** decides. You fi
 | **StreamCore builds 112–113** (v0.8.0–v0.8.1) | Metadata; for lists and trailers StreamCore asks to update the add-on | Everything | Everything except IMDb ratings | Everything except IMDb ratings and people | Everything except IMDb ratings, people and extra subtitles |
 | **StreamCore builds 114–115** (v0.8.2–v0.8.3, development) | The same as 112–113 | Everything | Everything except IMDb ratings | Everything except IMDb ratings and people | Everything except IMDb ratings, people and extra subtitles |
 | **StreamCore build 120** (v0.8.4, development) | The same as 112–113 | Everything except IMDb ratings | Everything | Everything except people | Everything except people and extra subtitles |
-| **StreamCore builds 121–131** (v0.8.5–v0.8.15, development) | The same as 112–113 | Everything except IMDb ratings and people | Everything except people | Everything | Everything except extra subtitles |
+| **StreamCore builds 121–132** (v0.8.5–v0.8.16, development) | The same as 112–113 | Everything except IMDb ratings and people | Everything except people | Everything | Everything except extra subtitles |
 | **StreamCore build 133** (v0.8.17, development) | The same as 112–113 | Everything except IMDb ratings, people and extra subtitles | Everything except people and extra subtitles | Everything except extra subtitles | Everything |
 
 "People" means photos, counts and the page of a person. Names and roles are there in every combination.
@@ -46,7 +46,7 @@ StreamCore build 13 (v0.4.3) has no connection for this add-on.
 | --- | --- |
 | **StreamCore builds 13, 39 and 86** (v0.4.3, v0.5.15, v0.6.7) | No connection; Mesh does nothing for StreamCore |
 | **StreamCore builds 112–113** (v0.8.0–v0.8.1) | Everything |
-| **StreamCore builds 114–115, 120–131 and 133** (v0.8.2–v0.8.17, development) | Everything |
+| **StreamCore builds 114–115 and 120–133** (v0.8.2–v0.8.17, development) | Everything |
 
 ### StreamCore and Offline Travel Cinema
 
@@ -55,7 +55,7 @@ StreamCore build 13 (v0.4.3) has no connection for this add-on.
 | **StreamCore builds 13–121** (v0.4.3–v0.8.5) | No connection; the add-on does nothing for StreamCore |
 | **StreamCore build 122** (v0.8.6, development) | Everything except a trip, the departure check, the kids screen and titles for another device |
 | **StreamCore build 123** (v0.8.7, development) | Everything except titles for another device |
-| **StreamCore builds 124–131 and 133** (v0.8.8–v0.8.17, development) | Everything |
+| **StreamCore builds 124–133** (v0.8.8–v0.8.17, development) | Everything |
 
 ### Two devices with each other
 

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.asAndroidBitmap
 import nl.streamcore.ipc.OfflineItem
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -1241,6 +1242,9 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
         val importError=vm.progress.firstOrNull{it.source==s.id && it.kind=="IMPORT" && it.phase=="failed"}
         if(importError!=null) Text(importError.message,color=MaterialTheme.colorScheme.error)
+        val failures=vm.progress.filter{it.source==s.id && it.phase=="failed" && it.kind!="EPG"}.map{it.message}
+        if(vm.canManageSources && !vm.syncing(s.id) && mayTryHttp(s,failures,vm.counts.any{it.source==s.id && it.count>0}))
+            TryHttpOffer(!vm.busy){s.overHttp()?.let{vm.saveSource(it)}}
         if(vm.syncing(s.id)) {
             Row(verticalAlignment=Alignment.CenterVertically){Text(if(vm.running(s.id)) tr("Synchroniseert op de achtergrond") else tr("In wachtrij"),Modifier.weight(1f),style=MaterialTheme.typography.labelMedium);TextButton(onClick={vm.cancel(s)},enabled=vm.canManageSources){Text(tr("Annuleren"))}}
         }
@@ -1254,16 +1258,18 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
 @Composable fun Info(label:String,value:String) { Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text(label,style=MaterialTheme.typography.bodySmall,modifier=Modifier.weight(1f)); Text(value,style=MaterialTheme.typography.bodyMedium) } }
 @Composable fun Empty(title:String,body:String) { Column(Modifier.fillMaxWidth().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)) { Icon(Icons.Default.Inbox,null,Modifier.size(44.dp),tint=MaterialTheme.colorScheme.onSurfaceVariant); Text(title,style=MaterialTheme.typography.titleMedium); Text(body,style=MaterialTheme.typography.bodyMedium) } }
 @Composable fun SourceDialog(existing:Source?,defaultName:String,close:()->Unit,save:(Source,Boolean)->Unit) {
-    var name by remember { mutableStateOf(existing?.name ?: defaultName) }; var url by remember { mutableStateOf(existing?.url.orEmpty()) }; var kind by remember { mutableStateOf(existing?.kind ?: SourceKind.AUTO) }; var user by remember { mutableStateOf(existing?.user.orEmpty()) }; var pass by remember { mutableStateOf(existing?.password.orEmpty()) }; var epg by remember { mutableStateOf(existing?.epg.orEmpty()) }; var http by remember { mutableStateOf(existing?.allowHttp ?: false) }; var visible by remember { mutableStateOf(false) }; var error by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf(existing?.name ?: defaultName) }; var address by remember { mutableStateOf(SourceAddress.of(existing?.url.orEmpty())) }; val url=address.full; var kind by remember { mutableStateOf(existing?.kind ?: SourceKind.AUTO) }; var user by remember { mutableStateOf(existing?.user.orEmpty()) }; var pass by remember { mutableStateOf(existing?.password.orEmpty()) }; var guide by remember { mutableStateOf(SourceAddress.of(existing?.epg.orEmpty())) }; val epg=guide.full; var allow by remember { mutableStateOf(existing?.allowHttp ?: false) }; var visible by remember { mutableStateOf(false) }; var error by remember { mutableStateOf("") }
     var portion by rememberSaveable{mutableStateOf(false)}
+    // An http address is itself the permission, so the address and the checkbox can never contradict each other.
+    val needsHttp=url.isNotEmpty() && !address.secure || epg.isNotEmpty() && !guide.secure; val http=allow || needsHttp
     AlertDialog(onDismissRequest=close,title={Text(if(existing==null) tr("Bron toevoegen") else tr("Bron bewerken"))},text={ Column(Modifier.heightIn(max=550.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(name,{name=it},label={Text(tr("Naam"))},singleLine=true,modifier=Modifier.fillMaxWidth()); Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) { SourceKind.entries.forEach { k -> FilterChip(selected=kind==k,onClick={kind=k},label={Text(k.name)}) } }
-        OutlinedTextField(url,{url=it},label={Text(tr("Server of URL"))},singleLine=true,modifier=Modifier.fillMaxWidth(),visualTransformation=if(visible) VisualTransformation.None else PasswordVisualTransformation(),trailingIcon={IconButton(onClick={visible=!visible}){Icon(if(visible) Icons.Default.VisibilityOff else Icons.Default.Visibility,tr("URL tonen"))}})
+        SourceAddressField(tr("Server of URL"),address,{address=it},http,"source-address",if(visible) VisualTransformation.None else PasswordVisualTransformation()){IconButton(onClick={visible=!visible}){Icon(if(visible) Icons.Default.VisibilityOff else Icons.Default.Visibility,tr("URL tonen"))}}
         val parsedLink=remember(url) { parseXtreamLink(url) }
         if(parsedLink!=null) {
             Text(tr("Xtream-gegevens herkend"),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
             TextButton(onClick={
-                url=parsedLink.base
+                address=SourceAddress.of(parsedLink.base)
                 user=parsedLink.user
                 pass=parsedLink.password
                 kind=SourceKind.XTREAM
@@ -1271,9 +1277,9 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             }) { Text(tr("Gebruik als Xtream-login")) }
         }
         if(kind==SourceKind.AUTO || kind==SourceKind.XTREAM) { OutlinedTextField(user,{user=it},label={Text(tr("Gebruikersnaam"))},singleLine=true,modifier=Modifier.fillMaxWidth()); OutlinedTextField(pass,{pass=it},label={Text(tr("Wachtwoord"))},singleLine=true,modifier=Modifier.fillMaxWidth(),visualTransformation=PasswordVisualTransformation()) }
-        OutlinedTextField(epg,{epg=it},label={Text(tr("EPG URL (optioneel)"))},singleLine=true,modifier=Modifier.fillMaxWidth(),visualTransformation=if(visible) VisualTransformation.None else PasswordVisualTransformation())
+        SourceAddressField(tr("EPG URL (optioneel)"),guide,{guide=it},http,"source-guide",if(visible) VisualTransformation.None else PasswordVisualTransformation())
         if(existing==null)Row(verticalAlignment=Alignment.CenterVertically){Checkbox(portion,{portion=it});Text(tr("Portioneel importeren")) }
-        Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(http,{http=it}); Text(tr("Sta onversleutelde HTTP toe")) }; if(http) Text(tr("Inloggegevens kunnen onderweg leesbaar zijn."),color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall); if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)
+        Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(http,{allow=it},enabled=!needsHttp,modifier=Modifier.testTag("source-allow-http")); Text(tr("Sta onversleutelde HTTP toe")) }; if(http) Text(tr("Inloggegevens kunnen onderweg leesbaar zijn."),color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall); if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)
     } },confirmButton={TextButton(onClick={ val candidate=Source(existing?.id ?: java.util.UUID.randomUUID().toString(),name.trim(),url.trim(),kind,user,pass,epg.trim(),http,existing?.enabled ?: true); val valid=runCatching { require(name.isNotBlank()); validateUrl(candidate.url,http); if(epg.isNotBlank()) validateUrl(epg,http); if(kind==SourceKind.XTREAM) require(xtream(candidate)!=null) }.isSuccess; if(valid) save(candidate,portion) else error=tr("Vul een naam, geldige URL en indien nodig inloggegevens in.") }) {Text(tr("Opslaan en testen"))}},dismissButton={TextButton(onClick=close){Text(tr("Annuleren"))}})
 }
 @Composable internal fun Catalog(vm:MainModel,kind:MediaKind,active:Boolean=true,discovery:DiscoveryNavigator?=null,initialSearch:String="") {

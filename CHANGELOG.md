@@ -10,6 +10,15 @@
 
 Needs Metadata Companion v0.8.4 with at least one subtitle source switched on there; all of them are off at first. Tested with the invented subtitles of the demo; not yet with a real source, on a physical phone or on a TV. [How it works](docs/extra-subtitles.md).
 
+## v0.8.16 — http or https, always in view (development · code 132)
+
+- **http or https is a choice in front of the address.** Some apps turn http into https when you copy an address. That used to disappear in the hidden field; now you always see which one it is, also for the EPG address. A pasted address sets the choice itself.
+- **A message with one tap to correct it** when an https address comes in. It stands out when you allow http, because the two then contradict each other.
+- **An http address turns on "Allow unencrypted HTTP" by itself**, so the address and the checkbox always agree.
+- **A new source that does not work with https** offers to try http. Nothing changes until you confirm, because your login details then travel unencrypted.
+
+Not yet tested on a physical phone. [How it works](docs/catalog-management.md#http-or-https-of-a-source).
+
 ## v0.8.15 — Possible films are recognised by themselves (development · code 131)
 
 - **No more opening them one by one.** A film in a series that stood on **Mogelijk beschikbaar** became available only after you had opened or searched for it. The page of a series now does that lookup itself, for all possible films, one after the other. The card says **Controleren…** meanwhile.
