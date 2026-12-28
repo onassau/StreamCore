@@ -394,6 +394,14 @@
         }
       ]
     },
+    "library.offline": {
+      "steps": [
+        {
+          "title": "Offline",
+          "text": "Everything that is ready on this device and plays without internet."
+        }
+      ]
+    },
     "guide.day": {
       "steps": [
         {
@@ -447,6 +455,14 @@
         {
           "title": "Play",
           "text": "The app picks the best version for your preferences and continues where you left off."
+        }
+      ]
+    },
+    "details.offline": {
+      "steps": [
+        {
+          "title": "Make available offline",
+          "text": "Brings the film to this device. After that it also plays without internet. Save locally turns it into an ordinary file."
         }
       ]
     },

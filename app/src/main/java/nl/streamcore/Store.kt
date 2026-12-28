@@ -27,14 +27,22 @@ class Store(context: Context) {
     }
     @Synchronized private fun read(name: String): String? {
         val f=AtomicFile(File(directory,name)); if(!f.baseFile.exists()) return null
-        val b=f.readFully(); require(b.isNotEmpty()); val n=b[0].toInt() and 255; require(n in 12..16 && b.size>n+16)
+        return decode(name,f.readFully())
+    }
+    /** For the second process of the app. Opening an [AtomicFile] there could undo a write that is going on here, so it only looks. */
+    fun sourcesElsewhere():List<Source>{
+        val b=File(directory,"sources").takeIf{it.exists()}?.readBytes() ?: return emptyList();return sources(decode("sources",b))
+    }
+    private fun decode(name:String,b:ByteArray):String {
+        require(b.isNotEmpty()); val n=b[0].toInt() and 255; require(n in 12..16 && b.size>n+16)
         val c=Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.DECRYPT_MODE,key(),GCMParameterSpec(128,b.copyOfRange(1,n+1))); c.updateAAD(name.toByteArray()); return c.doFinal(b.copyOfRange(n+1,b.size)).toString(Charsets.UTF_8)
     }
     private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
     private fun JSONObject.s(k:String) = if(isNull(k)) "" else optString(k,"")
     private fun JSONObject.i(k:String) = if(isNull(k)) null else optInt(k)
     private fun JSONObject.l(k:String) = if(isNull(k)) null else optLong(k)
-    fun sources(): List<Source> = read("sources")?.let { JSONArray(it).objects().map { j -> Source(j.getString("id"),j.getString("name"),j.getString("url"),SourceKind.valueOf(j.getString("kind")),j.s("user"),j.s("password"),j.s("epg"),j.optBoolean("http"),j.optBoolean("enabled",true)) } }.orEmpty()
+    fun sources(): List<Source> = read("sources")?.let(::sources).orEmpty()
+    private fun sources(raw:String): List<Source> = raw.let { JSONArray(it).objects().map { j -> Source(j.getString("id"),j.getString("name"),j.getString("url"),SourceKind.valueOf(j.getString("kind")),j.s("user"),j.s("password"),j.s("epg"),j.optBoolean("http"),j.optBoolean("enabled",true)) } }
     fun saveSources(values: List<Source>) = write("sources",JSONArray(values.map { s -> JSONObject().put("id",s.id).put("name",s.name).put("url",s.url).put("kind",s.kind.name).put("user",s.user).put("password",s.password).put("epg",s.epg).put("http",s.allowHttp).put("enabled",s.enabled) }).toString())
     private fun media(m: Media) = JSONObject().put("id",m.id).put("source",m.source).put("title",m.title).put("kind",m.kind.name).put("url",m.url).put("group",m.group).put("epg",m.epgId).put("logo",m.logo).put("series",m.seriesId).put("desc",m.description).put("season",m.season).put("episode",m.episode).put("hls",m.hls)
     private fun media(j: JSONObject) = Media(j.getString("id"),j.getString("source"),j.getString("title"),MediaKind.valueOf(j.getString("kind")),j.s("url"),j.s("group"),j.s("epg"),j.s("logo"),j.s("series"),j.s("desc"),j.optInt("season"),j.optInt("episode"),j.optBoolean("hls"))
