@@ -11,7 +11,7 @@ Open **Connection** and add a source. Choose an Xtream-compatible server with yo
 ## Synchronize the catalog
 Choose the media types you want to import (movies, series, TV). Imports run in batches; wait for completion and check the counts. An unsuccessful or cancelled refresh preserves the previous active catalog generation. Disable sources or groups you do not want in your current browsing scope.
 
-For programme information, sync TV first and then EPG. Open the guide to browse current/upcoming programmes and open a channel. Since v0.8.3 it is [one timeline for all channels](../tv-guide.md). Programme availability, regional groups, poster art and reported connection limits depend on your source. Unknown account data is not guessed or tested by opening streams.
+For programme information, sync TV; since v0.9.0 the guide follows by itself. Open **TV** and choose the guide with the button next to the filters to browse current/upcoming programmes and open a channel. Since v0.8.3 it is [one timeline for all channels](../tv-guide.md). Programme availability, regional groups, poster art and reported connection limits depend on your source. Unknown account data is not guessed or tested by opening streams.
 
 ## Manage multiple sources
 Use distinct names and configure visibility/order by source, country or group. Filtered versions can optionally be shown in detail; disabled and hard-hidden sources remain excluded. All playback still resolves a specific original stream.

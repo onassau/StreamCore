@@ -68,7 +68,7 @@ Voortgang per aflevering en seizoen, de volgende aflevering, afleveringen die je
 
 ### Live-tv zonder zappen
 
-Zoek op club, programma of zender en open die meteen vanuit de gids. Geef je favorieten een ster en verberg wat je nooit kijkt. Of stuur het naar het grote scherm, met je telefoon als afstandsbediening.
+Zoek op club, programma of zender en open die meteen vanuit de gids. Geef je favorieten een ster en verberg wat je nooit kijkt. Val je er halverwege in? Staat de film ook in je eigen catalogus, dan kijk je hem vanaf het begin. Of stuur het naar het grote scherm, met je telefoon als afstandsbediening.
 
 ![Een lijst met zenders, en dezelfde zenders met wat er nu en straks is.](../diagrams/tour/tv-nl.svg)
 
@@ -112,7 +112,7 @@ De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs
 
 1. Installeer de [ondertekende release v0.8.1](https://github.com/onassau/StreamCore/releases/tag/v0.8.1).
 2. Kies je taal en naam en volg de rondleiding met de demo, of voeg je eigen provideraccount (Xtream), afspeellijst (M3U of M3U8) of losse stream toe. StreamCore levert zelf geen echte zenders of abonnementen.
-3. Kies wat je wilt ophalen. Voor de programmatijden synchroniseer je eerst je tv-zenders en daarna de tv-gids (EPG).
+3. Kies wat je wilt ophalen. Voor de programmatijden synchroniseer je eerst je tv-zenders en daarna de tv-gids (EPG); sinds v0.9.0 volgt de gids vanzelf.
 
 [Handleiding en instellingen](handleiding.md) · [Nederlandse changelog](CHANGELOG.md) · [Alle documentatie](../README.md)
 
@@ -121,7 +121,7 @@ De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs
 <!-- versions -->
 | App | Ondertekende release | Ontwikkelversie | Testbuild |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.21 (build 137)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.9.0 (build 138)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.1) | **v0.8.4 (build 25)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.1) | **v0.8.1 (build 22)** | [nieuwste van develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema/tree/develop) | nog niet | **v0.1.0 (build 1)** | [nieuwste van develop](https://github.com/onassau/StreamCore-OfflineTravelCinema/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
@@ -143,6 +143,7 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 
 | Versie | Wat je ervan merkt |
 | --- | --- |
+| v0.9.0 (ontwikkelversie) | [TV en gids op één plek](../tv-guide.md): met één knop wissel je tussen zenders en tijdlijn, met je favorieten en filters in allebei, en een film die op tv al halverwege is, [begint bij het begin](../tv-guide.md#watch-from-the-beginning) als die ook in je eigen catalogus staat |
 | v0.8.21 (ontwikkelversie) | [Terug wist je zoekopdracht, een tab begint opnieuw](../cinematic-interface.md#starting-over): met één druk of tik sta je weer bovenaan zonder filters, en de uitgelichte titel laat tijdens het laden zien wat er komt |
 | v0.8.20 (ontwikkelversie) | Een [cijfer](../ratings-and-retention.md#one-number-not-two-after-each-other) verschijnt één keer, van de bron van jouw voorkeur, en verspringt niet meer na een paar seconden |
 | v0.8.19 (ontwikkelversie) | [Elke lijst met posters gaat voor](../priority-execution.md#v0819--every-list-with-posters): na de titel die je opende krijgen de posters op je scherm hun informatie vóór al het andere werk, ook in Ontdekken en je bibliotheek |

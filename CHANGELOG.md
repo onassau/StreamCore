@@ -1,5 +1,14 @@
 # StreamCore changelog
 
+## v0.9.0 — TV and the TV guide in one place (development · code 138)
+
+- **One TV tab.** The button next to the search field and the filters has two halves, **Zenders** (channels) and **Tv-gids** (the timeline), so one tap switches. The bottom bar has five tabs instead of six. The view that you chose stays, also after a tap on the tab.
+- **One choice for both views.** Source, search text, favorites, groups and countries, order, advanced filters and **Menu** now apply to the list and to the guide. The guide follows the order of the channel list instead of always A–Z. **Groepen beheren** (manage groups) belongs to the whole button: tap the half that is on, or hold either half.
+- **Watch from the beginning.** An arrow in a programme means that the same film or series is in your own catalog. Its page offers the film from the start, or the episodes. Title and year have to agree; otherwise it says *Possibly in your catalog*. Works without an add-on and without a lookup outside the app.
+- **The guide follows by itself** after a sync of the TV channels, once. You can switch this off per source, in the settings for syncing at the start of the app. When the guide fails, the channels and the previous guide stay.
+
+Needs no newer add-on. Not yet tested on a physical phone. [How it works](docs/tv-guide.md).
+
 ## v0.8.21 — Back clears your search, and a tab starts over (development · code 137)
 
 - **Back in a search clears it** and brings the list to the top, while you are typing and also after scrolling. Without a search, back does what it did before. It works in Films, Series, TV, the TV guide, your library, a collection, the list of film series and the lists of the add-on.

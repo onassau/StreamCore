@@ -104,6 +104,9 @@ internal class TimelinePreferences(context:Context){
     /** What a new source refreshes when the app starts; every source keeps its own choice afterwards. */
     fun newSourceMask()=prefs.getInt("startup_new",0) and 15
     fun setNewSourceMask(mask:Int){require(mask in 0..15);prefs.edit().putInt("startup_new",mask).apply()}
+    /** Per source, because some providers limit how often a guide may be fetched. */
+    fun guideAfterTv(source:String)=prefs.getBoolean("guide_after_tv:"+source,true)
+    fun setGuideAfterTv(source:String,value:Boolean){prefs.edit().putBoolean("guide_after_tv:"+source,value).apply()}
     fun hasStartupMask(source:String)=prefs.contains("startup:"+source)
     fun unmetered()=prefs.getBoolean("unmetered",true)
     fun setUnmetered(value:Boolean){prefs.edit().putBoolean("unmetered",value).apply()}

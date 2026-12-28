@@ -63,6 +63,7 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.9 | A stored title on the TV over the home network | In development; [scope](offline.md#on-the-tv), physical test open |
 | v0.8.11 | Positions of titles on another device come back after a trip | In development; [scope](offline.md#on-another-device), physical test open |
 | v0.8.19 | Every list with posters looks up what is on screen before all other work, after the opened title | In development; [scope](priority-execution.md#v0819--every-list-with-posters), physical test open |
+| v0.9.0 | TV and the TV guide in one tab with shared filters and favorites, a guide that refreshes itself, and "watch from the beginning" from the own catalog | In development; [scope](tv-guide.md), physical test open |
 | v0.8.21 | Back clears an active search, a tap on a tab starts it over, and the featured title has a placeholder while it loads | In development; [scope](cinematic-interface.md#starting-over), physical test open |
 | v0.8.20 | A score appears once instead of changing from one source to another | In development; [scope](ratings-and-retention.md#one-number-not-two-after-each-other), physical test open |
 | v0.8.18 | Possible titles on the page of a person open their regular details, can be confirmed there, and are recognised without opening them | In development; [scope](cast-and-crew.md#a-title-that-may-be-in-your-catalog), physical test open |
@@ -74,8 +75,8 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.12 | A film series continues under the Metadata add-on in use, so it is shown once | In development; [scope](film-series.md#storage), physical test open |
 | v0.8.10 | A trip that fills itself, three episodes ahead, a check of the sound | In development; [scope](offline.md#a-trip-that-fills-itself), physical test open |
 | v0.8.7 | A trip with a departure check, and a simple screen for children | In development; [scope](offline.md#a-trip), physical test open |
-| Next | Richer programme details through the Companion; TV and guide in one place in the navigation | Planned; [steps](tv-guide.md#next-steps), order in [Watching on a TV](#planned-watching-on-a-tv) |
-| v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned; an own app on the TV comes after playing from the phone and the TV guide, see [the order](#planned-watching-on-a-tv) |
+| v0.9.x, next | Richer programme details through the Companion; zapping and reminders | Planned; [steps](tv-guide.md#next-steps), order in [Watching on a TV](#planned-watching-on-a-tv) |
+| v0.9.x | TV guide experience and synced profiles (owner decision, 28 December 2026); Android TV, Accessibility & F-Droid readiness | Planned; an own app on the TV comes after playing from the phone and the TV guide, see [the order](#planned-watching-on-a-tv) |
 | v0.10.x | Advanced Playback & Performance | Planned |
 | v1.0.0 | Stable Release | Planned |
 | v1.1.x | Advanced Live TV & EPG, multiview and timeshift evaluation | Planned |
@@ -91,7 +92,7 @@ Owner decision, 28 December 2026: no own app on a TV yet. First playing from the
 | Order | Step | What exists | What is missing |
 | --- | --- | --- | --- |
 | 1 | Playing from the phone to the TV, dependable for films, episodes and live TV, with subtitles | [Built](stream-to-device.md); one stored film with a subtitle played on the owner's LG TV | Proof on the TV for MKV as MPEG-TS, live TV, episodes and [extra subtitles](extra-subtitles.md) |
-| 2 | TV and guide in one place, richer programme details, refreshing the guide by itself | [The timeline and a page per programme](tv-guide.md) | The [next steps](tv-guide.md#next-steps) of the guide |
+| 2 | TV and guide in one place, richer programme details, refreshing the guide by itself | [One tab, the timeline, a guide that refreshes itself](tv-guide.md), in development in v0.9.0 | The [next steps](tv-guide.md#next-steps) of the guide |
 | Later | StreamCore on Android TV | Catalog, player and add-ons of the Android app | Screens for a distance, operation with a remote control, a place in the TV's launcher |
 | Later | The phone helps the TV: passing on a source, continuing on every device, one stream per account | Pairing and film knowledge through Synced Devices Mesh; positions of offline titles only | The rest of [the plan](nl/webos-onderzoek.md#de-tv-als-eindapparaat) (Dutch) |
 | Later | The guide and zapping with a remote control; titles kept on the TV or a USB drive | The timeline for touch; Offline Travel Cinema on phones and tablets | A version for the TV |
