@@ -84,3 +84,13 @@ Multilingual season parsing: Unicode case-insensitive season/episode aliases in 
 ## v0.4.3 completion candidate
 
 Android CI 49463623851 failed one multilingual parser test while integration 49463623845 passed. Prioritize complete number-before-label season/episode patterns (e.g. 2. Sezon 7. Bölüm) without removing any test. General catalog count and page queries share normalized substring search, inclusive year bounds and rolling provider-added time bounds (24h/7/30/90 days). Missing metadata excluded only with active filter; future added timestamps excluded. Explicit release date wins, conservative parenthesized/bracketed or trailing dash year fallback, no fabricated date. Room 6→7 adds nullable releaseYear with bounded legacy backfill; encrypted payloads unchanged. Persist per source/kind, advanced dialog within collapsed fine-tune, active summary, contextual confirmed reset retains layout and permanent visibility. EPG/season improvements retained. Added combined filter, 100k search, migration and unit regression checks. CI and physical UAT pending. No claim of indexed substring search or measured device latency.
+
+## http or https of a source
+
+Development version v0.8.15 (code 131). Messaging apps and keyboards can turn `http://` into `https://` in an address you copy, while many providers only answer on http.
+
+- The form shows http or https as a choice in front of the address and of the EPG address, outside the hidden field. A scheme in pasted text sets the choice; text without one leaves it. Another scheme is refused, as before.
+- An https address that is pasted, or that stands there while http is allowed, gets a message with **Change to http** and **https is right**. Opening an existing source shows none.
+- An http address counts as the permission for http. The checkbox then is on and cannot be turned off. With https it stays a choice of its own, for providers that hand streams over to http.
+- When the import of an https source fails and it never delivered anything, its card offers to try http. After a confirmation the address becomes http, a guide on the same server moves along, and the import starts again. There is no offer when the server name was not found, which often just means no internet, or when the source already has a catalog, because a changed address clears it.
+- A direct stream is not fetched during an import, so it gets the choice and the message but not the offer.
