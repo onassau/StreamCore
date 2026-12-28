@@ -36,7 +36,7 @@ internal fun startSeason(sections:List<SeasonSection>,next:Media?):SeasonSection
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boolean,seasonSummary:(List<Media>)->SeriesSummary?={null},
-    next:Media?=null,choice:BrowseChoice=BrowseChoice(),controls:@Composable ()->Unit={},list:LazyListState=rememberLazyListState(),onScrolled:(Boolean)->Unit={},header:@Composable ()->Unit={},episodeContent:@Composable (Media)->Unit){
+    next:Media?=null,choice:BrowseChoice=BrowseChoice(),controls:@Composable ()->Unit={},list:LazyListState=rememberLazyListState(),onScrolled:(Boolean)->Unit={},header:@Composable ()->Unit={},seasonAction:@Composable (List<Media>)->Unit={},episodeContent:@Composable (Media)->Unit){
     val sections=remember(episodes){seasonSections(episodes)}
     var chosen by rememberSaveable(seriesKey){mutableStateOf<String?>(null)}
     val section=sections.firstOrNull{it.key==chosen} ?: startSeason(sections,next)
@@ -66,11 +66,11 @@ internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boo
                 }
             }
             if(section!=null)item(key="season:"+section.key){
-                Column(Modifier.padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+                Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
                     val summary=seasonSummary(section.episodes)?.takeIf{it.seen+it.started+it.fresh>0}
                     if(summary!=null)SeriesProgressLabel(summary)
                     else Text(if(section.episodes.size==1)tr("1 aflevering") else tr("{0} afleveringen",section.episodes.size),style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                };seasonAction(section.episodes)}
             }
             itemsIndexed(rows,key={_,r->r.first().source+":"+r.first().id}){_,row->
                 Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){

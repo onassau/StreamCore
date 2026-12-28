@@ -121,9 +121,10 @@ De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs
 <!-- versions -->
 | App | Ondertekende release | Ontwikkelversie | Testbuild |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.5 (build 121)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.6 (build 122)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.1) | **v0.8.3 (build 24)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.1) | **v0.8.1 (build 22)** | [nieuwste van develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema/tree/develop) | nog niet | **v0.1.0 (build 1)** | [nieuwste van develop](https://github.com/onassau/StreamCore-OfflineTravelCinema/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 <!-- /versions -->
 
 ![Getest, na akkoord van de eigenaar ondertekend, daarna een update voor je geïnstalleerde app.](../diagrams/tour/versions-nl.svg)
@@ -136,12 +137,13 @@ Een testbuild is een debugversie en geen release. Open de nieuwste geslaagde run
 
 **Welke versies werken samen?** StreamCore werkt zonder add-ons, en de ondertekende releases vanaf v0.8.0 mag je mengen. [Compatibiliteit per build](../compatibility.md)
 
-StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het is geen contentaanbieder, mediadownloader of zelfgehost mediacenter.
+StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het is geen contentaanbieder, mediadownloader of zelfgehost mediacenter. Een film meenemen voor onderweg is de taak van een aparte, optionele add-on: [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema).
 
 ## Nieuw sinds v0.6.7
 
 | Versie | Wat je ervan merkt |
 | --- | --- |
+| v0.8.6 (ontwikkelversie) | [Kijken zonder internet](../offline.md): zet films en afleveringen vooraf op je apparaat, met de optionele add-on Offline Travel Cinema |
 | v0.8.5 (ontwikkelversie) | [Cast en crew met foto's](../cast-and-crew.md): tik op iemand voor alle films en series, en zie hoeveel je catalogus ervan heeft |
 | v0.8.4 (ontwikkelversie) | [Beoordelingen van de bron die jij het liefst hebt](../ratings-and-retention.md), in jouw volgorde, ook op je gekoppelde apparaten |
 | v0.8.3 (ontwikkelversie) | De [tv-gids als één tijdlijn](../tv-guide.md) voor alle zenders, met een pagina per programma |

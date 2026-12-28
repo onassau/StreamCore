@@ -6,7 +6,8 @@ python3 tools/docs-check.py --write   writes the badges and the version tables f
 
 docs/versions.json is the only place to change. StreamCore keeps the last signed release and the development version of
 every app. An add-on keeps both for itself, and only the last signed release of the other apps. The development version
-of this app must be the one in app/build.gradle.kts. This script is the same in the three repositories.
+of this app must be the one in app/build.gradle.kts. An app that was never released has "release": null. This script is the same
+in the four repositories.
 docs/compatibility.md in StreamCore says up to which builds it was checked; the add-ons link to it.
 """
 import json
@@ -17,8 +18,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 GITHUB = "https://github.com/onassau"
 WORDS = {
-    "en": ("App", "Signed release", "Development version", "Test build", "latest from develop", "Release", "Development"),
-    "nl": ("App", "Ondertekende release", "Ontwikkelversie", "Testbuild", "nieuwste van develop", "Release", "Development"),
+    "en": ("App", "Signed release", "Development version", "Test build", "latest from develop", "Release", "Development", "not yet"),
+    "nl": ("App", "Ondertekende release", "Ontwikkelversie", "Testbuild", "nieuwste van develop", "Release", "Development", "nog niet"),
 }
 CORE = "nl.streamcore"
 MATRIX = "docs/compatibility.md"
@@ -43,9 +44,10 @@ def table(apps, language):
     w = WORDS[language]
     rows = [f"| {w[0]} | {w[1]} | {w[2]} | {w[3]} |", "| --- | --- | --- | --- |"]
     for a in apps:
-        url, (rv, rb) = f"{GITHUB}/{a['repository']}", a["release"]
+        url = f"{GITHUB}/{a['repository']}"
+        release = "[v{0} (build {1})]({2}/releases/tag/v{0})".format(*a["release"], url) if a["release"] else w[7]
         development = "**v{} (build {})**".format(*a["development"]) if "development" in a else f"[{ELSEWHERE[language]}]({url}/tree/develop#versions)"
-        rows.append(f"| [{a['name']}]({url}/tree/develop) | [v{rv} (build {rb})]({url}/releases/tag/v{rv}) | {development} | [{w[4]}]({url}/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |")
+        rows.append(f"| [{a['name']}]({url}/tree/develop) | {release} | {development} | [{w[4]}]({url}/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |")
     return "<!-- versions -->\n" + "\n".join(rows) + "\n<!-- /versions -->"
 
 
@@ -93,7 +95,7 @@ def matrix(apps, own):
         return
     line = next((x for x in (ROOT / MATRIX).read_text(encoding="utf-8").splitlines() if x.startswith("**Checked up to:**")), "")
     for a in apps:
-        newest = max(a["release"][1], a["development"][1])
+        newest = max((a["release"] or [None, 0])[1], a["development"][1])
         if f"{a['name']} build {newest} " not in line.replace(".", " "):
             problems.append(f"{MATRIX}: not checked up to {a['name']} build {newest}; look at the contract, then update the page")
     for path, _ in readmes():
@@ -111,17 +113,19 @@ def main():
     if own["development"] != built:
         problems.append(f"docs/versions.json says {own['development']}, app/build.gradle.kts says {built}")
     matrix(apps, own)
-    wanted = {ROOT / "docs/badges/release.svg": badge("Release", *own["release"], "#28699c"), ROOT / "docs/badges/development.svg": badge("Development", *own["development"], "#8a5a00")}
+    wanted = {ROOT / "docs/badges/development.svg": badge("Development", *own["development"], "#8a5a00")}
+    if own["release"]:
+        wanted[ROOT / "docs/badges/release.svg"] = badge("Release", *own["release"], "#28699c")
     for path, language in readmes():
         text = path.read_text(encoding="utf-8")
         if not TABLE.search(text):
             problems.append(f"{path.relative_to(ROOT)}: no version table")
             continue
         wanted[path] = TABLE.sub(lambda _: table(apps, language), text)
-        for kind in ("release", "development"):
+        for kind in ("release", "development") if own["release"] else ("development",):
             if f"badges/{kind}.svg" not in text:
                 problems.append(f"{path.relative_to(ROOT)}: no {kind} badge")
-        if f"{GITHUB}/{own['repository']}/releases/tag/v{own['release'][0]}" not in TABLE.sub("", text):
+        if own["release"] and f"{GITHUB}/{own['repository']}/releases/tag/v{own['release'][0]}" not in TABLE.sub("", text):
             problems.append(f"{path.relative_to(ROOT)}: no link to the signed release v{own['release'][0]}")
     for path, text in wanted.items():
         if write:

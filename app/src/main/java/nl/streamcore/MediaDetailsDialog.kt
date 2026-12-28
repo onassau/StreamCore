@@ -469,6 +469,8 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     val direct=versions.firstOrNull{it.confidence==LocalVersionConfidence.CURRENT && !it.outsideFilters}?.media
                     val playable=best?.media ?: direct
                     val showScore=compare && best!=null
+                    val shelf by OfflineShelf.state.collectAsState()
+                    val keptReady=versions.firstOrNull{it.confidence==LocalVersionConfidence.CURRENT && shelf.item(it.media)?.ready==true}?.media
                     var scoreInfo by remember{mutableStateOf(false)}
                     val profilePicker:(@Composable ()->Unit)?=if(showScore){
                         {
@@ -490,12 +492,15 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                         showScore->tr("Slim afspelen")
                         resume->tr("Verder kijken")
                         else->tr("Afspelen")
-                    },play={if(best!=null)play(media,true) else direct?.let{play(it,false)}},profile=profilePicker,enabled=playable!=null){close->
+                    },play={if(keptReady!=null)vm.play(keptReady) else if(best!=null)play(media,true) else direct?.let{play(it,false)}},profile=profilePicker,enabled=playable!=null || keptReady!=null){close->
                         WatchMenuItems(vm,selected,close)
                         if(canRetry)DropdownMenuItem(text={Text(tr("Posters opnieuw vergelijken"))},onClick={close();posterRetry++})
                         if(scope!=null)DropdownMenuItem(text={Text(if(vm.outsideBrowse)tr("Alleen binnen actieve filters") else tr("Ook versies buiten actieve filters"))},onClick={close();vm.setOutsideBrowse(!vm.outsideBrowse)})
                         if(showScore)DropdownMenuItem(text={Text(tr("Uitleg streamscore"))},onClick={close();scoreInfo=true})
                     }}
+                    // One version is enough: the button follows the one that is stored, and otherwise the one that would play.
+                    val kept=versions.firstOrNull{it.confidence!=LocalVersionConfidence.REJECTED && shelf.item(it.media)!=null}?.media
+                    (kept ?: playable)?.let{OfflineButton(it,null,visual?.poster,vm)}
                     if(scoreInfo)AlertDialog(onDismissRequest={scoreInfo=false},title={Text(tr("Streamscore"))},text={Text(tr("Score tot 100 voor jouw voorkeuren. Alleen bevestigde versies binnen je filters tellen mee."))},confirmButton={TextButton(onClick={scoreInfo=false}){Text(tr("Sluiten"))}})
                     var streamDetails by rememberSaveable{mutableStateOf(false)}
                     var streamsOpen by rememberSaveable{mutableStateOf(chooserOnly)}

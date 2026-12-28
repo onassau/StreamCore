@@ -157,3 +157,10 @@ internal suspend fun loadProviderFingerprint(context:Context,media:Media,source:
         }
         null
     }
+
+/** The same picture as on the card, once, to keep with a title on this device. */
+internal suspend fun offlineArtwork(context:Context,media:Media,source:Source?):android.graphics.Bitmap?{
+    val url=artworkUrls(media,source).firstOrNull() ?: return null
+    val result=ArtworkLoader.get(context).execute(ImageRequest.Builder(context).data(url).memoryCacheKey(artworkCacheKey(media,url)).diskCachePolicy(CachePolicy.DISABLED).allowHardware(false).build())
+    return (result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap
+}

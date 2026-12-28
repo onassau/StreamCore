@@ -69,9 +69,10 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
         if(!grid)Row(Modifier.padding(start=12.dp,top=12.dp,bottom=12.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)){
             EpisodePlay(media,vm)
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){EpisodeText(media,vm,metadata,choice.density,current)}
+            OfflineEpisodeButton(media,vm)
             EpisodeActions(media,vm,details)
         }else Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){EpisodePlay(media,vm);Spacer(Modifier.weight(1f));EpisodeActions(media,vm,details)}
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){EpisodePlay(media,vm);Spacer(Modifier.weight(1f));OfflineEpisodeButton(media,vm);EpisodeActions(media,vm,details)}
             EpisodeText(media,vm,metadata,if(choice.density==CardDensity.LARGE)CardDensity.LARGE else CardDensity.COMPACT,current)
         }
     }
@@ -127,6 +128,7 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
                 PlaybackActionBar(if(vm.resumePosition(media)>0)tr("Verder kijken") else tr("Afspelen"),play={vm.play(media)}){close->
                     WatchMenuItems(vm,media,close)
                 }
+                OfflineButton(media,parent,visual?.poster,vm)
                 if(position>0L){Text(playbackClock(position)+(progress?.duration?.let{" / "+playbackClock(it)} ?: ""),style=MaterialTheme.typography.labelMedium);vm.progressFraction(media)?.let{WatchProgressBar(it)}}
                 Text(metadata?.overview?.takeIf{it.isNotBlank()} ?: media.description.ifBlank{tr("Geen samenvatting beschikbaar.")},style=MaterialTheme.typography.bodyLarge)
                 Row{

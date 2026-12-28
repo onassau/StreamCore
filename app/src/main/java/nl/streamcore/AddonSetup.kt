@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import nl.streamcore.ipc.OfflineWire
 
 /** Generic wishes that travel with the setup screen of any add-on. An add-on decides for itself what it does with them. */
 internal object AddonExtras{
@@ -41,21 +42,23 @@ internal object AddonExtras{
     fun dismissed(context:Context)=prefs(context).getStringSet("addons-later",emptySet()).orEmpty().toSet()
     fun dismiss(context:Context,packages:List<String>){prefs(context).edit().putStringSet("addons-later",dismissed(context)+packages).apply()}
 }
-internal enum class AddonRole{METADATA,DEVICES}
+internal enum class AddonRole{METADATA,DEVICES,OFFLINE}
 internal data class Addon(val role:AddonRole,val label:String,val component:ComponentName,val fingerprint:String,val linked:Boolean){
     val id get()=role.name+":"+component.packageName
 }
 /** Installed add-ons by what they can do; no add-on is known by name. */
 internal fun discoverAddons(context:Context):List<Addon>{
-    val metadata=ExtensionPreference(context).read();val devices=KnowledgeSelection(context).read()
+    val metadata=ExtensionPreference(context).read();val devices=KnowledgeSelection(context).read();val offline=OfflineSelection(context).read()
     return discoverMetadataServices(context).map{Addon(AddonRole.METADATA,it.label,it.component,it.fingerprint,it==metadata)}+
-        discoverKnowledgeCapabilities(context).map{Addon(AddonRole.DEVICES,it.label,it.component,it.fingerprint,it==devices)}
+        discoverKnowledgeCapabilities(context).map{Addon(AddonRole.DEVICES,it.label,it.component,it.fingerprint,it==devices)}+
+        discoverOfflineAddons(context).map{Addon(AddonRole.OFFLINE,it.label,it.component,it.fingerprint,it==offline)}
 }
 /** Trusts the add-on that was shown and opens its own setup screen. Consent for what it does is asked and kept there. */
 private fun begin(context:Context,addon:Addon,demo:Boolean):Intent?{
     val intent=when(addon.role){
         AddonRole.METADATA->ExtensionChoice(addon.component,addon.fingerprint,addon.label).let{if(ExtensionPreference(context).choose(it))extensionSetupIntent(context,it) else null}
         AddonRole.DEVICES->KnowledgeChoice(addon.component,addon.fingerprint,addon.label).let{if(KnowledgeSelection(context).choose(it))knowledgeSetupIntent(context,it) else null}
+        AddonRole.OFFLINE->OfflineChoice(addon.component,addon.fingerprint,addon.label).let{if(OfflineSelection(context).choose(it))addonSetupIntent(context,OfflineWire.SETUP,it.component.packageName) else null}
     } ?: return null
     return AddonExtras.put(context,intent,true,demo)
 }
@@ -67,13 +70,17 @@ private fun finish(context:Context,addon:Addon,ok:Boolean){
             MetadataPreferences.connectionChanged()
         }
         AddonRole.DEVICES->if(!ok)KnowledgeSelection(context).clear()
+        AddonRole.OFFLINE->if(!ok)OfflineSelection(context).clear()
     }
 }
 internal fun knowledgeSetupIntent(context:Context,choice:KnowledgeChoice):Intent?{
     if(!choice.trusted(context))return null
-    val intent=Intent(KnowledgeWire.SETUP).setPackage(choice.component.packageName)
+    return addonSetupIntent(context,KnowledgeWire.SETUP,choice.component.packageName)
+}
+internal fun addonSetupIntent(context:Context,action:String,name:String):Intent?{
+    val intent=Intent(action).setPackage(name)
     val target=context.packageManager.queryIntentActivities(intent,PackageManager.MATCH_DEFAULT_ONLY).mapNotNull{it.activityInfo}
-        .singleOrNull{it.exported && it.packageName==choice.component.packageName} ?: return null
+        .singleOrNull{it.exported && it.packageName==name} ?: return null
     return AddonExtras.put(context,intent.setComponent(ComponentName(target.packageName,target.name)))
 }
 internal class AddonLinker(val addons:List<Addon>?,val current:Addon?,val problem:String?,val link:(List<Addon>)->Unit)
@@ -105,11 +112,12 @@ internal class AddonLinker(val addons:List<Addon>?,val current:Addon?,val proble
     val found=linker.addons
     for((role,title,text) in listOf(
         Triple(AddonRole.METADATA,tr("Metadata, posters en trailers"),tr("Beschrijvingen, waarderingen, filmreeksen en trailers bij je films en series.")),
-        Triple(AddonRole.DEVICES,tr("Je andere apparaten"),tr("Samen swipen en je herkende titels delen, rechtstreeks via je eigen wifi.")))){
+        Triple(AddonRole.DEVICES,tr("Je andere apparaten"),tr("Samen swipen en je herkende titels delen, rechtstreeks via je eigen wifi.")),
+        Triple(AddonRole.OFFLINE,tr("Kijken zonder internet"),tr("Zet films en afleveringen thuis klaar op dit toestel, voor onderweg.")))){
         val addon=found?.filter{it.role==role}?.let{list->list.firstOrNull{it.linked} ?: list.firstOrNull()}
         Surface(Modifier.fillMaxWidth().testTag("addon-"+role.name),shape=MaterialTheme.shapes.large,color=MaterialTheme.colorScheme.surfaceContainer){
             Row(Modifier.padding(16.dp),horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.CenterVertically){
-                Icon(if(role==AddonRole.METADATA)Icons.Default.MovieFilter else Icons.Default.Devices,null,tint=MaterialTheme.colorScheme.primary)
+                Icon(when(role){AddonRole.METADATA->Icons.Default.MovieFilter;AddonRole.DEVICES->Icons.Default.Devices;AddonRole.OFFLINE->Icons.Default.AirplanemodeActive},null,tint=MaterialTheme.colorScheme.primary)
                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)){
                     Text(title,style=MaterialTheme.typography.titleMedium)
                     Text(text,style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)

@@ -37,7 +37,8 @@ import kotlinx.coroutines.flow.collect
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable internal fun MyLibraryScreen(vm:MainModel,selected:String,select:(String)->Unit,active:Boolean){
-    val section=LibrarySection.entries.firstOrNull{it.name==selected} ?: LibrarySection.CONTINUE
+    val offline by OfflineShelf.state.collectAsState()
+    val section=LibrarySection.entries.firstOrNull{it.name==selected && (it!=LibrarySection.OFFLINE || offline.linked)} ?: LibrarySection.CONTINUE
     val enabledIds=vm.sources.filter{it.enabled}.map{it.id}.sorted()
     var search by rememberSaveable{mutableStateOf("")}
     var kind by rememberSaveable{mutableStateOf("")}
@@ -54,11 +55,15 @@ import kotlinx.coroutines.flow.collect
     Column(Modifier.fillMaxSize().padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             Text(section.label,style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
-            FilledTonalIconButton(modifier=Modifier.helpTopic("library.sections"),onClick={filtersOpen=!filtersOpen},colors=IconButtonDefaults.filledTonalIconButtonColors(containerColor=if(filtersOpen||search.isNotBlank()||kind.isNotBlank())MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)){Icon(Icons.Default.Tune,if(filtersOpen)tr("Filters sluiten") else tr("Filters openen"))}
+            if(offline.linked && section!=LibrarySection.OFFLINE)AssistChip(onClick={select(LibrarySection.OFFLINE.name)},label={Text(LibrarySection.OFFLINE.label+(offline.ready.size.takeIf{it>0}?.let{" · $it"} ?: ""))},
+                leadingIcon={Icon(Icons.Default.AirplanemodeActive,null,Modifier.size(18.dp))},modifier=Modifier.padding(end=8.dp).helpTopic("library.offline"))
+            if(section==LibrarySection.OFFLINE)TextButton(onClick={select(LibrarySection.CONTINUE.name)}){Text(LibrarySection.CONTINUE.label)}
+            else FilledTonalIconButton(modifier=Modifier.helpTopic("library.sections"),onClick={filtersOpen=!filtersOpen},colors=IconButtonDefaults.filledTonalIconButtonColors(containerColor=if(filtersOpen||search.isNotBlank()||kind.isNotBlank())MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)){Icon(Icons.Default.Tune,if(filtersOpen)tr("Filters sluiten") else tr("Filters openen"))}
         }
+        if(section==LibrarySection.OFFLINE){OfflineScreen(vm);return@Column}
         if(filtersOpen){
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            for(item in LibrarySection.entries.filter{it!=LibrarySection.RECOVER}){
+            for(item in LibrarySection.entries.filter{it!=LibrarySection.RECOVER && (it!=LibrarySection.OFFLINE || offline.linked)}){
                 FilterChip(section==item,{select(item.name)},label={Text(item.label)})
             }
         }

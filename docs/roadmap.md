@@ -2,7 +2,7 @@
 
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-Living roadmap, not a release claim. Updated 27 December 2026.
+Living roadmap, not a release claim. Updated 28 December 2026.
 
 ![Now v0.8.1, next sharing without a button and series, later Android TV and family controls](diagrams/tour/roadmap.svg)
 
@@ -58,6 +58,7 @@ Living roadmap, not a release claim. Updated 27 December 2026.
 | v0.8.3 | TV guide as one timeline for all channels, a page per programme, more fields of the guide | In development; brought forward from v1.1.x by the owner; [scope](tv-guide.md), physical test open |
 | v0.8.4 | One metadata engine; ratings from several sources in your own order; metadata kept at most 150 days without a refresh | In development; [scope](ratings-and-retention.md), physical test open |
 | v0.8.5 | Cast and crew with photos, a filmography per person and how much of it the own catalog has | In development; [scope](cast-and-crew.md), [advice before it](metadata-speed-and-people.md#cast-and-crew), physical test open |
+| v0.8.6 | Watch without internet: films, episodes and seasons on the device through an optional add-on, an Offline library, Save locally | In development; [scope](offline.md), physical test open |
 | Next | Richer programme details through the Companion; TV and guide in one place in the navigation | Planned; [steps](tv-guide.md#next-steps) |
 | v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned |
 | v0.10.x | Advanced Playback & Performance | Planned |
@@ -66,7 +67,7 @@ Living roadmap, not a release claim. Updated 27 December 2026.
 | v1.2.x | Deep Stream Inspection & Distributed Stream Intelligence (expand the early SDM pilot) | Planned |
 | v1.3.x | Family Controls, Parental Controls & Viewing Statistics | Planned |
 
-The precise accelerated Core patch numbers are proposals implementing the owner's priority; the broader release trains retain the [project plan](project-plan.md). Media downloads and self-hosted media servers are outside scope. F-Droid acceptance/classification is not guaranteed.
+The precise accelerated Core patch numbers are proposals implementing the owner's priority; the broader release trains retain the [project plan](project-plan.md). Self-hosted media servers are outside scope, and so are media downloads in Core itself; since the owner decision of 28 December 2026 the separate add-on [Offline Travel Cinema](#6-offline-travel-cinema) keeps titles for the road. F-Droid acceptance/classification is not guaranteed.
 
 ## 3. Metadata Companion (TMDB)
 
@@ -162,7 +163,19 @@ Advanced distributed stream inspection remains in v1.2.x. See [Core capability f
 
 All planned, after SDM readiness and separate authorization. Consent, revocation and Core-local profile eligibility apply.
 
-## 6. Potential further add-ons
+## 6. Offline Travel Cinema
+
+A separate, optional add-on with its own repository. Owner decision, 28 December 2026. [How it works together with Core](offline.md).
+
+| Step | Feature | State |
+| --- | --- | --- |
+| v0.1.0 | One device: films, episodes and seasons, sealed storage, Save locally | In development, with StreamCore v0.8.6; physical test open |
+| Next | A trip with a date, a check before you leave, a simple screen for children | Planned |
+| Next | Preparing the tablet from your own phone through Synced Devices Mesh, also episodes | Planned; Mesh shares films only now |
+| Later | Film night: an Android device keeps the film, the TV plays it over the home network; then storage on Android TV | Planned |
+| Later | Fill a trip by itself, the next episodes ahead, a check of the languages, watching together | Planned |
+
+## 7. Potential further add-ons
 
 | Add-on | Scope |
 | --- | --- |

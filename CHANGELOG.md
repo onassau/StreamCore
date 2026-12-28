@@ -1,5 +1,15 @@
 # StreamCore changelog
 
+## v0.8.6 — Watch without internet (development · code 122)
+
+- **Films and episodes on your device.** With the new, optional add-on [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema) every film and episode gets one button: **Offline beschikbaar maken**, with the real size beforehand. The same button shows how far it is and when it is ready. A whole season goes in one tap.
+- **It plays like always.** StreamCore picks the title on your device by itself and remembers where you were. Without internet it opens on the new **Offline** library.
+- **It arranges itself.** It waits for Wi-Fi, continues with the screen off and goes on after an interruption. Watching always comes first on the same account.
+- **Your account stays in StreamCore.** The add-on gets the content only, never an address or password, and has no internet access itself.
+- **Lokaal bewaren**, off by default: save a title that is ready as an ordinary file, after your screen lock.
+
+Without the add-on nothing changes and nothing is visible. No live TV, protected or segmented streams. Nothing in the existing databases changes. Tested on an Android 14 emulator, not yet on a physical phone. [How it works](docs/offline.md).
+
 ## v0.8.5 — Cast and crew with photos (development · code 121)
 
 - **People have a face.** The details of a film or series show cast and crew with a round photo and their role. Somebody without a photo gets initials.

@@ -394,6 +394,14 @@
         }
       ]
     },
+    "library.offline": {
+      "steps": [
+        {
+          "title": "Offline",
+          "text": "Hier staat alles wat op dit toestel klaarstaat en zonder internet speelt."
+        }
+      ]
+    },
     "guide.day": {
       "steps": [
         {
@@ -447,6 +455,14 @@
         {
           "title": "Afspelen",
           "text": "De app kiest de beste versie voor jouw voorkeuren en gaat verder waar je was gebleven."
+        }
+      ]
+    },
+    "details.offline": {
+      "steps": [
+        {
+          "title": "Offline klaarzetten",
+          "text": "Haalt de film naar dit toestel. Daarna speelt hij ook zonder internet. Lokaal bewaren maakt er een gewoon bestand van."
         }
       ]
     },

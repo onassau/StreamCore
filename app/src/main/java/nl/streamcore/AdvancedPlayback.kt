@@ -82,7 +82,7 @@ private val playerAccent=Color(0xFFA6D8B5)
 @Composable
 internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:()->Unit,nextTitle:String?=null,next:()->Unit={},languageMedia:Media=m,
     failoverEnabled:Boolean=false,handoff:FailoverOffer?=null,findAlternative:suspend (Long,Long)->FailoverOffer?={_,_->null},
-    switchAlternative:(FailoverOffer)->Unit={},onReleased:()->Unit={},onCompleted:()->Unit={},originSource:Source?=null,profile:ProfileContext=ProfileContext.LOCAL,streamTo:()->Unit={}) {
+    switchAlternative:(FailoverOffer)->Unit={},onReleased:()->Unit={},onCompleted:()->Unit={},originSource:Source?=null,profile:ProfileContext=ProfileContext.LOCAL,streamTo:()->Unit={},stored:OfflineFile?=null) {
     val context=LocalContext.current
     val activity=context.activity()
     val window=activity?.window
@@ -126,8 +126,8 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
     val latestCompleted by rememberUpdatedState(onCompleted)
     val latestNext by rememberUpdatedState(next)
     val httpClient=remember(m.source,m.id,allowHttp){playbackHttpClient(allowHttp)}
-    val player=remember(m.source,m.id,allowHttp) {
-        ExoPlayer.Builder(context).setBandwidthMeter(DefaultBandwidthMeter.Builder(context).build()).setMediaSourceFactory(DefaultMediaSourceFactory(OkHttpDataSource.Factory(httpClient).setUserAgent(PROVIDER_USER_AGENT)).apply{
+    val player=remember(m.source,m.id,allowHttp,stored) {
+        ExoPlayer.Builder(context).setBandwidthMeter(DefaultBandwidthMeter.Builder(context).build()).setMediaSourceFactory(DefaultMediaSourceFactory(stored?.source() ?: OkHttpDataSource.Factory(httpClient).setUserAgent(PROVIDER_USER_AGENT)).apply{
             if(failoverEnabled && m.kind in setOf(MediaKind.MOVIE,MediaKind.EPISODE))setLoadErrorHandlingPolicy(object:DefaultLoadErrorHandlingPolicy(0){
                 override fun getRetryDelayMsFor(loadErrorInfo:LoadErrorHandlingPolicy.LoadErrorInfo):Long=C.TIME_UNSET
             })
@@ -136,7 +136,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
                 .setPreferredAudioLanguages(*preferredLanguageOrder(preferredAudio,initialPreferences.audio2,original).toTypedArray())
                 .setPreferredTextLanguages(*preferredLanguageOrder(preferredText,initialPreferences.subtitles2,original).toTypedArray())
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT,subtitlesOff).build()
-            setMediaItem(MediaItem.Builder().setUri(m.url).apply{if(m.hls)setMimeType(MimeTypes.APPLICATION_M3U8)}.build())
+            setMediaItem(MediaItem.Builder().setUri(if(stored!=null)"offline:/title" else m.url).apply{if(m.hls && stored==null)setMimeType(MimeTypes.APPLICATION_M3U8)}.build())
             if(handoff==null && m.kind!=MediaKind.TV && resume>0)seekTo(resume)
             prepare();playWhenReady=handoff==null
         }
@@ -256,7 +256,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
             saveCheckpoint()
             lifecycle.removeObserver(observer);player.removeListener(listener);player.removeAnalyticsListener(analytics)
             httpClient.dispatcher.cancelAll()
-            player.release()
+            player.release();stored?.close()
             httpClient.dispatcher.cancelAll();httpClient.connectionPool.evictAll()
             if(!wasKeepOn)window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             if(oldBrightness!=null)window?.let{it.attributes=it.attributes.apply{screenBrightness=oldBrightness}}

@@ -39,7 +39,7 @@ internal enum class SettingsPageId(private val nl:String,val owner:Boolean=false
     METADATA("Metadata ophalen",true),STREAMS("Streaminformatie",true),TRAILERS("Trailers"),PROCESSES("Processen en tempo"),
     IDENTITY("Titels en posters herkennen",true),TITLE_RULES("Titelregels",true),IMPORT("Importdiagnostiek",true),
     STARTUP_SYNC("Bronnen bij opstarten",true),TIMELINE("Catalog Time Machine",true),
-    ADDON_METADATA("Metadata",true),ADDON_TRAILERS("Trailers",true),ADDON_DEVICES("Synchronisatie tussen apparaten",true);
+    ADDON_METADATA("Metadata",true),ADDON_TRAILERS("Trailers",true),ADDON_DEVICES("Synchronisatie tussen apparaten",true),ADDON_OFFLINE("Kijken zonder internet",true);
     val title get()=tr(nl)
 }
 internal enum class SettingsGroup(private val nl:String,val pages:List<SettingsPageId>){
@@ -49,7 +49,7 @@ internal enum class SettingsGroup(private val nl:String,val pages:List<SettingsP
     ENRICHMENT("Metadata, trailers en processen",listOf(SettingsPageId.METADATA,SettingsPageId.STREAMS,SettingsPageId.TRAILERS,SettingsPageId.PROCESSES)),
     CATALOG("Catalogus en herkenning",listOf(SettingsPageId.IDENTITY,SettingsPageId.TITLE_RULES,SettingsPageId.IMPORT)),
     SYNC("Synchronisatie",listOf(SettingsPageId.STARTUP_SYNC,SettingsPageId.TIMELINE,SettingsPageId.ADDON_DEVICES)),
-    ADDONS("Add-ons",listOf(SettingsPageId.ADDON_METADATA,SettingsPageId.ADDON_TRAILERS,SettingsPageId.ADDON_DEVICES));
+    ADDONS("Add-ons",listOf(SettingsPageId.ADDON_METADATA,SettingsPageId.ADDON_TRAILERS,SettingsPageId.ADDON_DEVICES,SettingsPageId.ADDON_OFFLINE));
     val title get()=tr(nl)
 }
 internal fun settingsPages(group:SettingsGroup,owner:Boolean,canResetFilters:Boolean):List<SettingsPageId> =
@@ -125,6 +125,7 @@ internal class SettingsNavigator{
                     }
                     SettingsPageId.ADDON_TRAILERS->TrailerAddonPage(vm.profile,back,close){open(SettingsPageId.TRAILERS)}
                     SettingsPageId.ADDON_DEVICES->SettingsPage(page.title,back,close){KnowledgeCapabilityPanel()}
+                    SettingsPageId.ADDON_OFFLINE->SettingsPage(page.title,back,close){OfflineSettings()}
                     SettingsPageId.RESET_FILTERS->Unit
                 }
             }
@@ -142,6 +143,7 @@ internal class SettingsNavigator{
             if(runCatching{ExtensionPreference(context).read()!=null}.getOrDefault(false))add(SettingsPageId.ADDON_METADATA)
             if(runCatching{TrailerPreferences(context,vm.profile).let{it.enabled() && it.choice()!=null}}.getOrDefault(false))add(SettingsPageId.ADDON_TRAILERS)
             if(runCatching{KnowledgeSelection(context).read()!=null}.getOrDefault(false))add(SettingsPageId.ADDON_DEVICES)
+            if(runCatching{OfflineSelection(context).read()!=null}.getOrDefault(false))add(SettingsPageId.ADDON_OFFLINE)
         }}
     }
     Column(Modifier.fillMaxSize()){

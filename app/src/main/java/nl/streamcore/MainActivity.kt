@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.ui.graphics.asAndroidBitmap
+import nl.streamcore.ipc.OfflineItem
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -172,6 +174,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal suspend fun playChecked(m:Media,scope:CatalogBrowseScope?=null,smart:Boolean=false,
         stillHere:()->Boolean={true},onAccepted:()->Unit={},failoverScope:CatalogBrowseScope?=scope){
         if(switchingProfile)return
+        if(m.kind==MediaKind.MOVIE)storedItem(m)?.let{onAccepted();playStored(it,false,m);return}
         val request=++playbackRequest
         try{
             val current=withContext(Dispatchers.IO){resolveMovie(m,scope,smart)}
@@ -400,6 +403,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             .filter{m->sources.any{it.enabled && it.id==m.source} && watchProgress[watchKey(m)]==null}
     }
     internal fun openWatchProgress(entry:WatchProgress,restart:Boolean,stillHere:()->Boolean) {
+        if(tv==null)OfflineShelf.state.value.ready.firstOrNull{offlineMedia(it)?.let{m->m.source==entry.source && m.id==entry.id && m.kind==entry.kind}==true}?.let{playStored(it,restart);return}
         task {
             val current=withContext(Dispatchers.IO){
                 val source=sources.find{it.id==entry.source && it.enabled} ?: return@withContext null
@@ -695,6 +699,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         if(switchingProfile)return
         val request=++playbackRequest
         if(m.kind==MediaKind.SERIES){openSeries(m);return}
+        if(ready==null)storedItem(m)?.let{playStored(it,restart,m);return}
         val parent=selectedSeries
         if(m.kind==MediaKind.EPISODE && (parent?.let{it.source==m.source && it.id==m.seriesId}!=true || episodes.none{watchLocator(it)==watchLocator(m)}))return
         viewModelScope.launch {
@@ -714,6 +719,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     }
     private fun startPlayback(m:Media,restart:Boolean,scope:CatalogBrowseScope?){
         if(m.kind==MediaKind.SERIES){openSeries(m);return}
+        storedItem(m)?.let{playStored(it,restart,m);return}
         corePlaybackBlock(m,sources.find{it.id==m.source},snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
         if(demoVideoFirst(m){startPlayback(m,restart,scope)})return
         tv?.let{s->
@@ -728,8 +734,44 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun demoVideoDone(play:Boolean){val next=demoVideoWanted;demoVideoWanted=null;if(play)next?.invoke()}
     private fun playLocal(m:Media,restart:Boolean,scope:CatalogBrowseScope?){
         cancelFailover();failoverUsed=false;playingScope=scope
-        startAtZero=restart;playing=m
+        startAtZero=restart
+        val source=sources.find{it.id==m.source}
+        if(!OfflineShelf.state.value.active || source==null){stored=null;playing=m;return}
+        // One connection per account: a transfer that runs lets go before the player starts.
+        val request=++playbackRequest
+        viewModelScope.launch{OfflineShelf.watching(getApplication(),listOf(source));if(request==playbackRequest){stored=null;playing=m}}
     }
+    /** The film as it stands on this device; null while the player reads from a provider. */
+    internal var stored by mutableStateOf<OfflineFile?>(null); private set
+    private fun storedItem(m:Media)=if(tv==null)OfflineShelf.state.value.item(m)?.takeIf{it.ready} else null
+    /** Needs no provider, no account and no connection. [known] keeps the title as the catalogue has it. */
+    internal fun playStored(item:OfflineItem,restart:Boolean=false,known:Media?=null){
+        if(switchingProfile)return
+        val request=++playbackRequest
+        viewModelScope.launch{
+            val m=known ?: OfflineShelf.media(getApplication(),item,sources)
+            val file=if(m==null)null else OfflineShelf.open(getApplication(),item)
+            if(request!=playbackRequest){file?.close();return@launch}
+            if(m==null || file==null){problem=tr("Deze titel kon niet worden geopend. Probeer het opnieuw of zet hem opnieuw klaar.");return@launch}
+            cancelFailover();failoverUsed=false;playingScope=null
+            startAtZero=restart;stored=file;playing=m
+        }
+    }
+    /** By title and not by address: the progress of a stored title also shows when its source is gone. */
+    internal fun storedProgress(m:Media):WatchProgress?=if(continuityEnabled || historyEnabled)watchProgress[watchKey(m)]?.takeIf{it.kind==m.kind && !it.deleted} else null
+    internal fun makeOffline(list:List<Media>,series:Media?,picture:androidx.compose.ui.graphics.ImageBitmap?){
+        val first=list.firstOrNull() ?: return
+        if(!canManageSources || demoVideoFirst(first){makeOffline(list,series,picture)})return
+        viewModelScope.launch{
+            val app=getApplication<Application>()
+            val poster=withContext(Dispatchers.IO){runCatching{offlinePoster(picture?.asAndroidBitmap() ?: offlineArtwork(app,series ?: first,sources.find{it.id==first.source}))}.getOrNull()}
+            for(m in list){
+                val source=sources.firstOrNull{it.id==m.source && it.enabled} ?: continue
+                if(!OfflineShelf.add(app,m,series,source,poster)){problem=tr("De add-on antwoordt niet. Open hem een keer en probeer het opnieuw.");return@launch}
+            }
+        }
+    }
+    internal fun removeStored(items:List<OfflineItem>){if(canManageSources)viewModelScope.launch{OfflineShelf.remove(getApplication(),items)}}
     /** Opens the list of TVs for a title that may be played now. */
     internal fun pickTv(m:Media)=play(m,false,null){tvPick=TvRequest(it,false,null)}
     internal fun pickTvFromPlayer(m:Media){tvPick=TvRequest(m,false,null,fromPlayer=true)}
@@ -791,15 +833,17 @@ class MainModel(app:Application):AndroidViewModel(app) {
             }
         }
     }
-    fun stop(){playbackRequest++;playing=null;cancelFailover()}
+    fun stop(){playbackRequest++;playing=null;stored=null;cancelFailover()}
     fun nextEpisode(current:Media):Media? {
         if(current.kind!=MediaKind.EPISODE) return null
+        if(stored!=null)nextStored(current,OfflineShelf.state.value.items)?.let(::offlineMedia)?.let{return it}
         val parent=selectedSeries ?: return null
         return if(seriesIntelligenceEnabled && historyEnabled)nextUnseenEpisode(parent,episodes,watchProgress,current) else followingEpisode(current,episodes)
     }
     fun playNext(current:Media) {
         val next=nextEpisode(current) ?: return
         if(playing?.id!=current.id) return
+        storedItem(next)?.let{playStored(it);return}
         if(selectedSeries?.let{it.source==current.source && it.id==current.seriesId}==true)play(next)
     }
     fun position(m:Media,pos:Long,duration:Long){
@@ -868,6 +912,22 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         lifecycle.addObserver(observer);IdentityBackground.foreground=lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         onDispose{lifecycle.removeObserver(observer);IdentityBackground.foreground=false}
     }
+    val offline by OfflineShelf.state.collectAsState()
+    LaunchedEffect(lifecycle){lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){OfflineShelf.follow(vm.getApplication<Application>())}}
+    // Watching comes first. A player that waits behind a dark screen is not watching; a TV that plays is.
+    val onTv=vm.tv?.let{s->vm.sources.find{it.id==s.item.media.source}}
+    val watched=playing?.takeIf{vm.stored==null}?.let{p->vm.sources.find{it.id==p.source}}
+    LaunchedEffect(lifecycle,onTv,watched,offline.active){
+        val app=vm.getApplication<Application>()
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){
+            OfflineShelf.watching(app,listOfNotNull(onTv,watched))
+            // A change of title starts this again at once, so only a screen that went away lets go here.
+            try{kotlinx.coroutines.awaitCancellation()}finally{if(!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))withContext(kotlinx.coroutines.NonCancellable){OfflineShelf.watching(app,listOfNotNull(onTv))}}
+        }
+    }
+    // Opened without internet: straight to what plays.
+    var arrived by rememberSaveable{mutableStateOf(false)}
+    LaunchedEffect(offline.answered){if(offline.answered && !arrived){arrived=true;if(offline.ready.isNotEmpty() && playing==null && series==null && !hasInternet(vm.getApplication<Application>())){librarySection=LibrarySection.OFFLINE.name;tab=5}}}
     SideEffect{IdentityBackground.playing=playbackActive;IdentityBackground.busy=vm.busy||vm.importing}
     LaunchedEffect(Unit){IdentityBackground.opened(vm.getApplication<Application>());IdentityBackground.schedule(vm.getApplication<Application>())}
     SideEffect{IdentityBackground.activeKind=when(tab){1->"MOVIE";2->"SERIES";else->""}}
@@ -938,6 +998,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     } } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,tr("Terug")) } else if(timeline) IconButton(onClick={timeline=false}){Icon(Icons.Default.ArrowBack,tr("Terug"))} else if(tab==5 && libraryReturnTab in 1..2)IconButton(onClick={returnFromLibrary()}){Icon(Icons.Default.ArrowBack,tr("Terug"))} },actions={ if(series==null && !timeline && tab in listOf(0,5))IconButton(onClick={settings.start(SettingsPageId.PROFILES)},enabled=vm.canSwitchProfile,modifier=Modifier.helpTopic("bar.profiles")){Icon(Icons.Default.Person,tr("Profielen"))}; if(series==null && tab in listOf(0,5) && !timeline)IconButton(onClick={timeline=true},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.timeline")){Icon(Icons.Default.History,tr("Catalog Time Machine"))}; if(series==null && !timeline && tab in listOf(1,2,5))IconButton(onClick={discovery.open(if(tab==2)MediaKind.SERIES else MediaKind.MOVIE,DiscoveryRoute.Home)},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.discover")){Icon(Icons.Default.Explore,tr("Ontdekken"))}; if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.RECENT.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,tr("Kijkgeschiedenis"))}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.CONTINUE.name;tab=5},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.continue")){Icon(Icons.Default.History,tr("Verder kijken"))}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy && vm.canManageSources,modifier=Modifier.helpTopic("bar.sync")) { Icon(Icons.Default.Refresh,tr("Synchroniseren")) }; IconButton(onClick={settings.start()},modifier=Modifier.helpTopic("bar.settings")) { Icon(Icons.Default.Settings,tr("Instellingen")) } }) },floatingActionButton={ if(vm.canManageSources && tab==0 && series==null && !timeline && !vm.busy && vm.initialized) ExtendedFloatingActionButton(modifier=Modifier.helpTopic("connections.add"),onClick={add=true},icon={Icon(Icons.Default.Add,tr("Bron toevoegen"))},text={Text(tr("Bron toevoegen"))},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ if(showRootBars)NavigationBar(modifier=Modifier.helpTopic("tabs"),containerColor=MaterialTheme.colorScheme.background.copy(alpha=.94f),tonalElevation=0.dp) { tabs.forEachIndexed { index,title -> NavigationBarItem(modifier=Modifier.helpTopic("tab."+HELP_SCREENS[index],{go(HELP_SCREENS[index])},"screen."+HELP_SCREENS[index]),selected=tab==index,onClick={timeline=false;libraryReturnTab=-1;tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(title,style=MaterialTheme.typography.labelSmall,letterSpacing=(-.2).sp,maxLines=1,softWrap=false)}) } } }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if(vm.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); vm.syncStage?.let { Text(it,Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.labelMedium) } }
+            if(tab in 1..2 && series==null && !timeline)OfflineHint(vm){libraryReturnTab=-1;librarySection=LibrarySection.OFFLINE.name;tab=5}
             Box(Modifier.weight(1f).fillMaxWidth()){
                 val enter=remember(tab){androidx.compose.animation.core.Animatable(0f)}
                 LaunchedEffect(enter){enter.animateTo(1f,androidx.compose.animation.core.tween(200))}
@@ -961,7 +1022,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                     val known=visual?.record?.details?.episodes.orEmpty()
                     SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy,seasonSummary=vm::liveSeriesSummary,next=next,choice=choice,list=list,onScrolled={seriesScrolled=it},
                         controls={EpisodeDisplayMenu(choice,(vm.liveSeriesSummary(vm.episodes)?.fresh ?: 0)>0,vm::acknowledgeNewEpisodes){choice=it;vm.browsePreferences.writeDisplay("episodes",it)}},
-                        header={Box(Modifier.helpTopic("series.hero")){SeriesHero(series,vm,visual?.record,next){info=true}}}){
+                        header={Box(Modifier.helpTopic("series.hero")){SeriesHero(series,vm,visual?.record,next){info=true}}},seasonAction={OfflineSeasonButton(it,vm)}){
                         EpisodeCard(it,vm,choice,episodeMetadata(known,it),it.source==next?.source && it.id==next?.id){detail=it}
                     }
                     LaunchedEffect(vm.seriesOpened){info=false}
@@ -1004,9 +1065,9 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }}
     }
     if(playing!=null) {
-        key(playing.source,playing.id) {
+        key(playing.source,playing.id,vm.stored) {
             Playback(playing,vm.sources.find { it.id==playing.source }?.allowHttp ?: false,vm.playerResume(playing),{ pos,dur -> vm.position(playing,pos,dur) },{ vm.stop() },vm.nextEpisode(playing)?.displayTitle(), { vm.playNext(playing) },series ?: playing,
-                failoverEnabled=vm.failoverEnabled,handoff=vm.activeHandoff,
+                failoverEnabled=vm.failoverEnabled && vm.stored==null,stored=vm.stored,handoff=vm.activeHandoff,
                 findAlternative={pos,dur->vm.findFailover(playing,pos,dur)},
                 switchAlternative={offer->vm.beginFailover(playing,offer)},onReleased={vm.playbackReleased(playing)},onCompleted={vm.completed(playing)},originSource=vm.sources.find{it.id==playing.source},profile=vm.profile,streamTo={vm.pickTvFromPlayer(playing)})
         }
