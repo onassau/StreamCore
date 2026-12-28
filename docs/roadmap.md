@@ -72,8 +72,8 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.12 | A film series continues under the Metadata add-on in use, so it is shown once | In development; [scope](film-series.md#storage), physical test open |
 | v0.8.10 | A trip that fills itself, three episodes ahead, a check of the sound | In development; [scope](offline.md#a-trip-that-fills-itself), physical test open |
 | v0.8.7 | A trip with a departure check, and a simple screen for children | In development; [scope](offline.md#a-trip), physical test open |
-| Next | Richer programme details through the Companion; TV and guide in one place in the navigation | Planned; [steps](tv-guide.md#next-steps) |
-| v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned |
+| Next | Richer programme details through the Companion; TV and guide in one place in the navigation | Planned; [steps](tv-guide.md#next-steps), order in [Watching on a TV](#planned-watching-on-a-tv) |
+| v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned; an own app on the TV comes after playing from the phone and the TV guide, see [the order](#planned-watching-on-a-tv) |
 | v0.10.x | Advanced Playback & Performance | Planned |
 | v1.0.0 | Stable Release | Planned |
 | v1.1.x | Advanced Live TV & EPG, multiview and timeshift evaluation | Planned |
@@ -81,6 +81,21 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v1.3.x | Family Controls, Parental Controls & Viewing Statistics | Planned |
 
 The precise accelerated Core patch numbers are proposals implementing the owner's priority; the broader release trains retain the [project plan](project-plan.md). Self-hosted media servers are outside scope, and so are media downloads in Core itself; since the owner decision of 28 December 2026 the separate add-on [Offline Travel Cinema](#6-offline-travel-cinema) keeps titles for the road. F-Droid acceptance/classification is not guaranteed.
+
+### Planned: watching on a TV
+
+Owner decision, 28 December 2026: no own app on a TV yet. First playing from the phone and the TV guide are finished; the TV app moves back. The version numbers of the later steps are open.
+
+| Order | Step | What exists | What is missing |
+| --- | --- | --- | --- |
+| 1 | Playing from the phone to the TV, dependable for films, episodes and live TV, with subtitles | [Built](stream-to-device.md); one stored film with a subtitle played on the owner's LG TV | Proof on the TV for MKV as MPEG-TS, live TV, episodes and [extra subtitles](extra-subtitles.md) |
+| 2 | TV and guide in one place, richer programme details, refreshing the guide by itself | [The timeline and a page per programme](tv-guide.md) | The [next steps](tv-guide.md#next-steps) of the guide |
+| Later | StreamCore on Android TV | Catalog, player and add-ons of the Android app | Screens for a distance, operation with a remote control, a place in the TV's launcher |
+| Later | The phone helps the TV: passing on a source, continuing on every device, one stream per account | Pairing and film knowledge through Synced Devices Mesh; positions of offline titles only | The rest of [the plan](nl/webos-onderzoek.md#de-tv-als-eindapparaat) (Dutch) |
+| Later | The guide and zapping with a remote control; titles kept on the TV or a USB drive | The timeline for touch; Offline Travel Cinema on phones and tablets | A version for the TV |
+| Later | LG webOS and Samsung Tizen | [Research and trials](nl/webos-onderzoek.md) (Dutch) | A separate web app; a small measuring app on a real TV comes first |
+
+Android TV can use the existing Android app. webOS and Tizen cannot run it and need their own.
 
 ## 3. Metadata Companion (TMDB)
 
