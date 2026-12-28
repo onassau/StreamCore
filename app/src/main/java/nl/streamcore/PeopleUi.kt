@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
 
 /** Common jobs in the language of the app. A character name or anything else stays as the source wrote it. */
 internal fun jobName(role:String)=when(role){
@@ -94,9 +95,14 @@ internal data class PersonState(val shelf:PersonShelf?=null,val loading:Boolean=
         }catch(e:TimeoutCancellationException){problem=People.problem(e)}catch(e:CancellationException){throw e}catch(e:Exception){problem=People.problem(e)}
     }
     val sources=vm.sources.filter{it.enabled}.map{it.id}
-    LaunchedEffect(work,vm.counts,sources){
+    // A title that is recognised or confirmed counts at once; somebody in a row may follow a little later.
+    LaunchedEffect(work,vm.counts,sources,wanted){
         val now=work ?: return@LaunchedEffect
-        shelf=try{withContext(Dispatchers.IO){Collections.engine(context).shelf(person.namespace,now)}}catch(e:CancellationException){throw e}catch(_:Exception){problem=tr("Je catalogus kon niet worden vergeleken.");shelf}
+        if(!wanted && shelf!=null)return@LaunchedEffect
+        Collections.engine(context).recognised().collect{
+            shelf=try{withContext(Dispatchers.IO){Collections.engine(context).shelf(person.namespace,now)}}catch(e:CancellationException){throw e}catch(_:Exception){problem=tr("Je catalogus kon niet worden vergeleken.");shelf}
+            delay(if(page)200 else 2000)
+        }
     }
     return PersonState(shelf,shelf==null && problem==null,problem.takeIf{shelf==null})
 }
@@ -181,20 +187,22 @@ private enum class WorkKind{ALL,MOVIE,SERIES}
 /** Everything somebody played in or worked on, what is in the catalog first. Lies on top of the title it was opened from. */
 @Composable internal fun PersonDialog(person:CreditedPerson,vm:MainModel,language:String,depth:Int,close:()->Unit){
     var media by remember{mutableStateOf<Media?>(null)}
+    // The title from this page that the opened item may be, but is not certainly.
+    var sameAs by remember{mutableStateOf<String?>(null)}
     var title by rememberSaveable{mutableStateOf<String?>(null)}
     val holder=rememberSaveableStateHolder()
     if(vm.titleSearches.size<=LocalSearchLayer.current){
         BackScreenChrome()
         Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
             Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
-                Box(Modifier.fillMaxSize().safeDrawingPadding()){holder.SaveableStateProvider("person"){PersonPage(person,vm,language,close,{media=it}){title=it}}}
+                Box(Modifier.fillMaxSize().safeDrawingPadding()){holder.SaveableStateProvider("person"){PersonPage(person,vm,language,close,{m,ref->media=m;sameAs=ref}){title=it}}}
             }
         }
     }
-    title?.let{ExternalTitleDialog(it,vm,openMedia={m->media=m},depth=depth+1){title=null}}
-    media?.let{MediaDetailsDialog(it,vm,depth=depth+1){media=null}}
+    title?.let{ExternalTitleDialog(it,vm,openMedia={m->media=m;sameAs=null},depth=depth+1){title=null}}
+    media?.let{MediaDetailsDialog(it,vm,depth=depth+1,sameAs=sameAs,onOther={m->media=m}){media=null}}
 }
-@Composable private fun PersonPage(person:CreditedPerson,vm:MainModel,language:String,close:()->Unit,openMedia:(Media)->Unit,openTitle:(String)->Unit){
+@Composable private fun PersonPage(person:CreditedPerson,vm:MainModel,language:String,close:()->Unit,openMedia:(Media,String?)->Unit,openTitle:(String)->Unit){
     val context=LocalContext.current.applicationContext
     val coroutine=rememberCoroutineScope()
     var retry by remember{mutableIntStateOf(0)}
@@ -204,12 +212,29 @@ private enum class WorkKind{ALL,MOVIE,SERIES}
     val shown=remember(shelf,kind){shelf?.entries.orEmpty().filter{kind==WorkKind.ALL || it.title.kind==kind.name}}
     val now=remember(shelf){System.currentTimeMillis()}
     val here=remember(shown){shown.filter{it.state==Availability.AVAILABLE}}
-    val coming=remember(shown){shown.filter{it.state!=Availability.AVAILABLE && (it.released==null || it.released>now)}}
-    val rest=remember(shown){shown.filter{it.state!=Availability.AVAILABLE && it.released!=null && it.released<=now}}
+    val possible=remember(shown){shown.filter{it.state==Availability.POSSIBLE}}
+    val coming=remember(shown){shown.filter{it !in here && it !in possible && (it.released==null || it.released>now)}}
+    val rest=remember(shown){shown.filter{it !in here && it !in possible && it.released!=null && it.released<=now}}
+    // The regular matching settles most of them. One at a time, only while this page is open, and after the title that somebody opened.
+    val sources=vm.sources.filter{it.enabled}.map{it.id}
+    val latest by rememberUpdatedState(shelf)
+    LaunchedEffect(person.namespace,person.id,sources){
+        snapshotFlow{latest?.entries.orEmpty().filter{it.state==Availability.POSSIBLE}}.distinctUntilChangedBy{all->all.map{it.ref}.toSet()}.conflate().collect{all->
+            if(all.isEmpty() || !MetadataPreferences(context).visibleAutomatic())return@collect
+            try{
+                withContext(Dispatchers.IO){Collections.engine(context).keepAll(all.map{it.title.item(person.namespace)})}
+                SeriesMetadata.recogniseTitles(context,all.map{it.ref},sources,1)
+            }catch(e:CancellationException){throw e}catch(_:Exception){}
+        }
+    }
     fun open(e:WorkEntry){coroutine.launch{
         try{
             val found=withContext(Dispatchers.IO){e.found?.let{CatalogDb.open(context).catalog().playableRow(it.source,e.title.kind,it.id)}?.let{vm.engine.crypto.media(it)}}
-            if(found!=null)openMedia(found) else openTitle(withContext(Dispatchers.IO){Collections.engine(context).openTitle(e.title.item(person.namespace))})
+            if(found!=null){openMedia(found,null);return@launch}
+            val titles=Collections.engine(context)
+            val (ref,link)=withContext(Dispatchers.IO){titles.openTitle(e.title.item(person.namespace)).let{ref->ref to titles.links(ref).let{all->all.find{it.confirmed} ?: all.firstOrNull()}}}
+            // Certain or not, what the catalog has opens as itself. Whether it is this title is asked there.
+            if(link!=null)openMedia(withContext(Dispatchers.IO){vm.engine.crypto.media(link.row)},ref.takeIf{!link.confirmed}) else openTitle(ref)
         }catch(e:CancellationException){throw e}catch(_:Exception){}
     }}
     Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally){
@@ -224,7 +249,7 @@ private enum class WorkKind{ALL,MOVIE,SERIES}
                 }}
             }
             if(state.loading)items(9,key={"wait$it"}){Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=placeholderFill()){}}
-            for((name,entries) in listOf(tr("In je catalogus") to here,tr("Niet in je catalogus") to rest,tr("Binnenkort of nog zonder datum") to coming))if(entries.isNotEmpty()){
+            for((name,entries) in listOf(tr("In je catalogus") to here,tr("Mogelijk in je catalogus") to possible,tr("Niet in je catalogus") to rest,tr("Binnenkort of nog zonder datum") to coming))if(entries.isNotEmpty()){
                 item(key="title:$name",span=wide){Text(name+" · "+entries.size,Modifier.padding(top=6.dp).semantics{heading()},style=MaterialTheme.typography.titleMedium)}
                 items(entries,key={it.ref}){e->WorkCard(e){open(e)}}
             }
@@ -263,10 +288,11 @@ private enum class WorkKind{ALL,MOVIE,SERIES}
 }
 @Composable private fun WorkCard(e:WorkEntry,open:()->Unit){
     val state=currentState(e.state,e.released)
+    val checking=SeriesMetadata.checking.collectAsState().value==e.ref
     Column(Modifier.fillMaxWidth().clickable(onClickLabel=tr("Details"),onClick=open).semantics(mergeDescendants=true){}.testTag("work:"+e.title.title)){
         Box{
             ExternalPoster(e.ref,e.title.title,Modifier.fillMaxWidth().aspectRatio(2f/3f).alpha(if(state==Availability.AVAILABLE || state==Availability.POSSIBLE)1f else .55f),path=e.title.poster.orEmpty())
-            AvailabilityBadge(state,Modifier.align(Alignment.BottomStart).padding(3.dp))
+            AvailabilityBadge(state,Modifier.align(Alignment.BottomStart).padding(3.dp),label=if(checking)tr("Controleren…") else state.label)
         }
         Text(e.title.title,Modifier.padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
         Text(listOfNotNull(e.title.year?.toString() ?: tr("Jaar onbekend"),e.title.roles.joinToString(", "){jobName(it)}.ifBlank{null}).joinToString(" · "),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=2,overflow=TextOverflow.Ellipsis)

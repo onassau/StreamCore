@@ -59,6 +59,31 @@ class PeopleDeviceTest{
         catalog(media("n","Bijna (2006)"));val item=title("3","Bijna",2005).item("synthetic");val ref=engine.openTitle(item)
         assertEquals(Availability.POSSIBLE,engine.title(ref)!!.state);assertEquals(listOf("n"),engine.links(ref).map{it.row.id});assertEquals(ref,engine.openTitle(item))
     }
+    @Test fun aPossibleTitleIsConfirmedOrRejectedAndCountsAtOnce()=runBlocking{
+        // No year at the source, and two versions of the same name.
+        catalog(media("n","Bijna"),media("m","Bijna"),media("w","Weg"));val work=PersonWork(listOf(title("3","Bijna",2005),title("4","Weg")))
+        assertEquals(WorkCount(0,2),engine.shelf("synthetic",work).films)
+        val ref=engine.openTitle(work.titles[0].item("synthetic"));suspend fun read(id:String)=SameTitle.read(engine,ref,"s",id)!!
+        assertEquals(SameTitleState.Answer.OPEN,read("n").answer);assertEquals(listOf("m"),read("n").others.map{it.id});assertEquals(SameTitleState.Answer.DIFFERENT,read("w").answer)
+        val row=db.catalog().playableRow("s","MOVIE","n")!!
+        engine.decide(ref,row,false);assertEquals(SameTitleState.Answer.DIFFERENT,read("n").answer);assertEquals(listOf("m"),read("n").others.map{it.id})
+        assertEquals("The other one may still be it",Availability.POSSIBLE,engine.shelf("synthetic",work).entries[0].state)
+        engine.decide(ref,row,true);assertEquals(SameTitleState.Answer.CONFIRMED,read("n").answer)
+        val shelf=engine.shelf("synthetic",work);assertEquals(WorkCount(1,2),shelf.films);assertEquals("n",shelf.entries[0].found!!.id)
+    }
+    @Test fun possibleTitlesOfAPersonAreRecognisedWithoutOpeningThem()=runBlocking{
+        catalog(media("n","Bijna"),media("w","Weg"),media("l","Los"));val work=PersonWork(listOf(title("3","Bijna",2005),title("4","Weg"),title("5","Los")))
+        val possible=engine.shelf("synthetic",work).entries.filter{it.state==Availability.POSSIBLE};assertEquals(3,possible.size)
+        engine.keepAll(possible.map{it.title.item("synthetic")});engine.keepAll(possible.map{it.title.item("synthetic")});assertEquals(3,db.collections().titleCount())
+        SeriesMetadata.recogniseTitles(engine,possible.map{it.ref},listOf("s")){_,row->
+            // One is it, one is another film with the same name, one stays unsure.
+            val id=mapOf("n" to "3","w" to "99")[row.id] ?: return@recogniseTitles true
+            val m=crypto.media(row);val record=MetadataRecord("synthetic",id,row.title,"MOVIE",2005,"",null,null);val l=MetadataFilterIdentity.from(m)
+            MetadataCache(md,crypto,db).save(l.key("nl-NL"),record,identity=l,language="nl-NL",match=RememberedMetadataMatch.from(ExtensionChoice(ComponentName("f","f.S"),"pin","f"),record,m.identity().year,"AUTO_TITLE"))
+        }
+        assertEquals(listOf(Availability.AVAILABLE,Availability.MISSING,Availability.POSSIBLE),engine.shelf("synthetic",work).entries.map{it.state})
+        assertEquals(SameTitleState.Answer.RECOGNISED,SameTitle.read(engine,possible[0].ref,"s","n")!!.answer)
+    }
     @Test fun storedWorkIsSealedFreshForAMonthAndBounded()=runBlocking{
         val work=PersonWork(listOf(title("1","Geheime titel")),2,1,"Bron");val key=store.key("synthetic","7","nl-NL");store.save(key,work)
         assertEquals(PeopleStore.Known(work,false),store.read(key));assertNull(store.read(store.key("synthetic","7","en-US")))

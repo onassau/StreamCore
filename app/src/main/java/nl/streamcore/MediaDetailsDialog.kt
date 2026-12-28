@@ -283,7 +283,8 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
 }
 
 /** Playback and local candidate discovery never require an external match. */
-@Composable internal fun MediaDetailsDialog(media:Media,vm:MainModel,scope:CatalogBrowseScope?=null,chooserOnly:Boolean=false,visibleDialog:Boolean=true,depth:Int=0,onClose:()->Unit):Unit{
+/** [sameAs]: the title that this item may be, when it was opened from there. The page then starts with that question. [onOther]: another item for the same question. */
+@Composable internal fun MediaDetailsDialog(media:Media,vm:MainModel,scope:CatalogBrowseScope?=null,chooserOnly:Boolean=false,visibleDialog:Boolean=true,depth:Int=0,sameAs:String?=null,onOther:(Media)->Unit={},onClose:()->Unit):Unit{
     val context=LocalContext.current.applicationContext
     val visual=rememberMetadataVisual(media)
     val record=visual?.record
@@ -306,6 +307,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
     var reviewBusy by remember{mutableStateOf(false)}
     var reviewError by remember{mutableStateOf<String?>(null)}
     var refresh by remember{mutableIntStateOf(0)}
+    var answered by remember(media.source,media.id){mutableIntStateOf(0)}
     var posterChoice by remember(media.source,media.id){mutableStateOf<Media?>(null)}
     var posterChoiceError by remember{mutableStateOf(false)}
     var otherDetail by remember(media.source,media.id){mutableStateOf<Media?>(null)}
@@ -459,6 +461,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                         topSpace=WindowInsets.statusBars.asPaddingValues().calculateTopPadding()+56.dp){detailScroll.value}
                     Column(Modifier.fillMaxWidth().padding(start=16.dp,end=16.dp,top=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                     if(compact)TextButton(onClick={compact=false}){Text(tr("Volledige details"))}
+                    if(sameAs!=null && !compact)SameTitlePanel(sameAs,media,vm,language,ids,record?.externalId,{answered++},onOther)
                     if(media.kind==MediaKind.SERIES)vm.seriesSummary(media)?.let{SeriesProgressLabel(it,lastObserved=true)}
                     val selected=best?.media ?: versions.firstOrNull{it.confidence==LocalVersionConfidence.CURRENT}?.media ?: media
                     if(media.kind==MediaKind.MOVIE){
@@ -551,7 +554,8 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     if(failed)Text(tr("Extra lokale versies konden niet worden geladen."),style=MaterialTheme.typography.bodySmall)
                     if(local?.truncated==true)Text(tr("Lokale resultaten zijn begrensd; de lijst kan onvolledig zijn."),style=MaterialTheme.typography.bodySmall)
                     if(!compact){
-                    if(!edit && !manualOpened && source!=null)AutomaticMetadataPanel(media,language,ids,covered=otherDetail!=null || openedSeries!=null || openedPerson!=null,onDiagnostic={metadataReason=it},onBusy={metadataBusy=it}){manualOpened=true;edit=true}
+                    // An answer about the title ends the search that was still open.
+                    if(!edit && !manualOpened && source!=null)key(answered){AutomaticMetadataPanel(media,language,ids,covered=otherDetail!=null || openedSeries!=null || openedPerson!=null,onDiagnostic={metadataReason=it},onBusy={metadataBusy=it}){manualOpened=true;edit=true}}
                     val overview=record?.overview?.takeIf{it.isNotBlank()} ?: media.description.takeIf{it.isNotBlank()}
                     DetailSection(tr("Samenvatting"),initiallyOpen=true,topic="details.summary"){
                         Text(overview ?: tr("Geen samenvatting beschikbaar."))
