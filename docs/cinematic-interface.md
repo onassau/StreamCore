@@ -20,6 +20,26 @@ Real app screens with fictional titles.
 - **Flat lists and series.** A softer picture of the first title in view, or of the opened series.
 - **Theme.** Near-black in every system mode. The former light palette is no longer used.
 
+- **While loading** (v0.8.21). The place of the billboard shows the shape of the picture, title, facts, text, buttons and dots, with the words "Loading featured movie…". It stays until the first title is ready, also when the rails are there already.
+
+## Starting over
+
+Since v0.8.21 there are two ways back to the start.
+
+**Back in an active search** clears the text, closes the keyboard and starts the list at its top. One press is enough, also while the keyboard is open: the field gets that press before the keyboard does. After that, back leaves the page or the app as before. A search that StreamCore opened for one title still closes as a whole.
+
+**A tap on a tab of the bottom bar** starts that tab over, whether you came from another tab or were already there:
+
+| Starts over | Stays |
+| --- | --- |
+| Search text, scroll position, opened filter panel | Countries that are switched off |
+| Source: all sources | Your genres, channels, own collections and the order of the rows |
+| Group, favorites, years, period, metadata filters, watched or not | List or covers and their size |
+| Order: newest first | What the provider manager hides |
+| View of films and series: rows of channels | Everything of the other tabs |
+
+The TV guide returns to today and now. The library opens at Continue watching, or at Offline when there is no internet and something is stored. Going back from the library to films or series is not a tap on a tab, so that list stays where it was.
+
 ## Rules
 
 - No extra lookup, IPC or network request for a backdrop. Only accepted, locally retained metadata counts.
@@ -38,4 +58,4 @@ The metadata contract accepts backdrops up to 768×512 and 96 KB. On a high-dens
 
 ## Acceptance
 
-Unit tests cover crop, fade, billboard selection and landscape height; a device test covers the billboard actions. Frame times and first-picture latency on a physical phone with a large catalog have not been measured.
+Unit tests cover crop, fade, billboard selection and landscape height; device tests cover the billboard actions, its placeholder, back in a search and what a tab keeps. Frame times and first-picture latency on a physical phone with a large catalog have not been measured.

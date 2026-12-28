@@ -1,5 +1,13 @@
 # StreamCore changelog
 
+## v0.8.21 — Back clears your search, and a tab starts over (development · code 137)
+
+- **Back in a search clears it** and brings the list to the top, while you are typing and also after scrolling. Without a search, back does what it did before. It works in Films, Series, TV, the TV guide, your library, a collection, the list of film series and the lists of the add-on.
+- **A tap on Films, Series, TV, Tv-gids or Bibliotheek starts that screen over**: at the top, all sources, no search or filters, the standard order and, for films and series, the rows of channels. Also when you were already there. Countries that you switched off, your own rows and their order, and the size of the covers stay as they are.
+- **Something to expect at the top while films or series load.** The empty space now shows where the picture, title, text and both buttons of the featured title will be, and says what is loading. While searching, the results start at the top at once.
+
+Needs no newer add-on. Not yet tested on a physical phone. [How it works](docs/cinematic-interface.md#starting-over).
+
 ## v0.8.20 — A score that stays the same (development · code 136)
 
 - **No more jumping scores.** In a list you saw the score of one source first, and a few seconds later the one of the source that you prefer. A title now shows **★ …** until the preferred source has answered, and then one score.
