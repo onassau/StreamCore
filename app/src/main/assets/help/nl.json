@@ -402,6 +402,30 @@
         }
       ]
     },
+    "library.trip": {
+      "steps": [
+        {
+          "title": "Reis plannen",
+          "text": "Kies vertrek en reisduur. Je ziet of er genoeg te kijken is en of het past."
+        }
+      ]
+    },
+    "library.departure": {
+      "steps": [
+        {
+          "title": "Vertrekcheck",
+          "text": "Speelt van elke titel een stukje vanaf dit toestel, zodat je onderweg niet voor verrassingen staat."
+        }
+      ]
+    },
+    "library.kids": {
+      "steps": [
+        {
+          "title": "Kinderscherm",
+          "text": "Toont alleen de titels die jij kiest. Eruit gaan kan met je schermvergrendeling."
+        }
+      ]
+    },
     "guide.day": {
       "steps": [
         {

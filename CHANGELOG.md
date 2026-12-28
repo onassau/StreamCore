@@ -1,8 +1,17 @@
 # StreamCore changelog
 
+## v0.8.7 — Ready for the trip (development · code 123)
+
+- **Plan a trip, not separate files.** Say when you leave and how long you are on the road. You see at once whether there is enough to watch and whether it fits. What you make available offline from then on comes along by itself.
+- **Departure check.** StreamCore plays a piece of the start, the middle and the end of every title from your device, and tells the languages and the length. It also looks at the battery. So you know before you leave, not on the plane.
+- **Kids screen.** Only the titles you choose, large, with one button that goes on where your child was. It tells how many episodes still fit before you arrive. Leaving it asks for the screen lock of the device.
+- **Back home** you keep everything, or clean up the titles of the trip in one go.
+
+Needs Offline Travel Cinema, from build 1; the add-on did not change. The trip stays on this device, encrypted. Not yet tested on a physical phone. [How it works](docs/offline.md#a-trip).
+
 ## v0.8.6 — Watch without internet (development · code 122)
 
-- **Films and episodes on your device.** With the new, optional add-on [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema) every film and episode gets one button: **Offline beschikbaar maken**, with the real size beforehand. The same button shows how far it is and when it is ready. A whole season goes in one tap.
+- **Films and episodes on your device.** With the new, optional add-on [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema) every film and episode gets one button: **Offline klaarzetten**, with the real size beforehand. The same button shows how far it is and when it is ready. A whole season goes in one tap.
 - **It plays like always.** StreamCore picks the title on your device by itself and remembers where you were. Without internet it opens on the new **Offline** library.
 - **It arranges itself.** It waits for Wi-Fi, continues with the screen off and goes on after an interruption. Watching always comes first on the same account.
 - **Your account stays in StreamCore.** The add-on gets the content only, never an address or password, and has no internet access itself.

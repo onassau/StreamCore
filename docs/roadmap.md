@@ -59,6 +59,7 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.4 | One metadata engine; ratings from several sources in your own order; metadata kept at most 150 days without a refresh | In development; [scope](ratings-and-retention.md), physical test open |
 | v0.8.5 | Cast and crew with photos, a filmography per person and how much of it the own catalog has | In development; [scope](cast-and-crew.md), [advice before it](metadata-speed-and-people.md#cast-and-crew), physical test open |
 | v0.8.6 | Watch without internet: films, episodes and seasons on the device through an optional add-on, an Offline library, Save locally | In development; [scope](offline.md), physical test open |
+| v0.8.7 | A trip with a departure check, and a simple screen for children | In development; [scope](offline.md#a-trip), physical test open |
 | Next | Richer programme details through the Companion; TV and guide in one place in the navigation | Planned; [steps](tv-guide.md#next-steps) |
 | v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned |
 | v0.10.x | Advanced Playback & Performance | Planned |
@@ -170,7 +171,7 @@ A separate, optional add-on with its own repository. Owner decision, 28 December
 | Step | Feature | State |
 | --- | --- | --- |
 | v0.1.0 | One device: films, episodes and seasons, sealed storage, Save locally | In development, with StreamCore v0.8.6; physical test open |
-| Next | A trip with a date, a check before you leave, a simple screen for children | Planned |
+| StreamCore v0.8.7 | A trip with a date, a check before you leave, a simple screen for children | In development; needs no newer add-on, physical test open |
 | Next | Preparing the tablet from your own phone through Synced Devices Mesh, also episodes | Planned; Mesh shares films only now |
 | Later | Film night: an Android device keeps the film, the TV plays it over the home network; then storage on Android TV | Planned |
 | Later | Fill a trip by itself, the next episodes ahead, a check of the languages, watching together | Planned |

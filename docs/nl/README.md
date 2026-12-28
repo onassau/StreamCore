@@ -121,7 +121,7 @@ De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs
 <!-- versions -->
 | App | Ondertekende release | Ontwikkelversie | Testbuild |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.6 (build 122)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.7 (build 123)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.1) | **v0.8.3 (build 24)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.1) | **v0.8.1 (build 22)** | [nieuwste van develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema/tree/develop) | nog niet | **v0.1.0 (build 1)** | [nieuwste van develop](https://github.com/onassau/StreamCore-OfflineTravelCinema/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
@@ -143,6 +143,7 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 
 | Versie | Wat je ervan merkt |
 | --- | --- |
+| v0.8.7 (ontwikkelversie) | [Klaar voor de reis](../offline.md#a-trip): plan wat er meegaat, controleer of het echt speelt, en een eenvoudig scherm voor kinderen |
 | v0.8.6 (ontwikkelversie) | [Kijken zonder internet](../offline.md): zet films en afleveringen vooraf op je apparaat, met de optionele add-on Offline Travel Cinema |
 | v0.8.5 (ontwikkelversie) | [Cast en crew met foto's](../cast-and-crew.md): tik op iemand voor alle films en series, en zie hoeveel je catalogus ervan heeft |
 | v0.8.4 (ontwikkelversie) | [Beoordelingen van de bron die jij het liefst hebt](../ratings-and-retention.md), in jouw volgorde, ook op je gekoppelde apparaten |

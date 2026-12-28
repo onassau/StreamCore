@@ -198,10 +198,16 @@ internal fun offlineTiles(items:List<OfflineItem>)=items.groupBy{i->if(i.card.se
     .map{(key,list)->OfflineTile(key,list[0].card.series.ifBlank{list[0].card.title},list.sortedWith(compareBy({it.card.season},{it.card.episode})))}
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun OfflineScreen(vm:MainModel){
-    val view by OfflineShelf.state.collectAsState();val context=LocalContext.current
+@Composable internal fun OfflineScreen(vm:MainModel,page:String,go:(String)->Unit,browse:(MediaKind)->Unit){
+    val view by OfflineShelf.state.collectAsState();val travel by OfflineTrips.state.collectAsState()
     val tiles=remember(view.items){offlineTiles(view.items)}
     var open by rememberSaveable{mutableStateOf<String?>(null)}
+    var kids by remember{mutableStateOf(false)}
+    if(view.answered && travel.loaded)when(page){
+        "trip"->{OfflineTripPage(view,travel,vm,{go("");browse(it)}){go("")};return}
+        "check"->{OfflineDeparturePage(view,travel,vm){go("")};return}
+    }
+    if(kids)KidsSetup(view,travel){kids=false}
     LazyVerticalGrid(GridCells.Adaptive(108.dp),Modifier.fillMaxSize().testTag("offline-screen"),contentPadding=PaddingValues(bottom=24.dp),verticalArrangement=Arrangement.spacedBy(12.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){
         item(key="head",span={GridItemSpan(maxLineSpan)}){
             Surface(Modifier.fillMaxWidth(),shape=MaterialTheme.shapes.large,color=MaterialTheme.colorScheme.primaryContainer,contentColor=MaterialTheme.colorScheme.onPrimaryContainer){
@@ -215,6 +221,7 @@ internal fun offlineTiles(items:List<OfflineItem>)=items.groupBy{i->if(i.card.se
                 }
             }
         }
+        if(view.answered && travel.loaded && (travel.trip!=null || vm.canManageSources))item(key="trip",span={GridItemSpan(maxLineSpan)}){OfflineTripCard(view,travel,vm,{if(vm.canManageSources)go("trip")},{go("check")}){kids=true}}
         if(view.answered && tiles.isEmpty())item(key="empty",span={GridItemSpan(maxLineSpan)}){Empty(tr("Nog niets klaar"),tr("Open een film of aflevering en tik op Offline klaarzetten. Daarna speelt hij ook zonder internet."))}
         if(!view.answered)items(6,key={"wait$it"}){Box(Modifier.fillMaxWidth().aspectRatio(2f/3f).clip(MaterialTheme.shapes.medium).background(placeholderFill()))}
         items(tiles,key={it.key}){tile->OfflineCardView(tile,vm){open=tile.key}}
@@ -236,7 +243,7 @@ internal fun offlineTiles(items:List<OfflineItem>)=items.groupBy{i->if(i.card.se
         }
     }.clearAndSetSemantics{})
 }
-@Composable private fun rememberOfflinePoster(item:OfflineItem):ImageBitmap?{
+@Composable internal fun rememberOfflinePoster(item:OfflineItem):ImageBitmap?{
     val context=LocalContext.current
     var picture by remember(item.id){mutableStateOf<ImageBitmap?>(null)}
     LaunchedEffect(item.id){picture=OfflineShelf.poster(context,item.id)?.let{withContext(Dispatchers.Default){BitmapFactory.decodeByteArray(it,0,it.size)?.asImageBitmap()}}}
