@@ -11,7 +11,8 @@ import argparse, json, os, re, shlex, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-CORE, MESH = "nl.streamcore.uat", "nl.streamcore.mesh"
+CORE = "nl.streamcore.uat"
+MESH = "nl.streamcore.mesh"  # Read from the APK in main(): newer test builds end in .uat
 RUNNER = "androidx.test.runner.AndroidJUnitRunner"
 A, B = "emulator-5554", "emulator-5556"
 LISTEN, HOST_A, HOST_B = 47110, 47111, 47112
@@ -77,6 +78,9 @@ def main():
     for n in ("core-apk", "core-test-apk", "mesh-apk", "mesh-test-apk", "stranger-core-apk", "stranger-mesh-apk", "companion-apk", "companion-package", "core-commit", "mesh-commit", "out"):
         p.add_argument("--" + n, required=True)
     o = p.parse_args()
+    global MESH
+    MESH = sh(f"{os.environ['ANDROID_HOME']}/build-tools/35.0.0/aapt2", "dump", "packagename", o.mesh_apk).strip()
+    assert MESH in ("nl.streamcore.mesh", "nl.streamcore.mesh.uat"), MESH
     out = Path(o.out); out.mkdir(parents=True, exist_ok=True)
 
     def version(package):

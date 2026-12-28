@@ -130,7 +130,7 @@ Since Metadata IPC 2 and Mesh IPC 1 no operation was removed or renumbered. The 
 
 - **Mesh builds 16–17 with Mesh builds 18–22.** The session between two devices went from version 1 to 2, and both sides need the same number. Synchronizing fails until both are updated.
 - **A different contract number.** Metadata IPC other than 2, or Mesh IPC or Offline IPC other than 1, is refused as incompatible. This never happened between the builds above.
-- **A test build next to a signed release.** Contracts match, but the certificate differs. Choose the add-on again in StreamCore and allow access once more.
+- **A test build next to a signed release.** Contracts match, but the certificate differs, and the test builds of StreamCore, the Companion and Mesh are separate apps. Choose the add-on again in StreamCore and allow access once more.
 
 ## What is proven, and what is not
 
