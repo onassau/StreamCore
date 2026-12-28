@@ -17,10 +17,12 @@ import nl.streamcore.ipc.MetadataWire as W
 internal data class MetadataRatingRow(val key:String,val source:String,val rating:Double?,val votes:Int?,val recordAt:Long,val revision:String,
     val fetchedAt:Long,val peer:Boolean,val sealed:ByteArray?)
 internal data class RatingView(val key:String,val source:String,val rating:Double,val votes:Int?,val fetchedAt:Long)
+/** [rating] is null when the source was asked and has no score. */
+internal data class RatingAnswer(val key:String,val source:String,val rating:Double?,val votes:Int?,val fetchedAt:Long)
 internal data class RatingDue(val key:String,val savedAt:Long,val recordAt:Long?,val sealed:ByteArray?)
 
 @Dao internal interface MetadataRatingDao{
-    @Query("SELECT `key`,source,rating,votes,fetchedAt FROM metadata_rating WHERE rating IS NOT NULL") fun observe():Flow<List<RatingView>>
+    @Query("SELECT `key`,source,rating,votes,fetchedAt FROM metadata_rating") fun observe():Flow<List<RatingAnswer>>
     @Query("SELECT `key`,source,rating,votes,fetchedAt FROM metadata_rating WHERE rating IS NOT NULL AND `key`=:key") suspend fun of(key:String):List<RatingView>
     /** New titles, titles that were refreshed since, and everything once the source has new scores. */
     @Query("SELECT c.`key`,c.savedAt,r.recordAt,r.sealed FROM metadata_cache c LEFT JOIN metadata_rating r ON r.`key`=c.`key` AND r.source=:source WHERE c.`key`>:after AND (r.`key` IS NULL OR r.recordAt!=c.savedAt OR (r.sealed IS NOT NULL AND r.revision!=:revision)) ORDER BY c.`key` LIMIT :limit")
@@ -39,17 +41,27 @@ internal val RATING_MIGRATION=object:Migration(6,7){
 }
 
 /** What the user chose, applied to what is known. */
-internal data class RatingState(val sources:List<RatingSourceInfo> = emptyList(),val scores:Map<String,Map<String,RatingView>> = emptyMap()){
+internal data class RatingState(val sources:List<RatingSourceInfo> = emptyList(),val scores:Map<String,Map<String,RatingView>> = emptyMap(),
+    /** Sources that were asked for a title and have no score. */
+    val without:Map<String,Set<String>> = emptyMap(),
+    /** Whether answers can be expected soon. Not when the add-on is away or fails. */
+    val waits:Boolean=true){
     /**
      * The record with the score of the first source that has one. Rating and votes always come from the same source.
      * For showing and filtering only: what is stored and shared stays the record itself.
+     * [wait]: a better source that still has to answer leaves the score open, so a card never shows one number and then
+     * another. Filters and calculations do not wait and take what is known.
      */
-    fun apply(key:String,record:MetadataRecord):MetadataRecord{
+    fun apply(key:String,record:MetadataRecord,wait:Boolean=false):MetadataRecord{
         if(sources.none{!it.own})return record
         val known=scores[key].orEmpty()
         for(s in sources){
             if(s.own){if(record.rating!=null && record.votes!=0)return record.copy(scoreSource=s.label)}
-            else known[s.id]?.let{return record.copy(rating=it.rating,votes=it.votes,scoreSource=s.label)}
+            else{
+                known[s.id]?.let{return record.copy(rating=it.rating,votes=it.votes,scoreSource=s.label)}
+                if(wait && waits && s.revision.isNotEmpty() && s.id !in without[key].orEmpty() && record.extended?.identifiers?.any{it.namespace==s.namespace}==true)
+                    return record.copy(rating=null,votes=null,scorePending=true)
+            }
         }
         return record
     }
@@ -89,40 +101,64 @@ internal object TitleRatings{
     val state=mutable.asStateFlow()
     private const val PAGE=100
     private const val STATUS_AGE=30*60_000L
+    /** Longer than this is no moment any more: the known score is shown instead of a placeholder. */
+    private const val PATIENCE=12_000L
+    private val waits=MutableStateFlow(true)
+    /** PENDING: a source is on but has no scores yet. AWAY: nobody to ask now. */
+    private enum class Sync{DONE,PENDING,AWAY}
     /** While StreamCore is on screen. */
     suspend fun run(context:Context)=coroutineScope{
         val db=withContext(Dispatchers.IO){MetadataCacheDb.get(context)}
+        // Before the first card is drawn: which sources there are, so none of them is passed over.
+        mutable.value=withContext(Dispatchers.IO){resolve(context,emptyList())}
         launch{
-            combine(db.ratings().observe(),RatingPreferences.revision){rows,_->rows}.conflate().collect{rows->
-                mutable.value=withContext(Dispatchers.IO){resolve(context,rows)}
-                delay(500)
+            combine(db.ratings().observe(),RatingPreferences.revision,waits){rows,_,waiting->rows to waiting}.conflate().collect{(rows,waiting)->
+                mutable.value=withContext(Dispatchers.IO){resolve(context,rows).copy(waits=waiting)}
+                delay(250)
             }
         }
         // New titles, another add-on, or its settings screen that closed.
         val triggers=merge(db.cache().stamps().map{},MetadataPreferences.changes.map{},flow{while(true){delay(STATUS_AGE);emit(Unit)}})
+        var asked=0L;var settings:Any?=null
         triggers.conflate().collect{
-            delay(4000)
+            // Short: until then a new title shows a placeholder for its score.
+            delay(400)
+            val now=System.currentTimeMillis();val seen=MetadataPreferences.changes.value
+            if(seen==settings && now-asked in 0L..60_000L && !withContext(Dispatchers.IO){anyDue(context,db)})return@collect
+            settings=seen
             // The add-on may still be fetching its scores.
-            for(wait in listOf(15_000L,30_000L,60_000L,120_000L,0L)){
-                val pending=try{sync(context,db)}catch(e:TimeoutCancellationException){false}catch(e:CancellationException){throw e}catch(_:Exception){false}
-                if(!pending || wait==0L)break
-                delay(wait)
+            val later=ArrayDeque(listOf(15_000L,30_000L,60_000L,120_000L));var failures=0
+            while(true){
+                val late=launch{delay(PATIENCE);waits.value=false}
+                val result=try{sync(context,db)}catch(e:TimeoutCancellationException){null}catch(e:CancellationException){throw e}catch(_:Exception){null}finally{late.cancel()}
+                asked=System.currentTimeMillis()
+                if(result==null)failures++ else{failures=0;waits.value=result!=Sync.AWAY}
+                // Busy for a moment is no failure; a second one is.
+                if(failures==1){delay(2000);continue}
+                if(failures>1)waits.value=false
+                if(result!=Sync.PENDING)break
+                delay(later.removeFirstOrNull() ?: break)
             }
         }
     }
-    internal fun resolve(context:Context,rows:List<RatingView>)=RatingState(RatingPreferences(context).ordered(rows.map{it.source}.toSet()),rows.groupBy{it.key}.mapValues{(_,v)->v.associateBy{it.source}})
+    private suspend fun anyDue(context:Context,db:MetadataCacheDb)=RatingPreferences(context).sources.any{!it.own && it.revision.isNotEmpty() && db.ratings().due(it.id,it.revision,"",1).isNotEmpty()}
+    internal fun resolve(context:Context,rows:List<RatingAnswer>):RatingState{
+        val scores=rows.mapNotNull{r->r.rating?.let{RatingView(r.key,r.source,it,r.votes,r.fetchedAt)}}
+        return RatingState(RatingPreferences(context).ordered(scores.map{it.source}.toSet()),scores.groupBy{it.key}.mapValues{(_,v)->v.associateBy{it.source}},
+            rows.filter{it.rating==null}.groupBy({it.key},{it.source}).mapValues{it.value.toSet()})
+    }
 
-    /** True when a source is on but has no scores yet. */
-    private suspend fun sync(context:Context,db:MetadataCacheDb):Boolean{
+    private suspend fun sync(context:Context,db:MetadataCacheDb):Sync{
         val prefs=RatingPreferences(context);val dao=db.ratings()
         val extension=ExtensionPreference(context)
         val choice=withContext(Dispatchers.IO){extension.read()}
         if(choice==null){
             // Another app or none was chosen. An app that is only away for a moment keeps its scores.
-            if(!extension.hasSelection())withContext(Dispatchers.IO){dao.keepOwn(emptyList());prefs.sources=emptyList()}
-            return false
+            if(extension.hasSelection())return Sync.AWAY
+            withContext(Dispatchers.IO){dao.keepOwn(emptyList());prefs.sources=emptyList()}
+            return Sync.DONE
         }
-        if(ProcessTrace.executionPaused.value)return false
+        if(ProcessTrace.executionPaused.value)return Sync.AWAY
         val client=MetadataServiceClient(context,choice)
         try{
             client.connect()
@@ -130,7 +166,7 @@ internal object TitleRatings{
             withContext(Dispatchers.IO){dao.keepOwn(sources.map{it.id});prefs.sources=sources}
             val crypto=withContext(Dispatchers.IO){Store(context).catalogCrypto()}
             for(source in sources.filter{!it.own && it.revision.isNotEmpty()})fetch(db,crypto,source){ids->client.ratings(source.id,ids)}
-            return sources.any{!it.own && it.revision.isEmpty()}
+            return if(sources.any{!it.own && it.revision.isEmpty()})Sync.PENDING else Sync.DONE
         }finally{withContext(NonCancellable+Dispatchers.Main.immediate){client.close()}}
     }
     internal suspend fun fetch(db:MetadataCacheDb,crypto:CatalogCrypto,source:RatingSourceInfo,now:()->Long=System::currentTimeMillis,ask:suspend (List<String>)->List<ExternalScore>){

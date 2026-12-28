@@ -67,13 +67,14 @@ internal fun metadataCardText(media:Media,record:MetadataRecord?,full:Boolean=fa
     val accepted=record?.takeIf{it.kind==media.kind.name && it.valid()}
     val identity=media.presentationIdentity(learned)
     val year=accepted?.year ?: identity.year
-    fun label(expanded:Boolean)=buildList{
+    fun label(expanded:Boolean,spoken:Boolean=false)=buildList{
         year?.let{add(it.toString())}
         accepted?.rating?.takeIf{accepted.votes!=0}?.let{add("★ "+String.format(Locale.getDefault(),"%.1f",it)+(if(expanded)"/10" else ""))}
+        if(accepted?.scorePending==true)add(if(spoken)tr("Beoordeling laden…") else "★ …")
         if(expanded || !media.hasDetails())accepted?.votes?.let{add(if(expanded)NumberFormat.getIntegerInstance().format(it)+tr(" stemmen") else compactVotes(it))}
         if(expanded && accepted?.rating!=null)accepted.scoreSource?.let{add(it)}
     }.joinToString(" · ")
-    return MetadataCardText(accepted?.title ?: if(media.kind==MediaKind.MOVIE || media.kind==MediaKind.SERIES)identity.title else media.displayTitle(),label(full),label(true))
+    return MetadataCardText(accepted?.title ?: if(media.kind==MediaKind.MOVIE || media.kind==MediaKind.SERIES)identity.title else media.displayTitle(),label(full),label(true,true))
 }
 internal data class MetadataVisual(val record:MetadataRecord,val poster:ImageBitmap?,val stale:Boolean=false)
 internal object VisibleMetadataCache {
@@ -132,7 +133,8 @@ internal suspend fun acceptedMetadata(context:Context,media:Media,language:Strin
         catch(_:Exception){VisualMemory.put(memoryKey,null);visual=null}
     }
     val ratings by TitleRatings.state.collectAsState()
-    return remember(visual,ratings.sources,ratings.scores[key]){visual?.let{it.copy(record=ratings.apply(key,it.record))}}
+    // The place of a score that is on its way stays, instead of a number that changes a moment later.
+    return remember(visual,ratings.sources,ratings.scores[key],ratings.without[key],ratings.waits){visual?.let{it.copy(record=ratings.apply(key,it.record,wait=true))}}
 }
 
 @Composable internal fun MetadataCardArtwork(media:Media,source:Source?,visual:MetadataVisual?,place:Modifier=Modifier,scale:ContentScale=ContentScale.Fit){
