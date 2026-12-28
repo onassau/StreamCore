@@ -247,14 +247,16 @@ class KnowledgeE2eTest{
                 if(book.sent.single().reply==WatchReply.WATCHING && book.far.singleOrNull()?.place?.spot?.position==3_600_000L)return
                 repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}
             }
-            fail("Reply: "+WatchOn.state.value.sent.map{it.reply}+", places: "+WatchOn.state.value.far.size)
+            val ref=WatchOn.state.value.sent.single().ask.id
+            fail("Reply: "+WatchOn.state.value.sent.map{it.reply}+", places: "+WatchOn.state.value.far.size+", delivery: "+runBlocking{MetadataCacheDb.get(context).knowledge().peers(ref).map{it.state}})
         }
     }
     /** The tablet gets the question on its screen. Playing itself is left out, because these addresses lead nowhere. */
     @Test fun watchTablet(){
         step("watchTablet");awayCatalog()
         app{
-            until(240_000){shown(hasTestTag("watch-call"))};shot("watch-call")
+            try{until(240_000){shown(hasTestTag("watch-call"))}}catch(e:AssertionError){throw AssertionError("Questions: "+WatchOn.state.value.calls.map{it.reply}+", kids: "+KidsMode.on+", allowed: "+WatchOn.allowed(context)+". "+e.message,e)}
+            shot("watch-call")
             val call=WatchOn.state.value.calls.single();assertEquals(43*60_000L,call.ask.spot.position)
             runBlocking{WatchOn.reply(context,call.id,WatchReply.WATCHING)}
             val dao=MetadataCacheDb.get(context).knowledge();val end=System.currentTimeMillis()+240_000
