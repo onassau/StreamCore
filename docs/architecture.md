@@ -21,6 +21,7 @@ Core finds add-ons by capability and pins the reviewed signer. Each capability h
 
 | Version | Change | Specification |
 | --- | --- | --- |
+| v0.8.7 (development) | A trip, a departure check with the real player and a screen for children; all in Core, no new operation in Offline IPC 1 | [Watch without internet](offline.md#a-trip) |
 | v0.8.6 (development) | Offline IPC 1: a stream service in a process of its own passes content to an optional add-on; the player reads a sealed title through a file descriptor | [Watch without internet](offline.md) |
 | v0.8.5 (development) | Opaque person references in credits; the work of a person as sealed text (metadata cache schema 8), compared with the catalog by the matching of the lists | [Cast and crew](cast-and-crew.md) |
 | v0.8.4 (development) | One `MetadataEngine` behind all lookups; ratings of several sources next to the record (metadata cache schema 7); age limit of 150 days | [Ratings and retention](ratings-and-retention.md) |

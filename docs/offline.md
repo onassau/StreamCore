@@ -1,6 +1,6 @@
 # Watch without internet
 
-*Development version (v0.8.6), with the optional add-on [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema).* [Documentation home](README.md)
+*Development version (v0.8.6, and v0.8.7 for a trip), with the optional add-on [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema).* [Documentation home](README.md)
 
 ![StreamCore opens the stream of your provider; the add-on stores the film and gives it back to the player](diagrams/offline.svg)
 
@@ -18,6 +18,20 @@ Put films and episodes on your phone or tablet at home, and watch them on the pl
 - **Settings → Add-ons → Watch without internet**: Wi-Fi only (on by default), only while charging, and Save locally.
 
 Without the add-on none of this is visible.
+
+## A trip
+
+![Planning a trip, the departure check, and the screen for a child](images/travel.webp)
+
+**Plan.** In the Offline library, tap **Plan a trip**. Choose when you leave and how long you are on the road. Two bars tell whether there is enough to watch and whether it fits. While the length of a title is not known yet, a film counts as 100 minutes and an episode as 30, and the total gets a "±". What you make available offline from then on comes along by itself.
+
+**Check.** The **departure check** plays a piece at the start, the middle and the end of every title, without sound or picture on the screen. It reads from the device only, so the result is the same in airplane mode. You see the length and the languages of the audio, and whether the battery needs the charger. A title that this device cannot play is found at home. The result belongs to that one file: a title that is fetched again is checked again.
+
+**Kids screen.** An adult chooses which titles may be seen; nothing appears there by itself. The child sees those posters, large, and one button that goes on where it was. During the trip it tells how many episodes still fit before you arrive. It stays after a restart of the app. The lock in the corner asks for the screen lock of the device; without a screen lock you hold it for three seconds. It closes off StreamCore, not the device: pin the app in Android if your child should stay in it.
+
+**Back home.** After the arrival time you keep everything, or remove the titles of the trip in one go. Nothing goes by itself.
+
+The trip and the checks are kept encrypted on this device. The add-on does not know about them.
 
 ## Rules
 
@@ -40,6 +54,7 @@ StreamCore defines Offline IPC 1: `IOfflineCall.aidl` and `OfflineWire.kt`, iden
 - `OfflineHost` opens streams in a process of its own (`:offline`). Android puts a process that showed a screen to sleep a minute after the screen goes off, and this one never shows a screen.
 - What stands behind an id is kept encrypted. For an account that is the source and the stream, without user name or password.
 - Both apps pin the signing certificate of the other and check it on every call.
+- `OfflineTrip` holds the trip, the check and the sums; `OfflineTripUi` and `KidsScreen` show them. The check uses the same player and the same file descriptor as watching.
 - Playback uses a seekable file descriptor of the add-on. Nothing is unsealed on disk.
 
 Storage, keys and the queue are described in the [architecture of the add-on](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/architecture.md).
@@ -48,4 +63,6 @@ Storage, keys and the queue are described in the [architecture of the add-on](ht
 
 Unit tests cover the contract, the tickets and the choice of the title on the device. The screenshot test shows every state on demo data. Both apps ran together on an Android 14 emulator with a test server: linking, the size beforehand, waiting for Wi-Fi, an interruption and a restart of the device, playing in airplane mode, a whole season, and stopping when somebody watches.
 
-**Not tested: a physical phone with this version, a real provider, smooth playback (the emulator is too slow), and Save locally from the first tap to the file.** Earlier trial apps of the owner on a phone did show a transfer of seven hours at night and playback from sealed storage.
+The trip, the choice of titles for a child and the arrival have unit tests. A device test runs the departure check with a real player on a film that plays, on a file that is no film and on one that breaks off.
+
+**Not tested: a physical phone with this version, a real provider, smooth playback (the emulator is too slow), Save locally from the first tap to the file, and leaving the kids screen with a real screen lock.** Earlier trial apps of the owner on a phone did show a transfer of seven hours at night and playback from sealed storage.

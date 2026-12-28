@@ -101,6 +101,7 @@ class MainActivity : ComponentActivity() {
         val bars=androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars,bars)
         if(savedInstanceState==null)WatchlistNews.opened(intent)
+        KidsMode.load(this)
         val directoryReadable=runCatching{LocalProfiles(application).read()}.isSuccess
         setContent {
             StreamTheme {
@@ -767,10 +768,11 @@ class MainModel(app:Application):AndroidViewModel(app) {
             val poster=withContext(Dispatchers.IO){runCatching{offlinePoster(picture?.asAndroidBitmap() ?: offlineArtwork(app,series ?: first,sources.find{it.id==first.source}))}.getOrNull()}
             for(m in list){
                 val source=sources.firstOrNull{it.id==m.source && it.enabled} ?: continue
-                if(!OfflineShelf.add(app,m,series,source,poster)){problem=tr("De add-on antwoordt niet. Open hem een keer en probeer het opnieuw.");return@launch}
+                if(OfflineShelf.add(app,m,series,source,poster))OfflineTrips.join(app,listOf(offlineId(m))) else{problem=tr("De add-on antwoordt niet. Open hem een keer en probeer het opnieuw.");return@launch}
             }
         }
     }
+    internal fun checkAgain(items:List<OfflineItem>)=viewModelScope.launch{OfflineTrips.forget(getApplication(),items.map{it.id})}
     internal fun removeStored(items:List<OfflineItem>){if(canManageSources)viewModelScope.launch{OfflineShelf.remove(getApplication(),items)}}
     /** Opens the list of TVs for a title that may be played now. */
     internal fun pickTv(m:Media)=play(m,false,null){tvPick=TvRequest(it,false,null)}
@@ -989,7 +991,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
     }
     BackHandler(series!=null && !playbackActive) { vm.closeSeries() }
-    val covered=playbackActive || settings.open || (discovery.isOpen || vm.titleSearches.isNotEmpty()) && series==null
+    val covered=playbackActive || KidsMode.on || settings.open || (discovery.isOpen || vm.titleSearches.isNotEmpty()) && series==null
     // The page carries its own large title; the bar takes over once that has scrolled away.
     var seriesScrolled by remember(series?.source,series?.id){mutableStateOf(false)}
     CompositionLocalProvider(LocalHelpCovered provides covered){Scaffold(modifier=if(covered)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,containerColor=Color.Transparent,contentColor=MaterialTheme.colorScheme.onBackground,topBar={ TopAppBar(colors=TopAppBarDefaults.topAppBarColors(containerColor=Color.Transparent,scrolledContainerColor=Color.Transparent),title={ Column { Text(if(series!=null)(if(seriesScrolled)series.displayTitle() else "") else "StreamCore",style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Row(verticalAlignment=Alignment.CenterVertically){
@@ -1003,7 +1005,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                 val enter=remember(tab){androidx.compose.animation.core.Animatable(0f)}
                 LaunchedEffect(enter){enter.animateTo(1f,androidx.compose.animation.core.tween(200))}
                 CompositionLocalProvider(LocalHelpCovered provides (covered || series!=null || timeline)){Box((if(series!=null)Modifier.fillMaxSize().alpha(0f).clearAndSetSemantics{} else Modifier.fillMaxSize().graphicsLayer{alpha=enter.value;translationY=(1f-enter.value)*10.dp.toPx()}).helpTopic("screen."+HELP_SCREENS[tab])){
-                stateHolder.SaveableStateProvider("$browseReset:$tab") { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null); 4 -> Guide(vm,!playbackActive && series==null); 5 -> MyLibraryScreen(vm,librarySection,{librarySection=it},!playbackActive && series==null) } }
+                stateHolder.SaveableStateProvider("$browseReset:$tab") { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null); 4 -> Guide(vm,!playbackActive && series==null); 5 -> MyLibraryScreen(vm,librarySection,{librarySection=it},!playbackActive && series==null){kind->libraryReturnTab=-1;tab=if(kind==MediaKind.SERIES)2 else 1} } }
                 }}
                 if(timeline){
                     BackHandler(!playbackActive && series==null){timeline=false}
@@ -1048,10 +1050,10 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }}
     }
     LaunchedEffect(vm.profile){LiveSwipe.use(vm.getApplication(),vm.profile)}
-    if(!playbackActive && vm.initialized)LiveInvitationDialog{series->
+    if(!playbackActive && vm.initialized && !KidsMode.on)LiveInvitationDialog{series->
         settings.close();timeline=false;vm.closeSeries();discovery.open(if(series)MediaKind.SERIES else MediaKind.MOVIE,DiscoveryRoute.Live)
     }
-    if(!playbackActive && vm.initialized)WatchlistArrival(vm){settings.close();timeline=false;vm.closeSeries();discovery.close()}
+    if(!playbackActive && vm.initialized && !KidsMode.on)WatchlistArrival(vm){settings.close();timeline=false;vm.closeSeries();discovery.close()}
     if(settings.open && !playbackActive)SettingsScreen(vm,settings,canResetFilters=tab in 1..4 && series==null,resetFilters={confirmBrowseReset=true},help={settings.close();help.start(HelpBook.load(context))},tour={settings.close();replay=true}){settings.close();onProfileChanged()}
     if(confirmBrowseReset)AlertDialog(onDismissRequest={confirmBrowseReset=false},title={Text(tr("Zoekfilters herstellen?"))},text={Text(tr("Herstel de zoekfilters en sortering van de huidige bron en tab. Providerzichtbaarheid en weergave blijven behouden."))},confirmButton={TextButton(onClick={
         if(tab==4){val source=vm.browsePreferences.guideSource().takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.writeGuide(source,vm.browsePreferences.readGuide(source).resetFilters())}
@@ -1072,6 +1074,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                 switchAlternative={offer->vm.beginFailover(playing,offer)},onReleased={vm.playbackReleased(playing)},onCompleted={vm.completed(playing)},originSource=vm.sources.find{it.id==playing.source},profile=vm.profile,streamTo={vm.pickTvFromPlayer(playing)})
         }
     }
+    if(KidsMode.on && !playbackActive)KidsScreen(vm)
     StreamToLayer(vm)
     if(arriving)TourImport(vm.counts.filter{it.kind=="MOVIE"}.sumOf{it.count},vm.counts.filter{it.kind=="SERIES"}.sumOf{it.count},vm.counts.filter{it.kind=="TV"}.sumOf{it.count})
     }

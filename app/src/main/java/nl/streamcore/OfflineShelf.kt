@@ -97,6 +97,7 @@ internal object OfflineShelf{
     }
     suspend fun refresh(context:Context)=busy.withLock{
         val app=context.applicationContext
+        OfflineTrips.load(app)
         val now=withContext(Dispatchers.IO){runCatching{OfflineSelection(app).read()}.getOrNull()}
         if(now!=choice){choice=now;revision=-1;shelf?.release();states.value=OfflineView(linked=now!=null)}
         if(now==null)return@withLock
@@ -111,6 +112,7 @@ internal object OfflineShelf{
         val b=first ?: return@withLock
         revision=b.getLong(OfflineWire.REVISION)
         states.value=OfflineView(true,true,found,b.getLong(OfflineWire.FREE),b.getLong(OfflineWire.USED),b.getBoolean(OfflineWire.WIFI_ONLY,true),b.getBoolean(OfflineWire.CHARGING_ONLY))
+        OfflineTrips.keep(app,found.map{it.id}.toSet())
     }
     private suspend fun send(app:Context,operation:Int,fill:Bundle.()->Unit):Bundle?{
         val target=choice ?: return null

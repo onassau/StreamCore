@@ -402,6 +402,30 @@
         }
       ]
     },
+    "library.trip": {
+      "steps": [
+        {
+          "title": "Plan a trip",
+          "text": "Choose when you leave and for how long. You see whether there is enough to watch and whether it fits."
+        }
+      ]
+    },
+    "library.departure": {
+      "steps": [
+        {
+          "title": "Departure check",
+          "text": "Plays a piece of every title from this device, so the road holds no surprises."
+        }
+      ]
+    },
+    "library.kids": {
+      "steps": [
+        {
+          "title": "Kids screen",
+          "text": "Shows only the titles you choose. You leave it with your screen lock."
+        }
+      ]
+    },
     "guide.day": {
       "steps": [
         {
