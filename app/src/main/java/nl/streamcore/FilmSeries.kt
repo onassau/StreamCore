@@ -67,6 +67,8 @@ internal data class SeriesFilm(val entry:ExternalEntry,val position:Int,val stor
     val genres:List<String> = emptyList(),val backdrop:Boolean=false,val links:List<PhysicalCatalogKey> = emptyList()){
     val ref get()=entry.ref
     val available get()=links.isNotEmpty()
+    /** The catalog has a title like this, but nothing that proves it is this film. */
+    val possible get()=!available && entry.state==Availability.POSSIBLE
     fun upcoming(now:Long=System.currentTimeMillis())=entry.releaseDate?.let{it>now}==true
 }
 internal enum class SeriesOrder(private val nl:String){RELEASE("Op jaartal"),STORY("Tijdlijn"),OWN("Mijn volgorde");val label get()=tr(nl)}
@@ -313,8 +315,9 @@ internal object SeriesSync{
             try{
                 val sources=withContext(Dispatchers.IO){Store(context).sources().filter{it.enabled}.map{it.id}}
                 val library=library(context)
-                val films=withContext(Dispatchers.IO){library.read()}.flatMap{s->s.films.filter{it.available}}.distinctBy{it.ref}
-                SeriesMetadata.complete(context,films,sources,3)
+                val films=withContext(Dispatchers.IO){library.read()}.flatMap{it.films}.distinctBy{it.ref}
+                SeriesMetadata.recognise(context,films,sources,3)
+                SeriesMetadata.complete(context,films.filter{it.available},sources,3)
             }catch(e:CancellationException){throw e}catch(_:Exception){}
             delay(60_000)
         }
@@ -331,6 +334,87 @@ internal object SeriesSync{
  */
 internal object SeriesMetadata{
     private val failed=java.util.concurrent.ConcurrentHashMap<String,Long>()
+    /** The film that is being recognised now, for its card. */
+    val checking=MutableStateFlow<String?>(null)
+    /**
+     * Looks up the titles that may be a film of a series, as their own card would do when it is on screen. Only what the
+     * regular matching accepts turns "possible" into "available"; a title that proves to be another film is let go.
+     */
+    suspend fun recognise(context:Context,films:List<SeriesFilm>,sources:List<String>,priority:Int){
+        val prefs=MetadataPreferences(context)
+        if(!prefs.visibleAutomatic() || films.none{it.possible})return
+        val choice=withContext(Dispatchers.IO){ExtensionPreference(context).read()} ?: return
+        val language=prefs.language();val engine=MetadataEngine.open(context)
+        recognise(Collections.engine(context),films,sources){ref,row->
+            try{lookup(context,engine,choice,prefs,language,engine.crypto.media(row),sources,priority){checking.value=ref}}finally{checking.value=null}
+        }
+    }
+    /** First one certain version of every film, then the other versions, so they join its bundle. [ask] tells whether to go on. */
+    internal suspend fun recognise(titles:CollectionEngine,films:List<SeriesFilm>,sources:List<String>,ask:suspend (String,VisibleCatalog)->Boolean){
+        val refs=films.filter{it.possible}.map{it.ref}.distinct()
+        // A match that was stored a moment ago needs no lookup.
+        withContext(Dispatchers.IO){titles.resolve(refs)}
+        suspend fun links(ref:String)=withContext(Dispatchers.IO){titles.links(ref)}.filter{it.row.source in sources}
+        for(rest in listOf(false,true))for(ref in refs){
+            val known=links(ref)
+            if(known.any{it.confirmed}!=rest)continue
+            for(link in known.filter{!it.confirmed}.take(VERSIONS)){
+                currentCoroutineContext().ensureActive()
+                val more=ask(ref,link.row)
+                withContext(Dispatchers.IO){titles.resolve(listOf(ref))}
+                if(!more)return
+                if(!rest && links(ref).any{it.confirmed})break
+            }
+        }
+    }
+    private suspend fun lookup(context:Context,engine:MetadataEngine,choice:ExtensionChoice,prefs:MetadataPreferences,language:String,media:Media,
+        sources:List<String>,priority:Int,started:()->Unit):Boolean{
+        fun now()=android.os.SystemClock.elapsedRealtime()
+        val key=metadataCacheKey(media,language)
+        if((failed[key] ?: 0L)>now())return true
+        if(DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))return false
+        val learned=TitleRulePreferences(context).read()
+        if(!presentationMetadataQuery(media,language,learned).valid() || media.identity().conflict || media.presentationIdentity(learned).conflict)return true
+        val subject=engine.subject(media,language,choice,learned,sources)
+        if(!subject.wantsLookup() || engine.recent(subject) || DetailLookupGate.blocked(subject.gate))return true
+        var again=true
+        while(true){
+            while(!PriorityExecution.allowed(priority)){currentCoroutineContext().ensureActive();if(!PriorityExecution.enabled(priority))return false;delay(150)}
+            // Null: something more urgent came in between, so this title is asked again.
+            val pause=PriorityExecution.run(priority){
+                try{
+                    MetadataEngine.session(context,choice,ProcessTrace.media(media,"P$priority",language),priority,tr("Mogelijke film herkennen")){
+                        enter()
+                        val row=engine.row(subject)
+                        if(row==null || !engine.unchanged(subject) || engine.recent(subject))return@session
+                        started();open()
+                        val answer=lookupCard(context,engine,subject)
+                        currentCoroutineContext().ensureActive()
+                        if(answer is MetadataAnswer.Found)engine.commit(subject,answer,row){prefs.visibleAutomatic() && prefs.language()==language}
+                        if(answer==MetadataAnswer.Nothing)engine.checked(subject)
+                        // Unsure or refused: not the same question again every time that the page changes.
+                        failed[key]=now()+UNSURE
+                        done(if(answer is MetadataAnswer.Found)tr("Metadata verwerkt") else tr("Geen zekere match"))
+                    }
+                    LookupPause()
+                }catch(e:Exception){
+                    if(e is CancellationException && e !is TimeoutCancellationException)throw e
+                    lookupPause(e)
+                }
+            } ?: continue
+            if(pause.again && again){again=false;continue}
+            if(pause.title>0 || pause.again)failed[key]=now()+maxOf(pause.title,LOOKUP_PAUSE)
+            if(pause.limited){DetailLookupGate.suppress(DetailLookupGate.rateKey(choice),pause.all);return false}
+            if(pause.all>0){
+                // A busy extension says nothing about this title.
+                if(pause.title==0L && again){again=false;delay(pause.all);continue}
+                return false
+            }
+            return true
+        }
+    }
+    private const val VERSIONS=8
+    private const val UNSURE=3_600_000L
     suspend fun complete(context:Context,films:List<SeriesFilm>,sources:List<String>,priority:Int){
         val prefs=MetadataPreferences(context)
         if(!prefs.visibleAutomatic() || films.isEmpty())return

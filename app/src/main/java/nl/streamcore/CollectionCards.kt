@@ -120,12 +120,12 @@ internal fun Availability.icon()=when(this){
     Availability.MISSING->Icons.Default.RadioButtonUnchecked
 }
 /** Colour is never the only signal: every state has its own symbol and text. */
-@Composable internal fun AvailabilityBadge(state:Availability,modifier:Modifier=Modifier,filled:Boolean=true){
+@Composable internal fun AvailabilityBadge(state:Availability,modifier:Modifier=Modifier,filled:Boolean=true,label:String=state.label){
     val color=state.color()
     Row(modifier.then(if(filled)Modifier.background(Color.Black.copy(alpha=.72f),MaterialTheme.shapes.small).padding(horizontal=5.dp,vertical=3.dp) else Modifier),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
         Icon(state.icon(),null,Modifier.size(11.dp),tint=color)
-        Text(state.label,style=MaterialTheme.typography.labelSmall.copy(letterSpacing=0.sp),color=if(filled)Color.White else color,maxLines=1,overflow=TextOverflow.Ellipsis)
+        Text(label,style=MaterialTheme.typography.labelSmall.copy(letterSpacing=0.sp),color=if(filled)Color.White else color,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
 }
 @Composable internal fun ExternalPoster(ref:String?,title:String,modifier:Modifier=Modifier,large:Boolean=false,path:String?=null){

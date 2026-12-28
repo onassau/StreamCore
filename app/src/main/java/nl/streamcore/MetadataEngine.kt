@@ -10,6 +10,10 @@ internal data class MetadataSubject(val media:Media,val language:String,val choi
     val key=metadataCacheKey(media,language)
     val gate=gateKey(key,choice)
     val query=presentationMetadataQuery(media,language,learned)
+    /** Whether a card may be looked up without asking: nothing usable is stored, and the title is clear enough. */
+    fun wantsLookup()=state?.stale!=false && (state==null || match!=null) &&
+        (match!=null || !requiresTitleReview(media,learned) || allowsAutomaticVisualMetadata(media,learned)) &&
+        match?.let{!it.trusted(choice) || it.sourceYear!=media.identity().year}!=true
     companion object{fun gateKey(key:String,choice:ExtensionChoice)=key+":"+choice.component.flattenToString()+":"+choice.fingerprint}
 }
 /** A candidate that was accepted, and why. [poster] fills in when the details come without one. */
@@ -68,6 +72,17 @@ internal class MetadataSession(val client:MetadataServiceClient,val trace:String
         phase(tr("Details ophalen"))
         val record=client.details(search,pick.candidate)
         return MetadataAnswer.Found(record.copy(posterBase64=record.posterBase64 ?: pick.poster),pick.origin,pick.proof)
+    }
+    /** The lookup of a card: the title decides, and otherwise the poster when the user allows that. */
+    suspend fun lookupCard(context:Context,engine:MetadataEngine,s:MetadataSubject):MetadataAnswer=lookup(s){search,ranking->
+        if(ResourcePreferences(context).posterMode()!=PosterMatching.AUTO || !allowsAutomaticVisualMetadata(s.media,s.learned))null
+        else byPoster(s,search,ranking,engine.references(s).ifEmpty{
+            withContext(Dispatchers.IO){
+                val source=Store(context).sources().find{it.id==s.media.source && it.enabled}
+                if(source!=null)withTimeoutOrNull(12_000L){PosterEvidence.ensure(context,s.media,source,1)}
+            }
+            engine.references(s)
+        })
     }
     /** Candidate posters against the artwork of the user's own streams. */
     suspend fun byPoster(s:MetadataSubject,search:HeadlessSearch,ranking:MatchRanking,references:List<PosterFingerprint>):MetadataPick?{
