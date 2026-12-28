@@ -9,19 +9,25 @@ import java.nio.charset.CodingErrorAction
 
 /** How a screen can be asked to play. Open standards first; the last one is only for a TV without them. */
 internal enum class StreamToRoute(private val nl:String){
-    DLNA("DLNA"),DLNA_RELAY("DLNA via dit apparaat"),FCAST("FCast"),PAGE("Browser van de TV");
+    DLNA("DLNA"),DLNA_RELAY("DLNA via dit apparaat"),DLNA_TS("DLNA, omgezet door dit apparaat"),FCAST("FCast"),PAGE("Browser van de TV");
     val label get()=tr(nl)
 }
 /** A screen on the home network that this device used or found. [key] is the TV's own permission. */
 internal data class StreamToDevice(val id:String,val name:String,val host:String,val key:String="",val certificate:String="",
     val secure:Boolean?=null,val lastUsed:Long=0L,val streamCore:Boolean=false,
     /** Address of the UPnP description, port of an FCast receiver, and whether it is a webOS TV. */
-    val dlna:String="",val fcast:Int=0,val webOs:Boolean=false,val worked:StreamToRoute?=null){
+    val dlna:String="",val fcast:Int=0,val webOs:Boolean=false,val worked:StreamToRoute?=null,
+    /** Whether this screen plays MKV files: learned, or chosen by the user. Null: not known yet, so it is tried. */
+    val mkv:Boolean?=null){
     override fun toString()="StreamToDevice($id)"
     /** A [kept] title always comes from this device, so the screen never gets another address for it. */
-    fun routes(kept:Boolean=false):List<StreamToRoute>{
+    fun routes(kept:Boolean=false,matroska:Boolean=false):List<StreamToRoute>{
         val all=buildList{
-            if(dlna.isNotEmpty()){if(!kept)add(StreamToRoute.DLNA);add(StreamToRoute.DLNA_RELAY)}
+            if(dlna.isNotEmpty()){
+                // A screen that is known to refuse MKV is not asked again: it would show its error every time.
+                if(!matroska || mkv!=false){if(!kept)add(StreamToRoute.DLNA);add(StreamToRoute.DLNA_RELAY)}
+                if(matroska)add(StreamToRoute.DLNA_TS)
+            }
             if(fcast>0)add(StreamToRoute.FCAST)
             if(webOs)add(StreamToRoute.PAGE)
         }
@@ -32,11 +38,11 @@ internal data class StreamToDevice(val id:String,val name:String,val host:String
     fun seenAs(now:StreamToDevice)=copy(id=if(now.id.startsWith("ip:"))id else now.id,name=now.name,host=now.host,dlna=now.dlna,fcast=now.fcast,webOs=now.webOs)
     fun json():JSONObject=JSONObject().put("id",id).put("name",name).put("host",host).put("key",key).put("certificate",certificate)
         .put("secure",secure ?: JSONObject.NULL).put("used",lastUsed).put("streamcore",streamCore)
-        .put("dlna",dlna).put("fcast",fcast).put("webos",webOs).put("worked",worked?.name ?: "")
+        .put("dlna",dlna).put("fcast",fcast).put("webos",webOs).put("worked",worked?.name ?: "").put("mkv",mkv ?: JSONObject.NULL)
     companion object{
         fun from(j:JSONObject)=StreamToDevice(j.getString("id"),j.getString("name"),j.getString("host"),j.optString("key"),j.optString("certificate"),
             if(j.isNull("secure"))null else j.getBoolean("secure"),j.optLong("used"),j.optBoolean("streamcore"),
-            j.optString("dlna"),j.optInt("fcast"),j.optBoolean("webos",true),StreamToRoute.entries.firstOrNull{it.name==j.optString("worked")}).also{require(privateIpv4(it.host))}
+            j.optString("dlna"),j.optInt("fcast"),j.optBoolean("webos",true),StreamToRoute.entries.firstOrNull{it.name==j.optString("worked")},if(j.isNull("mkv"))null else j.optBoolean("mkv")).also{require(privateIpv4(it.host))}
     }
 }
 /** Remembered devices first, most recent on top. A new address on the network never makes a second entry. */
@@ -109,14 +115,14 @@ internal class StreamToItem(val media:Media,val title:String,val urls:List<Strin
     val direct get()=urls.last()
     val live get()=media.kind==MediaKind.TV
     fun from(at:Long)=StreamToItem(media,title,urls,at,profile,allowHttp,kept)
-    fun at(address:String)=StreamToItem(media,title,listOf(address),at,profile,allowHttp,kept)
+    fun at(addresses:List<String>)=StreamToItem(media,title,addresses,at,profile,allowHttp,kept)
     override fun toString()="StreamToItem(redacted)"
 }
 private val liveTs=Regex("(/live/[^/?#]+/[^/?#]+/[^/?#]+)\\.ts$")
 /** Told to a player that cannot see the file itself. */
 internal fun mediaType(url:String,live:Boolean):String=when(url.substringBefore('?').substringBefore('#').substringAfterLast('/').substringAfterLast('.',"").lowercase(java.util.Locale.ROOT)){
     "mkv"->"video/x-matroska";"mp4","m4v"->"video/mp4";"avi"->"video/x-msvideo";"mov"->"video/quicktime";"webm"->"video/webm"
-    "mpg","mpeg"->"video/mpeg";"ts"->"video/mp2t";"m3u8"->HLS_TYPE;else->if(live)"video/mp2t" else "video/mp4"
+    "mpg","mpeg"->"video/mpeg";"ts"->"video/mp2t";"wmv","asf"->"video/x-ms-wmv";"m3u8"->HLS_TYPE;else->if(live)"video/mp2t" else "video/mp4"
 }
 internal const val HLS_TYPE="application/vnd.apple.mpegurl"
 /** A TV browser plays HLS better than an endless TS file; the original address stays as second choice. */
@@ -165,7 +171,7 @@ internal data class SubtitleCue(val start:Long,val end:Long,val text:String)
 /** SRT and WebVTT files. Styling is dropped; the TV shows plain text. */
 internal object SubtitleFile{
     const val MAX_BYTES=2*1024*1024
-    private const val MAX_CUES=20_000
+    const val MAX_CUES=20_000
     private val timing=Regex("^\\s*(?:(\\d{1,3}):)?(\\d{1,2}):(\\d{2})[,.](\\d{1,3})\\s*-->\\s*(?:(\\d{1,3}):)?(\\d{1,2}):(\\d{2})[,.](\\d{1,3})")
     private val markup=Regex("<[^>]{0,200}>|\\{\\\\[^}]{0,200}\\}")
     /** Many older files are not UTF-8. */
@@ -176,6 +182,8 @@ internal object SubtitleFile{
         return try{Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString().removePrefix("\uFEFF")}
         catch(_:CharacterCodingException){String(bytes,Charset.forName("windows-1252"))}
     }
+    /** Plain text, without the marks for italics, colour or place. */
+    fun clean(text:String)=text.lines().joinToString("\n"){it.replace(markup,"").replace("&nbsp;"," ").replace("&lt;","<").replace("&gt;",">").replace("&amp;","&").trimEnd('\r')}.trim().take(1000)
     fun parse(text:String):List<SubtitleCue>{
         val cues=ArrayList<SubtitleCue>();val lines=text.lineSequence().toList();var i=0
         while(i<lines.size && cues.size<MAX_CUES){
@@ -183,7 +191,7 @@ internal object SubtitleFile{
             fun at(o:Int)=((g[o].toLongOrNull() ?: 0)*3600+g[o+1].toLong()*60+g[o+2].toLong())*1000+g[o+3].padEnd(3,'0').toLong()
             val body=ArrayList<String>()
             while(i<lines.size && lines[i].isNotBlank())body+=lines[i++]
-            val clean=body.joinToString("\n"){it.replace(markup,"").replace("&nbsp;"," ").replace("&lt;","<").replace("&gt;",">").replace("&amp;","&").trimEnd('\r')}.trim().take(1000)
+            val clean=clean(body.joinToString("\n"))
             if(clean.isNotEmpty() && at(5)>at(1))cues+=SubtitleCue(at(1),at(5),clean)
         }
         return cues.sortedBy{it.start}

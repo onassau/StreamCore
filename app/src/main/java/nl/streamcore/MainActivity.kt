@@ -908,7 +908,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         val item=StreamToItem(m,m.displayTitle(),receiverUrls(m,snapshots[m.source]?.account?.formats.orEmpty()),at,profile,sources.find{it.id==m.source}?.allowHttp==true,
             stored?.let{KeptTitle(it.card.extension){OfflineShelf.open(app,it)}})
         val now=tv
-        if(now!=null && now.device.id==device.id && now.stage==StreamToStage.ACTIVE && now.online)StreamTo.play(item)
+        if(now!=null && now.device.id==device.id && now.stage==StreamToStage.ACTIVE && now.online)StreamTo.play(app,item)
         else StreamTo.start(getApplication(),device,item)
         tvRemoteOpen=true
     }

@@ -66,13 +66,28 @@ internal class StreamToServer(address:InetAddress,private val page:ByteArray?=nu
         return offer(Upstream(source,type,allowHttp,live,part),extension).also{names[source]=it}
     }
     /** Gives a title of this device an address of its own. Null: it can no longer be opened. */
-    suspend fun keep(title:KeptTitle):String?{
+    suspend fun keep(title:KeptTitle,accepted:String?=null):Offer?{
         val file=title.open() ?: return null
-        val kept=Kept(file,mediaType("title."+title.extension,false))
-        val path=synchronized(this){if(server.isClosed)null else offer(kept,title.extension.ifEmpty{"mp4"})}
+        // What is inside decides; the name comes from the provider and can be wrong.
+        val head=ByteArray(FORMAT_HEAD);val n=try{file.read(0,head,head.size)}catch(_:IOException){0}
+        val extension=fileExtension(head.copyOf(maxOf(n,0))) ?: title.extension.ifEmpty{"mp4"}
+        val kept=Kept(file,typeFor(mediaType("title.$extension",false),accepted))
+        val path=synchronized(this){if(server.isClosed)null else offer(kept,extension)}
         if(path==null)kept.close()
-        return path?.let(::address)
+        return path?.let{Offer(address(it),kept.type,file.size)}
     }
+    /** The same for an MKV that the screen gets as MPEG-TS, from this device or passed on from the provider. */
+    fun repack(source:KeptFile,language:String,accepted:String?,sound:Long=0):Offer?{
+        val film=try{MkvToTs.open(source,language,sound)}catch(e:Exception){source.close();throw e}
+        val kept=Kept(film,typeFor("video/mp2t",accepted))
+        val path=synchronized(this){if(server.isClosed)null else offer(kept,"ts")}
+        if(path==null)kept.close()
+        return path?.let{Offer(address(it),kept.type,film.size,film.duration)}
+    }
+    class Offer(val url:String,val type:String,val size:Long,val duration:Long=0)
+    private val sent=java.util.concurrent.atomic.AtomicLong()
+    /** How much of the titles of this device the screens took in this session. */
+    val fetched get()=sent.get()
     val online get()=peer!=null
 
     fun start(){
@@ -155,7 +170,8 @@ internal class StreamToServer(address:InetAddress,private val page:ByteArray?=nu
         val buffer=ByteArray(256*1024);var at=bytes.first
         while(at<=bytes.last){
             val n=what.file.read(at,buffer,minOf(buffer.size.toLong(),bytes.last-at+1).toInt());if(n<=0)throw IOException("Stored title ended early")
-            output.write(buffer,0,n);at+=n
+            // Counted first: a screen can have the last bytes before this thread goes on.
+            sent.addAndGet(n.toLong());output.write(buffer,0,n);at+=n
         }
         output.flush()
     }
@@ -201,7 +217,7 @@ internal class StreamToServer(address:InetAddress,private val page:ByteArray?=nu
         }}
     }
     private fun head(output:OutputStream,status:String,type:String,live:Boolean,more:List<String>){
-        output.write((listOf("HTTP/1.1 $status","Content-Type: $type")+more+listOf("transferMode.dlna.org: Streaming","contentFeatures.dlna.org: DLNA.ORG_OP=${if(live)"00" else "01"};DLNA.ORG_CI=0",
+        output.write((listOf("HTTP/1.1 $status","Content-Type: $type")+more+listOf("transferMode.dlna.org: Streaming","contentFeatures.dlna.org: ${dlnaFeatures(live)}",
             "Access-Control-Allow-Origin: *","Cache-Control: no-store","Connection: close")).joinToString("\r\n",postfix="\r\n\r\n").toByteArray(Charsets.US_ASCII))
         output.flush()
     }

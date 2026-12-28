@@ -48,9 +48,9 @@ internal class FcastLink private constructor(private val socket:Socket,private v
     }
     override suspend fun load(item:StreamToItem,at:Long,subtitles:List<SubtitleCue>){
         started=false;live=item.live;state=receiverState(ReceiverPhase.LOADING);server.clear()
-        val url=item.kept?.let{server.keep(it) ?: throw KeptTitleGone()} ?: item.direct
+        val own=item.kept?.let{server.keep(it) ?: throw KeptTitleGone()};val url=own?.url ?: item.direct
         // Version 2 has no field for a subtitle file.
-        tell(PLAY,JSONObject().put("container",mediaType(url,item.live)).put("url",url).put("time",at/1000.0).put("speed",1.0))
+        tell(PLAY,JSONObject().put("container",own?.type ?: mediaType(url,item.live)).put("url",url).put("time",at/1000.0).put("speed",1.0))
     }
     override suspend fun play()=tell(RESUME)
     override suspend fun pause()=tell(PAUSE)
