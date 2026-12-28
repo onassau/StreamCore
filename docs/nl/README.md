@@ -129,7 +129,7 @@ De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs
 
 ![Getest, na akkoord van de eigenaar ondertekend, daarna een update voor je geïnstalleerde app.](../diagrams/tour/versions-nl.svg)
 
-Een testbuild is een debugversie en geen release. Open de nieuwste geslaagde run en download de APK onder **Artifacts**; daarvoor moet je bij GitHub zijn ingelogd. Elke testbuild heeft een eigen tijdelijke handtekening, dus Android installeert hem niet over de release of over een andere testbuild. Verwijder je de geïnstalleerde app, dan verdwijnen ook de lokale gegevens.
+Een testbuild is een debugversie en geen release. Open de nieuwste geslaagde run en download de APK onder **Artifacts**; daarvoor moet je bij GitHub zijn ingelogd. Hij komt als aparte app, **StreamCore Test**, naast de release te staan. Alle testbuilds hebben [dezelfde testhandtekening](../signing.md#test-builds), dus een nieuwere installeert over een oudere en houdt je gegevens. Een oudere testbuild met een tijdelijke handtekening moet je één keer verwijderen. Verwijder je de geïnstalleerde app, dan verdwijnen ook de lokale gegevens.
 
 **Laatste ondertekende release: v0.8.1 (build 113), 26 december 2026.** Signing, certificaatcontrole, emulator-upgrade vanaf v0.8.0 en beveiligingsscans zijn geslaagd. Bijwerken behoudt je bronnen, bibliotheek, geschiedenis en instellingen. Wat nieuw is sinds v0.6.7 moet nog worden getest op een echte telefoon en met echte providers. [Release-informatie](../releases/v0.8.1.md) · [Alle releases](https://github.com/onassau/StreamCore/releases)
 

@@ -129,7 +129,7 @@ The demo provider is inside the app: bundles, film series, channels, a guide and
 
 ![Tested, then signed after approval by the owner, then an update for your installed app.](docs/diagrams/tour/versions.svg)
 
-A test build is a debug build, not a release. Open the newest successful run and download the APK under **Artifacts**; this needs a GitHub login. Every test build has its own temporary signature, so Android will not install it over the release or over another test build. Removing the installed app also deletes its local data.
+A test build is a debug build, not a release. Open the newest successful run and download the APK under **Artifacts**; this needs a GitHub login. It installs next to the release as a separate app, **StreamCore Test**. All test builds have [the same test signature](docs/signing.md#test-builds), so a newer one installs over an older one and keeps your data. An older test build with a temporary signature has to be removed once. Removing the installed app also deletes its local data.
 
 **Latest signed release: v0.8.1 (build 113), 26 December 2026.** Signing, certificate check, emulator upgrade from v0.8.0 and security scans succeeded. Updating keeps your sources, library, history and settings. What is new since v0.6.7 still needs testing on a physical phone and with real providers. [Release notes](docs/releases/v0.8.1.md) · [All releases](https://github.com/onassau/StreamCore/releases)
 
