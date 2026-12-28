@@ -426,6 +426,14 @@
         }
       ]
     },
+    "library.places": {
+      "steps": [
+        {
+          "title": "Continue here",
+          "text": "Takes over where the other device stopped. What you watched here later stays."
+        }
+      ]
+    },
     "library.departure": {
       "steps": [
         {

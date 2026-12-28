@@ -61,6 +61,7 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.6 | Watch without internet: films, episodes and seasons on the device through an optional add-on, an Offline library, Save locally | In development; [scope](offline.md), physical test open |
 | v0.8.8 | Titles made ready on another device through Synced Devices Mesh, also episodes | In development; [scope](offline.md#on-another-device), physical test open |
 | v0.8.9 | A stored title on the TV over the home network | In development; [scope](offline.md#on-the-tv), physical test open |
+| v0.8.11 | Positions of titles on another device come back after a trip | In development; [scope](offline.md#on-another-device), physical test open |
 | v0.8.10 | A trip that fills itself, three episodes ahead, a check of the sound | In development; [scope](offline.md#a-trip-that-fills-itself), physical test open |
 | v0.8.7 | A trip with a departure check, and a simple screen for children | In development; [scope](offline.md#a-trip), physical test open |
 | Next | Richer programme details through the Companion; TV and guide in one place in the navigation | Planned; [steps](tv-guide.md#next-steps) |
@@ -178,7 +179,8 @@ A separate, optional add-on with its own repository. Owner decision, 28 December
 | StreamCore v0.8.8 | Preparing the tablet from your own phone through Synced Devices Mesh, also episodes | In development; needs no newer add-on, physical test open |
 | StreamCore v0.8.9 | Film night: a stored title on the TV over the home network | In development; needs no newer add-on, physical test open |
 | StreamCore v0.8.10 | Fill a trip by itself, the next episodes ahead, a check of the languages | In development; needs no newer add-on, physical test open |
-| Next | Storage on Android TV; positions that go back to the other devices after a trip | Planned |
+| StreamCore v0.8.11 | Back home: go on where the other device stopped | In development; needs no newer add-on, physical test open |
+| Next | Storage on Android TV | Planned |
 | Later | Watching together on two tablets | Planned |
 
 ## 7. Potential further add-ons

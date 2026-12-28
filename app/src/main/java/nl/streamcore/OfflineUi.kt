@@ -244,7 +244,7 @@ internal fun offlineTiles(items:List<OfflineItem>)=items.groupBy{i->if(i.card.se
             }
         }
         if(view.answered && travel.loaded && (travel.trip!=null || vm.canManageSources))item(key="trip",span={GridItemSpan(maxLineSpan)}){OfflineTripCard(view,travel,vm,{if(vm.canManageSources)go("trip")},{go("check")}){kids=true}}
-        item(key="away",span={GridItemSpan(maxLineSpan)}){OfflineAwayCard()}
+        item(key="away",span={GridItemSpan(maxLineSpan)}){OfflineAwayCard(vm)}
         if(view.answered && tiles.isEmpty())item(key="empty",span={GridItemSpan(maxLineSpan)}){Empty(tr("Nog niets klaar"),tr("Tik bij een film of aflevering op de drie puntjes en kies Offline klaarzetten. Daarna speelt hij ook zonder internet."))}
         if(!view.answered)items(6,key={"wait$it"}){Box(Modifier.fillMaxWidth().aspectRatio(2f/3f).clip(MaterialTheme.shapes.medium).background(placeholderFill()))}
         items(tiles,key={it.key}){tile->OfflineCardView(tile,vm){open=tile.key}}

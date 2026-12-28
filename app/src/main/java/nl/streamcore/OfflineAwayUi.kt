@@ -73,6 +73,12 @@ private fun awayPart(state:AwayState)=when(state){
     AwayState.READY->tr("Staat klaar");AwayState.LOADING,AwayState.QUEUED,AwayState.WAITING->tr("Onderweg");AwayState.SEARCHING->tr("Wordt daar opgezocht")
     AwayState.PAUSED->tr("Gepauzeerd");AwayState.FAILED->tr("Daar ging iets mis");AwayState.MISSING->tr("Daar niet beschikbaar");AwayState.REMOVED->tr("Daar verwijderd")
 }
+/** Where the other device is: the last thing that was watched there. */
+internal fun awayPlaceText(wish:AwayWish):String{
+    val (code,place)=wish.news.maxByOrNull{it.value.at}?.toPair() ?: return ""
+    val name=wish.title+(AwayWire.episode(code)?.let{" · "+tr("S{0} A{1}",it.season,it.number)} ?: "")
+    return if(place.seen)tr("Daar gekeken: {0}",name) else tr("Daar gebleven bij {0}, {1} min",name,(place.position/60_000).toInt())
+}
 private fun awayDone(wish:AwayWish)=wish.current?.let{it.ready==wish.size}==true
 @Composable private fun AwayIcon(wish:AwayWish?,state:PeerSyncState?,size:Int=24){
     val wrong=wish!=null && wish.current==null && state in setOf(PeerSyncState.NO_MATCH,PeerSyncState.NO_KNOWLEDGE,PeerSyncState.FAILED)
@@ -153,14 +159,14 @@ private fun awayDone(wish:AwayWish)=wish.current?.let{it.ready==wish.size}==true
 }
 
 /** In the Offline library: what was asked of other devices, one line for each device. */
-@Composable internal fun OfflineAwayCard(){
+@Composable internal fun OfflineAwayCard(vm:MainModel){
     val book by OfflineAway.state.collectAsState();if(book.shown.isEmpty())return
     var open by remember{mutableStateOf<String?>(null)};val states=rememberAwayStates(book.shown)
     Surface(Modifier.fillMaxWidth().testTag("offline-away-card"),shape=MaterialTheme.shapes.large,color=MaterialTheme.colorScheme.surfaceContainerHigh){
         Column(Modifier.padding(vertical=8.dp)){
             Text(tr("Op andere toestellen"),Modifier.padding(horizontal=16.dp,vertical=6.dp),style=MaterialTheme.typography.titleSmall)
             book.shown.groupBy{it.peer}.forEach{(peer,list)->
-                val done=list.count(::awayDone)
+                val done=list.count(::awayDone);val news=list.filter{it.news.isNotEmpty()}
                 Row(Modifier.fillMaxWidth().clickable{open=peer}.testTag("offline-away-device").padding(horizontal=16.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
                     Icon(if(done==list.size)Icons.Default.OfflinePin else Icons.Default.TabletAndroid,null,tint=if(done==list.size)MaterialTheme.colorScheme.primary else LocalContentColor.current)
                     Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){
@@ -169,6 +175,10 @@ private fun awayDone(wish:AwayWish)=wish.current?.let{it.ready==wish.size}==true
                         LinearProgressIndicator(progress={list.sumOf{it.current?.ready ?: 0}.toFloat()/list.sumOf{it.size}.coerceAtLeast(1)},modifier=Modifier.fillMaxWidth().height(3.dp).clip(MaterialTheme.shapes.small))
                     }
                     Icon(Icons.Default.KeyboardArrowRight,null)
+                }
+                if(news.isNotEmpty())Row(Modifier.fillMaxWidth().padding(start=52.dp,end=8.dp).testTag("away-places"),verticalAlignment=Alignment.CenterVertically){
+                    Text(if(news.size==1)awayPlaceText(news[0]) else tr("Daar gekeken: {0} titels",news.size),Modifier.weight(1f),style=MaterialTheme.typography.bodySmall,maxLines=2,overflow=TextOverflow.Ellipsis)
+                    TextButton(onClick={vm.takePlaces(list)},enabled=vm.playing==null && (vm.historyEnabled || vm.continuityEnabled),modifier=Modifier.testTag("away-take").helpTopic("library.places")){Text(tr("Hier verder kijken"))}
                 }
             }
         }

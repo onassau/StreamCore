@@ -57,7 +57,8 @@ internal data class OfflineView(val linked:Boolean=false,val answered:Boolean=fa
     val ready get()=items.filter{it.ready}
     val active get()=items.any{it.state in setOf(OfflineState.QUEUED,OfflineState.LOADING,OfflineState.WAITING)}
 }
-internal fun offlineId(m:Media)=stableId("offline-v1",m.source,m.kind.name,m.id)
+internal fun offlineId(m:Media)=offlineId(m.source,m.kind,m.id)
+internal fun offlineId(source:String,kind:MediaKind,id:String)=stableId("offline-v1",source,kind.name,id)
 /** What this app gets back with a stored title: enough to recognise it, to keep its progress and to play the next one. */
 internal fun offlineCard(m:Media,series:Media?)=OfflineCard(m.displayTitle().ifBlank{m.title}.take(300),series?.displayTitle()?.take(300).orEmpty(),episodeNumber(m).season?.takeIf{series!=null} ?: 0,episodeNumber(m).episode?.takeIf{series!=null} ?: 0,
     m.identity().year ?: 0,m.url.substringBefore('?').substringBefore('#').substringAfterLast('/').substringAfterLast('.',"").lowercase().takeIf{it.matches(Regex("[a-z0-9]{1,8}"))}.orEmpty(),

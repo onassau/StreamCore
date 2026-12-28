@@ -426,6 +426,14 @@
         }
       ]
     },
+    "library.places": {
+      "steps": [
+        {
+          "title": "Hier verder kijken",
+          "text": "Neemt over waar het andere toestel is gebleven. Wat je hier later keek, blijft staan."
+        }
+      ]
+    },
     "library.departure": {
       "steps": [
         {
