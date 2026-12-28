@@ -321,6 +321,8 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
     val all=rememberFilmSeries()
     val seen=seenFilms(vm)
     var query by rememberSaveable{mutableStateOf("")}
+    var top by rememberSaveable{mutableIntStateOf(0)}
+    val searchBack=rememberSearchBack(query){query="";top++}
     var films by rememberSaveable{mutableIntStateOf(0)}
     var rating by rememberSaveable{mutableFloatStateOf(0f)}
     var popular by rememberSaveable{mutableStateOf(false)}
@@ -335,11 +337,11 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
     Column(Modifier.widthIn(max=1200.dp).fillMaxSize()){
         SettingsBar(tr("Collecties"),back,close)
         if(all==null)LinearProgressIndicator(Modifier.fillMaxWidth())
-        LazyVerticalGrid(GridCells.Adaptive(300.dp),Modifier.weight(1f).testTag("series-overview"),contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
+        LazyVerticalGrid(GridCells.Adaptive(300.dp),Modifier.weight(1f).testTag("series-overview"),state=rememberGridFrom(top),contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
             horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
             item(key="filters",span={GridItemSpan(maxLineSpan)}){
                 Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
-                    OutlinedTextField(query,{query=it.take(100)},Modifier.fillMaxWidth(),singleLine=true,label={Text(tr("Zoek een reeks of film"))},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(query,{query=""})})
+                    OutlinedTextField(query,{query=it.take(100)},Modifier.fillMaxWidth().then(searchBack),singleLine=true,label={Text(tr("Zoek een reeks of film"))},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(query,{query=""})})
                     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
                         MenuChip(sort.label,true,SeriesSort.entries,sort,{it.label},Icons.Default.Sort){sort=it}
                         MenuChip(if(films==0)tr("Aantal films") else tr("Minstens {0} films",films),films>0,listOf(0,3,4,5,8,10),films,{if(it==0)tr("Elk aantal") else tr("Minstens {0} films",it)}){films=it}

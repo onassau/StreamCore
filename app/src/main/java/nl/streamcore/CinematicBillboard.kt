@@ -13,6 +13,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +25,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -84,7 +88,7 @@ internal fun billboardHeightDp(width:Int,height:Int):Float=if(width>height && he
 @Composable internal fun BillboardStage(heroes:List<HeroTitle>,pager:PagerState,list:LazyListState,active:Boolean){
     val stage=LocalCinematicStage.current ?: return
     val token=remember{Any()}
-    DisposableEffect(stage,heroes,active){
+    DisposableEffect(stage,heroes,active,pager,list){
         if(active && heroes.isNotEmpty())stage.show(token,StageScene(heroes.map{it.image},1f,
             page={pager.currentPage+pager.currentPageOffsetFraction},
             scroll={if(list.firstVisibleItemIndex==0)list.firstVisibleItemScrollOffset.toFloat() else Float.MAX_VALUE/4}))
@@ -121,6 +125,38 @@ internal fun billboardHeightDp(width:Int,height:Int):Float=if(width>height && he
                 Box(Modifier.padding(horizontal=3.dp).width(width).height(4.dp).clip(CircleShape)
                     .background(if(i==pager.currentPage)Color.White else Color.White.copy(alpha=.35f)))
             }
+        }
+    }
+}
+
+/** The featured title before it is known: picture, title, facts, text, both buttons and the dots, each in its own place. */
+@Composable internal fun BillboardPlaceholder(kind:MediaKind,modifier:Modifier=Modifier){
+    val fill=placeholderFill()
+    val label=if(kind==MediaKind.SERIES)tr("Uitgelichte serie laden…") else tr("Uitgelichte film laden…")
+    val quiet=MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=.7f)
+    val wide=LocalConfiguration.current.let{it.screenWidthDp>it.screenHeightDp}
+    val tall=LocalConfiguration.current.screenHeightDp>=500
+    val align=if(wide)Alignment.Start else Alignment.CenterHorizontally
+    @Composable fun bar(fraction:Float,height:Int)=Box(Modifier.fillMaxWidth(fraction).height(height.dp).clip(RoundedCornerShape(8.dp)).background(fill))
+    Column(modifier.fillMaxWidth().height(billboardHeight()).testTag("billboard-placeholder").clearAndSetSemantics{contentDescription=label}){
+        Column(Modifier.weight(1f).fillMaxWidth().padding(horizontal=20.dp),horizontalAlignment=align){
+            Column(Modifier.weight(1f).fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp,Alignment.CenterVertically)){
+                if(tall){
+                    Icon(if(kind==MediaKind.SERIES)Icons.Default.VideoLibrary else Icons.Default.Movie,null,Modifier.size(44.dp),tint=quiet)
+                    Text(label,color=quiet,style=MaterialTheme.typography.labelLarge,maxLines=1)
+                }
+            }
+            Column(Modifier.widthIn(max=460.dp).fillMaxWidth(),horizontalAlignment=align,verticalArrangement=Arrangement.spacedBy(10.dp)){
+                bar(.78f,34)
+                bar(.6f,14)
+                if(tall){bar(1f,10);bar(.86f,10)}
+                Row(Modifier.fillMaxWidth().padding(top=4.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                    for(icon in listOf(Icons.Default.PlayArrow,Icons.Default.Info))Box(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(6.dp)).background(fill),contentAlignment=Alignment.Center){Icon(icon,null,tint=quiet)}
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top=10.dp),horizontalArrangement=Arrangement.Center){
+            repeat(HERO_LIMIT){i->Box(Modifier.padding(horizontal=3.dp).width(if(i==0)18.dp else 6.dp).height(4.dp).clip(CircleShape).background(fill))}
         }
     }
 }

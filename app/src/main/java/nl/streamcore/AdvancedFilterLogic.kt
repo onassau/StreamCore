@@ -10,3 +10,5 @@ enum class AddedPeriod(private val nl:String,val days:Int){
 }
 internal fun AddedPeriod.cutoff(now:Long):Long?=if(days==0)null else now-days*86_400_000L
 internal fun BrowseChoice.resetFilters():BrowseChoice=BrowseChoice(layout=layout,density=density)
+/** How a tab starts. Countries that are switched off are a lasting choice about the catalog, not a passing filter. */
+internal fun BrowseChoice.startOver():BrowseChoice=resetFilters().copy(excludedRegions=excludedRegions)
