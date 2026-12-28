@@ -1,5 +1,13 @@
 # StreamCore changelog
 
+## v0.8.20 — A score that stays the same (development · code 136)
+
+- **No more jumping scores.** In a list you saw the score of one source first, and a few seconds later the one of the source that you prefer. A title now shows **★ …** until the preferred source has answered, and then one score.
+- **Sooner.** The scores of new titles are asked almost at once instead of after four seconds.
+- **Never stuck.** When the add-on is away or does not answer within 12 seconds, you see the score that is known.
+
+Which score counts did not change: the first source in your order that has one, never an average. Needs no newer add-on. Not yet tested on a physical phone. [How it works](docs/ratings-and-retention.md#one-number-not-two-after-each-other).
+
 ## v0.8.19 — Every list with posters goes first (development · code 135)
 
 - **What you look at gets its information first, everywhere.** The order is always: the title you opened, then the posters on your screen, then everything else. That was so in the catalog and the search results. It now also holds for the pages of **Ontdekken**, your **Bibliotheek**, the **Catalog Time Machine**, the result of a swipe and the related titles in the details.
