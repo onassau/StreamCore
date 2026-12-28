@@ -34,7 +34,7 @@ The owner of a device can switch off **Receive films from my other devices** in 
 
 ## Continue watching everywhere, per profile
 
-In **Settings → Profiles**, every profile can switch on **Continue watching on my other devices**. It is off until you choose it, and it counts for that profile only.
+In **Settings → Profile and privacy → Profiles**, every profile can switch on **Continue watching on my other devices**. It is off until you choose it, and it counts for that profile only.
 
 Profiles belong to one device. StreamCore recognises you by the **name of the profile**: "Sam" on the phone and "Sam" on the tablet are the same person. Switch it on in both. The first profile of every StreamCore is called "Owner"; give it a name of your own first, otherwise everybody's first profile would be the same person.
 
