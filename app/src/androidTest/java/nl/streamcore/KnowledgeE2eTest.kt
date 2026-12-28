@@ -70,7 +70,7 @@ class KnowledgeE2eTest{
         step("seed")
         runBlocking{
             val store=Store(context);val crypto=store.catalogCrypto();val db=CatalogDb.open(context);val md=MetadataCacheDb.get(context)
-            cache().clear();OfflineAway.clear(context)
+            cache().clear();OfflineAway.clear(context);WatchOn.clear(context)
             md.openHelper.writableDatabase.let{sql->for(t in listOf("knowledge_request","knowledge_peer","knowledge_decision","knowledge_audit","knowledge_change"))sql.execSQL("DELETE FROM $t")}
             store.saveSources(listOf(Source(source,"E2E","https://"+requireNotNull(args.getString("provider"))+".invalid",SourceKind.M3U)))
             db.catalog().insert(films().map{crypto.row(it,"e2e")});db.catalog().activate(ActiveCatalog(source,"MOVIE","e2e"));db.catalog().migrated(MigratedSource(source))
@@ -234,6 +234,43 @@ class KnowledgeE2eTest{
             }
             fail("Tasks: "+OfflineAway.state.value.tasks.map{it.states to it.closed})
         }}finally{OfflineAway.shelf=real;runBlocking{OfflineTrips.plan(context,null)}}
+    }
+    /** The phone sends a film from where it was, hears "yes", and later hears how far the tablet came. */
+    @Test fun watchPhone(){
+        step("watchPhone");awayCatalog()
+        app{
+            val device=runBlocking{KnowledgeSync.devices(context).devices.single()}
+            assertEquals(SyncStart.PLANNED,runBlocking{WatchOn.send(context,device,films()[0],"Voorbeeldfilm",43*60_000L,7_200_000L)})
+            val end=System.currentTimeMillis()+240_000
+            while(System.currentTimeMillis()<end){
+                val book=WatchOn.state.value
+                if(book.sent.single().reply==WatchReply.WATCHING && book.far.singleOrNull()?.place?.spot?.position==3_600_000L)return
+                repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}
+            }
+            fail("Reply: "+WatchOn.state.value.sent.map{it.reply}+", places: "+WatchOn.state.value.far.size)
+        }
+    }
+    /** The tablet gets the question on its screen. Playing itself is left out, because these addresses lead nowhere. */
+    @Test fun watchTablet(){
+        step("watchTablet");awayCatalog()
+        app{
+            until(240_000){shown(hasTestTag("watch-call"))};shot("watch-call")
+            val call=WatchOn.state.value.calls.single();assertEquals(43*60_000L,call.ask.spot.position)
+            runBlocking{WatchOn.reply(context,call.id,WatchReply.WATCHING)}
+            val dao=MetadataCacheDb.get(context).knowledge();val end=System.currentTimeMillis()+240_000
+            fun arrived(ref:String)=runBlocking{dao.peers(ref).any{it.state=="APPLIED" || it.state=="SAME"}}
+            var told=false
+            while(System.currentTimeMillis()<end){
+                if(!told && arrived(WatchOnWire.answerRef(call.id))){
+                    val film=runBlocking{Store(context).catalogCrypto().media(CatalogDb.open(context).catalog().playableRow(call.source,"MOVIE",call.media)!!)}
+                    WatchOn.moved(film,watchCheckpoint(film,3_600_000,7_200_000,System.currentTimeMillis())!!);runBlocking{WatchOn.flush(context)};told=true
+                }
+                // No question ever ends up as metadata.
+                if(told && arrived(WatchOnWire.placeRef("MOVIE",call.source,call.media))){assertTrue(runBlocking{films().all{stored(it)==null}});return}
+                repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}
+            }
+            fail("Told: $told")
+        }
     }
     /** expect = identity on the confirmed item, or none. */
     @Test fun verify(){

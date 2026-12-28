@@ -63,6 +63,16 @@ class BundleKnowledgeDeviceTest{
         val (c,_)=receiver("https://provider-b.invalid");assertTrue(c.knowledge.commonProviders(entries.map{it.providerToken}.toSet(),session).isEmpty())
     }
 
+    /** The film goes on the same way, but an earlier StreamCore, which only knows the other keys, finds nothing of it. */
+    @Test fun aFilmForAnotherDeviceSpeaksItsOwnLanguage()=runBlocking{
+        val (a,films)=sender();val (b,own)=receiver()
+        val entries=a.knowledge.exportAway("MOVIE",a.source,films[1].id,WatchOnWire.ASK,session,WatchOnWire.NAMESPACE,true)
+        assertEquals(setOf(WatchOnWire.NAMESPACE to WatchOnWire.ASK),entries.map{it.namespace to it.externalId}.toSet());assertEquals(3,entries.size)
+        assertEquals(own[1].id,b.knowledge.locateAway(entries,session).first().id);assertTrue(own.all{b.stored(it)==null})
+        assertEquals(entries.map{it.providerToken}.toSet(),b.knowledge.commonProviders(entries.map{it.providerToken}.toSet(),session))
+        val before=setOf(session,AwayWire.key(session)).map{ProviderIntersection.providerToken("https://provider-a.invalid",it)}
+        assertTrue(entries.none{it.providerToken in before});assertFalse(entries.joinToString{it.encode()}.contains("Voorbeeld"))
+    }
     @Test fun wholeBundleAppliesWithoutCompanionSurvivesRestartAndIsIdempotent()=runBlocking{
         val (a,films)=sender();val (b,own)=receiver()
         val entries=a.export(films[1]) // the menu may be opened on another variant than the confirmed one
