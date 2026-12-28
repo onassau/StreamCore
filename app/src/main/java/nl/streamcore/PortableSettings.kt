@@ -49,6 +49,7 @@ internal object PortableSettings{
         "import-diagnostics" to mapOf("enabled" to flag(true)),
         "discovery" to mapOf("notify" to flag(true),"recommend_history" to flag(false),"follow" to flag(false),"series-order" to choice("RELEASE",setOf("RELEASE","STORY"))),
         "extras_preferences" to mapOf("enabled" to flag(false)),
+        SubtitlePreferences.NAME to mapOf("automatic" to flag(true),"hearing" to flag(false),"machine" to flag(false),"size" to Field(1f){it is Float && it in SubtitlePreferences.SIZES}),
         "knowledge_auto_v1" to mapOf("enabled" to flag(false)),
         "device-policy" to mapOf("allow-protected-capture" to flag(false))
     )

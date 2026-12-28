@@ -2,7 +2,7 @@
 
 This is the overview for StreamCore and all of its add-ons. It lives here because StreamCore defines the contracts between the apps. The add-ons link to this page and do not keep a list of their own.
 
-**Checked up to:** StreamCore build 132 · Metadata Companion build 24 · Synced Devices Mesh build 22 · Offline Travel Cinema build 1.
+**Checked up to:** StreamCore build 133 · Metadata Companion build 25 · Synced Devices Mesh build 22 · Offline Travel Cinema build 1.
 
 A version name can cover several builds, so the **build number** decides. You find it in the Settings of StreamCore, and for every app in the Android app info or the name of the download.
 
@@ -26,14 +26,15 @@ A version name can cover several builds, so the **build number** decides. You fi
 
 ### StreamCore and Metadata Companion
 
-| | Companion build 11 (v0.1.7-alpha) | Companion builds 21–22 (v0.8.0–v0.8.1) | Companion build 23 (v0.8.2, development) | Companion build 24 (v0.8.3, development) |
-| --- | --- | --- | --- | --- |
-| **StreamCore build 39** (v0.5.15) | Metadata | Metadata | Metadata | Metadata |
-| **StreamCore build 86** (v0.6.7) | Metadata | Metadata | Metadata | Metadata |
-| **StreamCore builds 112–113** (v0.8.0–v0.8.1) | Metadata; for lists and trailers StreamCore asks to update the add-on | Everything | Everything except IMDb ratings | Everything except IMDb ratings and people |
-| **StreamCore builds 114–115** (v0.8.2–v0.8.3, development) | The same as 112–113 | Everything | Everything except IMDb ratings | Everything except IMDb ratings and people |
-| **StreamCore build 120** (v0.8.4, development) | The same as 112–113 | Everything except IMDb ratings | Everything | Everything except people |
-| **StreamCore builds 121–132** (v0.8.5–v0.8.16, development) | The same as 112–113 | Everything except IMDb ratings and people | Everything except people | Everything |
+| | Companion build 11 (v0.1.7-alpha) | Companion builds 21–22 (v0.8.0–v0.8.1) | Companion build 23 (v0.8.2, development) | Companion build 24 (v0.8.3, development) | Companion build 25 (v0.8.4, development) |
+| --- | --- | --- | --- | --- | --- |
+| **StreamCore build 39** (v0.5.15) | Metadata | Metadata | Metadata | Metadata | Metadata |
+| **StreamCore build 86** (v0.6.7) | Metadata | Metadata | Metadata | Metadata | Metadata |
+| **StreamCore builds 112–113** (v0.8.0–v0.8.1) | Metadata; for lists and trailers StreamCore asks to update the add-on | Everything | Everything except IMDb ratings | Everything except IMDb ratings and people | Everything except IMDb ratings, people and extra subtitles |
+| **StreamCore builds 114–115** (v0.8.2–v0.8.3, development) | The same as 112–113 | Everything | Everything except IMDb ratings | Everything except IMDb ratings and people | Everything except IMDb ratings, people and extra subtitles |
+| **StreamCore build 120** (v0.8.4, development) | The same as 112–113 | Everything except IMDb ratings | Everything | Everything except people | Everything except people and extra subtitles |
+| **StreamCore builds 121–132** (v0.8.5–v0.8.16, development) | The same as 112–113 | Everything except IMDb ratings and people | Everything except people | Everything | Everything except extra subtitles |
+| **StreamCore build 133** (v0.8.17, development) | The same as 112–113 | Everything except IMDb ratings, people and extra subtitles | Everything except people and extra subtitles | Everything except extra subtitles | Everything |
 
 "People" means photos, counts and the page of a person. Names and roles are there in every combination.
 
@@ -45,7 +46,7 @@ StreamCore build 13 (v0.4.3) has no connection for this add-on.
 | --- | --- |
 | **StreamCore builds 13, 39 and 86** (v0.4.3, v0.5.15, v0.6.7) | No connection; Mesh does nothing for StreamCore |
 | **StreamCore builds 112–113** (v0.8.0–v0.8.1) | Everything |
-| **StreamCore builds 114–115 and 120–132** (v0.8.2–v0.8.16, development) | Everything |
+| **StreamCore builds 114–115 and 120–133** (v0.8.2–v0.8.17, development) | Everything |
 
 ### StreamCore and Offline Travel Cinema
 
@@ -54,13 +55,13 @@ StreamCore build 13 (v0.4.3) has no connection for this add-on.
 | **StreamCore builds 13–121** (v0.4.3–v0.8.5) | No connection; the add-on does nothing for StreamCore |
 | **StreamCore build 122** (v0.8.6, development) | Everything except a trip, the departure check, the kids screen and titles for another device |
 | **StreamCore build 123** (v0.8.7, development) | Everything except titles for another device |
-| **StreamCore builds 124–132** (v0.8.8–v0.8.16, development) | Everything |
+| **StreamCore builds 124–133** (v0.8.8–v0.8.17, development) | Everything |
 
 ### Two devices with each other
 
 | | Builds that work together |
 | --- | --- |
-| StreamCore on both devices | 112–115 and 120–132, in any combination. Scores of other sources arrive only from and on builds 120–132, references to people only from and on builds 121–132, titles for another device only from and on builds 124–132, and the language of a trip and positions on the other device only from and on builds 127–132 |
+| StreamCore on both devices | 112–115 and 120–133, in any combination. Scores of other sources arrive only from and on builds 120–133, references to people only from and on builds 121–133, titles for another device only from and on builds 124–133, and the language of a trip and positions on the other device only from and on builds 127–133 |
 | Mesh on both devices | 21–22, in any combination |
 
 ## From which build per function
@@ -82,6 +83,7 @@ Both sides need at least the build in their column. "Every build from" matters f
 | Setup in one step | Optional setup extras | 111 (v0.7.11), every build from 112 | 20 (v0.7.0-alpha) |
 | Ratings of other sources, such as IMDb | `ratings.v1`, operations 22–23 | 120 (v0.8.4) | 23 (v0.8.2) |
 | Photos, films and series of people in the credits | `people.v1`, operation 24 and capability `people` | 121 (v0.8.5) | 24 (v0.8.3) |
+| Extra subtitles | `subtitles.v1`, operations 25–27 | 133 (v0.8.17) | 25 (v0.8.4) |
 | Lists in the language of the app | `appLanguage`, optional | 112 (v0.8.0) | 20 (v0.7.0-alpha) |
 
 ¹ The oldest build in the current Companion repository. Earlier builds came from this repository and are not covered here.
@@ -147,10 +149,10 @@ The code of StreamCore 122 and Offline Travel Cinema 1 ran together by hand on o
 
 Not established:
 
-- StreamCore 123–132 with Offline Travel Cinema 1 together on one device. The contract files are the same as in build 122.
+- StreamCore 123–133 with Offline Travel Cinema 1 together on one device. The contract files are the same as in build 122.
 - StreamCore 122 with Offline Travel Cinema 1 on a physical device, with a real provider, or Save locally from the first tap to the file.
-- StreamCore 124–132 with Offline Travel Cinema 1 and Mesh together on two devices.
-- StreamCore 122–132 with the Companion and Mesh did not run together. Their contract files did not change since build 121.
+- StreamCore 124–133 with Offline Travel Cinema 1 and Mesh together on two devices.
+- StreamCore 122–133 with the Companion and Mesh did not run together. Their contract files did not change since build 121; build 133 adds the one for extra subtitles, which older builds of the add-on do not know.
 - StreamCore 121 with Companion 24 ran together only in the screenshot test on demo data, in one process and with invented people.
 - StreamCore 120 with Companion 23 ran together only in the screenshot test on demo data, in one process and with invented scores.
 - StreamCore 113–115 with Companion 22 did not run together in CI. The contract files are identical to those of build 112.

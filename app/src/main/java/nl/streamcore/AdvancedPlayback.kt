@@ -57,6 +57,7 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
@@ -147,6 +148,15 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
                 .setPreferredAudioLanguages(*preferredLanguageOrder(preferredAudio,initialPreferences.audio2,original).toTypedArray()).build()
         }
     }
+    // Fetched subtitles are drawn by StreamCore itself, so choosing them never restarts the stream.
+    var extra by remember(player){mutableStateOf<ExtraSubtitle?>(null)}
+    var finding by remember(player){mutableStateOf(false)}
+    var played by remember(player){mutableStateOf(false)}
+    /** Something else was chosen here, so nothing appears by itself any more. */
+    var declined by remember(player){mutableStateOf(false)}
+    var extraRound by remember(player){mutableIntStateOf(0)}
+    val extraSize=remember(context,profile){SubtitlePreferences(context,profile)}.size
+    val background=rememberCoroutineScope()
     val experience=remember(player){PlaybackSession()}
     var didPlay by remember(player){mutableStateOf(player.isPlaying)}
     var lastValidPosition by remember(player){mutableLongStateOf(resume.coerceAtLeast(0L))}
@@ -201,6 +211,29 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
         player.trackSelectionParameters=player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(type,false)
             .setOverrideForType(TrackSelectionOverride(choice.group.mediaTrackGroup,listOf(choice.index))).build()
+    }
+    /** Null takes them away, also for the next time that this title plays. */
+    fun showExtra(value:ExtraSubtitle?){
+        val had=extra!=null;extra=value;declined=value==null
+        if(value!=null)player.trackSelectionParameters=player.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT).setTrackTypeDisabled(C.TRACK_TYPE_TEXT,true).build()
+        else if(had)background.launch{ExtraSubtitles.keep(context,profile,m,null)}
+    }
+    val wantsExtra=ExtraSubtitles.offered(m) && !subtitlesOff && !declined
+    LaunchedEffect(player,state){if(state==Player.STATE_READY)played=true}
+    // Once per title: buffering or seeking does not ask again.
+    LaunchedEffect(player,played,wantsExtra,extraRound){
+        if(!wantsExtra || !played || extra!=null)return@LaunchedEffect
+        val wished=subtitleWish(context,profile)
+        val kept=ExtraSubtitles.kept(context,profile,m)
+        val texts=tracksFor(player.currentTracks,C.TRACK_TYPE_TEXT).filter{it.group.isTrackSupported(it.index)}
+        // Subtitles of the stream itself go first, unless others were chosen by hand for this title.
+        if((kept as? KeptSubtitle.Text)?.subtitle?.chosen!=true && texts.any{t->t.group.getTrackFormat(t.index).let{f->f.selectionFlags and C.SELECTION_FLAG_FORCED==0 && wished.any{subtitleLanguage(f.language)==it}}})return@LaunchedEffect
+        finding=true
+        try{
+            val sound=tracksFor(player.currentTracks,C.TRACK_TYPE_AUDIO).firstOrNull{it.group.isTrackSelected(it.index)}?.let{it.group.getTrackFormat(it.index).language}
+            val found=ExtraSubtitles.automatic(context,profile,m,sound)
+            if(found!=null && extra==null){showExtra(found);message=found.title()}
+        }finally{finding=false}
     }
     DisposableEffect(player,lifecycle) {
         val oldBrightness=window?.attributes?.screenBrightness
@@ -409,6 +442,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
     Box(Modifier.fillMaxSize().background(Color.Black).then(if(full)Modifier else Modifier.safeDrawingPadding())){
         AndroidView(factory={PlayerView(it).apply{this.player=player;useController=false;setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)}},
             modifier=Modifier.fillMaxSize(),update={it.player=player;it.resizeMode=resize})
+        extra?.let{SubtitleOverlay(it,extraSize,{player.currentPosition},Modifier.fillMaxSize().padding(bottom=if(controls && !locked)132.dp else 0.dp))}
         Box(Modifier.fillMaxSize()
             .pointerInput(player,locked,handoffPending) {
                 detectTapGestures(onTap={if(locked){showControls()}else{controls=!controls;touch++}},onDoubleTap={p->
@@ -532,20 +566,35 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
         val options=tracksFor(tracks,type)
         AlertDialog(onDismissRequest={dialog="";showControls()},title={Text(if(type==C.TRACK_TYPE_AUDIO)tr("Audiotracks") else tr("Ondertitels"))},text={
             Column(Modifier.heightIn(max=420.dp).verticalScroll(rememberScrollState())){
-                TextButton(onClick={applyPreference(type,if(type==C.TRACK_TYPE_AUDIO)preferredAudio else preferredText);dialog=""}){Text(tr("Automatisch / voorkeur"))}
-                if(type==C.TRACK_TYPE_TEXT)TextButton(onClick={applyPreference(type,preferredText,true);dialog=""}){Text(tr("Uitgeschakeld"))}
+                val extras=type==C.TRACK_TYPE_TEXT && ExtraSubtitles.offered(m)
+                extra?.takeIf{extras}?.let{e->
+                    Row(Modifier.fillMaxWidth().padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){RadioButton(true,null);Text(e.title(),Modifier.weight(1f))}
+                    SubtitleTiming(e.delay){by->
+                        val moved=e.copy(delay=(e.delay+by).coerceIn(-SubtitleShelf.MAX_DELAY,SubtitleShelf.MAX_DELAY));extra=moved
+                        background.launch{ExtraSubtitles.keep(context,profile,m,moved)}
+                    }
+                }
+                if(extras)TextButton(onClick={dialog="extra"}){Icon(Icons.Default.Search,null);Spacer(Modifier.width(8.dp));Text(if(finding)tr("Extra ondertitels zoeken…") else tr("Extra ondertitels zoeken"))}
+                TextButton(onClick={
+                    // What was fetched by itself is the automatic choice; only a choice by hand is given back.
+                    if(!extras || extra?.chosen!=false)applyPreference(type,if(type==C.TRACK_TYPE_AUDIO)preferredAudio else preferredText)
+                    if(extras && extra?.chosen!=false){extra=null;declined=false;background.launch{ExtraSubtitles.forget(context,profile,m);extraRound++}}
+                    dialog=""
+                }){Text(tr("Automatisch / voorkeur"))}
+                if(type==C.TRACK_TYPE_TEXT)TextButton(onClick={showExtra(null);applyPreference(type,preferredText,true);dialog=""}){Text(tr("Uitgeschakeld"))}
                 if(options.isEmpty())Text(tr("Geen tracks door de stream gemeld."))
                 options.forEach{t->
                     val f=t.group.getTrackFormat(t.index)
                     val enabled=t.group.isTrackSupported(t.index)
-                    Row(Modifier.fillMaxWidth().clickable(enabled=enabled){selectTrack(type,t);dialog=""}.padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
+                    Row(Modifier.fillMaxWidth().clickable(enabled=enabled){if(type==C.TRACK_TYPE_TEXT)showExtra(null);selectTrack(type,t);dialog=""}.padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
                         RadioButton(selected=t.group.isTrackSelected(t.index),onClick=null,enabled=enabled)
-                        Text(trackTitle(f.language,t.number,f.label,f.selectionFlags and C.SELECTION_FLAG_FORCED!=0,f.roleFlags and (C.ROLE_FLAG_CAPTION or C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND)!=0,f.channelCount)+(if(type==C.TRACK_TYPE_AUDIO && sameTrackLanguage(f.language,original))tr(" (Origineel)") else "")+(if(enabled)"" else tr(" · Niet ondersteund")),Modifier.weight(1f))
+                        Text((if(type==C.TRACK_TYPE_TEXT)languageFlag(f.language)?.let{"$it "}.orEmpty() else "")+trackTitle(f.language,t.number,f.label,f.selectionFlags and C.SELECTION_FLAG_FORCED!=0,f.roleFlags and (C.ROLE_FLAG_CAPTION or C.ROLE_FLAG_DESCRIBES_MUSIC_AND_SOUND)!=0,f.channelCount)+(if(type==C.TRACK_TYPE_AUDIO && sameTrackLanguage(f.language,original))tr(" (Origineel)") else "")+(if(enabled)"" else tr(" · Niet ondersteund")),Modifier.weight(1f))
                     }
                 }
             }
         },confirmButton={TextButton(onClick={dialog="";showControls()}){Text(tr("Sluiten"))}})
     }
+    if(dialog=="extra")SubtitleFinder(m,profile,extra,{found->showExtra(found);if(found==null)applyPreference(C.TRACK_TYPE_TEXT,preferredText);dialog="";showControls()}){dialog="";showControls()}
     if(dialog=="settings")AlertDialog(onDismissRequest={dialog="";showControls()},title={Text(tr("Playerinstellingen"))},text={
         Column(Modifier.heightIn(max=480.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(tr("Beeldverhouding"),style=MaterialTheme.typography.labelLarge)
@@ -569,8 +618,8 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
             }
             Text(tr("Standaard ondertiteltaal"),style=MaterialTheme.typography.labelLarge)
             Row(Modifier.horizontalScroll(rememberScrollState())){
-                languageOptions().forEach{(code,label)->FilterChip(!subtitlesOff&&preferredText==code,{preferredText=code;subtitlesOff=false;prefs.edit().putString("text",code).putBoolean("textOff",false).apply();applyPreference(C.TRACK_TYPE_TEXT,code)},{Text(label)},Modifier.padding(end=4.dp))}
-                FilterChip(subtitlesOff,{subtitlesOff=true;prefs.edit().putBoolean("textOff",true).apply();applyPreference(C.TRACK_TYPE_TEXT,preferredText,true)},{Text(tr("Uit"))})
+                languageOptions().forEach{(code,label)->FilterChip(!subtitlesOff&&preferredText==code,{preferredText=code;subtitlesOff=false;prefs.edit().putString("text",code).putBoolean("textOff",false).apply();if(extra==null)applyPreference(C.TRACK_TYPE_TEXT,code)},{Text(flagged(code,label))},Modifier.padding(end=4.dp))}
+                FilterChip(subtitlesOff,{subtitlesOff=true;extra=null;prefs.edit().putBoolean("textOff",true).apply();applyPreference(C.TRACK_TYPE_TEXT,preferredText,true)},{Text(tr("Uit"))})
             }
             }
             Row(verticalAlignment=Alignment.CenterVertically){Text(tr("Volgende aflevering automatisch"),Modifier.weight(1f));Switch(autoNext,{autoNext=it;prefs.edit().putBoolean("autoNext",it).apply()})}

@@ -127,7 +127,7 @@ private fun openScreenSharing(context:android.content.Context)=listOf("android.s
 }
 
 private fun stageText(s:StreamToSession)=when(s.stage){
-    StreamToStage.CONNECTING->if(s.reading!=null)tr("Ondertitels lezen… {0}%",(s.reading*100).toInt()) else tr("Verbinden met {0}…",s.device.name)
+    StreamToStage.CONNECTING->if(s.finding)tr("Extra ondertitels zoeken…") else if(s.reading!=null)tr("Ondertitels lezen… {0}%",(s.reading*100).toInt()) else tr("Verbinden met {0}…",s.device.name)
     StreamToStage.ASKING->tr("Kies op de TV voor toestaan")
     StreamToStage.OPENING->tr("Starten op {0}…",s.device.name)
     StreamToStage.ACTIVE->when{
@@ -196,7 +196,7 @@ private fun trackName(t:StreamToTrack,index:Int)=trackTitle(t.language.ifBlank{n
             if(s.item.kept!=null)KeptNote(tr("Speelt vanaf dit apparaat. Laat het aan en op wifi, liefst aan de lader. Het scherm mag uit."))
             if(s.stage!=StreamToStage.ACTIVE){
                 if(s.reading!=null)LinearProgressIndicator({s.reading},Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
-                if(s.reading!=null)TextButton(onClick=StreamTo::skipText){Text(tr("Nu starten zonder ondertitels"))}
+                if(s.reading!=null || s.finding)TextButton(onClick=StreamTo::skipText){Text(tr("Nu starten zonder ondertitels"))}
             }
             if(s.stage==StreamToStage.ACTIVE && !s.item.live){
                 val total=s.duration.coerceAtLeast(1L).toFloat()
@@ -229,7 +229,8 @@ private fun trackName(t:StreamToTrack,index:Int)=trackTitle(t.language.ifBlank{n
             }
         }
     }
-    if(sheet!=null)ModalBottomSheet(onDismissRequest={sheet=null}){
+    if(sheet=="extra")SubtitleFinder(s.item.media,s.item.profile,null,{found->if(found!=null)StreamTo.extra(found);sheet=null}){sheet=null}
+    else if(sheet!=null)ModalBottomSheet(onDismissRequest={sheet=null}){
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=32.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
             if(sheet=="audio"){
                 Text(tr("Audio op de TV"),style=MaterialTheme.typography.titleMedium)
@@ -245,13 +246,15 @@ private fun trackName(t:StreamToTrack,index:Int)=trackTitle(t.language.ifBlank{n
             }else{
                 Text(tr("Ondertitels op de TV"),style=MaterialTheme.typography.titleMedium)
                 val tracks=if(s.texts.isEmpty())s.receiver?.text.orEmpty() else emptyList()
-                Choice(tr("Uit"),s.subtitle==null && tracks.none{it.active}){StreamTo.text(-1)}
-                tracks.forEachIndexed{i,t->Choice(trackName(t,i),t.active){StreamTo.text(i)}}
-                s.texts.forEach{t->Choice(t.title(),s.text==t.number){if(s.text!=t.number)StreamTo.ownText(t.number)}}
+                Choice(tr("Uit"),s.subtitle==null && tracks.none{it.active}){if(s.extra)scope.launch{ExtraSubtitles.keep(context,s.item.profile,s.item.media,null)};StreamTo.text(-1)}
+                tracks.forEachIndexed{i,t->Choice(flagged(t.language,trackName(t,i)),t.active){StreamTo.text(i)}}
+                s.texts.forEach{t->Choice(flagged(t.language,t.title()),s.text==t.number){if(s.text!=t.number)StreamTo.ownText(t.number)}}
                 if(s.text==0L)s.subtitle?.let{Choice(it,true){}}
                 s.reading?.let{Text(tr("Ondertitels lezen… {0}%",(it*100).toInt()),style=MaterialTheme.typography.bodySmall);LinearProgressIndicator({it},Modifier.fillMaxWidth())}
                 if(s.texts.isEmpty() && s.pictureTexts)Text(tr("De ondertitels in dit bestand zijn plaatjes. Die kan StreamCore niet naar de TV sturen; kies een SRT-bestand."),style=MaterialTheme.typography.bodySmall)
                 if(s.item.kept==null && s.matroska)Text(tr("Ondertitels uit de film zelf gaan alleen mee als je de film eerst op dit apparaat klaarzet."),style=MaterialTheme.typography.bodySmall)
+                if(s.finding)Text(tr("Extra ondertitels zoeken…"),style=MaterialTheme.typography.bodySmall)
+                if(s.route!=StreamToRoute.FCAST && !s.item.live)TextButton(onClick={sheet="extra"}){Icon(Icons.Default.Search,null);Spacer(Modifier.width(8.dp));Text(tr("Extra ondertitels zoeken"))}
                 if(s.route!=StreamToRoute.FCAST)TextButton(onClick={file.launch(arrayOf("*/*"))}){Icon(Icons.Default.FileOpen,null);Spacer(Modifier.width(8.dp));Text(tr("SRT- of WebVTT-bestand kiezen"))}
                 if(StreamToFeature.TRACKS !in s.features){
                     Text(if(s.route==StreamToRoute.FCAST)tr("FCast kan geen los ondertitelbestand tonen.") else tr("Een ander bestand of een andere timing start de stream kort opnieuw op dezelfde plek."),style=MaterialTheme.typography.bodySmall)

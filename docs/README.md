@@ -35,6 +35,7 @@ StreamCore plays your own authorized sources. Start without integrations; add op
 - [Help and first start](help-and-first-start.md) · [App language](app-language.md)
 - [Settings navigation](settings-navigation.md) · [Cinematic interface](cinematic-interface.md) · [Catalog discovery](catalog-discovery.md)
 - [Swiping together on your own devices](live-swipe.md) — room, messages, privacy, tests
+- [Extra subtitles](extra-subtitles.md) — subtitles in your language when the stream has none, with flags, filters and preferences.
 - [Streaming to a TV](stream-to-device.md) — remote, rules, security, limits
 - [Bundle knowledge sync between devices](bundle-knowledge-sync.md) — contract, receive policy, tests
 - [Cinematic interface](cinematic-interface.md) — stage, billboard, motion and limits

@@ -1,5 +1,15 @@
 # StreamCore changelog
 
+## v0.8.17 — Subtitles in your language, also when the stream has none (development · code 133)
+
+- **Extra subtitles by themselves.** Does a film or episode have no subtitles in your language, then the Metadata add-on looks for them and StreamCore shows them, on this device and on the TV. When the film is spoken in your language already, nothing happens.
+- **Choose with flags.** In the player under **Ondertitels**, on the remote of the TV, and in the three dots of a film or episode: pick languages by their flag, filter on descriptions of sounds, machine translations, parts in another language or one source, and see which release fits your stream best.
+- **Without a restart in the player.** Subtitles appear over the picture at once, with their own timing in steps of half a second.
+- **Remembered per title**, encrypted on this device. So they work without internet and are not fetched twice.
+- **Your preferences** stand under Instellingen → Voorkeuren → **Extra ondertitels**: fetch automatically, descriptions of sounds, machine translations, size and the order of the sources. The languages are those of **Talen en ondertiteling**, now with flags too.
+
+Needs Metadata Companion v0.8.4 with at least one subtitle source switched on there; all of them are off at first. Tested with the invented subtitles of the demo; not yet with a real source, on a physical phone or on a TV. [How it works](docs/extra-subtitles.md).
+
 ## v0.8.16 — http or https, always in view (development · code 132)
 
 - **http or https is a choice in front of the address.** Some apps turn http into https when you copy an address. That used to disappear in the hidden field; now you always see which one it is, also for the EPG address. A pasted address sets the choice itself.

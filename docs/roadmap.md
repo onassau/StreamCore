@@ -62,6 +62,7 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.8 | Titles made ready on another device through Synced Devices Mesh, also episodes | In development; [scope](offline.md#on-another-device), physical test open |
 | v0.8.9 | A stored title on the TV over the home network | In development; [scope](offline.md#on-the-tv), physical test open |
 | v0.8.11 | Positions of titles on another device come back after a trip | In development; [scope](offline.md#on-another-device), physical test open |
+| v0.8.17 | Extra subtitles through the Metadata add-on, by themselves or chosen with flags and filters, in the player and on the TV | In development; [scope](extra-subtitles.md), test with a real source and on the TV open |
 | v0.8.16 | http or https is always in view at a source address, with an offer to try http when https fails | In development; [scope](catalog-management.md#http-or-https-of-a-source), test on a phone open |
 | v0.8.15 | Possible films of a series are recognised without opening them | In development; [scope](film-series.md#a-film-that-may-be-in-your-catalog), physical test open |
 | v0.8.14 | A TV that does not know MKV gets the same picture and sound as MPEG-TS, remembered per TV, with the subtitles of the film | In development; [scope](stream-to-device.md#mkv-for-a-tv-that-does-not-know-it), test on the TV open |
@@ -93,6 +94,7 @@ The precise accelerated Core patch numbers are proposals implementing the owner'
 | Later | Richer details and discovery | Planned |
 | v0.8.2 | IMDb ratings and vote counts, with IMDb and TMDB in the order you choose | In development, with StreamCore v0.8.4; [how it works](ratings-and-retention.md), [scope](#in-development-imdb-ratings-and-source-order), physical test open |
 | v0.8.3 | Person references, photos and the work of a person, for cast and crew in StreamCore | In development, with StreamCore v0.8.5; [how it works](cast-and-crew.md), works on the owner's phone |
+| v0.8.4 | Subtitles from OpenSubtitles.com, SubDL and Gestdown, each off by default, with the user's own free key where one is needed | In development, with StreamCore v0.8.17; [how it works](extra-subtitles.md), test with real accounts open |
 | Later | Details for TV guide programmes and episodes, from sources in the order you choose | Planned; [scope](#planned-tv-programme-details-and-source-order) |
 | Later | Distributed API lookups & shared knowledge | Planned |
 | v1.0.0 | Stable Release | Planned |
