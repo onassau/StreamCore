@@ -121,8 +121,8 @@ De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs
 <!-- versions -->
 | App | Ondertekende release | Ontwikkelversie | Testbuild |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.15 (build 131)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.1) | **v0.8.3 (build 24)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.17 (build 133)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.1) | **v0.8.4 (build 25)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.1) | **v0.8.1 (build 22)** | [nieuwste van develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema/tree/develop) | nog niet | **v0.1.0 (build 1)** | [nieuwste van develop](https://github.com/onassau/StreamCore-OfflineTravelCinema/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 <!-- /versions -->
@@ -143,6 +143,7 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 
 | Versie | Wat je ervan merkt |
 | --- | --- |
+| v0.8.17 (ontwikkelversie) | [Ondertitels in jouw taal](../extra-subtitles.md), ook als de stream ze niet heeft: opgehaald via de Metadata Companion, te kiezen met vlaggetjes en filters, in de speler en op de tv |
 | v0.8.15 (ontwikkelversie) | [Mogelijke films vanzelf herkend](../film-series.md#a-film-that-may-be-in-your-catalog): een filmreeks zoekt elke film op die misschien in je catalogus staat, zodat je ze niet meer een voor een hoeft te openen |
 | v0.8.14 (ontwikkelversie) | [MKV op elke tv](../stream-to-device.md#mkv-for-a-tv-that-does-not-know-it): je telefoon pakt de film om tijdens het afspelen, zonder verlies, onthoudt welke tv dat nodig heeft, en stuurt de ondertitels uit de film mee |
 | v0.8.13 (ontwikkelversie) | [Filmavond met uitleg](../stream-to-device.md#what-the-tv-is-told): de tv hoort wat een opgeslagen film echt is, en je ziet waarom als hij weigert |

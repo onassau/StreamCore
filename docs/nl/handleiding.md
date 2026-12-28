@@ -46,7 +46,7 @@ De instellingen staan in groepen. Klap een groep uit, tik op een onderdeel en ga
 | Groep | Wat je er vindt |
 | --- | --- |
 | Profiel en privacy | Profielen, verder kijken en geschiedenis, schermopnames |
-| Voorkeuren | Talen en ondertiteling, Slim afspelen en scores |
+| Voorkeuren | Talen en ondertiteling, [Extra ondertitels](../extra-subtitles.md), Slim afspelen en scores |
 | Uiterlijk | Films en series bundelen, procesbalk, zoekfilters herstellen |
 | Metadata, trailers en processen | Metadata ophalen, streaminformatie, trailers, processen en tempo |
 | Catalogus en herkenning | Titels en posters herkennen, titelregels, importdiagnostiek |
