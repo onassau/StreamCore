@@ -25,18 +25,18 @@ class WatchOnUiTest{
     private val context:Context=InstrumentationRegistry.getInstrumentation().targetContext
     private val source="watch-source";private val film=Media("film-1",source,"Voorbeeldfilm (2014)",MediaKind.MOVIE,url="https://stream.invalid/film.mp4")
     private val posted=java.util.concurrent.CopyOnWriteArrayList<KnowledgeRequestRow>()
-    private val devices=WatchOn.devices;private val post=WatchOn.post;private var before=emptyList<Source>()
+    private val devices=WatchOn.devices;private val post=WatchOn.post;private var before=emptyList<Source>();private val directory get()=context.getSharedPreferences("local_profiles",Context.MODE_PRIVATE);private var profiles:String?=null
     private val tablet=SyncDevice("0123456789abcdef",PeerSyncState.IDLE,0,"Tablet")
 
     @Before fun fill()=runBlocking{
-        val store=Store(context);before=store.sources();store.saveSources(listOf(Source(source,"Bron","https://provider-a.invalid",SourceKind.M3U)))
+        val store=Store(context);before=store.sources();profiles=directory.getString("directory",null);store.saveSources(listOf(Source(source,"Bron","https://provider-a.invalid",SourceKind.M3U)))
         val db=CatalogDb.open(context);db.catalog().insert(listOf(store.catalogCrypto().row(film,"watch")));db.catalog().activate(ActiveCatalog(source,"MOVIE","watch"));db.catalog().migrated(MigratedSource(source))
         WatchOn.clear(context);WatchOnNews.tapped.value=null
         WatchOn.devices={listOf(tablet)}
         WatchOn.post={c,row->posted+=row;MetadataCacheDb.get(c).knowledge().let{it.requestState(row.ref,"SUBMITTED",row.updatedAt);it.putPeers(listOf(KnowledgePeerRow(row.ref,tablet.id,"Tablet",PeerSyncState.APPLIED.name,row.updatedAt)))};SyncStart.PLANNED}
     }
     @After fun restore()=runBlocking{
-        WatchOn.devices=devices;WatchOn.post=post;WatchOn.clear(context);CatalogDb.open(context).catalog().run{deleteCatalog(source);deleteActive(source)};Store(context).saveSources(before)
+        WatchOn.devices=devices;WatchOn.post=post;WatchOn.clear(context);directory.edit().putString("directory",profiles).commit();CatalogDb.open(context).catalog().run{deleteCatalog(source);deleteActive(source)};Store(context).saveSources(before)
     }
     private inline fun app(block:()->Unit){try{ActivityScenario.launch(MainActivity::class.java).use{block()}}finally{compose.mainClock.advanceTimeBy(1_000)}}
     private fun until(what:String,condition:()->Boolean){try{compose.waitUntil(30_000){condition()}}catch(e:ComposeTimeoutException){throw AssertionError("Not reached: $what",e)}}
@@ -78,9 +78,12 @@ class WatchOnUiTest{
     @Test fun nothingArrivesWhereTheOwnerDoesNotWantIt()=runBlocking{
         WatchOn.setAllowed(context,false)
         try{assertEquals(1,arrives(WatchOnWire.ASK,ask().encode()).rejected);assertTrue(WatchOn.state.value.calls.isEmpty())}finally{WatchOn.setAllowed(context,true)}
-        val place=WatchPlace("00112233aabbccdd","Tablet",WatchSpot(null,600_000,7_200_000),System.currentTimeMillis(),false).encode()
+        val place=WatchPlace("00112233aabbccdd","Tablet",WatchSpot(null,600_000,7_200_000),System.currentTimeMillis(),false,WatchOnWire.who("Sam")).encode()
+        val sam=LocalProfiles(context).run{val me=read().active;save(me,null,"Sam",false).profiles.first{it.name=="Sam"}.context}
         assertEquals("Not asked for",1,arrives(WatchOnWire.PLACE,place).rejected)
-        WatchOn.setSharing(context,true);try{assertEquals(1,arrives(WatchOnWire.PLACE,place).applied);assertEquals("Voorbeeldfilm (2014)".take(13),WatchOn.state.value.far.single().title.take(13))}finally{WatchOn.setSharing(context,false)}
+        WatchOn.setSharing(context,sam,true);assertEquals(1,arrives(WatchOnWire.PLACE,place).applied)
+        val known=WatchOn.state.value.far.single();assertEquals("Only in the profile of that name",sam.id,known.profile);assertEquals("Voorbeeldfilm",known.title.take(13))
+        assertTrue(watchOffers(WatchOn.state.value,emptyList()).isEmpty())
     }
     @Test fun aSentTitleTellsWhereItWasLeftAndNothingElseDoes()=runBlocking{
         fun progress(position:Long)=watchCheckpoint(film,position,7_200_000,System.currentTimeMillis())!!

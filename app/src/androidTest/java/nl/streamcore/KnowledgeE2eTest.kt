@@ -266,7 +266,7 @@ class KnowledgeE2eTest{
                     WatchOn.moved(film,watchCheckpoint(film,3_600_000,7_200_000,System.currentTimeMillis())!!);runBlocking{WatchOn.flush(context)};told=true
                 }
                 // No question ever ends up as metadata.
-                if(told && arrived(WatchOnWire.placeRef("MOVIE",call.source,call.media))){assertTrue(runBlocking{films().all{stored(it)==null}});return}
+                if(told && arrived(WatchOnWire.placeRef("MOVIE",call.source,call.media,ProfileContext.LOCAL.id))){assertTrue(runBlocking{films().all{stored(it)==null}});return}
                 repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}
             }
             fail("Told: $told")

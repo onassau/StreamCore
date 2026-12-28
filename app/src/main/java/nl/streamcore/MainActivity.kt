@@ -260,7 +260,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun completed(m:Media){
         if(!historyEnabled)return
         val old=watchProgress[watchKey(m)]?.takeIf{it.matches(m) && !it.deleted} ?: return
-        if(!old.seen)old.copy(seen=true,revision=maxOf(System.currentTimeMillis(),old.revision+1)).let{persistWatch(it);WatchOn.moved(m,it)}
+        if(!old.seen)old.copy(seen=true,revision=maxOf(System.currentTimeMillis(),old.revision+1)).let{persistWatch(it);WatchOn.moved(m,it,profile)}
     }
     internal var seriesIntelligenceEnabled by mutableStateOf(watchPreferences.getBoolean("series_intelligence",true)); private set
     internal fun setSeriesIntelligenceEnabled(value:Boolean){
@@ -917,7 +917,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         if(watchOnBusy!=null)return
         watchOnBusy=device.id;watchOnNote=null
         viewModelScope.launch{
-            try{watchOnNote=when(WatchOn.send(getApplication(),device,request.media,request.title,request.position,request.duration)){
+            try{watchOnNote=when(WatchOn.send(getApplication(),device,request.media,request.title,request.position,request.duration,profile)){
                 SyncStart.PLANNED,SyncStart.DEFERRED->null
                 SyncStart.UNAVAILABLE->tr("Deze bron heeft geen naam die het andere toestel kan herkennen.")
                 else->tr("Kon niet worden gestuurd. Controleer de koppeling met je andere toestel.")
@@ -1044,7 +1044,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         val next=observedWatch(old,checkpoint,historyEnabled)
         if(old!=null && old.copy(lastPlayed=next.lastPlayed,revision=next.revision)==next)return
         if(playing?.let{watchKey(it)}==key){startAtZero=false;startAt=null}
-        persistWatch(next);WatchOn.moved(m,next)
+        persistWatch(next);WatchOn.moved(m,next,profile)
     }
     fun favorite(m:Media)=toggleCollection(m,LibraryCollection.FAVORITE)
     fun watchlist(m:Media)=toggleCollection(m,LibraryCollection.WATCHLIST)

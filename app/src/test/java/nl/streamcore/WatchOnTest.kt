@@ -8,8 +8,8 @@ class WatchOnTest{
     private val id="00000000-0000-4000-8000-000000000001";private val hour=60*60_000L;private val now=100*hour
     private fun ask(revision:Int=1,at:Long=now,stop:Boolean=false,episode:EpisodeKey?=null)=WatchAsk(id,revision,WatchSpot(episode,43*60_000L,2*hour),at,"Telefoon",stop)
     private fun sent(ask:WatchAsk=ask(),reply:WatchReply?=null)=WatchSent(ask,"0123456789abcdef","Tablet","MOVIE","s","m","Film",reply)
-    private fun place(at:Long=now,position:Long=43*60_000L,seen:Boolean=false,device:String="00112233aabbccdd",episode:EpisodeKey?=null)=WatchPlace(device,"Tablet",WatchSpot(episode,position,2*hour),at,seen)
-    private fun known(place:WatchPlace=place(),kind:String="MOVIE",media:String="m",others:List<Pair<String,String>> = emptyList())=WatchKnown(place,kind,"s",media,"Titel",others)
+    private fun place(at:Long=now,position:Long=43*60_000L,seen:Boolean=false,device:String="00112233aabbccdd",episode:EpisodeKey?=null)=WatchPlace(device,"Tablet",WatchSpot(episode,position,2*hour),at,seen,WatchOnWire.who("Sam"))
+    private fun known(place:WatchPlace=place(),kind:String="MOVIE",media:String="m",others:List<Pair<String,String>> = emptyList(),profile:String=DEFAULT_WATCH_PROFILE)=WatchKnown(place,kind,"s",media,"Titel",others,profile)
     private fun row(at:Long,media:String="m",kind:MediaKind=MediaKind.MOVIE,series:String="")=WatchProgress("s",media,kind,"l",1,100,at,"t",seriesId=series)
 
     @Test fun messagesAndBookComeBackAsTheyWere(){
@@ -21,7 +21,7 @@ class WatchOnTest{
     /** A film is named by the bundle, as a token. The message itself has no title, source or address. */
     @Test fun messageNamesOnlyThePlaceAndTheDevice(){
         assertEquals(setOf("v","id","rev","at","from","stop","position","duration"),JSONObject(String(ask().encode())).keys().asSequence().toSet())
-        assertEquals(setOf("v","device","from","at","seen","position","duration"),JSONObject(String(place().encode())).keys().asSequence().toSet())
+        assertEquals(setOf("v","device","from","at","seen","who","position","duration"),JSONObject(String(place().encode())).keys().asSequence().toSet())
     }
     @Test fun laterFieldsAreIgnoredAndStrangeMessagesRefused(){
         val good=JSONObject(String(ask().encode()));assertEquals(ask(),WatchAsk.decode(JSONObject(good.toString()).put("room","woonkamer").toString().toByteArray()))
@@ -36,7 +36,7 @@ class WatchOnTest{
         assertEquals(3,keys.toSet().size)
         for(type in listOf(WatchOnWire.ASK,WatchOnWire.ANSWER,WatchOnWire.PLACE)){val row=WatchOnWire.row(type,id);assertEquals(type to id,WatchOnWire.parse(row));assertNull(AwayWire.parse(row));assertTrue(Parcel.known(row))}
         assertNull(WatchOnWire.parse(AwayWire.wishRow(id)));assertNull(WatchOnWire.parse("watch:film-1"));assertFalse(Parcel.known("film-1"))
-        assertTrue(BundleWire.uuid(WatchOnWire.answerRef(id)));assertTrue(BundleWire.uuid(WatchOnWire.placeRef("MOVIE","s","m")));assertNotEquals(WatchOnWire.placeRef("MOVIE","s","m"),WatchOnWire.placeRef("SERIES","s","m"))
+        assertTrue(BundleWire.uuid(WatchOnWire.answerRef(id)));assertTrue(BundleWire.uuid(WatchOnWire.placeRef("MOVIE","s","m","a")));assertNotEquals(WatchOnWire.placeRef("MOVIE","s","m","a"),WatchOnWire.placeRef("SERIES","s","m","a"));assertNotEquals(WatchOnWire.placeRef("MOVIE","s","m","a"),WatchOnWire.placeRef("MOVIE","s","m","b"))
     }
     @Test fun aQuestionWaitsForSomeTimeAndCanBeTakenBack(){
         val (one,fresh)=watchReceive(WatchBook(loaded=true),ask(),"MOVIE","s","m","Film",now);assertTrue(fresh);assertEquals(id,one.call(now)!!.id)
@@ -69,6 +69,14 @@ class WatchOnTest{
         assertEquals("Two devices, two places",2,watchKeep(book,known(place(device="ffffffffffffffff"))).first.far.size)
         val series=watchKeep(WatchBook(),known(place(episode=EpisodeKey(1,2)),"SERIES","show")).first
         assertTrue("Another episode here, later",watchOffers(series,listOf(row(now+1,"e3",MediaKind.EPISODE,"show"))).isEmpty())
+    }
+    @Test fun everyProfileHasItsOwnPlaces(){
+        assertEquals("The same name is the same person",WatchOnWire.who("Sam"),WatchOnWire.who(" sam "));assertNotEquals(WatchOnWire.who("Sam"),WatchOnWire.who("Kim"))
+        assertFalse("The name itself stays here",String(place().encode()).contains("Sam"))
+        val kim=ProfileContext(id);val book=watchKeep(watchKeep(WatchBook(),known()).first,known(place(now-1),profile=id)).first
+        assertEquals(2,book.far.size);assertEquals(now-1,watchOffers(book,emptyList(),kim).single().place.at);assertEquals(now,watchOffers(book,emptyList()).single().place.at)
+        fun first(name:String)=LocalProfile(ProfileContext.LOCAL,name,true)
+        assertFalse("Everybody's first name",WatchOn.named(first("Eigenaar")));assertFalse(WatchOn.named(first("owner")));assertTrue(WatchOn.named(first("Sam")));assertTrue(WatchOn.named(LocalProfile(kim,"Kim",false)))
     }
     @Test fun aPlaceBelongsToEveryStreamOfTheTitle(){
         val k=known(others=listOf("s" to "m2"))

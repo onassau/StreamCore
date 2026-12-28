@@ -70,7 +70,7 @@ internal fun watchPlaceText(k:WatchKnown)=tr("{0} · gebleven bij {1}",k.place.f
     val context=LocalContext.current.applicationContext;val scope=rememberCoroutineScope()
     val devices=rememberWatchDevices();val book by WatchOn.state.collectAsState();val now=rememberMinute()
     val title=watchTitle(request.media)
-    val sent=book.sent.filter{it.source==request.media.source && it.kind==title?.first && it.media==title.second && it.ask.spot.episode==title.third && !it.ask.stop}
+    val sent=book.sent.filter{it.profile==vm.profile.id && it.source==request.media.source && it.kind==title?.first && it.media==title.second && it.ask.spot.episode==title.third && !it.ask.stop}
     val states=rememberSentStates(sent.map{it.ask.id})
     ModalBottomSheet(onDismissRequest={vm.closeWatchOn()},sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)){
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=28.dp).testTag("watch-on-sheet"),verticalArrangement=Arrangement.spacedBy(14.dp)){
@@ -150,7 +150,7 @@ internal fun watchPlaceText(k:WatchKnown)=tr("{0} · gebleven bij {1}",k.place.f
 @Composable internal fun WatchOnStatus(media:Media,vm:MainModel){
     val book by WatchOn.state.collectAsState();val now=rememberMinute();val context=LocalContext.current.applicationContext
     LaunchedEffect(Unit){WatchOn.load(context)}
-    val offer=if(vm.continuityEnabled)watchOffers(book,vm.watchProgress.values).firstOrNull{it.of(media)} else null
+    val offer=if(vm.continuityEnabled)watchOffers(book,vm.watchProgress.values,vm.profile).firstOrNull{it.of(media)} else null
     if(offer!=null){
         Row(Modifier.fillMaxWidth().heightIn(min=40.dp).testTag("watch-place").helpTopic("details.watchon"),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
             Icon(Icons.Default.Devices,null,Modifier.size(18.dp))
@@ -159,7 +159,7 @@ internal fun watchPlaceText(k:WatchKnown)=tr("{0} · gebleven bij {1}",k.place.f
         }
         return
     }
-    val last=book.sent.filter{it.source==media.source && it.media==media.id && it.kind==media.kind.name && !it.ask.stop && !it.over(now)}.maxByOrNull{it.ask.at} ?: return
+    val last=book.sent.filter{it.profile==vm.profile.id && it.source==media.source && it.media==media.id && it.kind==media.kind.name && !it.ask.stop && !it.over(now)}.maxByOrNull{it.ask.at} ?: return
     val states=rememberSentStates(listOf(last.ask.id))
     Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).then(if(media.kind==MediaKind.MOVIE)Modifier.clickable{vm.pickWatchOn(media)} else Modifier).heightIn(min=40.dp).padding(horizontal=4.dp).testTag("watch-sent").helpTopic("details.watchon"),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
         Icon(Icons.Default.Devices,null,Modifier.size(18.dp))
@@ -186,9 +186,16 @@ internal fun watchPlaceText(k:WatchKnown)=tr("{0} · gebleven bij {1}",k.place.f
 }
 @Composable internal fun WatchOnSettings(){
     val context=LocalContext.current
-    var allowed by remember{mutableStateOf(WatchOn.allowed(context))};var sharing by remember{mutableStateOf(WatchOn.sharing(context))}
+    var allowed by remember{mutableStateOf(WatchOn.allowed(context))}
     SettingsToggle(tr("Films van mijn andere toestellen ontvangen"),allowed){allowed=it;WatchOn.setAllowed(context,it)}
     SettingsNote(tr("Je krijgt dan de vraag om hier te kijken of niet. Er speelt nooit iets vanzelf."))
-    SettingsToggle(tr("Laten zien waar ik ben gebleven"),sharing){sharing=it;WatchOn.setSharing(context,it)}
-    SettingsNote(tr("Zet dit op beide toestellen aan. Ze vertellen elkaar dan bij welke film of aflevering je bent gebleven, voor elk profiel op dit toestel."))
+}
+/** For the profile in use: everybody decides for themselves whether other devices know where they are. */
+@Composable internal fun WatchOnProfile(vm:MainModel){
+    val context=LocalContext.current;val profile=vm.profileDirectory.selected
+    var sharing by remember(profile){mutableStateOf(WatchOn.sharing(context,profile.context))}
+    val named=WatchOn.named(profile)
+    SettingsToggle(tr("Verder kijken op mijn andere toestellen"),sharing && named){if(named){sharing=it;WatchOn.setSharing(context,profile.context,it)}}
+    SettingsNote(if(named)tr("Voor {0}. Zet dit ook aan op je andere toestel, in het profiel met dezelfde naam. Je ziet dan overal waar je was gebleven.",profile.name)
+        else tr("Geef dit profiel eerst een eigen naam. Een profiel met dezelfde naam op je andere toestel hoort dan bij jou."))
 }

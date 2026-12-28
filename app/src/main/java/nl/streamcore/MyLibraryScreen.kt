@@ -157,7 +157,7 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
     }
     val current=result
     val book by WatchOn.state.collectAsState()
-    val elsewhere=if(section==LibrarySection.CONTINUE && search.isBlank())watchOffers(book,vm.watchProgress.values).filter{k->(kind.isEmpty() || k.kind==kind) && vm.sources.any{it.enabled && it.id==k.source}}.take(5) else emptyList()
+    val elsewhere=if(section==LibrarySection.CONTINUE && search.isBlank())watchOffers(book,vm.watchProgress.values,vm.profile).filter{k->(kind.isEmpty() || k.kind==kind) && vm.sources.any{it.enabled && it.id==k.source}}.take(5) else emptyList()
     LazyVerticalGrid(columns=libraryGridCells(choice),modifier=Modifier.fillMaxSize(),state=rememberLazyGridState(),verticalArrangement=Arrangement.spacedBy(8.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
         if(current==null)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
         if(elsewhere.isNotEmpty())item(key="elsewhere",span={GridItemSpan(maxLineSpan)}){WatchOnCard(vm,elsewhere)}

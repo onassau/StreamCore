@@ -43,8 +43,10 @@ internal object WatchOnWire{
     fun parse(row:String):Pair<String,String>?=rows.entries.firstOrNull{row.startsWith(it.value)}?.let{it.key to row.removePrefix(it.value)}?.takeIf{BundleWire.uuid(it.second)}
     /** The bundle that carries the reply to a question. */
     fun answerRef(id:String)=name("answer:$id")
-    /** One bundle for each title, so that a newer place takes the turn of an older one. */
-    fun placeRef(kind:String,source:String,media:String)=name("place:"+JSONArray(listOf(kind,source,media)))
+    /** One bundle for each title and profile, so that a newer place takes the turn of an older one. */
+    fun placeRef(kind:String,source:String,media:String,profile:String)=name("place:"+JSONArray(listOf(kind,source,media,profile)))
+    /** The same name is the same person on every device. This only saves sending the name; it is no secret. */
+    fun who(profile:String)=name("who:"+java.text.Normalizer.normalize(profile.trim(),java.text.Normalizer.Form.NFC).lowercase(java.util.Locale.ROOT))
     private fun name(value:String)=UUID.nameUUIDFromBytes(("streamcore-watch-on:"+value).toByteArray()).toString()
     private val device=Regex("[0-9a-f]{16}")
     fun device(value:String)=value.also{require(device.matches(it))}
@@ -77,21 +79,21 @@ internal data class WatchAnswer(val id:String,val revision:Int,val reply:WatchRe
         WatchAnswer(o.getString("id"),o.getInt("rev"),WatchReply.valueOf(o.getString("reply")))
     }}
 }
-/** [device] is a random name that only tells two devices with the same label apart. */
-internal data class WatchPlace(val device:String,val from:String,val spot:WatchSpot,val at:Long,val seen:Boolean){
-    fun encode()=spot.write(JSONObject().put("v",WatchOnWire.VERSION).put("device",device).put("from",from).put("at",at).put("seen",seen)).toString().toByteArray(Charsets.UTF_8)
+/** [device] is a random name that only tells two devices with the same label apart. [who]: the profile, or nothing when only the sent title is about. */
+internal data class WatchPlace(val device:String,val from:String,val spot:WatchSpot,val at:Long,val seen:Boolean,val who:String=""){
+    fun encode()=spot.write(JSONObject().put("v",WatchOnWire.VERSION).put("device",device).put("from",from).put("at",at).put("seen",seen).put("who",who)).toString().toByteArray(Charsets.UTF_8)
     companion object{fun decode(bytes:ByteArray)=JSONObject(String(bytes,Charsets.UTF_8)).let{o->
         require(o.getInt("v")==WatchOnWire.VERSION && o.getLong("at")>0)
-        WatchPlace(WatchOnWire.device(o.getString("device")),WatchOnWire.label(o.getString("from")),WatchSpot.read(o),o.getLong("at"),o.getBoolean("seen"))
+        WatchPlace(WatchOnWire.device(o.getString("device")),WatchOnWire.label(o.getString("from")),WatchSpot.read(o),o.getLong("at"),o.getBoolean("seen"),o.optString("who").also{require(it.isEmpty() || BundleWire.uuid(it))})
     }}
 }
 
 /** What this device asked of another one, with the reply. */
-internal data class WatchSent(val ask:WatchAsk,val peer:String,val label:String,val kind:String,val source:String,val media:String,val title:String,val reply:WatchReply?=null){
+internal data class WatchSent(val ask:WatchAsk,val peer:String,val label:String,val kind:String,val source:String,val media:String,val title:String,val reply:WatchReply?=null,val profile:String=DEFAULT_WATCH_PROFILE){
     fun over(now:Long)=now-ask.at>WATCH_WAIT
-    fun encode():JSONObject=JSONObject().put("ask",String(ask.encode())).put("peer",peer).put("label",label).put("kind",kind).put("source",source).put("media",media).put("title",title).apply{reply?.let{put("reply",it.name)}}
+    fun encode():JSONObject=JSONObject().put("ask",String(ask.encode())).put("peer",peer).put("profile",profile).put("label",label).put("kind",kind).put("source",source).put("media",media).put("title",title).apply{reply?.let{put("reply",it.name)}}
     companion object{fun decode(o:JSONObject)=WatchSent(WatchAsk.decode(o.getString("ask").toByteArray()),o.getString("peer"),o.getString("label"),o.getString("kind"),o.getString("source"),o.getString("media"),o.getString("title"),
-        o.optString("reply").takeIf{it.isNotEmpty()}?.let(WatchReply::valueOf))}
+        o.optString("reply").takeIf{it.isNotEmpty()}?.let(WatchReply::valueOf),o.getString("profile"))}
 }
 /** What another device asked here. The title is the one of this catalogue. */
 internal data class WatchCall(val ask:WatchAsk,val kind:String,val source:String,val media:String,val title:String,val got:Long,val reply:WatchReply?=null){
@@ -101,12 +103,12 @@ internal data class WatchCall(val ask:WatchAsk,val kind:String,val source:String
     companion object{fun decode(o:JSONObject)=WatchCall(WatchAsk.decode(o.getString("ask").toByteArray()),o.getString("kind"),o.getString("source"),o.getString("media"),o.getString("title"),o.getLong("got"),
         o.optString("reply").takeIf{it.isNotEmpty()}?.let(WatchReply::valueOf))}
 }
-/** A place that is known by title. [others]: more streams of this catalogue that are the same title; empty for the own places. */
-internal data class WatchKnown(val place:WatchPlace,val kind:String,val source:String,val media:String,val title:String,val others:List<Pair<String,String>> = emptyList()){
+/** A place that is known by title, for one profile of this device. [others]: more streams of this catalogue that are the same title; empty for the own places. */
+internal data class WatchKnown(val place:WatchPlace,val kind:String,val source:String,val media:String,val title:String,val others:List<Pair<String,String>> = emptyList(),val profile:String=DEFAULT_WATCH_PROFILE){
     fun of(m:Media)=kind==m.kind.name && (source==m.source && media==m.id || (m.source to m.id) in others)
-    fun encode():JSONObject=JSONObject().put("place",String(place.encode())).put("kind",kind).put("source",source).put("media",media).put("title",title).put("others",JSONArray(others.map{JSONArray(listOf(it.first,it.second))}))
+    fun encode():JSONObject=JSONObject().put("profile",profile).put("place",String(place.encode())).put("kind",kind).put("source",source).put("media",media).put("title",title).put("others",JSONArray(others.map{JSONArray(listOf(it.first,it.second))}))
     companion object{fun decode(o:JSONObject)=WatchKnown(WatchPlace.decode(o.getString("place").toByteArray()),o.getString("kind"),o.getString("source"),o.getString("media"),o.getString("title"),
-        o.getJSONArray("others").let{a->(0 until a.length()).map{i->a.getJSONArray(i).let{it.getString(0) to it.getString(1)}}})}
+        o.getJSONArray("others").let{a->(0 until a.length()).map{i->a.getJSONArray(i).let{it.getString(0) to it.getString(1)}}},o.getString("profile"))}
 }
 internal data class WatchBook(val sent:List<WatchSent> = emptyList(),val calls:List<WatchCall> = emptyList(),val far:List<WatchKnown> = emptyList(),val own:List<WatchKnown> = emptyList(),val loaded:Boolean=false){
     /** The newest question that waits for somebody here. */
@@ -136,17 +138,17 @@ internal fun watchAnswer(book:WatchBook,answer:WatchAnswer):Pair<WatchBook,Boole
     if(answer.revision!=mine.ask.revision || answer.reply==mine.reply)return book to false
     return book.copy(sent=book.sent.map{if(it===mine)it.copy(reply=answer.reply) else it}) to true
 }
-/** One place for each device and title, the newest. */
+/** One place for each profile, device and title, the newest. */
 internal fun watchKeep(book:WatchBook,known:WatchKnown):Pair<WatchBook,Boolean>{
-    fun same(k:WatchKnown)=k.place.device==known.place.device && k.kind==known.kind && k.source==known.source && k.media==known.media
+    fun same(k:WatchKnown)=k.profile==known.profile && k.place.device==known.place.device && k.kind==known.kind && k.source==known.source && k.media==known.media
     if(book.far.any{same(it) && it.place.at>=known.place.at})return book to false
     return book.copy(far=(book.far.filterNot(::same)+known).takeLast(WATCH_KEPT)) to true
 }
 /** Worth a message: finished, another episode, or a minute further or back. */
 internal fun watchMoved(old:WatchPlace?,now:WatchPlace)=old==null || old.seen!=now.seen || old.spot.episode!=now.spot.episode || kotlin.math.abs(old.spot.position-now.spot.position)>=60_000L
 /** What is worth going on with here: not finished there, and nothing newer of that title on this device. */
-internal fun watchOffers(book:WatchBook,progress:Collection<WatchProgress>):List<WatchKnown> = book.far.filter{k->
-    !k.place.seen && k.place.spot.position>=60_000L && progress.none{p->!p.deleted && p.lastPlayed>=k.place.at && p.source==k.source && (if(k.kind==MediaKind.SERIES.name)p.seriesId==k.media else p.id==k.media && p.kind.name==k.kind)}
+internal fun watchOffers(book:WatchBook,progress:Collection<WatchProgress>,profile:ProfileContext=ProfileContext.LOCAL):List<WatchKnown> = book.far.filter{k->
+    k.profile==profile.id && !k.place.seen && k.place.spot.position>=60_000L && progress.none{p->!p.deleted && p.lastPlayed>=k.place.at && p.source==k.source && (if(k.kind==MediaKind.SERIES.name)p.seriesId==k.media else p.id==k.media && p.kind.name==k.kind)}
 }.sortedByDescending{it.place.at}
 
 /** What goes along with a stored request that is not metadata. [wide]: other versions of the title help a device with another source. */
@@ -172,8 +174,12 @@ internal object WatchOn{
     fun allowed(context:Context)=prefs(context).getBoolean("allowed",true)
     fun setAllowed(context:Context,on:Boolean){prefs(context).edit().putBoolean("allowed",on).apply()}
     /** Tells the other devices where somebody is, without a question. Off until the owner wants it. */
-    fun sharing(context:Context)=prefs(context).getBoolean("sharing",false)
-    fun setSharing(context:Context,on:Boolean){prefs(context).edit().putBoolean("sharing",on).apply()}
+    fun sharing(context:Context,profile:ProfileContext)=profilePrefs(context,"watch_on_profile",profile).getBoolean("sharing",false)
+    fun setSharing(context:Context,profile:ProfileContext,on:Boolean){profilePrefs(context,"watch_on_profile",profile).edit().putBoolean("sharing",on).apply()}
+    /** The first profile of every StreamCore has the same name, which therefore says nothing about who it is. */
+    fun named(profile:LocalProfile)=!profile.owner || listOf("Eigenaar","Owner").none{it.equals(profile.name,true)}
+    /** The profiles of this device that tell their places and hear those of the same name. */
+    private fun shared(context:Context)=LocalProfiles(context).read().profiles.filter{sharing(context,it.context) && named(it)}
     private fun self(context:Context)=synchronized(this){prefs(context).getString("device",null) ?: ByteArray(8).also(SecureRandom()::nextBytes).joinToString(""){"%02x".format(it.toInt() and 255)}.also{prefs(context).edit().putString("device",it).commit()}}
     /** The name that the owner gave this device in Android. */
     internal fun label(context:Context)=WatchOnWire.label(runCatching{Settings.Global.getString(context.contentResolver,"device_name")}.getOrNull().orEmpty()).ifBlank{WatchOnWire.label(Build.MODEL.orEmpty())}.ifBlank{"StreamCore"}
@@ -198,14 +204,14 @@ internal object WatchOn{
     // This device sends.
 
     /** [media] is a film, or an episode with its number. Sending the same title again asks again. */
-    suspend fun send(context:Context,device:SyncDevice,media:Media,title:String,position:Long,duration:Long):SyncStart{
+    suspend fun send(context:Context,device:SyncDevice,media:Media,title:String,position:Long,duration:Long,profile:ProfileContext=ProfileContext.LOCAL):SyncStart{
         val (kind,id,episode)=watchTitle(media) ?: return SyncStart.UNAVAILABLE
         if(!comparable(context,media.source))return SyncStart.UNAVAILABLE
         val at=position.coerceAtLeast(0);val length=duration.coerceAtLeast(0)
         val sent=change(context){book->
-            val old=book.sent.firstOrNull{it.peer==device.id && it.kind==kind && it.source==media.source && it.media==id}
+            val old=book.sent.firstOrNull{it.peer==device.id && it.profile==profile.id && it.kind==kind && it.source==media.source && it.media==id}
             val ask=WatchAsk(old?.ask?.id ?: UUID.randomUUID().toString(),(old?.ask?.revision ?: 0)+1,WatchSpot(episode,if(length>0)at.coerceAtMost(length) else at,length),System.currentTimeMillis(),label(context))
-            val next=WatchSent(ask,device.id,device.label,kind,media.source,id,title.take(300))
+            val next=WatchSent(ask,device.id,device.label,kind,media.source,id,title.take(300),profile=profile.id)
             book.copy(sent=(book.sent.filterNot{it.ask.id==ask.id}+next).takeLast(WATCH_KEPT)) to next
         }
         return submit(context,KnowledgeRequestRow(sent.ask.id,kind,media.source,WatchOnWire.row(WatchOnWire.ASK,sent.ask.id),sent.ask.at,sent.ask.at,"PLANNED",device.id))
@@ -237,7 +243,7 @@ internal object WatchOn{
         return when(type){
             WatchOnWire.ASK->book.sent.firstOrNull{it.ask.id==id}?.let{made(it.media,it.ask.encode())}
             WatchOnWire.ANSWER->book.calls.firstOrNull{it.id==id}?.let{c->c.reply?.let{made(c.media,WatchAnswer(id,c.ask.revision,it).encode())}}
-            else->book.own.firstOrNull{WatchOnWire.placeRef(it.kind,it.source,it.media)==id}?.let{made(it.media,it.place.encode())}
+            else->book.own.firstOrNull{WatchOnWire.placeRef(it.kind,it.source,it.media,it.profile)==id}?.let{made(it.media,it.place.encode())}
         }
     }
     /** [rows]: the title as this catalogue has it, the preferred version first. */
@@ -250,9 +256,10 @@ internal object WatchOn{
         if(type==WatchOnWire.PLACE){
             val place=WatchPlace.decode(content);require((kind==MediaKind.SERIES.name)==(place.spot.episode!=null))
             load(context);val book=states.value
-            // A title that was sent from here may always tell how it went on.
-            if(!sharing(context) && book.sent.none{s->s.kind==kind && now-s.ask.at<WATCH_BACK && rows.any{it.source==s.source && it.id==s.media}})return result(null)
-            return result(change(context){watchKeep(it,WatchKnown(place,kind,row.source,row.id,title,rows.drop(1).take(16).map{r->r.source to r.id}))})
+            // A title that was sent from here may always tell how it went on, to the profile that sent it.
+            val profile=shared(context).firstOrNull{WatchOnWire.who(it.name)==place.who}?.context?.id
+                ?: book.sent.filter{s->s.kind==kind && now-s.ask.at<WATCH_BACK && rows.any{it.source==s.source && it.id==s.media}}.maxByOrNull{it.ask.at}?.profile ?: return result(null)
+            return result(change(context){watchKeep(it,WatchKnown(place,kind,row.source,row.id,title,rows.drop(1).take(16).map{r->r.source to r.id},profile))})
         }
         require(type==WatchOnWire.ASK);val ask=WatchAsk.decode(content)
         require((kind==MediaKind.SERIES.name)==(ask.spot.episode!=null))
@@ -278,24 +285,25 @@ internal object WatchOn{
 
     // Where somebody is, without a question.
 
-    private val moved=LinkedHashMap<String,Pair<Media,WatchProgress>>()
+    private val moved=LinkedHashMap<String,Triple<Media,WatchProgress,ProfileContext>>()
     /** Remembered while something plays, and told once it stops. */
-    fun moved(m:Media,progress:WatchProgress){val (kind,id)=watchTitle(m) ?: return;synchronized(moved){moved[WatchOnWire.placeRef(kind,m.source,id)]=m to progress}}
+    fun moved(m:Media,progress:WatchProgress,profile:ProfileContext=ProfileContext.LOCAL){val (kind,id)=watchTitle(m) ?: return;synchronized(moved){moved[WatchOnWire.placeRef(kind,m.source,id,profile.id)]=Triple(m,progress,profile)}}
     private fun told(book:WatchBook,m:Media,now:Long)=watchTitle(m)?.let{(kind,id)->book.calls.lastOrNull{it.reply==WatchReply.WATCHING && it.kind==kind && it.source==m.source && it.media==id && now-it.got<WATCH_BACK}}
     suspend fun flush(context:Context){
         val list=synchronized(moved){moved.toMap().also{moved.clear()}}
         if(list.isEmpty())return
-        load(context);val all=sharing(context);val now=System.currentTimeMillis()
+        load(context);val shared=shared(context);val now=System.currentTimeMillis()
         for((ref,entry) in list){
-            val (m,p)=entry;val (kind,id,episode)=watchTitle(m) ?: continue
+            val (m,p,profile)=entry;val (kind,id,episode)=watchTitle(m) ?: continue
+            val who=shared.firstOrNull{it.context==profile}?.let{WatchOnWire.who(it.name)}.orEmpty();val all=who.isNotEmpty()
             val call=told(states.value,m,now)
             if(!all && call==null || p.deleted || !p.seen && p.position<=0 || !comparable(context,m.source))continue
             // Without the setting only the device that sent the title hears it: the one that took the reply.
             val asker=if(all || call==null)"" else withContext(Dispatchers.IO){MetadataCacheDb.get(context).knowledge().peers(WatchOnWire.answerRef(call.id)).firstOrNull{runCatching{PeerSyncState.valueOf(it.state).done}.getOrDefault(false)}?.peer} ?: continue
-            val place=WatchPlace(self(context),label(context),WatchSpot(episode,p.position,p.duration ?: 0),now,p.seen)
+            val place=WatchPlace(self(context),label(context),WatchSpot(episode,p.position,p.duration ?: 0),now,p.seen,who)
             val news=change(context){book->
-                val old=book.own.firstOrNull{it.kind==kind && it.source==m.source && it.media==id}
-                if(watchMoved(old?.place,place))book.copy(own=(book.own.filterNot{it===old}+WatchKnown(place,kind,m.source,id,"")).takeLast(WATCH_KEPT)) to true else book to false
+                val old=book.own.firstOrNull{it.profile==profile.id && it.kind==kind && it.source==m.source && it.media==id}
+                if(watchMoved(old?.place,place))book.copy(own=(book.own.filterNot{it===old}+WatchKnown(place,kind,m.source,id,"",profile=profile.id)).takeLast(WATCH_KEPT)) to true else book to false
             }
             if(!news)continue
             submit(context,KnowledgeRequestRow(ref,kind,m.source,WatchOnWire.row(WatchOnWire.PLACE,ref),now,now,"PLANNED",asker))
