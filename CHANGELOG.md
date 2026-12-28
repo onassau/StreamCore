@@ -4,8 +4,9 @@
 
 - **No more double collections.** After you changed the Metadata add-on, for example from the normal app to its test version, every film series stood in **Collecties** twice. A series now moves along to the add-on in use. Your own order and ignored suggestions move along too.
 - **Existing doubles disappear by themselves**, shortly after the update, as soon as the Metadata add-on answers. Nothing has to be cleared.
+- **Counts in line.** Under each person in cast and crew the films and series counts now stand under each other, so the row lines up.
 
-Needs no newer add-on. Not yet tested on a physical phone. [How it works](docs/film-series.md#storage).
+Needs no newer add-on. Not yet tested on a physical phone. How it works: [collections](docs/film-series.md#storage) and [cast and crew](docs/cast-and-crew.md).
 
 ## v0.8.11 — Back home, where you were (development · code 127)
 
