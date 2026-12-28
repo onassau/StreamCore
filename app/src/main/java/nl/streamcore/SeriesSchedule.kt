@@ -127,6 +127,7 @@ internal object Schedules{
     suspend fun refresh(context:Context,ref:String,priority:Int):String?{
         val engine=engine(context)
         val item=withContext(Dispatchers.IO){Collections.engine(context).title(ref)}?.item?.takeIf{it.kind=="SERIES"} ?: return tr("Deze serie is niet bekend.")
+        var postponed=false
         val problem=try{
             var done=false
             ProcessTrace.awaitExecution()
@@ -135,9 +136,10 @@ internal object Schedules{
                 withContext(Dispatchers.IO){engine.publish(ref,schedule)}
                 done=true;true
             }}
-            if(done)null else tr("Vernieuwen is uitgesteld.")
+            if(done)null else{postponed=priority>=2;tr("Vernieuwen is uitgesteld.")}
         }catch(e:TimeoutCancellationException){listProblem(e)}catch(e:CancellationException){throw e}catch(e:Exception){if((e as? MetadataServiceError)?.status==W.INVALID)tr("De bron kent deze serie niet.") else listProblem(e)}
-        if(problem!=null)withContext(Dispatchers.IO){engine.failed(ref,problem)}
+        // Stepping aside for what is on screen is no failure: the series stays due.
+        if(problem!=null && !postponed)withContext(Dispatchers.IO){engine.failed(ref,problem)}
         return problem
     }
     /** Off until the user turns it on. Then at most one series at a time while StreamCore is on screen. */

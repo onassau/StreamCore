@@ -137,7 +137,8 @@ internal suspend fun acceptedMetadata(context:Context,media:Media,language:Strin
     return remember(visual,ratings.sources,ratings.scores[key],ratings.without[key],ratings.waits){visual?.let{it.copy(record=ratings.apply(key,it.record,wait=true))}}
 }
 
-@Composable internal fun MetadataCardArtwork(media:Media,source:Source?,visual:MetadataVisual?,modifier:Modifier=Modifier,scale:ContentScale=ContentScale.Fit){
+@Composable internal fun MetadataCardArtwork(media:Media,source:Source?,visual:MetadataVisual?,place:Modifier=Modifier,scale:ContentScale=ContentScale.Fit){
+    val modifier=place.onPosterShelf(media)
     val context=LocalContext.current.applicationContext
     val revision by PosterChoiceStore.changes.collectAsState()
     val publication by IdentityPublication.session.collectAsState()

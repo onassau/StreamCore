@@ -135,7 +135,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->tr("Films");"SERIES"->tr(
             Text(tr("Oudere wijzigingen zijn niet achteraf te classificeren. Alleen nieuwe vergelijkingen onderscheiden uitsluitend gewijzigde providerdatums."),style=MaterialTheme.typography.labelSmall)
         }
         CatalogDisplayControls(choice,0,false,null,countLabel=(categories.firstOrNull{it.first==visibleAction}?.second ?: tr("Weergave"))+" · "+(countMap[visibleAction] ?: 0)){choice=it;vm.browsePreferences.writeDisplay("timeline",it)}
-        key(day,selectedSession,source,kind,visibleAction){
+        OnScreenPosters(vm,active && opened==null){key(day,selectedSession,source,kind,visibleAction){
             LazyVerticalGrid(columns=if(choice.layout==CatalogLayout.LIST)GridCells.Fixed(1) else GridCells.Fixed(if(choice.density==CardDensity.COMPACT)3 else 2),modifier=Modifier.weight(1f).fillMaxWidth(),state=rememberLazyGridState(),
                 verticalArrangement=Arrangement.spacedBy(6.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=12.dp)){
                 if(rows.loadState.refresh is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
@@ -149,7 +149,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->tr("Films");"SERIES"->tr(
                 if(rows.loadState.append is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
                 if(rows.loadState.append is LoadState.Error)item(span={GridItemSpan(maxLineSpan)}){TextButton(onClick=rows::retry){Text(tr("Meer items ophalen"))}}
             }
-        }
+        }}
     }
     opened?.let{(media,compact)->MediaDetailsDialog(media,vm,chooserOnly=compact,visibleDialog=active){opened=null}}
 }

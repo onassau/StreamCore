@@ -82,7 +82,7 @@ private suspend fun findRelated(context:Context,vm:MainModel,current:Media,item:
     }
 }
 
-@Composable internal fun ExtendedMetadataSection(media:Media,record:MetadataRecord,language:String,vm:MainModel,openMedia:(Media)->Unit){
+@Composable internal fun ExtendedMetadataSection(media:Media,record:MetadataRecord,language:String,vm:MainModel,covered:Boolean=false,openMedia:(Media)->Unit){
     val e=record.extended ?: return
     val context=LocalContext.current.applicationContext
     val enabled=vm.sources.filter{it.enabled}
@@ -94,13 +94,13 @@ private suspend fun findRelated(context:Context,vm:MainModel,current:Media,item:
     }
     if(e.related.isNotEmpty())DetailSection(tr("Gerelateerde titels · ")+e.related.size){
         Text(tr("Een vergrootglas betekent: niet of niet zeker in je catalogus. Tik erop om te zoeken."),style=MaterialTheme.typography.bodySmall)
-        e.related.forEach{item->
+        OnScreenPosters(vm,!covered){Column(verticalArrangement=Arrangement.spacedBy(6.dp)){e.related.forEach{item->
             var found by remember(item,enabled){mutableStateOf<RelatedMatch?>(null)}
             LaunchedEffect(item,enabled,vm.counts,language){
                 found=try{withContext(Dispatchers.IO){findRelated(context,vm,media,item,enabled,language)}}
                     catch(ex:CancellationException){throw ex}catch(_:Exception){RelatedMatch(null,Availability.MISSING)}
             }
             RelatedTitleRow(item,found,enabled.find{it.id==found?.media?.source},{vm.play(it)},openMedia){vm.searchTitle(item.title,kind=if(item.kind=="SERIES")MediaKind.SERIES else MediaKind.MOVIE)}
-        }
+        }}}
     }
 }

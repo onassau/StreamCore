@@ -278,7 +278,7 @@ private suspend fun resolveCandidate(vm:MainModel,context:android.content.Contex
     val coroutine=rememberCoroutineScope()
     val group=s.participants.size>1
     val matches=s.matches();val almost=if(group && !open)s.almost() else emptyList()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+    OnScreenPosters(c.vm,!c.covered){Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         Icon(if(matches.isEmpty())Icons.Default.SentimentNeutral else Icons.Default.Favorite,null,Modifier.size(48.dp).align(Alignment.CenterHorizontally),tint=if(matches.isEmpty())MaterialTheme.colorScheme.onSurfaceVariant else AvailableGreen)
         Text(when{
             open && matches.isEmpty()->tr("Nog geen match")
@@ -309,7 +309,7 @@ private suspend fun resolveCandidate(vm:MainModel,context:android.content.Contex
         OutlinedButton(onClick={c.nav.replace(DiscoveryRoute.SwipeSetup(emptyList()))},modifier=Modifier.fillMaxWidth()){Text(tr("Nieuwe swipe"))}
         SettingsNote(if(s.live==null)tr("Beoordelingen horen bij deze swipe en blijven op dit toestel.") else tr("Beoordelingen horen bij deze swipe en staan alleen op de toestellen die meededen."))
         Spacer(Modifier.height(20.dp))
-    }
+    }}
 }
 private fun DiscoveryContext.openPick(candidate:SwipeCandidate,coroutine:CoroutineScope){
     vm.entryActions.cancel()
