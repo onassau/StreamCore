@@ -63,6 +63,7 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.9 | A stored title on the TV over the home network | In development; [scope](offline.md#on-the-tv), physical test open |
 | v0.8.11 | Positions of titles on another device come back after a trip | In development; [scope](offline.md#on-another-device), physical test open |
 | v0.8.13 | A stored film is offered to the TV as what it really is, and a refusal is explained | In development; [scope](stream-to-device.md#what-the-tv-is-told), test on the TV open |
+| v0.8.12 | A film series continues under the Metadata add-on in use, so it is shown once | In development; [scope](film-series.md#storage), physical test open |
 | v0.8.10 | A trip that fills itself, three episodes ahead, a check of the sound | In development; [scope](offline.md#a-trip-that-fills-itself), physical test open |
 | v0.8.7 | A trip with a departure check, and a simple screen for children | In development; [scope](offline.md#a-trip), physical test open |
 | Next | Richer programme details through the Companion; TV and guide in one place in the navigation | Planned; [steps](tv-guide.md#next-steps) |
@@ -181,6 +182,7 @@ A separate, optional add-on with its own repository. Owner decision, 28 December
 | StreamCore v0.8.9 | Film night: a stored title on the TV over the home network | In development; needs no newer add-on, physical test open |
 | StreamCore v0.8.10 | Fill a trip by itself, the next episodes ahead, a check of the languages | In development; needs no newer add-on, physical test open |
 | StreamCore v0.8.11 | Back home: go on where the other device stopped | In development; needs no newer add-on, physical test open |
+| StreamCore v0.8.12 | Every collection once, also after changing the Metadata add-on | In development; needs no newer add-on, physical test open |
 | Next | Storage on Android TV | Planned |
 | Later | Watching together on two tablets | Planned |
 

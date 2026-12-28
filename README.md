@@ -144,6 +144,7 @@ StreamCore organizes and plays streams from authorized IPTV sources. It is not a
 | Version | What changes for you |
 | --- | --- |
 | v0.8.13 (development) | [Film night explains itself](docs/stream-to-device.md#what-the-tv-is-told): the TV hears what a stored film really is, and you see why when it refuses |
+| v0.8.12 (development) | [Every collection once](docs/film-series.md#storage), also after changing the Metadata add-on |
 | v0.8.11 (development) | [Back home, where you were](docs/offline.md#on-another-device): go on where the tablet stopped, with one tap |
 | v0.8.10 (development) | [Your trip fills itself](docs/offline.md#a-trip-that-fills-itself): a suggestion for the whole journey, the next three episodes always ready, and a warning when your language is missing |
 | v0.8.9 (development) | [Film night on the TV](docs/offline.md#on-the-tv): a film that is ready plays on the TV over your own Wi-Fi, without your provider |

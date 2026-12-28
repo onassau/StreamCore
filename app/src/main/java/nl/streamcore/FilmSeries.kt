@@ -40,6 +40,8 @@ data class SeriesLinkView(val ref:String,val source:String,val id:String)
     @Query("DELETE FROM external_series_item WHERE seriesKey IN (SELECT `key` FROM external_series WHERE fetchedAt>1 AND fetchedAt<:before)") suspend fun expireItems(before:Long)
     @Query("UPDATE external_series SET fetchedAt=0,attemptedAt=0,description='',note='' WHERE fetchedAt>1 AND fetchedAt<:before") suspend fun expireSeries(before:Long)
     @Query("DELETE FROM external_series_item WHERE seriesKey=:key") suspend fun clearItems(key:String)
+    @Query("UPDATE external_series_item SET seriesKey=:to WHERE seriesKey=:from") suspend fun moveItems(from:String,to:String)
+    @Query("DELETE FROM external_series WHERE `key`=:key") suspend fun remove(key:String)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putItems(rows:List<ExternalSeriesItemRow>)
     @Query("SELECT i.seriesKey,i.position,i.story,i.label,t.ref,t.kind,t.title,t.titleKey,t.year,t.releaseDate,t.state,t.updatedAt,t.sealed FROM external_series_item i JOIN external_title t ON t.ref=i.ref ORDER BY i.seriesKey,i.position") suspend fun items():List<SeriesItemView>
     @Query("SELECT DISTINCT l.ref,l.source,l.id FROM external_series_item i JOIN external_link l ON l.ref=i.ref WHERE l.confirmed=1 ORDER BY l.source,l.id") suspend fun links():List<SeriesLinkView>
@@ -128,15 +130,35 @@ internal fun seriesRail(all:List<FilmSeries>,search:String=""):CatalogRail?{
 }
 
 // --- storage ---------------------------------------------------------------------------------------------------
-/** Film series on top of the titles, links and availability that lists already use; there is no second matcher. */
-internal class SeriesLibrary(private val db:CatalogDb,private val crypto:CatalogCrypto,private val engine:CollectionEngine,private val clock:()->Long=System::currentTimeMillis){
+/**
+ * Film series on top of the titles, links and availability that lists already use; there is no second matcher.
+ * [moved] hears the old and new key of a series that went to another extension, for choices kept outside the catalog.
+ */
+internal class SeriesLibrary(private val db:CatalogDb,private val crypto:CatalogCrypto,private val engine:CollectionEngine,private val moved:(String,String)->Unit={_,_->},private val clock:()->Long=System::currentTimeMillis){
     val dao=db.filmSeries()
     fun key(extension:String,id:String)=crypto.identityToken("external-series-v1",extension,id)
     private fun seal(key:String,extension:String,id:String)=crypto.seal("external-series:$key",JSONObject().put("extension",extension).put("id",id).toString())
     /** Extension and reference. */
     fun origin(row:ExternalSeriesRow):Pair<String,String>?=runCatching{JSONObject(crypto.open("external-series:${row.key}",row.sealed)).let{it.getString("extension") to it.getString("id")}}.getOrNull()
+    /**
+     * One extension is in use at a time, so a series that another one stored under the same id continues here instead of
+     * standing next to it. Its contents stay visible and are read again first. Runs inside a transaction.
+     */
+    private suspend fun adopt(extension:String,ids:Set<String>):List<Pair<String,String>>{
+        val others=dao.all().mapNotNull{r->origin(r)?.takeIf{it.first!=extension && it.second in ids}?.let{r to it.second}}
+        return others.sortedByDescending{it.first.fetchedAt}.map{(row,id)->
+            val k=key(extension,id);val here=dao.series(k)
+            if((here?.fetchedAt ?: 0L)>0L || row.fetchedAt<=0L)dao.clearItems(row.key)
+            else{
+                dao.clearItems(k);dao.moveItems(row.key,k)
+                dao.put(row.copy(key=k,rank=here?.rank ?: row.rank,fetchedAt=1L,attemptedAt=0L,sealed=seal(k,extension,id)))
+            }
+            dao.remove(row.key);row.key to k
+        }
+    }
     /** The overview only decides which series are wanted and their rank; known contents stay. */
     suspend fun storeIndex(extension:String,refs:List<ExternalSeriesRef>,language:String)=db.withTransaction{
+        val adopted=adopt(extension,refs.mapTo(HashSet()){it.id})
         val old=dao.all().associateBy{it.key}
         val wanted=refs.mapIndexed{i,r->key(extension,r.id) to (i to r)}.toMap()
         for((k,v) in wanted){
@@ -145,18 +167,21 @@ internal class SeriesLibrary(private val db:CatalogDb,private val crypto:Catalog
             else if(before.rank!=rank)dao.put(before.copy(rank=rank))
         }
         for(row in old.values)if(row.key !in wanted && row.rank!=FilmSeries.UNRANKED && origin(row)?.first==extension)dao.put(row.copy(rank=FilmSeries.UNRANKED))
-    }
+        adopted
+    }.forEach{(from,to)->moved(from,to)}
     suspend fun store(extension:String,s:ExternalSeries,language:String):String{
         require(s.valid());val k=key(extension,s.id)
-        val refs=db.withTransaction{
+        val (refs,adopted)=db.withTransaction{
+            val adopted=if(dao.series(k)==null)adopt(extension,setOf(s.id)) else emptyList()
             val story=s.timeline.withIndex().associate{it.value.externalId to (it.index to it.value.label)}
             val refs=engine.putTitles(s.items)
             val now=clock()
             dao.clearItems(k)
             dao.putItems(s.items.mapIndexed{i,item->ExternalSeriesItemRow(k,refs[i],i,story[item.externalId]?.first,story[item.externalId]?.second.orEmpty())})
             dao.put(ExternalSeriesRow(k,dao.series(k)?.rank ?: FilmSeries.UNRANKED,s.title,s.description,s.note,s.attribution,language,s.complete,now,now,seal(k,extension,s.id)))
-            refs
+            refs to adopted
         }
+        adopted.forEach{(from,to)->moved(from,to)}
         engine.resolve(refs)
         return k
     }
@@ -202,7 +227,7 @@ internal class SeriesLibrary(private val db:CatalogDb,private val crypto:Catalog
 internal object SeriesSync{
     @Volatile private var instance:SeriesLibrary?=null
     fun library(context:Context):SeriesLibrary=instance ?: synchronized(this){instance ?: context.applicationContext.let{app->
-        SeriesLibrary(CatalogDb.open(app),Store(app).catalogCrypto(),Collections.engine(app)).also{instance=it}}}
+        SeriesLibrary(CatalogDb.open(app),Store(app).catalogCrypto(),Collections.engine(app),{from,to->SeriesOwnOrders.move(app,from,to)}).also{instance=it}}}
     private fun prefs(context:Context)=context.getSharedPreferences("film_series_v1",Context.MODE_PRIVATE)
     fun order(context:Context,profile:ProfileContext)=runCatching{SeriesOrder.valueOf(profilePrefs(context,"discovery",profile).getString("series-order",null).orEmpty())}.getOrNull()?.takeIf{it!=SeriesOrder.OWN} ?: SeriesOrder.RELEASE
     fun setOrder(context:Context,profile:ProfileContext,value:SeriesOrder){profilePrefs(context,"discovery",profile).edit().putString("series-order",value.name).apply()}
@@ -250,7 +275,7 @@ internal object SeriesSync{
         if(ProcessTrace.executionPaused.value)return 5000L
         val choice=withContext(Dispatchers.IO){Collections.extension(context)} ?: return 30_000L
         val library=library(context);val language=Collections.language(context);val name=choice.component.packageName
-        val stamp=name+":"+withContext(Dispatchers.IO){runCatching{context.packageManager.getPackageInfo(name,0).longVersionCode}.getOrDefault(0L)}
+        val stamp="$INDEX:$name:"+withContext(Dispatchers.IO){runCatching{context.packageManager.getPackageInfo(name,0).longVersionCode}.getOrDefault(0L)}
         val prefs=prefs(context)
         val check=check(context);val at=prefs.getLong("at",0L)
         // Reading the list is one local question to the extension, so a changed order is noticed within a day.
@@ -295,6 +320,8 @@ internal object SeriesSync{
         }
     }
     private const val BATCH=20
+    /** Raise when storing the overview changes, so an update applies it at once instead of within a day. */
+    private const val INDEX=2
 }
 
 /**

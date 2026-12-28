@@ -144,6 +144,7 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 | Versie | Wat je ervan merkt |
 | --- | --- |
 | v0.8.13 (ontwikkelversie) | [Filmavond met uitleg](../stream-to-device.md#what-the-tv-is-told): de tv hoort wat een opgeslagen film echt is, en je ziet waarom als hij weigert |
+| v0.8.12 (ontwikkelversie) | [Elke collectie één keer](../film-series.md#storage), ook na het wisselen van Metadata-add-on |
 | v0.8.11 (ontwikkelversie) | [Weer thuis, waar je was](../offline.md#on-another-device): ga verder waar de tablet is gebleven, met één tik |
 | v0.8.10 (ontwikkelversie) | [Je reis vult zichzelf](../offline.md#a-trip-that-fills-itself): een voorstel voor de hele reis, altijd drie afleveringen vooruit, en een waarschuwing als jouw taal ontbreekt |
 | v0.8.9 (ontwikkelversie) | [Filmavond op de TV](../offline.md#on-the-tv): een film die klaarstaat speelt op de TV via je eigen wifi, zonder je provider |

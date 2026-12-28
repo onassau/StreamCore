@@ -71,7 +71,20 @@ internal class SeriesOwnOrders(context:Context,profile:ProfileContext){
     fun activate(series:String,value:Boolean){prefs.edit().putBoolean("active:$series",value).apply();revision.intValue++}
     fun skip(series:String,ref:String){prefs.edit().putString("skip:$series",(skipped(series)+ref).joinToString(",")).apply();revision.intValue++}
     fun clear(series:String){prefs.edit().remove("order:$series").remove("active:$series").apply();revision.intValue++}
-    companion object{val revision=mutableIntStateOf(0)}
+    /** An order that was already made under the new key wins; ignored suggestions of both count. */
+    fun move(from:String,to:String){
+        val order=list("order:$from");val skip=skipped(from)
+        if(order==null && skip.isEmpty())return
+        prefs.edit().apply{
+            if(order!=null && own(to)==null)putString("order:$to",order.joinToString(",")).putBoolean("active:$to",active(from))
+            if(skip.isNotEmpty())putString("skip:$to",(skipped(to)+skip).joinToString(","))
+            remove("order:$from").remove("active:$from").remove("skip:$from")
+        }.apply();revision.intValue++
+    }
+    companion object{
+        val revision=mutableIntStateOf(0)
+        fun move(context:Context,from:String,to:String)=LocalProfiles(context).read().profiles.forEach{SeriesOwnOrders(context,it.context).move(from,to)}
+    }
 }
 
 // --- screens ---------------------------------------------------------------------------------------------------
