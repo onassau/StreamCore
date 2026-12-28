@@ -30,7 +30,7 @@ Without the add-on none of this is visible.
 | Titles stay until you remove them | No expiry, no need to go online |
 | Not possible | Live TV, protected or segmented streams (HLS), and servers that do not tell the size |
 
-**Save locally** is off by default. Switch it on in the settings, or tap the airplane in the Offline library five times. It writes a title that is ready as an ordinary file to a place you choose, after your screen lock. Only store what you are allowed to keep.
+**Save locally** is off by default. Switch it on in the settings. It writes a title that is ready as an ordinary file to a place you choose, after your screen lock. Only store what you are allowed to keep.
 
 ## How it works
 
