@@ -500,7 +500,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     }}
                     // One version is enough: the button follows the one that is stored, and otherwise the one that would play.
                     val kept=versions.firstOrNull{it.confidence!=LocalVersionConfidence.REJECTED && shelf.item(it.media)!=null}?.media
-                    (kept ?: playable)?.let{OfflineButton(it,null,visual?.poster,vm)}
+                    (kept ?: playable)?.let{OfflineButton(it,null,visual?.poster,vm);OfflineAwayButton(it,vm)}
                     if(scoreInfo)AlertDialog(onDismissRequest={scoreInfo=false},title={Text(tr("Streamscore"))},text={Text(tr("Score tot 100 voor jouw voorkeuren. Alleen bevestigde versies binnen je filters tellen mee."))},confirmButton={TextButton(onClick={scoreInfo=false}){Text(tr("Sluiten"))}})
                     var streamDetails by rememberSaveable{mutableStateOf(false)}
                     var streamsOpen by rememberSaveable{mutableStateOf(chooserOnly)}

@@ -49,6 +49,7 @@ internal data class PeerWrite(val identity:MetadataFilterIdentity,val language:S
     @Query("DELETE FROM knowledge_peer WHERE `ref` NOT IN (SELECT `ref` FROM knowledge_request)") suspend fun trimPeers()
     @Query("SELECT * FROM knowledge_peer WHERE `ref`=:ref ORDER BY label,peer") fun watchPeers(ref:String):Flow<List<KnowledgePeerRow>>
     @Query("SELECT * FROM knowledge_peer WHERE `ref`=:ref ORDER BY label,peer") suspend fun peers(ref:String):List<KnowledgePeerRow>
+    @Query("SELECT * FROM knowledge_peer WHERE `ref` IN (:refs)") fun watchPeersOf(refs:List<String>):Flow<List<KnowledgePeerRow>>
     @Query("DELETE FROM knowledge_peer WHERE `ref`=:ref") suspend fun clearPeers(ref:String)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putPeers(rows:List<KnowledgePeerRow>)
     @Query("SELECT * FROM knowledge_decision WHERE `key`=:key") suspend fun decision(key:String):KnowledgeDecisionRow?

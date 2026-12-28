@@ -21,6 +21,7 @@ Core finds add-ons by capability and pins the reviewed signer. Each capability h
 
 | Version | Change | Specification |
 | --- | --- | --- |
+| v0.8.8 (development) | Titles made ready on another device: a wish and an answer as ordinary Mesh bundles under a key of their own; no new operation in Mesh IPC 1 or Offline IPC 1 | [On another device](offline.md#on-another-device) |
 | v0.8.7 (development) | A trip, a departure check with the real player and a screen for children; all in Core, no new operation in Offline IPC 1 | [Watch without internet](offline.md#a-trip) |
 | v0.8.6 (development) | Offline IPC 1: a stream service in a process of its own passes content to an optional add-on; the player reads a sealed title through a file descriptor | [Watch without internet](offline.md) |
 | v0.8.5 (development) | Opaque person references in credits; the work of a person as sealed text (metadata cache schema 8), compared with the catalog by the matching of the lists | [Cast and crew](cast-and-crew.md) |

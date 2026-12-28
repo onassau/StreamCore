@@ -482,6 +482,14 @@
         }
       ]
     },
+    "details.away": {
+      "steps": [
+        {
+          "title": "Klaarzetten op een ander toestel",
+          "text": "Kies je tablet en tik op Klaarzetten. De tablet haalt de titel zelf op en meldt hier wanneer hij klaarstaat."
+        }
+      ]
+    },
     "details.offline": {
       "steps": [
         {

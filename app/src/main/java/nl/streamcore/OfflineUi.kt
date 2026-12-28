@@ -222,6 +222,7 @@ internal fun offlineTiles(items:List<OfflineItem>)=items.groupBy{i->if(i.card.se
             }
         }
         if(view.answered && travel.loaded && (travel.trip!=null || vm.canManageSources))item(key="trip",span={GridItemSpan(maxLineSpan)}){OfflineTripCard(view,travel,vm,{if(vm.canManageSources)go("trip")},{go("check")}){kids=true}}
+        item(key="away",span={GridItemSpan(maxLineSpan)}){OfflineAwayCard()}
         if(view.answered && tiles.isEmpty())item(key="empty",span={GridItemSpan(maxLineSpan)}){Empty(tr("Nog niets klaar"),tr("Open een film of aflevering en tik op Offline klaarzetten. Daarna speelt hij ook zonder internet."))}
         if(!view.answered)items(6,key={"wait$it"}){Box(Modifier.fillMaxWidth().aspectRatio(2f/3f).clip(MaterialTheme.shapes.medium).background(placeholderFill()))}
         items(tiles,key={it.key}){tile->OfflineCardView(tile,vm){open=tile.key}}
@@ -308,7 +309,7 @@ internal fun offlineTiles(items:List<OfflineItem>)=items.groupBy{i->if(i.card.se
     val view by OfflineShelf.state.collectAsState()
     var revision by remember{mutableIntStateOf(0)}
     var found by remember{mutableStateOf<List<OfflineChoice>?>(null)};var chosen by remember{mutableStateOf<OfflineChoice?>(null)}
-    var note by remember{mutableStateOf("")};var save by remember{mutableStateOf(OfflinePreferences.save(context))}
+    var note by remember{mutableStateOf("")};var save by remember{mutableStateOf(OfflinePreferences.save(context))};var away by remember{mutableStateOf(OfflineAway.allowed(context))}
     LifecycleResumeEffect(Unit){revision++;onPauseOrDispose{}}
     LaunchedEffect(revision){found=withContext(Dispatchers.IO){discoverOfflineAddons(context)};chosen=withContext(Dispatchers.IO){OfflineSelection(context).read()};OfflineShelf.refresh(context)}
     var trying by remember{mutableStateOf<OfflineChoice?>(null)}
@@ -338,6 +339,8 @@ internal fun offlineTiles(items:List<OfflineItem>)=items.groupBy{i->if(i.card.se
             SettingsToggle(tr("Alleen ophalen via wifi"),view.wifiOnly){on->scope.launch{OfflineShelf.rules(context,on,view.chargingOnly)}}
             SettingsToggle(tr("Alleen ophalen aan de lader"),view.chargingOnly){on->scope.launch{OfflineShelf.rules(context,view.wifiOnly,on)}}
             SettingsNote(tr("Kijkt er iemand, dan wacht het ophalen vanzelf. Titels blijven staan tot je ze verwijdert."))
+            SettingsToggle(tr("Mijn andere toestellen mogen hier klaarzetten"),away){away=it;OfflineAway.setAllowed(context,it)}
+            SettingsNote(tr("Kies op je telefoon een film of serie voor dit toestel. Dit toestel haalt hem dan zelf op. Koppel je toestellen daarvoor met Synced Devices Mesh."))
             SettingsToggle(tr("Lokaal bewaren"),save){save=it;OfflinePreferences.setSave(context,it)}
             SettingsNote(tr("Toont bij titels die klaarstaan een knop om ze als gewoon bestand op een plek naar keuze te bewaren. Je toestel vraagt eerst om je schermvergrendeling."))
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){

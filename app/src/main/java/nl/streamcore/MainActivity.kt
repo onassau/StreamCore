@@ -297,10 +297,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
     }
     private suspend fun loadPlayableEpisodes(source:Source,parent:Media):List<Media>{
-        val raw=dao.episodes(source.id,parent.id)
-        val entries=if(raw.isNotEmpty())dao.playableEpisodes(source.id,parent.id).map{engine.crypto.media(it)}
-            else provider.episodes(source,parent,Snapshot())
-        return physicalEpisodes(parent,entries).also{readEpisodes[watchKey(parent)]=watchLocator(parent) to numberedEpisodes(it)}
+        return sourceEpisodes(dao,engine.crypto,provider,source,parent).also{readEpisodes[watchKey(parent)]=watchLocator(parent) to numberedEpisodes(it)}
     }
     /** Episode numbers per series as last read from its source: in this session, or remembered with the series. */
     private val readEpisodes=androidx.compose.runtime.mutableStateMapOf<String,Pair<String,Set<EpisodeKey>>>()
@@ -916,6 +913,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     val offline by OfflineShelf.state.collectAsState()
     LaunchedEffect(lifecycle){lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){OfflineShelf.follow(vm.getApplication<Application>())}}
+    LaunchedEffect(lifecycle){lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){OfflineAway.follow(vm.getApplication<Application>())}}
     // Watching comes first. A player that waits behind a dark screen is not watching; a TV that plays is.
     val onTv=vm.tv?.let{s->vm.sources.find{it.id==s.item.media.source}}
     val watched=playing?.takeIf{vm.stored==null}?.let{p->vm.sources.find{it.id==p.source}}
@@ -1024,7 +1022,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                     val known=visual?.record?.details?.episodes.orEmpty()
                     SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy,seasonSummary=vm::liveSeriesSummary,next=next,choice=choice,list=list,onScrolled={seriesScrolled=it},
                         controls={EpisodeDisplayMenu(choice,(vm.liveSeriesSummary(vm.episodes)?.fresh ?: 0)>0,vm::acknowledgeNewEpisodes){choice=it;vm.browsePreferences.writeDisplay("episodes",it)}},
-                        header={Box(Modifier.helpTopic("series.hero")){SeriesHero(series,vm,visual?.record,next){info=true}}},seasonAction={OfflineSeasonButton(it,vm)}){
+                        header={Box(Modifier.helpTopic("series.hero")){SeriesHero(series,vm,visual?.record,next){info=true}}},seasonAction={Row(verticalAlignment=Alignment.CenterVertically){OfflineAwaySeasonButton(it,vm);OfflineSeasonButton(it,vm)}}){
                         EpisodeCard(it,vm,choice,episodeMetadata(known,it),it.source==next?.source && it.id==next?.id){detail=it}
                     }
                     LaunchedEffect(vm.seriesOpened){info=false}

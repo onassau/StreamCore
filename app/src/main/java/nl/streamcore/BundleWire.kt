@@ -122,7 +122,8 @@ class KnowledgeHostService:Service(){
                 fields("ref","key")
                 val ref=requireNotNull(data.getString("ref"));require(BundleWire.uuid(ref))
                 val row=dao.request(ref)
-                val entries=if(row==null)emptyList() else BundleKnowledge.open(this).export(row.kind,row.source,row.id,key())
+                val entries=if(row==null)emptyList() else if(AwayWire.parse(row.id)!=null)OfflineAway.parcel(this,row.id)?.let{(type,media,_)->BundleKnowledge.open(this).exportAway(row.kind,row.source,media,type,key())}.orEmpty()
+                    else BundleKnowledge.open(this).export(row.kind,row.source,row.id,key())
                 ok().apply{putStringArrayList("entries",ArrayList(entries.map{it.encode()}))}
             }
             BundleWire.PROVIDERS->{
@@ -141,15 +142,21 @@ class KnowledgeHostService:Service(){
                 val row=dao.request(ref);val push=row!=null && KnowledgeBatch.ids(row.id)==null
                 ok().apply{
                     putBoolean("push",push)
-                    if(push)BundleKnowledge.open(this@KnowledgeHostService).content(row!!.kind,row.source,row.id)?.encode()?.let{putByteArray("content",it)}
+                    if(push && AwayWire.parse(row!!.id)!=null)OfflineAway.parcel(this@KnowledgeHostService,row.id)?.let{putByteArray("content",it.third)}
+                    else if(push)BundleKnowledge.open(this@KnowledgeHostService).content(row!!.kind,row.source,row.id)?.encode()?.let{putByteArray("content",it)}
                 }
             }
             BundleWire.APPLY,BundleWire.APPLY_CONTENT->{
                 val extended=op==BundleWire.APPLY_CONTENT
                 if(!extended)fields("key","entries") else if(data.containsKey("content"))fields("key","entries","push","content") else fields("key","entries","push")
                 val push=!extended || data.getBoolean("push")
-                val content=if(extended && push)data.getByteArray("content")?.let(KnowledgeContent::decode) else null
                 val entries=list("entries",BundleWire.MAX_ITEMS).map(KnowledgeEntry::decode)
+                if(entries.any{it.namespace==AwayWire.NAMESPACE}){
+                    require(entries.distinctBy{it.namespace to it.externalId}.size==1 && entries.distinctBy{it.kind}.size==1)
+                    val r=OfflineAway.receive(this,entries[0].externalId,requireNotNull(data.getByteArray("content")),entries[0].kind,BundleKnowledge.open(this).locateAway(entries,key()))
+                    return ok().apply{putInt("applied",r.applied);putInt("same",r.same);putInt("conflict",r.conflict);putInt("rejected",r.rejected);putInt("unavailable",r.unavailable)}
+                }
+                val content=if(extended && push)data.getByteArray("content")?.let(KnowledgeContent::decode) else null
                 val result=ProcessTrace.run(TraceTask("knowledge-receive","P1",TraceType.SYNC,AppLanguage.context(this).getString(R.string.knowledge_title)),
                     AppLanguage.context(this).getString(R.string.knowledge_state_active),{r:PeerApplied->TraceResult.SUCCESS to "${r.applied} · ${r.same} · ${r.conflict}"}){
                     BundleKnowledge.open(this).apply(entries,key(),push,content)

@@ -172,6 +172,19 @@ internal class BundleKnowledge(private val db:CatalogDb,private val md:MetadataC
         // Directly confirmed items first when a very large bundle exceeds one bounded exchange.
         return BundleEvidence(BundleEvidenceState.READY,items.sortedBy{if(it.basis==KnowledgeEntry.CONFIRMED)0 else 1}.take(BundleWire.MAX_ITEMS),identity)
     }
+    /** A title that is asked for on another device, or the answer to that: no identity and no metadata, only which title. */
+    suspend fun exportAway(kind:String,source:String,id:String,type:String,key:ByteArray):List<KnowledgeEntry>{
+        val domains=domains();val own=db.catalog().playableRow(source,kind,id)?.takeIf{it.source in domains} ?: return emptyList()
+        // Other versions of the same title help a device that has another provider.
+        val rows=(listOf(own)+if(type==AwayWire.WISH)evidence(kind,source,id).items.map{it.row} else emptyList()).distinctBy{it.source to it.id}
+        return entries(rows.map{row->BundleItem(row,domains.getValue(row.source),if(row===own)KnowledgeEntry.CONFIRMED else KnowledgeEntry.RELATED,
+            LocalIdentity(AwayWire.NAMESPACE,type,row.releaseYear?.takeIf{it in 1888..2100} ?: 2000,1))}.take(BundleWire.MAX_ITEMS),AwayWire.key(key))
+    }
+    /** The titles behind received entries, the version that the other device chose first. */
+    suspend fun locateAway(entries:List<KnowledgeEntry>,key:ByteArray):List<VisibleCatalog>{
+        val found=resolve(entries.map{it.providerToken to it.itemToken}.toSet(),AwayWire.key(key))
+        return entries.sortedBy{if(it.basis==KnowledgeEntry.CONFIRMED)0 else 1}.flatMap{e->found[e.itemToken].orEmpty().filter{it.kind==e.kind}}
+    }
     private fun entries(items:List<BundleItem>,key:ByteArray):List<KnowledgeEntry>{
         val tokens=mutableMapOf<String,Pair<String,ProviderIntersection.ItemTokens>?>()
         return items.mapNotNull{item->
@@ -210,7 +223,8 @@ internal class BundleKnowledge(private val db:CatalogDb,private val md:MetadataC
 
     fun commonProviders(tokens:Set<String>,key:ByteArray):Set<String>{
         require(tokens.size<=BundleWire.MAX_PROVIDERS && tokens.all(ProviderIntersection::validToken))
-        return domains().values.mapNotNull{ProviderIntersection.providerToken("https://"+it,key)}.toSet().intersect(tokens)
+        val own=domains().values;val away=AwayWire.key(key)
+        return own.flatMap{listOfNotNull(ProviderIntersection.providerToken("https://"+it,key),ProviderIntersection.providerToken("https://"+it,away))}.toSet().intersect(tokens)
     }
 
     /** Exact visible local items for received tokens. Full scan: titles never cross the boundary. The
@@ -249,7 +263,9 @@ internal class BundleKnowledge(private val db:CatalogDb,private val md:MetadataC
     }
     suspend fun overlap(items:Set<Pair<String,String>>,key:ByteArray):Set<String>{
         require(items.size<=BundleWire.MAX_ITEMS)
-        return resolve(items,key).keys
+        val away=AwayWire.key(key);val wishes=domains().values.mapNotNull{ProviderIntersection.providerToken("https://"+it,away)}.toSet()
+        val (asked,known)=items.partition{it.first in wishes}
+        return resolve(known.toSet(),key).keys+resolve(asked.toSet(),away).keys
     }
 
     private suspend fun rejectedStreamHasIdentity(row:VisibleCatalog,entry:KnowledgeEntry,incoming:Set<Pair<String,String>>):Boolean{

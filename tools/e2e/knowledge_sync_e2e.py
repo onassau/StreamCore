@@ -156,6 +156,13 @@ def main():
                 problems = [f"{name}: {e}" for name, f in (("host", host), ("guest", guest)) if (e := f.exception())]
             if problems: raise RuntimeError("\n".join(problems))
         scenario("Two devices swipe one pile of common titles live and see the same matches", [], live)
+        def away():
+            seed(A); seed(B); start_mesh(A); start_mesh(B)
+            with ThreadPoolExecutor(2) as pool:
+                tablet = pool.submit(core, B, "awayTablet"); phone = pool.submit(core, A, "awayPhone")
+                problems = [f"{name}: {e}" for name, f in (("phone", phone), ("tablet", tablet)) if (e := f.exception())]
+            if problems: raise RuntimeError("\n".join(problems))
+        scenario("Titles chosen on the phone are made ready by the other device, which reports back", [], away)
         def revoked():
             seed(A, manual="id-1"); seed(B); mesh(B, "revoke"); start_mesh(B)
             core(A, "sync", expect="WAITING"); time.sleep(20); core(B, "verify", expect="none")

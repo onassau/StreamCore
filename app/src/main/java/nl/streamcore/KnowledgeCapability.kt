@@ -182,6 +182,12 @@ internal fun KnowledgeCapabilityPanel() {
                 }
                 Switch(checked = automatic, onCheckedChange = null)
             }
+            val shelf by OfflineShelf.state.collectAsState()
+            if (!shelf.linked) {
+                var send by remember { mutableStateOf(OfflineAway.wanted(context)) }
+                SettingsToggle(tr("Titels klaarzetten op een ander toestel"), send) { send = it; OfflineAway.setWanted(context, it) }
+                SettingsNote(tr("Voor een telefoon die zelf niets bewaart. Op het andere toestel staat dan Offline Travel Cinema."))
+            }
         }
         OutlinedButton(enabled = !busy, onClick = {
             choices = discoverKnowledgeCapabilities(context)
