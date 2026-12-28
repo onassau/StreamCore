@@ -162,7 +162,8 @@ internal class StreamToServer(address:InetAddress,private val page:ByteArray?=nu
         val buffer=ByteArray(256*1024);var at=bytes.first
         while(at<=bytes.last){
             val n=what.file.read(at,buffer,minOf(buffer.size.toLong(),bytes.last-at+1).toInt());if(n<=0)throw IOException("Stored title ended early")
-            output.write(buffer,0,n);at+=n;sent.addAndGet(n.toLong())
+            // Counted first: a screen can have the last bytes before this thread goes on.
+            sent.addAndGet(n.toLong());output.write(buffer,0,n);at+=n
         }
         output.flush()
     }
