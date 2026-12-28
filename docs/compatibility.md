@@ -2,15 +2,15 @@
 
 This is the overview for StreamCore and all of its add-ons. It lives here because StreamCore defines the contracts between the apps. The add-ons link to this page and do not keep a list of their own.
 
-**Checked up to:** StreamCore build 121 · Metadata Companion build 24 · Synced Devices Mesh build 22.
+**Checked up to:** StreamCore build 122 · Metadata Companion build 24 · Synced Devices Mesh build 22 · Offline Travel Cinema build 1.
 
 A version name can cover several builds, so the **build number** decides. You find it in the Settings of StreamCore, and for every app in the Android app info or the name of the download.
 
 ## In short
 
 - StreamCore works without any add-on, and every add-on is optional.
-- The add-ons do not need each other. The Companion and Mesh have no contract between them.
-- The signed releases v0.8.0 and v0.8.1 of the three apps can be mixed freely. The apps do not need equal version numbers.
+- The add-ons do not need each other. The Companion, Mesh and Offline Travel Cinema have no contract between them.
+- The signed releases v0.8.0 and v0.8.1 of StreamCore, the Companion and Mesh can be mixed freely. Offline Travel Cinema has no signed release yet. The apps do not need equal version numbers.
 - An older app on one side means that a function is missing. The functions that both sides know keep working, with the exceptions under [What does not work together](#what-does-not-work-together).
 
 ## Minimum versions
@@ -20,6 +20,7 @@ A version name can cover several builds, so the **build number** decides. You fi
 | StreamCore | Yes | v0.8.0 (build 112) | 10 or later |
 | Metadata Companion | No, needs StreamCore | v0.8.0 (build 21) | 10 or later |
 | Synced Devices Mesh | No, needs StreamCore on every device | v0.8.0 (build 21) | 10 or later |
+| Offline Travel Cinema | No, needs StreamCore from build 122 | None yet; development build 1 (v0.1.0) | 10 or later |
 
 ## Signed releases
 
@@ -32,7 +33,7 @@ A version name can cover several builds, so the **build number** decides. You fi
 | **StreamCore builds 112–113** (v0.8.0–v0.8.1) | Metadata; for lists and trailers StreamCore asks to update the add-on | Everything | Everything except IMDb ratings | Everything except IMDb ratings and people |
 | **StreamCore builds 114–115** (v0.8.2–v0.8.3, development) | The same as 112–113 | Everything | Everything except IMDb ratings | Everything except IMDb ratings and people |
 | **StreamCore build 120** (v0.8.4, development) | The same as 112–113 | Everything except IMDb ratings | Everything | Everything except people |
-| **StreamCore build 121** (v0.8.5, development) | The same as 112–113 | Everything except IMDb ratings and people | Everything except people | Everything |
+| **StreamCore builds 121–122** (v0.8.5–v0.8.6, development) | The same as 112–113 | Everything except IMDb ratings and people | Everything except people | Everything |
 
 "People" means photos, counts and the page of a person. Names and roles are there in every combination.
 
@@ -44,13 +45,20 @@ StreamCore build 13 (v0.4.3) has no connection for this add-on.
 | --- | --- |
 | **StreamCore builds 13, 39 and 86** (v0.4.3, v0.5.15, v0.6.7) | No connection; Mesh does nothing for StreamCore |
 | **StreamCore builds 112–113** (v0.8.0–v0.8.1) | Everything |
-| **StreamCore builds 114–115 and 120–121** (v0.8.2–v0.8.5, development) | Everything |
+| **StreamCore builds 114–115 and 120–122** (v0.8.2–v0.8.6, development) | Everything |
+
+### StreamCore and Offline Travel Cinema
+
+| | Offline Travel Cinema build 1 (v0.1.0, development) |
+| --- | --- |
+| **StreamCore builds 13–121** (v0.4.3–v0.8.5) | No connection; the add-on does nothing for StreamCore |
+| **StreamCore build 122** (v0.8.6, development) | Everything |
 
 ### Two devices with each other
 
 | | Builds that work together |
 | --- | --- |
-| StreamCore on both devices | 112–115 and 120–121, in any combination. Scores of other sources arrive only from and on builds 120–121, references to people only from and on build 121 |
+| StreamCore on both devices | 112–115 and 120–122, in any combination. Scores of other sources arrive only from and on builds 120–122, references to people only from and on builds 121–122 |
 | Mesh on both devices | 21–22, in any combination |
 
 ## From which build per function
@@ -87,6 +95,16 @@ Both sides need at least the build in their column. "Every build from" matters f
 | Swipe together | `live`, operations 115–118 and 130, session SCL1 version 1 | 104 (v0.7.4) | 19 (v0.7.0-alpha) | Yes |
 | Setup in one step | Optional setup extras | 111 (v0.7.11), every build from 112 | 20 (v0.8.0-alpha) | – |
 
+### With Offline Travel Cinema
+
+| Function | Contract | StreamCore | Offline Travel Cinema |
+| --- | --- | --- | --- |
+| Make a title available offline, pause, resume, remove | Offline IPC 1, operations 1–5 | 122 (v0.8.6) | 1 (v0.1.0) |
+| Play a stored title, and its poster | Operations 6–7 | 122 (v0.8.6) | 1 (v0.1.0) |
+| Rules for Wi-Fi and charging | Operation 8 | 122 (v0.8.6) | 1 (v0.1.0) |
+| Pass on the content of a stream, also from a certain byte | Operation 50, from the add-on to StreamCore | 122 (v0.8.6) | 1 (v0.1.0) |
+| Save locally | `OFFLINE_SAVE` screen of the add-on | 122 (v0.8.6) | 1 (v0.1.0) |
+
 ## Backward compatibility
 
 | Situation | What happens |
@@ -102,7 +120,7 @@ Since Metadata IPC 2 and Mesh IPC 1 no operation was removed or renumbered. The 
 ### What does not work together
 
 - **Mesh builds 16–17 with Mesh builds 18–22.** The session between two devices went from version 1 to 2, and both sides need the same number. Synchronizing fails until both are updated.
-- **A different contract number.** Metadata IPC other than 2, or Mesh IPC other than 1, is refused as incompatible. This never happened between the builds above.
+- **A different contract number.** Metadata IPC other than 2, or Mesh IPC or Offline IPC other than 1, is refused as incompatible. This never happened between the builds above.
 - **A test build next to a signed release.** Contracts match, but the certificate differs. Choose the add-on again in StreamCore and allow access once more.
 
 ## What is proven, and what is not
@@ -115,8 +133,12 @@ Since Metadata IPC 2 and Mesh IPC 1 no operation was removed or renumbered. The 
 | StreamCore 112 with Mesh 22 | The same workflow, started from the Mesh repository |
 | StreamCore 112 with Companion 22 | **Companion integration**: contract files compared, the device tests of StreamCore with the Companion installed |
 
+The code of StreamCore 122 and Offline Travel Cinema 1 ran together by hand on one Android 14 emulator with a test server, not in CI: linking, waiting for Wi-Fi, an interruption, a restart of the device, playing in airplane mode, a whole season, and watching first. [What was tested](offline.md#tested).
+
 Not established:
 
+- StreamCore 122 with Offline Travel Cinema 1 on a physical device, with a real provider, or Save locally from the first tap to the file.
+- StreamCore 122 with the Companion and Mesh did not run together. Their contract files did not change since build 121.
 - StreamCore 121 with Companion 24 ran together only in the screenshot test on demo data, in one process and with invented people.
 - StreamCore 120 with Companion 23 ran together only in the screenshot test on demo data, in one process and with invented scores.
 - StreamCore 113–115 with Companion 22 did not run together in CI. The contract files are identical to those of build 112.
@@ -143,4 +165,4 @@ Update this page by pull request in this repository:
 
 A change in an add-on without any of these needs no update here, apart from the build number. `tools/docs-check.py` compares "Checked up to" with `docs/versions.json` and fails when a build is newer. Look at the contract first, then change that number and the ranges.
 
-Contracts: [metadata, trailers and lists](headless-ipc.md) · [lists, seasons and series](external-discovery-collections.md) · [trailers](companion-trailers.md) · [film sync](bundle-knowledge-sync.md) · [swiping together](live-swipe.md) · [version numbers](versioning.md)
+Contracts: [metadata, trailers and lists](headless-ipc.md) · [lists, seasons and series](external-discovery-collections.md) · [trailers](companion-trailers.md) · [film sync](bundle-knowledge-sync.md) · [swiping together](live-swipe.md) · [watch without internet](offline.md) · [version numbers](versioning.md)

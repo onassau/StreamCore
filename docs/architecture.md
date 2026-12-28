@@ -13,6 +13,7 @@ The same in more detail:
 | StreamCore Core | Sources, encrypted catalog, bundles, matching, library, profiles, playback and every decision | Contact metadata services, trailer sources or other devices |
 | Metadata Companion (optional) | Your API token, metadata and artwork requests, trailer search and streaming | See stream addresses, provider accounts or viewing history |
 | Synced Devices Mesh (optional) | Pairing, encrypted local transport, delivery queue, signatures | Keep a catalog, or decide what Core applies |
+| Offline Travel Cinema (optional) | Queue, rules for Wi-Fi and charging, sealed storage of titles | Use the internet, or see an address, account or viewing history |
 
 Core finds add-ons by capability and pins the reviewed signer. Each capability has its own consent. Without add-ons, browsing and playback work unchanged.
 
@@ -20,6 +21,7 @@ Core finds add-ons by capability and pins the reviewed signer. Each capability h
 
 | Version | Change | Specification |
 | --- | --- | --- |
+| v0.8.6 (development) | Offline IPC 1: a stream service in a process of its own passes content to an optional add-on; the player reads a sealed title through a file descriptor | [Watch without internet](offline.md) |
 | v0.8.5 (development) | Opaque person references in credits; the work of a person as sealed text (metadata cache schema 8), compared with the catalog by the matching of the lists | [Cast and crew](cast-and-crew.md) |
 | v0.8.4 (development) | One `MetadataEngine` behind all lookups; ratings of several sources next to the record (metadata cache schema 7); age limit of 150 days | [Ratings and retention](ratings-and-retention.md) |
 | v0.8.3 (development) | TV guide on one time axis with a programme page; optional XMLTV fields in the encrypted part of a programme | [TV guide](tv-guide.md) |
