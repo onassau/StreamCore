@@ -2097,6 +2097,15 @@
   "Nu starten zonder ondertitels": "Start now without subtitles",
   "De film start kort opnieuw op dezelfde plek.": "The film briefly restarts at the same place.",
   "De ondertitels in dit bestand zijn plaatjes. Die kan StreamCore niet naar de TV sturen; kies een SRT-bestand.": "The subtitles in this file are pictures. StreamCore cannot send those to the TV; choose an SRT file.",
-  "Ondertitels uit de film zelf gaan alleen mee als je de film eerst op dit apparaat klaarzet.": "Subtitles from the film itself only come along when you first store the film on this device."
+  "Ondertitels uit de film zelf gaan alleen mee als je de film eerst op dit apparaat klaarzet.": "Subtitles from the film itself only come along when you first store the film on this device.",
+  "Je staat http toe, maar dit adres begint met https.": "You allow http, but this address starts with https.",
+  "Dit adres begint met https.": "This address starts with https.",
+  "Sommige apps maken van http zelf https als je een adres kopieert. Gaf je provider http? Kies dan http.": "Some apps turn http into https by themselves when you copy an address. Did your provider give you http? Then choose http.",
+  "https klopt": "https is right",
+  "Maak er http van": "Change to http",
+  "Lukt het niet met https? Misschien werkt je provider alleen met http.": "No luck with https? Your provider may only work with http.",
+  "Probeer met http": "Try with http",
+  "Met http proberen?": "Try with http?",
+  "Het adres van deze bron wordt http en de import start opnieuw. Je inloggegevens en wat je kijkt gaan dan onversleuteld over het internet en kunnen onderweg leesbaar zijn.": "The address of this source becomes http and the import starts again. Your login details and what you watch then cross the internet unencrypted and may be readable on the way."
  }
 }
