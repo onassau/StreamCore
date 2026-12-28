@@ -6,7 +6,7 @@
       "steps": [
         {
           "title": "De zes schermen",
-          "text": "Onderin wissel je tussen je bronnen, films, series, zenders, de tv-gids en je bibliotheek."
+          "text": "Onderin wissel je tussen je bronnen, films, series, zenders, de tv-gids en je bibliotheek. Elke tik begint bovenaan, zonder zoekopdracht of filters."
         }
       ]
     },
@@ -190,7 +190,7 @@
       "steps": [
         {
           "title": "Zoeken",
-          "text": "Typ een deel van de titel. Een tikfout of andere schrijfwijze is meestal geen probleem."
+          "text": "Typ een deel van de titel. Een tikfout of andere schrijfwijze is meestal geen probleem. Met terug wis je de zoekopdracht en sta je weer bovenaan."
         }
       ]
     },

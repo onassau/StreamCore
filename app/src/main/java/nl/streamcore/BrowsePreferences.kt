@@ -32,6 +32,18 @@ class BrowsePreferences(context:Context,profile:ProfileContext=ProfileContext.LO
     internal fun writeRailLayout(kind:MediaKind,mode:CatalogRailMode,layout:RailLayout){prefs.edit().putString(kind.name+":railLayout:"+mode.name,formatRailLayout(layout)).apply()}
     fun source(kind:MediaKind):String=prefs.getString(kind.name+":source","").orEmpty()
     fun setSource(kind:MediaKind,source:String){prefs.edit().putString(kind.name+":source",source).apply()}
+    /** What a tab on the bottom bar shows when it is pressed: all sources, no filters, the standard order and view. */
+    internal fun startOver(kind:MediaKind){
+        for(id in setOf("",source(kind))){
+            write(kind,id,read(kind,id).startOver())
+            if(kind==MediaKind.TV)writeTvNavigation(id,TvNavigation())
+        }
+        setSource(kind,"");prefs.edit().remove(kind.name+":railMode").apply()
+    }
+    internal fun startGuideOver(){
+        for(id in setOf("",guideSource()))writeGuide(id,readGuide(id).startOver())
+        setGuideSource("")
+    }
     fun readTvNavigation(source:String):TvNavigation{
         val p=prefix(MediaKind.TV,source)+"menu:"
         return TvNavigation(prefs.getString(p+"country",null),prefs.getString(p+"category",null),

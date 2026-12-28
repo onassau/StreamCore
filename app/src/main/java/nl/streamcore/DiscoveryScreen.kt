@@ -191,6 +191,8 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     val watched by remember(engine,c.vm.profile){engine.dao.observeWatch(c.vm.profile.id)}.collectAsState(initial=emptyList())
     val saved=remember(watched){watched.toSet()}
     var query by rememberSaveable{mutableStateOf("")}
+    var top by rememberSaveable{mutableIntStateOf(0)}
+    val searchBack=rememberSearchBack(query){query="";top++}
     var chosen by rememberSaveable(filter){mutableStateOf(filter)}
     var order by rememberSaveable(sort){mutableStateOf(sort)}
     val shown by produceState(entries,entries,query,chosen,order){
@@ -199,12 +201,12 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
             if(order==sort)kept else sortEntries(kept,order)
         }
     }
-    LazyVerticalGrid(GridCells.Adaptive(108.dp),Modifier.fillMaxSize().testTag("collection-grid"),contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
+    LazyVerticalGrid(GridCells.Adaptive(108.dp),Modifier.fillMaxSize().testTag("collection-grid"),state=rememberGridFrom(top),contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
         horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
         item(span={GridItemSpan(maxLineSpan)}){
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
                 header()
-                OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),singleLine=true,label={Text(tr("Zoeken in deze collectie"))},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(query,{query=""})})
+                OutlinedTextField(query,{query=it},Modifier.fillMaxWidth().then(searchBack),singleLine=true,label={Text(tr("Zoeken in deze collectie"))},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(query,{query=""})})
                 Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
                     var menu by remember{mutableStateOf(false)}
                     Box{
@@ -371,7 +373,9 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     Column(Modifier.widthIn(max=720.dp).fillMaxSize()){
         SettingsBar(tr("Lijsten ontdekken"),c.nav::back,c.nav::close)
         if(sources==null && problem==null || busy)LinearProgressIndicator(Modifier.fillMaxWidth())
-        LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+        var top by rememberSaveable{mutableIntStateOf(0)}
+        val searchBack=rememberSearchBack(query){query="";submitted="";top++}
+        LazyColumn(Modifier.weight(1f),state=rememberListFrom(top),contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
             if(sources==null){
                 item{
                     if(problem!=null)Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -391,7 +395,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
                 }
                 source?.let{s->
                     Text(s.hint,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                    if(s.search || s.reference)OutlinedTextField(query,{query=it.take(ListsWire.MAX_QUERY)},Modifier.fillMaxWidth().padding(top=8.dp).testTag("list-query"),singleLine=true,
+                    if(s.search || s.reference)OutlinedTextField(query,{query=it.take(ListsWire.MAX_QUERY)},Modifier.fillMaxWidth().padding(top=8.dp).testTag("list-query").then(searchBack),singleLine=true,
                         label={Text(if(s.reference)tr("Titel, adres of nummer") else tr("Zoeken"))},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(query,{query="";submitted=""})},
                         keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(imeAction=androidx.compose.ui.text.input.ImeAction.Search),
                         keyboardActions=androidx.compose.foundation.text.KeyboardActions(onSearch={submitted=query.trim()}))

@@ -121,7 +121,7 @@ De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs
 <!-- versions -->
 | App | Ondertekende release | Ontwikkelversie | Testbuild |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.20 (build 136)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.8.21 (build 137)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.1) | **v0.8.4 (build 25)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.1) | **v0.8.1 (build 22)** | [nieuwste van develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema/tree/develop) | nog niet | **v0.1.0 (build 1)** | [nieuwste van develop](https://github.com/onassau/StreamCore-OfflineTravelCinema/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
@@ -143,6 +143,7 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 
 | Versie | Wat je ervan merkt |
 | --- | --- |
+| v0.8.21 (ontwikkelversie) | [Terug wist je zoekopdracht, een tab begint opnieuw](../cinematic-interface.md#starting-over): met één druk of tik sta je weer bovenaan zonder filters, en de uitgelichte titel laat tijdens het laden zien wat er komt |
 | v0.8.20 (ontwikkelversie) | Een [cijfer](../ratings-and-retention.md#one-number-not-two-after-each-other) verschijnt één keer, van de bron van jouw voorkeur, en verspringt niet meer na een paar seconden |
 | v0.8.19 (ontwikkelversie) | [Elke lijst met posters gaat voor](../priority-execution.md#v0819--every-list-with-posters): na de titel die je opende krijgen de posters op je scherm hun informatie vóór al het andere werk, ook in Ontdekken en je bibliotheek |
 | v0.8.18 (ontwikkelversie) | [Mogelijke titels van een acteur](../cast-and-crew.md#a-title-that-may-be-in-your-catalog): ze openen hun normale details met de vraag of het dezelfde titel is, en de meeste worden vanzelf herkend |
