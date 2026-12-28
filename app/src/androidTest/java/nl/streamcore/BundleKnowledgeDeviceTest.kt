@@ -51,6 +51,18 @@ class BundleKnowledgeDeviceTest{
         val n=Node(50,url);val films=titles.mapIndexed{i,t->n.film("r$i",t)};n.catalog(*films.toTypedArray());return n to films
     }
 
+    /** Only which title: no identity from the metadata, and the version that was chosen first. */
+    @Test fun wishForAnotherDeviceFindsTheSameTitleAndNoMetadata()=runBlocking{
+        val (a,films)=sender();val (b,own)=receiver()
+        val entries=a.knowledge.exportAway("MOVIE",a.source,films[1].id,AwayWire.WISH,session)
+        assertEquals(setOf(AwayWire.NAMESPACE to AwayWire.WISH),entries.map{it.namespace to it.externalId}.toSet());assertEquals(3,entries.size)
+        assertEquals("The answer names one title",1,a.knowledge.exportAway("MOVIE",a.source,films[1].id,AwayWire.REPORT,session).size)
+        assertEquals(entries.map{it.providerToken}.toSet(),b.knowledge.commonProviders(entries.map{it.providerToken}.toSet(),session))
+        assertEquals(entries.map{it.itemToken}.toSet(),b.knowledge.overlap(entries.map{it.providerToken to it.itemToken}.toSet(),session))
+        assertEquals(own[1].id,b.knowledge.locateAway(entries,session).first().id);assertTrue(own.all{b.stored(it)==null})
+        val (c,_)=receiver("https://provider-b.invalid");assertTrue(c.knowledge.commonProviders(entries.map{it.providerToken}.toSet(),session).isEmpty())
+    }
+
     @Test fun wholeBundleAppliesWithoutCompanionSurvivesRestartAndIsIdempotent()=runBlocking{
         val (a,films)=sender();val (b,own)=receiver()
         val entries=a.export(films[1]) // the menu may be opened on another variant than the confirmed one

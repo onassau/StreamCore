@@ -70,7 +70,7 @@ class KnowledgeE2eTest{
         step("seed")
         runBlocking{
             val store=Store(context);val crypto=store.catalogCrypto();val db=CatalogDb.open(context);val md=MetadataCacheDb.get(context)
-            cache().clear()
+            cache().clear();OfflineAway.clear(context)
             md.openHelper.writableDatabase.let{sql->for(t in listOf("knowledge_request","knowledge_peer","knowledge_decision","knowledge_audit","knowledge_change"))sql.execSQL("DELETE FROM $t")}
             store.saveSources(listOf(Source(source,"E2E","https://"+requireNotNull(args.getString("provider"))+".invalid",SourceKind.M3U)))
             db.catalog().insert(films().map{crypto.row(it,"e2e")});db.catalog().activate(ActiveCatalog(source,"MOVIE","e2e"));db.catalog().migrated(MigratedSource(source))
@@ -185,6 +185,55 @@ class KnowledgeE2eTest{
             until(150_000){shown(hasTestTag("live-join"))};shot("invitation");compose.onNodeWithTag("live-join").performClick()
             swipeAll(true)
         }
+    }
+    /** A film and a series that both devices have, with episodes in the catalogue. */
+    private val show=Media("show-1",source,"NL | Reisserie (2020)",MediaKind.SERIES,seriesId="show-1")
+    private fun awayCatalog(){runBlocking{
+        val crypto=Store(context).catalogCrypto();val db=CatalogDb.open(context)
+        val episodes=(1..3).map{Media("episode-$it",source,"Reisserie S01 E0$it",MediaKind.EPISODE,url="https://stream.invalid/show/$it.mp4",seriesId=show.id,season=1,episode=it)}
+        db.catalog().insert((films()+show+episodes).map{crypto.row(it,"away")});for(kind in listOf("MOVIE","SERIES","EPISODE"))db.catalog().activate(ActiveCatalog(source,kind,"away"))
+    }}
+    /** The phone asks for a film and two episodes, one of which the tablet does not have, and hears what became of them. */
+    @Test fun awayPhone(){
+        step("awayPhone");awayCatalog()
+        app{
+            val device=runBlocking{KnowledgeSync.devices(context).devices.single()};val trip=OfflineTrip("Reis",System.currentTimeMillis()+86_400_000,240)
+            runBlocking{
+                assertEquals(SyncStart.PLANNED,OfflineAway.ask(context,device,films()[0],"Voorbeeldfilm",emptySet(),trip))
+                assertEquals(SyncStart.PLANNED,OfflineAway.ask(context,device,show,"Reisserie",setOf(EpisodeKey(1,2),EpisodeKey(1,9)),trip))
+            }
+            val end=System.currentTimeMillis()+240_000;val want=setOf(mapOf("" to AwayState.READY),mapOf("1x2" to AwayState.READY,"1x9" to AwayState.MISSING))
+            while(System.currentTimeMillis()<end){
+                if(OfflineAway.state.value.shown.mapNotNull{it.current?.items}.toSet()==want)return
+                repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}
+            }
+            fail("Answers: "+OfflineAway.state.value.shown.map{it.current?.items})
+        }
+    }
+    /** The tablet has a shelf of its own here, because this workflow does not install the add-on that keeps films. */
+    @Test fun awayTablet(){
+        step("awayTablet");awayCatalog()
+        val kept=java.util.concurrent.ConcurrentHashMap<String,Long>();val real=OfflineAway.shelf
+        OfflineAway.shelf=object:AwayShelf{
+            override suspend fun ready(context:android.content.Context)=true
+            override suspend fun items(context:android.content.Context)=kept.mapValues{if(System.currentTimeMillis()-it.value>8_000)nl.streamcore.ipc.OfflineState.READY else nl.streamcore.ipc.OfflineState.LOADING}
+            override suspend fun add(context:android.content.Context,media:Media,series:Media?,source:Source):Boolean{kept[offlineId(media)]=System.currentTimeMillis();return true}
+            override suspend fun remove(context:android.content.Context,ids:Set<String>){ids.forEach(kept::remove)}
+        }
+        try{app{
+            val end=System.currentTimeMillis()+240_000;val dao=MetadataCacheDb.get(context).knowledge()
+            while(System.currentTimeMillis()<end){
+                val tasks=OfflineAway.state.value.tasks
+                // Closed means that the answer is with the add-on; it still has to leave.
+                if(tasks.size==2 && tasks.all{it.closed} && runBlocking{tasks.all{t->dao.peers(AwayWire.reportRef(t.id)).any{it.state=="APPLIED" || it.state=="SAME"}}}){
+                    assertEquals(2,kept.size);assertEquals("Reis",OfflineTrips.state.value.trip?.name);assertEquals(show.id,tasks.single{it.kind=="SERIES"}.media)
+                    // No wish ever ends up as metadata.
+                    assertTrue(runBlocking{films().all{stored(it)==null}});return
+                }
+                repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}
+            }
+            fail("Tasks: "+OfflineAway.state.value.tasks.map{it.states to it.closed})
+        }}finally{OfflineAway.shelf=real;runBlocking{OfflineTrips.plan(context,null)}}
     }
     /** expect = identity on the confirmed item, or none. */
     @Test fun verify(){

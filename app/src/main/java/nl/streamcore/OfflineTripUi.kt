@@ -129,6 +129,8 @@ internal fun tripName(trip:OfflineTrip)=trip.name.ifBlank{tr("Mijn reis")}
     val mine=view.items.filter{it.id in trip.titles}
     val span=offlineSpan(mine){i->offlineMinutes(i,travel,offlineMedia(i)?.let(vm::storedProgress))}
     val (come,complete)=offlineToCome(mine)
+    val devices=rememberAwayDevices(vm);var elsewhere by remember{mutableStateOf(false)}
+    if(elsewhere)AwaySheet(listOf("" to awayTitles(mine)),trip.name.ifBlank{tr("Mijn reis")},devices){elsewhere=false}
     TravelPage(tr("Reis plannen"),"offline-trip-page",close){
         item(key="name"){OutlinedTextField(trip.name,{set(trip.copy(name=it.take(40)))},Modifier.fillMaxWidth(),singleLine=true,label={Text(tr("Waar gaat de reis heen?"))},placeholder={Text(tr("Mijn reis"))})}
         item(key="when"){Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -170,6 +172,7 @@ internal fun tripName(trip:OfflineTrip)=trip.name.ifBlank{tr("Mijn reis")}
                 Checkbox(along>0,null)
             }
         }
+        if(devices.isNotEmpty() && mine.isNotEmpty())item(key="away"){OutlinedButton(onClick={elsewhere=true},modifier=Modifier.fillMaxWidth().testTag("trip-away")){Icon(Icons.Default.TabletAndroid,null,Modifier.size(18.dp));Spacer(Modifier.width(8.dp));Text(tr("Ook klaarzetten op een ander toestel"))}}
         item(key="stop"){TextButton(onClick={stop=true}){Text(tr("Reis verwijderen"))}}
     }
     if(day){

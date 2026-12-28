@@ -1,6 +1,6 @@
 # Watch without internet
 
-*Development version (v0.8.6, and v0.8.7 for a trip), with the optional add-on [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema).* [Documentation home](README.md)
+*Development version (v0.8.6, v0.8.7 for a trip, and v0.8.8 for another device), with the optional add-on [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema).* [Documentation home](README.md)
 
 ![StreamCore opens the stream of your provider; the add-on stores the film and gives it back to the player](diagrams/offline.svg)
 
@@ -33,6 +33,31 @@ Without the add-on none of this is visible.
 
 The trip and the checks are kept encrypted on this device. The add-on does not know about them.
 
+## On another device
+
+![Choosing a tablet for a film and for a season, and the progress for each device](images/away.webp)
+
+Choose on your phone what the tablet must have. The tablet fetches it itself.
+
+**What you need.** Offline Travel Cinema on the tablet, and [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh) on both devices, linked once. Both have StreamCore from build 124 and the same source. A phone that keeps nothing itself needs no Offline Travel Cinema: switch on **Make titles available on another device** at the synchronization settings.
+
+**Choose.** At a film, tap **Make available on another device**. At a series, tap the tablet next to the season: the next three episodes, or the whole season. On the trip page one button sends every title of the trip. The trip itself goes along, so the departure check and the kids screen are ready on the tablet; a trip that is already planned there stays.
+
+**Follow.** The button and the Offline library tell for each device what is ready. The answer comes when something changes, not for every percent. Take a title off the list to stop fetching it there. What is ready stays until somebody removes it on the tablet.
+
+**When.** The devices find each other when both are on and reachable; until then the wish waits. If StreamCore is closed on the tablet, Android decides when it may work, and that can take a while. The rules of the tablet for Wi-Fi and charging count there.
+
+**On the tablet** the owner can switch off **My other devices may make titles available here**.
+
+| You see | Meaning |
+| --- | --- |
+| Waiting until this device can be reached | The tablet is off, elsewhere, or not linked any more |
+| Watching offline is not set up there yet | Offline Travel Cinema is missing or not linked there, or the owner switched this off |
+| Not found | The tablet does not have this source or title, or its StreamCore is older than build 124 |
+| The rest is not available there | The source of the tablet does not have those episodes |
+
+What travels: which title, as a token that only means something to a device with the same source; the numbers of the episodes; and the name, departure and length of the trip. Back come the states. No address, account, password or video. Titles are never copied from tablet to tablet.
+
 ## Rules
 
 | Rule | How |
@@ -55,6 +80,7 @@ StreamCore defines Offline IPC 1: `IOfflineCall.aidl` and `OfflineWire.kt`, iden
 - What stands behind an id is kept encrypted. For an account that is the source and the stream, without user name or password.
 - Both apps pin the signing certificate of the other and check it on every call.
 - `OfflineTrip` holds the trip, the check and the sums; `OfflineTripUi` and `KidsScreen` show them. The check uses the same player and the same file descriptor as watching.
+- `OfflineAway` holds the wishes and the answers, encrypted on the device, and does the work on the receiving side: on screen, and otherwise with WorkManager. `OfflineAwayUi` shows them. A wish is an ordinary [bundle](bundle-knowledge-sync.md) of Mesh, so linking, trust, queueing and retries are the same. Its tokens are made under a key derived for this purpose. An older StreamCore therefore finds nothing in common and stops, instead of taking a wish for metadata.
 - Playback uses a seekable file descriptor of the add-on. Nothing is unsealed on disk.
 
 Storage, keys and the queue are described in the [architecture of the add-on](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/architecture.md).
@@ -65,4 +91,6 @@ Unit tests cover the contract, the tickets and the choice of the title on the de
 
 The trip, the choice of titles for a child and the arrival have unit tests. A device test runs the departure check with a real player on a film that plays, on a file that is no film and on one that breaks off.
 
-**Not tested: a physical phone with this version, a real provider, smooth playback (the emulator is too slow), Save locally from the first tap to the file, and leaving the kids screen with a real screen lock.** Earlier trial apps of the owner on a phone did show a transfer of seven hours at night and playback from sealed storage.
+For another device, unit tests cover the messages, the revisions and the states, and a device test checks that a wish finds the same title and leaves no metadata. The screenshot test follows a film and a season from the button to the answer, and a wish that arrives. The workflow with two emulators and the real Mesh sends a film and two episodes, one of which does not exist there; the shelf of the receiving device is a stand-in in that test.
+
+**Not tested: a physical phone with this version, a real provider, smooth playback (the emulator is too slow), Save locally from the first tap to the file, leaving the kids screen with a real screen lock, and a wish between two physical devices or with the real add-on on the receiving side.** Earlier trial apps of the owner on a phone did show a transfer of seven hours at night and playback from sealed storage.

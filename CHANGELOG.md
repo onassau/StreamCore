@@ -1,5 +1,14 @@
 # StreamCore changelog
 
+## v0.8.8 — Ready on the tablet, chosen on your phone (development · code 124)
+
+- **Choose on your phone, watch on the tablet.** A film, the next episodes or a whole season: tap **Klaarzetten op een ander toestel** and choose the device. The tablet fetches it itself and reports back what is ready.
+- **Your whole trip at once.** From the trip page all titles go to another device in one tap, together with the departure time.
+- **Follow it from the couch.** The Offline library shows for each device how far it is. Take a title off the list and fetching stops there; what is ready stays.
+- **Only the wish travels.** Which title, which episodes and the trip. No address, password or video. The tablet uses its own source and account.
+
+Needs Synced Devices Mesh on both devices, from build 18, and Offline Travel Cinema on the device that keeps the titles. Neither changed. StreamCore must be this version on both. Not yet tested on physical devices. [How it works](docs/offline.md#on-another-device).
+
 ## v0.8.7 — Ready for the trip (development · code 123)
 
 - **Plan a trip, not separate files.** Say when you leave and how long you are on the road. You see at once whether there is enough to watch and whether it fits. What you make available offline from then on comes along by itself.
