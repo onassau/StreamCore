@@ -860,6 +860,23 @@ class MainModel(app:Application):AndroidViewModel(app) {
         return better.media?.let{t.copy(media=it) to true} ?: (t to false)
     }
     private suspend fun offlineAudioKnown(m:Media,wish:String)=offlineSpeaks(withContext(Dispatchers.IO){Store(getApplication()).readStreamTracks(listOf(m)).values.firstOrNull()?.audio},wish)
+    /** Where somebody was on another device counts here as well, unless this device knows something newer. */
+    internal fun takePlaces(wishes:List<AwayWish>){
+        if(!historyEnabled && !continuityEnabled || playing!=null)return
+        viewModelScope.launch{
+            var silent=false
+            for(w in wishes.filter{it.news.isNotEmpty()})try{
+                val found=withContext(Dispatchers.IO){
+                    val source=sources.firstOrNull{it.id==w.source && it.enabled} ?: return@withContext null
+                    val title=dao.playableRow(w.source,w.kind,w.media)?.let(engine.crypto::media) ?: return@withContext null
+                    if(title.kind==MediaKind.MOVIE)mapOf("" to title) else loadPlayableEpisodes(source,title).mapNotNull{m->episodeNumber(m).let{n->if(n.season!=null && n.episode!=null)AwayWire.code(EpisodeKey(n.season,n.episode)) to m else null}}.asReversed().toMap()
+                }
+                if(found==null){silent=true;continue}
+                for((code,p) in w.news)found[code]?.let{m->awayWatch(m,p,watchProgress[watchKey(m)]?.takeIf{it.matches(m)})?.let(::persistWatch)}
+            }catch(e:CancellationException){throw e}catch(_:Exception){silent=true}
+            if(silent)problem=tr("Niet alle kijkposities konden worden overgenomen. Probeer het later opnieuw.") else wishes.map{it.peer}.distinct().forEach{OfflineAway.taken(getApplication(),it)}
+        }
+    }
     internal fun checkAgain(items:List<OfflineItem>)=viewModelScope.launch{OfflineTrips.forget(getApplication(),items.map{it.id})}
     /** Chosen in a menu: titles to remove after one question, and a film to make ready on another device. */
     internal var offlineRemove by mutableStateOf<List<OfflineItem>?>(null)

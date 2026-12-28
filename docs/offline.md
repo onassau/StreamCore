@@ -1,6 +1,6 @@
 # Watch without internet
 
-*Development version (v0.8.6, v0.8.7 for a trip, v0.8.8 for another device, v0.8.9 for the TV, and v0.8.10 for filling by itself), with the optional add-on [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema).* [Documentation home](README.md)
+*Development version (v0.8.6, v0.8.7 for a trip, v0.8.8 for another device, v0.8.9 for the TV, v0.8.10 for filling by itself, and v0.8.11 for positions that come back), with the optional add-on [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema).* [Documentation home](README.md)
 
 ![StreamCore opens the stream of your provider; the add-on stores the film and gives it back to the player](diagrams/offline.svg)
 
@@ -62,6 +62,8 @@ Choose on your phone what the tablet must have. The tablet fetches it itself.
 
 **When.** The devices find each other when both are on and reachable; until then the wish waits. If StreamCore is closed on the tablet, Android decides when it may work, and that can take a while. The rules of the tablet for Wi-Fi and charging count there.
 
+**Back home.** When something was finished on the tablet, or nobody has watched for ten minutes, its next answer also tells where it stopped. The Offline library on your phone shows that at the tablet, with **Continue here**. One tap takes the positions of that tablet over. It never happens by itself, because somebody else may have been watching. What you watched on the phone later stays. This counts for titles that you asked for, until three weeks after you asked, and needs StreamCore build 127 on both.
+
 **On the tablet** the owner can switch off **My other devices may make titles available here**.
 
 | You see | Meaning |
@@ -71,7 +73,7 @@ Choose on your phone what the tablet must have. The tablet fetches it itself.
 | Not found | The tablet does not have this source or title, or its StreamCore is older than build 124 |
 | The rest is not available there | The source of the tablet does not have those episodes |
 
-What travels: which title, as a token that only means something to a device with the same source; the numbers of the episodes; and the name, departure, length and chosen language of the trip. Back come the states. No address, account, password or video. Titles are never copied from tablet to tablet.
+What travels: which title, as a token that only means something to a device with the same source; the numbers of the episodes; and the name, departure, length and chosen language of the trip. Back come the states and, for those titles only, how far they were watched and when. No address, account, password or video. Titles are never copied from tablet to tablet.
 
 ## On the TV
 

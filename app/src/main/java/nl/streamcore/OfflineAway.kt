@@ -56,44 +56,55 @@ internal enum class AwayState{SEARCHING,QUEUED,LOADING,PAUSED,WAITING,READY,FAIL
 }
 internal data class AwayAsk(val id:String,val revision:Int,val episodes:Set<EpisodeKey>,val trip:OfflineTrip?=null,val stop:Boolean=false){
     fun encode()=JSONObject().put("v",AwayWire.VERSION).put("id",id).put("rev",revision).put("episodes",JSONArray(episodes.map(AwayWire::code))).put("stop",stop)
-        .apply{trip?.let{put("trip",JSONObject().put("name",it.name).put("departure",it.departure).put("minutes",it.minutes))}}.toString().toByteArray(Charsets.UTF_8)
+        .apply{trip?.let{put("trip",JSONObject().put("name",it.name).put("departure",it.departure).put("minutes",it.minutes).apply{if(it.language.isNotBlank())put("language",it.language)})}}.toString().toByteArray(Charsets.UTF_8)
     companion object{
         fun decode(bytes:ByteArray)=JSONObject(String(bytes,Charsets.UTF_8)).let{o->
             require(o.getInt("v")==AwayWire.VERSION && BundleWire.uuid(o.getString("id")))
             val list=o.getJSONArray("episodes");require(list.length()<=AwayWire.MAX_EPISODES)
             AwayAsk(o.getString("id"),o.getInt("rev").also{require(it>0)},(0 until list.length()).map{requireNotNull(AwayWire.episode(list.getString(it)))}.toSet(),
-                o.optJSONObject("trip")?.let{t->OfflineTrip(t.getString("name").take(80),t.getLong("departure"),t.getInt("minutes").coerceIn(OfflineTrip.LENGTHS))},o.optBoolean("stop"))
+                o.optJSONObject("trip")?.let{t->OfflineTrip(t.getString("name").take(80),t.getLong("departure"),t.getInt("minutes").coerceIn(OfflineTrip.LENGTHS),language=t.optString("language").takeIf{it.matches(Regex("[a-z]{2,3}"))}.orEmpty())},o.optBoolean("stop"))
         }
     }
 }
-internal data class AwayReport(val id:String,val revision:Int,val items:Map<String,AwayState>){
+/** Where somebody was on the other device. An older StreamCore does not read it. */
+internal data class AwayPlace(val position:Long,val duration:Long,val at:Long,val seen:Boolean){
+    fun encode()=JSONArray(listOf(position,duration,at,if(seen)1 else 0))
+    companion object{
+        fun decode(a:JSONArray)=AwayPlace(a.getLong(0),a.getLong(1),a.getLong(2),a.getInt(3)==1).also{require(a.length()==4 && it.position>=0 && it.duration>=0 && it.at>0 && (it.duration==0L || it.position<=it.duration))}
+        fun map(o:JSONObject?)=o?.keys()?.asSequence()?.associateWith{code->require(code.isEmpty() || AwayWire.episode(code)!=null);decode(o.getJSONArray(code))}.orEmpty()
+        fun json(m:Map<String,AwayPlace>)=JSONObject().also{o->m.forEach{(code,p)->o.put(code,p.encode())}}
+    }
+}
+internal data class AwayReport(val id:String,val revision:Int,val items:Map<String,AwayState>,val places:Map<String,AwayPlace> = emptyMap()){
     val ready get()=items.values.count{it==AwayState.READY}
-    fun encode()=JSONObject().put("v",AwayWire.VERSION).put("id",id).put("rev",revision).put("items",JSONObject().also{o->items.forEach{(code,s)->o.put(code,s.name)}}).toString().toByteArray(Charsets.UTF_8)
+    fun encode()=JSONObject().put("v",AwayWire.VERSION).put("id",id).put("rev",revision).put("items",JSONObject().also{o->items.forEach{(code,s)->o.put(code,s.name)}}).apply{if(places.isNotEmpty())put("places",AwayPlace.json(places))}.toString().toByteArray(Charsets.UTF_8)
     companion object{
         fun decode(bytes:ByteArray)=JSONObject(String(bytes,Charsets.UTF_8)).let{o->
             require(o.getInt("v")==AwayWire.VERSION && BundleWire.uuid(o.getString("id")))
             val items=o.getJSONObject("items");require(items.length() in 1..AwayWire.MAX_EPISODES)
-            AwayReport(o.getString("id"),o.getInt("rev"),items.keys().asSequence().associateWith{code->require(code.isEmpty() || AwayWire.episode(code)!=null);AwayState.valueOf(items.getString(code))})
+            AwayReport(o.getString("id"),o.getInt("rev"),items.keys().asSequence().associateWith{code->require(code.isEmpty() || AwayWire.episode(code)!=null);AwayState.valueOf(items.getString(code))},AwayPlace.map(o.optJSONObject("places")))
         }
     }
 }
 
 /** What this device asked of another one, with the last answer. */
-internal data class AwayWish(val ask:AwayAsk,val peer:String,val label:String,val kind:String,val source:String,val media:String,val title:String,val at:Long,val report:AwayReport?=null){
+internal data class AwayWish(val ask:AwayAsk,val peer:String,val label:String,val kind:String,val source:String,val media:String,val title:String,val at:Long,val report:AwayReport?=null,val taken:Long=0){
     val id get()=ask.id
     val size get()=if(kind==MediaKind.MOVIE.name)1 else ask.episodes.size
     val current get()=report?.takeIf{it.revision==ask.revision}
-    fun encode()=JSONObject().put("ask",String(ask.encode())).put("peer",peer).put("label",label).put("kind",kind).put("source",source).put("media",media).put("title",title).put("at",at).apply{report?.let{put("report",String(it.encode()))}}
+    /** What was watched there since the last time that it was taken over here. */
+    val news get()=current?.places.orEmpty().filterValues{it.at>taken}
+    fun encode()=JSONObject().put("ask",String(ask.encode())).put("peer",peer).put("label",label).put("kind",kind).put("source",source).put("media",media).put("title",title).put("at",at).put("taken",taken).apply{report?.let{put("report",String(it.encode()))}}
     companion object{fun decode(o:JSONObject)=AwayWish(AwayAsk.decode(o.getString("ask").toByteArray()),o.getString("peer"),o.getString("label"),o.getString("kind"),o.getString("source"),o.getString("media"),o.getString("title"),o.getLong("at"),
-        o.optString("report").takeIf{it.isNotEmpty()}?.let{AwayReport.decode(it.toByteArray())})}
+        o.optString("report").takeIf{it.isNotEmpty()}?.let{AwayReport.decode(it.toByteArray())},o.optLong("taken"))}
 }
 /** What another device asked of this one. [stored]: the title on the shelf for each part that was put in the queue here. */
-internal data class AwayTask(val ask:AwayAsk,val kind:String,val source:String,val media:String,val at:Long,val stored:Map<String,String> = emptyMap(),val states:Map<String,AwayState> = emptyMap(),val told:Boolean=false,val closed:Boolean=false){
+internal data class AwayTask(val ask:AwayAsk,val kind:String,val source:String,val media:String,val at:Long,val stored:Map<String,String> = emptyMap(),val states:Map<String,AwayState> = emptyMap(),val told:Boolean=false,val closed:Boolean=false,val places:Map<String,AwayPlace> = emptyMap()){
     val id get()=ask.id
     val codes get()=if(kind==MediaKind.MOVIE.name)setOf("") else ask.episodes.map(AwayWire::code).toSet()
-    fun encode()=JSONObject().put("ask",String(ask.encode())).put("kind",kind).put("source",source).put("media",media).put("at",at).put("stored",JSONObject(stored)).put("states",JSONObject(states.mapValues{it.value.name})).put("told",told).put("closed",closed)
+    fun encode()=JSONObject().put("ask",String(ask.encode())).put("kind",kind).put("source",source).put("media",media).put("at",at).put("stored",JSONObject(stored)).put("states",JSONObject(states.mapValues{it.value.name})).put("told",told).put("closed",closed).put("places",AwayPlace.json(places))
     companion object{fun decode(o:JSONObject)=AwayTask(AwayAsk.decode(o.getString("ask").toByteArray()),o.getString("kind"),o.getString("source"),o.getString("media"),o.getLong("at"),
-        o.getJSONObject("stored").let{s->s.keys().asSequence().associateWith(s::getString)},o.getJSONObject("states").let{s->s.keys().asSequence().associateWith{AwayState.valueOf(s.getString(it))}},o.optBoolean("told"),o.optBoolean("closed"))}
+        o.getJSONObject("stored").let{s->s.keys().asSequence().associateWith(s::getString)},o.getJSONObject("states").let{s->s.keys().asSequence().associateWith{AwayState.valueOf(s.getString(it))}},o.optBoolean("told"),o.optBoolean("closed"),AwayPlace.map(o.optJSONObject("places")))}
 }
 internal data class AwayBook(val wishes:List<AwayWish> = emptyList(),val tasks:List<AwayTask> = emptyList(),val loaded:Boolean=false){
     /** A wish that was called off stays only until the other device knows. */
@@ -129,6 +140,14 @@ internal fun awayStates(task:AwayTask,missing:Set<String>,items:Map<String,Offli
             OfflineState.PAUSED->AwayState.PAUSED;OfflineState.WAITING->AwayState.WAITING;OfflineState.FAILED->AwayState.FAILED}
     }
 }
+/** What was watched here of a title that another device asked for, since it was asked. [watch] is by title on the shelf. */
+internal fun awayPlaces(task:AwayTask,watch:Map<String,WatchProgress>):Map<String,AwayPlace> = task.stored.mapNotNull{(code,id)->
+    watch[id]?.takeIf{!it.deleted && it.lastPlayed>=task.at && (it.seen || it.position>0)}?.let{code to AwayPlace(it.position,it.duration ?: 0,it.lastPlayed,it.seen)}
+}.toMap()
+/** Worth a message: something was finished, or whoever was watching has stopped for a while. */
+internal fun awayMoved(old:Map<String,AwayPlace>,now:Map<String,AwayPlace>,time:Long)=
+    now.any{(code,p)->old[code].let{o->o!=p && (p.seen && o?.seen!=true || time-p.at>REST)}}
+private const val REST=10*60_000L
 internal const val MAX_AWAY=200
 private const val PATIENCE=21L*24*60*60*1000
 
@@ -229,7 +248,7 @@ internal object OfflineAway{
         val (type,id)=AwayWire.parse(row) ?: return null
         load(context);val book=states.value
         return if(type==AwayWire.WISH)book.wishes.firstOrNull{it.id==id}?.let{Triple(type,it.media,it.ask.encode())}
-            else book.tasks.firstOrNull{it.id==id && it.states.isNotEmpty()}?.let{Triple(type,it.media,AwayReport(it.id,it.ask.revision,it.states).encode())}
+            else book.tasks.firstOrNull{it.id==id && it.states.isNotEmpty()}?.let{Triple(type,it.media,AwayReport(it.id,it.ask.revision,it.states,it.places).encode())}
     }
     /** [rows]: the title as this catalogue has it, the preferred version first. */
     suspend fun receive(context:Context,type:String,content:ByteArray,kind:String,rows:List<VisibleCatalog>):PeerApplied{
@@ -255,11 +274,27 @@ internal object OfflineAway{
     suspend fun work(context:Context):Boolean=working.withLock{
         load(context)
         val now=System.currentTimeMillis()
+        if(now-looked>LOOK_MS || now<looked){looked=now;runCatching{look(context,now)}.onFailure{if(it is CancellationException)throw it}}
         val open=states.value.tasks.filter{!it.closed}
         if(open.isEmpty())return@withLock false
         for(task in open)try{step(context,task,now)}catch(e:CancellationException){throw e}catch(_:Exception){}
         states.value.tasks.any{!it.closed}
     }
+    /** What was watched here goes along with the answer, also after the title was ready. */
+    private suspend fun look(context:Context,now:Long){
+        if(states.value.tasks.none{!it.ask.stop && it.stored.isNotEmpty() && now-it.at<PATIENCE})return
+        val watch=withContext(Dispatchers.IO){
+            val db=CatalogDb.open(context);val crypto=Store(context).catalogCrypto()
+            LocalProfiles(context).read().profiles.flatMap{db.watchProgress().read(it.context.id)}.mapNotNull{runCatching{it.decode(crypto)}.getOrNull()}
+                .sortedBy{it.lastPlayed}.associateBy{offlineId(it.source,it.kind,it.id)}
+        }
+        change(context){book->book.copy(tasks=book.tasks.map{t->
+            val places=if(t.ask.stop || now-t.at>=PATIENCE)t.places else awayPlaces(t,watch)
+            if(awayMoved(t.places,places,now))t.copy(places=places,told=false,closed=false) else t
+        }) to Unit}
+    }
+    /** Taken over here, so it is not offered again. */
+    suspend fun taken(context:Context,peer:String)=change(context){book->book.copy(wishes=book.wishes.map{w->if(w.peer==peer)w.copy(taken=maxOf(w.taken,w.news.values.maxOfOrNull{it.at} ?: 0)) else w}) to Unit}
     private suspend fun step(context:Context,first:AwayTask,now:Long){
         var items=shelf.items(context) ?: return
         var task=first;val missing=task.states.filterValues{it==AwayState.MISSING}.keys.toMutableSet()
@@ -321,6 +356,8 @@ internal object OfflineAway{
     }
     internal const val WORK="streamcore-offline-away"
     private const val RETRY_MS=60_000L
+    private const val LOOK_MS=60_000L
+    @Volatile internal var looked=0L
 }
 /** What the device that asked wants to hear. A turn in the queue or a wait for Wi-Fi all mean: on its way. */
 internal fun awayNews(states:Map<String,AwayState>)=states.mapValues{(_,s)->if(s.settled || s==AwayState.FAILED || s==AwayState.PAUSED || s==AwayState.SEARCHING)s else AwayState.QUEUED}

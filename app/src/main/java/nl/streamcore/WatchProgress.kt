@@ -70,6 +70,12 @@ internal fun observedWatch(old:WatchProgress?,next:WatchProgress,history:Boolean
         lastPlayed=if(history)next.lastPlayed else prior?.lastPlayed ?: next.lastPlayed,
         revision=maxOf(next.lastPlayed,(old?.revision ?: 0)+1))
 }
+/** A place from another device; null when this device has something at least as new. */
+internal fun awayWatch(m:Media,place:AwayPlace,old:WatchProgress?):WatchProgress?{
+    if(old!=null && !old.deleted && old.lastPlayed>=place.at)return null
+    val next=watchCheckpoint(m,place.position,place.duration,place.at) ?: return null
+    return next.copy(seen=place.seen || old?.takeIf{!it.deleted}?.seen==true,revision=maxOf(place.at,(old?.revision ?: 0)+1))
+}
 internal fun watchFilterToken(row:VisibleCatalog):String{
     fun hex(value:String)=value.toByteArray(Charsets.UTF_8).joinToString(""){"%02X".format(it.toInt() and 255)}
     return hex(row.source)+":"+hex(row.id)+":"+hex(row.generation)

@@ -1,5 +1,13 @@
 # StreamCore changelog
 
+## v0.8.11 — Back home, where you were (development · code 127)
+
+- **Hier verder kijken.** You made a series ready on the tablet and it was watched there. Back home the Offline library on your phone tells where the tablet stopped, and one tap takes it over. Nothing is taken over by itself, because a child may have been watching.
+- **What you watched here later stays**, and what was seen stays seen.
+- **The language of a trip goes along** to the other device.
+
+Both devices need this version and [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh). An older StreamCore ignores the positions. Not yet tested on two physical devices. [How it works](docs/offline.md#on-another-device).
+
 ## v0.8.10 — Your trip fills itself (development · code 126)
 
 - **Vul de reis voor mij.** StreamCore proposes titles until the travel time is covered: what is on the device already, the next episodes and unfinished films, your watchlist and your favourites, in turns. You see the length, the size and why each title is there. Tap a title to leave it out.

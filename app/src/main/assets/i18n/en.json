@@ -2073,6 +2073,11 @@
   "Vul de reis voor mij": "Fill the trip for me",
   "Geluid: elke taal": "Sound: any language",
   "Geluid: {0}": "Sound: {0}",
-  "Zoals in de speler": "As in the player"
+  "Zoals in de speler": "As in the player",
+  "Daar gekeken: {0} titels": "Watched there: {0} titles",
+  "Daar gekeken: {0}": "Watched there: {0}",
+  "Daar gebleven bij {0}, {1} min": "Stopped there at {0}, {1} min",
+  "Hier verder kijken": "Continue here",
+  "Niet alle kijkposities konden worden overgenomen. Probeer het later opnieuw.": "Not all positions could be taken over. Try again later."
  }
 }

@@ -11,7 +11,7 @@ class OfflineAwayTest{
     private fun wish(ask:AwayAsk=ask(),report:AwayReport?=null)=AwayWish(ask,"0123456789abcdef","Tablet","SERIES","s","m","Serie",5,report)
 
     @Test fun messagesAndBookComeBackAsTheyWere(){
-        val asked=ask().copy(trip=OfflineTrip("Reis",1_000,240));assertEquals(asked,AwayAsk.decode(asked.encode()))
+        val asked=ask().copy(trip=OfflineTrip("Reis",1_000,240,language="nl"));assertEquals(asked,AwayAsk.decode(asked.encode()))
         val report=AwayReport(id,1,mapOf("1x1" to AwayState.READY,"1x2" to AwayState.MISSING));assertEquals(report,AwayReport.decode(report.encode()))
         val book=AwayBook(listOf(wish(asked,report)),listOf(AwayTask(ask(),"SERIES","s","m",7,mapOf("1x1" to "abc"),mapOf("1x1" to AwayState.READY),true,true)),true)
         assertEquals(book,AwayBook.decode(book.encode()))
@@ -70,5 +70,26 @@ class OfflineAwayTest{
         val half=AwayReport(id,1,mapOf("1x1" to AwayState.READY,"1x2" to AwayState.QUEUED))
         assertEquals(tr("{0} van {1} staan klaar",1,2),awayText(wish(report=half),PeerSyncState.APPLIED))
         assertEquals("The answer belongs to an earlier wish",tr("Wordt gevraagd…"),awayText(wish(ask(2),half),PeerSyncState.ACTIVE))
+    }
+    @Test fun placesTravelWithTheAnswerAndMayBeMissing(){
+        val report=AwayReport(id,1,mapOf("1x1" to AwayState.READY),mapOf("1x1" to AwayPlace(5,10,7,false)));assertEquals(report,AwayReport.decode(report.encode()))
+        assertTrue(AwayReport.decode(report.copy(places=emptyMap()).encode()).places.isEmpty())
+        for(bad in listOf("""{"title":[1,2,3,0]}""","""{"1x1":[5,2,3,0]}""","""{"1x1":[-1,2,3,0]}""","""{"1x1":[1]}"""))assertTrue(bad,runCatching{AwayPlace.map(org.json.JSONObject(bad))}.isFailure)
+        val task=AwayTask(ask(),"SERIES","s","m",7,places=report.places);val book=AwayBook(listOf(wish(report=report).copy(taken=3)),listOf(task),true);assertEquals(book,AwayBook.decode(book.encode()))
+    }
+    @Test fun onlyWhatWasWatchedSinceTheWishIsToldAndNotEverySecond(){
+        val minute=60_000L;val task=AwayTask(ask(),"SERIES","s","m",10,mapOf("1x1" to "a","1x2" to "b"))
+        fun row(at:Long,place:Long,seen:Boolean=false)=WatchProgress("s","x",MediaKind.EPISODE,"l",place,100,at,"t",seen=seen)
+        assertTrue("Watched before it was asked",awayPlaces(task,mapOf("a" to row(9,50))).isEmpty())
+        val going=awayPlaces(task,mapOf("a" to row(20,50),"other" to row(20,50)));assertEquals(mapOf("1x1" to AwayPlace(50,100,20,false)),going)
+        assertFalse("Still watching",awayMoved(emptyMap(),going,20+minute));assertTrue("Stopped for a while",awayMoved(emptyMap(),going,20+11*minute));assertFalse("Told already",awayMoved(going,going,20+11*minute))
+        assertTrue("Finished counts at once",awayMoved(going,awayPlaces(task,mapOf("a" to row(30,100,true))),31))
+    }
+    @Test fun aPlaceIsOfferedOnceAndNeverReplacesSomethingNewer(){
+        val got=wish(report=AwayReport(id,1,mapOf("1x1" to AwayState.READY),mapOf("1x1" to AwayPlace(50,100,20,false))))
+        assertEquals(1,got.news.size);assertTrue(got.copy(taken=20).news.isEmpty())
+        val m=Media("e","s","Deel",MediaKind.EPISODE,"https://a.invalid/1.mkv",seriesId="m",season=1,episode=1);val place=AwayPlace(50,100,20,false)
+        val taken=awayWatch(m,place,null)!!;assertEquals(50L,taken.resume());assertFalse(taken.seen);assertTrue(taken.matches(m))
+        assertNull("Watched here later",awayWatch(m,place,taken.copy(lastPlayed=21)));assertTrue("Seen stays seen",awayWatch(m,place,taken.copy(lastPlayed=5,seen=true))!!.seen)
     }
 }
