@@ -1,0 +1,43 @@
+package nl.streamcore
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Every poster reports itself, whatever list it is in. */
+@RunWith(AndroidJUnit4::class)
+class OnScreenPostersUiTest{
+    @get:Rule val ui=createComposeRule()
+    private fun media(id:String,kind:MediaKind=MediaKind.MOVIE)=Media(id,"s",id,kind,url="https://stream.invalid/$id",group="Films")
+    @Test fun onlyPostersOnScreenAreReported(){
+        val shelf=PosterShelf();var films by mutableStateOf((0..29).map{media("f$it")})
+        ui.setContent{CompositionLocalProvider(LocalPosterShelf provides shelf){
+            LazyColumn(Modifier.height(300.dp).fillMaxWidth().testTag("list")){items(films.size){Box(Modifier.height(100.dp).fillMaxWidth().onPosterShelf(films[it]))}}
+        }}
+        ui.runOnIdle{assertEquals(listOf("f0","f1","f2"),shelf.visible().map{it.id})}
+        ui.onNodeWithTag("list").performScrollToIndex(10)
+        ui.runOnIdle{assertEquals(listOf("f10","f11","f12"),shelf.visible().map{it.id})}
+        ui.runOnIdle{films=films.map{if(it.id=="f11")media("other") else it}}
+        ui.runOnIdle{assertEquals("Another title in the same place",listOf("f10","other","f12"),shelf.visible().map{it.id})}
+    }
+    @Test fun channelsAndRemovedPostersDoNotCount(){
+        val shelf=PosterShelf();var shown by mutableStateOf(true)
+        ui.setContent{CompositionLocalProvider(LocalPosterShelf provides shelf){Column{
+            Box(Modifier.size(50.dp).onPosterShelf(media("tv",MediaKind.TV)))
+            if(shown)Box(Modifier.size(50.dp).onPosterShelf(media("film")))
+            Box(Modifier.size(50.dp).onPosterShelf(media("series",MediaKind.SERIES)))
+        }}}
+        ui.runOnIdle{assertEquals(listOf("film","series"),shelf.visible().map{it.id});shown=false}
+        ui.runOnIdle{assertEquals(listOf("series"),shelf.visible().map{it.id})}
+    }
+}

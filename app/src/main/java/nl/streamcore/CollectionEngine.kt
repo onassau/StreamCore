@@ -327,6 +327,7 @@ internal object Collections{
         val engine=engine(context)
         val row=withContext(Dispatchers.IO){engine.dao.list(key)} ?: return tr("Deze lijst bestaat niet meer.")
         val origin=withContext(Dispatchers.IO){engine.origin(key)} ?: return tr("Deze lijst kan niet worden gelezen.")
+        var postponed=false
         val problem=try{
             val chosen=withContext(Dispatchers.IO){extension(context)} ?: throw MetadataServiceError(W.UNPAIRED)
             if(chosen.component.packageName!=origin.extension)throw MetadataServiceError(W.UNPAIRED)
@@ -355,9 +356,10 @@ internal object Collections{
                 }
                 done=true;true
             }}
-            if(done)null else tr("Vernieuwen is uitgesteld.")
+            if(done)null else{postponed=priority>=2;tr("Vernieuwen is uitgesteld.")}
         }catch(e:TimeoutCancellationException){listProblem(e)}catch(e:CancellationException){throw e}catch(e:Exception){listProblem(e)}
-        if(problem!=null)withContext(Dispatchers.IO){engine.dao.attempted(key,System.currentTimeMillis(),problem)}
+        // Stepping aside for what is on screen is no failure: the list stays due.
+        if(problem!=null && !postponed)withContext(Dispatchers.IO){engine.dao.attempted(key,System.currentTimeMillis(),problem)}
         return problem
     }
     /** After an import or an accepted match. Local work only; external lists are not fetched again. */
@@ -400,7 +402,7 @@ internal object Collections{
             while(isActive){
                 delay(8000)
                 try{
-                    if(ProcessTrace.executionPaused.value || withContext(Dispatchers.IO){extension(context)}==null)continue
+                    if(!PriorityExecution.allowed(2) || ProcessTrace.executionPaused.value || withContext(Dispatchers.IO){extension(context)}==null)continue
                     val due=withContext(Dispatchers.IO){engine(context).dao.due(System.currentTimeMillis(),RETRY)} ?: continue
                     refresh(context,due.key,2)
                 }catch(e:CancellationException){throw e}catch(_:Exception){}

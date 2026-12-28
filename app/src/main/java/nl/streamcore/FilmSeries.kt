@@ -340,25 +340,26 @@ internal object SeriesMetadata{
      * Looks up the titles that may be a film of a series, as their own card would do when it is on screen. Only what the
      * regular matching accepts turns "possible" into "available"; a title that proves to be another film is let go.
      */
-    suspend fun recognise(context:Context,films:List<SeriesFilm>,sources:List<String>,priority:Int)=recogniseTitles(context,films.filter{it.possible}.map{it.ref},sources,priority)
-    /** The same for titles that come from elsewhere. Only titles that are stored can be recognised. */
-    suspend fun recogniseTitles(context:Context,refs:List<String>,sources:List<String>,priority:Int){
+    suspend fun recognise(context:Context,films:List<SeriesFilm>,sources:List<String>,priority:Int,onScreen:()->Set<String> ={emptySet()})=recogniseTitles(context,films.filter{it.possible}.map{it.ref},sources,priority,onScreen)
+    /** The same for titles that come from elsewhere. Only titles that are stored can be recognised. [onScreen] goes first, also after scrolling. */
+    suspend fun recogniseTitles(context:Context,refs:List<String>,sources:List<String>,priority:Int,onScreen:()->Set<String> ={emptySet()}){
         val prefs=MetadataPreferences(context)
         if(!prefs.visibleAutomatic() || refs.isEmpty())return
         val choice=withContext(Dispatchers.IO){ExtensionPreference(context).read()} ?: return
         val language=prefs.language();val engine=MetadataEngine.open(context)
-        recogniseTitles(Collections.engine(context),refs.distinct(),sources){ref,row->
+        recogniseTitles(Collections.engine(context),refs.distinct(),sources,onScreen){ref,row->
             try{lookup(context,engine,choice,prefs,language,engine.crypto.media(row),sources,priority){checking.value=ref}}finally{checking.value=null}
         }
     }
     /** First one certain version of every film, then the other versions, so they join its bundle. [ask] tells whether to go on. */
     internal suspend fun recognise(titles:CollectionEngine,films:List<SeriesFilm>,sources:List<String>,ask:suspend (String,VisibleCatalog)->Boolean)=
-        recogniseTitles(titles,films.filter{it.possible}.map{it.ref}.distinct(),sources,ask)
-    internal suspend fun recogniseTitles(titles:CollectionEngine,refs:List<String>,sources:List<String>,ask:suspend (String,VisibleCatalog)->Boolean){
+        recogniseTitles(titles,films.filter{it.possible}.map{it.ref}.distinct(),sources,ask=ask)
+    internal suspend fun recogniseTitles(titles:CollectionEngine,refs:List<String>,sources:List<String>,onScreen:()->Set<String> ={emptySet()},ask:suspend (String,VisibleCatalog)->Boolean){
         // A match that was stored a moment ago needs no lookup.
         withContext(Dispatchers.IO){titles.resolve(refs)}
         suspend fun links(ref:String)=withContext(Dispatchers.IO){titles.links(ref)}.filter{it.row.source in sources}
-        for(rest in listOf(false,true))for(ref in refs){
+        for(rest in listOf(false,true)){val left=refs.toMutableList();while(left.isNotEmpty()){
+            val ref=takeOnScreenFirst(left,onScreen())
             val known=links(ref)
             if(known.any{it.confirmed}!=rest)continue
             for(link in known.filter{!it.confirmed}.take(VERSIONS)){
@@ -368,7 +369,7 @@ internal object SeriesMetadata{
                 if(!more)return
                 if(!rest && links(ref).any{it.confirmed})break
             }
-        }
+        }}
     }
     private suspend fun lookup(context:Context,engine:MetadataEngine,choice:ExtensionChoice,prefs:MetadataPreferences,language:String,media:Media,
         sources:List<String>,priority:Int,started:()->Unit):Boolean{
@@ -418,14 +419,16 @@ internal object SeriesMetadata{
     }
     private const val VERSIONS=8
     private const val UNSURE=3_600_000L
-    suspend fun complete(context:Context,films:List<SeriesFilm>,sources:List<String>,priority:Int){
+    suspend fun complete(context:Context,films:List<SeriesFilm>,sources:List<String>,priority:Int,onScreen:()->Set<String> ={emptySet()}){
         val prefs=MetadataPreferences(context)
         if(!prefs.visibleAutomatic() || films.isEmpty())return
         val choice=withContext(Dispatchers.IO){ExtensionPreference(context).read()} ?: return
         val language=prefs.language();val engine=MetadataEngine.open(context)
         val library=SeriesSync.library(context);val titles=Collections.engine(context)
-        for(film in films){
+        val byRef=films.associateBy{it.ref};val left=byRef.keys.toMutableList()
+        while(left.isNotEmpty()){
             currentCoroutineContext().ensureActive()
+            val film=byRef.getValue(takeOnScreenFirst(left,onScreen()))
             val now=android.os.SystemClock.elapsedRealtime()
             val media=withContext(Dispatchers.IO){library.media(film,sources)} ?: continue
             val key=metadataCacheKey(media,language)

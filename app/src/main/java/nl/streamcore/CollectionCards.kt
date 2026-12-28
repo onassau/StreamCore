@@ -46,6 +46,9 @@ internal object ExternalArt{
     private val queue=Channel<Wanted>(Channel.UNLIMITED)
     private val missing=LruCache<String,Long>(400)
     private var worker:Job?=null
+    private val waiting=java.util.concurrent.atomic.AtomicInteger()
+    /** A picture on screen waits. Its download has its own lane; background work steps aside for it. */
+    val wanted get()=waiting.get()>0
     private fun folder(context:Context)=File(context.cacheDir,"list-art").apply{mkdirs()}
     fun peek(ref:String,landscape:Boolean=false,large:Boolean=false,portrait:Boolean=false)=memory.get(Key(ref,landscape,large,portrait).file)
     /** [path]: the artwork key of something that is not one of the stored titles, such as a person. Empty when it has none. */
@@ -69,9 +72,9 @@ internal object ExternalArt{
     private suspend fun fetch(context:Context,key:Key,path:String):ByteArray?{
         val wanted=Wanted(key,path,CompletableDeferred())
         synchronized(this){if(worker?.isActive!=true)worker=scope.launch{work(context.applicationContext)}}
-        queue.send(wanted)
+        waiting.incrementAndGet()
         // A card that scrolled away no longer waits, so its picture is skipped.
-        return try{wanted.result.await()}catch(e:CancellationException){wanted.result.cancel();throw e}
+        return try{queue.send(wanted);wanted.result.await()}catch(e:CancellationException){wanted.result.cancel();throw e}finally{waiting.decrementAndGet()}
     }
     private suspend fun work(context:Context){
         while(true){
@@ -160,10 +163,10 @@ internal fun Availability.icon()=when(this){
 /** Details of a title that is not, or not certainly, in the catalog. Found versions always open the regular details. An announced title leads with its trailer and facts. */
 @Composable internal fun ExternalTitleDialog(ref:String,vm:MainModel,visible:Boolean=true,openMedia:(Media)->Unit,notice:String?=null,depth:Int=0,close:()->Unit){
     var person by remember(ref){mutableStateOf<CreditedPerson?>(null)}
-    ExternalTitlePage(ref,vm,visible,openMedia,notice,if(depth<8){{person=it}} else null,close)
+    ExternalTitlePage(ref,vm,visible,person!=null,openMedia,notice,if(depth<8){{person=it}} else null,close)
     person?.let{PersonDialog(it,vm,Collections.language(LocalContext.current.applicationContext),depth){person=null}}
 }
-@Composable private fun ExternalTitlePage(ref:String,vm:MainModel,visible:Boolean,openMedia:(Media)->Unit,notice:String?,openPerson:((CreditedPerson)->Unit)?,close:()->Unit){
+@Composable private fun ExternalTitlePage(ref:String,vm:MainModel,visible:Boolean,behind:Boolean,openMedia:(Media)->Unit,notice:String?,openPerson:((CreditedPerson)->Unit)?,close:()->Unit){
     val context=LocalContext.current.applicationContext
     val askNotice=rememberWatchlistPermission(vm.profile)
     val engine=remember(context){Collections.engine(context)}
@@ -253,8 +256,8 @@ internal fun Availability.icon()=when(this){
                         if(item.kind=="SERIES")DetailSection(tr("Seizoenen en afleveringen")){EpisodeOverview(ref,vm,null,openMedia)}
                         if(!upcoming)LocalTrailerSection(media,basic,vm,emptyList(),true)
                         if(openPerson!=null){
-                            PeopleSections(more.record,more.loading,Collections.language(context),vm,openPerson)
-                            more.record?.let{ExtendedMetadataSection(media,it,Collections.language(context),vm,openMedia)}
+                            PeopleSections(more.record,more.loading,Collections.language(context),vm,behind,openPerson)
+                            more.record?.let{ExtendedMetadataSection(media,it,Collections.language(context),vm,behind,openMedia)}
                         }
                         if(!upcoming)DetailSection(tr("Te zien bij streamingdiensten")){
                             val now=services

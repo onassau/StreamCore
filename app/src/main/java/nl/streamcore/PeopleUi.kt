@@ -125,10 +125,10 @@ internal data class PersonState(val shelf:PersonShelf?=null,val loading:Boolean=
 private val CARD=112.dp
 private val PHOTO=76.dp
 /** Always the same lines, so a row does not move while photos and counts arrive. */
-@Composable private fun PersonCard(person:CreditedPerson,language:String,vm:MainModel,open:()->Unit){
+@Composable private fun PersonCard(person:CreditedPerson,language:String,vm:MainModel,covered:Boolean,open:()->Unit){
     var visible by remember{mutableStateOf(false)}
     var seen by remember{mutableStateOf(false)}
-    val state=rememberPerson(person,language,vm,visible)
+    val state=rememberPerson(person,language,vm,visible && !covered)
     val known=state.shelf;val words=known?.countsInWords().orEmpty().joinToString(", ")
     Column(Modifier.width(CARD).clip(MaterialTheme.shapes.medium).clickable(enabled=person.id!=null,onClickLabel=tr("Films en series bekijken"),onClick=open)
         .onGloballyPositioned{visible=it.boundsInWindow().let{b->b.width>0f && b.height>0f};if(visible)seen=true}
@@ -152,9 +152,9 @@ private val COUNTS_GAP=2.dp
         for(c in counts)Text(c,style=MaterialTheme.typography.labelMedium,maxLines=1)
     }
 }
-@Composable private fun PeopleRow(people:List<CreditedPerson>,language:String,vm:MainModel,open:(CreditedPerson)->Unit){
+@Composable private fun PeopleRow(people:List<CreditedPerson>,language:String,vm:MainModel,covered:Boolean,open:(CreditedPerson)->Unit){
     LazyRow(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){
-        items(people,key={it.id ?: "name:"+it.name}){p->PersonCard(p,language,vm){open(p)}}
+        items(people,key={it.id ?: "name:"+it.name}){p->PersonCard(p,language,vm,covered){open(p)}}
     }
 }
 @Composable private fun PeoplePlaceholder(){
@@ -166,8 +166,8 @@ private val COUNTS_GAP=2.dp
     }
 }
 private fun Modifier.clipToWidth()=clip(androidx.compose.ui.graphics.RectangleShape)
-/** [record] null: nothing is known yet. Then the row keeps its place while [loading], and says so when nothing came. */
-@Composable internal fun PeopleSections(record:MetadataRecord?,loading:Boolean,language:String,vm:MainModel,open:(CreditedPerson)->Unit){
+/** [covered]: somebody's page or another title lies over this row, so it asks nothing. [record] null: nothing is known yet. Then the row keeps its place while [loading], and says so when nothing came. */
+@Composable internal fun PeopleSections(record:MetadataRecord?,loading:Boolean,language:String,vm:MainModel,covered:Boolean=false,open:(CreditedPerson)->Unit){
     val credits=record?.extended
     val cast=remember(credits){creditedPeople(record?.provider.orEmpty(),credits?.cast.orEmpty())}
     val crew=remember(credits){creditedPeople(record?.provider.orEmpty(),credits?.crew.orEmpty())}
@@ -175,12 +175,12 @@ private fun Modifier.clipToWidth()=clip(androidx.compose.ui.graphics.RectangleSh
     fun show(p:CreditedPerson)=open(if(p.id==null)p else p.copy(roles=(cast+crew).filter{it.id==p.id}.flatMap{it.roles}.distinct()))
     DetailSection(tr("Cast"),initiallyOpen=true,topic="details.people"){
         when{
-            cast.isNotEmpty()->PeopleRow(cast,language,vm,::show)
+            cast.isNotEmpty()->PeopleRow(cast,language,vm,covered,::show)
             loading->PeoplePlaceholder()
             else->Text(if(record==null)tr("Niet beschikbaar") else tr("Nog niet bekend"),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    if(crew.isNotEmpty())DetailSection(tr("Crew")){PeopleRow(crew,language,vm,::show)}
+    if(crew.isNotEmpty())DetailSection(tr("Crew")){PeopleRow(crew,language,vm,covered,::show)}
 }
 
 private enum class WorkKind{ALL,MOVIE,SERIES}
@@ -195,14 +195,14 @@ private enum class WorkKind{ALL,MOVIE,SERIES}
         BackScreenChrome()
         Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
             Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
-                Box(Modifier.fillMaxSize().safeDrawingPadding()){holder.SaveableStateProvider("person"){PersonPage(person,vm,language,close,{m,ref->media=m;sameAs=ref}){title=it}}}
+                Box(Modifier.fillMaxSize().safeDrawingPadding()){holder.SaveableStateProvider("person"){PersonPage(person,vm,language,close,media!=null || title!=null,{m,ref->media=m;sameAs=ref}){title=it}}}
             }
         }
     }
     title?.let{ExternalTitleDialog(it,vm,openMedia={m->media=m;sameAs=null},depth=depth+1){title=null}}
     media?.let{MediaDetailsDialog(it,vm,depth=depth+1,sameAs=sameAs,onOther={m->media=m}){media=null}}
 }
-@Composable private fun PersonPage(person:CreditedPerson,vm:MainModel,language:String,close:()->Unit,openMedia:(Media,String?)->Unit,openTitle:(String)->Unit){
+@Composable private fun PersonPage(person:CreditedPerson,vm:MainModel,language:String,close:()->Unit,covered:Boolean,openMedia:(Media,String?)->Unit,openTitle:(String)->Unit){
     val context=LocalContext.current.applicationContext
     val coroutine=rememberCoroutineScope()
     var retry by remember{mutableIntStateOf(0)}
@@ -218,12 +218,15 @@ private enum class WorkKind{ALL,MOVIE,SERIES}
     // The regular matching settles most of them. One at a time, only while this page is open, and after the title that somebody opened.
     val sources=vm.sources.filter{it.enabled}.map{it.id}
     val latest by rememberUpdatedState(shelf)
-    LaunchedEffect(person.namespace,person.id,sources){
+    val behind=covered || vm.titleSearches.size>LocalSearchLayer.current
+    val grid=rememberLazyGridState()
+    LaunchedEffect(person.namespace,person.id,sources,behind){
+        if(behind)return@LaunchedEffect
         snapshotFlow{latest?.entries.orEmpty().filter{it.state==Availability.POSSIBLE}}.distinctUntilChangedBy{all->all.map{it.ref}.toSet()}.conflate().collect{all->
             if(all.isEmpty() || !MetadataPreferences(context).visibleAutomatic())return@collect
             try{
                 withContext(Dispatchers.IO){Collections.engine(context).keepAll(all.map{it.title.item(person.namespace)})}
-                SeriesMetadata.recogniseTitles(context,all.map{it.ref},sources,1)
+                SeriesMetadata.recogniseTitles(context,all.map{it.ref},sources,1){grid.layoutInfo.visibleItemsInfo.mapNotNull{it.key as? String}.toSet()}
             }catch(e:CancellationException){throw e}catch(_:Exception){}
         }
     }
@@ -239,7 +242,7 @@ private enum class WorkKind{ALL,MOVIE,SERIES}
     }}
     Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally){
         SettingsBar(tr("Films en series"),close,close)
-        LazyVerticalGrid(GridCells.Adaptive(104.dp),Modifier.weight(1f).widthIn(max=1200.dp).testTag("person-page"),contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
+        LazyVerticalGrid(GridCells.Adaptive(104.dp),Modifier.weight(1f).widthIn(max=1200.dp).testTag("person-page"),state=grid,contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
             horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
             val wide:LazyGridItemSpanScope.()->GridItemSpan={GridItemSpan(maxLineSpan)}
             item(key="head",span=wide){PersonHead(person,state){retry++}}

@@ -70,6 +70,12 @@ class FilmSeriesDeviceTest{
         // It turned out to be another film with the same name.
         assertFalse(s.films[2].available);assertFalse(s.films[2].possible)
     }
+    @Test fun theFilmsOnScreenAreLookedUpFirstAlsoAfterScrolling()=runBlocking{
+        catalog(film("a","Voorbeeldfilm"),film("b","Tweede film"),film("c","Derde film"));library.store("ext",saga,"nl-NL")
+        val films=library.read().single().films;var shown=setOf(films[2].ref);val asked=mutableListOf<String>()
+        SeriesMetadata.recogniseTitles(engine,films.map{it.ref},listOf("s"),{shown}){_,row->asked+=row.id;shown=setOf(films[1].ref);true}
+        assertEquals(listOf("c","b","a"),asked)
+    }
     @Test fun anUncertainFilmStaysPossibleAndARefusalStops()=runBlocking{
         catalog(film("b","Tweede film"),film("c","Derde film"));library.store("ext",saga,"nl-NL")
         val asked=mutableListOf<String>();val films=library.read().single().films
