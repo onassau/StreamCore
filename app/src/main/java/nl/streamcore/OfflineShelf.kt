@@ -88,6 +88,8 @@ internal object OfflineShelf{
     private val playing=java.util.concurrent.atomic.AtomicInteger();@Volatile private var followed=false
     private val sizes=java.util.concurrent.ConcurrentHashMap<String,Long>()
 
+    /** A stored title is open: it plays here, on a TV, or in the departure check. */
+    val inUse get()=playing.get()>0
     /** Runs while the app is on the screen; asks often when something moves and seldom when nothing does. */
     suspend fun follow(context:Context){
         val app=context.applicationContext
@@ -158,10 +160,12 @@ internal object OfflineShelf{
         withTimeoutOrNull(3_000){line.call(ComponentName(app,OfflineSourceService::class.java),OfflineWire.SOURCE_SERVICE,OfflineSourceService.HOLD,Bundle().apply{putBinder("owner",owner);putStringArray("accounts",accounts.toTypedArray())})}
         asked=accounts;if(accounts.isEmpty())line.release()
     }
+    /** Somebody watches, or a transfer runs, through this account. */
+    fun busy(source:Source)=asked.isNotEmpty() || states.value.items.any{it.state==OfflineState.LOADING && offlineMedia(it)?.source==source.id}
     /** The real size, asked once per title and never while the account is in use. Null: not known. */
     suspend fun size(m:Media,source:Source):Long?{
         val id=offlineId(m);sizes[id]?.let{return it.takeIf{n->n>0}}
-        if(asked.isNotEmpty() || states.value.items.any{it.state==OfflineState.LOADING && offlineMedia(it)?.source==m.source})return null
+        if(busy(source))return null
         return withContext(Dispatchers.IO){
             try{openOfflineStream(m.url,source.allowHttp,0).use{it.total}.also{sizes[id]=it}}
             catch(e:OfflineHalt){if(!e.reason.again)sizes[id]=-1;null}

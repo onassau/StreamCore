@@ -123,6 +123,8 @@ internal fun tripName(trip:OfflineTrip)=trip.name.ifBlank{tr("Mijn reis")}
     // Every change counts at once; there is nothing to forget to save.
     fun set(next:OfflineTrip){trip=next;scope.launch{OfflineTrips.plan(context,next)}}
     LaunchedEffect(Unit){if(travel.trip==null)OfflineTrips.plan(context,trip)}
+    // Titles also come along while this page is open; the next change here must not lose them.
+    LaunchedEffect(travel.trip?.titles){travel.trip?.let{trip=trip.copy(titles=it.titles)}}
     var day by remember{mutableStateOf(false)};var hour by remember{mutableStateOf(false)};var stop by remember{mutableStateOf(false)}
     val zone=ZoneId.systemDefault();val leave=Instant.ofEpochMilli(trip.departure).atZone(zone)
     val tiles=remember(view.items){offlineTiles(view.items)}
@@ -131,6 +133,8 @@ internal fun tripName(trip:OfflineTrip)=trip.name.ifBlank{tr("Mijn reis")}
     val (come,complete)=offlineToCome(mine)
     val devices=rememberAwayDevices(vm);var elsewhere by remember{mutableStateOf(false)}
     if(elsewhere)AwaySheet(listOf("" to awayTitles(mine)),trip.name.ifBlank{tr("Mijn reis")},devices){elsewhere=false}
+    var filling by remember{mutableStateOf(false)};var sound by remember{mutableStateOf(false)}
+    if(filling)FillSheet(trip,(trip.minutes-span.minutes).coerceAtLeast(30),view.free,vm){filling=false}
     TravelPage(tr("Reis plannen"),"offline-trip-page",close){
         item(key="name"){OutlinedTextField(trip.name,{set(trip.copy(name=it.take(40)))},Modifier.fillMaxWidth(),singleLine=true,label={Text(tr("Waar gaat de reis heen?"))},placeholder={Text(tr("Mijn reis"))})}
         item(key="when"){Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -156,7 +160,12 @@ internal fun tripName(trip:OfflineTrip)=trip.name.ifBlank{tr("Mijn reis")}
         item(key="along"){Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
             Text(tr("Gaat mee"),style=MaterialTheme.typography.titleSmall)
             Text(tr("Wat je vanaf nu offline klaarzet, gaat vanzelf mee."),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            if(span.minutes<trip.minutes)Button(onClick={filling=true},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("trip-fill").helpTopic("library.fill"),shape=MaterialTheme.shapes.small){Icon(Icons.Default.AutoAwesome,null,Modifier.size(18.dp));Spacer(Modifier.width(8.dp));Text(tr("Vul de reis voor mij"))}
             FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                Box{
+                    AssistChip(onClick={sound=true},label={Text(offlineLanguage(context,vm.profile,trip).let{if(it.isBlank())tr("Geluid: elke taal") else tr("Geluid: {0}",languageName(it))})},leadingIcon={Icon(Icons.Default.RecordVoiceOver,null,Modifier.size(18.dp))},modifier=Modifier.testTag("trip-sound"))
+                    DropdownMenu(sound,{sound=false}){for((code,name) in languageOptions().filter{it.first!="original" && it.first!="off"})DropdownMenuItem(text={Text(if(code.isBlank())tr("Zoals in de speler") else name)},onClick={sound=false;set(trip.copy(language=code))})}
+                }
                 AssistChip(onClick={browse(MediaKind.MOVIE)},label={Text(tr("Films kiezen"))},leadingIcon={Icon(Icons.Default.Movie,null,Modifier.size(18.dp))})
                 AssistChip(onClick={browse(MediaKind.SERIES)},label={Text(tr("Series kiezen"))},leadingIcon={Icon(Icons.Default.VideoLibrary,null,Modifier.size(18.dp))})
             }
@@ -205,7 +214,7 @@ internal fun batteryState(context:Context):Pair<Int,Boolean>?{
     val context=LocalContext.current;val trip=travel.trip
     LaunchedEffect(trip==null){if(trip==null)close()}
     if(trip==null)return
-    val mine=view.items.filter{it.id in trip.titles}
+    val mine=view.items.filter{it.id in trip.titles};val wish=remember(trip){offlineLanguage(context,vm.profile,trip)}
     var trying by remember{mutableStateOf<String?>(null)};var silent by remember{mutableStateOf(setOf<String>())};var round by remember{mutableIntStateOf(0)}
     var battery by remember{mutableStateOf(batteryState(context))}
     LaunchedEffect(Unit){while(true){battery=batteryState(context);delay(5_000)}}
@@ -245,7 +254,7 @@ internal fun batteryState(context:Context):Pair<Int,Boolean>?{
                 else->Icon(Icons.Default.Schedule,null)
             }},(if(item.card.series.isNotBlank())item.card.series+" · "+tr("S{0} A{1}",item.card.season,item.card.episode) else item.card.title),when{
                 trying==item.id->tr("Speelt een stukje…")
-                verdict==OfflineVerdict.GOOD->listOfNotNull(tr("Speelt goed"),known!!.duration.takeIf{it>0}?.let{offlineLength(((it+30_000)/60_000).toInt().coerceAtLeast(1))},known.audio.takeIf{it.isNotEmpty()}?.let{l->tr("geluid: {0}",l.map(::languageName).distinct().take(3).joinToString())}).joinToString(" · ")
+                verdict==OfflineVerdict.GOOD->listOfNotNull(tr("Speelt goed"),wish.takeIf{it.isNotBlank() && offlineSpeaks(known!!.audio,it)==false}?.let{tr("niet in het {0}",languageName(it))},known!!.duration.takeIf{it>0}?.let{offlineLength(((it+30_000)/60_000).toInt().coerceAtLeast(1))},known.audio.takeIf{it.isNotEmpty()}?.let{l->tr("geluid: {0}",l.map(::languageName).distinct().take(3).joinToString())}).joinToString(" · ")
                 verdict==OfflineVerdict.BAD && known!=null->tr("Speelt niet op dit toestel. Kies een andere versie.")
                 item.id in silent->tr("De add-on antwoordt niet")
                 verdict==OfflineVerdict.CHECK->tr("Wordt zo gecontroleerd")

@@ -410,6 +410,22 @@
         }
       ]
     },
+    "library.fill": {
+      "steps": [
+        {
+          "title": "Vul de reis voor mij",
+          "text": "Kiest uit waar je mee bezig bent, je watchlist en je favorieten, tot de reistijd gevuld is. Jij beslist wat meegaat."
+        }
+      ]
+    },
+    "library.ahead": {
+      "steps": [
+        {
+          "title": "Drie afleveringen vooruit",
+          "text": "Na elke aflevering die je kijkt, komt de volgende erbij zodra er wifi is."
+        }
+      ]
+    },
     "library.departure": {
       "steps": [
         {

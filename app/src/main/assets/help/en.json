@@ -410,6 +410,22 @@
         }
       ]
     },
+    "library.fill": {
+      "steps": [
+        {
+          "title": "Fill the trip for me",
+          "text": "Picks from what you are watching, your watchlist and your favorites until the travel time is covered. You decide what comes along."
+        }
+      ]
+    },
+    "library.ahead": {
+      "steps": [
+        {
+          "title": "Three episodes ahead",
+          "text": "After every episode you watch, the next one is added as soon as there is Wi-Fi."
+        }
+      ]
+    },
     "library.departure": {
       "steps": [
         {

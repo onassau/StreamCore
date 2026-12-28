@@ -1,5 +1,14 @@
 # StreamCore changelog
 
+## v0.8.10 — Your trip fills itself (development · code 126)
+
+- **Vul de reis voor mij.** StreamCore proposes titles until the travel time is covered: what is on the device already, the next episodes and unfinished films, your watchlist and your favourites, in turns. You see the length, the size and why each title is there. Tap a title to leave it out.
+- **Altijd drie afleveringen vooruit**, in the three dots of a season. After every episode you watch, the next one is added by itself, also in a hotel. Watched episodes leave the device only when you ask for that.
+- **The right sound.** Choose a language for the trip, or set one in the player. A film without that sound is noticed before it is fetched, and another version that has it is offered. When the languages are not known, nothing is asked. The departure check mentions it as well.
+- **The trip page follows along** when titles are added while it is open.
+
+Needs Offline Travel Cinema, from build 1; the add-on did not change. Not yet tested on a physical phone with a real provider. [How it works](docs/offline.md#a-trip-that-fills-itself).
+
 ## v0.8.9 — Film night on the TV (development · code 125)
 
 - **A stored film on the big screen.** Make a film ready during the day and tap **Afspelen op de TV** in the evening. Your phone or tablet gives the film to the TV over your own Wi-Fi. A fault at your internet or provider does not interrupt it, and your account stays free for somebody else.

@@ -91,14 +91,17 @@ internal fun offlineLabel(item:OfflineItem)=when(item.state){
         if(items.isNotEmpty())DropdownMenuItem(text={Text(tr("Van dit toestel verwijderen"))},leadingIcon={Icon(Icons.Default.Delete,null)},onClick={close();vm.offlineRemove=items})
     }
 }
-@Composable private fun OfflineMenu(items:List<OfflineItem>,vm:MainModel,open:Boolean,close:()->Unit){
+@Composable private fun OfflineMenu(items:List<OfflineItem>,vm:MainModel,open:Boolean,series:Media?=null,close:()->Unit){
     DropdownMenu(open,close){
         items.singleOrNull()?.takeIf{it.ready}?.let{item->DropdownMenuItem(text={Text(tr("Afspelen op de TV"))},leadingIcon={Icon(Icons.Default.Cast,null)},onClick={close();vm.pickTvStored(item)})}
         OfflineActions(items,vm,close)
+        series?.let{AheadMenuItem(it,vm,close)}
     }
 }
 /** What a choice in a menu opens; it outlives the menu itself. */
 @Composable internal fun OfflineLayer(vm:MainModel){
+    vm.offlineAhead?.let{AheadDialog(it,vm){vm.offlineAhead=null}}
+    vm.offlineSound?.let{SoundDialog(it,vm)}
     vm.offlineRemove?.let{items->AlertDialog(onDismissRequest={vm.offlineRemove=null},title={Text(tr("Van dit toestel verwijderen?"))},text={Text(if(items.size==1)items[0].card.title else tr("{0} afleveringen",items.size))},
         confirmButton={TextButton(onClick={vm.offlineRemove=null;vm.removeStored(items)}){Text(tr("Verwijderen"))}},dismissButton={TextButton(onClick={vm.offlineRemove=null}){Text(tr("Annuleren"))}})}
     vm.offlineAway?.let{m->rememberAwayDevices(vm).takeIf{it.isNotEmpty()}?.let{AwaySheet(listOf(tr("Deze film") to listOf(AwayTitle(m,m.displayTitle()))),m.displayTitle(),it){vm.offlineAway=null}}}
@@ -171,6 +174,7 @@ internal fun offlineLabel(item:OfflineItem)=when(item.state){
             IconButton(onClick={menu=true},modifier=Modifier.testTag("offline-season")){Icon(Icons.Default.MoreVert,tr("Seizoensopties"),tint=MaterialTheme.colorScheme.onSurfaceVariant)}
             DropdownMenu(menu,{menu=false}){
                 if(rest.isNotEmpty())DropdownMenuItem(text={Text(tr("Seizoen offline klaarzetten"))},leadingIcon={OfflineIcon(null,24)},modifier=Modifier.testTag("offline-season-add"),onClick={menu=false;ask=true})
+                if(series!=null && view.linked && vm.canManageSources && possible.isNotEmpty())AheadMenuItem(series,vm){menu=false}
                 OfflineActions(here,vm){menu=false}
                 if(elsewhere)DropdownMenuItem(text={Text(tr("Klaarzetten op een ander toestel"))},leadingIcon={Icon(Icons.Default.TabletAndroid,null)},modifier=Modifier.testTag("offline-away-season"),onClick={menu=false;away=true})
             }
@@ -290,6 +294,7 @@ internal fun offlineTiles(items:List<OfflineItem>)=items.groupBy{i->if(i.card.se
 }
 @Composable private fun OfflineSheet(tile:OfflineTile,vm:MainModel,close:()->Unit){
     var menu by remember{mutableStateOf(false)}
+    val parent=remember(tile.key){offlineMedia(tile.items[0])?.takeIf{it.seriesId.isNotBlank()}?.let{Media(it.seriesId,it.source,tile.title,MediaKind.SERIES,"")}}
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=32.dp).testTag("offline-sheet"),verticalArrangement=Arrangement.spacedBy(12.dp)){
         Row(horizontalArrangement=Arrangement.spacedBy(14.dp)){
             rememberOfflinePoster(tile.items[0])?.let{Image(it,null,Modifier.width(84.dp).aspectRatio(2f/3f).clip(MaterialTheme.shapes.medium),contentScale=ContentScale.Crop)}
@@ -297,8 +302,9 @@ internal fun offlineTiles(items:List<OfflineItem>)=items.groupBy{i->if(i.card.se
                 Text(tile.title,style=MaterialTheme.typography.headlineSmall)
                 Text(if(tile.series)tr("{0} van {1} offline",tile.items.count{it.ready},tile.items.size)+" · "+offlineSize(tile.items.sumOf{it.have}) else offlineLabel(tile.items[0]),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Box{IconButton(onClick={menu=true}){Icon(Icons.Default.MoreVert,tr("Opties"))};OfflineMenu(tile.items,vm,menu){menu=false}}
+            Box{IconButton(onClick={menu=true},modifier=Modifier.testTag("offline-sheet-menu")){Icon(Icons.Default.MoreVert,tr("Opties"))};OfflineMenu(tile.items,vm,menu,parent){menu=false}}
         }
+        parent?.let{AheadLine(it,vm)}
         val ready=tile.items.filter{it.ready}
         // A series goes on with the first episode that was not seen to the end.
         val next=ready.firstOrNull{i->offlineMedia(i)?.let{vm.storedProgress(it)}?.seen!=true} ?: ready.firstOrNull()
