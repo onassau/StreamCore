@@ -45,7 +45,11 @@ v0.7.0 covers the list browser with presets, genre, period, sort and streaming s
 
 **Exit:** support is entirely optional, non-invasive and policy-reviewed; Core remains free and fully functional. See [support design and acceptance criteria](core-neutrality-and-support.md).
 
-## v0.9 — Release preparation
+## v0.9.x — TV guide and synced profiles
+
+Owner decision, 28 December 2026. See the [roadmap](roadmap.md#planned-v09x-tv-guide-and-synced-profiles).
+
+## v0.11.x — Release preparation (was v0.9)
 
 - [ ] **M** Android TV layout, D-pad focus/navigation, remote playback controls and adaptive phone/tablet/foldable UI; consider scope split if TV requires a separate target.
 - [ ] **M** Stable signing, encrypted backup/restore, schema migrations, update testing from supported releases, reproducible build instructions and documented rollback.
@@ -53,7 +57,7 @@ v0.7.0 covers the list browser with presets, genre, period, sort and streaming s
 - [ ] **M** Release artifacts, changelog, SBOM, checksums, license/attribution, support and known limitations.
 - [ ] **S** Final UX polish, localization, profiles and optional extensions not already completed.
 
-**Exit:** release preparation passes agreed functional, security and performance gates with no unresolved release-blocking defects; final release-candidate validation follows v0.10.
+**Exit:** release preparation passes agreed functional, security and performance gates with no unresolved release-blocking defects; final release-candidate validation follows v0.11.x, after the player refinements of v0.10.x.
 
 ## v0.10.x — Player and engineering refinements (deferred)
 
