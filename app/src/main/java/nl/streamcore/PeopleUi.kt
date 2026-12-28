@@ -22,6 +22,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -129,17 +130,19 @@ private val PHOTO=76.dp
         PersonPhoto(person,CircleShape,MaterialTheme.typography.titleLarge,Modifier.size(PHOTO),wanted=seen)
         Text(person.name,Modifier.padding(top=6.dp),style=MaterialTheme.typography.labelLarge,textAlign=TextAlign.Center,minLines=2,maxLines=2,overflow=TextOverflow.Ellipsis)
         Text(person.roles.joinToString(" · "){jobName(it)},style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,textAlign=TextAlign.Center,maxLines=1,overflow=TextOverflow.Ellipsis)
-        Box(Modifier.fillMaxWidth().heightIn(min=22.dp),contentAlignment=Alignment.Center){
-            if(person.id!=null && state.loading)Box(Modifier.semantics{contentDescription=tr("Laden…")},contentAlignment=Alignment.Center){PlaceholderBar(.7f,10.dp)}
+        Box(Modifier.fillMaxWidth().padding(top=2.dp).heightIn(min=countsHeight()),contentAlignment=Alignment.TopCenter){
+            if(person.id!=null && state.loading)Box(Modifier.semantics{contentDescription=tr("Laden…")}.padding(top=4.dp),contentAlignment=Alignment.Center){PlaceholderBar(.7f,10.dp)}
             else PersonCounts(known,words)
         }
     }
 }
-@OptIn(ExperimentalLayoutApi::class)
+/** Room for films and series under each other, also for who has only one of them. */
+@Composable private fun countsHeight()=with(LocalDensity.current){(MaterialTheme.typography.labelMedium.lineHeight*2).toDp()}+COUNTS_GAP
+private val COUNTS_GAP=2.dp
 @Composable private fun PersonCounts(shelf:PersonShelf?,words:String){
     val counts=shelf?.counts().orEmpty()
     if(counts.isEmpty())Text("–",Modifier.semantics{contentDescription=tr("Aantal films en series niet beschikbaar")},style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
-    else FlowRow(Modifier.testTag("person-counts").clearAndSetSemantics{contentDescription=words},horizontalArrangement=Arrangement.spacedBy(6.dp,Alignment.CenterHorizontally)){
+    else Column(Modifier.testTag("person-counts").clearAndSetSemantics{contentDescription=words},verticalArrangement=Arrangement.spacedBy(COUNTS_GAP)){
         for(c in counts)Text(c,style=MaterialTheme.typography.labelMedium,maxLines=1)
     }
 }
@@ -152,7 +155,7 @@ private val PHOTO=76.dp
     Row(Modifier.fillMaxWidth().clipToWidth().clearAndSetSemantics{contentDescription=tr("Laden…")},horizontalArrangement=Arrangement.spacedBy(4.dp)){
         repeat(3){Column(Modifier.width(CARD).padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally){
             Surface(Modifier.size(PHOTO),shape=CircleShape,color=placeholderFill()){}
-            Spacer(Modifier.height(14.dp));PlaceholderBar(.8f);Spacer(Modifier.height(12.dp));PlaceholderBar(.6f,10.dp);Spacer(Modifier.height(12.dp));PlaceholderBar(.7f,10.dp);Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp));PlaceholderBar(.8f);Spacer(Modifier.height(12.dp));PlaceholderBar(.6f,10.dp);Spacer(Modifier.height(12.dp));PlaceholderBar(.7f,10.dp);Spacer(Modifier.height(24.dp))
         }}
     }
 }

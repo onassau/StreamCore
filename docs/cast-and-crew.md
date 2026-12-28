@@ -55,4 +55,4 @@ Paired devices receive the references with a synchronized film. The photos and t
 
 ## Tested
 
-Unit tests cover the counting, the merging of roles, bounds and unreadable answers. Device tests cover the comparison with a catalog, storage, the age limit and the new table. The screenshot test runs StreamCore and the Companion together on demo data: from the film to a person, to a missing title and back, and completing an older title. **Not tested: a physical phone, and real people through a real service.**
+Unit tests cover the counting, the merging of roles, bounds and unreadable answers. Device tests cover the comparison with a catalog, storage, the age limit and the new table. The screenshot test runs StreamCore and the Companion together on demo data: from the film to a person, to a missing title and back, and completing an older title. On 28 December 2026 the owner tried it on a physical phone with real titles and their own catalog: photos, counts and the page of a person worked.
