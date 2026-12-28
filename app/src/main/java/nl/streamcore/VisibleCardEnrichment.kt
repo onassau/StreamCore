@@ -88,9 +88,7 @@ private const val RAIL_WINDOW=40
                     val learned=TitleRulePreferences(context).read()
                     if(!presentationMetadataQuery(m,language,learned).valid() || m.identity().conflict || m.presentationIdentity(learned).conflict)continue
                     val subject=try{engine.subject(m,language,choice,learned,sources)}catch(e:CancellationException){throw e}catch(_:Exception){continue}
-                    if(subject.state?.stale==false || (subject.state!=null && subject.match==null))continue
-                    if(subject.match==null && requiresTitleReview(m,learned) && !allowsAutomaticVisualMetadata(m,learned))continue
-                    if(subject.match?.let{!it.trusted(choice) || it.sourceYear!=m.identity().year}==true)continue
+                    if(!subject.wantsLookup())continue
                     if(engine.recent(subject) || DetailLookupGate.blocked(subject.gate))continue
                     while(PriorityExecution.enabled(priority)){
                     val completed=PriorityExecution.run(priority) execution@{
@@ -104,16 +102,7 @@ private const val RAIL_WINDOW=40
                                 if(!engine.unchanged(subject))return@session
                                 val row=engine.row(subject) ?: return@session
                                 open()
-                                val answer=lookup(subject){search,ranking->
-                                    if(ResourcePreferences(context).posterMode()!=PosterMatching.AUTO || !allowsAutomaticVisualMetadata(m,learned))null
-                                    else byPoster(subject,search,ranking,engine.references(subject).ifEmpty{
-                                        withContext(Dispatchers.IO){
-                                            val source=Store(context).sources().find{it.id==m.source && it.enabled}
-                                            if(source!=null)withTimeoutOrNull(12_000L){PosterEvidence.ensure(context,m,source,1)}
-                                        }
-                                        engine.references(subject)
-                                    })
-                                }
+                                val answer=lookupCard(context,engine,subject)
                                 currentCoroutineContext().ensureActive()
                                 if(answer is MetadataAnswer.Found)engine.commit(subject,answer,row){prefs.visibleAutomatic() && prefs.language()==language}
                                 if(answer==MetadataAnswer.Nothing)engine.checked(subject)

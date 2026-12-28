@@ -50,6 +50,37 @@ class FilmSeriesDeviceTest{
         // Lists come and go; films of a series stay.
         engine.prune();assertEquals(3,library.read().single().films.size)
     }
+    /** What a lookup that the regular matching accepted leaves behind. */
+    private suspend fun match(row:VisibleCatalog,id:String,title:String,year:Int){
+        val m=crypto.media(row);val pinned=ExtensionChoice(android.content.ComponentName("fixture","fixture.Service"),"pin","fixture");val record=MetadataRecord("synthetic",id,title,"MOVIE",year,"",7.0,10)
+        assertTrue(MetadataCache(md,crypto,db).save(metadataCacheKey(m,"nl-NL"),record,identity=MetadataFilterIdentity.from(m),language="nl-NL",match=RememberedMetadataMatch.from(pinned,record,m.identity().year,"AUTO_TITLE")))
+    }
+    @Test fun possibleFilmsAreLookedUpWithoutOpeningThem()=runBlocking{
+        // No year at the source: the title alone does not prove which film it is.
+        catalog(film("a","Voorbeeldfilm (2000)"),film("b","Tweede film"),film("b2","Tweede film"),film("c","Derde film"))
+        library.store("ext",saga,"nl-NL");var s=library.read().single()
+        assertEquals(listOf(false,true,true),s.films.map{it.possible});assertEquals(1,s.available)
+        val asked=mutableListOf<String>()
+        SeriesMetadata.recognise(engine,s.films,listOf("s","t")){_,row->
+            asked+=row.id;if(row.id=="c")match(row,"77","Derde film",1950) else match(row,"2","Tweede film",2001);true
+        }
+        s=library.read().single();assertEquals(setOf("b","b2","c"),asked.toSet());assertEquals("Each once",3,asked.size)
+        assertEquals("The second version of a film waits for the other films",1,asked.indexOf("c"))
+        assertEquals(listOf(PhysicalCatalogKey("s","b"),PhysicalCatalogKey("s","b2")),s.films[1].links)
+        // It turned out to be another film with the same name.
+        assertFalse(s.films[2].available);assertFalse(s.films[2].possible)
+    }
+    @Test fun anUncertainFilmStaysPossibleAndARefusalStops()=runBlocking{
+        catalog(film("b","Tweede film"),film("c","Derde film"));library.store("ext",saga,"nl-NL")
+        val asked=mutableListOf<String>();val films=library.read().single().films
+        SeriesMetadata.recognise(engine,films,listOf("s")){_,row->asked+=row.id;true}
+        assertEquals(listOf("b","c"),asked);assertEquals(listOf(false,true,true),library.read().single().films.map{it.possible})
+        asked.clear();SeriesMetadata.recognise(engine,films,listOf("s")){_,row->asked+=row.id;false};assertEquals(listOf("b"),asked)
+        // A source that is off is not asked about, and a stored match needs no question.
+        asked.clear();SeriesMetadata.recognise(engine,films,listOf("t")){_,row->asked+=row.id;true};assertTrue(asked.isEmpty())
+        match(db.catalog().playableRow("s","MOVIE","b")!!,"2","Tweede film",2001)
+        SeriesMetadata.recognise(engine,films,listOf("s")){_,row->asked+=row.id;true};assertEquals(listOf("c"),asked);assertTrue(library.read().single().films[1].available)
+    }
     @Test fun readsWhatIsMissingFirstAndRefreshesLater()=runBlocking{
         library.storeIndex("ext",listOf(ExternalSeriesRef("f.saga","Voorbeeldreeks"),ExternalSeriesRef("f.next","Volgende")),"nl-NL")
         assertEquals(listOf("f.saga","f.next"),library.due("ext","nl-NL",9).map{it.second});assertTrue(library.due("other","nl-NL",9).isEmpty())

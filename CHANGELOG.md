@@ -1,5 +1,13 @@
 # StreamCore changelog
 
+## v0.8.15 — Possible films are recognised by themselves (development · code 131)
+
+- **No more opening them one by one.** A film in a series that stood on **Mogelijk beschikbaar** became available only after you had opened or searched for it. The page of a series now does that lookup itself, for all possible films, one after the other. The card says **Controleren…** meanwhile.
+- **Its other versions join it**, so you get one film with all versions.
+- **The same rules as before.** A film becomes available only when the regular matching is certain. If not, it stays possible and you can choose yourself. A title that turns out to be another film with the same name is let go.
+
+Follows your setting for automatic metadata, and goes after the film that you have open. Needs no newer add-on. Not yet tested on a physical phone. [How it works](docs/film-series.md#a-film-that-may-be-in-your-catalog).
+
 ## v0.8.14 — MKV on a TV that does not know MKV (development · code 130)
 
 - **Your phone repacks the film while it plays.** The picture and the sound stay exactly the same; only the file around them changes, from MKV to MPEG-TS. There is nothing to wait for and nothing extra is stored. It works for a film that is ready offline and for a stream of your provider, and jumping keeps working.
