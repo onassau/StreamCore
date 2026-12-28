@@ -478,7 +478,7 @@
       "steps": [
         {
           "title": "Afspelen",
-          "text": "De app kiest de beste versie voor jouw voorkeuren en gaat verder waar je was gebleven."
+          "text": "De app kiest de beste versie voor jouw voorkeuren en gaat verder waar je was gebleven. Onder de drie puntjes vind je de TV en, met de add-on daarvoor, offline klaarzetten."
         }
       ]
     },
@@ -493,8 +493,8 @@
     "details.offline": {
       "steps": [
         {
-          "title": "Offline klaarzetten",
-          "text": "Haalt de film naar dit toestel. Daarna speelt hij ook zonder internet. Lokaal bewaren maakt er een gewoon bestand van."
+          "title": "Offline op dit toestel",
+          "text": "Hier zie je hoe ver de film is. Staat hij klaar, dan speelt hij ook zonder internet. Tik om te pauzeren of te verwijderen."
         }
       ]
     },

@@ -401,7 +401,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             .filter{m->sources.any{it.enabled && it.id==m.source} && watchProgress[watchKey(m)]==null}
     }
     internal fun openWatchProgress(entry:WatchProgress,restart:Boolean,stillHere:()->Boolean) {
-        if(tv==null)OfflineShelf.state.value.ready.firstOrNull{offlineMedia(it)?.let{m->m.source==entry.source && m.id==entry.id && m.kind==entry.kind}==true}?.let{playStored(it,restart);return}
+        OfflineShelf.state.value.ready.firstOrNull{offlineMedia(it)?.let{m->m.source==entry.source && m.id==entry.id && m.kind==entry.kind}==true}?.let{item->if(tv==null)playStored(item,restart) else withStored(item){openStored(item,restart,it)};return}
         task {
             val current=withContext(Dispatchers.IO){
                 val source=sources.find{it.id==entry.source && it.enabled} ?: return@withContext null
@@ -697,7 +697,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
         if(switchingProfile)return
         val request=++playbackRequest
         if(m.kind==MediaKind.SERIES){openSeries(m);return}
-        if(ready==null)storedItem(m)?.let{playStored(it,restart,m);return}
+        // What stands here needs no provider, so nothing has to be checked there first.
+        storedItem(m)?.let{if(ready!=null)ready(m) else openStored(it,restart,m);return}
         val parent=selectedSeries
         if(m.kind==MediaKind.EPISODE && (parent?.let{it.source==m.source && it.id==m.seriesId}!=true || episodes.none{watchLocator(it)==watchLocator(m)}))return
         viewModelScope.launch {
@@ -717,11 +718,11 @@ class MainModel(app:Application):AndroidViewModel(app) {
     }
     private fun startPlayback(m:Media,restart:Boolean,scope:CatalogBrowseScope?){
         if(m.kind==MediaKind.SERIES){openSeries(m);return}
-        storedItem(m)?.let{playStored(it,restart,m);return}
+        storedItem(m)?.let{openStored(it,restart,m);return}
         corePlaybackBlock(m,sources.find{it.id==m.source},snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
         if(demoVideoFirst(m){startPlayback(m,restart,scope)})return
         tv?.let{s->
-            tvChoice=TvRequest(m,restart,scope,device=s.device.name,sameSource=s.item.media.source==m.source)
+            tvChoice=TvRequest(m,restart,scope,device=s.device.name,sameSource=s.item.kept==null && s.item.media.source==m.source)
             return
         }
         playLocal(m,restart,scope)
@@ -741,7 +742,16 @@ class MainModel(app:Application):AndroidViewModel(app) {
     }
     /** The film as it stands on this device; null while the player reads from a provider. */
     internal var stored by mutableStateOf<OfflineFile?>(null); private set
-    private fun storedItem(m:Media)=if(tv==null)OfflineShelf.state.value.item(m)?.takeIf{it.ready} else null
+    private fun storedItem(m:Media)=OfflineShelf.state.value.item(m)?.takeIf{it.ready}
+    /** While a TV plays, the question is where; the account is never the reason to stop it for a stored title. */
+    private fun openStored(item:OfflineItem,restart:Boolean,m:Media){
+        val s=tv
+        if(s==null)playStored(item,restart,m) else tvChoice=TvRequest(m,restart,null,device=s.device.name)
+    }
+    /** A stored title with its present address, or none when the add-on describes something unknown. */
+    private fun withStored(item:OfflineItem,then:(Media)->Unit){viewModelScope.launch{OfflineShelf.media(getApplication(),item,sources)?.let(then)}}
+    internal fun pickTvStored(item:OfflineItem)=withStored(item){tvPick=TvRequest(it,false,null)}
+    internal fun keptHere(m:Media)=storedItem(m)!=null
     /** Needs no provider, no account and no connection. [known] keeps the title as the catalogue has it. */
     internal fun playStored(item:OfflineItem,restart:Boolean=false,known:Media?=null){
         if(switchingProfile)return
@@ -770,6 +780,10 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
     }
     internal fun checkAgain(items:List<OfflineItem>)=viewModelScope.launch{OfflineTrips.forget(getApplication(),items.map{it.id})}
+    /** Chosen in a menu: titles to remove after one question, and a film to make ready on another device. */
+    internal var offlineRemove by mutableStateOf<List<OfflineItem>?>(null)
+    internal var offlineAway by mutableStateOf<Media?>(null)
+    internal fun offlineOrder(block:suspend ()->Unit){viewModelScope.launch{block()}}
     internal fun removeStored(items:List<OfflineItem>){if(canManageSources)viewModelScope.launch{OfflineShelf.remove(getApplication(),items)}}
     /** Opens the list of TVs for a title that may be played now. */
     internal fun pickTv(m:Media)=play(m,false,null){tvPick=TvRequest(it,false,null)}
@@ -784,13 +798,17 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
     }
     private fun sendToTv(device:StreamToDevice,m:Media,restart:Boolean){
-        corePlaybackBlock(m,sources.find{it.id==m.source},snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
-        if(demoVideoFirst(m){sendToTv(device,m,restart)})return
+        val stored=storedItem(m);val app=getApplication<Application>()
+        if(stored==null){
+            corePlaybackBlock(m,sources.find{it.id==m.source},snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
+            if(demoVideoFirst(m){sendToTv(device,m,restart)})return
+        }
         val at=if(restart || m.kind==MediaKind.TV)0L else lastPosition?.takeIf{it.first==m}?.second ?: resumePosition(m)
         val parent=selectedSeries
         if(m.kind!=MediaKind.EPISODE)tvSeries=null
         else if(parent!=null && parent.source==m.source && parent.id==m.seriesId)tvSeries=parent to episodes
-        val item=StreamToItem(m,m.displayTitle(),receiverUrls(m,snapshots[m.source]?.account?.formats.orEmpty()),at,profile,sources.find{it.id==m.source}?.allowHttp==true)
+        val item=StreamToItem(m,m.displayTitle(),receiverUrls(m,snapshots[m.source]?.account?.formats.orEmpty()),at,profile,sources.find{it.id==m.source}?.allowHttp==true,
+            stored?.let{KeptTitle(it.card.extension){OfflineShelf.open(app,it)}})
         val now=tv
         if(now!=null && now.device.id==device.id && now.stage==StreamToStage.ACTIVE && now.online)StreamTo.play(item)
         else StreamTo.start(getApplication(),device,item)
@@ -801,7 +819,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         tvChoice=null
         viewModelScope.launch{
             if(choice.sameSource && tv!=null){StreamTo.stop();kotlinx.coroutines.delay(1_200)}
-            playLocal(choice.media,choice.restart,choice.scope)
+            storedItem(choice.media)?.let{playStored(it,choice.restart,choice.media)} ?: playLocal(choice.media,choice.restart,choice.scope)
         }
     }
     internal fun reopenOnTv(s:StreamToSession){
@@ -812,10 +830,11 @@ class MainModel(app:Application):AndroidViewModel(app) {
         playHere(TvRequest(s.item.media,false,null,sameSource=true))
     }
     internal fun nextOnTv(current:Media):Media?{
+        if(tv?.item?.kept!=null)nextStored(current,OfflineShelf.state.value.items)?.let(::offlineMedia)?.let{return it}
         val (parent,items)=tvSeries?.takeIf{current.kind==MediaKind.EPISODE && it.first.id==current.seriesId && it.first.source==current.source} ?: return null
         return if(seriesIntelligenceEnabled && historyEnabled)nextUnseenEpisode(parent,items,watchProgress,current) else followingEpisode(current,items)
     }
-    internal fun playNextOnTv(current:Media){val s=tv ?: return;if(s.item.media==current)nextOnTv(current)?.let{sendToTv(s.device,it,false)}}
+    internal fun playNextOnTv(current:Media){val s=tv ?: return;if(s.item.media==current)nextOnTv(current)?.let{next->storedItem(next)?.let{item->withStored(item){sendToTv(s.device,it,false)}} ?: sendToTv(s.device,next,false)}}
     /** Watching on a TV counts as watching here: same checkpoints, same next episode. */
     private suspend fun followTv(){
         var saved=0L;var phase:ReceiverPhase?=null;var ended:StreamToItem?=null
@@ -915,7 +934,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     LaunchedEffect(lifecycle){lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){OfflineShelf.follow(vm.getApplication<Application>())}}
     LaunchedEffect(lifecycle){lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){OfflineAway.follow(vm.getApplication<Application>())}}
     // Watching comes first. A player that waits behind a dark screen is not watching; a TV that plays is.
-    val onTv=vm.tv?.let{s->vm.sources.find{it.id==s.item.media.source}}
+    val onTv=vm.tv?.takeIf{it.item.kept==null}?.let{s->vm.sources.find{it.id==s.item.media.source}}
     val watched=playing?.takeIf{vm.stored==null}?.let{p->vm.sources.find{it.id==p.source}}
     LaunchedEffect(lifecycle,onTv,watched,offline.active){
         val app=vm.getApplication<Application>()
@@ -1022,7 +1041,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                     val known=visual?.record?.details?.episodes.orEmpty()
                     SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy,seasonSummary=vm::liveSeriesSummary,next=next,choice=choice,list=list,onScrolled={seriesScrolled=it},
                         controls={EpisodeDisplayMenu(choice,(vm.liveSeriesSummary(vm.episodes)?.fresh ?: 0)>0,vm::acknowledgeNewEpisodes){choice=it;vm.browsePreferences.writeDisplay("episodes",it)}},
-                        header={Box(Modifier.helpTopic("series.hero")){SeriesHero(series,vm,visual?.record,next){info=true}}},seasonAction={Row(verticalAlignment=Alignment.CenterVertically){OfflineAwaySeasonButton(it,vm);OfflineSeasonButton(it,vm)}}){
+                        header={Box(Modifier.helpTopic("series.hero")){SeriesHero(series,vm,visual?.record,next){info=true}}},seasonAction={OfflineSeasonButton(it,vm)}){
                         EpisodeCard(it,vm,choice,episodeMetadata(known,it),it.source==next?.source && it.id==next?.id){detail=it}
                     }
                     LaunchedEffect(vm.seriesOpened){info=false}
@@ -1069,11 +1088,12 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             Playback(playing,vm.sources.find { it.id==playing.source }?.allowHttp ?: false,vm.playerResume(playing),{ pos,dur -> vm.position(playing,pos,dur) },{ vm.stop() },vm.nextEpisode(playing)?.displayTitle(), { vm.playNext(playing) },series ?: playing,
                 failoverEnabled=vm.failoverEnabled && vm.stored==null,stored=vm.stored,handoff=vm.activeHandoff,
                 findAlternative={pos,dur->vm.findFailover(playing,pos,dur)},
-                switchAlternative={offer->vm.beginFailover(playing,offer)},onReleased={vm.playbackReleased(playing)},onCompleted={vm.completed(playing)},originSource=vm.sources.find{it.id==playing.source},profile=vm.profile,streamTo={vm.pickTvFromPlayer(playing)})
+                switchAlternative={offer->vm.beginFailover(playing,offer)},onReleased={vm.playbackReleased(playing)},onCompleted={vm.completed(playing)},originSource=vm.sources.find{it.id==playing.source},profile=vm.profile,streamTo={vm.pickTvFromPlayer(playing)}.takeUnless{KidsMode.on})
         }
     }
     if(KidsMode.on && !playbackActive)KidsScreen(vm)
     StreamToLayer(vm)
+    OfflineLayer(vm)
     if(arriving)TourImport(vm.counts.filter{it.kind=="MOVIE"}.sumOf{it.count},vm.counts.filter{it.kind=="SERIES"}.sumOf{it.count},vm.counts.filter{it.kind=="TV"}.sumOf{it.count})
     }
     }

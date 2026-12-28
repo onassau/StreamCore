@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -69,7 +70,9 @@ import kotlinx.coroutines.withContext
         vm.streamTo(device)
     }
     AlertDialog(onDismissRequest={vm.tvPick=null},icon={Icon(Icons.Default.Cast,null)},title={Text(tr("Streamen naar"))},text={
+        val kept=vm.tvPick?.let{vm.keptHere(it.media)}==true
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(4.dp)){
+            if(kept)KeptNote(tr("Deze titel staat op dit apparaat. De TV haalt hem hier op via je eigen wifi, dus een storing bij je internet of provider merk je niet."),Modifier.padding(bottom=8.dp))
             val online=found.map{it.id}.toSet()
             for(device in mergeDevices(remembered,found).filter{it.id.startsWith("ip:") || it.routes().isNotEmpty()}){
                 val known=device.lastUsed>0
@@ -77,7 +80,7 @@ import kotlinx.coroutines.withContext
                     Icon(Icons.Default.Tv,null,tint=if(device.id in online)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     Column(Modifier.weight(1f)){
                         Text(device.name,maxLines=1,overflow=TextOverflow.Ellipsis)
-                        Text(listOfNotNull(device.routes().firstOrNull()?.let{when(it){StreamToRoute.DLNA,StreamToRoute.DLNA_RELAY->"DLNA";StreamToRoute.FCAST->"FCast";StreamToRoute.PAGE->"TV-browser"}},if(device.streamCore)"StreamCore" else null,if(known)tr("Laatst gebruikt {0}",dateTime(device.lastUsed)) else tr("Nieuw"),
+                        Text(listOfNotNull(device.routes(kept).firstOrNull()?.let{when(it){StreamToRoute.DLNA,StreamToRoute.DLNA_RELAY->"DLNA";StreamToRoute.FCAST->"FCast";StreamToRoute.PAGE->"TV-browser"}},if(device.streamCore)"StreamCore" else null,if(known)tr("Laatst gebruikt {0}",dateTime(device.lastUsed)) else tr("Nieuw"),
                             if(!searching && device.id !in online)tr("niet gevonden") else null).joinToString(" · "),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if(known)IconButton(onClick={scope.launch{withContext(Dispatchers.IO){store.forget(device.id)};remembered=remembered.filter{it.id!=device.id}}}){Icon(Icons.Default.Close,tr("Apparaat vergeten"))}
@@ -96,7 +99,7 @@ import kotlinx.coroutines.withContext
             if(manual==null)TextButton(onClick={manual=""}){Text(tr("IP-adres invullen"))}
             TextButton(onClick={if(!openScreenSharing(context))sharingMissing=true}){Icon(Icons.Default.ScreenShare,null);Spacer(Modifier.width(8.dp));Text(tr("Heel scherm delen (Miracast/WiDi)"))}
             if(sharingMissing)Text(tr("Dit apparaat heeft geen instelling voor schermdelen."),style=MaterialTheme.typography.bodySmall)
-            Text(tr("Bij DLNA en FCast haalt het scherm de stream meestal zelf op. Het adres, soms met je accountgegevens, gaat dan onversleuteld over je eigen netwerk."),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if(kept)tr("Het bestand gaat onversleuteld over je eigen netwerk, alleen zolang de TV speelt.") else tr("Bij DLNA en FCast haalt het scherm de stream meestal zelf op. Het adres, soms met je accountgegevens, gaat dan onversleuteld over je eigen netwerk."),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
     },confirmButton={TextButton(onClick={round++},enabled=!searching){Text(tr("Opnieuw zoeken"))}},dismissButton={TextButton(onClick={vm.tvPick=null}){Text(tr("Annuleren"))}})
 }
@@ -111,7 +114,7 @@ private fun stageText(s:StreamToSession)=when(s.stage){
     StreamToStage.ASKING->tr("Kies op de TV voor toestaan")
     StreamToStage.OPENING->tr("Starten op {0}…",s.device.name)
     StreamToStage.ACTIVE->when{
-        !s.online->tr("Geen verbinding; de TV speelt zelf verder")
+        !s.online->if(s.item.kept!=null)tr("Geen verbinding met de TV") else tr("Geen verbinding; de TV speelt zelf verder")
         s.receiver?.blocked==true->tr("Druk op OK op de afstandsbediening van de TV")
         else->when(s.receiver?.phase){
             ReceiverPhase.PLAYING->tr("Speelt op {0}",s.device.name);ReceiverPhase.PAUSED->tr("Gepauzeerd op {0}",s.device.name)
@@ -136,6 +139,12 @@ private fun stageText(s:StreamToSession)=when(s.stage){
     }
 }
 
+/** Says where the picture comes from when it is not a provider. */
+@Composable private fun KeptNote(text:String,modifier:Modifier=Modifier){
+    Surface(modifier.fillMaxWidth().testTag("kept-note"),shape=MaterialTheme.shapes.medium,color=MaterialTheme.colorScheme.primaryContainer,contentColor=MaterialTheme.colorScheme.onPrimaryContainer){
+        Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){Icon(Icons.Default.OfflinePin,null);Text(text,Modifier.weight(1f),style=MaterialTheme.typography.bodySmall)}
+    }
+}
 private fun trackName(t:StreamToTrack,index:Int)=trackTitle(t.language.ifBlank{null},index+1,t.label,false,false,0)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -163,6 +172,7 @@ private fun trackName(t:StreamToTrack,index:Int)=trackTitle(t.language.ifBlank{n
             Text(s.item.title,style=MaterialTheme.typography.headlineSmall,textAlign=TextAlign.Center)
             Text(stageText(s),color=MaterialTheme.colorScheme.onSurfaceVariant,textAlign=TextAlign.Center)
             s.route?.let{Text(it.label,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)}
+            if(s.item.kept!=null)KeptNote(tr("Speelt vanaf dit apparaat. Laat het aan en op wifi, liefst aan de lader. Het scherm mag uit."))
             if(s.stage!=StreamToStage.ACTIVE)LinearProgressIndicator(Modifier.fillMaxWidth())
             if(s.stage==StreamToStage.ACTIVE && !s.item.live){
                 val total=s.duration.coerceAtLeast(1L).toFloat()

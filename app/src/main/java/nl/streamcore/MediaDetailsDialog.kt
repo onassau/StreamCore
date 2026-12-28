@@ -487,20 +487,20 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                         }
                     }else null
                     val resume=playable?.let{vm.resumePosition(it)>0L}==true
+                    // One version is enough: the menu follows the one that is stored, and otherwise the one that would play.
+                    val kept=versions.firstOrNull{it.confidence!=LocalVersionConfidence.REJECTED && shelf.item(it.media)!=null}?.media
                     Box(Modifier.helpTopic("details.play")){PlaybackActionBar(when{
                         showScore && resume->tr("Slim verder kijken")
                         showScore->tr("Slim afspelen")
                         resume->tr("Verder kijken")
                         else->tr("Afspelen")
                     },play={if(keptReady!=null)vm.play(keptReady) else if(best!=null)play(media,true) else direct?.let{play(it,false)}},profile=profilePicker,enabled=playable!=null || keptReady!=null){close->
-                        WatchMenuItems(vm,selected,close)
+                        WatchMenuItems(vm,selected,kept ?: selected,close)
                         if(canRetry)DropdownMenuItem(text={Text(tr("Posters opnieuw vergelijken"))},onClick={close();posterRetry++})
                         if(scope!=null)DropdownMenuItem(text={Text(if(vm.outsideBrowse)tr("Alleen binnen actieve filters") else tr("Ook versies buiten actieve filters"))},onClick={close();vm.setOutsideBrowse(!vm.outsideBrowse)})
                         if(showScore)DropdownMenuItem(text={Text(tr("Uitleg streamscore"))},onClick={close();scoreInfo=true})
                     }}
-                    // One version is enough: the button follows the one that is stored, and otherwise the one that would play.
-                    val kept=versions.firstOrNull{it.confidence!=LocalVersionConfidence.REJECTED && shelf.item(it.media)!=null}?.media
-                    (kept ?: playable)?.let{OfflineButton(it,null,visual?.poster,vm);OfflineAwayButton(it,vm)}
+                    (kept ?: selected).let{OfflineStatus(it,vm);OfflineAwayStatus(it,vm)}
                     if(scoreInfo)AlertDialog(onDismissRequest={scoreInfo=false},title={Text(tr("Streamscore"))},text={Text(tr("Score tot 100 voor jouw voorkeuren. Alleen bevestigde versies binnen je filters tellen mee."))},confirmButton={TextButton(onClick={scoreInfo=false}){Text(tr("Sluiten"))}})
                     var streamDetails by rememberSaveable{mutableStateOf(false)}
                     var streamsOpen by rememberSaveable{mutableStateOf(chooserOnly)}
@@ -521,7 +521,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     ordered.forEach{v->
                         val m=v.media
                         StreamVersionCard(v,sourceName(m),local?.evidence?.tracks?.get(streamTrackKey(m)),vm.resumePosition(m),
-                            play={play(m,false)},progress=vm.progressEntry(m),reference=media,rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(v.confidence==LocalVersionConfidence.CURRENT || v.media.identity().key!=media.identity().key)null else ({reviewError=null;review=v}),watchActions={close->WatchMenuItems(vm,m,close)},expandedDetails=streamDetails,source=enabled.find{it.id==m.source},preferences=preferences,original=record?.details?.originalLanguage,choosePoster=if(v.confidence in setOf(LocalVersionConfidence.CURRENT,LocalVersionConfidence.CONFIRMED,LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED)) ({posterChoice=m;posterChoiceError=false}) else null)
+                            play={play(m,false)},progress=vm.progressEntry(m),reference=media,rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(v.confidence==LocalVersionConfidence.CURRENT || v.media.identity().key!=media.identity().key)null else ({reviewError=null;review=v}),watchActions={close->WatchMenuItems(vm,m,close=close)},expandedDetails=streamDetails,source=enabled.find{it.id==m.source},preferences=preferences,original=record?.details?.originalLanguage,choosePoster=if(v.confidence in setOf(LocalVersionConfidence.CURRENT,LocalVersionConfidence.CONFIRMED,LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED)) ({posterChoice=m;posterChoiceError=false}) else null)
                     }
                     if(rejected.isNotEmpty())DetailSection(tr("Afgewezen / te beoordelen relaties · ")+rejected.size){
                         rejected.forEach{v->

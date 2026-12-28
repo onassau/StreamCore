@@ -1,6 +1,6 @@
 # Watch without internet
 
-*Development version (v0.8.6, v0.8.7 for a trip, and v0.8.8 for another device), with the optional add-on [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema).* [Documentation home](README.md)
+*Development version (v0.8.6, v0.8.7 for a trip, v0.8.8 for another device, and v0.8.9 for the TV), with the optional add-on [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema).* [Documentation home](README.md)
 
 ![StreamCore opens the stream of your provider; the add-on stores the film and gives it back to the player](diagrams/offline.svg)
 
@@ -12,7 +12,7 @@ Put films and episodes on your phone or tablet at home, and watch them on the pl
 
 ## What you see
 
-- **One button at every film and episode**, with the real size as soon as it is known. The same button shows the progress and then **ready**. At a series one tap takes the whole season; it tells the size and the free space first.
+- **In the three dots of every film, version and episode**: **Make available offline**, with the real size as soon as it is known. After that one quiet line shows the progress and then **ready**; tap it to pause or remove. The three dots of a season take the whole season; StreamCore tells the size and the free space first.
 - **Play as always.** StreamCore uses the title on the device when it is ready, and continues where you were.
 - **The Offline library** shows what is ready, what is on its way and how much space it takes. Without internet StreamCore opens there.
 - **Settings → Add-ons → Watch without internet**: Wi-Fi only (on by default), only while charging, and Save locally.
@@ -41,9 +41,9 @@ Choose on your phone what the tablet must have. The tablet fetches it itself.
 
 **What you need.** Offline Travel Cinema on the tablet, and [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh) on both devices, linked once. Both have StreamCore from build 124 and the same source. A phone that keeps nothing itself needs no Offline Travel Cinema: switch on **Make titles available on another device** at the synchronization settings.
 
-**Choose.** At a film, tap **Make available on another device**. At a series, tap the tablet next to the season: the next three episodes, or the whole season. On the trip page one button sends every title of the trip. The trip itself goes along, so the departure check and the kids screen are ready on the tablet; a trip that is already planned there stays.
+**Choose.** In the three dots of a film, tap **Make available on another device**. The three dots of a season have it too: the next three episodes, or the whole season. On the trip page one button sends every title of the trip. The trip itself goes along, so the departure check and the kids screen are ready on the tablet; a trip that is already planned there stays.
 
-**Follow.** The button and the Offline library tell for each device what is ready. The answer comes when something changes, not for every percent. Take a title off the list to stop fetching it there. What is ready stays until somebody removes it on the tablet.
+**Follow.** A line at the film and the Offline library tell for each device what is ready. The answer comes when something changes, not for every percent. Take a title off the list to stop fetching it there. What is ready stays until somebody removes it on the tablet.
 
 **When.** The devices find each other when both are on and reachable; until then the wish waits. If StreamCore is closed on the tablet, Android decides when it may work, and that can take a while. The rules of the tablet for Wi-Fi and charging count there.
 
@@ -57,6 +57,20 @@ Choose on your phone what the tablet must have. The tablet fetches it itself.
 | The rest is not available there | The source of the tablet does not have those episodes |
 
 What travels: which title, as a token that only means something to a device with the same source; the numbers of the episodes; and the name, departure and length of the trip. Back come the states. No address, account, password or video. Titles are never copied from tablet to tablet.
+
+## On the TV
+
+![A film that is ready, the button for the TV, and the remote](images/film-night.webp)
+
+Make a film ready during the day and watch it on the TV in the evening. The device that keeps the film gives it to the TV over your own Wi-Fi. Your provider and your internet are not involved.
+
+**Play.** Open the title in the Offline library, tap **Play on the TV** and choose the screen. **Stream to TV** in the three dots of a film does the same: StreamCore uses the title on the device when it is ready. The next stored episode follows by itself. How a TV is found and which TVs work is in [Streaming to a TV](stream-to-device.md).
+
+**What it needs.** Good Wi-Fi, and the device stays on and at home, preferably on the charger. Its screen may be off. The TV must know the format of the file: nothing is converted. **Not yet tested on a physical TV.**
+
+**What happens to the file.** It leaves the sealed storage in parts, only while the TV plays, at a random address that ends with the session. It crosses your own network unencrypted, because TVs do not offer anything else. It is not stored on the TV.
+
+**Your account stays free.** Making other titles ready goes on during the film, and somebody else can watch through the same account.
 
 ## Rules
 
@@ -75,7 +89,7 @@ What travels: which title, as a token that only means something to a device with
 
 StreamCore defines Offline IPC 1: `IOfflineCall.aidl` and `OfflineWire.kt`, identical in both apps. The add-on asks for a title by an opaque id. StreamCore makes the address at that moment, opens it and returns a pipe with the content. The id, the card and the errors hold no address, server name or account.
 
-- `OfflineShelf` keeps the link with the add-on and the list on screen. `OfflineUi` holds the button, the library and the settings.
+- `OfflineShelf` keeps the link with the add-on and the list on screen. `OfflineUi` holds the menus, the library and the settings.
 - `OfflineHost` opens streams in a process of its own (`:offline`). Android puts a process that showed a screen to sleep a minute after the screen goes off, and this one never shows a screen.
 - What stands behind an id is kept encrypted. For an account that is the source and the stream, without user name or password.
 - Both apps pin the signing certificate of the other and check it on every call.

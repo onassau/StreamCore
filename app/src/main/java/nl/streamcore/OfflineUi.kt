@@ -78,48 +78,61 @@ internal fun offlineLabel(item:OfflineItem)=when(item.state){
     }}
 }
 /** What can be done with titles that are, or are on their way to, this device. */
-@Composable private fun OfflineMenu(items:List<OfflineItem>,vm:MainModel,open:Boolean,close:()->Unit){
+@Composable private fun OfflineActions(items:List<OfflineItem>,vm:MainModel,close:()->Unit){
     val context=LocalContext.current;val scope=rememberCoroutineScope();val saver=rememberSaver()
-    var sure by remember{mutableStateOf(false)}
     val moving=items.filter{it.state in setOf(OfflineState.QUEUED,OfflineState.LOADING,OfflineState.WAITING)}
     val still=items.filter{it.state in setOf(OfflineState.PAUSED,OfflineState.FAILED,OfflineState.WAITING)}
-    DropdownMenu(open,close){
-        if(OfflinePreferences.save(context) && items.any{it.ready})DropdownMenuItem(text={Text(tr("Lokaal bewaren"))},leadingIcon={Icon(Icons.Default.SaveAlt,null)},onClick={close();saver(items)})
-        if(vm.canManageSources){
-            if(still.isNotEmpty())DropdownMenuItem(text={Text(if(still.all{it.state==OfflineState.PAUSED})tr("Doorgaan") else tr("Nu proberen"))},leadingIcon={Icon(Icons.Default.PlayArrow,null)},onClick={close();scope.launch{OfflineShelf.resume(context,still)}})
-            if(moving.isNotEmpty())DropdownMenuItem(text={Text(tr("Pauzeren"))},leadingIcon={Icon(Icons.Default.Pause,null)},onClick={close();scope.launch{OfflineShelf.pause(context,moving)}})
-            DropdownMenuItem(text={Text(tr("Van dit toestel verwijderen"))},leadingIcon={Icon(Icons.Default.Delete,null)},onClick={close();sure=true})
-        }
+    // Closing the menu ends its scope, so the order goes out first.
+    fun order(block:suspend ()->Unit){vm.offlineOrder(block);close()}
+    if(OfflinePreferences.save(context) && items.any{it.ready})DropdownMenuItem(text={Text(tr("Lokaal bewaren"))},leadingIcon={Icon(Icons.Default.SaveAlt,null)},onClick={saver(items);close()})
+    if(vm.canManageSources){
+        if(still.isNotEmpty())DropdownMenuItem(text={Text(if(still.all{it.state==OfflineState.PAUSED})tr("Doorgaan") else tr("Nu proberen"))},leadingIcon={Icon(Icons.Default.PlayArrow,null)},onClick={order{OfflineShelf.resume(context,still)}})
+        if(moving.isNotEmpty())DropdownMenuItem(text={Text(tr("Pauzeren"))},leadingIcon={Icon(Icons.Default.Pause,null)},onClick={order{OfflineShelf.pause(context,moving)}})
+        if(items.isNotEmpty())DropdownMenuItem(text={Text(tr("Van dit toestel verwijderen"))},leadingIcon={Icon(Icons.Default.Delete,null)},onClick={close();vm.offlineRemove=items})
     }
-    if(sure)AlertDialog(onDismissRequest={sure=false},title={Text(tr("Van dit toestel verwijderen?"))},text={Text(if(items.size==1)items[0].card.title else tr("{0} afleveringen",items.size))},
-        confirmButton={TextButton(onClick={sure=false;vm.removeStored(items)}){Text(tr("Verwijderen"))}},dismissButton={TextButton(onClick={sure=false}){Text(tr("Annuleren"))}})
+}
+@Composable private fun OfflineMenu(items:List<OfflineItem>,vm:MainModel,open:Boolean,close:()->Unit){
+    DropdownMenu(open,close){
+        items.singleOrNull()?.takeIf{it.ready}?.let{item->DropdownMenuItem(text={Text(tr("Afspelen op de TV"))},leadingIcon={Icon(Icons.Default.Cast,null)},onClick={close();vm.pickTvStored(item)})}
+        OfflineActions(items,vm,close)
+    }
+}
+/** What a choice in a menu opens; it outlives the menu itself. */
+@Composable internal fun OfflineLayer(vm:MainModel){
+    vm.offlineRemove?.let{items->AlertDialog(onDismissRequest={vm.offlineRemove=null},title={Text(tr("Van dit toestel verwijderen?"))},text={Text(if(items.size==1)items[0].card.title else tr("{0} afleveringen",items.size))},
+        confirmButton={TextButton(onClick={vm.offlineRemove=null;vm.removeStored(items)}){Text(tr("Verwijderen"))}},dismissButton={TextButton(onClick={vm.offlineRemove=null}){Text(tr("Annuleren"))}})}
+    vm.offlineAway?.let{m->rememberAwayDevices(vm).takeIf{it.isNotEmpty()}?.let{AwaySheet(listOf(tr("Deze film") to listOf(AwayTitle(m,m.displayTitle()))),m.displayTitle(),it){vm.offlineAway=null}}}
 }
 
-/** One button that tells everything: the size beforehand, how far it is, and that it is ready. */
-@Composable internal fun OfflineButton(media:Media,series:Media?,picture:ImageBitmap?,vm:MainModel){
+/** In the three dots of every film, version and episode, so that watching stays what the page is about. The size is asked only here. */
+@Composable internal fun OfflineMenuItems(media:Media,vm:MainModel,close:()->Unit){
     val view by OfflineShelf.state.collectAsState()
-    if(!view.linked || media.kind !in setOf(MediaKind.MOVIE,MediaKind.EPISODE))return
-    val item=view.item(media);val source=vm.sources.firstOrNull{it.id==media.source && it.enabled}
-    if(item==null && !vm.canManageSources)return
-    var menu by remember{mutableStateOf(false)}
-    var size by remember(media.source,media.id){mutableStateOf<Long?>(null)};var asked by remember(media.source,media.id){mutableStateOf(false)}
-    val possible=!media.hls && source!=null
-    LaunchedEffect(media.source,media.id,item==null,vm.playing==null){
-        // Somebody who only passes by does not cost the provider a request.
-        if(item==null && possible && vm.playing==null && !DemoVideo.missing(source)){delay(700);size=OfflineShelf.size(media,source!!)};asked=true
+    if(media.kind !in setOf(MediaKind.MOVIE,MediaKind.EPISODE))return
+    val item=if(view.linked)view.item(media) else null
+    if(item!=null){
+        DropdownMenuItem(text={Text(offlineLabel(item))},leadingIcon={OfflineIcon(item,24)},enabled=false,onClick={})
+        OfflineActions(listOf(item),vm,close)
+    }else if(view.linked && vm.canManageSources){
+        val source=vm.sources.firstOrNull{it.id==media.source && it.enabled};val possible=!media.hls && source!=null
+        var size by remember(media.source,media.id){mutableStateOf<Long?>(null)};var asked by remember(media.source,media.id){mutableStateOf(false)}
+        LaunchedEffect(media.source,media.id){if(possible && vm.playing==null && !DemoVideo.missing(source))size=OfflineShelf.size(media,source!!);asked=true}
+        DropdownMenuItem(text={Column{
+            Text(if(possible)tr("Offline klaarzetten") else offlineReason(OfflineReason.UNSUPPORTED))
+            if(possible)Text(size?.let(::offlineSize) ?: if(asked)tr("grootte volgt") else "…",style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        }},leadingIcon={OfflineIcon(null,24)},enabled=possible,modifier=Modifier.testTag("offline-add"),onClick={close();vm.makeOffline(listOf(media),vm.selectedSeries?.takeIf{media.kind==MediaKind.EPISODE && it.source==media.source && it.id==media.seriesId},null)})
     }
-    val color=if(item?.state==OfflineState.FAILED)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-    Surface(onClick={if(item==null)vm.makeOffline(listOf(media),series,picture) else menu=true},enabled=item!=null || possible,modifier=Modifier.fillMaxWidth().testTag("offline-button").helpTopic("details.offline"),
-        shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.7f),contentColor=color){
-        Column{
-            Row(Modifier.fillMaxWidth().heightIn(min=50.dp).padding(horizontal=14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
-                OfflineIcon(item,24)
-                Text(when{item!=null->offlineLabel(item);possible->tr("Offline klaarzetten");else->offlineReason(OfflineReason.UNSUPPORTED)},Modifier.weight(1f),style=MaterialTheme.typography.titleSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
-                if(item==null && possible)Text(size?.let(::offlineSize) ?: if(asked)tr("grootte volgt") else "…",style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                if(item!=null)Box{Icon(Icons.Default.MoreVert,null);OfflineMenu(listOf(item),vm,menu){menu=false}}
-            }
-            if(item!=null && !item.ready && item.total>0)LinearProgressIndicator(progress={item.fraction},modifier=Modifier.fillMaxWidth().height(3.dp))
+    if(media.kind==MediaKind.MOVIE && rememberAwayDevices(vm).isNotEmpty())DropdownMenuItem(text={Text(tr("Klaarzetten op een ander toestel"))},leadingIcon={Icon(Icons.Default.TabletAndroid,null)},modifier=Modifier.testTag("offline-away-add"),onClick={close();vm.offlineAway=media})
+}
+/** One quiet line, only for a title that is here or on its way. */
+@Composable internal fun OfflineStatus(media:Media,vm:MainModel){
+    val view by OfflineShelf.state.collectAsState();val item=(if(view.linked)view.item(media) else null) ?: return
+    var menu by remember{mutableStateOf(false)}
+    Box{
+        Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable{menu=true}.heightIn(min=40.dp).padding(horizontal=4.dp).testTag("offline-status").helpTopic("details.offline"),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            OfflineIcon(item,18)
+            Text(offlineLabel(item),style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis,color=if(item.state==OfflineState.FAILED)MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        OfflineMenu(listOf(item),vm,menu){menu=false}
     }
 }
 @Composable private fun OfflineIcon(item:OfflineItem?,size:Int){
@@ -133,32 +146,37 @@ internal fun offlineLabel(item:OfflineItem)=when(item.state){
         }
     }
 }
-/** The same button, small, at every episode. */
+/** The state of an episode that is here or on its way; making it ready is in its three dots. */
 @Composable internal fun OfflineEpisodeButton(media:Media,vm:MainModel){
     val view by OfflineShelf.state.collectAsState()
-    if(!view.linked || media.hls)return
-    val item=view.item(media);if(item==null && !vm.canManageSources)return
+    val item=(if(view.linked)view.item(media) else null) ?: return
     var menu by remember{mutableStateOf(false)}
-    val says=episodeCode(media)+" · "+(item?.let(::offlineLabel) ?: tr("Offline klaarzetten"))
+    val says=episodeCode(media)+" · "+offlineLabel(item)
     Box{
-        IconButton(onClick={if(item==null)vm.makeOffline(listOf(media),vm.selectedSeries,null) else menu=true},modifier=Modifier.semantics{contentDescription=says}.testTag("offline-episode")){OfflineIcon(item,24)}
-        if(item!=null)OfflineMenu(listOf(item),vm,menu){menu=false}
+        IconButton(onClick={menu=true},modifier=Modifier.semantics{contentDescription=says}.testTag("offline-episode")){OfflineIcon(item,20)}
+        OfflineMenu(listOf(item),vm,menu){menu=false}
     }
 }
-/** A whole season in one go. The sizes add up while the sheet is open; whoever knows enough does not have to wait. */
+/** The three dots of a season: all of it here, or on another device. The sizes add up while the question is open. */
 @Composable internal fun OfflineSeasonButton(episodes:List<Media>,vm:MainModel){
     val view by OfflineShelf.state.collectAsState()
-    if(!view.linked || !vm.canManageSources)return
-    val possible=episodes.filter{!it.hls}.distinctBy{episodeNumber(it).episode ?: it.id};if(possible.isEmpty())return
+    val possible=if(!view.linked || !vm.canManageSources)emptyList() else episodes.filter{!it.hls}.distinctBy{episodeNumber(it).episode ?: it.id}
+    val series=vm.selectedSeries;val keys=awayKeys(episodes);val devices=rememberAwayDevices(vm);val elsewhere=series!=null && keys.isNotEmpty() && devices.isNotEmpty()
+    if(possible.isEmpty() && !elsewhere)return
     val here=possible.mapNotNull(view::item);val rest=possible.filter{view.item(it)==null}
-    var ask by remember{mutableStateOf(false)};var menu by remember{mutableStateOf(false)}
-    Box{
-        TextButton(onClick={if(rest.isEmpty())menu=true else ask=true},modifier=Modifier.testTag("offline-season")){
-            Icon(if(rest.isEmpty() && here.all{it.ready})Icons.Default.OfflinePin else Icons.Default.DownloadForOffline,null,Modifier.size(18.dp));Spacer(Modifier.width(6.dp))
-            Text(when{rest.isEmpty() && here.all{it.ready}->tr("Seizoen staat klaar");here.isNotEmpty()->tr("{0} van {1} offline",here.count{it.ready},possible.size);else->tr("Seizoen offline")},maxLines=1)
+    var ask by remember{mutableStateOf(false)};var menu by remember{mutableStateOf(false)};var away by remember{mutableStateOf(false)}
+    Row(verticalAlignment=Alignment.CenterVertically){
+        if(here.isNotEmpty())Text(if(rest.isEmpty() && here.all{it.ready})tr("Seizoen staat klaar") else tr("{0} van {1} offline",here.count{it.ready},possible.size),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1)
+        Box{
+            IconButton(onClick={menu=true},modifier=Modifier.testTag("offline-season")){Icon(Icons.Default.MoreVert,tr("Seizoensopties"),tint=MaterialTheme.colorScheme.onSurfaceVariant)}
+            DropdownMenu(menu,{menu=false}){
+                if(rest.isNotEmpty())DropdownMenuItem(text={Text(tr("Seizoen offline klaarzetten"))},leadingIcon={OfflineIcon(null,24)},modifier=Modifier.testTag("offline-season-add"),onClick={menu=false;ask=true})
+                OfflineActions(here,vm){menu=false}
+                if(elsewhere)DropdownMenuItem(text={Text(tr("Klaarzetten op een ander toestel"))},leadingIcon={Icon(Icons.Default.TabletAndroid,null)},modifier=Modifier.testTag("offline-away-season"),onClick={menu=false;away=true})
+            }
         }
-        OfflineMenu(here,vm,menu){menu=false}
     }
+    if(away && elsewhere)AwaySeasonSheet(series!!,keys,devices,vm){away=false}
     if(ask){
         var total by remember{mutableLongStateOf(0L)};var known by remember{mutableIntStateOf(0)};var done by remember{mutableStateOf(false)}
         LaunchedEffect(Unit){
@@ -223,7 +241,7 @@ internal fun offlineTiles(items:List<OfflineItem>)=items.groupBy{i->if(i.card.se
         }
         if(view.answered && travel.loaded && (travel.trip!=null || vm.canManageSources))item(key="trip",span={GridItemSpan(maxLineSpan)}){OfflineTripCard(view,travel,vm,{if(vm.canManageSources)go("trip")},{go("check")}){kids=true}}
         item(key="away",span={GridItemSpan(maxLineSpan)}){OfflineAwayCard()}
-        if(view.answered && tiles.isEmpty())item(key="empty",span={GridItemSpan(maxLineSpan)}){Empty(tr("Nog niets klaar"),tr("Open een film of aflevering en tik op Offline klaarzetten. Daarna speelt hij ook zonder internet."))}
+        if(view.answered && tiles.isEmpty())item(key="empty",span={GridItemSpan(maxLineSpan)}){Empty(tr("Nog niets klaar"),tr("Tik bij een film of aflevering op de drie puntjes en kies Offline klaarzetten. Daarna speelt hij ook zonder internet."))}
         if(!view.answered)items(6,key={"wait$it"}){Box(Modifier.fillMaxWidth().aspectRatio(2f/3f).clip(MaterialTheme.shapes.medium).background(placeholderFill()))}
         items(tiles,key={it.key}){tile->OfflineCardView(tile,vm){open=tile.key}}
     }
@@ -289,6 +307,9 @@ internal fun offlineTiles(items:List<OfflineItem>)=items.groupBy{i->if(i.card.se
             val going=next?.let(::offlineMedia)?.let{vm.storedProgress(it)}?.resume()?.let{it>0}==true
             Text((if(going)tr("Verder kijken") else tr("Afspelen"))+(if(tile.series && next!=null)" · "+tr("S{0} A{1}",next.card.season,next.card.episode) else ""),style=MaterialTheme.typography.titleMedium)
         }
+        OutlinedButton(onClick={next?.let{close();vm.pickTvStored(it)}},enabled=next!=null,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("offline-tv"),shape=MaterialTheme.shapes.small){
+            Icon(Icons.Default.Cast,null);Spacer(Modifier.width(8.dp));Text(tr("Afspelen op de TV"))
+        }
         if(tile.series)for(item in tile.items){
             var own by remember(item.id){mutableStateOf(false)}
             Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(enabled=item.ready){close();vm.playStored(item)}.padding(vertical=6.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
@@ -315,7 +336,7 @@ internal fun offlineTiles(items:List<OfflineItem>)=items.groupBy{i->if(i.card.se
     var trying by remember{mutableStateOf<OfflineChoice?>(null)}
     val setup=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){r->
         if(r.resultCode!=Activity.RESULT_OK && trying!=chosen)OfflineSelection(context).clear()
-        note=if(r.resultCode==Activity.RESULT_OK)tr("Klaar. Bij elke film en aflevering staat nu Offline klaarzetten.") else tr("Toegang is nog niet bevestigd.")
+        note=if(r.resultCode==Activity.RESULT_OK)tr("Klaar. Onder de drie puntjes van elke film en aflevering staat nu Offline klaarzetten.") else tr("Toegang is nog niet bevestigd.")
         trying=null;revision++
     }
     fun link(choice:OfflineChoice){

@@ -478,7 +478,7 @@
       "steps": [
         {
           "title": "Play",
-          "text": "The app picks the best version for your preferences and continues where you left off."
+          "text": "The app picks the best version for your preferences and continues where you left off. The three dots hold the TV and, with the add-on for it, making available offline."
         }
       ]
     },
@@ -493,8 +493,8 @@
     "details.offline": {
       "steps": [
         {
-          "title": "Make available offline",
-          "text": "Brings the film to this device. After that it also plays without internet. Save locally turns it into an ordinary file."
+          "title": "Offline on this device",
+          "text": "Here you see how far the film is. Once it is ready it also plays without internet. Tap to pause or remove it."
         }
       ]
     },

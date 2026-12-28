@@ -18,6 +18,7 @@ Starting another title while a TV plays asks where it should play. The next epis
 | DLNA (UPnP AV) | The TV has a media renderer; most TVs do | The TV |
 | DLNA through this device | The provider refuses the TV, or it cannot read the address | This device passes it on |
 | FCast | A free FCast receiver answers | The receiver |
+| From this device | A title that is ready offline. The same players, but always with an address of this device | This device, from its own storage |
 | Page in the TV browser | Only a webOS TV, as the last resort | The TV |
 
 The next way is tried when a title does not start. What worked is remembered per screen and tried first. **Andere manier proberen** in the remote does the same by hand. LG's own library also uses DLNA for webOS 4.0, which is why it comes first.
@@ -42,8 +43,9 @@ No add-on, account, cloud or library is involved.
 ## Rules
 
 - **One connection per account.** The player here closes before the TV starts, background work that reads streams stays away, and a stream that is passed on uses one connection at a time.
+- **A stored title uses no account.** It leaves the connection to others; see [On the TV](offline.md#on-the-tv). What worked for it is not remembered as the way for streams.
 - **Progress counts as watching here**: the same checkpoints, watched state and next episode, only for the profile that started it. Profiles cannot be switched during a session.
-- **Without this device the TV plays on**, unless this device passes the stream on. During a session it keeps the processor and Wi-Fi awake.
+- **Without this device the TV plays on**, unless this device passes the stream on or keeps the title. During a session it keeps the processor and Wi-Fi awake.
 - A player that says it plays, but shows no length and no moving clock, is treated as not started.
 - The provider's HTTP setting, account status and source state are checked as for local playback.
 
@@ -67,7 +69,7 @@ No add-on, account, cloud or library is involved.
 
 ## Checks
 
-`StreamToTest` covers addresses, discovery, mDNS, remembered devices, subtitle files, passing on with ranges and HLS lists, DLNA, FCast, and webOS permission against simulated devices.
+`StreamToTest` covers stored titles (any part, closing, no provider address), addresses, discovery, mDNS, remembered devices, subtitle files, passing on with ranges and HLS lists, DLNA, FCast, and webOS permission against simulated devices.
 
 The whole session was also run against GMediaRender, an independent DLNA player, on a separate network: finding it, start at a position, pause, seek, new subtitles at the same place, end, changing to another way, and falling back when the provider refuses the TV.
 

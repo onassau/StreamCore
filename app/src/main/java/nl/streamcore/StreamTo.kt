@@ -79,7 +79,8 @@ internal object StreamTo{
                     is NoHomeNetwork->tr("Verbind dit apparaat met hetzelfde wifi-netwerk als de TV.")
                     is NoReceiver->tr("Dit apparaat biedt geen ondersteunde manier om te streamen. Zet op de TV het delen van media (DLNA, SmartShare of DMR) aan.")
                     is PageMissing->tr("De TV opende de pagina van StreamCore niet.")
-                    is NotPlayable->tr("De TV accepteert deze stream niet.")
+                    is KeptTitleGone->tr("Deze titel kon niet worden geopend. Probeer het opnieuw of zet hem opnieuw klaar.")
+                    is NotPlayable->if(item.kept!=null)tr("De TV kan dit bestand niet afspelen. Meestal kent hij het beeld- of geluidsformaat niet. Op dit apparaat speelt de titel gewoon.") else tr("De TV accepteert deze stream niet.")
                     is TvUnreachable->tr("De TV is niet bereikbaar. Zet hem aan en controleer of hij in hetzelfde netwerk zit.")
                     else->tr("Streamen naar de TV is niet gelukt.")
                 }
@@ -100,7 +101,7 @@ internal object StreamTo{
         var description=if(wanted.dlna.isEmpty())null else DlnaDescription.fetch(sockets,wanted.dlna)
         val device=if(description!=null)wanted else identifyScreen(network,wanted.host)?.let(wanted::seenAs)?.also{if(it.dlna.isNotEmpty())description=DlnaDescription.fetch(sockets,it.dlna)}
             ?: if(wanted.webOs)wanted else throw TvUnreachable()
-        val routes=device.routes()
+        val routes=device.routes(item.kept!=null)
         if(routes.isEmpty())throw NoReceiver()
         val page=app.assets.open("streamto/receiver.html").use{it.readBytes()}
         val files=StreamToServer(network.address,page);adopt(files);files.start()
@@ -120,11 +121,13 @@ internal object StreamTo{
                 state.update{it?.copy(stage=StreamToStage.OPENING,features=next.features)}
                 turn.withLock{next.load(item,item.at,cues)}
                 if(!plays(next,item.live || route==order.last()))throw NotPlayable()
-                devices.remember((state.value?.device ?: device).copy(lastUsed=System.currentTimeMillis(),worked=route,streamCore=route==StreamToRoute.PAGE && next is PageLink && next.app))
+                // What worked for a title of this device says nothing about a stream.
+                (state.value?.device ?: device).let{d->devices.remember(d.copy(lastUsed=System.currentTimeMillis(),worked=if(item.kept==null)route else d.worked,streamCore=route==StreamToRoute.PAGE && next is PageLink && next.app))}
                 state.update{it?.copy(stage=StreamToStage.ACTIVE)}
                 follow(next)
             }catch(e:CancellationException){throw e}
             catch(e:Exception){
+                if(e is KeptTitleGone)throw e
                 last=e
                 opened?.let{l->withTimeoutOrNull(5_000){turn.withLock{try{l.stop()}catch(_:IOException){}}};if(link===l)link=null;l.close()}
                 // The provider needs a moment to release the former connection.
@@ -196,7 +199,7 @@ internal object StreamTo{
         // Until the screen reports again, nothing old is shown as if it belonged to this title.
         show(receiverState(ReceiverPhase.LOADING,at,state.value?.duration ?: 0))
         try{l.load(item,at,SubtitleFile.shifted(cues,if(StreamToFeature.INSTANT_SUBTITLES in l.features)0 else state.value?.delay ?: 0))}
-        catch(_:NotPlayable){show(receiverState(ReceiverPhase.ERROR,at))}
+        catch(e:IOException){if(e !is NotPlayable && e !is KeptTitleGone)throw e;show(receiverState(ReceiverPhase.ERROR,at))}
     }
     private fun order(block:suspend (StreamToLink)->Unit){
         val l=link ?: return
@@ -209,7 +212,7 @@ internal object StreamTo{
     fun retry(){val s=state.value ?: return;load(s.item,if(s.item.live || s.receiver?.phase==ReceiverPhase.ENDED)0 else s.position)}
     /** The same title, asked in the next way that this screen knows. */
     fun otherRoute(context:Context){
-        val s=state.value ?: return;val routes=s.device.copy(worked=null).routes();if(routes.size<2)return
+        val s=state.value ?: return;val routes=s.device.copy(worked=null).routes(s.item.kept!=null);if(routes.size<2)return
         start(context,s.device,s.item.from(if(s.item.live)0 else s.position),routes[(routes.indexOf(s.route)+1)%routes.size],s.subtitle?.let{it to cues})
     }
     fun seek(ms:Long){val to=ms.coerceAtLeast(0L);state.update{s->s?.copy(receiver=s.receiver?.copy(position=to))};order{it.seek(to)}}
@@ -283,6 +286,8 @@ internal class PageLink(private val tv:TvControl,private val server:StreamToServ
         }
     }
     override suspend fun load(item:StreamToItem,at:Long,subtitles:List<SubtitleCue>){
+        server.clear()
+        val item=item.kept?.let{item.at(server.keep(it) ?: throw KeptTitleGone())} ?: item
         this.item=item;this.at=at;number++;state=null;cues=subtitles;delayed=0
         if(!hello.isCompleted){
             tv.open(server.url)

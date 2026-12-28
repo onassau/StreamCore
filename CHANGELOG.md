@@ -1,5 +1,14 @@
 # StreamCore changelog
 
+## v0.8.9 — Film night on the TV (development · code 125)
+
+- **A stored film on the big screen.** Make a film ready during the day and tap **Afspelen op de TV** in the evening. Your phone or tablet gives the film to the TV over your own Wi-Fi. A fault at your internet or provider does not interrupt it, and your account stays free for somebody else.
+- **The same remote as always**, with pause, seek, subtitles and the next stored episode. The film goes on where you stopped on this device, and the other way around.
+- **Offline takes a step back.** The large button under **Afspelen** is gone. **Offline klaarzetten** and **Klaarzetten op een ander toestel** are in the three dots of a film, a version, an episode or a season. Only a title that is here or on its way shows one quiet line.
+- **No cast button for a child** in the kids screen.
+
+The device that keeps the film stays on during the film; its screen may be off. The TV must know the picture and sound format, because nothing is converted. Needs Offline Travel Cinema, from build 1; the add-on did not change. Not yet tested on a physical TV. [How it works](docs/offline.md#on-the-tv).
+
 ## v0.8.8 — Ready on the tablet, chosen on your phone (development · code 124)
 
 - **Choose on your phone, watch on the tablet.** A film, the next episodes or a whole season: tap **Klaarzetten op een ander toestel** and choose the device. The tablet fetches it itself and reports back what is ready.

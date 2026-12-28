@@ -8,6 +8,7 @@ import javax.net.SocketFactory
 
 internal enum class StreamToFeature{TRACKS,INSTANT_SUBTITLES,FULLSCREEN}
 /** The screen answers, but does not take this title. */
+internal class KeptTitleGone:IOException("Stored title cannot be opened")
 internal class NotPlayable:IOException("Not played by this screen")
 
 /**
