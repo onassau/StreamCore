@@ -1,5 +1,15 @@
 # StreamCore changelog
 
+## v0.8.18 — Possible titles of an actor open their normal details (development · code 134)
+
+- **The normal details instead of the short page.** A title that says **Mogelijk beschikbaar** on the page of an actor or maker now opens like every other title of your catalog, with its streams, play button and metadata.
+- **Is this the same one?** The question stands at the top, with the poster and year of the title you came from and the reason why it is not certain. After **Ja, dezelfde titel** it counts at once and gets its information. **Nee, een andere titel** keeps it out. You can change your answer there.
+- **Most of them need no answer.** The page looks up its possible titles itself, one after the other, like the page of a film series does since v0.8.15. The card says **Controleren…** meanwhile, and the counts follow.
+- **Easier to find.** Possible titles have their own heading, between what you have and what you do not have.
+- On the short page of a title from a list, the choice now stands above the summary.
+
+The lookup follows your setting for automatic metadata. Needs no newer add-on. Not yet tested on a physical phone. [How it works](docs/cast-and-crew.md#a-title-that-may-be-in-your-catalog).
+
 ## v0.8.17 — Subtitles in your language, also when the stream has none (development · code 133)
 
 - **Extra subtitles by themselves.** Does a film or episode have no subtitles in your language, then the Metadata add-on looks for them and StreamCore shows them, on this device and on the TV. When the film is spoken in your language already, nothing happens.

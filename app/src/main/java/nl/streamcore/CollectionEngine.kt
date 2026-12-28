@@ -205,6 +205,13 @@ internal class CollectionEngine(private val db:CatalogDb,private val md:Metadata
             WorkEntry(t,r.ref,externalState(links.map{if(it.confirmed)LinkBasis.CONFIRMED else LinkBasis.POSSIBLE},false,r.releaseDate,now),r.releaseDate,links.firstOrNull{it.confirmed}?.let{PhysicalCatalogKey(it.source,it.id)})
         },work,now)
     }
+    /** Remembers titles that are not from a list, so that they can be recognised. What no list, series or watchlist holds is pruned later. */
+    suspend fun keepAll(items:List<ExternalListItem>)=db.withTransaction{
+        val known=items.map(::ref).distinct().chunked(400).flatMap{dao.titles(it)}.map{it.ref}.toSet()
+        items.filter{ref(it) !in known}.takeIf{it.isNotEmpty()}?.let{putTitles(it)}
+    }
+    /** Emits now and whenever a title is recognised or the user decides about one. */
+    fun recognised()=db.invalidationTracker.createFlow("external_link","external_decision").conflate()
     /** A title that somebody opened from a person's page. */
     suspend fun openTitle(item:ExternalListItem):String{
         val ref=ref(item)

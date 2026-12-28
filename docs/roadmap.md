@@ -62,6 +62,7 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.8 | Titles made ready on another device through Synced Devices Mesh, also episodes | In development; [scope](offline.md#on-another-device), physical test open |
 | v0.8.9 | A stored title on the TV over the home network | In development; [scope](offline.md#on-the-tv), physical test open |
 | v0.8.11 | Positions of titles on another device come back after a trip | In development; [scope](offline.md#on-another-device), physical test open |
+| v0.8.18 | Possible titles on the page of a person open their regular details, can be confirmed there, and are recognised without opening them | In development; [scope](cast-and-crew.md#a-title-that-may-be-in-your-catalog), physical test open |
 | v0.8.17 | Extra subtitles through the Metadata add-on, by themselves or chosen with flags and filters, in the player and on the TV | In development; [scope](extra-subtitles.md), test with a real source and on the TV open |
 | v0.8.16 | http or https is always in view at a source address, with an offer to try http when https fails | In development; [scope](catalog-management.md#http-or-https-of-a-source), test on a phone open |
 | v0.8.15 | Possible films of a series are recognised without opening them | In development; [scope](film-series.md#a-film-that-may-be-in-your-catalog), physical test open |

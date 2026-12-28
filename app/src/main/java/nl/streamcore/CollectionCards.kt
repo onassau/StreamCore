@@ -225,17 +225,6 @@ internal fun Availability.icon()=when(this){
                         links.firstOrNull{it.confirmed}?.let{found->
                             Button(onClick={openMedia(vm.engine.crypto.media(found.row))},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(8.dp));Text(tr("Bekijk versies"))}
                         }
-                        val saved=ref in watched
-                        if(saved)OutlinedButton(onClick={coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,false)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Bookmark,null);Spacer(Modifier.width(8.dp));Text(tr("Van watchlist verwijderen"))}
-                        else FilledTonalButton(onClick={askNotice();coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,true)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.BookmarkBorder,null);Spacer(Modifier.width(8.dp));Text(tr("Op watchlist zetten"))}
-                        if(saved && title.state!=Availability.AVAILABLE)WatchlistNotice(vm.profile)
-                        if(upcoming || sparse){
-                            DetailSection(tr("Samenvatting"),initiallyOpen=true){
-                                val overview=record?.overview.orEmpty()
-                                if(overview.isBlank() && more.loading)PlaceholderText() else Text(overview.ifBlank{tr("Nog geen samenvatting beschikbaar.")},style=MaterialTheme.typography.bodyMedium)
-                            }
-                            DetailSection(tr("Informatie"),initiallyOpen=true){UpcomingFacts(item,more){retry++}}
-                        }else if(item.overview.isNotBlank())Text(item.overview,style=MaterialTheme.typography.bodyMedium)
                         if(links.isNotEmpty())DetailSection(tr("Gevonden bij je bronnen · ")+links.size,initiallyOpen=title.state==Availability.POSSIBLE){
                             links.forEach{link->
                                 val m=remember(link.row){vm.engine.crypto.media(link.row)}
@@ -250,6 +239,17 @@ internal fun Availability.icon()=when(this){
                                 }
                             }
                         }
+                        val saved=ref in watched
+                        if(saved)OutlinedButton(onClick={coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,false)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Bookmark,null);Spacer(Modifier.width(8.dp));Text(tr("Van watchlist verwijderen"))}
+                        else FilledTonalButton(onClick={askNotice();coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,true)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.BookmarkBorder,null);Spacer(Modifier.width(8.dp));Text(tr("Op watchlist zetten"))}
+                        if(saved && title.state!=Availability.AVAILABLE)WatchlistNotice(vm.profile)
+                        if(upcoming || sparse){
+                            DetailSection(tr("Samenvatting"),initiallyOpen=true){
+                                val overview=record?.overview.orEmpty()
+                                if(overview.isBlank() && more.loading)PlaceholderText() else Text(overview.ifBlank{tr("Nog geen samenvatting beschikbaar.")},style=MaterialTheme.typography.bodyMedium)
+                            }
+                            DetailSection(tr("Informatie"),initiallyOpen=true){UpcomingFacts(item,more){retry++}}
+                        }else if(item.overview.isNotBlank())Text(item.overview,style=MaterialTheme.typography.bodyMedium)
                         if(item.kind=="SERIES")DetailSection(tr("Seizoenen en afleveringen")){EpisodeOverview(ref,vm,null,openMedia)}
                         if(!upcoming)LocalTrailerSection(media,basic,vm,emptyList(),true)
                         if(openPerson!=null){
