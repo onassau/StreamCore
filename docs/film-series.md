@@ -27,6 +27,23 @@ Status: v0.7.10 (code 110) with Metadata Companion v0.6.1-alpha (code 18), relea
 | Availability uses the links that lists already use | One matcher, one decision |
 | Averages and running time use only what is known, and the label says so | No false precision |
 
+## A film that may be in your catalog
+
+A source often names a film without a year. The title then fits, but does not prove which film it is, so the card says **Mogelijk beschikbaar**. Since v0.8.15 these films are looked up without opening them:
+
+1. The page of a series asks about every possible film, one at a time: first one version of each film, then the other versions. The film that is being asked shows **Controleren…**.
+2. The answer goes through the regular lookup of a card: the title when it is unique, otherwise the poster if you allow that. Only a certain match is stored.
+3. The film becomes available at once and its other versions join it. A title that proves to be another film no longer counts for the series.
+
+| Situation | Result |
+| --- | --- |
+| No certain match | The film stays possible. It is asked again after an hour or a restart of the app, or after a day when the extension knows no such title |
+| Automatic metadata is off | Nothing is asked |
+| A film that you rejected yourself | Never asked |
+| The extension asks to wait | The page stops asking |
+
+The page that is open goes first, then the row under an opened film, then all other series in the background when background processes are on. At most eight versions per film are asked. A version that already got its metadata from another version costs no request.
+
 ## A film that is still to come
 
 Since v0.8.2 every title that is not found and has a release date in the future opens a page about its trailer and facts, from a film series, a list, a rail or the watchlist.
