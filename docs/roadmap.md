@@ -62,6 +62,7 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.8 | Titles made ready on another device through Synced Devices Mesh, also episodes | In development; [scope](offline.md#on-another-device), physical test open |
 | v0.8.9 | A stored title on the TV over the home network | In development; [scope](offline.md#on-the-tv), physical test open |
 | v0.8.11 | Positions of titles on another device come back after a trip | In development; [scope](offline.md#on-another-device), physical test open |
+| v0.8.13 | A stored film is offered to the TV as what it really is, and a refusal is explained | In development; [scope](stream-to-device.md#what-the-tv-is-told), test on the TV open |
 | v0.8.10 | A trip that fills itself, three episodes ahead, a check of the sound | In development; [scope](offline.md#a-trip-that-fills-itself), physical test open |
 | v0.8.7 | A trip with a departure check, and a simple screen for children | In development; [scope](offline.md#a-trip), physical test open |
 | Next | Richer programme details through the Companion; TV and guide in one place in the navigation | Planned; [steps](tv-guide.md#next-steps) |

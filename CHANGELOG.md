@@ -1,5 +1,12 @@
 # StreamCore changelog
 
+## v0.8.13 — The TV hears what the film really is (development · code 129)
+
+- **The file itself decides.** A provider can call an MKV file mp4. The player on your phone looks inside, but a TV can believe the name and refuse the film. For a stored film StreamCore now reads the first bytes, and uses the name that the TV has for that kind of file.
+- **A clear answer when it does not work.** You see within seconds that the TV gave up, what kind of file it is (picture, size and sound), and how much the TV fetched. Fetched nothing means a network problem; a format that many TVs lack, such as DTS or TrueHD, is named, with the advice to make another version ready.
+
+Made after a first test on an LG TV, which refused a stored film. That this was the cause is not established. [How it works](docs/stream-to-device.md#what-the-tv-is-told).
+
 ## v0.8.11 — Back home, where you were (development · code 127)
 
 - **Hier verder kijken.** You made a series ready on the tablet and it was watched there. Back home the Offline library on your phone tells where the tablet stopped, and one tap takes it over. Nothing is taken over by itself, because a child may have been watching.

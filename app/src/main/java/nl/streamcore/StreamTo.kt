@@ -73,17 +73,19 @@ internal object StreamTo{
             catch(e:Exception){
                 // A newer session is not touched by the end of an older one.
                 currentCoroutineContext().ensureActive()
-                trouble.value=when(e){
+                val text=when(e){
                     is TvRefused->tr("De TV gaf geen toestemming. Kies op de TV voor toestaan en probeer het opnieuw.")
                     is TvChanged->tr("De TV heeft een andere sleutel dan eerst, bijvoorbeeld na een update. Vergeet het apparaat in de lijst en kies het opnieuw.")
                     is NoHomeNetwork->tr("Verbind dit apparaat met hetzelfde wifi-netwerk als de TV.")
                     is NoReceiver->tr("Dit apparaat biedt geen ondersteunde manier om te streamen. Zet op de TV het delen van media (DLNA, SmartShare of DMR) aan.")
                     is PageMissing->tr("De TV opende de pagina van StreamCore niet.")
                     is KeptTitleGone->tr("Deze titel kon niet worden geopend. Probeer het opnieuw of zet hem opnieuw klaar.")
-                    is NotPlayable->if(item.kept!=null)tr("De TV kan dit bestand niet afspelen. Meestal kent hij het beeld- of geluidsformaat niet. Op dit apparaat speelt de titel gewoon.") else tr("De TV accepteert deze stream niet.")
+                    is NotPlayable->if(item.kept!=null)refusedText(keptContent(app,item.kept),server?.fetched ?: 0) else tr("De TV accepteert deze stream niet.")
                     is TvUnreachable->tr("De TV is niet bereikbaar. Zet hem aan en controleer of hij in hetzelfde netwerk zit.")
                     else->tr("Streamen naar de TV is niet gelukt.")
                 }
+                currentCoroutineContext().ensureActive()
+                trouble.value=text
                 finish()
             }
         }
@@ -287,7 +289,7 @@ internal class PageLink(private val tv:TvControl,private val server:StreamToServ
     }
     override suspend fun load(item:StreamToItem,at:Long,subtitles:List<SubtitleCue>){
         server.clear()
-        val item=item.kept?.let{item.at(server.keep(it) ?: throw KeptTitleGone())} ?: item
+        val item=item.kept?.let{item.at(server.keep(it)?.url ?: throw KeptTitleGone())} ?: item
         this.item=item;this.at=at;number++;state=null;cues=subtitles;delayed=0
         if(!hello.isCompleted){
             tv.open(server.url)

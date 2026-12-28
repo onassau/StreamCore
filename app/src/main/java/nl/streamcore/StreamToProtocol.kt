@@ -116,7 +116,7 @@ private val liveTs=Regex("(/live/[^/?#]+/[^/?#]+/[^/?#]+)\\.ts$")
 /** Told to a player that cannot see the file itself. */
 internal fun mediaType(url:String,live:Boolean):String=when(url.substringBefore('?').substringBefore('#').substringAfterLast('/').substringAfterLast('.',"").lowercase(java.util.Locale.ROOT)){
     "mkv"->"video/x-matroska";"mp4","m4v"->"video/mp4";"avi"->"video/x-msvideo";"mov"->"video/quicktime";"webm"->"video/webm"
-    "mpg","mpeg"->"video/mpeg";"ts"->"video/mp2t";"m3u8"->HLS_TYPE;else->if(live)"video/mp2t" else "video/mp4"
+    "mpg","mpeg"->"video/mpeg";"ts"->"video/mp2t";"wmv","asf"->"video/x-ms-wmv";"m3u8"->HLS_TYPE;else->if(live)"video/mp2t" else "video/mp4"
 }
 internal const val HLS_TYPE="application/vnd.apple.mpegurl"
 /** A TV browser plays HLS better than an endless TS file; the original address stays as second choice. */
