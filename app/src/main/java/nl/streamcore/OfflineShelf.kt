@@ -85,15 +85,16 @@ internal object OfflineShelf{
     private var choice:OfflineChoice?=null
     private var revision=-1L
     private val busy=Mutex()
-    @Volatile private var playing=false
+    private val playing=java.util.concurrent.atomic.AtomicInteger();@Volatile private var followed=false
     private val sizes=java.util.concurrent.ConcurrentHashMap<String,Long>()
 
     /** Runs while the app is on the screen; asks often when something moves and seldom when nothing does. */
     suspend fun follow(context:Context){
         val app=context.applicationContext
+        followed=true
         try{while(true){refresh(app);delay(if(!states.value.linked)5_000 else if(states.value.active)1_000 else 3_000)}}
         // Without a screen nobody looks, unless the film that plays comes from the add-on.
-        finally{if(!playing)withContext(NonCancellable+Dispatchers.Main.immediate){shelf?.release()}}
+        finally{followed=false;if(playing.get()==0)withContext(NonCancellable+Dispatchers.Main.immediate){shelf?.release()}}
     }
     suspend fun refresh(context:Context)=busy.withLock{
         val app=context.applicationContext
@@ -137,8 +138,9 @@ internal object OfflineShelf{
         val answer=ask(context,OfflineWire.OPEN){putString(OfflineWire.ID,item.id)} ?: return null
         @Suppress("DEPRECATION")
         val file=answer.getParcelable<ParcelFileDescriptor>(OfflineWire.FILE) ?: return null
-        playing=true
-        return OfflineFile(file,answer.getLong(OfflineWire.TOTAL)){playing=false}
+        playing.incrementAndGet()
+        // The last one that closes, long after the screen went away, lets the add-on rest.
+        return OfflineFile(file,answer.getLong(OfflineWire.TOTAL)){if(playing.decrementAndGet()==0 && !followed)android.os.Handler(android.os.Looper.getMainLooper()).post{if(playing.get()==0 && !followed)shelf?.release()}}
     }
     /** The address as it would be now, so that progress of a stored title and of the stream are one and the same. */
     suspend fun media(context:Context,item:OfflineItem,sources:List<Source>):Media?=withContext(Dispatchers.IO){
@@ -168,9 +170,12 @@ internal object OfflineShelf{
 }
 
 /** A stored title, opened to play. Blocks are unsealed one by one, when the player asks for them. */
-internal class OfflineFile(private val file:ParcelFileDescriptor,private val size:Long,private val closed:()->Unit):AutoCloseable{
+internal class OfflineFile(private val file:ParcelFileDescriptor,override val size:Long,private val closed:()->Unit):KeptFile{
+    private val open=java.util.concurrent.atomic.AtomicBoolean(true)
     @UnstableApi fun source()=DataSource.Factory{Reader()}
-    override fun close(){runCatching{file.close()};closed()}
+    override fun close(){if(open.compareAndSet(true,false)){runCatching{file.close()};closed()}}
+    override fun read(at:Long,into:ByteArray,length:Int)=pread(into,0,length,at)
+    private fun pread(into:ByteArray,offset:Int,length:Int,at:Long)=try{Os.pread(file.fileDescriptor,into,offset,length,at)}catch(e:ErrnoException){throw IOException("Stored title cannot be read",e)}
     @UnstableApi private inner class Reader:BaseDataSource(false){
         private var at=0L;private var left=0L;private var uri:Uri?=null
         override fun open(spec:DataSpec):Long{
@@ -182,7 +187,7 @@ internal class OfflineFile(private val file:ParcelFileDescriptor,private val siz
         override fun read(buffer:ByteArray,offset:Int,length:Int):Int{
             if(length==0)return 0
             if(left<=0)return C.RESULT_END_OF_INPUT
-            val n=try{Os.pread(file.fileDescriptor,buffer,offset,minOf(length.toLong(),left).toInt(),at)}catch(e:ErrnoException){throw IOException("Stored title cannot be read",e)}
+            val n=pread(buffer,offset,minOf(length.toLong(),left).toInt(),at)
             if(n<=0)throw IOException("Stored title ended early")
             at+=n;left-=n;bytesTransferred(n);return n
         }

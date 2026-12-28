@@ -74,41 +74,30 @@ private fun awayPart(state:AwayState)=when(state){
     AwayState.PAUSED->tr("Gepauzeerd");AwayState.FAILED->tr("Daar ging iets mis");AwayState.MISSING->tr("Daar niet beschikbaar");AwayState.REMOVED->tr("Daar verwijderd")
 }
 private fun awayDone(wish:AwayWish)=wish.current?.let{it.ready==wish.size}==true
-@Composable private fun AwayIcon(wish:AwayWish?,state:PeerSyncState?){
+@Composable private fun AwayIcon(wish:AwayWish?,state:PeerSyncState?,size:Int=24){
     val wrong=wish!=null && wish.current==null && state in setOf(PeerSyncState.NO_MATCH,PeerSyncState.NO_KNOWLEDGE,PeerSyncState.FAILED)
-    Icon(when{wish==null->Icons.Default.TabletAndroid;awayDone(wish)->Icons.Default.OfflinePin;wrong->Icons.Default.Info;else->Icons.Default.Schedule},null,Modifier.size(24.dp),
+    Icon(when{wish==null->Icons.Default.TabletAndroid;awayDone(wish)->Icons.Default.OfflinePin;wrong->Icons.Default.Info;else->Icons.Default.Schedule},null,Modifier.size(size.dp),
         tint=if(wish!=null && awayDone(wish))MaterialTheme.colorScheme.primary else LocalContentColor.current)
 }
 
-/** Under the button of a film: the same title, on the tablet. */
-@Composable internal fun OfflineAwayButton(media:Media,vm:MainModel){
-    if(media.kind!=MediaKind.MOVIE)return
-    val devices=rememberAwayDevices(vm);if(devices.isEmpty())return
-    val book by OfflineAway.state.collectAsState();var open by remember{mutableStateOf(false)}
+/** One quiet line under a film that was asked of another device. */
+@Composable internal fun OfflineAwayStatus(media:Media,vm:MainModel){
+    val book by OfflineAway.state.collectAsState()
     val mine=book.shown.filter{it.source==media.source && it.media==media.id && it.kind==media.kind.name};val states=rememberAwayStates(mine)
-    val last=mine.maxByOrNull{it.at}
-    Surface(onClick={open=true},modifier=Modifier.fillMaxWidth().testTag("offline-away").helpTopic("details.away"),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.4f)){
-        Row(Modifier.heightIn(min=48.dp).padding(horizontal=14.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
-            AwayIcon(last,last?.let{states[it.id]})
-            Text(last?.let{it.label+" · "+awayText(it,states[it.id])} ?: tr("Klaarzetten op een ander toestel"),Modifier.weight(1f),style=MaterialTheme.typography.titleSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
-        }
+    val last=mine.maxByOrNull{it.at} ?: return
+    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable{vm.offlineAway=media}.heightIn(min=40.dp).padding(horizontal=4.dp).testTag("offline-away").helpTopic("details.away"),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+        AwayIcon(last,states[last.id],18)
+        Text(last.label+" · "+awayText(last,states[last.id]),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
-    if(open)AwaySheet(listOf(tr("Deze film") to listOf(AwayTitle(media,media.displayTitle()))),media.displayTitle(),devices){open=false}
 }
-/** Next to the season button: the next episodes, or the whole season, on the tablet. */
-@Composable internal fun OfflineAwaySeasonButton(episodes:List<Media>,vm:MainModel){
-    val series=vm.selectedSeries ?: return;val keys=awayKeys(episodes);if(keys.isEmpty())return
-    val devices=rememberAwayDevices(vm);if(devices.isEmpty())return
-    var open by remember{mutableStateOf(false)}
-    IconButton(onClick={open=true},modifier=Modifier.semantics{contentDescription=tr("Klaarzetten op een ander toestel")}.testTag("offline-away-season")){Icon(Icons.Default.TabletAndroid,null,Modifier.size(20.dp))}
-    if(open){
-        val order=keys.sortedWith(compareBy({it.season},{it.number}))
-        val next=vm.recommendedEpisode()?.let{awayKeys(listOf(it)).firstOrNull()}?.takeIf{it in keys} ?: order.first()
-        val some=order.dropWhile{it!=next}.take(3).toSet();val title=series.displayTitle()
-        val choices=listOfNotNull(if(some.size<order.size)((if(some.size==1)tr("Volgende aflevering") else tr("Volgende {0}",some.size)) to listOf(AwayTitle(series,title,some))) else null,
-            tr("Heel seizoen · {0}",order.size) to listOf(AwayTitle(series,title,keys)))
-        AwaySheet(choices,title,devices){open=false}
-    }
+/** The next episodes, or the whole season, on the tablet. */
+@Composable internal fun AwaySeasonSheet(series:Media,keys:Set<EpisodeKey>,devices:List<SyncDevice>,vm:MainModel,close:()->Unit){
+    val order=keys.sortedWith(compareBy({it.season},{it.number}))
+    val next=vm.recommendedEpisode()?.let{awayKeys(listOf(it)).firstOrNull()}?.takeIf{it in keys} ?: order.first()
+    val some=order.dropWhile{it!=next}.take(3).toSet();val title=series.displayTitle()
+    val choices=listOfNotNull(if(some.size<order.size)((if(some.size==1)tr("Volgende aflevering") else tr("Volgende {0}",some.size)) to listOf(AwayTitle(series,title,some))) else null,
+        tr("Heel seizoen · {0}",order.size) to listOf(AwayTitle(series,title,keys)))
+    AwaySheet(choices,title,devices,close)
 }
 
 /** Which device, and for a series how much. The other device fetches everything itself. */

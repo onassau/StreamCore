@@ -18,13 +18,15 @@ internal data class StreamToDevice(val id:String,val name:String,val host:String
     /** Address of the UPnP description, port of an FCast receiver, and whether it is a webOS TV. */
     val dlna:String="",val fcast:Int=0,val webOs:Boolean=false,val worked:StreamToRoute?=null){
     override fun toString()="StreamToDevice($id)"
-    fun routes():List<StreamToRoute>{
+    /** A [kept] title always comes from this device, so the screen never gets another address for it. */
+    fun routes(kept:Boolean=false):List<StreamToRoute>{
         val all=buildList{
-            if(dlna.isNotEmpty()){add(StreamToRoute.DLNA);add(StreamToRoute.DLNA_RELAY)}
+            if(dlna.isNotEmpty()){if(!kept)add(StreamToRoute.DLNA);add(StreamToRoute.DLNA_RELAY)}
             if(fcast>0)add(StreamToRoute.FCAST)
             if(webOs)add(StreamToRoute.PAGE)
         }
-        return listOfNotNull(worked?.takeIf{it in all})+all.filter{it!=worked}
+        val first=if(kept && worked==StreamToRoute.DLNA)StreamToRoute.DLNA_RELAY else worked
+        return listOfNotNull(first?.takeIf{it in all})+all.filter{it!=first}
     }
     /** What was found now replaces what was known; the permission and the history stay. */
     fun seenAs(now:StreamToDevice)=copy(id=if(now.id.startsWith("ip:"))id else now.id,name=now.name,host=now.host,dlna=now.dlna,fcast=now.fcast,webOs=now.webOs)
@@ -83,12 +85,31 @@ internal object StreamToDiscovery{
     }.getOrNull()
 }
 
+/** A title that stands on this device. It is opened when a screen starts it and closed when nobody reads it any more. */
+internal class KeptTitle(val extension:String,val open:suspend ()->KeptFile?){override fun toString()="KeptTitle"}
+internal interface KeptFile:java.io.Closeable{
+    val size:Long
+    /** Reads from any place, also for several readers at the same time. */
+    fun read(at:Long,into:ByteArray,length:Int):Int
+}
+/** First and last byte of what a screen asks. Null: the whole file. Empty: a place outside it. */
+internal fun byteRange(asked:String?,size:Long):LongRange?{
+    val (from,to)=asked?.let{range.matchEntire(it.trim())}?.destructured ?: return null
+    if(from.isEmpty())return to.toLongOrNull()?.let{if(it==0L)LongRange.EMPTY else (size-it).coerceAtLeast(0) until size}
+    val first=from.toLongOrNull() ?: return LongRange.EMPTY;val last=to.toLongOrNull() ?: Long.MAX_VALUE
+    return if(last<first)null else if(first>=size)LongRange.EMPTY else first..minOf(last,size-1)
+}
+private val range=Regex("bytes=(\\d{0,19})-(\\d{0,19})")
+
 /** Everything the receiver needs for one title. The addresses can hold account details: never log this. */
-internal class StreamToItem(val media:Media,val title:String,val urls:List<String>,val at:Long,val profile:ProfileContext,val allowHttp:Boolean=false){
+internal class StreamToItem(val media:Media,val title:String,val urls:List<String>,val at:Long,val profile:ProfileContext,val allowHttp:Boolean=false,
+    /** Set when the title comes from this device and not from a provider; [urls] is not used then. */
+    val kept:KeptTitle?=null){
     /** The address of the source itself; [urls] can offer a playlist first. */
     val direct get()=urls.last()
     val live get()=media.kind==MediaKind.TV
-    fun from(at:Long)=StreamToItem(media,title,urls,at,profile,allowHttp)
+    fun from(at:Long)=StreamToItem(media,title,urls,at,profile,allowHttp,kept)
+    fun at(address:String)=StreamToItem(media,title,listOf(address),at,profile,allowHttp,kept)
     override fun toString()="StreamToItem(redacted)"
 }
 private val liveTs=Regex("(/live/[^/?#]+/[^/?#]+/[^/?#]+)\\.ts$")

@@ -126,9 +126,9 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
                 val position=progress?.position ?: vm.resumePosition(media)
                 Text(listOfNotNull(tr("Seizoen ")+media.season,tr("Aflevering ")+media.episode,metadata?.runtime?.let{"$it min"},tr("Bekeken").takeIf{vm.seen(media)}).joinToString("  ·  "),style=MaterialTheme.typography.labelLarge)
                 PlaybackActionBar(if(vm.resumePosition(media)>0)tr("Verder kijken") else tr("Afspelen"),play={vm.play(media)}){close->
-                    WatchMenuItems(vm,media,close)
+                    WatchMenuItems(vm,media,close=close)
                 }
-                OfflineButton(media,parent,visual?.poster,vm)
+                OfflineStatus(media,vm)
                 if(position>0L){Text(playbackClock(position)+(progress?.duration?.let{" / "+playbackClock(it)} ?: ""),style=MaterialTheme.typography.labelMedium);vm.progressFraction(media)?.let{WatchProgressBar(it)}}
                 Text(metadata?.overview?.takeIf{it.isNotBlank()} ?: media.description.ifBlank{tr("Geen samenvatting beschikbaar.")},style=MaterialTheme.typography.bodyLarge)
                 Row{

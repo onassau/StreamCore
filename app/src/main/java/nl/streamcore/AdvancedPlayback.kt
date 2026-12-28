@@ -82,7 +82,7 @@ private val playerAccent=Color(0xFFA6D8B5)
 @Composable
 internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:()->Unit,nextTitle:String?=null,next:()->Unit={},languageMedia:Media=m,
     failoverEnabled:Boolean=false,handoff:FailoverOffer?=null,findAlternative:suspend (Long,Long)->FailoverOffer?={_,_->null},
-    switchAlternative:(FailoverOffer)->Unit={},onReleased:()->Unit={},onCompleted:()->Unit={},originSource:Source?=null,profile:ProfileContext=ProfileContext.LOCAL,streamTo:()->Unit={},stored:OfflineFile?=null) {
+    switchAlternative:(FailoverOffer)->Unit={},onReleased:()->Unit={},onCompleted:()->Unit={},originSource:Source?=null,profile:ProfileContext=ProfileContext.LOCAL,streamTo:(()->Unit)?=null,stored:OfflineFile?=null) {
     val context=LocalContext.current
     val activity=context.activity()
     val window=activity?.window
@@ -461,7 +461,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
                 if(!locked) {
                     IconButton(onClick=close){Icon(Icons.Default.ArrowBack,tr("Terug"),tint=Color.White)}
                     Text(m.displayTitle(),Modifier.weight(1f),color=Color.White,maxLines=1,overflow=TextOverflow.Ellipsis)
-                    IconButton(onClick=streamTo){Icon(Icons.Default.Cast,tr("Streamen naar TV"),tint=Color.White)}
+                    if(streamTo!=null)IconButton(onClick=streamTo){Icon(Icons.Default.Cast,tr("Streamen naar TV"),tint=Color.White)}
                     IconButton(onClick={dialog="settings";showControls()}){Icon(Icons.Default.Settings,tr("Playerinstellingen"),tint=Color.White)}
                 }else Spacer(Modifier.weight(1f))
                 IconButton(onClick={locked=!locked;showControls()}){Icon(if(locked)Icons.Default.Lock else Icons.Default.LockOpen,if(locked)tr("Ontgrendelen") else tr("Vergrendelen"),tint=Color.White)}

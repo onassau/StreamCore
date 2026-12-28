@@ -87,8 +87,9 @@ internal class DlnaLink(sockets:SocketFactory,private val description:DlnaDescri
         started=false;live=item.live;goal=if(item.live)0 else at;tries=0;settle=0;position=goal;duration=0;stopped=0
         if(used)quietly{transport(tr("Stop"))}
         used=true;server.clear()
-        val type=mediaType(item.direct,item.live)
-        val url=if(relay)server.relay(item.direct,type,item.allowHttp,item.live) else item.direct
+        val own=item.kept?.let{server.keep(it) ?: throw KeptTitleGone()}
+        val type=mediaType(own ?: item.direct,item.live)
+        val url=own ?: if(relay)server.relay(item.direct,type,item.allowHttp,item.live) else item.direct
         val text=if(subtitles.isEmpty())null else server.publish("srt","text/srt; charset=utf-8",SubtitleFile.srt(subtitles).toByteArray())
         try{transport("SetAVTransportURI","CurrentURI" to url,"CurrentURIMetaData" to DlnaXml.didl(item.title,url,type,item.live,text),slow=true)}
         catch(_:DlnaFault){throw NotPlayable()}

@@ -203,6 +203,70 @@ class StreamToTest{
         provider.shutdown()
     }
 
+    /** A title of this device, in memory, that tells what happened to it. */
+    private class Shelf(val bytes:ByteArray):KeptFile{
+        @Volatile var closed=0;@Volatile var opened=0
+        override val size get()=bytes.size.toLong()
+        override fun read(at:Long,into:ByteArray,length:Int):Int{val n=minOf(length,bytes.size-at.toInt());bytes.copyInto(into,0,at.toInt(),at.toInt()+n);return n}
+        override fun close(){closed++}
+        fun title(extension:String="mkv")=KeptTitle(extension){opened++;this}
+    }
+    @Test fun aScreenAsksAnyPart(){
+        assertNull(byteRange(null,10));assertNull(byteRange("bytes=0-1,4-5",10));assertNull(byteRange("bytes=5-2",10));assertNull(byteRange("items=0-1",10))
+        assertEquals(2L..4L,byteRange("bytes=2-4",10));assertEquals(2L..9L,byteRange("bytes=2-",10));assertEquals(2L..9L,byteRange("bytes=2-9999",10))
+        assertEquals(7L..9L,byteRange("bytes=-3",10));assertEquals(0L..9L,byteRange("bytes=-30",10))
+        for(outside in listOf("bytes=10-","bytes=-0","bytes=9999999999999999999-"))assertTrue(outside,byteRange(outside,10)!!.isEmpty())
+    }
+    @Test fun aKeptTitleIsServedInPartsAndClosedOnce()=runBlocking{
+        val shelf=Shelf(ByteArray(700_000){(it%251).toByte()})
+        StreamToServer(lo).use{server->
+            server.start();val url=server.keep(shelf.title())!!
+            assertTrue(url,url.endsWith(".mkv"))
+            val http=OkHttpClient.Builder().proxy(java.net.Proxy.NO_PROXY).build()
+            fun get(range:String?)=http.newCall(Request.Builder().url(url).apply{range?.let{header("Range",it)}}.build()).execute().use{Triple(it.code,it.headers,it.body!!.bytes())}
+            get(null).let{(code,h,b)->assertEquals(200,code);assertArrayEquals(shelf.bytes,b);assertEquals("bytes",h["Accept-Ranges"]);assertEquals("video/x-matroska",h["Content-Type"])}
+            get("bytes=300000-").let{(code,h,b)->assertEquals(206,code);assertArrayEquals(shelf.bytes.copyOfRange(300_000,700_000),b);assertEquals("bytes 300000-699999/700000",h["Content-Range"])}
+            assertEquals(416,get("bytes=700000-").first)
+            assertEquals("700000",fetch(url,method="HEAD").second["Content-Length"])
+            assertEquals(404,fetch(url.replace("1.mkv","2.mkv")).first)
+            assertEquals(0,shelf.closed);server.clear();assertEquals(404,fetch(url).first)
+        }
+        assertEquals("Closed exactly once",1,shelf.closed)
+    }
+    @Test fun aScreenThatStillReadsDoesNotKeepTheTitleOpen()=runBlocking{
+        val shelf=Shelf(ByteArray(40_000_000))
+        StreamToServer(lo).use{server->
+            server.start();val url=java.net.URI(server.keep(shelf.title())!!)
+            java.net.Socket(lo,url.port).use{s->
+                s.getOutputStream().write("GET ${url.path} HTTP/1.1\r\n\r\n".toByteArray());assertTrue(s.getInputStream().read()>0)
+                server.clear()
+                val end=System.nanoTime()+5_000_000_000L;while(shelf.closed==0 && System.nanoTime()<end)Thread.sleep(20)
+                assertEquals(1,shelf.closed)
+            }
+            assertNull("Nothing to open",server.keep(KeptTitle("mkv"){null}))
+        }
+        val late=Shelf(ByteArray(10));val gone=StreamToServer(lo).apply{close()}
+        assertNull(gone.keep(late.title()));assertEquals("A closed session leaves nothing open",1,late.closed)
+    }
+    @Test fun aKeptTitleNeverSendsTheAddressOfAProvider()=runBlocking{
+        val r=Renderer();val tv=renderer(r);val shelf=Shelf(ByteArray(100))
+        val d=DlnaDescription.fetch(javax.net.SocketFactory.getDefault(),tv.url("/d.xml").toString())!!
+        StreamToServer(lo).use{server->
+            server.start();val item=StreamToItem(movie,"Film",listOf(movie.url),0,ProfileContext.LOCAL,kept=shelf.title())
+            val link=DlnaLink(javax.net.SocketFactory.getDefault(),d,server,false);link.load(item,0,emptyList())
+            val sent=r.values("SetAVTransportURI","CurrentURI").single()!!
+            assertTrue(sent,sent.startsWith(server.url));assertEquals(100,fetch(sent).third.length)
+            assertFalse(r.calls.any{movie.url in it.second.textContent})
+            link.load(item.from(5_000),5_000,emptyList());assertEquals("Each start opens it again",2,shelf.opened);assertEquals(1,shelf.closed)
+            try{link.load(StreamToItem(movie,"Film",listOf(movie.url),0,ProfileContext.LOCAL,kept=KeptTitle("mkv"){null}),0,emptyList());fail()}catch(_:KeptTitleGone){}
+            link.close()
+        }
+        assertEquals(2,shelf.closed);tv.shutdown()
+        val device=StreamToDevice("id","TV","192.168.1.5",dlna="/d.xml",webOs=true,worked=StreamToRoute.DLNA)
+        assertEquals(listOf(StreamToRoute.DLNA_RELAY,StreamToRoute.PAGE),device.routes(true))
+        assertEquals(listOf(StreamToRoute.PAGE,StreamToRoute.DLNA_RELAY),device.copy(worked=StreamToRoute.PAGE).routes(true))
+    }
+
     /** A DLNA player with the habits that were reported for TVs: it accepts a jump only while playing. */
     private class Renderer(val refuse:Boolean=false):okhttp3.mockwebserver.Dispatcher(){
         val calls=java.util.Collections.synchronizedList(ArrayList<Pair<String,org.w3c.dom.Element>>());@Volatile var state="STOPPED";@Volatile var at="0:00:00"
