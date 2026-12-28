@@ -38,7 +38,7 @@ See [continuous security gates](continuous-security.md) for per-revision Gitleak
 
 ## Debug artifact naming
 
-Core debug CI names the downloadable GitHub Actions ZIP `StreamCore-v<versionName>-b<versionCode>-debug-apk.zip` and the contained file `StreamCore-v<versionName>-b<versionCode>-debug.apk`. Both values come from the built APK manifest, validated by `tools/apk-version.py`. The artifact name omits the ZIP extension in upload-artifact because GitHub adds it on download. Invalid or missing manifest version fields fail the build; the APK retains its original signing and contents. Signed releases and companion artifact conventions remain independent.
+Core debug CI names the downloadable GitHub Actions ZIP `StreamCore-v<versionName>-b<versionCode>-debug-apk.zip` and the contained file `StreamCore-v<versionName>-b<versionCode>-debug.apk`. Both values come from the built APK manifest, validated by `tools/apk-version.py`. The artifact name omits the ZIP extension in upload-artifact because GitHub adds it on download. Invalid or missing manifest version fields fail the build; the APK keeps its contents and gets the fixed [test signature](signing.md#test-builds). Signed releases and companion artifact conventions remain independent.
 
 ## Release evidence and public artifacts
 
