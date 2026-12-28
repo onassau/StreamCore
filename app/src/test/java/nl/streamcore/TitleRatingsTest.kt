@@ -21,6 +21,21 @@ class TitleRatingsTest{
         assertEquals(8.1,state(own,other).apply("k",record.copy(votes=0)).rating!!,0.0)
         assertEquals(8.1,state(own,other).apply("k",record.copy(rating=null,votes=null)).rating!!,0.0)
     }
+    @Test fun aScoreThatIsStillExpectedLeavesItsPlaceOpen(){
+        val linked=record.copy(extended=MetadataExtended(identifiers=listOf(MetadataOpaqueId("other_id","x1"))))
+        val open=state(other,own).copy(scores=emptyMap());val media=Media("1","s","Title (2020)",MediaKind.MOVIE,"https://example.invalid/1","")
+        open.apply("k",linked,wait=true).let{
+            assertTrue(it.scorePending);assertNull(it.rating);assertNull(it.votes)
+            assertEquals("2020 · ★ …",metadataCardText(media,it).detail);assertFalse("★" in metadataCardText(media,it).accessibleDetail)
+        }
+        // The answer, also when it is that there is no score, ends it.
+        assertEquals(8.1,state(other,own).apply("k",linked,wait=true).rating!!,0.0)
+        assertEquals(6.5,open.copy(without=mapOf("k" to setOf("other"))).apply("k",linked,wait=true).rating!!,0.0)
+        // Filters never wait, and nobody waits for an add-on that is away, a source without scores, a title it cannot know or a source further down.
+        for(known in listOf(open.apply("k",linked),open.copy(waits=false).apply("k",linked,wait=true),open.apply("k",record,wait=true),
+            state(other.copy(revision=""),own).copy(scores=emptyMap()).apply("k",linked,wait=true),state(own,other).copy(scores=emptyMap()).apply("k",linked,wait=true)))
+            assertEquals(6.5,known.rating!!,0.0)
+    }
     @Test fun withoutASecondSourceNothingChanges(){
         assertSame(record,state(own).apply("k",record));assertSame(record,RatingState().apply("k",record))
     }

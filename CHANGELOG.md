@@ -1,5 +1,24 @@
 # StreamCore changelog
 
+## v0.8.20 — A score that stays the same (development · code 136)
+
+- **No more jumping scores.** In a list you saw the score of one source first, and a few seconds later the one of the source that you prefer. A title now shows **★ …** until the preferred source has answered, and then one score.
+- **Sooner.** The scores of new titles are asked almost at once instead of after four seconds.
+- **Never stuck.** When the add-on is away or does not answer within 12 seconds, you see the score that is known.
+
+Which score counts did not change: the first source in your order that has one, never an average. Needs no newer add-on. Not yet tested on a physical phone. [How it works](docs/ratings-and-retention.md#one-number-not-two-after-each-other).
+
+## v0.8.19 — Every list with posters goes first (development · code 135)
+
+- **What you look at gets its information first, everywhere.** The order is always: the title you opened, then the posters on your screen, then everything else. That was so in the catalog and the search results. It now also holds for the pages of **Ontdekken**, your **Bibliotheek**, the **Catalog Time Machine**, the result of a swipe and the related titles in the details.
+- **Those lists now look up their posters themselves.** Before, a poster there stayed without information until you came across the title in the catalog or opened it.
+- **From top to bottom, also after scrolling.** The posters you see are looked up in reading order. On the page of a film series or an actor, the part you scrolled to goes first.
+- **The film series in the details** goes before background work too, no longer behind it.
+- **A page under another page waits.** Only the page on top asks for information.
+- A list or release calendar that steps aside for what you are looking at is tried again soon, instead of after half an hour or longer.
+
+The lookup follows your setting for automatic metadata. Needs no newer add-on. Not yet tested on a physical phone. [How it works](docs/priority-execution.md#v0819--every-list-with-posters).
+
 ## v0.8.18 — Possible titles of an actor open their normal details (development · code 134)
 
 - **The normal details instead of the short page.** A title that says **Mogelijk beschikbaar** on the page of an actor or maker now opens like every other title of your catalog, with its streams, play button and metadata.

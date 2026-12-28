@@ -1201,7 +1201,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                 val enter=remember(tab){androidx.compose.animation.core.Animatable(0f)}
                 LaunchedEffect(enter){enter.animateTo(1f,androidx.compose.animation.core.tween(200))}
                 CompositionLocalProvider(LocalHelpCovered provides (covered || series!=null || timeline)){Box((if(series!=null)Modifier.fillMaxSize().alpha(0f).clearAndSetSemantics{} else Modifier.fillMaxSize().graphicsLayer{alpha=enter.value;translationY=(1f-enter.value)*10.dp.toPx()}).helpTopic("screen."+HELP_SCREENS[tab])){
-                stateHolder.SaveableStateProvider("$browseReset:$tab") { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null); 4 -> Guide(vm,!playbackActive && series==null); 5 -> MyLibraryScreen(vm,librarySection,{librarySection=it},!playbackActive && series==null){kind->libraryReturnTab=-1;tab=if(kind==MediaKind.SERIES)2 else 1} } }
+                stateHolder.SaveableStateProvider("$browseReset:$tab") { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null); 4 -> Guide(vm,!playbackActive && series==null); 5 -> MyLibraryScreen(vm,librarySection,{librarySection=it},!playbackActive && series==null,covered=timeline || discovery.isOpen){kind->libraryReturnTab=-1;tab=if(kind==MediaKind.SERIES)2 else 1} } }
                 }}
                 if(timeline){
                     BackHandler(!playbackActive && series==null){timeline=false}
@@ -1495,10 +1495,10 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
         restorePending=false;opened=item to compact
     }
-    val railViewport=remember(browseScope,railMode){mutableStateMapOf<String,Media>()}
+    val railPosters=remember(browseScope,railMode){PosterShelf()}
     VisibleCardEnrichment(active=active && (if(showRails)railLoad.index!=null else physicalReady) && !vm.busy && !vm.importing && !filterState.loading && !filterState.failed &&
         kind in setOf(MediaKind.MOVIE,MediaKind.SERIES),
-        media=media,projection=projection,grid=gridState,sources=ids,list=if(choice.layout==CatalogLayout.LIST)listState else null,paused=opened!=null,railCandidates=if(showRails)({railViewport.values.toList()})else null)
+        media=media,projection=projection,grid=gridState,sources=ids,list=if(choice.layout==CatalogLayout.LIST)listState else null,paused=opened!=null,railCandidates=if(showRails)railPosters::visible else null)
     if(seamless && !showRails && active && opened==null && !restorePending)SeamlessAnchors(projection.orEmpty(),listState,gridState,choice.layout)
     LaunchedEffect(restorePending,opened,media.itemCount,projection,choice.layout){
         val anchor=returnAnchor
@@ -1547,9 +1547,9 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         when {
             watchLoading || filterState.loading -> CatalogLoadingSkeleton(choice.layout,if(tv&&menuOpen)CardDensity.LARGE else choice.density,kind)
             filterState.failed -> TextButton(onClick={filterRetry++}){Text(tr("Metadatafilters laden mislukt · opnieuw proberen"))}
-            showRails -> CatalogRailContent(railLoad,railMode,vm,browseScope,::openDetails,{railRetry++},railHolder,railViewport,active,paused=opened!=null || external!=null || manageRails,
+            showRails -> CompositionLocalProvider(LocalPosterShelf provides railPosters){CatalogRailContent(railLoad,railMode,vm,browseScope,::openDetails,{railRetry++},railHolder,active,paused=opened!=null || external!=null || manageRails,
                 collections=collectionRails,layout=railLayout,openRail=discovery?.let{d->{rail->vm.entryActions.cancel();d.open(kind,if(rail.key==SERIES_RAIL)DiscoveryRoute.SeriesOverview else DiscoveryRoute.Rail(rail.key))}},
-                swipeRail=discovery?.let{d->{rail->vm.entryActions.cancel();d.open(kind,DiscoveryRoute.SwipeSetup(listOf(rail.key),true))}},openExternal={external=it},openSeries={vm.entryActions.cancel();discovery?.open(kind,DiscoveryRoute.Series(it))},emptyText=emptyText)
+                swipeRail=discovery?.let{d->{rail->vm.entryActions.cancel();d.open(kind,DiscoveryRoute.SwipeSetup(listOf(rail.key),true))}},openExternal={external=it},openSeries={vm.entryActions.cancel();discovery?.open(kind,DiscoveryRoute.Series(it))},emptyText=emptyText)}
             else -> CatalogRefreshFrame(media.itemCount,if(firstPageLoading && media.itemCount==0 && media.loadState.refresh !is LoadState.Error)LoadState.Loading else media.loadState.refresh,true,{media.retry()},empty={Empty(tr("Geen resultaten"),if(filters.active())tr("Alleen bekende, goedgekeurde metadata in de gekozen taal telt mee. Wijzig of wis de metadatafilters.") else emptyText)},loading={CatalogLoadingSkeleton(choice.layout,if(tv&&menuOpen)CardDensity.LARGE else choice.density,kind)}){
                 if(choice.layout==CatalogLayout.GRID)CatalogGrid(media,if(tv&&menuOpen)CardDensity.LARGE else choice.density,vm,browseScope,::openDetails,gridState,projection)
                 else {

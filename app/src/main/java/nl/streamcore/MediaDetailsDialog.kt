@@ -555,16 +555,17 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     if(local?.truncated==true)Text(tr("Lokale resultaten zijn begrensd; de lijst kan onvolledig zijn."),style=MaterialTheme.typography.bodySmall)
                     if(!compact){
                     // An answer about the title ends the search that was still open.
-                    if(!edit && !manualOpened && source!=null)key(answered){AutomaticMetadataPanel(media,language,ids,covered=otherDetail!=null || openedSeries!=null || openedPerson!=null,onDiagnostic={metadataReason=it},onBusy={metadataBusy=it}){manualOpened=true;edit=true}}
+                    val behind=otherDetail!=null || openedSeries!=null || openedPerson!=null
+                    if(!edit && !manualOpened && source!=null)key(answered){AutomaticMetadataPanel(media,language,ids,covered=behind,onDiagnostic={metadataReason=it},onBusy={metadataBusy=it}){manualOpened=true;edit=true}}
                     val overview=record?.overview?.takeIf{it.isNotBlank()} ?: media.description.takeIf{it.isNotBlank()}
                     DetailSection(tr("Samenvatting"),initiallyOpen=true,topic="details.summary"){
                         Text(overview ?: tr("Geen samenvatting beschikbaar."))
                     }
-                    if(media.kind==MediaKind.MOVIE && depth<8)FilmSeriesSection(media,record,vm,{otherDetail=it}){openedSeries=it}
+                    if(media.kind==MediaKind.MOVIE && depth<8)FilmSeriesSection(media,record,vm,behind,{otherDetail=it}){openedSeries=it}
                     if(record?.details!=null)DetailSection(tr("Film- en serie-informatie")){MetadataFacts(record.details)}
                     LocalTrailerSection(media,record,vm,ids,local?.currentVisible==true && (local?.currentOutside!=true || vm.outsideBrowse))
-                    if(depth<8 && (record?.extended!=null || record==null && remember{ExtensionPreference(context).hasSelection()}))PeopleSections(record,metadataBusy && source!=null && !edit && !manualOpened,language,vm){openedPerson=it}
-                    if(depth<8)record?.extended?.let{ExtendedMetadataSection(media,record,language,vm){otherDetail=it}}
+                    if(depth<8 && (record?.extended!=null || record==null && remember{ExtensionPreference(context).hasSelection()}))PeopleSections(record,metadataBusy && source!=null && !edit && !manualOpened,language,vm,behind){openedPerson=it}
+                    if(depth<8)record?.extended?.let{ExtendedMetadataSection(media,record,language,vm,behind){otherDetail=it}}
                     local?.episodes?.takeIf{it.isNotEmpty()}?.let{episodes->
                         DetailSection(tr("Lokaal geïmporteerde afleveringen")){
                             episodes.groupBy{it.season}.toSortedMap().forEach{(season,items)->

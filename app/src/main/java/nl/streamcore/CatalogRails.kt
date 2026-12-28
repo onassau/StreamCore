@@ -231,7 +231,7 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
 }catch(e:CancellationException){throw e}catch(_:Exception){null}
 
 @Composable internal fun CatalogRailContent(load:RailLoad,mode:CatalogRailMode,vm:MainModel,scope:CatalogBrowseScope,
-    openDetails:(Media,Boolean)->Unit,retry:()->Unit,holder:SaveableStateHolder,viewport:MutableMap<String,Media>,active:Boolean=true,paused:Boolean=false,
+    openDetails:(Media,Boolean)->Unit,retry:()->Unit,holder:SaveableStateHolder,active:Boolean=true,paused:Boolean=false,
     collections:List<CatalogRail> = emptyList(),layout:RailLayout=RailLayout(),openRail:((CatalogRail)->Unit)?=null,swipeRail:((CatalogRail)->Unit)?=null,openExternal:(String)->Unit={},openSeries:(String)->Unit={},emptyText:String=tr("Synchroniseer je bronnen of wijzig de filters.")){
     holder.SaveableStateProvider(mode.name){
         val local=when(mode){CatalogRailMode.CHANNEL->load.index?.channels;CatalogRailMode.GENRE->load.index?.genres;else->null}
@@ -279,7 +279,7 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
                             items(entries,key={it.key},contentType={if(it.row!=null)"poster" else "external"}){entry->
                                 Box(Modifier.width(124.dp)){
                                     val row=entry.row
-                                    if(row!=null)RailMediaCard(row,vm,scope,openDetails,viewport,rail.key+":"+row.presentationKey,resolved)
+                                    if(row!=null)RailMediaCard(row,vm,scope,openDetails,resolved)
                                     else ExternalTitleCard(entry.title!!,false){openExternal(entry.title.ref)}
                                 }
                             }
@@ -309,7 +309,7 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
     }
 }
 
-@Composable private fun RailMediaCard(row:CatalogRailRow,vm:MainModel,scope:CatalogBrowseScope,openDetails:(Media,Boolean)->Unit,viewport:MutableMap<String,Media>,viewportKey:String,known:LruCache<CatalogRailRow,Media>){
+@Composable private fun RailMediaCard(row:CatalogRailRow,vm:MainModel,scope:CatalogBrowseScope,openDetails:(Media,Boolean)->Unit,known:LruCache<CatalogRailRow,Media>){
     var media by remember(row,scope,known){mutableStateOf(known.get(row))}
     var resolved by remember(row,scope,known){mutableStateOf(false)}
     LaunchedEffect(row,scope,known){
@@ -319,7 +319,6 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
     val m=media
     if(m==null)Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){if(resolved)Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(tr("Niet beschikbaar"),style=MaterialTheme.typography.labelSmall)}}
     else{
-        DisposableEffect(m,viewport,viewportKey){viewport[viewportKey]=m;onDispose{viewport.remove(viewportKey)}}
         LaunchedEffect(m,vm.identityEnabled){if(vm.identityEnabled)vm.identityRunner.offer(listOf(m))}
         MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),
             play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails,poster=true)

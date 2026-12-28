@@ -36,7 +36,7 @@ import kotlinx.coroutines.flow.collect
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun MyLibraryScreen(vm:MainModel,selected:String,select:(String)->Unit,active:Boolean,browse:(MediaKind)->Unit={}){
+@Composable internal fun MyLibraryScreen(vm:MainModel,selected:String,select:(String)->Unit,active:Boolean,covered:Boolean=false,browse:(MediaKind)->Unit={}){
     val offline by OfflineShelf.state.collectAsState()
     val section=LibrarySection.entries.firstOrNull{it.name==selected && (it!=LibrarySection.OFFLINE || offline.linked)} ?: LibrarySection.CONTINUE
     val enabledIds=vm.sources.filter{it.enabled}.map{it.id}.sorted()
@@ -85,7 +85,7 @@ import kotlinx.coroutines.flow.collect
         }
         CatalogDisplayControls(choice,0,false,null,countLabel=tr("Weergave")){choice=it;vm.browsePreferences.writeDisplay("library:"+section.name,it)}
         if(!vm.initialized){LinearProgressIndicator(Modifier.fillMaxWidth());return@Column}
-        stateHolder.SaveableStateProvider(section.name){
+        OnScreenPosters(vm,active && !covered && opened==null){stateHolder.SaveableStateProvider(section.name){
             when(section){
                 LibrarySection.WATCHLIST,LibrarySection.FAVORITES,LibrarySection.RECOVER->{
                     if(section==LibrarySection.RECOVER)Text(tr("Oude referenties kunnen meerdere versies bevatten. Kies zelf de juiste ster om ze opnieuw toe te voegen."),style=MaterialTheme.typography.bodySmall)
@@ -115,7 +115,7 @@ import kotlinx.coroutines.flow.collect
                 }
                 else->LibraryHistory(vm,section,kind,search,choice,::stillHere,::details)
             }
-        }
+        }}
     }
     opened?.let{(media,compact)->MediaDetailsDialog(media,vm,chooserOnly=compact,visibleDialog=active){opened=null}}
 }

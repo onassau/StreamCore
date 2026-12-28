@@ -17,6 +17,26 @@ Resources: independent persistent execution pause per level, Play resumes; Stop 
 - Details have their own pause after a failure. A failed or uncertain background lookup of the same title does not close them, and a retry by hand always runs.
 - The fixed 1.5 seconds after every visible title is gone. `MetadataRateControl` still spaces the requests, and the limits of the provider still apply.
 
+## v0.8.19 — every list with posters
+
+Order: the opened title (P0), the posters on screen (P1), everything else (P2–P4).
+
+| List | Before v0.8.19 | Now |
+| --- | --- | --- |
+| Catalog grid, list and search results | P1, top to bottom | The same |
+| Catalog rails | P1, in arbitrary order | P1, in reading order |
+| Discover: home, collections, categories, For you, lists | No lookup of its own | P1, in reading order |
+| My library and Catalog Time Machine | No lookup of its own | P1, in reading order |
+| Swipe result and related titles in the details | No lookup of its own | P1, in reading order |
+| Film series in the details | P2, like background work | P1, on screen first |
+| Page of a film series or a person | P1, order of the list | P1, on screen first, also after scrolling |
+
+- Every poster reports itself to the list around it (`PosterShelf`), so a new list only needs `OnScreenPosters`. Channels do not count.
+- One page asks at a time. A page under the details, a person, a search or another page asks nothing until it is on top again.
+- A picture of a title that is not in the catalog has its own download lane in the add-on. While one on screen waits, P2–P4 step aside.
+- A background refresh of a list or the release calendar that steps aside is not a failure and stays due.
+- Automatic metadata for visible titles must be on, as before. The add-on's request limits are unchanged.
+
 ## Acceptance
 - P4 IPC in progress, P1 becomes runnable: P4 yields/cancels, P1 proceeds without a contention timeout or stale active trace.
 - P0 interrupts P1/P2; P1 must precede P2, and P3 must precede P4 among enabled pending work.
