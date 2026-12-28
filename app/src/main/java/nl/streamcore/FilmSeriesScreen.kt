@@ -37,6 +37,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import java.util.Locale
@@ -100,11 +102,12 @@ internal const val MAX_TITLE_SEARCHES=5
 /** Announced: its details, because a search cannot find anything yet. Otherwise: search for it. */
 @Composable private fun MissingFilm(film:SeriesFilm,open:()->Unit){
     val soon=film.upcoming()
+    val checking=SeriesMetadata.checking.collectAsState().value==film.ref
     Column(Modifier.fillMaxWidth().clickable(onClickLabel=if(soon)tr("Details van {0}",film.entry.title) else tr("Zoeken naar {0}",film.entry.title),onClick=open).semantics(mergeDescendants=true){}.testTag("missing:"+film.ref)){
         Box{
             ExternalPoster(film.ref,film.entry.title,Modifier.fillMaxWidth().aspectRatio(2f/3f).alpha(.38f))
             Icon(if(soon)Icons.Default.Info else Icons.Default.Search,null,Modifier.align(Alignment.Center).background(Color.Black.copy(alpha=.6f),androidx.compose.foundation.shape.CircleShape).padding(10.dp).size(22.dp),tint=Color.White)
-            AvailabilityBadge(if(soon)Availability.SOON else if(film.available)Availability.REMOVED else film.entry.state,Modifier.align(Alignment.BottomStart).padding(3.dp))
+            AvailabilityBadge(if(soon)Availability.SOON else if(film.available)Availability.REMOVED else film.entry.state,Modifier.align(Alignment.BottomStart).padding(3.dp),label=when{checking->tr("Controleren…");soon->Availability.SOON.label;film.available->Availability.REMOVED.label;else->film.entry.state.label})
         }
         Text(film.entry.title,Modifier.padding(top=6.dp).alpha(.7f),style=MaterialTheme.typography.labelLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
         Text(film.entry.year?.toString() ?: tr("Jaar onbekend"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -131,7 +134,7 @@ internal const val MAX_TITLE_SEARCHES=5
     // Only when the place changes: whoever returns finds the row as it was.
     LaunchedEffect(at,order){val place="$order:$at";if(at>=0 && placed!=place){row.scrollToItem((at-1).coerceAtLeast(0));placed=place}}
     val sources=vm.sources.filter{it.enabled}.map{it.id}
-    LaunchedEffect(key,sources){try{SeriesMetadata.complete(context,films.filter{it.available},sources,2)}catch(e:CancellationException){throw e}catch(_:Exception){}}
+    LaunchedEffect(key,sources){try{SeriesMetadata.recognise(context,films,sources,2);SeriesMetadata.complete(context,films.filter{it.available},sources,2)}catch(e:CancellationException){throw e}catch(_:Exception){}}
     Column(Modifier.fillMaxWidth().helpTopic("details.series").testTag("film-series"),verticalArrangement=Arrangement.spacedBy(8.dp)){
         HorizontalDivider()
         Row(Modifier.fillMaxWidth().clickable(onClickLabel=tr("Collectie openen")){openSeries(key)}.padding(top=6.dp),verticalAlignment=Alignment.CenterVertically){
@@ -171,7 +174,11 @@ internal const val MAX_TITLE_SEARCHES=5
     val sources=vm.sources.filter{it.enabled}.map{it.id}
     // Opening a collection puts its films in front of everything that waits.
     val searching=vm.titleSearches.size>LocalSearchLayer.current
-    LaunchedEffect(series.key,series.available,sources,searching){if(!searching)try{SeriesMetadata.complete(context,films,sources,1)}catch(e:CancellationException){throw e}catch(_:Exception){}}
+    val latest by rememberUpdatedState(films)
+    // Every film that is recognised changes this page; that must not cancel the lookup of the next one.
+    LaunchedEffect(series.key,sources,searching){if(!searching)snapshotFlow{latest}.distinctUntilChangedBy{all->all.map{Triple(it.ref,it.available,it.possible)}.toSet()}.conflate().collect{
+        try{SeriesMetadata.recognise(context,it,sources,1);SeriesMetadata.complete(context,latest,sources,1)}catch(e:CancellationException){throw e}catch(_:Exception){}
+    }}
     var runtimes by remember(series.key){mutableStateOf(emptyMap<String,Int>())}
     LaunchedEffect(series,sources){
         runtimes=try{withContext(Dispatchers.IO){
