@@ -62,6 +62,7 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.8 | Titles made ready on another device through Synced Devices Mesh, also episodes | In development; [scope](offline.md#on-another-device), physical test open |
 | v0.8.9 | A stored title on the TV over the home network | In development; [scope](offline.md#on-the-tv), physical test open |
 | v0.8.11 | Positions of titles on another device come back after a trip | In development; [scope](offline.md#on-another-device), physical test open |
+| v0.8.14 | A TV that does not know MKV gets the same picture and sound as MPEG-TS, remembered per TV, with the subtitles of the film | In development; [scope](stream-to-device.md#mkv-for-a-tv-that-does-not-know-it), test on the TV open |
 | v0.8.13 | A stored film is offered to the TV as what it really is, and a refusal is explained | In development; [scope](stream-to-device.md#what-the-tv-is-told), test on the TV open |
 | v0.8.12 | A film series continues under the Metadata add-on in use, so it is shown once | In development; [scope](film-series.md#storage), physical test open |
 | v0.8.10 | A trip that fills itself, three episodes ahead, a check of the sound | In development; [scope](offline.md#a-trip-that-fills-itself), physical test open |

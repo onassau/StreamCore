@@ -41,6 +41,15 @@ internal fun fileExtension(head:ByteArray):String?{
         else->null
     }
 }
+/** Whether this title is an MKV: a stored one is looked at, of a stream only the name is known. */
+internal suspend fun isMatroska(item:StreamToItem):Boolean=item.kept?.let{title->
+    val file=withContext(Dispatchers.IO){title.open()} ?: throw KeptTitleGone()
+    file.use{val head=ByteArray(FORMAT_HEAD);val n=withContext(Dispatchers.IO){it.read(0,head,head.size)};(fileExtension(head.copyOf(maxOf(n,0))) ?: title.extension)=="mkv"}
+} ?: (!item.live && mediaType(item.direct,false)=="video/x-matroska")
+/** The kinds of file in the list of a screen. */
+private fun kinds(accepted:String?)=accepted.orEmpty().split(',').mapNotNull{it.split(':').getOrNull(2)?.trim()?.lowercase(Locale.ROOT)}.toSet()
+/** Null: the screen does not tell, or tells nothing about video. */
+internal fun takesMatroska(accepted:String?):Boolean?=kinds(accepted).let{k->when{"*" in k || sameType.first().any{it in k}->true;k.any{it.startsWith("video/")}->false;else->null}}
 /** The other names that players use for the same kind of file. */
 private val sameType=listOf(
     listOf("video/x-matroska","video/x-mkv","video/matroska","video/mkv"),
@@ -49,7 +58,7 @@ private val sameType=listOf(
     listOf("video/quicktime","video/mov","video/mp4"))
 /** The name that the screen itself uses for [type]; [accepted] is its own list, for example `http-get:*:video/x-mkv:*`. */
 internal fun typeFor(type:String,accepted:String?):String{
-    val known=accepted.orEmpty().split(',').mapNotNull{it.split(':').getOrNull(2)?.trim()?.lowercase(Locale.ROOT)}.toSet()
+    val known=kinds(accepted)
     if(known.isEmpty() || type in known)return type
     return sameType.firstOrNull{it.first()==type}?.firstOrNull{it in known} ?: type
 }
@@ -103,8 +112,9 @@ internal data class KeptContent(val extension:String,val video:String?,val heigh
     override fun close(){if(uri!=null){uri=null;transferEnded()}}
 }
 /** Tells apart what a person can act on: the TV never came for the file, or came and did not take it. */
-internal fun refusedText(content:KeptContent?,fetched:Long):String{
+internal fun refusedText(content:KeptContent?,fetched:Long,repacked:Boolean=true):String{
     val main=when{
+        !repacked->tr("De TV speelt dit bestand niet, en het past ook niet in een vorm die elke TV kent.")+(content?.audio?.firstOrNull()?.let{" "+tr("Het geluid is {0}.",it)} ?: "")+" "+tr("Kies een andere versie van deze titel, bijvoorbeeld met Dolby Digital of AAC.")
         fetched==0L->tr("De TV heeft niets van dit bestand opgehaald. Controleer of dit apparaat en de TV in hetzelfde wifi-netwerk zitten en geen gastnetwerk gebruiken.")
         content?.rare!=null->tr("De TV kan dit bestand niet afspelen. Er zit {0} in en veel TV's kennen dat niet. Zet een andere versie van deze titel klaar.",content.rare)
         else->tr("De TV kan dit bestand niet afspelen. Meestal kent hij het beeld- of geluidsformaat niet. Op dit apparaat speelt de titel gewoon.")

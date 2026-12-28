@@ -43,6 +43,21 @@ import kotlinx.coroutines.withContext
     problem?.let{AlertDialog(onDismissRequest=StreamTo::dismissProblem,title={Text(tr("Streamen naar TV"))},text={Text(it)},confirmButton={TextButton(onClick=StreamTo::dismissProblem){Text("OK")}})}
 }
 
+/** What is kept for one screen: how it gets MKV files, and forgetting it. */
+@Composable private fun DeviceMenu(device:StreamToDevice,known:Boolean,choose:(Boolean?)->Unit,forget:()->Unit){
+    var open by remember{mutableStateOf(false)}
+    Box{
+        IconButton(onClick={open=true}){Icon(Icons.Default.MoreVert,tr("Instellingen voor {0}",device.name))}
+        DropdownMenu(open,{open=false}){
+            if(device.dlna.isNotEmpty()){
+                Text(tr("MKV-bestanden op deze TV"),Modifier.padding(horizontal=12.dp,vertical=8.dp),style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                for((value,label) in listOf(null to tr("Automatisch herkennen"),false to tr("Altijd omzetten"),true to tr("Niet omzetten")))
+                    DropdownMenuItem(text={Text(label)},onClick={open=false;choose(value)},trailingIcon={if(device.mkv==value)Icon(Icons.Default.Check,tr("Gekozen"))})
+            }
+            if(known)DropdownMenuItem(text={Text(tr("Apparaat vergeten"))},onClick={open=false;forget()},leadingIcon={Icon(Icons.Default.Close,null)})
+        }
+    }
+}
 @Composable private fun StreamToPicker(vm:MainModel){
     val context=LocalContext.current;val scope=rememberCoroutineScope()
     val store=remember{StreamToDevices(context)}
@@ -80,10 +95,12 @@ import kotlinx.coroutines.withContext
                     Icon(Icons.Default.Tv,null,tint=if(device.id in online)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
                     Column(Modifier.weight(1f)){
                         Text(device.name,maxLines=1,overflow=TextOverflow.Ellipsis)
-                        Text(listOfNotNull(device.routes(kept).firstOrNull()?.let{when(it){StreamToRoute.DLNA,StreamToRoute.DLNA_RELAY->"DLNA";StreamToRoute.FCAST->"FCast";StreamToRoute.PAGE->"TV-browser"}},if(device.streamCore)"StreamCore" else null,if(known)tr("Laatst gebruikt {0}",dateTime(device.lastUsed)) else tr("Nieuw"),
+                        Text(listOfNotNull(device.routes(kept).firstOrNull()?.let{when(it){StreamToRoute.DLNA,StreamToRoute.DLNA_RELAY,StreamToRoute.DLNA_TS->"DLNA";StreamToRoute.FCAST->"FCast";StreamToRoute.PAGE->"TV-browser"}},if(device.streamCore)"StreamCore" else null,if(device.mkv==false)tr("MKV wordt omgezet") else null,if(known)tr("Laatst gebruikt {0}",dateTime(device.lastUsed)) else tr("Nieuw"),
                             if(!searching && device.id !in online)tr("niet gevonden") else null).joinToString(" · "),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if(known)IconButton(onClick={scope.launch{withContext(Dispatchers.IO){store.forget(device.id)};remembered=remembered.filter{it.id!=device.id}}}){Icon(Icons.Default.Close,tr("Apparaat vergeten"))}
+                    if(known || device.dlna.isNotEmpty())DeviceMenu(device,remembered.any{it.id==device.id},
+                        choose={mkv->scope.launch{remembered=withContext(Dispatchers.IO){store.remember((store.read().firstOrNull{it.id==device.id} ?: device).copy(mkv=mkv));store.read()}}},
+                        forget={scope.launch{withContext(Dispatchers.IO){store.forget(device.id)};remembered=remembered.filter{it.id!=device.id}}})
                 }
             }
             when{
@@ -110,7 +127,7 @@ private fun openScreenSharing(context:android.content.Context)=listOf("android.s
 }
 
 private fun stageText(s:StreamToSession)=when(s.stage){
-    StreamToStage.CONNECTING->tr("Verbinden met {0}…",s.device.name)
+    StreamToStage.CONNECTING->if(s.reading!=null)tr("Ondertitels lezen… {0}%",(s.reading*100).toInt()) else tr("Verbinden met {0}…",s.device.name)
     StreamToStage.ASKING->tr("Kies op de TV voor toestaan")
     StreamToStage.OPENING->tr("Starten op {0}…",s.device.name)
     StreamToStage.ACTIVE->when{
@@ -145,6 +162,10 @@ private fun stageText(s:StreamToSession)=when(s.stage){
         Row(Modifier.padding(12.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){Icon(Icons.Default.OfflinePin,null);Text(text,Modifier.weight(1f),style=MaterialTheme.typography.bodySmall)}
     }
 }
+/** The sounds can be chosen here when this device makes the file that the TV gets. */
+private fun ownSounds(s:StreamToSession)=s.sounds.size>1 && StreamToFeature.TRACKS !in s.features && s.route!=StreamToRoute.FCAST
+internal fun MkvTrack.title()=trackLanguage(baseLanguage(language)).let{l->(listOf(l)+listOfNotNull(name.takeIf{it.isNotBlank() && !it.equals(l,true)},if(forced)tr("Forced") else null,if(hearing)"SDH / CC" else null,
+    if(type==2)when(codec){"A_AC3"->"Dolby Digital";"A_EAC3"->"Dolby Digital Plus";"A_AAC"->"AAC";else->null} else null,if(type==2)when(channels){1->tr("Mono");2->tr("Stereo");6->"5.1";8->"7.1";else->null} else null)).joinToString(" · ")}
 private fun trackName(t:StreamToTrack,index:Int)=trackTitle(t.language.ifBlank{null},index+1,t.label,false,false,0)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -173,7 +194,10 @@ private fun trackName(t:StreamToTrack,index:Int)=trackTitle(t.language.ifBlank{n
             Text(stageText(s),color=MaterialTheme.colorScheme.onSurfaceVariant,textAlign=TextAlign.Center)
             s.route?.let{Text(it.label,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)}
             if(s.item.kept!=null)KeptNote(tr("Speelt vanaf dit apparaat. Laat het aan en op wifi, liefst aan de lader. Het scherm mag uit."))
-            if(s.stage!=StreamToStage.ACTIVE)LinearProgressIndicator(Modifier.fillMaxWidth())
+            if(s.stage!=StreamToStage.ACTIVE){
+                if(s.reading!=null)LinearProgressIndicator({s.reading},Modifier.fillMaxWidth()) else LinearProgressIndicator(Modifier.fillMaxWidth())
+                if(s.reading!=null)TextButton(onClick=StreamTo::skipText){Text(tr("Nu starten zonder ondertitels"))}
+            }
             if(s.stage==StreamToStage.ACTIVE && !s.item.live){
                 val total=s.duration.coerceAtLeast(1L).toFloat()
                 Column(Modifier.fillMaxWidth()){
@@ -193,7 +217,7 @@ private fun trackName(t:StreamToTrack,index:Int)=trackTitle(t.language.ifBlank{n
             }
             Row(horizontalArrangement=Arrangement.spacedBy(12.dp)){
                 OutlinedButton(onClick={sheet="text"},enabled=ready){Icon(Icons.Default.Subtitles,null);Spacer(Modifier.width(8.dp));Text(tr("Ondertitels"))}
-                if(StreamToFeature.TRACKS in s.features || s.device.webOs)OutlinedButton(onClick={sheet="audio"},enabled=ready){Icon(Icons.Default.Audiotrack,null);Spacer(Modifier.width(8.dp));Text(tr("Audio"))}
+                if(StreamToFeature.TRACKS in s.features || s.device.webOs || ownSounds(s))OutlinedButton(onClick={sheet="audio"},enabled=ready){Icon(Icons.Default.Audiotrack,null);Spacer(Modifier.width(8.dp));Text(tr("Audio"))}
             }
             vm.nextOnTv(s.item.media)?.let{next->TextButton(onClick={vm.playNextOnTv(s.item.media)},enabled=ready){Icon(Icons.Default.SkipNext,null);Text(tr("Volgende: {0}",next.displayTitle()),maxLines=1,overflow=TextOverflow.Ellipsis)}}
             if(s.receiver?.phase==ReceiverPhase.ERROR)Button(onClick=StreamTo::retry,enabled=ready){Text(tr("Opnieuw proberen"))}
@@ -210,20 +234,29 @@ private fun trackName(t:StreamToTrack,index:Int)=trackTitle(t.language.ifBlank{n
             if(sheet=="audio"){
                 Text(tr("Audio op de TV"),style=MaterialTheme.typography.titleMedium)
                 val tracks=s.receiver?.audio.orEmpty()
-                if(StreamToFeature.TRACKS !in s.features)TvKeys(ready)
+                if(ownSounds(s)){
+                    val first=s.sounds.firstOrNull{it.number==s.sound}
+                    Choice(tr("Automatisch"),first==null){StreamTo.sound(context,0)}
+                    s.sounds.forEach{t->Choice(t.title(),t===first){StreamTo.sound(context,t.number)}}
+                    Text(tr("De film start kort opnieuw op dezelfde plek."),style=MaterialTheme.typography.bodySmall)
+                }else if(StreamToFeature.TRACKS !in s.features)TvKeys(ready)
                 else if(tracks.size<2)Text(tr("De TV meldt geen andere audiosporen voor deze stream."))
                 tracks.forEachIndexed{i,t->Choice(trackName(t,i),t.active){StreamTo.audio(i)}}
             }else{
                 Text(tr("Ondertitels op de TV"),style=MaterialTheme.typography.titleMedium)
-                val tracks=s.receiver?.text.orEmpty()
+                val tracks=if(s.texts.isEmpty())s.receiver?.text.orEmpty() else emptyList()
                 Choice(tr("Uit"),s.subtitle==null && tracks.none{it.active}){StreamTo.text(-1)}
                 tracks.forEachIndexed{i,t->Choice(trackName(t,i),t.active){StreamTo.text(i)}}
-                s.subtitle?.let{Choice(it,true){}}
+                s.texts.forEach{t->Choice(t.title(),s.text==t.number){if(s.text!=t.number)StreamTo.ownText(t.number)}}
+                if(s.text==0L)s.subtitle?.let{Choice(it,true){}}
+                s.reading?.let{Text(tr("Ondertitels lezen… {0}%",(it*100).toInt()),style=MaterialTheme.typography.bodySmall);LinearProgressIndicator({it},Modifier.fillMaxWidth())}
+                if(s.texts.isEmpty() && s.pictureTexts)Text(tr("De ondertitels in dit bestand zijn plaatjes. Die kan StreamCore niet naar de TV sturen; kies een SRT-bestand."),style=MaterialTheme.typography.bodySmall)
+                if(s.item.kept==null && s.matroska)Text(tr("Ondertitels uit de film zelf gaan alleen mee als je de film eerst op dit apparaat klaarzet."),style=MaterialTheme.typography.bodySmall)
                 if(s.route!=StreamToRoute.FCAST)TextButton(onClick={file.launch(arrayOf("*/*"))}){Icon(Icons.Default.FileOpen,null);Spacer(Modifier.width(8.dp));Text(tr("SRT- of WebVTT-bestand kiezen"))}
                 if(StreamToFeature.TRACKS !in s.features){
                     Text(if(s.route==StreamToRoute.FCAST)tr("FCast kan geen los ondertitelbestand tonen.") else tr("Een ander bestand of een andere timing start de stream kort opnieuw op dezelfde plek."),style=MaterialTheme.typography.bodySmall)
-                    if(s.device.webOs){Text(tr("Ondertitels in de film zelf"),style=MaterialTheme.typography.titleSmall);TvKeys(ready)}
-                }else if(tracks.isEmpty())Text(tr("De TV meldt geen ondertitels in deze stream."),style=MaterialTheme.typography.bodySmall)
+                    if(s.device.webOs && s.texts.isEmpty()){Text(tr("Ondertitels in de film zelf"),style=MaterialTheme.typography.titleSmall);TvKeys(ready)}
+                }else if(tracks.isEmpty() && s.texts.isEmpty())Text(tr("De TV meldt geen ondertitels in deze stream."),style=MaterialTheme.typography.bodySmall)
                 if(s.subtitle!=null){
                     Row(verticalAlignment=Alignment.CenterVertically){
                         Text(tr("Timing {0} s","%+.1f".format(java.util.Locale.ROOT,s.delay/1000.0)),Modifier.weight(1f))

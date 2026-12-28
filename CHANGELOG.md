@@ -1,5 +1,16 @@
 # StreamCore changelog
 
+## v0.8.14 — MKV on a TV that does not know MKV (development · code 130)
+
+- **Your phone repacks the film while it plays.** The picture and the sound stay exactly the same; only the file around them changes, from MKV to MPEG-TS. There is nothing to wait for and nothing extra is stored. It works for a film that is ready offline and for a stream of your provider, and jumping keeps working.
+- **Recognised and remembered for each TV.** StreamCore asks the TV what it takes, and otherwise tries. What worked is used at once next time. The three dots next to a TV let you choose yourself: recognise automatically, always convert, or do not convert.
+- **Subtitles from the film itself.** For a stored MKV, StreamCore reads the subtitles in the language of your player settings (without one: the language of the app) and sends them along, unless subtitles are off or the sound is already in that language. The remote lists all of them; choosing another restarts the film briefly at the same place. Your choice holds for the next episode.
+- **Choose the sound on the remote**, for a stored MKV with more than one.
+- **The page in the TV browser gets the converted film too**, for an LG TV that is reached that way.
+- **The sound in your language first**, as chosen in the player, because a TV often starts with the first one.
+
+Not possible for sound such as DTS or TrueHD, which would have to be made anew; the app says so. Subtitles that are stored as pictures (Blu-ray, DVD) cannot be sent, and those inside a stream of your provider only come along after you store the film. A subtitle file always works. Not yet tested on a physical TV. [How it works](docs/stream-to-device.md#mkv-for-a-tv-that-does-not-know-it).
+
 ## v0.8.13 — The TV hears what the film really is (development · code 129)
 
 - **The file itself decides.** A provider can call an MKV file mp4. The player on your phone looks inside, but a TV can believe the name and refuse the film. For a stored film StreamCore now reads the first bytes, and uses the name that the TV has for that kind of file.

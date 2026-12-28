@@ -1,6 +1,6 @@
 # Watch without internet
 
-*Development version (v0.8.6, v0.8.7 for a trip, v0.8.8 for another device, v0.8.9 for the TV, v0.8.10 for filling by itself, v0.8.11 for positions that come back, and v0.8.13 for what a TV is told), with the optional add-on [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema).* [Documentation home](README.md)
+*Development version (v0.8.6, v0.8.7 for a trip, v0.8.8 for another device, v0.8.9 for the TV, v0.8.10 for filling by itself, v0.8.11 for positions that come back, v0.8.13 for what a TV is told, and v0.8.14 for a TV without MKV), with the optional add-on [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema).* [Documentation home](README.md)
 
 ![StreamCore opens the stream of your provider; the add-on stores the film and gives it back to the player](diagrams/offline.svg)
 
@@ -83,7 +83,7 @@ Make a film ready during the day and watch it on the TV in the evening. The devi
 
 **Play.** Open the title in the Offline library, tap **Play on the TV** and choose the screen. **Stream to TV** in the three dots of a film does the same: StreamCore uses the title on the device when it is ready. The next stored episode follows by itself. How a TV is found and which TVs work is in [Streaming to a TV](stream-to-device.md).
 
-**What it needs.** Good Wi-Fi, and the device stays on and at home, preferably on the charger. Its screen may be off. The TV must know the format of the file: nothing is converted. When the TV refuses a film, StreamCore tells what kind of file it is and whether the TV fetched it. **Tested once on a physical LG TV, which refused the film; v0.8.13 answers that and has not been tested on a TV yet.**
+**What it needs.** Good Wi-Fi, and the device stays on and at home, preferably on the charger. Its screen may be off. The TV must know the format of the file: the picture and the sound are never changed. An MKV for a TV that does not know MKV is [repacked while it plays](stream-to-device.md#mkv-for-a-tv-that-does-not-know-it). When the TV refuses a film, StreamCore tells what kind of file it is and whether the TV fetched it. **Tested once on a physical LG TV, which refused the film; v0.8.13 answers that and has not been tested on a TV yet.**
 
 **What happens to the file.** It leaves the sealed storage in parts, only while the TV plays, at a random address that ends with the session. It crosses your own network unencrypted, because TVs do not offer anything else. It is not stored on the TV.
 

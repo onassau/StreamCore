@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.Closeable
@@ -28,7 +29,9 @@ internal enum class StreamToStage{CONNECTING,ASKING,OPENING,ACTIVE}
 internal data class StreamToSession(val device:StreamToDevice,val item:StreamToItem,val stage:StreamToStage,val receiver:ReceiverState?=null,
     /** The screen answers now. Without it the title may simply play on. */
     val online:Boolean=false,val volume:Int?=null,val muted:Boolean=false,val subtitle:String?=null,val delay:Long=0L,val size:Double=4.4,
-    val route:StreamToRoute?=null,val features:Set<StreamToFeature> =emptySet(),val otherRoute:Boolean=false){
+    val route:StreamToRoute?=null,val features:Set<StreamToFeature> =emptySet(),val otherRoute:Boolean=false,val matroska:Boolean=false,
+    /** What a stored MKV holds; [text] and [sound] are the chosen numbers, [reading] is how far the subtitles are. */
+    val texts:List<MkvTrack> =emptyList(),val pictureTexts:Boolean=false,val sounds:List<MkvTrack> =emptyList(),val text:Long=0,val sound:Long=0,val reading:Float?=null){
     /** What is known about this title; before the first report that is where it starts. */
     val position get()=receiver?.takeIf{it.phase!=ReceiverPhase.LOADING || it.position>0}?.position ?: item.at
     val duration get()=receiver?.duration ?: 0L
@@ -58,14 +61,20 @@ internal object StreamTo{
     @Volatile private var server:StreamToServer?=null
     @Volatile private var home:HomeNetwork?=null
     @Volatile private var cues:List<SubtitleCue> = emptyList()
+    /** Reading the subtitles of a stored title; a new choice ends the former one. */
+    private var textJob:Job?=null
+    /** Chosen on the remote: null follows the player settings, empty means none. It holds for the next episode too. */
+    @Volatile private var wish:String?=null
+    @Volatile private var withoutText=false
 
     fun dismissProblem(){trouble.value=null}
 
     /** With [only], just that way is tried; otherwise the next one follows when a screen does not take the title. */
     @Synchronized fun start(context:Context,device:StreamToDevice,item:StreamToItem,only:StreamToRoute?=null,subtitle:Pair<String,List<SubtitleCue>>?=null){
         val app=context.applicationContext
-        end();trouble.value=null;cues=subtitle?.second.orEmpty()
-        state.value=StreamToSession(device,item,StreamToStage.CONNECTING,subtitle=subtitle?.first)
+        val before=state.value?.takeIf{only!=null && it.item.media.id==item.media.id}
+        end();trouble.value=null;cues=subtitle?.second.orEmpty();if(before==null)wish=null
+        state.value=StreamToSession(device,item,StreamToStage.CONNECTING,subtitle=subtitle?.first,text=before?.text ?: 0,sound=before?.sound ?: 0)
         StreamToService.start(app)
         job=scope.launch{
             try{run(app,device,item,only)}
@@ -80,6 +89,7 @@ internal object StreamTo{
                     is NoReceiver->tr("Dit apparaat biedt geen ondersteunde manier om te streamen. Zet op de TV het delen van media (DLNA, SmartShare of DMR) aan.")
                     is PageMissing->tr("De TV opende de pagina van StreamCore niet.")
                     is KeptTitleGone->tr("Deze titel kon niet worden geopend. Probeer het opnieuw of zet hem opnieuw klaar.")
+                    is NotRepackable->refusedText(item.kept?.let{keptContent(app,it)},0,false)
                     is NotPlayable->if(item.kept!=null)refusedText(keptContent(app,item.kept),server?.fetched ?: 0) else tr("De TV accepteert deze stream niet.")
                     is TvUnreachable->tr("De TV is niet bereikbaar. Zet hem aan en controleer of hij in hetzelfde netwerk zit.")
                     else->tr("Streamen naar de TV is niet gelukt.")
@@ -103,11 +113,19 @@ internal object StreamTo{
         var description=if(wanted.dlna.isEmpty())null else DlnaDescription.fetch(sockets,wanted.dlna)
         val device=if(description!=null)wanted else identifyScreen(network,wanted.host)?.let(wanted::seenAs)?.also{if(it.dlna.isNotEmpty())description=DlnaDescription.fetch(sockets,it.dlna)}
             ?: if(wanted.webOs)wanted else throw TvUnreachable()
-        val routes=device.routes(item.kept!=null)
-        if(routes.isEmpty())throw NoReceiver()
         val page=app.assets.open("streamto/receiver.html").use{it.readBytes()}
         val files=StreamToServer(network.address,page);adopt(files);files.start()
-        state.update{it?.copy(device=device,otherRoute=routes.size>1)}
+        val matroska=isMatroska(item)
+        // Many screens tell what they take. That decides for this session; only what really played is remembered.
+        val takes=device.mkv ?: if(matroska)description?.let{d->DlnaLink(sockets,d,files,true).use{takesMatroska(it.accepted())}} else null
+        val routes=device.copy(mkv=takes).routes(item.kept!=null,matroska)
+        if(routes.isEmpty())throw NoReceiver()
+        val language=playbackPreferences(app,item.profile).audio.takeIf{it!="original" && it!="off"}.orEmpty()
+        state.update{it?.copy(device=device,otherRoute=routes.size>1,matroska=matroska)}
+        if(item.kept!=null && matroska){
+            describe(item)
+            if(cues.isEmpty())wishedText(app,item)?.let{ownText(item,it)}
+        }
         var last:Exception=NotPlayable()
         val order=only?.let(::listOf)?.filter{it in routes}?.ifEmpty{null} ?: routes
         for(route in order){
@@ -115,16 +133,17 @@ internal object StreamTo{
             var opened:StreamToLink?=null
             try{
                 val next=when(route){
-                    StreamToRoute.DLNA,StreamToRoute.DLNA_RELAY->DlnaLink(sockets,description ?: throw TvUnreachable(),files,route==StreamToRoute.DLNA_RELAY)
+                    StreamToRoute.DLNA,StreamToRoute.DLNA_RELAY,StreamToRoute.DLNA_TS->DlnaLink(sockets,description ?: throw TvUnreachable(),files,route!=StreamToRoute.DLNA,route==StreamToRoute.DLNA_TS || takes==false,language)
                     StreamToRoute.FCAST->FcastLink.open(sockets,device.host,device.fcast,files)
-                    StreamToRoute.PAGE->PageLink(permitted(app,sockets,device),files)
+                    StreamToRoute.PAGE->PageLink(permitted(app,sockets,device),files,takes,language)
                 }
-                opened=next;adopt(next)
+                opened=next;adopt(next);(next as? DlnaLink)?.sound=state.value?.sound ?: 0
                 state.update{it?.copy(stage=StreamToStage.OPENING,features=next.features)}
                 turn.withLock{next.load(item,item.at,cues)}
                 if(!plays(next,item.live || route==order.last()))throw NotPlayable()
                 // What worked for a title of this device says nothing about a stream.
-                (state.value?.device ?: device).let{d->devices.remember(d.copy(lastUsed=System.currentTimeMillis(),worked=if(item.kept==null)route else d.worked,streamCore=route==StreamToRoute.PAGE && next is PageLink && next.app))}
+                (state.value?.device ?: device).let{d->devices.remember(d.copy(lastUsed=System.currentTimeMillis(),worked=if(item.kept==null && route!=StreamToRoute.DLNA_TS)route else d.worked,
+                    mkv=d.mkv ?: when{!matroska->null;route==StreamToRoute.DLNA_TS->false;route==StreamToRoute.DLNA || route==StreamToRoute.DLNA_RELAY->true;else->null},streamCore=route==StreamToRoute.PAGE && next is PageLink && next.app))}
                 state.update{it?.copy(stage=StreamToStage.ACTIVE)}
                 follow(next)
             }catch(e:CancellationException){throw e}
@@ -191,17 +210,72 @@ internal object StreamTo{
         }
     }
     /** Another title in the same session, for example the next episode. */
-    fun play(item:StreamToItem){
+    fun play(context:Context,item:StreamToItem){
         if(!active)return
         cues=emptyList()
-        state.update{it?.copy(item=item,receiver=null,subtitle=null,delay=0L)}
-        load(item,item.at)
+        state.update{it?.copy(item=item,receiver=null,subtitle=null,delay=0L,texts=emptyList(),pictureTexts=false,sounds=emptyList(),text=0,sound=0,reading=null)}
+        val app=context.applicationContext
+        synchronized(this){
+            textJob?.cancel()
+            textJob=scope.launch{
+                val matroska=try{isMatroska(item)}catch(_:IOException){false}
+                state.update{it?.copy(matroska=matroska)}
+                if(item.kept!=null && matroska){describe(item);wishedText(app,item)?.let{ownText(item,it)}}
+                currentCoroutineContext().ensureActive()
+                order{(it as? DlnaLink)?.sound=0};load(item,item.at)
+            }
+        }
+    }
+    /** Finds the subtitles and sounds of a stored MKV. A film without them still plays. */
+    private suspend fun describe(item:StreamToItem){
+        val film=try{item.kept?.open?.invoke()?.use(MkvFile::open)}catch(_:IOException){null} ?: return
+        state.update{it?.copy(texts=film.texts,pictureTexts=film.pictureTexts,sounds=film.sounds.filter(MkvToTs::fits))}
+    }
+    private fun wishedText(app:Context,item:StreamToItem):MkvTrack?{
+        val s=state.value ?: return null;val player=playbackPreferences(app,item.profile)
+        val languages=when(val w=wish){
+            ""->return null
+            null->{
+                if(profilePrefs(app,"player-preferences",item.profile).getBoolean("textOff",false))return null
+                listOf(player.subtitles,player.subtitles2).filter{it.isNotEmpty() && it!="original" && it!="off"}.ifEmpty{listOf(AppLanguage.code)}
+            }
+            else->listOf(w)
+        }
+        // The TV starts with the wished sound when there is one, and otherwise with the first or the marked one.
+        val sound=s.sounds.firstOrNull{it.number==s.sound} ?: s.sounds.firstOrNull{player.audio.isNotEmpty() && baseLanguage(it.language)==baseLanguage(player.audio)} ?: s.sounds.firstOrNull{it.default} ?: s.sounds.firstOrNull()
+        return wishedText(s.texts,languages,if(wish==null)sound?.language.orEmpty() else "")
+    }
+    private class Skipped:IOException()
+    /** Reads one subtitle track out of the title. False: there is nothing to show, or it was skipped. */
+    private suspend fun ownText(item:StreamToItem,track:MkvTrack):Boolean{
+        withoutText=false;state.update{it?.copy(reading=0f)}
+        val job=currentCoroutineContext()[Job]
+        val list=try{
+            item.kept?.open?.invoke()?.use{f->MkvFile.open(f).subtitles(track){p->job?.ensureActive();if(withoutText)throw Skipped();state.update{it?.copy(reading=p)}}}
+        }catch(_:IOException){null}finally{state.update{it?.copy(reading=null)}}
+        currentCoroutineContext().ensureActive()
+        if(list.isNullOrEmpty() || state.value?.item!==item)return false
+        cues=list;state.update{it?.copy(subtitle=track.title(),text=track.number,delay=0)};return true
+    }
+    /** The film may start before its subtitles are read. */
+    fun skipText(){withoutText=true}
+    /** Shows a subtitle track of the title itself; the film plays on until it is read. */
+    @Synchronized fun ownText(number:Long){
+        val s=state.value ?: return;val track=s.texts.firstOrNull{it.number==number} ?: return
+        wish=track.language;textJob?.cancel()
+        textJob=scope.launch{if(ownText(s.item,track))changed()}
+    }
+    /** Another sound of the title: it goes out alone, so the TV has no other to start with. */
+    fun sound(context:Context,number:Long){
+        val s=state.value?.takeIf{it.sound!=number} ?: return;state.update{it?.copy(sound=number)}
+        if(s.route==StreamToRoute.DLNA_TS)order{(it as? DlnaLink)?.sound=number;again()}
+        else start(context,s.device,s.item.from(s.position),StreamToRoute.DLNA_TS,s.subtitle?.let{it to cues})
     }
     private fun load(item:StreamToItem,at:Long)=order{l->
         // Until the screen reports again, nothing old is shown as if it belonged to this title.
         show(receiverState(ReceiverPhase.LOADING,at,state.value?.duration ?: 0))
         try{l.load(item,at,SubtitleFile.shifted(cues,if(StreamToFeature.INSTANT_SUBTITLES in l.features)0 else state.value?.delay ?: 0))}
-        catch(e:IOException){if(e !is NotPlayable && e !is KeptTitleGone)throw e;show(receiverState(ReceiverPhase.ERROR,at))}
+        catch(e:IOException){if(e !is NotPlayable && e !is KeptTitleGone && e !is NotRepackable)throw e;show(receiverState(ReceiverPhase.ERROR,at))}
     }
     private fun order(block:suspend (StreamToLink)->Unit){
         val l=link ?: return
@@ -214,16 +288,17 @@ internal object StreamTo{
     fun retry(){val s=state.value ?: return;load(s.item,if(s.item.live || s.receiver?.phase==ReceiverPhase.ENDED)0 else s.position)}
     /** The same title, asked in the next way that this screen knows. */
     fun otherRoute(context:Context){
-        val s=state.value ?: return;val routes=s.device.copy(worked=null).routes(s.item.kept!=null);if(routes.size<2)return
+        val s=state.value ?: return;val routes=s.device.copy(worked=null,mkv=null).routes(s.item.kept!=null,s.matroska);if(routes.size<2)return
         start(context,s.device,s.item.from(if(s.item.live)0 else s.position),routes[(routes.indexOf(s.route)+1)%routes.size],s.subtitle?.let{it to cues})
     }
     fun seek(ms:Long){val to=ms.coerceAtLeast(0L);state.update{s->s?.copy(receiver=s.receiver?.copy(position=to))};order{it.seek(to)}}
     fun audio(index:Int)=order{(it as? PageLink)?.audio(index)}
     fun text(index:Int){
-        val had=cues.isNotEmpty();cues=emptyList();state.update{it?.copy(subtitle=null,delay=0)}
+        if(index<0)wish="";synchronized(this){textJob?.cancel()}
+        val had=cues.isNotEmpty();cues=emptyList();state.update{it?.copy(subtitle=null,text=0,delay=0)}
         if(link is PageLink)order{(it as? PageLink)?.text(index)} else if(had)again()
     }
-    fun subtitles(name:String,list:List<SubtitleCue>){cues=list;state.update{it?.copy(subtitle=name,delay=0L)};changed()}
+    fun subtitles(name:String,list:List<SubtitleCue>){synchronized(this){textJob?.cancel()};cues=list;state.update{it?.copy(subtitle=name,text=0,delay=0L)};changed()}
     fun shiftSubtitles(ms:Long){state.update{it?.copy(delay=(it.delay+ms).coerceIn(-60_000L,60_000L))};changed(1_500)}
     fun subtitleSize(value:Double){state.update{it?.copy(size=value)};changed()}
     /** A page takes new subtitles at once; other players only read them when a title starts. */
@@ -253,7 +328,7 @@ internal object StreamTo{
     @Synchronized private fun finish(){end();state.value=null}
     /** Lets the screen stop first, so the provider connection is free, and closes what this session opened. */
     @Synchronized private fun end(){
-        job?.cancel();job=null;reload?.cancel()
+        job?.cancel();job=null;reload?.cancel();textJob?.cancel();withoutText=false
         val l=link;val s=server;val c=control;link=null;server=null;control=null
         val before=ending
         if(l!=null || s!=null || c!=null)ending=scope.launch{
@@ -265,8 +340,21 @@ internal object StreamTo{
 }
 
 internal class PageMissing:Exception()
+/**
+ * What the page gets. The browser of a TV uses the same player inside, so an MKV can go out as MPEG-TS here too.
+ * A stored title offers both when nothing is known; a stream never does, because that takes two connections.
+ */
+internal suspend fun pageItem(server:StreamToServer,item:StreamToItem,mkv:Boolean?,language:String):StreamToItem{
+    val change=mkv!=true && (item.kept!=null || mkv==false) && isMatroska(item)
+    val changed=if(!change)null else withContext(Dispatchers.IO){
+        try{server.repack(item.kept?.let{it.open() ?: throw KeptTitleGone()} ?: ProviderFile(item.direct,item.allowHttp),language,null)?.url}catch(_:NotRepackable){null}
+    }
+    if(item.kept==null)return changed?.let{item.at(listOf(it))} ?: item
+    val same=if(changed!=null && mkv==false)null else server.keep(item.kept)?.url ?: throw KeptTitleGone()
+    return item.at(listOfNotNull(same,changed))
+}
 /** The last resort for a webOS TV without a player of its own on the network: a page in its browser. */
-internal class PageLink(private val tv:TvControl,private val server:StreamToServer):StreamToLink{
+internal class PageLink(private val tv:TvControl,private val server:StreamToServer,private val mkv:Boolean?=null,private val language:String=""):StreamToLink{
     override val features=StreamToFeature.entries.toSet()
     private var number=0;private var item:StreamToItem?=null;private var at=0L;private var shown=false
     private var cues:List<SubtitleCue> = emptyList();private var delayed=0L;private var size=4.4
@@ -289,7 +377,7 @@ internal class PageLink(private val tv:TvControl,private val server:StreamToServ
     }
     override suspend fun load(item:StreamToItem,at:Long,subtitles:List<SubtitleCue>){
         server.clear()
-        val item=item.kept?.let{item.at(server.keep(it)?.url ?: throw KeptTitleGone())} ?: item
+        val item=pageItem(server,item,mkv,language)
         this.item=item;this.at=at;number++;state=null;cues=subtitles;delayed=0
         if(!hello.isCompleted){
             tv.open(server.url)

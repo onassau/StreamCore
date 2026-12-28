@@ -76,7 +76,15 @@ internal class StreamToServer(address:InetAddress,private val page:ByteArray?=nu
         if(path==null)kept.close()
         return path?.let{Offer(address(it),kept.type,file.size)}
     }
-    class Offer(val url:String,val type:String,val size:Long)
+    /** The same for an MKV that the screen gets as MPEG-TS, from this device or passed on from the provider. */
+    fun repack(source:KeptFile,language:String,accepted:String?,sound:Long=0):Offer?{
+        val film=try{MkvToTs.open(source,language,sound)}catch(e:Exception){source.close();throw e}
+        val kept=Kept(film,typeFor("video/mp2t",accepted))
+        val path=synchronized(this){if(server.isClosed)null else offer(kept,"ts")}
+        if(path==null)kept.close()
+        return path?.let{Offer(address(it),kept.type,film.size,film.duration)}
+    }
+    class Offer(val url:String,val type:String,val size:Long,val duration:Long=0)
     private val sent=java.util.concurrent.atomic.AtomicLong()
     /** How much of the titles of this device the screens took in this session. */
     val fetched get()=sent.get()

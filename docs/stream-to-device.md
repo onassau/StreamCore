@@ -17,6 +17,7 @@ Starting another title while a TV plays asks where it should play. The next epis
 | --- | --- | --- |
 | DLNA (UPnP AV) | The TV has a media renderer; most TVs do | The TV |
 | DLNA through this device | The provider refuses the TV, or it cannot read the address | This device passes it on |
+| DLNA, converted by this device | An MKV, on a TV that refuses MKV | This device, from its storage or passed on, as MPEG-TS |
 | FCast | A free FCast receiver answers | The receiver |
 | From this device | A title that is ready offline. The same players, but always with an address of this device | This device, from its own storage |
 | Page in the TV browser | Only a webOS TV, as the last resort | The TV |
@@ -35,6 +36,8 @@ The next way is tried when a title does not start. What worked is remembered per
 | Subtitles, passing on a stream, the page | `StreamToServer.kt`, `assets/streamto/receiver.html` |
 | webOS permission, remote keys, opening the page | `StreamToTv.kt` |
 | Device list rules, subtitle files | `StreamToProtocol.kt` |
+| MKV as MPEG-TS, and reading a stream like a file | `MkvToTs.kt` |
+| Tracks, index and subtitles of an MKV | `Mkv.kt` |
 | What a stored file really is, and the explanation after a refusal | `StreamToFormat.kt` |
 | Session, order of ways, foreground service | `StreamTo.kt`, `StreamToLink.kt`, `StreamToService.kt` |
 | Screens | `StreamToUi.kt` |
@@ -60,6 +63,26 @@ No add-on, account, cloud or library is involved.
 
 LG's own list for [webOS 4.0](https://webostv.developer.lge.com/develop/specifications/video-audio-40) has DTS only for MKV and AVI, leaves out TrueHD and AV1, and allows only Dolby Digital, Dolby Digital Plus and AAC as sound with 4K.
 
+## MKV for a TV that does not know it
+
+Many TVs know the picture (H.264, H.265) and the sound (Dolby Digital, AAC) but not the MKV file around them. This device then gives the same film as MPEG-TS.
+
+- **Nothing is decoded or made anew.** Every picture and every piece of sound goes over byte for byte. That costs little power and no quality.
+- **Made while the TV reads.** The index in the MKV cuts the film into parts of a few seconds. Each part gets a fixed place with a little room to spare, filled up with empty packets. The length is therefore known at the start, and the TV can jump to any place.
+- **A stream too.** The film of a provider passes through this device over one connection. The provider has to allow reading from any place; otherwise this way is skipped.
+- **Per TV.** `takes MKV` is unknown, yes or no. It is learned from what really played, or chosen in the three dots next to the TV. The TV's own list decides only for the session. A TV that is known to refuse MKV is not asked again, because it would show its error each time.
+- **The page in the TV browser** gets the converted film as well: at once when the TV is known to refuse MKV, and as second choice for a stored title when nothing is known.
+- **What fits:** H.264, H.265 or MPEG-2 with Dolby Digital, Dolby Digital Plus, AAC or MP3, at most eight sounds. **What does not:** DTS, TrueHD, Opus, FLAC and other pictures, an MKV without an index, and an encrypted or compressed one. Tracks that do not fit are left out when another sound remains. Subtitles are not in the MPEG-TS; they go separately, see below.
+
+### Subtitles and sound of a stored MKV
+
+- **Subtitles** in text (SRT, ASS/SSA, WebVTT) are read from the file and sent like a subtitle file: SRT over DLNA, directly to the page in the TV browser. Most files name the place of every line in their index, so little is read. Otherwise the whole film goes by first; the remote shows how far it is, and the film can start without them.
+- **Which ones:** the first and second subtitle language of the player, or else the language of the app. None when subtitles are off in the player. When the sound is already in a wished language, only the ones for foreign parts. A choice on the remote holds for the next episode.
+- **Sound:** a chosen sound goes out alone as MPEG-TS, so the TV has nothing else to start with.
+- **Not possible:** subtitles stored as pictures (PGS, VobSub), and subtitles inside a stream of the provider. Those lie spread over the whole film, and reading ahead would need a second connection. Store the film first.
+
+`MkvToTsTest` checks the subtitles with and without an index, the choice of language, that nothing is lost or changed, the order and the clocks, reading any place, and a provider with one connection. Two generated films (H.264 with B-frames, AAC and Dolby Digital; H.265 with Dolby Digital Plus) were converted and decoded with FFmpeg: every picture and sound was identical to the original.
+
 ## Security
 
 - The owner accepted plain HTTP within the home network (25 December 2026). A stream address can contain account details; with DLNA and FCast it crosses the local network unencrypted. The picker says so.
@@ -73,8 +96,8 @@ LG's own list for [webOS 4.0](https://webostv.developer.lge.com/develop/specific
 | Subject | Expectation |
 | --- | --- |
 | SRT and WebVTT files | Sent as SRT with the title. Another file or timing restarts the title at the same place. FCast shows none |
-| Audio tracks and subtitles inside a file | DLNA has no command for them. On a webOS TV the remote sends the TV's own arrow keys |
-| Codecs | Decided by the TV; no conversion takes place |
+| Audio tracks and subtitles inside a file | A stored MKV: chosen on the remote, see above. Otherwise DLNA has no command for them. On a webOS TV the remote sends the TV's own arrow keys |
+| Codecs | Decided by the TV. Only the file around picture and sound can change, from MKV to MPEG-TS |
 | Live TV | Sent as MPEG-TS, not as HLS |
 | Change of Wi-Fi address, or the app being closed by Android | The remote has to be opened again |
 
@@ -84,4 +107,4 @@ LG's own list for [webOS 4.0](https://webostv.developer.lge.com/develop/specific
 
 The whole session was also run against GMediaRender, an independent DLNA player, on a separate network: finding it, start at a position, pause, seek, new subtitles at the same place, end, changing to another way, and falling back when the provider refuses the TV.
 
-Open on the real TV: whether a stored film plays, MKV, live TV, subtitle files, the arrow keys, and how long the provider holds a connection. FCast has not been tested with a real receiver.
+Open on the real TV: whether a stored film plays, MKV as it is and converted, live TV, subtitle files, subtitles from a stored MKV, the arrow keys, and how long the provider holds a connection. FCast has not been tested with a real receiver.

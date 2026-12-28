@@ -298,6 +298,15 @@ class StreamToTest{
         }
         tv.shutdown()
     }
+    @Test fun aScreenWithoutMkvIsRemembered(){
+        val d=StreamToDevice("id","TV","192.168.1.5",dlna="/d.xml",webOs=true)
+        assertEquals(listOf(StreamToRoute.DLNA,StreamToRoute.DLNA_RELAY,StreamToRoute.DLNA_TS,StreamToRoute.PAGE),d.routes(false,true))
+        assertEquals("Not asked again",listOf(StreamToRoute.DLNA_TS,StreamToRoute.PAGE),d.copy(mkv=false).routes(true,true))
+        assertEquals("Other files stay as they are",listOf(StreamToRoute.DLNA_RELAY,StreamToRoute.PAGE),d.copy(mkv=false).routes(true))
+        for(known in listOf(null,true,false))assertEquals(known,StreamToDevice.from(d.copy(mkv=known).json()).mkv)
+        assertNull("Saved by an older version",StreamToDevice.from(d.json().apply{remove("mkv")}).mkv)
+        assertEquals(false,takesMatroska("http-get:*:video/mp4:*"));assertEquals(true,takesMatroska("http-get:*:video/x-mkv:*"));assertEquals(true,takesMatroska("http-get:*:*:*"));assertNull(takesMatroska("http-get:*:audio/mpeg:*"));assertNull(takesMatroska(null))
+    }
     @Test fun aScreenThatGivesUpIsNoticedAtOnce()=runBlocking{
         val r=Renderer();val tv=renderer(r);val sockets=SocketFactory.getDefault()
         StreamToServer(lo).use{server->

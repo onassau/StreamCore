@@ -55,17 +55,21 @@ internal object DlnaXml{
     }
     fun clock(ms:Long)=(ms.coerceAtLeast(0)/1000).let{String.format(java.util.Locale.ROOT,"%02d:%02d:%02d",it/3600,it/60%60,it%60)}
     /** Same description that LG's own library sends; without a valid one a webOS TV refuses the title. */
-    fun didl(title:String,url:String,type:String,live:Boolean,subtitles:String?,size:Long=0):String{
+    fun didl(title:String,url:String,type:String,live:Boolean,subtitles:String?,size:Long=0,duration:Long=0):String{
         val u=escape(url);val s=subtitles?.let(::escape)
         return """<DIDL-Lite xmlns="urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/" xmlns:upnp="urn:schemas-upnp-org:metadata-1-0/upnp/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:sec="http://www.sec.co.kr/" xmlns:pv="http://www.pv.com/pvns/">"""+
             """<item id="1000" parentID="0" restricted="1"><dc:title>${escape(title)}</dc:title><upnp:class>object.item.videoItem</upnp:class>"""+
-            """<res protocolInfo="http-get:*:$type:${dlnaFeatures(live)}"${if(size>0)" size=\"$size\"" else ""}${if(s!=null)" pv:subtitleFileUri=\"$s\" pv:subtitleFileType=\"srt\"" else ""}>$u</res>"""+
+            """<res protocolInfo="http-get:*:$type:${dlnaFeatures(live)}"${if(size>0)" size=\"$size\"" else ""}${if(duration>0)" duration=\"${clock(duration)}\"" else ""}${if(s!=null)" pv:subtitleFileUri=\"$s\" pv:subtitleFileType=\"srt\"" else ""}>$u</res>"""+
             (if(s!=null)"""<res protocolInfo="http-get:*:text/srt:*">$s</res><res protocolInfo="http-get:*:smi/caption">$s</res><sec:CaptionInfoEx sec:type="srt">$s</sec:CaptionInfoEx><sec:CaptionInfo sec:type="srt">$s</sec:CaptionInfo>""" else "")+
             "</item></DIDL-Lite>"
     }
 }
 
-internal class DlnaLink(sockets:SocketFactory,private val description:DlnaDescription,private val server:StreamToServer,private val relay:Boolean):StreamToLink{
+internal class DlnaLink(sockets:SocketFactory,private val description:DlnaDescription,private val server:StreamToServer,private val relay:Boolean,
+    /** Set for a screen that does not play MKV; those titles go out as MPEG-TS, with [language] as the first sound. */
+    private val repack:Boolean=false,private val language:String=""):StreamToLink{
+    /** The one sound that was chosen, by its number in the MKV; zero leaves all of them in. */
+    @Volatile var sound=0L
     private val http=localHttp(sockets)
     /** A TV answers to these only after its player has filled its buffer. */
     private val patient=localHttp(sockets,30)
@@ -74,6 +78,8 @@ internal class DlnaLink(sockets:SocketFactory,private val description:DlnaDescri
     /** The screen was working on this title; a stop after that means that it gave up. */
     private var opening=false
     private var accepted:String?=null
+    /** The length that this device read itself; a TV only estimates that of MPEG-TS. */
+    private var whole=0L
 
     private suspend fun call(service:DlnaService,action:String,vararg values:Pair<String,String>,slow:Boolean=false,instance:Boolean=true):Element=withContext(Dispatchers.IO){
         val body="""<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:$action xmlns:u="${service.type}">"""+(if(instance)"<InstanceID>0</InstanceID>" else "")+
@@ -92,17 +98,20 @@ internal class DlnaLink(sockets:SocketFactory,private val description:DlnaDescri
         started=false;live=item.live;goal=if(item.live)0 else at;tries=0;settle=0;position=goal;duration=0;stopped=0;opening=false
         if(used)quietly{transport("Stop")}
         used=true;server.clear()
-        val own=item.kept?.let{server.keep(it,accepted()) ?: throw KeptTitleGone()}
+        val own=if(repack && isMatroska(item))withContext(Dispatchers.IO){
+            server.repack(item.kept?.let{it.open() ?: throw KeptTitleGone()} ?: ProviderFile(item.direct,item.allowHttp),language,accepted(),sound) ?: throw KeptTitleGone()
+        } else item.kept?.let{server.keep(it,accepted()) ?: throw KeptTitleGone()}
+        whole=own?.duration ?: 0;duration=whole
         val type=own?.type ?: mediaType(item.direct,item.live)
         val url=own?.url ?: if(relay)server.relay(item.direct,type,item.allowHttp,item.live) else item.direct
         val text=if(subtitles.isEmpty())null else server.publish("srt","text/srt; charset=utf-8",SubtitleFile.srt(subtitles).toByteArray())
-        try{transport("SetAVTransportURI","CurrentURI" to url,"CurrentURIMetaData" to DlnaXml.didl(item.title,url,type,item.live,text,own?.size ?: 0),slow=true)}
+        try{transport("SetAVTransportURI","CurrentURI" to url,"CurrentURIMetaData" to DlnaXml.didl(item.title,url,type,item.live,text,own?.size ?: 0,whole),slow=true)}
         catch(_:DlnaFault){throw NotPlayable()}
         // A slow answer does not mean that it failed; poll shows what happened.
         try{transport("Play","Speed" to "1",slow=true)}catch(_:DlnaFault){throw NotPlayable()}catch(_:java.io.InterruptedIOException){}
     }
     /** The kinds of file that the screen says it takes, asked once. Not every screen answers. */
-    private suspend fun accepted():String{
+    suspend fun accepted():String{
         accepted?.let{return it}
         val service=description.connection ?: return ""
         return (try{DlnaXml.text(call(service,"GetProtocolInfo",instance=false),"Sink")}catch(e:CancellationException){throw e}catch(_:Exception){null}).orEmpty().also{accepted=it}
@@ -121,7 +130,7 @@ internal class DlnaLink(sockets:SocketFactory,private val description:DlnaDescri
             stopped=0
             quietly{
                 val p=transport("GetPositionInfo")
-                DlnaXml.millis(DlnaXml.text(p,"TrackDuration")).let{if(it>0)duration=it}
+                DlnaXml.millis(DlnaXml.text(p,"TrackDuration")).let{if(it>0 && whole==0L)duration=it}
                 val now=DlnaXml.millis(DlnaXml.text(p,"RelTime"))
                 // Right after a jump a TV can still report the former place.
                 if(goal==0L && (System.nanoTime()>settle || kotlin.math.abs(now-position)<5_000))position=now
