@@ -74,15 +74,29 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.12 | A film series continues under the Metadata add-on in use, so it is shown once | In development; [scope](film-series.md#storage), physical test open |
 | v0.8.10 | A trip that fills itself, three episodes ahead, a check of the sound | In development; [scope](offline.md#a-trip-that-fills-itself), physical test open |
 | v0.8.7 | A trip with a departure check, and a simple screen for children | In development; [scope](offline.md#a-trip), physical test open |
-| Next | Richer programme details through the Companion; TV and guide in one place in the navigation | Planned; [steps](tv-guide.md#next-steps), order in [Watching on a TV](#planned-watching-on-a-tv) |
-| v0.9.x | Android TV, Accessibility & F-Droid readiness | Planned; an own app on the TV comes after playing from the phone and the TV guide, see [the order](#planned-watching-on-a-tv) |
+| v0.9.0 | TV and guide in one place in the navigation; the guide refreshes by itself | In development; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
+| v0.9.1 | Send a film to another device, which asks whether to watch there; go on where another device stopped, per profile | In development; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
+| Later in v0.9.x | Profiles that travel between devices; richer programme details through the Companion | Planned; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
 | v0.10.x | Advanced Playback & Performance | Planned |
+| v0.11.x | Android TV, Accessibility & F-Droid readiness | Planned; was v0.9.x until 28 December 2026. An own app on the TV comes after playing from the phone and the TV guide, see [the order](#planned-watching-on-a-tv) |
 | v1.0.0 | Stable Release | Planned |
 | v1.1.x | Advanced Live TV & EPG, multiview and timeshift evaluation | Planned |
 | v1.2.x | Deep Stream Inspection & Distributed Stream Intelligence (expand the early SDM pilot) | Planned |
 | v1.3.x | Family Controls, Parental Controls & Viewing Statistics | Planned |
 
 The precise accelerated Core patch numbers are proposals implementing the owner's priority; the broader release trains retain the [project plan](project-plan.md). Self-hosted media servers are outside scope, and so are media downloads in Core itself; since the owner decision of 28 December 2026 the separate add-on [Offline Travel Cinema](#6-offline-travel-cinema) keeps titles for the road. F-Droid acceptance/classification is not guaranteed.
+
+### Planned: v0.9.x, TV guide and synced profiles
+
+Owner decision, 28 December 2026: everything around the TV guide and the synced profiles belongs to v0.9.x. Release preparation with Android TV, accessibility and F-Droid moves to v0.11.x, the last step before v1.0.0. The numbers v0.9.0 and v0.9.1 may change places, depending on what is ready first.
+
+| Part | What it brings | What exists |
+| --- | --- | --- |
+| TV and guide | One place at the bottom of the app, with a button next to the search field to change between channels and guide; filters and the group editor stay. Later richer programme details, see the [next steps](tv-guide.md#next-steps) and the [source order](#planned-tv-programme-details-and-source-order) | [The timeline and a page per programme](tv-guide.md) |
+| Send a film | The other device asks whether to watch there, and starts where you were | Pairing through Synced Devices Mesh, and [making titles ready on another device](offline.md#on-another-device) |
+| Synced profiles | A profile has favorites, watched titles and positions on every device, and may have a default device. Somebody can also watch on the device of another by switching to their own profile | [Local profiles](local-profiles.md), separate on each device |
+
+An app on a TV gets no profile of its own: there you choose which profile is watching. It is part of v0.11.x or later.
 
 ### Planned: watching on a TV
 
@@ -91,8 +105,8 @@ Owner decision, 28 December 2026: no own app on a TV yet. First playing from the
 | Order | Step | What exists | What is missing |
 | --- | --- | --- | --- |
 | 1 | Playing from the phone to the TV, dependable for films, episodes and live TV, with subtitles | [Built](stream-to-device.md); one stored film with a subtitle played on the owner's LG TV | Proof on the TV for MKV as MPEG-TS, live TV, episodes and [extra subtitles](extra-subtitles.md) |
-| 2 | TV and guide in one place, richer programme details, refreshing the guide by itself | [The timeline and a page per programme](tv-guide.md) | The [next steps](tv-guide.md#next-steps) of the guide |
-| Later | StreamCore on Android TV | Catalog, player and add-ons of the Android app | Screens for a distance, operation with a remote control, a place in the TV's launcher |
+| 2 (v0.9.x) | TV and guide in one place, richer programme details, refreshing the guide by itself | [The timeline and a page per programme](tv-guide.md) | The [next steps](tv-guide.md#next-steps) of the guide |
+| Later (v0.11.x) | StreamCore on Android TV | Catalog, player and add-ons of the Android app | Screens for a distance, operation with a remote control, a place in the TV's launcher |
 | Later | The phone helps the TV: passing on a source, continuing on every device, one stream per account | Pairing and film knowledge through Synced Devices Mesh; positions of offline titles only | The rest of [the plan](nl/webos-onderzoek.md#de-tv-als-eindapparaat) (Dutch) |
 | Later | The guide and zapping with a remote control; titles kept on the TV or a USB drive | The timeline for touch; Offline Travel Cinema on phones and tablets | A version for the TV |
 | Later | LG webOS and Samsung Tizen | [Research and trials](nl/webos-onderzoek.md) (Dutch) | A separate web app; a small measuring app on a real TV comes first |
@@ -167,6 +181,7 @@ To settle before building: how well TMDB covers Dutch episodes (not measured yet
 | v0.8.1 | Optimized release: about 3 MB instead of 22 | Released; physical test open |
 | Later | Series, sharing without a button, dividing lookups with quotas and task takeover | Planned |
 | Later | Optional off-LAN connectivity, store-and-forward, conflict review | Planned |
+| With Core v0.9.x | Sending a film and profiles between devices; what Mesh itself needs for it is not settled | [Scope](#planned-v09x-tv-guide-and-synced-profiles) |
 | Later | Optional profile continuity and distributed stream inspection, separately scoped | Planned |
 | v1.0.0 | Stable Release | Planned |
 

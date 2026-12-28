@@ -468,4 +468,4 @@ Deze besluiten wijken af van teksten in `distributed-stream-intelligence-roadmap
 Nog open:
 
 1. Akkoord met één app met interne modules, en Kotlin/JS voor de regels met TypeScript voor de interface?
-2. Gaat webOS vóór of na de geplande Android TV-versie (v0.9.x)? De bediening op afstand kan één ontwerp delen.
+2. Gaat webOS vóór of na de geplande Android TV-versie (v0.11.x, eerder v0.9.x)? De bediening op afstand kan één ontwerp delen.
