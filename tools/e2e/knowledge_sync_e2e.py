@@ -172,23 +172,24 @@ def main():
                 problems = [f"{name}: {e}" for name, f in (("host", host), ("guest", guest)) if (e := f.exception())]
             if problems: raise RuntimeError("\n".join(problems))
         scenario("Two devices swipe one pile of common titles live and see the same matches", [], live)
-        def away():
+        def together(on_tablet, on_phone):
+            """Both apps are on screen; a slow delivery also shows what the add-on did in the meantime."""
             seed(A); seed(B); start_mesh(A); start_mesh(B)
             with ThreadPoolExecutor(2) as pool:
-                tablet = pool.submit(core, B, "awayTablet"); phone = pool.submit(core, A, "awayPhone")
+                tablet = pool.submit(core, B, on_tablet); phone = pool.submit(core, A, on_phone)
+                seen = []; started = time.time(); looks = 0
+                while not (phone.done() and tablet.done()):
+                    time.sleep(1)
+                    if time.time() - started > 45 + 15 * looks and looks < 13:
+                        seen += [f"{int(time.time() - started)}s " + addon_state(d, threads=looks in (0, 3, 6)) for d in (A, B)]; looks += 1
                 problems = [f"{name}: {e}" for name, f in (("phone", phone), ("tablet", tablet)) if (e := f.exception())]
+            if seen: print("\n".join(["Slow delivery:"] + seen), flush=True)
             if problems: raise RuntimeError("\n".join(problems))
+        def away():
+            together("awayTablet", "awayPhone")
         scenario("Titles chosen on the phone are made ready by the other device, which reports back", [], away)
         def watch_on():
-            seed(A); seed(B); start_mesh(A); start_mesh(B)
-            with ThreadPoolExecutor(2) as pool:
-                tablet = pool.submit(core, B, "watchTablet"); phone = pool.submit(core, A, "watchPhone")
-                seen = []; started = time.time()
-                while not phone.done() and time.time() - started < 230:
-                    time.sleep(15); round = len(seen)
-                    seen += [f"{int(time.time() - started)}s " + addon_state(d, threads=round in (4, 12)) for d in (A, B)]
-                problems = [f"{name}: {e}" for name, f in (("phone", phone), ("tablet", tablet)) if (e := f.exception())]
-            if problems: raise RuntimeError("\n".join(problems + seen))
+            together("watchTablet", "watchPhone")
         scenario("A film sent to the other device is accepted there and tells how far it came", [], watch_on)
         def revoked():
             seed(A, manual="id-1"); seed(B); mesh(B, "revoke"); start_mesh(B)
