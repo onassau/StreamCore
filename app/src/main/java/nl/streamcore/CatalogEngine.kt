@@ -228,6 +228,7 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
         val old=store.metadata(s.id)
         val x=xtream(s)
         val warnings=ArrayList<String>()
+        var channels=false
         var guideUrl=s.epg.ifBlank{x?.epg() ?: old.guideUrl}
         val path=validateUrl(s.url,s.allowHttp).path.orEmpty().lowercase()
         val direct=s.kind==SourceKind.DIRECT || (s.kind==SourceKind.AUTO && x==null && path.substringAfterLast('.') in setOf("ts","mp4","mkv","mpd","aac","mp3"))
@@ -238,6 +239,7 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
                 metrics.measure(tr("Inlezen ")+group.first()){produce(gen)}
                 currentCoroutineContext().ensureActive()
                 activate(s.id,gen,group,portion=selection.portion)
+                if(MediaKind.TV.name in group)channels=true
                 true
             } catch(e:CancellationException) {
                 discard(s.id,gen,group,"cancelled",tr("Geannuleerd"))
@@ -277,6 +279,8 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
         } else playlist()
         store.saveMetadata(s.id,old.copy(synced=System.currentTimeMillis(),guideUrl=guideUrl,warning=warnings.joinToString(" · ").ifBlank{null}))
         val guideOk=if(selection.epg)guide(s,selection.portion) else true
+        // New channels without their guide say nothing. A failure keeps the old guide and does not undo the channels.
+        if(guideFollows(selection,channels,timelinePrefs.guideAfterTv(s.id)) && (guideUrl.isNotBlank() || xtream(s)!=null) && dao.channelIds(s.id).isNotEmpty())guide(s)
         return warnings.isEmpty() && guideOk
     }
     private suspend fun guide(s:Source,portion:Boolean=false):Boolean {

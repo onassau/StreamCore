@@ -5,8 +5,8 @@
     "tabs": {
       "steps": [
         {
-          "title": "De zes schermen",
-          "text": "Onderin wissel je tussen je bronnen, films, series, zenders, de tv-gids en je bibliotheek. Elke tik begint bovenaan, zonder zoekopdracht of filters."
+          "title": "De vijf schermen",
+          "text": "Onderin wissel je tussen je bronnen, films, series, tv en je bibliotheek. Elke tik begint bovenaan, zonder zoekopdracht of filters."
         }
       ]
     },
@@ -38,15 +38,7 @@
       "steps": [
         {
           "title": "TV",
-          "text": "Live zenders, te kiezen per land en categorie."
-        }
-      ]
-    },
-    "tab.guide": {
-      "steps": [
-        {
-          "title": "Tv-gids",
-          "text": "Wat er nu en de komende dagen op tv is."
+          "text": "Je live zenders en de tv-gids op één plek."
         }
       ]
     },
@@ -118,7 +110,7 @@
       "steps": [
         {
           "title": "TV",
-          "text": "Kies via Menu een land en categorie. Bij een zender zie je wat er nu op is."
+          "text": "Kies via Menu een land en categorie. Bij een zender zie je wat er nu op is. De knop naast de filters wisselt tussen zenders en tv-gids."
         }
       ]
     },
@@ -207,6 +199,22 @@
         {
           "title": "Weergave",
           "text": "Wissel tussen rijen per kanaal, rijen per genre en alles onder elkaar. Je beheert hier ook welke rijen je ziet."
+        }
+      ]
+    },
+    "tv.view": {
+      "steps": [
+        {
+          "title": "Zenders of tv-gids",
+          "text": "Links de zenders, rechts de gids. Zoektekst, filters en menu gelden voor allebei."
+        }
+      ]
+    },
+    "tv.manage": {
+      "steps": [
+        {
+          "title": "Groepen beheren",
+          "text": "Kies hier welke groepen en zenders je ziet, voor de lijst en voor de gids."
         }
       ]
     },
@@ -478,7 +486,7 @@
       "steps": [
         {
           "title": "Programma",
-          "text": "Blauw is nu op tv. Tik voor de beschrijving, de tijden en wat erna komt."
+          "text": "Blauw is nu op tv. Een pijltje betekent dat de film of serie ook in je catalogus staat. Tik voor de beschrijving, of om vanaf het begin te kijken."
         }
       ]
     },
@@ -615,8 +623,8 @@
     {
       "screen": "movies",
       "topic": "tabs",
-      "title": "Zes schermen",
-      "text": "Bronnen, films, series, zenders, de tv-gids en je eigen bibliotheek."
+      "title": "Vijf schermen",
+      "text": "Bronnen, films, series, tv met de gids, en je eigen bibliotheek."
     },
     {
       "screen": "movies",

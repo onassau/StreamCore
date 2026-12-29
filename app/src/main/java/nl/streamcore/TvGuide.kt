@@ -1,6 +1,7 @@
 package nl.streamcore
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableState
@@ -13,7 +14,14 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
@@ -27,12 +35,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -98,20 +109,19 @@ internal fun guideTimes(p:VisibleProgramme)=guideTime(p.start)+" – "+guideTime
         val next=(if(placed)offset else first).coerceIn(0f,max)
         if(next!=offset)offset=next
     }
-    suspend fun to(target:Float){state.animateScrollBy(target.coerceIn(0f,max)-offset)}
+    suspend fun to(target:Float){if(placed)state.animateScrollBy(target.coerceIn(0f,max)-offset)}
     companion object{val saver=Saver<GuideScroll,Float>({it.offset.takeIf{_->it.placed} ?: -1f},{GuideScroll(if(it<0f)Float.NaN else it)})}
 }
-@Composable internal fun rememberMinute():Long{
-    val now by produceState(System.currentTimeMillis()){while(true){delay(60_000L-System.currentTimeMillis()%60_000L);value=System.currentTimeMillis()}}
-    return now
-}
+@Composable internal fun rememberMinute():State<Long> =
+    produceState(System.currentTimeMillis()){while(true){delay(60_000L-System.currentTimeMillis()%60_000L);value=System.currentTimeMillis()}}
 
 /**
  * Channels below each other, time from left to right. The channels stay at the left and the hours at the top;
  * a swipe in any row moves all of them. Only what is near the screen is composed.
  */
 @Composable internal fun GuideTimeline(count:Int,key:(Int)->Any,channel:(Int)->Media?,programmes:@Composable (Media)->List<VisibleProgramme>?,
-    start:Long,end:Long,now:Long,scroll:GuideScroll,logo:@Composable (Media,Modifier)->Unit,picture:@Composable (Media,VisibleProgramme)->Unit,play:(Media)->Unit,open:(Media,VisibleProgramme)->Unit){
+    start:Long,end:Long,now:Long,scroll:GuideScroll,logo:@Composable (Media,Modifier)->Unit,picture:@Composable (Media,VisibleProgramme)->Unit,play:(Media)->Unit,
+    open:(Media,VisibleProgramme)->Unit,matches:@Composable (List<VisibleProgramme>?)->Map<String,GuideMatch> ={emptyMap()}){
     val density=LocalDensity.current
     val perMilli=with(density){minuteWidth.toPx()}/60_000f
     val list=rememberLazyListState()
@@ -132,10 +142,10 @@ internal fun guideTimes(p:VisibleProgramme)=guideTime(p.start)+" – "+guideTime
             },state=list,contentPadding=PaddingValues(bottom=72.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
                 items(count,key=key){i->
                     channel(i)?.let{m->
-                        val rows=programmes(m)
+                        val rows=programmes(m);val known=matches(rows)
                         Row(Modifier.fillMaxWidth().height(rowHeight)){
                             GuideChannel(m,logo){play(m)}
-                            GuideTrack(rows,start,end,now,scroll,perMilli,view,Modifier.weight(1f).fillMaxHeight(),{picture(m,it)}){open(m,it)}
+                            GuideTrack(rows,known,start,end,now,scroll,perMilli,view,Modifier.weight(1f).fillMaxHeight(),{picture(m,it)}){open(m,it)}
                         }
                     }
                 }
@@ -177,7 +187,7 @@ internal fun guideTarget(start:Long,now:Long,view:Float,perMilli:Float)=(now-sta
         }
     }
 }
-@Composable private fun GuideTrack(programmes:List<VisibleProgramme>?,start:Long,end:Long,now:Long,scroll:GuideScroll,perMilli:Float,view:Float,modifier:Modifier,picture:@Composable (VisibleProgramme)->Unit,open:(VisibleProgramme)->Unit){
+@Composable private fun GuideTrack(programmes:List<VisibleProgramme>?,known:Map<String,GuideMatch>,start:Long,end:Long,now:Long,scroll:GuideScroll,perMilli:Float,view:Float,modifier:Modifier,picture:@Composable (VisibleProgramme)->Unit,open:(VisibleProgramme)->Unit){
     if(programmes==null){
         Box(modifier.padding(start=4.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(12.dp),contentAlignment=Alignment.CenterStart){PlaceholderText(2)}
         return
@@ -188,13 +198,13 @@ internal fun guideTarget(start:Long,now:Long,view:Float,perMilli:Float)=(now-sta
     val first by remember(step){derivedStateOf{floor(scroll.offset/step).toLong()}}
     val from=start+(first-1)*HALF_HOUR;val until=start+(first+2)*HALF_HOUR+(view/perMilli).toLong()
     val near=remember(blocks,from,until){blocks.filter{it.end>from && it.start<until}}
-    Layout({near.forEach{b->key(b.start){GuideCell(b,now,{(b.start-start)*perMilli-scroll.offset},picture,open)}}},modifier.clipToBounds()){measurables,c->
+    Layout({near.forEach{b->key(b.start){GuideCell(b,b.programme?.id in known,now,{(b.start-start)*perMilli-scroll.offset},picture,open)}}},modifier.clipToBounds()){measurables,c->
         val gap=3.dp.roundToPx()
         val items=measurables.mapIndexed{i,m->m.measure(Constraints.fixed(((near[i].end-near[i].start)*perMilli-gap).roundToInt().coerceAtLeast(1),c.maxHeight))}
         layout(c.maxWidth,c.maxHeight){items.forEachIndexed{i,p->p.place(((near[i].start-start)*perMilli-scroll.offset).roundToInt(),0)}}
     }
 }
-@Composable private fun GuideCell(b:GuideBlock,now:Long,left:()->Float,picture:@Composable (VisibleProgramme)->Unit,open:(VisibleProgramme)->Unit){
+@Composable private fun GuideCell(b:GuideBlock,own:Boolean,now:Long,left:()->Float,picture:@Composable (VisibleProgramme)->Unit,open:(VisibleProgramme)->Unit){
     val p=b.programme;val live=p!=null && now in b.start until b.end;val past=b.end<=now
     val scheme=MaterialTheme.colorScheme
     val fill=when{live->onAir;p==null || past->SolidColor(scheme.surfaceContainerLow);else->SolidColor(scheme.surfaceContainerHighest)}
@@ -209,6 +219,7 @@ internal fun guideTarget(start:Long,now:Long,view:Float,perMilli:Float)=(now-sta
             val words=m.measure(c.copy(minWidth=0,minHeight=0,maxWidth=maxOf(c.maxWidth-hidden,minOf(64.dp.roundToPx(),c.maxWidth))))
             layout(c.maxWidth,words.height){words.place(minOf(hidden,c.maxWidth-words.width),0)}
         }.padding(horizontal=if(narrow)6.dp else 10.dp),verticalAlignment=Alignment.CenterVertically){
+            if(own && !narrow)Icon(Icons.Default.Replay,tr("Ook in je catalogus"),Modifier.padding(end=6.dp).size(18.dp),tint=if(live)Color.White else scheme.primary)
             // A short programme needs its width for the title.
             if(p!=null && live && b.end-b.start>=45*60_000L)picture(p)
             Column(Modifier.weight(1f,false)){
@@ -220,62 +231,111 @@ internal fun guideTarget(start:Long,now:Long,view:Float,perMilli:Float)=(now-sta
     }
 }
 
-@Composable internal fun Guide(vm:MainModel,visible:Boolean=true) {
-    var day by rememberSaveable{mutableIntStateOf(0)}
-    var search by rememberSaveable{mutableStateOf("")}
-    var filter by rememberSaveable{mutableStateOf(vm.browsePreferences.guideSource())}
-    val sources=vm.sources.filter{it.enabled}
-    val effectiveSource=filter.takeIf{candidate->sources.any{it.id==candidate}}.orEmpty()
-    val ids=sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.map{it.id}
-    var choice by remember(effectiveSource){mutableStateOf(vm.browsePreferences.readGuide(effectiveSource))}
-    var chooseGroup by rememberSaveable{mutableStateOf(false)}
-    fun update(next:BrowseChoice){choice=next;vm.browsePreferences.writeGuide(effectiveSource,next)}
-    val now=rememberMinute()
-    val zone=ZoneId.systemDefault()
-    val today=Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-    val date=today.plusDays(day.toLong())
-    val start=remember(date,zone){date.atStartOfDay(zone).toInstant().toEpochMilli()}
-    val end=remember(date,zone){date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()}
-    val groups by remember(ids,start,end){vm.dao.guideGroups(ids,start,end)}.collectAsState(initial=emptyList())
-    val rows=remember(ids,search,start,end,choice){vm.guidePage(ids,search,start,end,choice)}.collectAsLazyPagingItems()
-    val scroll=rememberSaveable(saver=GuideScroll.saver){GuideScroll()}
-    val coroutine=rememberCoroutineScope()
-    var opened by remember{mutableStateOf<Pair<Media,VisibleProgramme>?>(null)}
-    Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        CatalogSearchPanel(search,{search=it},tr("Zender of programma zoeken"),sources,effectiveSource,fieldModifier=rememberSearchBack(search,visible){search=""},onSource=
-            {filter=it;vm.browsePreferences.setGuideSource(it)},additionalSummary=catalogFilterSummary(choice)){
-            CatalogGroupControl(choice){chooseGroup=true}
+/** The two ways to look at the same channels. Source, filters, menu and search belong to both. */
+internal enum class TvView(private val nl:String){CHANNELS("Zenders"),GUIDE("Tv-gids");val label get()=tr(nl)}
+/** The guide in small: three programmes that start and end at different moments, with the line of now through them. */
+private val guideIcon:ImageVector by lazy{
+    ImageVector.Builder("Guide",24.dp,24.dp,24f,24f).apply{
+        path(fill=SolidColor(Color.Black)){
+            fun bar(left:Float,top:Float,right:Float,bottom:Float,start:Float,end:Float){
+                moveTo(left+start,top);horizontalLineTo(right-end);arcToRelative(end,end,0f,false,true,end,end);verticalLineTo(bottom-end);arcToRelative(end,end,0f,false,true,-end,end)
+                horizontalLineTo(left+start);arcToRelative(start,start,0f,false,true,-start,-start);verticalLineTo(top+start);arcToRelative(start,start,0f,false,true,start,-start);close()
+            }
+            // The line leaves a gap in every bar, otherwise bar and line become one spot at this size.
+            listOf(2f to 16.5f,4.6f to 22f,3.2f to 19.4f).forEachIndexed{i,(from,to)->
+                val top=6.6f+i*5.3f
+                bar(from,top,7.7f,top+3.8f,1.2f,.3f);bar(11.5f,top,to,top+3.8f,.3f,1.2f)
+            }
+            bar(8.75f,4f,10.45f,22.4f,.85f,.85f)
+            moveTo(6.6f,1.5f);horizontalLineToRelative(6f);lineTo(9.6f,6f);close()
         }
-        BoxWithConstraints(Modifier.fillMaxWidth()){
-            val density=LocalDensity.current
-            val view=with(density){(maxWidth-channelWidth).toPx()};val perMilli=with(density){minuteWidth.toPx()}/60_000f
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
-                if(search.isBlank())Button(onClick={
-                    val first=today.atStartOfDay(zone).toInstant().toEpochMilli();day=0
-                    coroutine.launch{scroll.to(guideTarget(first,System.currentTimeMillis(),view,perMilli))}
-                },modifier=Modifier.helpTopic("guide.now"),contentPadding=PaddingValues(horizontal=16.dp)){Text(tr("Nu"))}
-                Row(Modifier.helpTopic("guide.day"),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    repeat(GUIDE_DAYS){i->FilterChip(selected=day==i,onClick={day=i},label={Text(guideDayLabel(today.plusDays(i.toLong()),today))})}
+    }.build()
+}
+/** One button of two halves, like the choice between list and covers, and the menu for both as its last cell. */
+@Composable internal fun TvViewToggle(view:TvView,select:(TvView)->Unit,sources:List<Source>,manage:(Source)->Unit){
+    var menu by remember{mutableStateOf(false)}
+    val shape=RoundedCornerShape(12.dp);val scheme=MaterialTheme.colorScheme
+    Row(Modifier.clip(shape).background(scheme.surface).border(1.dp,scheme.outline,shape),verticalAlignment=Alignment.CenterVertically){
+        Row(Modifier.helpTopic("tv.view").selectableGroup()){
+            TvView.entries.forEachIndexed{index,option->
+                val chosen=view==option
+                if(index>0)Box(Modifier.width(1.dp).height(48.dp).background(scheme.outline))
+                Box(Modifier.size(48.dp).background(if(chosen)scheme.secondaryContainer else scheme.surface).selectable(selected=chosen,role=Role.RadioButton){select(option)}
+                    .semantics{contentDescription=option.label},contentAlignment=Alignment.Center){
+                    Icon(if(option==TvView.GUIDE)guideIcon else Icons.Default.LiveTv,null,Modifier.size(if(option==TvView.GUIDE)27.dp else 24.dp),tint=if(chosen)scheme.onSecondaryContainer else scheme.primary)
                 }
             }
         }
-        when{
-            rows.loadState.refresh is LoadState.Loading && rows.itemCount==0 -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            rows.loadState.refresh is LoadState.Error -> TextButton(onClick={rows.retry()}){Text(tr("Opnieuw proberen"))}
-            rows.itemCount==0 -> if(vm.guideCounts.any{it.source in ids && it.count>0})
-                Empty(tr("Geen overeenkomende programma's of zenders"),tr("Pas de zoekopdracht, landenfilter of dag aan."))
-            else Empty(tr("Geen EPG beschikbaar"),tr("Synchroniseer TV en daarna EPG via vernieuwen."))
-            search.isBlank() -> GuideTimeline(rows.itemCount,rows.itemKey{it.source+":"+it.id},{rows[it]},{m->guideProgrammes(vm,m,start,end)},start,end,now,scroll,
-                {m,modifier->ProviderArtwork(m,vm.sources.find{it.id==m.source},modifier)},{m,p->GuidePicture(vm,m,p)},{vm.play(it)}){m,p->opened=m to p}
-            // Hits can be hours apart, so a search lists them per channel instead of on the timeline.
-            else -> LazyColumn(contentPadding=PaddingValues(bottom=72.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                items(rows.itemCount,key=rows.itemKey{it.source+":"+it.id}){i->
-                    rows[i]?.let{m->GuideHits(vm,m,start,end,now,search){opened=m to it}}
+        if(sources.isNotEmpty()){
+            Box(Modifier.width(1.dp).height(48.dp).background(scheme.outline))
+            Box{
+                // As narrow as the dots allow, so that the search field stays readable on a small phone.
+                Box(Modifier.size(32.dp,48.dp).helpTopic("tv.manage").clickable(role=Role.Button){menu=true}.semantics{contentDescription=tr("Meer voor zenders en gids")},contentAlignment=Alignment.Center){
+                    Icon(Icons.Default.MoreVert,null,Modifier.size(20.dp),tint=scheme.primary)
+                }
+                DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
+                    sources.forEach{s->DropdownMenuItem(text={Text(tr("Groepen beheren")+if(sources.size>1)" · "+s.name else "",maxLines=1,overflow=TextOverflow.Ellipsis)},
+                        onClick={menu=false;manage(s)},leadingIcon={Icon(Icons.Default.Tune,null)})}
                 }
             }
         }
     }
-    if(chooseGroup)RegionGroupPicker(groups,choice,::update,{chooseGroup=false})
+}
+/** The day and the place in it. A new [fresh] starts at today and at now. */
+@Stable internal class GuideTime(private val minute:State<Long>,chosen:MutableIntState,val scroll:GuideScroll){
+    private val zone=ZoneId.systemDefault()
+    /** Read this only where the minute is drawn, so that the rest of the screen does not follow it. */
+    val now get()=minute.value
+    val today:LocalDate get()=Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+    var day by chosen
+    val start get()=today.plusDays(day.toLong()).atStartOfDay(zone).toInstant().toEpochMilli()
+    val end get()=today.plusDays(day+1L).atStartOfDay(zone).toInstant().toEpochMilli()
+}
+@Composable internal fun rememberGuideTime(fresh:Int):GuideTime{
+    val now=rememberMinute()
+    val day=rememberSaveable(fresh){mutableIntStateOf(0)}
+    val scroll=rememberSaveable(fresh,saver=GuideScroll.saver){GuideScroll()}
+    return remember(now,day,scroll){GuideTime(now,day,scroll)}
+}
+@Composable internal fun GuideDays(time:GuideTime,action:@Composable ()->Unit){
+    val coroutine=rememberCoroutineScope()
+    BoxWithConstraints(Modifier.fillMaxWidth()){
+        val density=LocalDensity.current
+        val view=with(density){(maxWidth-channelWidth).toPx()};val perMilli=with(density){minuteWidth.toPx()}/60_000f
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
+                Button(onClick={
+                    time.day=0;val first=time.start
+                    coroutine.launch{time.scroll.to(guideTarget(first,System.currentTimeMillis(),view,perMilli))}
+                },modifier=Modifier.helpTopic("guide.now"),contentPadding=PaddingValues(horizontal=16.dp)){Text(tr("Nu"))}
+                Row(Modifier.helpTopic("guide.day"),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    repeat(GUIDE_DAYS){i->FilterChip(selected=time.day==i,onClick={time.day=i},label={Text(guideDayLabel(time.today.plusDays(i.toLong()),time.today))})}
+                }
+            }
+            action()
+        }
+    }
+}
+/** The same channels as the list, by the same filters, with the hours beside them. */
+@Composable internal fun GuideRows(vm:MainModel,time:GuideTime,scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,visible:Boolean){
+    val start=time.start;val end=time.end;val now=time.now;val search=scope.search
+    val rows=remember(scope,navCountry,navCategory,start,end){vm.guidePage(scope,navCountry,navCategory,start,end)}.collectAsLazyPagingItems()
+    var opened by remember{mutableStateOf<Pair<Media,VisibleProgramme>?>(null)}
+    when{
+        rows.loadState.refresh is LoadState.Loading && rows.itemCount==0 -> LinearProgressIndicator(Modifier.fillMaxWidth())
+        rows.loadState.refresh is LoadState.Error -> TextButton(onClick={rows.retry()}){Text(tr("Opnieuw proberen"))}
+        rows.itemCount==0 -> if(vm.guideCounts.any{it.source in scope.sources && it.count>0})
+            Empty(tr("Geen overeenkomende programma's of zenders"),if(scope.choice.favorites)tr("Je favoriete zenders hebben op deze dag geen gids. Zet Favorieten uit in de zoekfilters.") else tr("Pas de zoekopdracht, landenfilter of dag aan."))
+        else Empty(tr("Geen EPG beschikbaar"),tr("Synchroniseer TV via vernieuwen; de gids volgt vanzelf."))
+        search.isBlank() -> GuideTimeline(rows.itemCount,rows.itemKey{it.source+":"+it.id},{rows[it]},{m->guideProgrammes(vm,m,start,end)},start,end,now,time.scroll,
+            {m,modifier->ProviderArtwork(m,vm.sources.find{it.id==m.source},modifier)},{m,p->GuidePicture(vm,m,p)},{vm.play(it)},{m,p->opened=m to p}){rememberGuideMatches(vm,it)}
+        // Hits can be hours apart, so a search lists them per channel instead of on the timeline.
+        else -> LazyColumn(contentPadding=PaddingValues(bottom=72.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+            items(rows.itemCount,key=rows.itemKey{it.source+":"+it.id}){i->
+                rows[i]?.let{m->GuideHits(vm,m,start,end,now,search){opened=m to it}}
+            }
+        }
+    }
     // The player lies over the page; closing it returns to the programme.
     if(visible)opened?.let{(m,p)->GuideProgrammePage(m,p,vm,now,{opened=m to it}){opened=null}}
 }

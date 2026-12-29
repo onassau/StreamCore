@@ -22,6 +22,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 
@@ -35,18 +38,33 @@ internal fun guideStatus(p:VisibleProgramme,now:Long):String=when(guideMoment(p.
 }
 /** What the guide itself knows about a programme. Everything here also works without any add-on. */
 @Composable internal fun GuideProgrammePage(channel:Media,p:VisibleProgramme,vm:MainModel,now:Long,select:(VisibleProgramme)->Unit,close:()->Unit){
-    val details=rememberProgrammeDetails(vm,p);val source=vm.sources.find{it.id==channel.source}
+    val source=vm.sources.find{it.id==channel.source}
+    // Both at once, so the page takes its final shape in one step.
+    var known by remember(p.source,p.id,p.generation){mutableStateOf<Pair<ProgrammeDetails,GuideMatch?>?>(null)}
+    LaunchedEffect(p.source,p.id,p.generation,vm.sources,vm.importing){
+        val details=withContext(Dispatchers.IO){runCatching{vm.engine.crypto.programme(p)}.getOrDefault(ProgrammeDetails())}
+        val own=try{vm.guideMatches(listOf(p))[p.id]}catch(e:CancellationException){throw e}catch(_:Exception){null}
+        known=details to own
+    }
+    val details=known?.first;val own=known?.second
+    var ownDetails by remember(p.source,p.id){mutableStateOf<Media?>(null)}
+    val coroutine=rememberCoroutineScope();val lifecycle=androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val following by remember(channel.source,channel.epgId,p.end){vm.dao.programmes(channel.source,channel.epgId,p.end,p.end+24*3600_000L)}.collectAsState(initial=null)
     BackScreenChrome()
     Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){
             GuideProgrammeContent(channel,p,now,details,following?.filter{it.start>=p.end}?.distinctBy{it.start}?.take(3),
-                {ProviderArtwork(channel,source,it)},{icon,m->ProviderArtwork(programmeArtwork(channel,p,icon),source,m,ContentScale.Fit)},{vm.play(channel)},select,close)
+                {ProviderArtwork(channel,source,it)},{icon,m->ProviderArtwork(programmeArtwork(channel,p,icon),source,m,ContentScale.Fit)},{vm.play(channel)},select,close,
+                own?.let{match->{GuideOwnTitle(match,{ProviderArtwork(match.media,vm.sources.find{it.id==match.media.source},it)},{
+                    if(match.media.kind==MediaKind.SERIES)vm.openSeries(match.media)
+                    else vm.entryActions.start(coroutine){vm.playChecked(match.media,smart=true,stillHere={lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)},restart=true)}
+                }){ownDetails=match.media}}})
         }
     }
+    ownDetails?.let{MediaDetailsDialog(it,vm){ownDetails=null}}
 }
 @Composable internal fun GuideProgrammeContent(channel:Media,p:VisibleProgramme,now:Long,details:ProgrammeDetails?,following:List<VisibleProgramme>?,
-    logo:@Composable (Modifier)->Unit,picture:@Composable (String,Modifier)->Unit,play:()->Unit,select:(VisibleProgramme)->Unit,close:()->Unit){
+    logo:@Composable (Modifier)->Unit,picture:@Composable (String,Modifier)->Unit,play:()->Unit,select:(VisibleProgramme)->Unit,close:()->Unit,own:(@Composable ()->Unit)?=null){
     val scroll=remember(p.source,p.id){androidx.compose.foundation.ScrollState(0)}
     val scheme=MaterialTheme.colorScheme
     val live=guideMoment(p.start,p.end,now)==GuideMoment.LIVE
@@ -76,6 +94,7 @@ internal fun guideStatus(p:VisibleProgramme,now:Long):String=when(guideMoment(p.
                 val action:@Composable RowScope.()->Unit={Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(8.dp));Text(if(live)tr("Kijk live") else tr("Kijk nu naar {0}",channel.displayTitle()),maxLines=1,overflow=TextOverflow.Ellipsis)}
                 if(live)Button(onClick=play,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),content=action)
                 else FilledTonalButton(onClick=play,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),content=action)
+                own?.invoke()
                 GuideSection(tr("In deze uitzending")){
                     val description=details?.description?.trim()
                     if(description==null)PlaceholderText()

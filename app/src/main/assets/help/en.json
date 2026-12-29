@@ -5,8 +5,8 @@
     "tabs": {
       "steps": [
         {
-          "title": "The six screens",
-          "text": "At the bottom you switch between your sources, movies, series, channels, the TV guide and your library. Every tap starts at the top, without a search or filters."
+          "title": "The five screens",
+          "text": "At the bottom you switch between your sources, movies, series, TV and your library. Every tap starts at the top, without a search or filters."
         }
       ]
     },
@@ -38,15 +38,7 @@
       "steps": [
         {
           "title": "TV",
-          "text": "Live channels, by country and category."
-        }
-      ]
-    },
-    "tab.guide": {
-      "steps": [
-        {
-          "title": "TV guide",
-          "text": "What is on now and in the days ahead."
+          "text": "Your live channels and the TV guide in one place."
         }
       ]
     },
@@ -118,7 +110,7 @@
       "steps": [
         {
           "title": "TV",
-          "text": "Pick a country and category through Menu. Each channel shows what is on now."
+          "text": "Pick a country and category through Menu. Each channel shows what is on now. The button next to the filters switches between channels and TV guide."
         }
       ]
     },
@@ -207,6 +199,22 @@
         {
           "title": "View",
           "text": "Switch between rows by channel, rows by genre and everything in one list. You also manage which rows you see here."
+        }
+      ]
+    },
+    "tv.view": {
+      "steps": [
+        {
+          "title": "Channels or TV guide",
+          "text": "Channels on the left, the guide on the right. Your search, filters and menu apply to both."
+        }
+      ]
+    },
+    "tv.manage": {
+      "steps": [
+        {
+          "title": "Manage groups",
+          "text": "Choose which groups and channels you see, in the list and in the guide."
         }
       ]
     },
@@ -478,7 +486,7 @@
       "steps": [
         {
           "title": "Programme",
-          "text": "Blue is on now. Tap for the description, the times and what comes next."
+          "text": "Blue is on now. An arrow means the movie or series is also in your catalog. Tap for the description, or to watch it from the beginning."
         }
       ]
     },
@@ -615,8 +623,8 @@
     {
       "screen": "movies",
       "topic": "tabs",
-      "title": "Six screens",
-      "text": "Sources, movies, series, channels, the TV guide and your own library."
+      "title": "Five screens",
+      "text": "Sources, movies, series, TV with its guide, and your own library."
     },
     {
       "screen": "movies",
