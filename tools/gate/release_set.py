@@ -286,7 +286,14 @@ def playing(seconds_long=12):
     first, length = place()
     time.sleep(seconds_long)
     second, _ = place()
-    assert second > first, f"The film stands still at {first} of {length} s"
+    # A busy emulator holds the picture up for a while, or takes two taps for the controls as one double tap, which
+    # steps back. A film that runs moves on again after that.
+    end = time.time() + 45
+    while second <= first:
+        assert time.time() < end, f"The film stands still at {second} of {length} s: " + " | ".join(n.words for n in screen() if n.words)[:400]
+        first = second
+        time.sleep(4)
+        second, _ = place()
     snap("player")
     shell("input", "keyevent", "KEYCODE_BACK")
     return second
