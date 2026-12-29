@@ -25,8 +25,6 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -50,7 +48,7 @@ import kotlin.math.roundToInt
     val back={if(adding)adding=false else close()}
     val arrangement=rememberSeriesArrangement(vm,series)
     BackScreenChrome()
-    Dialog(onDismissRequest=back,properties=DialogProperties(usePlatformDefaultWidth=false)){
+    FullScreenDialog(back){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
             Box(Modifier.fillMaxSize().safeDrawingPadding(),contentAlignment=Alignment.TopCenter){
                 if(adding)AddFilmPage(series,remember(series,all){relatedFilms(series,all)},back,close,{ref->change{library.edit(profile,key,ref,true)}},{item->change{library.add(profile,key,item)}})

@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.2 — Watch on another device, and every list stays put (development · code 152)
+## v0.9.2 — Watch on another device, and every list stays put (development · code 154)
 
 **Watching on another device** (code 140)
 
@@ -101,6 +101,14 @@ Needs no newer add-on. [How it works](docs/catalog-continuity.md#v092--cards-tha
 - **Filtering series by when they were added** works now as well.
 
 Needs no newer add-on. [How it works](docs/catalog-discovery.md#v092--new-and-popular-first).
+
+**The bottom of a page is on the screen** (code 154)
+
+- **The process bar is no longer cut off** on phones with Android 15 or later. On a page over the whole screen, such as the films of a person, a collection or the details, only the top of the bar stood above the edge. The terminal was cut off with it, and so was the end of a long list.
+- These pages now also use the strip behind the status bar, which used to be dimmed.
+- An upright trailer no longer stands too low either.
+
+Needs no newer add-on. [How it works](docs/cinematic-interface.md#a-page-over-the-whole-screen).
 
 Not yet tested on physical devices.
 
