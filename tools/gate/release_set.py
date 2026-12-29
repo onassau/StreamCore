@@ -197,6 +197,14 @@ def play_button(nodes):
     return next((n for w in ("Slim verder kijken", "Verder kijken", "Slim afspelen", "Afspelen") if (n := find(nodes, w))), None)
 
 
+def place_kept():
+    """The page opens before the place in the film has been read."""
+    end = time.time() + 20
+    while not any("verder kijken" in w.lower() for n in screen() for w in (n.text, n.label)):
+        assert time.time() < end, "The place in the film is gone: " + " | ".join(n.words for n in screen() if n.words)[:800]
+        time.sleep(1)
+
+
 def seconds():
     """The place in the film, from the controls of the player."""
     for _ in range(12):
@@ -307,7 +315,7 @@ def main():
             shell("su 0 rm -rf /data/data/nl.streamcore/no_backup/demo-video")
             open_film()
             wait("Staat offline klaar", 60, part=True)
-            assert find(screen(), "Verder kijken", part=True) or find(screen(), "Slim verder kijken"), "The place in the film is gone"
+            place_kept()
             watch()
         finally:
             shell("cmd", "connectivity", "airplane-mode", "disable")
@@ -343,7 +351,7 @@ def main():
             assert installed(package[app]) == apps[app]["build"], app
         linked(*[role for app, role in (("companion", "metadata"), ("mesh", "devices")) if app in old])
         open_film()
-        assert find(screen(), "Verder kijken", part=True) or find(screen(), "Slim verder kijken"), "The place in the film is gone"
+        place_kept()
 
     def late_addon():
         """An add-on that comes later introduces itself; the others stay as they are."""
