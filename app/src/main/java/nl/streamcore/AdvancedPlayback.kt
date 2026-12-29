@@ -325,6 +325,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
     LaunchedEffect(player,playing,state,error,foreground){
         if(!foreground || m.kind!=MediaKind.MOVIE)return@LaunchedEffect
         val failure=error
+        if(failure!=null && decoderTaken(failure.errorCode))return@LaunchedEffect
         val result=when{
             failure!=null->if(failure.errorCode in PlaybackException.ERROR_CODE_DECODER_INIT_FAILED..PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED)PlaybackOutcome.DECODER else PlaybackOutcome.FAILED
             playing->{delay(8000);PlaybackOutcome.SMOOTH}
@@ -393,7 +394,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
             player.prepare()
             if(didPlay && lastValidPosition>0 && lastValidDuration>lastValidPosition)player.seekTo(lastValidPosition)
             player.play()
-        }else if(failoverEnabled && didPlay && m.kind==MediaKind.MOVIE){
+        }else if(failoverEnabled && didPlay && m.kind==MediaKind.MOVIE && !decoderTaken(failure.errorCode)){
             saveCheckpoint()
             val found=findAlternative(lastValidPosition,lastValidDuration) ?: return@LaunchedEffect
             offer=found

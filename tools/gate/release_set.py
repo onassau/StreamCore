@@ -436,7 +436,10 @@ def main():
              "| Scenario | Result | Seconds |", "|---|---|---|"] + [f"| {r['scenario']} | {r['status']} | {r['seconds']} |" for r in results]
     (o.out / "summary.md").write_text("\n".join(lines) + "\n")
     if failed:
-        crashes = adb("logcat", "-d", "-v", "time", "AndroidRuntime:E", "*:S", check=False)
+        try:
+            crashes = adb("logcat", "-d", "-v", "time", "AndroidRuntime:E", "*:S", check=False, timeout=60)
+        except subprocess.TimeoutExpired:
+            crashes = "The device no longer answers"
         (o.out / "crashes.txt").write_text(crashes[-200000:])
         print(crashes[-6000:])
     return 1 if failed else 0

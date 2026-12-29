@@ -92,6 +92,9 @@ jobs:
         run: set/core/tools/e2e/start_emulators.sh
       - name: Run user scenario on both devices
         run: set/core/tools/e2e/two_devices.sh run set apks e2e-report
+      - name: What became of the devices
+        if: failure()
+        run: set/core/tools/e2e/device_report.sh
       - name: Publish result
         if: always()
         run: test ! -f e2e-report/summary.md || cat e2e-report/summary.md >> "$GITHUB_STEP_SUMMARY"
@@ -146,6 +149,9 @@ jobs:
         run: set/core/tools/e2e/start_emulators.sh 5554
       - name: Use the four apps together
         run: python3 set/core/tools/gate/release_set.py --set set.json --apks apks --out gate-report
+      - name: What became of the devices
+        if: failure()
+        run: set/core/tools/e2e/device_report.sh
       - name: Publish result
         if: always()
         run: test ! -f gate-report/summary.md || cat gate-report/summary.md >> "$GITHUB_STEP_SUMMARY"

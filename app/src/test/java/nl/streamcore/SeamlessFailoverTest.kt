@@ -15,6 +15,10 @@ class SeamlessFailoverTest {
         assertFalse(recoverableStreamFailure(2001,securityFailure=true))
         assertFalse(recoverableStreamFailure(2000))
         assertFalse(recoverableStreamFailure(4001))
+        assertFalse(recoverableStreamFailure(4003))
+        assertTrue(recoverableStreamFailure(4006))
+        assertTrue(decoderTaken(4006))
+        assertFalse(decoderTaken(4001))
         assertNull(retryDelayMillis(3))
     }
     @Test fun onlyConfirmedDistinctEligibleMoviesAreAlternatives(){
