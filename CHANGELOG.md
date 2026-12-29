@@ -1,5 +1,16 @@
 # StreamCore changelog
 
+## v0.9.2 — Watch on another device (development · code 140)
+
+- **Send a film or episode to another device.** In the three dots, or from the player. The other device asks **Watch here?** and starts where you were; the choices are yes, from the beginning and not now. You see the reply. Nothing ever plays by itself.
+- **Also when StreamCore is closed there, or something else is playing**: then the question comes as a notification.
+- **Hear back where it stopped**, so you can go on yourself.
+- **Continue watching everywhere, per profile.** Switch it on in Settings → Profile and privacy → Profiles. The profile with the same name on your other device is yours, and nobody else's films end up in your list. Off until you choose it.
+- **Messages between your devices no longer get stuck** after StreamCore was closed in the middle of choosing together. Wishes, questions and synchronization could then wait for minutes.
+- **No address or password travels.** The other device plays from its own source and needs the same one.
+
+Both devices need this version and Synced Devices Mesh, which needs no update. Not for live TV. Not yet tested on physical devices. [How it works](docs/watch-on.md).
+
 ## v0.9.1 — A list that stays put (development · code 139)
 
 - **No more flickering while you scroll or search.** When information or bundles arrived, the whole screen went back to its placeholder and was built again. Now the list stays, in the same place, and only the posters concerned change.

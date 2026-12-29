@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
         }
         if(vm.ownsDevice && directory.profiles.size<LocalProfiles.MAX_PROFILES)
             OutlinedButton(onClick={adding=true},enabled=vm.canSwitchProfile,modifier=Modifier.fillMaxWidth()){Text(tr("Profiel toevoegen"))}
+        if(rememberWatchDevices().isNotEmpty())WatchOnProfile(vm)
         if(!vm.canSwitchProfile)Text(tr("Wacht tot de actieve bewerking is afgerond."),style=MaterialTheme.typography.bodySmall)
         Text(tr("Wisselen vereist nog geen PIN. Dit is geen ouderlijk toezicht."),style=MaterialTheme.typography.bodySmall)
     }

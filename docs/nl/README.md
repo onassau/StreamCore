@@ -121,7 +121,7 @@ De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs
 <!-- versions -->
 | App | Ondertekende release | Ontwikkelversie | Testbuild |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.9.1 (build 139)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.9.2 (build 140)** | [nieuwste van develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.1) | **v0.8.4 (build 25)** | [nieuwste van develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.1) | **v0.8.1 (build 22)** | [nieuwste van develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema/tree/develop) | nog niet | **v0.1.0 (build 1)** | [nieuwste van develop](https://github.com/onassau/StreamCore-OfflineTravelCinema/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
@@ -143,6 +143,7 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 
 | Versie | Wat je ervan merkt |
 | --- | --- |
+| v0.9.2 (ontwikkelversie) | [Kijken op een ander toestel](../watch-on.md): stuur een film naar een gekoppelde telefoon of tablet, die vraagt of iemand wil kijken en begint waar je was; elk profiel kan overal verder kijken |
 | v0.9.1 (ontwikkelversie) | [Een lijst die blijft staan](../catalog-continuity.md#v091--rows-that-stay): nieuwe informatie en bundels veranderen alleen de betrokken posters, met een kleine animatie, in plaats van het scherm opnieuw op te bouwen |
 | v0.9.0 (ontwikkelversie) | [TV en gids op één plek](../tv-guide.md): met één knop wissel je tussen zenders en tijdlijn, met je favorieten en filters in allebei, en een film die op tv al halverwege is, [begint bij het begin](../tv-guide.md#watch-from-the-beginning) als die ook in je eigen catalogus staat |
 | v0.8.21 (ontwikkelversie) | [Terug wist je zoekopdracht, een tab begint opnieuw](../cinematic-interface.md#starting-over): met één druk of tik sta je weer bovenaan zonder filters, en de uitgelichte titel laat tijdens het laden zien wat er komt |

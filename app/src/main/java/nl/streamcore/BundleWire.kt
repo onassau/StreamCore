@@ -71,6 +71,10 @@ class KnowledgeHostService:Service(){
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
     private val gate=Mutex()
     private val queued=java.util.concurrent.atomic.AtomicInteger()
+    internal companion object{
+        /** For tests: which question of the add-on got which status, never what it was about. */
+        @Volatile var answered:((Int,String)->Unit)?=null
+    }
     override fun onCreate(){
         super.onCreate()
         worker=HandlerThread("knowledge-host").apply{start()}
@@ -94,6 +98,7 @@ class KnowledgeHostService:Service(){
         fun send(body:Bundle){
             if(!authorized(uid))return
             body.putString("id",id);body.putInt("version",BundleWire.VERSION);body.putInt("operation",op)
+            answered?.invoke(op,body.getString("status").orEmpty())
             runCatching{reply.send(Message.obtain(null,BundleWire.HOST_RESPONSE).apply{this.data=body})}
         }
         fun status(value:String)=Bundle().apply{putString("status",value)}
@@ -122,7 +127,7 @@ class KnowledgeHostService:Service(){
                 fields("ref","key")
                 val ref=requireNotNull(data.getString("ref"));require(BundleWire.uuid(ref))
                 val row=dao.request(ref)
-                val entries=if(row==null)emptyList() else if(AwayWire.parse(row.id)!=null)OfflineAway.parcel(this,row.id)?.let{(type,media,_)->BundleKnowledge.open(this).exportAway(row.kind,row.source,media,type,key())}.orEmpty()
+                val entries=if(row==null)emptyList() else if(Parcel.known(row.id))Parcel.of(this,row.id)?.let{BundleKnowledge.open(this).exportAway(row.kind,row.source,it.media,it.type,key(),it.namespace,it.wide)}.orEmpty()
                     else BundleKnowledge.open(this).export(row.kind,row.source,row.id,key())
                 ok().apply{putStringArrayList("entries",ArrayList(entries.map{it.encode()}))}
             }
@@ -142,7 +147,7 @@ class KnowledgeHostService:Service(){
                 val row=dao.request(ref);val push=row!=null && KnowledgeBatch.ids(row.id)==null
                 ok().apply{
                     putBoolean("push",push)
-                    if(push && AwayWire.parse(row!!.id)!=null)OfflineAway.parcel(this@KnowledgeHostService,row.id)?.let{putByteArray("content",it.third)}
+                    if(push && Parcel.known(row!!.id))Parcel.of(this@KnowledgeHostService,row.id)?.let{putByteArray("content",it.content)}
                     else if(push)BundleKnowledge.open(this@KnowledgeHostService).content(row!!.kind,row.source,row.id)?.encode()?.let{putByteArray("content",it)}
                 }
             }
@@ -151,9 +156,10 @@ class KnowledgeHostService:Service(){
                 if(!extended)fields("key","entries") else if(data.containsKey("content"))fields("key","entries","push","content") else fields("key","entries","push")
                 val push=!extended || data.getBoolean("push")
                 val entries=list("entries",BundleWire.MAX_ITEMS).map(KnowledgeEntry::decode)
-                if(entries.any{it.namespace==AwayWire.NAMESPACE}){
+                if(entries.any{it.namespace in Parcel.namespaces}){
                     require(entries.distinctBy{it.namespace to it.externalId}.size==1 && entries.distinctBy{it.kind}.size==1)
-                    val r=OfflineAway.receive(this,entries[0].externalId,requireNotNull(data.getByteArray("content")),entries[0].kind,BundleKnowledge.open(this).locateAway(entries,key()))
+                    val body=requireNotNull(data.getByteArray("content"));val rows=BundleKnowledge.open(this).locateAway(entries,key())
+                    val r=if(entries[0].namespace==WatchOnWire.NAMESPACE)WatchOn.receive(this,entries[0].externalId,body,entries[0].kind,rows) else OfflineAway.receive(this,entries[0].externalId,body,entries[0].kind,rows)
                     return ok().apply{putInt("applied",r.applied);putInt("same",r.same);putInt("conflict",r.conflict);putInt("rejected",r.rejected);putInt("unavailable",r.unavailable)}
                 }
                 val content=if(extended && push)data.getByteArray("content")?.let(KnowledgeContent::decode) else null
