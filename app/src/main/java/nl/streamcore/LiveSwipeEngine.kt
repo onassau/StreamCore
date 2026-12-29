@@ -168,10 +168,12 @@ internal class LiveSwipeEngine(private val scope:CoroutineScope,private val port
     private suspend fun handle(e:LiveLinkEvent){
         val s=state.value;val live=s.session?.live?.takeIf{it.room==e.room && !s.ended}
         when(e.type){
+            // An own room that nobody here knows was opened before StreamCore was closed. The add-on would keep connecting
+            // for it, and what waits for that device would never get its turn.
             LiveEventType.CONNECTED->if(!e.inbound)when{
                 s.lobby?.room==e.room && s.lobby.hosting->{person(e.room,e.peer){it.copy(state=if(it.have==null)LivePresence.INVITED else LivePresence.JOINED)};hosted?.let{port.send(e.room,e.peer,it.offer)}}
                 live!=null && live.host && e.peer in live.peers->{state.update{it.copy(online=it.online+e.peer)};welcome(s.session,e.peer)}
-                else->send(e.room,e.peer,LiveMessage.End)
+                else->{send(e.room,e.peer,LiveMessage.End);if(live==null)port.close(e.room)}
             }else{
                 // A room that this device joined before, also when StreamCore was restarted in between.
                 val known=if(live!=null && !live.host)s.session else if(s.lobby==null && (s.session==null || s.ended || s.session.finished))withContext(io){store.byRoom(profile(),e.room)}?.takeIf{it.live?.host==false && !it.finished} else null
@@ -184,7 +186,7 @@ internal class LiveSwipeEngine(private val scope:CoroutineScope,private val port
                 state.update{it.copy(online=if(live!=null)it.online-e.peer else it.online,invitation=it.invitation?.takeIf{i->i.room!=e.room})}
                 if(s.lobby?.hosting==true)person(e.room,e.peer){if(it.state in setOf(LivePresence.INVITED,LivePresence.JOINED))it.copy(state=LivePresence.SEARCHING) else it}
             }
-            LiveEventType.REFUSED->if(s.lobby?.hosting==true)person(e.room,e.peer){it.copy(state=when(e.reason){"UPDATE"->LivePresence.UPDATE;"CONSENT"->LivePresence.CONSENT;else->LivePresence.AWAY})}
+            LiveEventType.REFUSED->if(live==null && s.lobby?.room!=e.room)port.close(e.room) else if(s.lobby?.hosting==true)person(e.room,e.peer){it.copy(state=when(e.reason){"UPDATE"->LivePresence.UPDATE;"CONSENT"->LivePresence.CONSENT;else->LivePresence.AWAY})}
             LiveEventType.DATA->message(e,LiveSwipeWire.decode(e.data ?: return) ?: return)
         }
     }
