@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.2 — Watch on another device, and every list stays put (development · code 143)
+## v0.9.2 — Watch on another device, and every list stays put (development · code 147)
 
 **Watching on another device** (code 140)
 
@@ -20,6 +20,12 @@ Both devices need this version and Synced Devices Mesh, which needs no update. N
 
 This part needs Synced Devices Mesh v0.8.2 (build 23) on the device that sends; with an older one everything works as before, in the old order. [How it works](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/bundle-sync.md#what-goes-first).
 
+**Searching in the TV guide** (code 144)
+
+- **A search keeps the timeline.** The channels with a hit stay lined up on one time axis, instead of loose cards per channel. The guide goes to the hit that is on now or comes first; hits have a bright edge and the rest is dimmed.
+- **A hit out of sight is one tap away.** A time with an arrow at the edge of a row takes you to it.
+- Clear the search and the guide is back where you were. [How it works](docs/tv-guide.md).
+
 **Lists that stay put** (code 141)
 
 - **The library and Time Machine no longer blink either.** Continue watching, recently watched and watched were emptied for a moment by each step of a synchronization, and the cards of Time Machine lost their picture. Now they stay and change in place, like Films, Series and Discover since v0.9.1.
@@ -29,7 +35,7 @@ This part needs Synced Devices Mesh v0.8.2 (build 23) on the device that sends; 
 
 Needs no newer add-on. [How it works](docs/catalog-continuity.md#v092--one-solution-for-every-list).
 
-**Back in a search, one step at a time** (code 143)
+**Back in a search, one step at a time** (code 147)
 
 - **With the keyboard open, back only closes the keyboard.** Your words and the results stay. Back again clears the search and brings the list to the top. Before, the first press did both. This applies to every list that you can search. [How it works](docs/cinematic-interface.md#starting-over).
 

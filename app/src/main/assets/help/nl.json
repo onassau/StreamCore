@@ -490,6 +490,14 @@
         }
       ]
     },
+    "guide.hit": {
+      "steps": [
+        {
+          "title": "Zoekresultaat buiten beeld",
+          "text": "Op deze zender staat een treffer eerder of later op de dag. Tik om er meteen heen te gaan."
+        }
+      ]
+    },
     "process": {
       "steps": [
         {
