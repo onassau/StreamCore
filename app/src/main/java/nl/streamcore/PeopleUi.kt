@@ -1,5 +1,7 @@
 package nl.streamcore
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -181,7 +183,19 @@ private fun Modifier.clipToWidth()=clip(androidx.compose.ui.graphics.RectangleSh
     if(crew.isNotEmpty())DetailSection(tr("Crew")){PeopleRow(crew,language,vm,covered,::show)}
 }
 
-private enum class WorkKind{ALL,MOVIE,SERIES}
+internal enum class WorkKind{ALL,MOVIE,SERIES}
+/** The groups of the page, in the order in which they are shown. */
+internal enum class WorkGroup(private val nl:String){
+    HERE("In je catalogus"),POSSIBLE("Mogelijk in je catalogus"),REST("Niet in je catalogus"),COMING("Binnenkort of nog zonder datum");
+    val label get()=tr(nl)
+    val key get()="title:$name"
+}
+internal fun workGroup(e:WorkEntry,now:Long)=when{
+    e.state==Availability.AVAILABLE->WorkGroup.HERE
+    e.state==Availability.POSSIBLE->WorkGroup.POSSIBLE
+    e.released!=null && e.released<=now->WorkGroup.REST
+    else->WorkGroup.COMING
+}
 /** Everything somebody played in or worked on, what is in the catalog first. Lies on top of the title it was opened from. */
 @Composable internal fun PersonDialog(person:CreditedPerson,vm:MainModel,language:String,depth:Int,close:()->Unit){
     var media by remember{mutableStateOf<Media?>(null)}
@@ -207,17 +221,11 @@ private enum class WorkKind{ALL,MOVIE,SERIES}
     var kind by rememberSaveable{mutableStateOf(WorkKind.ALL)}
     val state=rememberPerson(person,language,vm,true,page=true,retry=retry)
     val shelf=state.shelf
-    val shown=remember(shelf,kind){shelf?.entries.orEmpty().filter{kind==WorkKind.ALL || it.title.kind==kind.name}}
-    val now=remember(shelf){System.currentTimeMillis()}
-    val here=remember(shown){shown.filter{it.state==Availability.AVAILABLE}}
-    val possible=remember(shown){shown.filter{it.state==Availability.POSSIBLE}}
-    val coming=remember(shown){shown.filter{it !in here && it !in possible && (it.released==null || it.released>now)}}
-    val rest=remember(shown){shown.filter{it !in here && it !in possible && it.released!=null && it.released<=now}}
+    val grid=rememberLazyGridState()
     // The regular matching settles most of them. One at a time, only while this page is open, and after the title that somebody opened.
     val sources=vm.sources.filter{it.enabled}.map{it.id}
     val latest by rememberUpdatedState(shelf)
     val behind=covered || vm.titleSearches.size>LocalSearchLayer.current
-    val grid=rememberLazyGridState()
     LaunchedEffect(person.namespace,person.id,sources,behind){
         if(behind)return@LaunchedEffect
         snapshotFlow{latest?.entries.orEmpty().filter{it.state==Availability.POSSIBLE}}.distinctUntilChangedBy{all->all.map{it.ref}.toSet()}.conflate().collect{all->
@@ -240,27 +248,40 @@ private enum class WorkKind{ALL,MOVIE,SERIES}
     }}
     Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally){
         SettingsBar(tr("Films en series"),close,close)
-        LazyVerticalGrid(GridCells.Adaptive(104.dp),Modifier.weight(1f).widthIn(max=1200.dp).testTag("person-page"),state=grid,contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
-            horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
-            val wide:LazyGridItemSpanScope.()->GridItemSpan={GridItemSpan(maxLineSpan)}
-            item(key="head",span=wide){PersonHead(person,state){retry++}}
-            if(shelf!=null && shelf.films.total>0 && shelf.series.total>0 || kind!=WorkKind.ALL)item(key="kinds",span=wide){
-                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){WorkKind.entries.forEach{k->
-                    FilterChip(kind==k,{kind=k},label={Text(when(k){WorkKind.ALL->tr("Alles");WorkKind.MOVIE->tr("Films");WorkKind.SERIES->tr("Series")})})
-                }}
-            }
-            if(state.loading)items(9,key={"wait$it"}){Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=placeholderFill()){}}
-            for((name,entries) in listOf(tr("In je catalogus") to here,tr("Mogelijk in je catalogus") to possible,tr("Niet in je catalogus") to rest,tr("Binnenkort of nog zonder datum") to coming))if(entries.isNotEmpty()){
-                item(key="title:$name",span=wide){Text(name+" · "+entries.size,Modifier.padding(top=6.dp).semantics{heading()},style=MaterialTheme.typography.titleMedium)}
-                items(entries,key={it.ref}){e->WorkCard(e){open(e)}}
-            }
-            if(shelf!=null)item(key="foot",span=wide){Column(verticalArrangement=Arrangement.spacedBy(6.dp)){
-                if(shelf.entries.isEmpty())Text(tr("Nog geen films of series bekend."),style=MaterialTheme.typography.bodyMedium)
-                val more=(shelf.films.total+shelf.series.total)-shelf.entries.count{it.state==Availability.AVAILABLE || it.released!=null && it.released<=now}
-                if(more>0)Text(tr("Nog {0} minder bekende titels tellen mee in het totaal, maar staan niet in deze lijst.",more),style=MaterialTheme.typography.bodySmall)
-                if(shelf.attribution.isNotBlank())SettingsNote(shelf.attribution)
+        WorkGrid(shelf,state.loading,kind,{kind=it},grid,Modifier.weight(1f),{PersonHead(person,state){retry++}},::open)
+    }
+}
+/** What somebody did, in groups. Titles that are recognised change group while the page is open. */
+@Composable internal fun WorkGrid(shelf:PersonShelf?,loading:Boolean,kind:WorkKind,select:(WorkKind)->Unit,grid:LazyGridState,modifier:Modifier,head:@Composable ()->Unit,open:(WorkEntry)->Unit){
+    val shown=remember(shelf,kind){shelf?.entries.orEmpty().filter{kind==WorkKind.ALL || it.title.kind==kind.name}}
+    val now=remember(shelf){System.currentTimeMillis()}
+    val current=remember(shown){shown.associateBy{it.ref}}
+    // The card itself changes at once; it moves to its group a moment later, together with others.
+    val wanted=remember(shown,now){shown.groupBy{workGroup(it,now)}.toSortedMap().toMap()}
+    val groups=rememberSettled(kind,wanted.takeIf{shelf!=null},{grid.isScrollInProgress}){old,next->
+        cardsThatStay(old,next,grid.layoutInfo.visibleItemsInfo.firstOrNull()?.key){it.ref}
+    }.orEmpty()
+    val kinds=shelf!=null && shelf.films.total>0 && shelf.series.total>0 || kind!=WorkKind.ALL
+    LazyVerticalGrid(GridCells.Adaptive(104.dp),modifier.widthIn(max=1200.dp).testTag("person-page"),state=grid,contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
+        horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
+        val wide:LazyGridItemSpanScope.()->GridItemSpan={GridItemSpan(maxLineSpan)}
+        item(key="head",span=wide){head()}
+        if(kinds)item(key="kinds",span=wide){
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){WorkKind.entries.forEach{k->
+                FilterChip(kind==k,{select(k)},label={Text(when(k){WorkKind.ALL->tr("Alles");WorkKind.MOVIE->tr("Films");WorkKind.SERIES->tr("Series")})})
             }}
         }
+        if(loading)items(9,key={"wait$it"}){Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=placeholderFill()){}}
+        for((group,entries) in groups){
+            item(key=group.key,span=wide){Text(group.label+" · "+entries.size,quietly().padding(top=6.dp).semantics{heading()},style=MaterialTheme.typography.titleMedium)}
+            items(entries,key={it.ref}){placed->val e=current[placed.ref] ?: placed;Box(quietly()){WorkCard(e){open(e)}}}
+        }
+        if(shelf!=null)item(key="foot",span=wide){Column(quietly(),verticalArrangement=Arrangement.spacedBy(6.dp)){
+            if(shelf.entries.isEmpty())Text(tr("Nog geen films of series bekend."),style=MaterialTheme.typography.bodyMedium)
+            val more=(shelf.films.total+shelf.series.total)-shelf.entries.count{it.state==Availability.AVAILABLE || it.released!=null && it.released<=now}
+            if(more>0)Text(tr("Nog {0} minder bekende titels tellen mee in het totaal, maar staan niet in deze lijst.",more),style=MaterialTheme.typography.bodySmall)
+            if(shelf.attribution.isNotBlank())SettingsNote(shelf.attribution)
+        }}
     }
 }
 @Composable private fun PersonHead(person:CreditedPerson,state:PersonState,retry:()->Unit){
@@ -290,9 +311,10 @@ private enum class WorkKind{ALL,MOVIE,SERIES}
 @Composable private fun WorkCard(e:WorkEntry,open:()->Unit){
     val state=currentState(e.state,e.released)
     val checking=SeriesMetadata.checking.collectAsState().value==e.ref
+    val bright by animateFloatAsState(if(state==Availability.AVAILABLE || state==Availability.POSSIBLE)1f else .55f,tween(300),label="work")
     Column(Modifier.fillMaxWidth().clickable(onClickLabel=tr("Details"),onClick=open).semantics(mergeDescendants=true){}.testTag("work:"+e.title.title)){
         Box{
-            ExternalPoster(e.ref,e.title.title,Modifier.fillMaxWidth().aspectRatio(2f/3f).alpha(if(state==Availability.AVAILABLE || state==Availability.POSSIBLE)1f else .55f),path=e.title.poster.orEmpty())
+            ExternalPoster(e.ref,e.title.title,Modifier.fillMaxWidth().aspectRatio(2f/3f).alpha(bright),path=e.title.poster.orEmpty())
             AvailabilityBadge(state,Modifier.align(Alignment.BottomStart).padding(3.dp),label=if(checking)tr("Controleren…") else state.label)
         }
         Text(e.title.title,Modifier.padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=1,overflow=TextOverflow.Ellipsis)

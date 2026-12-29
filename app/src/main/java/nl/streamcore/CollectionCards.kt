@@ -1,5 +1,9 @@
 package nl.streamcore
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.LruCache
@@ -120,9 +124,14 @@ internal fun Availability.icon()=when(this){
     Availability.REMOVED->Icons.Default.RemoveCircleOutline
     Availability.MISSING->Icons.Default.RadioButtonUnchecked
 }
+/** The room of the lines under a poster, so nothing below it moves when they arrive. The same styles as in MediaGridCard. */
+@Composable internal fun CardLines(){
+    Text("",Modifier.padding(top=6.dp).clearAndSetSemantics{},style=MaterialTheme.typography.labelLarge)
+    Text("",Modifier.clearAndSetSemantics{},style=MaterialTheme.typography.labelSmall)
+}
 /** Colour is never the only signal: every state has its own symbol and text. */
 @Composable internal fun AvailabilityBadge(state:Availability,modifier:Modifier=Modifier,filled:Boolean=true,label:String=state.label){
-    val color=state.color()
+    val color by animateColorAsState(state.color(),tween(300),label="availability")
     Row(modifier.then(if(filled)Modifier.background(Color.Black.copy(alpha=.72f),MaterialTheme.shapes.small).padding(horizontal=5.dp,vertical=3.dp) else Modifier),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
         Icon(state.icon(),null,Modifier.size(11.dp),tint=color)
@@ -132,8 +141,10 @@ internal fun Availability.icon()=when(this){
 @Composable internal fun ExternalPoster(ref:String?,title:String,modifier:Modifier=Modifier,large:Boolean=false,path:String?=null){
     val image=rememberExternalArt(ref,large=large,path=path)
     Surface(modifier,shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){
-        if(image!=null)Image(image,null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+        Crossfade(image,Modifier.fillMaxSize(),tween(180),label="poster"){shown->
+        if(shown!=null)Image(shown,null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
         else Box(Modifier.fillMaxSize().padding(8.dp),contentAlignment=Alignment.Center){Text(title,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=5,overflow=TextOverflow.Ellipsis)}
+        }
     }
 }
 /** A title without a playable version. Same size and position as a regular card, clearly not playable. */
@@ -153,7 +164,10 @@ internal fun Availability.icon()=when(this){
     /** Offers the title for comparison with others, as the catalog does with what is on screen. */
     compare:Boolean=false){
     val (m,resolved)=rememberRailMedia(row,kind,vm,known)
-    if(m==null)Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){if(resolved)Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(tr("Niet beschikbaar"),style=MaterialTheme.typography.labelSmall)}}
+    if(m==null)Column{
+        Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){if(resolved)Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(tr("Niet beschikbaar"),style=MaterialTheme.typography.labelSmall)}}
+        CardLines()
+    }
     else{
         if(compare)LaunchedEffect(m,vm.identityEnabled){if(vm.identityEnabled)vm.identityRunner.offer(listOf(m))}
         Box(Modifier.joined(row.source+":"+row.id,row.variantCount)){

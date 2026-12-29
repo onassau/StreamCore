@@ -158,7 +158,8 @@ internal fun trailerMediaSource(context:Context,stream:TrailerStream):MediaSourc
         val window=(LocalView.current.parent as? DialogWindowProvider)?.window
         DisposableEffect(window){
             window?.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT)
-            window?.let{it.attributes=it.attributes.apply{layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES}}
+            window?.let(::coverWholeScreen)
+            if(!wholeScreenWindow(android.os.Build.VERSION.SDK_INT))window?.let{it.attributes=it.attributes.apply{layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES}}
             onDispose{}
         }
         LaunchedEffect(window,landscape){
