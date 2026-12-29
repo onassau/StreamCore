@@ -218,11 +218,11 @@ class CatalogLayoutUiTest {
             }
         }
         compose.onNodeWithText("Alle groepen").assertDoesNotExist()
-        compose.onNodeWithText("Toegevoegd ↓").assertDoesNotExist()
+        compose.onNodeWithText(BrowseSort.ADDED_NEW.label).assertDoesNotExist()
         compose.onNodeWithContentDescription("Zoekfilters uitklappen").performClick()
         compose.onNodeWithText("Alle groepen").performClick()
         compose.runOnIdle{check(groupOpens==1)}
-        compose.onNodeWithText("Toegevoegd ↓").performClick()
+        compose.onNodeWithText(BrowseSort.ADDED_NEW.label).performClick()
         compose.onNodeWithText(BrowseSort.MANUAL.label).performClick()
         compose.onNodeWithText("Handmatig").assertExists()
         compose.onNodeWithContentDescription("Zoekfilters inklappen").performClick()
