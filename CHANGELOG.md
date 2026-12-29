@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.2 — Watch on another device, and every list stays put (development · code 154)
+## v0.9.2 — Watch on another device, and every list stays put (development · code 155)
 
 **Watching on another device** (code 140)
 
@@ -109,6 +109,13 @@ Needs no newer add-on. [How it works](docs/catalog-discovery.md#v092--new-and-po
 - An upright trailer no longer stands too low either.
 
 Needs no newer add-on. [How it works](docs/cinematic-interface.md#a-page-over-the-whole-screen).
+
+**A film goes on when Android needs the decoder** (code 155)
+
+- **"Playback interrupted" with code 4006 solves itself.** Android can take the video decoder away for a moment, for example when another app needs it. The player then waited for you to tap **Try again**. Now it asks for a new one and goes on from the same place.
+- The stream is not to blame, so this no longer counts against it when Smart Play chooses.
+
+Needs no newer add-on. [How it works](docs/seamless-failover.md#recovery-behavior).
 
 Not yet tested on physical devices.
 

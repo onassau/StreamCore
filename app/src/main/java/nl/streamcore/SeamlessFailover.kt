@@ -1,5 +1,6 @@
 package nl.streamcore
 
+import androidx.media3.common.PlaybackException
 import kotlin.math.abs
 import kotlinx.coroutines.*
 
@@ -7,8 +8,12 @@ import kotlinx.coroutines.*
 internal fun recoverableStreamFailure(code:Int,httpStatus:Int?=null,securityFailure:Boolean=false):Boolean {
     if(securityFailure)return false
     if(httpStatus!=null)return httpStatus==408 || httpStatus in setOf(500,502,503,504)
-    return code==2001 || code==2002
+    return code==2001 || code==2002 || decoderTaken(code)
 }
+
+/** Android took the decoder back for something else. That says nothing about the stream; asking again gives a new one. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+internal fun decoderTaken(code:Int)=code==PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED
 
 internal class StreamPolicyException:java.io.IOException(tr("HTTP niet toegestaan"))
 

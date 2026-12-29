@@ -122,13 +122,30 @@ def tap(words, seconds=60, **kw):
 
 
 def scroll_to(words, part=False, tries=14):
-    for _ in range(tries):
-        nodes = screen()
-        if n := find(nodes, words, part=part):
-            return n
-        shell("input", "swipe", "500", "1500", "500", "800", "300")
-        time.sleep(0.8)
-    return wait(words, 1, part=part)
+    """Down the page, up and down again: a part that arrives after it was passed stands above. Never opens the page anew."""
+    seen = {}
+    for turn, (start_y, end_y) in enumerate(((1500, 800), (800, 1500), (1500, 800))):
+        before = None
+        for _ in range(tries):
+            nodes = screen()
+            if not any(n.words for n in nodes):
+                time.sleep(1)  # Now and then a reading comes before the app has told what is on its page.
+                nodes = screen()
+            if n := find(nodes, words, part=part):
+                if turn:
+                    print(f"{words} came later than the first look at the page", flush=True)
+                return n
+            seen.update(dict.fromkeys(n.words.replace("\n", " ") for n in nodes if n.words))
+            now = [(n.words, n.box) for n in nodes]
+            if now == before:
+                break
+            before = now
+            shell("input", "swipe", "500", str(start_y), "500", str(end_y), "300")
+            time.sleep(0.8)
+        time.sleep(3)
+    snap("not on the page " + words)
+    window = re.search(r"mCurrentFocus=(.*)", shell("dumpsys", "window", check=False))
+    raise AssertionError(f"Not on the page: {words}. Window: {window[1].strip() if window else '?'}. Seen: {' | '.join(seen)[:2500]}")
 
 
 def scenario(name, action):
@@ -327,7 +344,7 @@ def version_names(apps):
     return ", ".join(f"{a['repository']} {a['version']} ({a['build']})" for a in apps.values())
 
 
-def main():
+def main(note=""):
     global shots
     p = argparse.ArgumentParser()
     p.add_argument("--set", type=Path, required=True, help="answer of resolve.py")
@@ -432,15 +449,26 @@ def main():
 
     failed = [r for r in results if r["status"] != "PASS"]
     (o.out / "result.json").write_text(json.dumps({"apps": apps, "results": results, "compatible": not failed}, indent=2))
-    lines = ["## Release builds together", "", version_names(apps), "", "Optimized release builds on one Android 14 device, demo data, throwaway certificates.", "",
+    lines = ["## Release builds together", "", version_names(apps), "", *([note, ""] if note else []), "Optimized release builds on one Android 14 device, demo data, throwaway certificates.", "",
              "| Scenario | Result | Seconds |", "|---|---|---|"] + [f"| {r['scenario']} | {r['status']} | {r['seconds']} |" for r in results]
     (o.out / "summary.md").write_text("\n".join(lines) + "\n")
     if failed:
-        crashes = adb("logcat", "-d", "-v", "time", "AndroidRuntime:E", "*:S", check=False)
+        try:
+            crashes = adb("logcat", "-d", "-v", "time", "AndroidRuntime:E", "*:S", check=False, timeout=60)
+        except subprocess.TimeoutExpired:
+            crashes = "The device no longer answers"
         (o.out / "crashes.txt").write_text(crashes[-200000:])
         print(crashes[-6000:])
     return 1 if failed else 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    code = main()
+    tools = Path(__file__).resolve().parent.parent / "e2e"
+    # Once, and only when the emulator itself broke down.
+    if code and subprocess.run([tools / "device_gone.sh", "5554"]).returncode == 0:
+        subprocess.run([tools / "device_report.sh"])
+        subprocess.run([tools / "start_emulators.sh", "5554"], check=True)
+        results.clear()
+        code = main("The emulator stopped by itself in the first round; these are the results on a new one.")
+    raise SystemExit(code)

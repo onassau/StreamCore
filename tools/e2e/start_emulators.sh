@@ -10,9 +10,15 @@ mkdir -p "$ANDROID_AVD_HOME"
 yes 2>/dev/null | "$bin/sdkmanager" --sdk_root="$ANDROID_HOME" 'emulator' 'platform-tools' "$image" >/dev/null || true
 test -d "$ANDROID_HOME/system-images/android-34/default/x86_64"
 for port in "${ports[@]}"; do
+  # A second start in the same run begins with new, empty devices.
+  if [[ -f "/tmp/emulator-$port.pid" ]]; then
+    kill -9 "$(cat "/tmp/emulator-$port.pid")" 2>/dev/null || true
+    timeout 60 bash -c "while adb devices | grep -q emulator-$port; do sleep 1; done"
+  fi
   echo no | "$bin/avdmanager" create avd --force -n "e2e$port" -k "$image" -d pixel_4 >/dev/null
   nohup "$ANDROID_HOME/emulator/emulator" -avd "e2e$port" -port "$port" -no-window -no-audio -no-boot-anim \
-    -no-snapshot -gpu swiftshader_indirect -camera-back none -memory 3072 -cores 2 >"/tmp/emulator-$port.log" 2>&1 &
+    -no-snapshot -gpu swangle -camera-back none -memory 3072 -cores 2 >"/tmp/emulator-$port.log" 2>&1 &
+  echo $! >"/tmp/emulator-$port.pid"
 done
 for port in "${ports[@]}"; do
   device="emulator-$port"

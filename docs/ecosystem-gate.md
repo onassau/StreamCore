@@ -23,6 +23,8 @@ Before this gate, StreamCore tested against an old copy of the Companion in its 
 | Release builds | The optimized builds on one emulator, used only through the screen: `tools/gate/release_set.py` | Linking all add-ons from the first start, details from the Companion, an answer from Mesh, a kept film that plays without internet, a restart of the device, removal of all add-ons |
 | Update | The published APKs first, then the new ones over them | Links and the place in a film survive; a new add-on links afterwards |
 
+When an emulator itself breaks down, everything runs once more on new ones, and the report says so. That only happens when its process on the computer has ended (`tools/e2e/device_gone.sh`), which no app can cause. Any other failure counts at once.
+
 The two kinds of builds complement each other. A test build can be looked into; a release build is what people install, and the optimizer can break something there that every other check misses.
 
 ## When it runs
