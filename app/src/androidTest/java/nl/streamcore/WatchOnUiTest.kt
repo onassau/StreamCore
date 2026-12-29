@@ -1,5 +1,8 @@
 package nl.streamcore
 
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import android.content.Context
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -39,7 +42,9 @@ class WatchOnUiTest{
         WatchOn.devices=devices;WatchOn.post=post;WatchOn.clear(context);directory.edit().putString("directory",profiles).commit();CatalogDb.open(context).catalog().run{deleteCatalog(source);deleteActive(source)};Store(context).saveSources(before)
     }
     private inline fun app(block:()->Unit){try{ActivityScenario.launch(MainActivity::class.java).use{block()}}finally{compose.mainClock.advanceTimeBy(1_000)}}
-    private fun until(what:String,condition:()->Boolean){try{compose.waitUntil(30_000){condition()}}catch(e:ComposeTimeoutException){throw AssertionError("Not reached: $what",e)}}
+    private fun until(what:String,condition:()->Boolean){try{compose.waitUntil(30_000){condition()}}catch(e:ComposeTimeoutException){throw AssertionError("Not reached: $what. On screen: "+compose.onAllNodes(isRoot()).fetchSemanticsNodes().joinToString(" || "){root->words(root).joinToString(" | ").take(1500)},e)}}
+    /** Synthetic screens only. */
+    private fun words(n:SemanticsNode):List<String> = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map{it.text}+n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()+n.children.flatMap(::words)
     private fun shown(m:SemanticsMatcher)=compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
     /** The list still rebuilds itself just after the start, and a menu that opened on an older row goes with it. */
     private fun open(what:String,button:String,goal:SemanticsMatcher)=until(what){

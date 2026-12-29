@@ -1,6 +1,5 @@
 package nl.streamcore
 
-import android.util.LruCache
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,7 +34,7 @@ import nl.streamcore.ipc.*
 
 /** Everything a discovery page needs from the current catalog. One index serves all collections and lists. */
 internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val kind:MediaKind,val scope:CatalogBrowseScope,val index:CatalogRailIndex?,val failed:Boolean,
-    val collections:List<CatalogRail>,val known:LruCache<CatalogRailRow,Media>,val openMedia:(Media,Boolean)->Unit,val openExternal:(String)->Unit,
+    val collections:List<CatalogRail>,val known:RailCards,val openMedia:(Media,Boolean)->Unit,val openExternal:(String)->Unit,
     /** Another window lies over the page; nothing here plays meanwhile. */
     val covered:Boolean=false,val openSettings:(SettingsPageId)->Unit={}){
     val series get()=kind==MediaKind.SERIES
@@ -55,7 +54,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     val load=rememberCatalogRails(vm,scope,session,remember(sources){identitySourceScope(sources)},vm.bundleEnabled,remember{vm.browsePreferences.genreRules()},remember{vm.browsePreferences.channelRules()},
         enabled=route !is DiscoveryRoute.Swipe && route!=DiscoveryRoute.Live && route!=DiscoveryRoute.Lists && route!=DiscoveryRoute.Calendar && route!=DiscoveryRoute.SeriesOverview && route !is DiscoveryRoute.Series,initial=shelf?.takeIf{it.scope==scope}?.index)
     val collections=rememberCollectionRails(vm,load.index,kind,includeEmpty=true)
-    val known=remember(load.index){LruCache<CatalogRailRow,Media>(400)}
+    val known=remember(scope.request()){RailCards()}
     var opened by remember{mutableStateOf<Pair<Media,Boolean>?>(null)}
     var external by rememberSaveable{mutableStateOf<String?>(null)}
     val context=DiscoveryContext(vm,nav,kind,scope,load.index,load.failed,collections,known,{m,compact->opened=m to compact},{external=it},opened!=null || external!=null,openSettings)
@@ -160,7 +159,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
                     if(rail.entries.isEmpty())Text(if(c.series)tr("Geen series in deze collectie.") else tr("Geen films in deze collectie."),Modifier.padding(horizontal=16.dp),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     val entries=remember(rail){railEntries(rail)}
                     LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(horizontal=16.dp)){
-                        items(entries,key={it.key}){entry->Box(Modifier.width(112.dp)){EntryCard(entry,c)}}
+                        items(entries,key={it.place}){entry->Box(quietly(Modifier.width(112.dp))){EntryCard(entry,c)}}
                         val rest=rail.entries.size-entries.size
                         if(rest>0)item(key="more"){Box(Modifier.width(112.dp)){MoreCard(rest,open)}}
                     }

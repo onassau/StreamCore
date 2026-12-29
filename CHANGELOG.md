@@ -6,9 +6,20 @@
 - **Also when StreamCore is closed there, or something else is playing**: then the question comes as a notification.
 - **Hear back where it stopped**, so you can go on yourself.
 - **Continue watching everywhere, per profile.** Switch it on in Settings → Profile and privacy → Profiles. The profile with the same name on your other device is yours, and nobody else's films end up in your list. Off until you choose it.
+- **Messages between your devices no longer get stuck** after StreamCore was closed in the middle of choosing together. Wishes, questions and synchronization could then wait for minutes.
 - **No address or password travels.** The other device plays from its own source and needs the same one.
 
 Both devices need this version and Synced Devices Mesh, which needs no update. Not for live TV. Not yet tested on physical devices. [How it works](docs/watch-on.md).
+
+## v0.9.1 — A list that stays put (development · code 139)
+
+- **No more flickering while you scroll or search.** When information or bundles arrived, the whole screen went back to its placeholder and was built again. Now the list stays, in the same place, and only the posters concerned change.
+- **Versions join quietly.** The poster that others join swells for a moment, the others slide together, and a row that appears or goes moves the rest along gently. The system setting that switches animations off counts here too.
+- **Bundles stay together** while a title is compared again after new information arrived, instead of falling apart for a moment.
+- **The same during a catalog synchronization, a new favorite or another order.** What you hide still disappears at once.
+- It holds for the rows and the lists of Films and Series, and for the rows in Discover.
+
+Needs no newer add-on. Not yet tested on a physical phone. [How it works](docs/catalog-continuity.md#v091--rows-that-stay).
 
 ## v0.9.0 — TV and the TV guide in one place (development · code 138)
 

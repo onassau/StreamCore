@@ -144,6 +144,7 @@ StreamCore organizes and plays streams from authorized IPTV sources. It is not a
 | Version | What changes for you |
 | --- | --- |
 | v0.9.2 (development) | [Watch on another device](docs/watch-on.md): send a film to a linked phone or tablet, which asks whether to watch and starts where you were; every profile can continue watching everywhere |
+| v0.9.1 (development) | [A list that stays put](docs/catalog-continuity.md#v091--rows-that-stay): new information and bundles change the posters concerned, with a small animation, instead of building the screen again |
 | v0.9.0 (development) | [TV and guide in one place](docs/tv-guide.md): one button switches between channels and timeline, with your favorites and filters in both, and a film that is halfway on TV [starts from the beginning](docs/tv-guide.md#watch-from-the-beginning) when your own catalog has it |
 | v0.8.21 (development) | [Back clears your search, a tab starts over](docs/cinematic-interface.md#starting-over): one press or tap brings you to the top without filters, and the featured title shows what is coming while it loads |
 | v0.8.20 (development) | A [score](docs/ratings-and-retention.md#one-number-not-two-after-each-other) appears once, from the source you prefer, instead of changing a few seconds later |

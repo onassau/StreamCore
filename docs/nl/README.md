@@ -144,6 +144,7 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 | Versie | Wat je ervan merkt |
 | --- | --- |
 | v0.9.2 (ontwikkelversie) | [Kijken op een ander toestel](../watch-on.md): stuur een film naar een gekoppelde telefoon of tablet, die vraagt of iemand wil kijken en begint waar je was; elk profiel kan overal verder kijken |
+| v0.9.1 (ontwikkelversie) | [Een lijst die blijft staan](../catalog-continuity.md#v091--rows-that-stay): nieuwe informatie en bundels veranderen alleen de betrokken posters, met een kleine animatie, in plaats van het scherm opnieuw op te bouwen |
 | v0.9.0 (ontwikkelversie) | [TV en gids op één plek](../tv-guide.md): met één knop wissel je tussen zenders en tijdlijn, met je favorieten en filters in allebei, en een film die op tv al halverwege is, [begint bij het begin](../tv-guide.md#watch-from-the-beginning) als die ook in je eigen catalogus staat |
 | v0.8.21 (ontwikkelversie) | [Terug wist je zoekopdracht, een tab begint opnieuw](../cinematic-interface.md#starting-over): met één druk of tik sta je weer bovenaan zonder filters, en de uitgelichte titel laat tijdens het laden zien wat er komt |
 | v0.8.20 (ontwikkelversie) | Een [cijfer](../ratings-and-retention.md#one-number-not-two-after-each-other) verschijnt één keer, van de bron van jouw voorkeur, en verspringt niet meer na een paar seconden |
