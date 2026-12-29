@@ -199,7 +199,7 @@ Optional services have their own terms and privacy practices; only use authorize
 
 ## Where StreamCore is going — roadmap
 
-![Now v0.8.1, next sharing without a button and series, later Android TV and family controls.](docs/diagrams/tour/roadmap.svg)
+![Now v0.8.1, next the TV guide, profiles on every device and an encrypted backup, later Android TV and family controls.](docs/diagrams/tour/roadmap.svg)
 
 The goal is an IPTV experience that goes well beyond a conventional channel list. Planned capabilities include richer discovery and recommendations, Android TV optimization, advanced live TV and EPG, and family profiles with controls and viewing statistics.
 
