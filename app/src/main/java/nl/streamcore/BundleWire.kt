@@ -160,11 +160,16 @@ class KnowledgeHostService:Service(){
                 if(entries.any{it.namespace in Parcel.namespaces}){
                     require(entries.distinctBy{it.namespace to it.externalId}.size==1 && entries.distinctBy{it.kind}.size==1)
                     val body=requireNotNull(data.getByteArray("content"));val rows=BundleKnowledge.open(this).locateAway(entries,key())
-                    val r=if(entries[0].namespace==WatchOnWire.NAMESPACE)WatchOn.receive(this,entries[0].externalId,body,entries[0].kind,rows) else OfflineAway.receive(this,entries[0].externalId,body,entries[0].kind,rows)
+                    val space=entries[0].namespace;val type=entries[0].externalId;val kind=entries[0].kind
+                    val r=ProcessTrace.run(meshReceived(space,type),AppLanguage.context(this).getString(R.string.knowledge_state_active),{r:PeerApplied->TraceResult.SUCCESS to if(r.applied>0)tr("Ontvangen") else tr("Geen wijzigingen")}){when(space){
+                        SeriesShareWire.NAMESPACE->SeriesShare.receive(this,type,body)
+                        WatchOnWire.NAMESPACE->WatchOn.receive(this,type,body,kind,rows)
+                        else->OfflineAway.receive(this,type,body,kind,rows)
+                    }}
                     return ok().apply{putInt("applied",r.applied);putInt("same",r.same);putInt("conflict",r.conflict);putInt("rejected",r.rejected);putInt("unavailable",r.unavailable)}
                 }
                 val content=if(extended && push)data.getByteArray("content")?.let(KnowledgeContent::decode) else null
-                val result=ProcessTrace.run(TraceTask("knowledge-receive","P1",TraceType.SYNC,AppLanguage.context(this).getString(R.string.knowledge_title)),
+                val result=ProcessTrace.run(TraceTask("knowledge-receive",PROCESS_MESH,TraceType.SYNC,AppLanguage.context(this).getString(R.string.knowledge_title)),
                     AppLanguage.context(this).getString(R.string.knowledge_state_active),{r:PeerApplied->TraceResult.SUCCESS to "${r.applied} · ${r.same} · ${r.conflict}"}){
                     BundleKnowledge.open(this).apply(entries,key(),push,content)
                 }

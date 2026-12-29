@@ -280,6 +280,19 @@ internal class SeriesLibrary(private val db:CatalogDb,private val crypto:Catalog
         val ref=db.withTransaction{val ref=engine.keep(item);edit(profile,key,ref,true);ref}
         engine.resolve(listOf(ref))
     }
+    fun ref(film:SharedFilm)=crypto.externalRef(film.namespace,"MOVIE",film.id)
+    /** What the extension told about these films. */
+    suspend fun items(refs:List<String>):List<Pair<String,ExternalListItem>> = db.collections().titles(refs).mapNotNull{t->runCatching{t.ref to ListsCodec.item(JSONObject(crypto.open("external-title:${t.ref}",t.sealed)))}.getOrNull()}
+    /** All changes of a series at once, as another device made them. */
+    suspend fun replace(profile:String,key:String,state:SharedSeries){
+        val refs=db.withTransaction{
+            dao.clearEdits(profile,key);val now=clock()
+            state.removed.forEach{dao.putEdit(SeriesEditRow(profile,key,ref(it),false,now))}
+            // What is known here already stays as it is.
+            state.added.map{item->engine.ref(item).also{if(db.collections().titles(listOf(it)).isEmpty())engine.keep(item);dao.putEdit(SeriesEditRow(profile,key,it,true,now))}}
+        }
+        if(refs.isNotEmpty())engine.resolve(refs)
+    }
     /** The films as the extension tells them again. The own order is a separate choice and stays. */
     suspend fun restore(profile:String,key:String)=dao.clearEdits(profile,key)
     fun observe(profile:String?=null):Flow<List<FilmSeries>> =db.invalidationTracker.createFlow("external_series","external_series_item","external_series_edit","external_title","external_link").conflate().map{read(profile)}.onEach{delay(400)}
@@ -299,7 +312,7 @@ internal class SeriesLibrary(private val db:CatalogDb,private val crypto:Catalog
 internal object SeriesSync{
     @Volatile private var instance:SeriesLibrary?=null
     fun library(context:Context):SeriesLibrary=instance ?: synchronized(this){instance ?: context.applicationContext.let{app->
-        SeriesLibrary(CatalogDb.open(app),Store(app).catalogCrypto(),Collections.engine(app),{from,to->SeriesOwnOrders.move(app,from,to)}).also{instance=it}}}
+        SeriesLibrary(CatalogDb.open(app),Store(app).catalogCrypto(),Collections.engine(app),{from,to->SeriesOwnOrders.move(app,from,to);SeriesShare.move(app,from,to)}).also{instance=it}}}
     private fun prefs(context:Context)=context.getSharedPreferences("film_series_v1",Context.MODE_PRIVATE)
     fun order(context:Context,profile:ProfileContext)=runCatching{SeriesOrder.valueOf(profilePrefs(context,"discovery",profile).getString("series-order",null).orEmpty())}.getOrNull()?.takeIf{it!=SeriesOrder.OWN} ?: SeriesOrder.RELEASE
     fun setOrder(context:Context,profile:ProfileContext,value:SeriesOrder){profilePrefs(context,"discovery",profile).edit().putString("series-order",value.name).apply()}
@@ -368,6 +381,7 @@ internal object SeriesSync{
             val known=withContext(Dispatchers.IO){library.storeIndex(name,refs,language);library.changed(name,revisions,marks(prefs.getString("marks",null)))}
             prefs.edit().putString("marks",JSONObject(known).toString()).putBoolean("own",own).putString("stamp",stamp).putLong("at",System.currentTimeMillis()).apply()
         }
+        SeriesShare.settle(context)
         val due=withContext(Dispatchers.IO){library.due(name,language,BATCH,check.days.takeIf{it>0}?.times(SeriesLibrary.DAY) ?: MetadataRetention.REFRESH)}
         if(due.isEmpty())return 60_000L
         // One connection for the whole batch; the extension itself paces its requests.
@@ -395,7 +409,7 @@ internal object SeriesSync{
             try{
                 val sources=withContext(Dispatchers.IO){Store(context).sources().filter{it.enabled}.map{it.id}}
                 val library=library(context)
-                val films=withContext(Dispatchers.IO){library.read(LocalProfiles(context).read().active.id)}.flatMap{it.films}.distinctBy{it.ref}
+                val films=withContext(Dispatchers.IO){library.read(SeriesShare.scope(context,LocalProfiles(context).read().active).id)}.flatMap{it.films}.distinctBy{it.ref}
                 SeriesMetadata.recognise(context,films,sources,3)
                 SeriesMetadata.complete(context,films.filter{it.available},sources,3)
             }catch(e:CancellationException){throw e}catch(_:Exception){}

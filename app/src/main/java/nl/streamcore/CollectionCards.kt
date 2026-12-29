@@ -199,9 +199,9 @@ internal fun Availability.icon()=when(this){
     val poster=rememberExternalArt(ref)
     BackScreenChrome()
     Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
-        Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){
+        Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){WithProcessBar(vm,Modifier.safeDrawingPadding()){
             val title=info
-            Column(Modifier.fillMaxSize().safeDrawingPadding()){
+            Column(Modifier.fillMaxSize()){
                 Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
                     IconButton(onClick=close){Icon(Icons.Default.ArrowBack,tr("Terug"))}
                     Text(tr("Details"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
@@ -282,7 +282,7 @@ internal fun Availability.icon()=when(this){
                     }
                 }
             }
-        }
+        }}
     }
 }
 /** Says why the app opened, before anything else on the page. */

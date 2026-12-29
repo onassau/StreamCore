@@ -26,7 +26,7 @@ internal object KnowledgeAutoSync{
 
     suspend fun run(context:Context){
         while(currentCoroutineContext().isActive){
-            if(enabled(context))try{withContext(Dispatchers.IO){step(context)}}
+            if(enabled(context) && PriorityExecution.enabled(2))try{withContext(Dispatchers.IO){step(context)}}
             catch(e:CancellationException){throw e}catch(_:Exception){}
             delay(INTERVAL)
         }

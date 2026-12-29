@@ -65,7 +65,7 @@ internal const val MAX_TITLE_SEARCHES=5
     val context=LocalContext.current.applicationContext
     if(!enabled)return emptyList()
     val library=remember(context){SeriesSync.library(context)}
-    val profile=vm.profile.id
+    val profile=SeriesOwnOrders.revision.intValue.let{SeriesShare.scope(context,vm.profile).id}
     return key(profile){remember(library){library.observe(profile).catch{e->if(e is CancellationException)throw e;emit(emptyList())}.flowOn(Dispatchers.IO)}.collectAsState(initial=null).value}
 }
 @Composable internal fun seenFilms(vm:MainModel):Set<PhysicalCatalogKey>{
@@ -247,6 +247,7 @@ internal const val MAX_TITLE_SEARCHES=5
                         Text(series.description,Modifier.fillMaxWidth().clickable(onClickLabel=if(open)tr("Inklappen") else tr("Alles lezen")){open=!open},style=MaterialTheme.typography.bodyMedium,maxLines=if(open)Int.MAX_VALUE else 2,overflow=TextOverflow.Ellipsis)
                     }
                     OrderSwitch(arrangement){editing=true}
+                    SharedSeriesCard(arrangement)
                     SuggestionCard(arrangement){editing=true}
                 }
             }
@@ -316,7 +317,7 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
         BackScreenChrome()
         Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
             Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
-                Box(Modifier.fillMaxSize().safeDrawingPadding()){holder.SaveableStateProvider(key){FilmSeriesPage(key,vm,close,close,covered=opened!=null){opened=it}}}
+                WithProcessBar(vm,Modifier.safeDrawingPadding()){holder.SaveableStateProvider(key){FilmSeriesPage(key,vm,close,close,covered=opened!=null){opened=it}}}
             }
         }
     }
@@ -419,10 +420,10 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
         return
     }
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
-        Column(Modifier.fillMaxSize().safeDrawingPadding().testTag("title-search")){
+        WithProcessBar(vm,Modifier.safeDrawingPadding()){Column(Modifier.fillMaxSize().testTag("title-search")){
             SettingsBar(tr("Zoeken"),close,close){if(search.ref!=null)IconButton(onClick={details=true}){Icon(Icons.Default.Info,tr("Details van {0}",search.title))}}
             Box(Modifier.weight(1f)){Catalog(vm,search.kind,active,initialSearch=search.title)}
-        }
+        }}
     }
     if(details && search.ref!=null)ExternalTitleDialog(search.ref,vm,active,openMedia={details=false;opened=it}){details=false}
     opened?.let{MediaDetailsDialog(it,vm){opened=null}}

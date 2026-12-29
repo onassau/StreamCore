@@ -8,7 +8,7 @@ Living roadmap, not a release claim. Updated 29 December 2026. What already work
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.8.1 (build 113) | v0.9.2 (build 146) |
+| StreamCore Core | v0.8.1 (build 113) | v0.9.2 (build 147) |
 | Metadata Companion | v0.8.1 (build 22) | v0.8.5 (build 26) |
 | Synced Devices Mesh | v0.8.1 (build 22) | v0.8.2 (build 23) |
 | Offline Travel Cinema | Not yet | v0.1.0 (build 1) |
@@ -79,6 +79,7 @@ Living roadmap, not a release claim. Updated 29 December 2026. What already work
 | v0.9.1 | Rows and lists change in place while metadata and bundles arrive, without the placeholder in between | In development; [scope](catalog-continuity.md#v091--rows-that-stay), physical test open |
 | v0.9.2 | [Send a film to another device](watch-on.md), which asks whether to watch there; go on where another device stopped, per profile | In development; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
 | v0.9.2 | [Every collection of a film, and your own films in it](film-series.md#a-film-in-several-collections) | In development; physical test open |
+| v0.9.2 | [Share your changes to a film series](film-series.md#share-your-changes) with other profiles and devices | In development; needs no newer add-on, physical test open |
 | v0.9.2 | [The featured title at once](cinematic-interface.md#the-featured-title), rotating, with a pause while you hold it | In development; physical test open |
 | v0.9.2 | The library, Time Machine and long lists change in place too, by one shared solution | In development; [scope](catalog-continuity.md#v092--one-solution-for-every-list), physical test open |
 | Later in v0.9.x | [Profiles that travel](#planned-profiles-that-travel) between devices; richer programme details through the Companion; zapping and reminders | Planned; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
