@@ -290,9 +290,11 @@ class KnowledgeE2eTest{
     /** A question sent while a large synchronization runs: how long it took, and how much of the rest was still waiting. */
     @Test fun busyPhone(){
         step("busyPhone");crowdCatalog(true)
+        // Automatic distribution forgets finished batches, and this step counts them. An earlier step may have left it on.
+        val automatic=KnowledgeAutoSync.enabled(context);KnowledgeAutoSync.set(context,false)
         app{
             val dao=MetadataCacheDb.get(context).knowledge();val device=runBlocking{KnowledgeSync.devices(context).devices.single()}
-            fun states(refs:List<String>)=runBlocking{refs.map{r->dao.peers(r).singleOrNull()?.state ?: "NONE"}}
+            fun states(refs:List<String>)=runBlocking{refs.map{r->dao.peers(r).singleOrNull()?.state ?: if(dao.request(r)==null)"FORGOTTEN" else "NONE"}}
             fun done(state:String)=state=="APPLIED" || state=="SAME"
             fun wait(what:String,seen:()->Any,condition:()->Boolean){val end=System.currentTimeMillis()+240_000;while(!condition()){if(System.currentTimeMillis()>end)fail("Not reached: $what; ${seen()}");repeat(4){compose.mainClock.advanceTimeByFrame();Thread.sleep(25)}}}
             val batches=crowd.chunked(BundleWire.MAX_ITEMS).map{part->KnowledgeRequestRow(java.util.UUID.randomUUID().toString(),"MOVIE",source,KnowledgeBatch.id(part.map{it.id}),1,1,"PLANNED")}
@@ -303,11 +305,11 @@ class KnowledgeE2eTest{
             wait("the question arrived",{states(listOf(ask)+batches.map{it.ref})}){done(states(listOf(ask)).single())}
             fun answers()=this@KnowledgeE2eTest.asked.toList().takeLast(30)
             val asked=(System.nanoTime()-started)/1_000_000;val left=states(batches.map{it.ref}).count{!done(it)}
-            wait("the rest arrived",{"question after $asked ms, $left waited then, now "+states(batches.map{it.ref})+", last answers "+answers()}){states(batches.map{it.ref}).all(::done)}
+            wait("the rest arrived",{"question after $asked ms, $left waited then, now "+states(batches.map{it.ref})+", automatic before: $automatic, last answers "+answers()}){states(batches.map{it.ref}).all(::done)}
             // Before this build the add-on delivered in the order of asking; the exchange itself must work with both.
             val addon=requireNotNull(KnowledgeSelection(context).read()).component.packageName
             if(context.packageManager.getPackageInfo(addon,0).longVersionCode>=23)assertTrue("Only $left of ${batches.size} still waited",left>=batches.size/2)
-            instrumentation.sendStatus(0,Bundle().apply{putString("e2eTiming","question ${asked} ms, waiting after it $left of ${batches.size}, everything ${(System.nanoTime()-started)/1_000_000} ms")})
+            instrumentation.sendStatus(0,Bundle().apply{putString("e2eTiming","question ${asked} ms, waiting after it $left of ${batches.size}, everything ${(System.nanoTime()-started)/1_000_000} ms, automatic before: $automatic")})
         }
     }
     @Test fun busyTablet(){
