@@ -52,9 +52,31 @@ class TvGuideTest{
     }
     @Test fun thePositionStaysWithinTheDay(){
         val scroll=GuideScroll();assertFalse(scroll.placed)
-        scroll.bounds(1000f,200f,900f);assertEquals(800f,scroll.offset,0f)
-        scroll.bounds(1000f,400f,0f);assertEquals(600f,scroll.offset,0f)
-        scroll.bounds(300f,400f,0f);assertEquals(0f,scroll.offset,0f)
+        scroll.place(GuideAxis(0,1000,1f),200f,950);assertEquals(800f,scroll.offset,0f)
+        scroll.place(GuideAxis(0,1000,1f),400f,0);assertEquals(600f,scroll.offset,0f)
+        scroll.place(GuideAxis(0,300,1f),400f,0);assertEquals(0f,scroll.offset,0f)
+    }
+    @Test fun anotherDayAndAFoldKeepTheTime(){
+        val scroll=GuideScroll();scroll.place(GuideAxis(0,1000,1f),200f,500);assertEquals(450f,scroll.offset,0f)
+        scroll.place(GuideAxis(1000,2000,1f),200f,1100);assertEquals("The next day at the same hour",450f,scroll.offset,0f)
+        scroll.place(GuideAxis(1000,2000,1f,listOf(GuideFold(1100,1400)),50f),200f,1100);assertEquals("What stood at 1500 is still there",200f,scroll.offset,0f)
+        scroll.place(GuideAxis(1000,2000,1f),200f,1100);assertEquals(450f,scroll.offset,0f)
+    }
+    @Test fun onlyLongTimeWithoutAnyHitIsFolded(){
+        val m=60_000L;fun at(h:Int,min:Int=0)=(h*60+min)*m
+        fun folds(vararg hits:Pair<Long,Long>)=guideFolds(hits.map{GuideSpan(it.first,it.second)},0,at(24))
+        assertEquals(emptyList<GuideFold>(),folds())
+        assertEquals("A channel found by its name counts all day",emptyList<GuideFold>(),folds(0L to at(24),at(9) to at(10)))
+        assertEquals(listOf(GuideFold(0,at(15,15)),GuideFold(at(16,10),at(22,5)),GuideFold(at(23),at(24))),folds(at(22,20) to at(22,45),at(15,30) to at(15,55)))
+        assertEquals("Hits of another channel in between",listOf(GuideFold(at(20,15),at(24))),folds(at(0) to at(3),at(4) to at(20),at(1) to at(2)))
+    }
+    @Test fun aFoldedAxisGoesBothWays(){
+        val axis=GuideAxis(100,1100,1f,listOf(GuideFold(300,700),GuideFold(900,1100)),50f)
+        assertEquals(listOf(0f,200f,225f,250f,450f,500f),listOf(100L,300L,500L,700L,900L,1100L).map(axis::x))
+        listOf(100L,300L,500L,700L,900L,1000L,1100L).forEach{assertEquals(it,axis.time(axis.x(it)))}
+        assertNull("All of it is in the fold",axis.shown(GuideBlock(300,650,null)))
+        assertEquals(GuideFold(200,300),axis.shown(GuideBlock(200,400,null)));assertEquals(GuideFold(700,800),axis.shown(GuideBlock(600,800,null)))
+        val long=axis.shown(GuideBlock(200,800,null))!!;assertEquals(GuideFold(200,800),long);assertEquals(200L,axis.visible(long))
     }
     @Test fun aSearchPointsToTheClosestHitOutOfSight(){
         fun hit(from:Long,until:Long)=GuideBlock(from,until,null)

@@ -498,6 +498,14 @@
         }
       ]
     },
+    "guide.fold": {
+      "steps": [
+        {
+          "title": "Tijd zonder treffer",
+          "text": "De puntjes zijn uren waarin geen enkele zender een treffer heeft. Tik erop om te zien wat er dan is."
+        }
+      ]
+    },
     "process": {
       "steps": [
         {

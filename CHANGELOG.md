@@ -27,6 +27,11 @@ This part needs Synced Devices Mesh v0.8.2 (build 23) on the device that sends; 
 - **A hit out of sight is one tap away.** A time with an arrow at the edge of a row takes you to it.
 - Clear the search and the guide is back where you were. [How it works](docs/tv-guide.md).
 
+**Hours without a hit are a few dots** (code 152)
+
+- **Searching in the TV guide skips empty time.** When no channel has a hit for a long while, those hours take the width of a few dots, with the number of hours above them. Hits of this afternoon and tonight then stand next to each other.
+- **Tap the dots** and those hours are filled in again, for all channels at once. [How it works](docs/tv-guide.md).
+
 **Lists that stay put** (code 141)
 
 - **The library and Time Machine no longer blink either.** Continue watching, recently watched and watched were emptied for a moment by each step of a synchronization, and the cards of Time Machine lost their picture. Now they stay and change in place, like Films, Series and Discover since v0.9.1.

@@ -56,6 +56,22 @@ class TvGuideUiTest{
         compose.onNodeWithText("Shopping Hours").performClick();assertEquals("bb21",opened)
         compose.onNodeWithContentDescription("Ga naar Shopping Hours om 15:00").assertIsDisplayed()
     }
+    @Test fun aLongTimeWithoutHitsIsAFewDotsUntilYouTapThem(){
+        val scroll=GuideScroll();val folds=guideFolds(listOf(GuideSpan(start+10*hour,start+11*hour),GuideSpan(start+21*hour,start+22*hour)),start,start+24*hour)
+        compose.setContent{StreamTheme{Box(Modifier.size(320.dp,400.dp)){
+            GuideTimeline(channels.size,{channels[it].id},{channels[it]},{m->remember(m){day(m.id).map{if(it.id=="a10"||it.id=="b21")it.copy(title="Shopping Hours",normalizedTitle="shoppinghours") else it}}},
+                start,start+24*hour,start+10*hour+50*60_000L,scroll,{_,m->Box(m)},{_,_->},{},{_,_->},"shopping",folds)
+        }}}
+        compose.waitForIdle()
+        compose.onNodeWithText("a om 15").assertDoesNotExist()
+        compose.onNodeWithText("10 u",useUnmergedTree=true).assertIsDisplayed()
+        val place=left("b om 10")
+        // One tap in one row, and both rows are filled in from the same place.
+        compose.onAllNodesWithContentDescription("Toon 11:15 tot 20:45").assertCountEquals(2)[0].performClick();compose.waitForIdle()
+        compose.onAllNodesWithContentDescription("Toon 11:15 tot 20:45").assertCountEquals(0)
+        assertEquals(left("a om 12"),left("b om 12"),1f)
+        assertEquals("What you looked at stays put",place,left("b om 10"),1f)
+    }
     @Test fun aChannelFoundByNameStaysAsItIs(){
         compose.setContent{StreamTheme{Box(Modifier.size(392.dp,400.dp)){
             GuideTimeline(1,{channels[it].id},{channels[it]},{remember{day("a")}},start,start+24*hour,start+20*hour,remember{GuideScroll()},{_,m->Box(m)},{_,_->},{},{_,_->},"een")
