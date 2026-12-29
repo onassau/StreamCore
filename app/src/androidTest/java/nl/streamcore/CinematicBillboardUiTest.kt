@@ -28,5 +28,8 @@ class CinematicBillboardUiTest{
         compose.onNodeWithText("Tweede").assertIsDisplayed()
         compose.onNodeWithText("Meer info").performClick()
         compose.runOnIdle{assertEquals(listOf("play:0","details:0","details:1"),events)}
+        // The title itself does the same.
+        compose.onNodeWithText("Tweede").performClick()
+        compose.runOnIdle{assertEquals("details:1",events.last());assertEquals(4,events.size)}
     }
 }

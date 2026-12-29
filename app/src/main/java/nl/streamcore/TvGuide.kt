@@ -308,31 +308,21 @@ private val guideIcon:ImageVector by lazy{
 }
 /** One button of two halves, like the choice between list and covers, and the menu for both as its last cell. */
 @Composable internal fun TvViewToggle(view:TvView,select:(TvView)->Unit,sources:List<Source>,manage:(Source)->Unit){
-    var menu by remember{mutableStateOf(false)}
-    val shape=RoundedCornerShape(12.dp);val scheme=MaterialTheme.colorScheme
-    Row(Modifier.clip(shape).background(scheme.surface).border(1.dp,scheme.outline,shape),verticalAlignment=Alignment.CenterVertically){
+    val scheme=MaterialTheme.colorScheme
+    ChoiceBar{
         Row(Modifier.helpTopic("tv.view").selectableGroup()){
             TvView.entries.forEachIndexed{index,option->
                 val chosen=view==option
-                if(index>0)Box(Modifier.width(1.dp).height(48.dp).background(scheme.outline))
+                if(index>0)ChoiceDivider()
                 Box(Modifier.size(48.dp).background(if(chosen)scheme.secondaryContainer else scheme.surface).selectable(selected=chosen,role=Role.RadioButton){select(option)}
                     .semantics{contentDescription=option.label},contentAlignment=Alignment.Center){
                     Icon(if(option==TvView.GUIDE)guideIcon else Icons.Default.LiveTv,null,Modifier.size(if(option==TvView.GUIDE)27.dp else 24.dp),tint=if(chosen)scheme.onSecondaryContainer else scheme.primary)
                 }
             }
         }
-        if(sources.isNotEmpty()){
-            Box(Modifier.width(1.dp).height(48.dp).background(scheme.outline))
-            Box{
-                // As narrow as the dots allow, so that the search field stays readable on a small phone.
-                Box(Modifier.size(32.dp,48.dp).helpTopic("tv.manage").clickable(role=Role.Button){menu=true}.semantics{contentDescription=tr("Meer voor zenders en gids")},contentAlignment=Alignment.Center){
-                    Icon(Icons.Default.MoreVert,null,Modifier.size(20.dp),tint=scheme.primary)
-                }
-                DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
-                    sources.forEach{s->DropdownMenuItem(text={Text(tr("Groepen beheren")+if(sources.size>1)" · "+s.name else "",maxLines=1,overflow=TextOverflow.Ellipsis)},
-                        onClick={menu=false;manage(s)},leadingIcon={Icon(Icons.Default.Tune,null)})}
-                }
-            }
+        if(sources.isNotEmpty())ChoiceMenu(tr("Meer voor zenders en gids"),Modifier.helpTopic("tv.manage")){close->
+            sources.forEach{s->DropdownMenuItem(text={Text(tr("Groepen beheren")+if(sources.size>1)" · "+s.name else "",maxLines=1,overflow=TextOverflow.Ellipsis)},
+                onClick={close();manage(s)},leadingIcon={Icon(Icons.Default.Tune,null)})}
         }
     }
 }

@@ -21,11 +21,16 @@ data class ExternalSeriesRow(@PrimaryKey val key:String,val rank:Int,val title:S
 /** [position]: order of release. [story]: order of the story, null when unknown. */
 @Entity(tableName="external_series_item",primaryKeys=["seriesKey","ref"],indices=[Index(value=["ref"])])
 data class ExternalSeriesItemRow(val seriesKey:String,val ref:String,val position:Int,val story:Int?,val label:String)
-/** A film that was asked for and is in no series, so opening it again costs nothing. */
+/** A film that was asked for and is in no series, or in no other one, so opening it again costs nothing. */
 @Entity(tableName="external_series_check")
 data class ExternalSeriesCheckRow(@PrimaryKey val ref:String,val checkedAt:Long)
+/** What a profile changed in the contents of a series: a film that was added, or one that was left out. Nothing that is fetched ever writes here. */
+@Entity(tableName="external_series_edit",primaryKeys=["profile","seriesKey","ref"],indices=[Index(value=["ref"])])
+data class SeriesEditRow(val profile:String,val seriesKey:String,val ref:String,val added:Boolean,val editedAt:Long)
 data class SeriesItemView(val seriesKey:String,val position:Int,val story:Int?,val label:String,val ref:String,val kind:String,val title:String,val titleKey:String,
     val year:Int?,val releaseDate:Long?,val state:String,val updatedAt:Long,val sealed:ByteArray)
+/** One series that holds a film. */
+data class SeriesPlace(val seriesKey:String,val rank:Int)
 data class SeriesLinkView(val ref:String,val source:String,val id:String)
 
 @Dao interface FilmSeriesDao{
@@ -44,9 +49,18 @@ data class SeriesLinkView(val ref:String,val source:String,val id:String)
     @Query("DELETE FROM external_series WHERE `key`=:key") suspend fun remove(key:String)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putItems(rows:List<ExternalSeriesItemRow>)
     @Query("SELECT i.seriesKey,i.position,i.story,i.label,t.ref,t.kind,t.title,t.titleKey,t.year,t.releaseDate,t.state,t.updatedAt,t.sealed FROM external_series_item i JOIN external_title t ON t.ref=i.ref ORDER BY i.seriesKey,i.position") suspend fun items():List<SeriesItemView>
-    @Query("SELECT DISTINCT l.ref,l.source,l.id FROM external_series_item i JOIN external_link l ON l.ref=i.ref WHERE l.confirmed=1 ORDER BY l.source,l.id") suspend fun links():List<SeriesLinkView>
-    @Query("SELECT i.seriesKey FROM external_series_item i JOIN external_series s ON s.`key`=i.seriesKey WHERE i.ref=:ref ORDER BY s.rank LIMIT 1") suspend fun seriesOf(ref:String):String?
-    @Query("SELECT l.ref FROM external_link l JOIN external_series_item i ON i.ref=l.ref WHERE l.confirmed=1 AND l.source=:source AND l.id=:id LIMIT 1") suspend fun refOf(source:String,id:String):String?
+    @Query("SELECT DISTINCT l.ref,l.source,l.id FROM (SELECT ref FROM external_series_item UNION SELECT ref FROM external_series_edit WHERE added=1) i JOIN external_link l ON l.ref=i.ref WHERE l.confirmed=1 ORDER BY l.source,l.id") suspend fun links():List<SeriesLinkView>
+    @Query("SELECT i.seriesKey,s.rank FROM external_series_item i JOIN external_series s ON s.`key`=i.seriesKey WHERE i.ref=:ref ORDER BY s.rank,i.seriesKey") suspend fun seriesOf(ref:String):List<SeriesPlace>
+    @Query("SELECT l.ref FROM external_link l JOIN (SELECT ref FROM external_series_item UNION SELECT ref FROM external_series_edit WHERE added=1) i ON i.ref=l.ref WHERE l.confirmed=1 AND l.source=:source AND l.id=:id LIMIT 1") suspend fun refOf(source:String,id:String):String?
+    @Query("SELECT * FROM external_series_edit WHERE profile=:profile") suspend fun edits(profile:String):List<SeriesEditRow>
+    @Query("SELECT e.seriesKey,0 AS position,NULL AS story,'' AS label,t.ref,t.kind,t.title,t.titleKey,t.year,t.releaseDate,t.state,t.updatedAt,t.sealed FROM external_series_edit e JOIN external_title t ON t.ref=e.ref WHERE e.profile=:profile AND e.added=1 ORDER BY e.editedAt") suspend fun addedItems(profile:String):List<SeriesItemView>
+    @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putEdit(row:SeriesEditRow)
+    @Query("DELETE FROM external_series_edit WHERE profile=:profile AND seriesKey=:key AND ref=:ref") suspend fun removeEdit(profile:String,key:String,ref:String)
+    @Query("DELETE FROM external_series_edit WHERE profile=:profile AND seriesKey=:key") suspend fun clearEdits(profile:String,key:String)
+    @Query("SELECT COUNT(*) FROM external_series_item WHERE seriesKey=:key AND ref=:ref") suspend fun holds(key:String,ref:String):Int
+    /** What was already changed under the new key stays. */
+    @Query("INSERT OR IGNORE INTO external_series_edit SELECT profile,:to,ref,added,editedAt FROM external_series_edit WHERE seriesKey=:from") suspend fun copyEdits(from:String,to:String)
+    @Query("DELETE FROM external_series_edit WHERE seriesKey=:key") suspend fun dropEdits(key:String)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun checked(row:ExternalSeriesCheckRow)
     @Query("SELECT checkedAt FROM external_series_check WHERE ref=:ref") suspend fun checkedAt(ref:String):Long?
     @Query("DELETE FROM external_series_check WHERE checkedAt<:before") suspend fun pruneChecks(before:Long)
@@ -61,6 +75,14 @@ internal val FILM_SERIES_MIGRATION=object:Migration(18,19){
     }
 }
 
+/** One table more. */
+internal val SERIES_EDIT_MIGRATION=object:Migration(19,20){
+    override fun migrate(db:SupportSQLiteDatabase){
+        db.execSQL("CREATE TABLE IF NOT EXISTS external_series_edit (profile TEXT NOT NULL,seriesKey TEXT NOT NULL,ref TEXT NOT NULL,added INTEGER NOT NULL,editedAt INTEGER NOT NULL,PRIMARY KEY(profile,seriesKey,ref))")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_external_series_edit_ref ON external_series_edit(ref)")
+    }
+}
+
 // --- what the screens show -------------------------------------------------------------------------------------
 /** One film of a series. [links] are the physical items of its bundle, empty when it is not in the catalog. */
 internal data class SeriesFilm(val entry:ExternalEntry,val position:Int,val story:Int?,val label:String="",val rating:Double?=null,val votes:Int?=null,
@@ -72,7 +94,9 @@ internal data class SeriesFilm(val entry:ExternalEntry,val position:Int,val stor
     fun upcoming(now:Long=System.currentTimeMillis())=entry.releaseDate?.let{it>now}==true
 }
 internal enum class SeriesOrder(private val nl:String){RELEASE("Op jaartal"),STORY("Tijdlijn"),OWN("Mijn volgorde");val label get()=tr(nl)}
-internal data class FilmSeries(val key:String,val title:String,val description:String,val rank:Int,val note:String,val attribution:String,val films:List<SeriesFilm>){
+internal data class FilmSeries(val key:String,val title:String,val description:String,val rank:Int,val note:String,val attribution:String,val films:List<SeriesFilm>,
+    /** Left out by this profile, and what it added. Both are already applied to [films]. */
+    val removed:List<SeriesFilm> = emptyList(),val added:Set<String> = emptySet()){
     val hasStory get()=films.any{it.story!=null}
     /** Films without a known place in the story keep their order of release, at the end. */
     fun ordered(order:SeriesOrder)=if(order!=SeriesOrder.STORY || !hasStory)films.sortedBy{it.position} else films.sortedWith(compareBy({it.story ?: Int.MAX_VALUE},{it.position}))
@@ -81,6 +105,8 @@ internal data class FilmSeries(val key:String,val title:String,val description:S
     val average:Double? get()=films.mapNotNull{it.rating}.takeIf{it.isNotEmpty()}?.average()
     /** Votes per film, so a long series does not win on its length alone. */
     val reach get()=films.mapNotNull{it.votes}.takeIf{it.isNotEmpty()}?.average()?.toInt() ?: 0
+    /** All votes together: how well known the series is as a whole. */
+    val fame get()=films.sumOf{(it.votes ?: 0).toLong()}
     val genres get()=films.flatMap{it.genres}.groupingBy{it}.eachCount().entries.sortedByDescending{it.value}.map{it.key}
     val years get()=films.mapNotNull{it.entry.year}.let{if(it.isEmpty())"" else if(it.min()==it.max())it.min().toString() else "${it.min()}–${it.max()}"}
     /** The best known film with a wide picture stands for the series; one that can be played comes first. */
@@ -88,6 +114,33 @@ internal data class FilmSeries(val key:String,val title:String,val description:S
     val newest get()=films.mapNotNull{it.entry.releaseDate}.maxOrNull() ?: 0L
     companion object{const val UNRANKED=1_000_000}
 }
+/**
+ * The series as this profile changed it. An added film gets the place of its release, behind the last film that is not newer;
+ * the others keep the order they have. A film that the source adds later is there once, and one that was left out stays out.
+ */
+internal fun editedSeries(s:FilmSeries,added:List<SeriesFilm>,removed:Set<String>):FilmSeries{
+    val extra=added.filter{a->s.films.none{it.ref==a.ref}}.distinctBy{it.ref}
+    if(extra.isEmpty() && s.films.none{it.ref in removed})return s
+    val list=s.films.sortedBy{it.position}.toMutableList()
+    fun after(a:SeriesFilm,b:SeriesFilm):Boolean{
+        val x=a.entry.releaseDate;val y=b.entry.releaseDate
+        return if(x!=null && y!=null)x>=y else (a.entry.year ?: Int.MAX_VALUE)>=(b.entry.year ?: Int.MAX_VALUE)
+    }
+    for(a in extra)list.add(list.indexOfLast{after(a,it)}+1,a)
+    val (out,kept)=list.partition{it.ref in removed}
+    return s.copy(films=kept.mapIndexed{i,f->f.copy(position=i)},removed=out,added=extra.mapTo(HashSet()){it.ref})
+}
+/** Films of other collections that share a film with this one: the most likely ones to be missing. */
+internal fun relatedFilms(s:FilmSeries,all:List<FilmSeries>,limit:Int=12):List<SeriesFilm>{
+    val known=(s.films+s.removed).mapTo(HashSet()){it.ref}
+    return all.filter{o->o.key!=s.key && o.films.any{it.ref in known}}.sortedBy{it.films.size}.flatMap{it.films}.filter{it.ref !in known}.distinctBy{it.ref}.take(limit)
+}
+/**
+ * Every collection that holds this film, the best known first. A larger collection is never behind a part of it, also when
+ * votes are missing: a film without votes counts as zero in both, and with equal votes the number of films decides.
+ */
+internal fun collectionsOf(ref:String,all:List<FilmSeries>)=all.filter{s->s.films.any{it.ref==ref}}
+    .sortedWith(compareByDescending<FilmSeries>{it.fame}.thenByDescending{it.films.size}.thenBy{it.rank}.thenBy{it.title}.thenBy{it.key})
 internal data class SeriesProgress(val total:Int,val released:Int,val available:Int,val seen:Int,val next:SeriesFilm?){
     val fraction get()=if(released==0)0f else (seen.toFloat()/released).coerceIn(0f,1f)
     val finished get()=released in 1..seen
@@ -155,6 +208,7 @@ internal class SeriesLibrary(private val db:CatalogDb,private val crypto:Catalog
                 dao.clearItems(k);dao.moveItems(row.key,k)
                 dao.put(row.copy(key=k,rank=here?.rank ?: row.rank,fetchedAt=1L,attemptedAt=0L,sealed=seal(k,extension,id)))
             }
+            dao.copyEdits(row.key,k);dao.dropEdits(row.key)
             dao.remove(row.key);row.key to k
         }
     }
@@ -201,18 +255,47 @@ internal class SeriesLibrary(private val db:CatalogDb,private val crypto:Catalog
     }
     private class Known(val updatedAt:Long,val rating:Double?,val votes:Int?,val genres:List<String>,val backdrop:Boolean)
     private val opened=java.util.concurrent.ConcurrentHashMap<String,Known>()
-    suspend fun read():List<FilmSeries>{
+    /** With what [profile] changed, or as the extension tells it. */
+    suspend fun read(profile:String?=null):List<FilmSeries>{
         val rows=dao.known();if(rows.isEmpty())return emptyList()
         val links=dao.links().groupBy({it.ref},{PhysicalCatalogKey(it.source,it.id)})
-        val films=dao.items().groupBy({it.seriesKey},{v->
+        fun film(v:SeriesItemView):SeriesFilm{
             val more=opened[v.ref]?.takeIf{it.updatedAt==v.updatedAt} ?: (runCatching{ListsCodec.item(JSONObject(crypto.open("external-title:${v.ref}",v.sealed)))}.getOrNull()
                 .let{Known(v.updatedAt,it?.rating,it?.votes,it?.genres.orEmpty(),it?.backdrop!=null)}).also{opened[v.ref]=it}
             val state=runCatching{Availability.valueOf(v.state)}.getOrDefault(Availability.MISSING)
-            SeriesFilm(ExternalEntry(v.ref,v.kind,v.title,v.titleKey,v.year,v.releaseDate,state),v.position,v.story,v.label,more.rating,more.votes,more.genres,more.backdrop,links[v.ref].orEmpty())
-        })
-        return rows.mapNotNull{r->films[r.key]?.takeIf{it.size>1}?.let{FilmSeries(r.key,r.title,r.description,r.rank,r.note,r.attribution,it)}}
+            return SeriesFilm(ExternalEntry(v.ref,v.kind,v.title,v.titleKey,v.year,v.releaseDate,state),v.position,v.story,v.label,more.rating,more.votes,more.genres,more.backdrop,links[v.ref].orEmpty())
+        }
+        val films=dao.items().groupBy({it.seriesKey},::film)
+        val added=if(profile==null)emptyMap() else dao.addedItems(profile).groupBy({it.seriesKey},::film)
+        val removed=if(profile==null)emptyMap() else dao.edits(profile).filter{!it.added}.groupBy({it.seriesKey},{it.ref})
+        return rows.mapNotNull{r->films[r.key]?.takeIf{it.size>1}?.let{editedSeries(FilmSeries(r.key,r.title,r.description,r.rank,r.note,r.attribution,it),added[r.key].orEmpty(),removed[r.key].orEmpty().toSet())}?.takeIf{it.films.isNotEmpty()}}
     }
-    fun observe():Flow<List<FilmSeries>> =db.invalidationTracker.createFlow("external_series","external_series_item","external_title","external_link").conflate().map{read()}.onEach{delay(400)}
+    /** Puts a film in or leaves it out, for one profile. Undoing an earlier change leaves nothing behind. */
+    suspend fun edit(profile:String,key:String,ref:String,present:Boolean)=db.withTransaction{
+        if((dao.holds(key,ref)>0)==present)dao.removeEdit(profile,key,ref) else dao.putEdit(SeriesEditRow(profile,key,ref,present,clock()))
+    }
+    /** A film that was found by searching. */
+    suspend fun add(profile:String,key:String,item:ExternalListItem){
+        require(item.valid() && item.kind=="MOVIE")
+        val ref=db.withTransaction{val ref=engine.keep(item);edit(profile,key,ref,true);ref}
+        engine.resolve(listOf(ref))
+    }
+    fun ref(film:SharedFilm)=crypto.externalRef(film.namespace,"MOVIE",film.id)
+    /** What the extension told about these films. */
+    suspend fun items(refs:List<String>):List<Pair<String,ExternalListItem>> = db.collections().titles(refs).mapNotNull{t->runCatching{t.ref to ListsCodec.item(JSONObject(crypto.open("external-title:${t.ref}",t.sealed)))}.getOrNull()}
+    /** All changes of a series at once, as another device made them. */
+    suspend fun replace(profile:String,key:String,state:SharedSeries){
+        val refs=db.withTransaction{
+            dao.clearEdits(profile,key);val now=clock()
+            state.removed.forEach{dao.putEdit(SeriesEditRow(profile,key,ref(it),false,now))}
+            // What is known here already stays as it is.
+            state.added.map{item->engine.ref(item).also{if(db.collections().titles(listOf(it)).isEmpty())engine.keep(item);dao.putEdit(SeriesEditRow(profile,key,it,true,now))}}
+        }
+        if(refs.isNotEmpty())engine.resolve(refs)
+    }
+    /** The films as the extension tells them again. The own order is a separate choice and stays. */
+    suspend fun restore(profile:String,key:String)=dao.clearEdits(profile,key)
+    fun observe(profile:String?=null):Flow<List<FilmSeries>> =db.invalidationTracker.createFlow("external_series","external_series_item","external_series_edit","external_title","external_link").conflate().map{read(profile)}.onEach{delay(400)}
     /** The card of a film: the version that was started, otherwise the first that a current source still offers. */
     suspend fun media(film:SeriesFilm,sources:List<String>,prefer:Set<PhysicalCatalogKey> =emptySet()):Media?{
         for(l in film.links.filter{it.source in sources}.sortedBy{if(it in prefer)0 else 1})db.catalog().playableRow(l.source,film.entry.kind,l.id)?.let{return crypto.media(it)}
@@ -229,7 +312,7 @@ internal class SeriesLibrary(private val db:CatalogDb,private val crypto:Catalog
 internal object SeriesSync{
     @Volatile private var instance:SeriesLibrary?=null
     fun library(context:Context):SeriesLibrary=instance ?: synchronized(this){instance ?: context.applicationContext.let{app->
-        SeriesLibrary(CatalogDb.open(app),Store(app).catalogCrypto(),Collections.engine(app),{from,to->SeriesOwnOrders.move(app,from,to)}).also{instance=it}}}
+        SeriesLibrary(CatalogDb.open(app),Store(app).catalogCrypto(),Collections.engine(app),{from,to->SeriesOwnOrders.move(app,from,to);SeriesShare.move(app,from,to)}).also{instance=it}}}
     private fun prefs(context:Context)=context.getSharedPreferences("film_series_v1",Context.MODE_PRIVATE)
     fun order(context:Context,profile:ProfileContext)=runCatching{SeriesOrder.valueOf(profilePrefs(context,"discovery",profile).getString("series-order",null).orEmpty())}.getOrNull()?.takeIf{it!=SeriesOrder.OWN} ?: SeriesOrder.RELEASE
     fun setOrder(context:Context,profile:ProfileContext,value:SeriesOrder){profilePrefs(context,"discovery",profile).edit().putString("series-order",value.name).apply()}
@@ -242,25 +325,35 @@ internal object SeriesSync{
     suspend fun checkNow(context:Context){library(context).dao.let{d->d.all().map{it.key}.chunked(200).forEach{d.expire(it)}};prefs(context).edit().putLong("at",0L).apply()}
     private fun marks(raw:String?)=runCatching{JSONObject(raw ?: "{}").let{o->o.keys().asSequence().associateWith{o.getString(it)}}}.getOrDefault(emptyMap())
 
-    /** The film as its own metadata identifies it, or as a stored series already links to it. */
-    private suspend fun identity(context:Context,media:Media,record:MetadataRecord?):Pair<String,MetadataRecord?>?{
-        val library=library(context)
-        library.dao.refOf(media.source,media.id)?.let{return it to record}
-        return record?.takeIf{it.kind=="MOVIE"}?.let{Store(context).catalogCrypto().externalRef(it.provider,it.kind,it.externalId) to it}
+    /** The film as a stored series already links to it, or as its own metadata identifies it. */
+    suspend fun film(context:Context,media:Media,record:MetadataRecord?):String?=withContext(Dispatchers.IO){
+        library(context).dao.refOf(media.source,media.id) ?: record?.takeIf{it.kind=="MOVIE"}?.let{Store(context).catalogCrypto().externalRef(it.provider,it.kind,it.externalId)}
     }
-    /** Series and own place of one film. Asks the extension at most once per month when it is in no known series. */
-    suspend fun of(context:Context,media:Media,record:MetadataRecord?):Pair<String,String>?{
+    /**
+     * Asks the extension for the series of a film that is in none yet. A film of a well-known series can also be in a smaller
+     * collection of its own; that is the second question. Each at most once per month, and only what is not stored already.
+     */
+    suspend fun discover(context:Context,ref:String,record:MetadataRecord){
+        if(record.kind!="MOVIE")return
         val library=library(context)
-        val (ref,known)=withContext(Dispatchers.IO){identity(context,media,record)} ?: return null
-        withContext(Dispatchers.IO){library.dao.seriesOf(ref)}?.let{return it to ref}
-        if(known==null || withContext(Dispatchers.IO){library.dao.checkedAt(ref)}?.let{System.currentTimeMillis()-it in 0L..30*SeriesLibrary.DAY}==true)return null
-        val extension=withContext(Dispatchers.IO){Collections.extension(context)} ?: return null
-        val language=Collections.language(context)
-        val series=Collections.request(context){it.seriesOf(known.provider,known.externalId,language)}
-        return withContext(Dispatchers.IO){
-            if(series==null){library.dao.checked(ExternalSeriesCheckRow(ref,System.currentTimeMillis()));null}
-            else library.store(extension.component.packageName,series,language).let{key->if(library.dao.seriesOf(ref)==null)null else key to ref}
+        while(true){
+            val own=withContext(Dispatchers.IO){seriesQuestion(library.dao.seriesOf(ref),prefs(context).getBoolean("own",false),library.dao.checkedAt(ref),System.currentTimeMillis())} ?: return
+            val extension=withContext(Dispatchers.IO){Collections.extension(context)} ?: return
+            val language=Collections.language(context)
+            val series=Collections.request(context){it.seriesOf(record.provider,record.externalId,language,own)}
+            withContext(Dispatchers.IO){
+                if(series!=null)library.store(extension.component.packageName,series,language)
+                if(own || series==null)library.dao.checked(ExternalSeriesCheckRow(ref,System.currentTimeMillis()))
+            }
+            if(own || series==null)return
         }
+    }
+    /** False: which series is it in. True: which collection of its own does it have besides the well-known one. Null: nothing to ask. */
+    internal fun seriesQuestion(places:List<SeriesPlace>,supported:Boolean,checkedAt:Long?,now:Long):Boolean?=when{
+        checkedAt!=null && now-checkedAt in 0L..30*SeriesLibrary.DAY->null
+        places.isEmpty()->false
+        supported && places.none{it.rank==FilmSeries.UNRANKED}->true
+        else->null
     }
     /** While StreamCore is on screen: contents of every series first, then the details of the films that can be played. */
     suspend fun run(context:Context)=coroutineScope{
@@ -282,12 +375,13 @@ internal object SeriesSync{
         val check=check(context);val at=prefs.getLong("at",0L)
         // Reading the list is one local question to the extension, so a changed order is noticed within a day.
         if(prefs.getString("stamp",null)!=stamp || at==0L || check!=SeriesCheck.OFF && System.currentTimeMillis()-at !in 0L..(if(check==SeriesCheck.MONTHLY)check.days else 1)*SeriesLibrary.DAY){
-            val (refs,revisions)=try{Collections.request(context){it.seriesOverview(language)}}
+            val (refs,revisions,own)=try{Collections.request(context){it.seriesOverview(language)}}
                 // An older extension: nothing to do until it is updated.
-                catch(e:MetadataServiceError){if(e.status!=W.INCOMPATIBLE)throw e;emptyList<ExternalSeriesRef>() to emptyMap()}
+                catch(e:MetadataServiceError){if(e.status!=W.INCOMPATIBLE)throw e;SeriesOverview(emptyList(),emptyMap(),false)}
             val known=withContext(Dispatchers.IO){library.storeIndex(name,refs,language);library.changed(name,revisions,marks(prefs.getString("marks",null)))}
-            prefs.edit().putString("marks",JSONObject(known).toString()).putString("stamp",stamp).putLong("at",System.currentTimeMillis()).apply()
+            prefs.edit().putString("marks",JSONObject(known).toString()).putBoolean("own",own).putString("stamp",stamp).putLong("at",System.currentTimeMillis()).apply()
         }
+        SeriesShare.settle(context)
         val due=withContext(Dispatchers.IO){library.due(name,language,BATCH,check.days.takeIf{it>0}?.times(SeriesLibrary.DAY) ?: MetadataRetention.REFRESH)}
         if(due.isEmpty())return 60_000L
         // One connection for the whole batch; the extension itself paces its requests.
@@ -315,7 +409,7 @@ internal object SeriesSync{
             try{
                 val sources=withContext(Dispatchers.IO){Store(context).sources().filter{it.enabled}.map{it.id}}
                 val library=library(context)
-                val films=withContext(Dispatchers.IO){library.read()}.flatMap{it.films}.distinctBy{it.ref}
+                val films=withContext(Dispatchers.IO){library.read(SeriesShare.scope(context,LocalProfiles(context).read().active).id)}.flatMap{it.films}.distinctBy{it.ref}
                 SeriesMetadata.recognise(context,films,sources,3)
                 SeriesMetadata.complete(context,films.filter{it.available},sources,3)
             }catch(e:CancellationException){throw e}catch(_:Exception){}
@@ -324,7 +418,7 @@ internal object SeriesSync{
     }
     private const val BATCH=20
     /** Raise when storing the overview changes, so an update applies it at once instead of within a day. */
-    private const val INDEX=2
+    private const val INDEX=3
 }
 
 /**

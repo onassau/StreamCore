@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.2 — Watch on another device, and every list stays put (development · code 145)
+## v0.9.2 — Watch on another device, and every list stays put (development · code 146)
 
 **Watching on another device** (code 140)
 
@@ -47,6 +47,15 @@ Needs no newer add-on. [How it works](docs/catalog-continuity.md#v092--one-solut
 - **Synchronize by hand works at once**, also on mobile data. The button did nothing while the daily synchronization was waiting.
 
 Needs no newer add-on.
+
+**Every collection of a film** (code 146)
+
+- **A film in several collections shows them all**, the best known on top. The others are closed, under **More collections**.
+- **Your own films in a collection.** The three dots next to the order open one screen where you add a film, leave one out and drag them into your order. Kept per profile, also when the series is updated, and the original films can be put back.
+- **Share your changes** with other profiles and your linked devices. A switch in the same three dots and in the settings; off until you choose it. Everyone who shares sees and edits the same films and order, and who never chose is asked once. Between devices this needs Synced Devices Mesh, without an update, and this version on both.
+- **The title of a featured film opens its details**, like More info.
+
+The smaller collection of a film needs Metadata Companion v0.8.5 (build 26); your own changes do not. The catalog gets one extra table; existing data does not change. [How it works](docs/film-series.md#a-film-in-several-collections).
 
 Not yet tested on physical devices.
 

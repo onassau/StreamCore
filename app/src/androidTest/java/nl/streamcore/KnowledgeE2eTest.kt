@@ -12,6 +12,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
+import nl.streamcore.ipc.ExternalListItem
+import nl.streamcore.ipc.ExternalSeries
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -275,6 +277,44 @@ class KnowledgeE2eTest{
                 repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}
             }
             fail("Told: $told")
+        }
+    }
+    private val saga="f.saga"
+    /** The phone shares its changes to a film series, which has one film that both devices have. */
+    @Test fun sharePhone(){
+        step("sharePhone");awayCatalog()
+        app{
+            val item={id:String,title:String,year:Int->ExternalListItem("synthetic",id,"MOVIE",title,null,year)}
+            runBlocking{
+                val library=SeriesSync.library(context);val film=Store(context).catalogCrypto().media(CatalogDb.open(context).catalog().playableRow(films()[0].source,"MOVIE",films()[0].id)!!)
+                val key=library.store("e2e",ExternalSeries(saga,"Voorbeeldreeks","",listOf(item("1",film.displayTitle(),film.identity().year ?: 2014),item("2","Tweede film",2015),item("3","Derde film",2016)),emptyList(),"",true,"Bron"),"nl-NL")
+                val refs=library.read().single{it.key==key}.films;assertTrue("The film that carries it: "+refs.map{it.entry.title to it.available},refs.first().available)
+                library.edit(ProfileContext.LOCAL.id,key,refs[2].ref,false);library.add(ProfileContext.LOCAL.id,key,item("4","Vierde film",2017))
+                SeriesShare.join(context,ProfileContext.LOCAL)
+            }
+            val ref=SeriesShareWire.ref(saga);val dao=MetadataCacheDb.get(context).knowledge();val end=System.currentTimeMillis()+240_000
+            while(System.currentTimeMillis()<end){
+                if(runBlocking{dao.peers(ref).any{it.state=="APPLIED" || it.state=="SAME"}})return
+                repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}
+            }
+            fail("Delivery: "+runBlocking{dao.peers(ref).map{it.state}}+", asked: "+asked.take(40))
+        }
+    }
+    @Test fun shareTablet(){
+        step("shareTablet");awayCatalog()
+        app{
+            val end=System.currentTimeMillis()+240_000
+            while(System.currentTimeMillis()<end){
+                SeriesShare.state.value?.get(saga)?.let{e->
+                    assertEquals(listOf("Vierde film"),e.state.added.map{it.title});assertEquals(listOf("synthetic/3"),e.state.removed.map{it.toString()});assertFalse(e.here)
+                    // Nothing changes here before somebody agrees, and it never ends up as metadata.
+                    assertFalse(SeriesShare.sharing(context,ProfileContext.LOCAL));assertTrue(runBlocking{films().all{stored(it)==null}})
+                    // The answer still has to leave.
+                    repeat(100){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)};return
+                }
+                repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}
+            }
+            fail("Nothing arrived")
         }
     }
     /** Many titles with an own match on the phone, all of them also on the tablet: enough for a long synchronization. */
