@@ -23,7 +23,8 @@ data class TimelineCount(val action:String,val count:Int)
 private const val OLD="catalog o INNER JOIN active_catalog a ON a.source=o.source AND a.kind=o.kind AND a.generation=o.generation"
 private const val OLD_MATCH="o.source=n.source AND o.kind=n.kind AND o.id=n.id"
 private const val CHANGED="(n.title IS NOT o.title OR n.category IS NOT o.category OR n.epgId IS NOT o.epgId OR n.seriesId IS NOT o.seriesId OR n.season IS NOT o.season OR n.episode IS NOT o.episode OR n.hls IS NOT o.hls OR n.releaseDate IS NOT o.releaseDate OR n.identityTitle IS NOT o.identityTitle OR (n.changeToken IS NOT NULL AND o.changeToken IS NOT NULL AND n.changeToken!=o.changeToken))"
-private const val DATE_DIFFERENT="n.providerAdded IS NOT o.providerAdded"
+// A date that StreamCore did not read before is no change at the provider.
+private const val DATE_DIFFERENT="(o.providerAdded IS NOT NULL AND n.providerAdded IS NOT o.providerAdded)"
 private const val DATE_ONLY="("+DATE_DIFFERENT+" AND NOT "+CHANGED+" AND n.changeToken IS NOT NULL AND o.changeToken IS NOT NULL AND n.changeToken=o.changeToken)"
 private const val RECORD_CHANGED="("+CHANGED+" OR ("+DATE_DIFFERENT+" AND NOT "+DATE_ONLY+"))"
 private const val EVENT_FIELDS="(source,kind,generation,id,observedAt,action,title,category,identityTitle,providerAdded,titleHint)"

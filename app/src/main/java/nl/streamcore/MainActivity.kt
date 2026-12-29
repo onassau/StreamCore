@@ -704,8 +704,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun guidePage(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,start:Long,end:Long):Flow<PagingData<Media>> =
         Pager(PagingConfig(pageSize=25,prefetchDistance=5,enablePlaceholders=false,maxSize=100)) {
             val c=scope.choice
-            (if(c.sort==BrowseSort.MANUAL)dao.guidePageManual(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,c.sort.name,navCountry,navCategory,scope.after,scope.before,scope.profile.id)
-            else dao.guidePage(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,c.sort.name,navCountry,navCategory,scope.after,scope.before,scope.profile.id)).inPlace()
+            (if(c.sort==BrowseSort.MANUAL)dao.guidePageManual(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,c.sort.query,navCountry,navCategory,scope.after,scope.before,scope.profile.id)
+            else dao.guidePage(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,c.sort.query,navCountry,navCategory,scope.after,scope.before,scope.profile.id)).inPlace()
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
     fun play(m:Media,restart:Boolean=false,scope:CatalogBrowseScope?=null)=play(m,restart,scope,null)
     /** [ready] takes the checked title somewhere else than the player on this device. */
@@ -1587,7 +1587,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         CatalogSearchPanel(searchInput,{if(it.isEmpty())clearSearch() else searchInput=it},tr("Zoeken"),sources,effectiveSource,::selectSource,
             fresh=home,favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
             additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,{mode->if(mode==CatalogRailMode.FLAT && railMode!=mode)update(vm.browsePreferences.flatChoice(choice));railMode=mode;vm.browsePreferences.setRailMode(kind,mode)},{editGenres=true},{editChannels=true},if(showRails)({manageRails=true}) else null)}) else if(tv)({TvViewToggle(vm.tvView,vm::showTvView,sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.takeIf{vm.canManageSources}.orEmpty()){manageGroups=it}}) else null){
-            CatalogGroupSortControls(choice,onGroup={chooseGroup=true},onSort={update(choice.copy(sort=it))})
+            CatalogGroupSortControls(choice,onGroup={chooseGroup=true},onSort={update(choice.copy(sort=it))},ranked=canShowRails)
             AdvancedCatalogFilters(kind,choice,::update)
             if(kind==MediaKind.MOVIE || kind==MediaKind.SERIES) MetadataFilterControls(choice.metadata){update(choice.copy(metadata=it))}
             if(kind==MediaKind.MOVIE && vm.historyEnabled)Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf(tr("Alle"),tr("Bekeken"),tr("Onbekeken")).forEachIndexed{i,label->FilterChip(selected=watchMode==i,onClick={vm.setMovieWatchFilter(i)},label={Text(label)})}}
@@ -1650,7 +1650,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     if(active)manageGroups?.let{ProviderCatalogManager(it,vm){manageGroups=null}}
     external?.let{ref->ExternalTitleDialog(ref,vm,active,openMedia={external=null;opened=it to false}){external=null}}
     if(active && manageRails && discovery!=null)RailManager(vm,kind,railMode,(if(railMode==CatalogRailMode.GENRE)railLoad.index?.genres else railLoad.index?.channels).orEmpty()+managedCollections+listOfNotNull(seriesRail),
-        railLayout,{railLayout=it;vm.browsePreferences.writeRailLayout(kind,railMode,it)},addList={manageRails=false;discovery.open(kind,DiscoveryRoute.Lists)},
+        railLoad.index?.usual.orEmpty(),railLayout,{railLayout=it;vm.browsePreferences.writeRailLayout(kind,railMode,it)},addList={manageRails=false;discovery.open(kind,DiscoveryRoute.Lists)},
         addOwn={manageRails=false;discovery.open(kind,DiscoveryRoute.Edit(null))},edit={manageRails=false;discovery.open(kind,DiscoveryRoute.Edit(it.id))},
         editLocal={manageRails=false;if(railMode==CatalogRailMode.GENRE)editGenres=true else editChannels=true}){manageRails=false}
     opened?.let{(item,compact)->MediaDetailsDialog(item,vm,browseScope,compact,visibleDialog=active || vm.titleSearches.size>LocalSearchLayer.current){opened=null;restorePending=returnAnchor!=null}}

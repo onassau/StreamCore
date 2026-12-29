@@ -15,7 +15,7 @@ Real app screens with fictional titles.
 
 - **Stage.** One picture behind the status bar, title bar, search field and content. It fades into the background, drifts slower than the content and disappears while scrolling.
 - **Series page** (v0.7.3). One page: picture, title, facts, play or continue, and the seasons as tabs that stay visible while scrolling. Only the chosen season is listed; it opens at the season you are in. An episode shows its number, title, length, summary and progress, and opens with the same picture. Display options are behind one small button.
-- **Billboard.** Up to five titles from the first four rails that already have a local backdrop. Swipe, play or open details. It keeps rotating, and it makes way while searching: see [the featured title](#the-featured-title).
+- **Billboard.** Up to five titles that already have a local backdrop: since v0.9.2 (build 151) the [newest and most popular](catalog-discovery.md#v092--new-and-popular-first) of all rails, then the top of the first four. Swipe, play or open details. It keeps rotating, and it makes way while searching: see [the featured title](#the-featured-title).
 - **Details.** Picture behind the back button, title and poster; the bar becomes solid when text scrolls underneath. Landscape keeps title and actions visible on a phone.
 - **Flat lists and series.** A softer picture of the first title in view, or of the opened series.
 - **Theme.** Near-black in every system mode. The former light palette is no longer used.
@@ -41,7 +41,7 @@ Since v0.9.2 (build 148) films and series do not wait for their featured title.
 
 ## A page over the whole screen
 
-Details, an episode, a person, a collection and its editor, a title outside your catalog, a program of the TV guide, the picture viewer and the two catalog managers each have a window of their own. Since v0.9.2 (build 153) they all open through [one shared window](../app/src/main/java/nl/streamcore/FullScreenDialog.kt).
+Details, an episode, a person, a collection and its editor, a title outside your catalog, a program of the TV guide, the picture viewer and the two catalog managers each have a window of their own. Since v0.9.2 (build 154) they all open through [one shared window](../app/src/main/java/nl/streamcore/FullScreenDialog.kt).
 
 From Android 15 the height of the screen includes the status bar and the navigation bar. Android still placed these windows below the status bar, so the lowest strip fell off the screen, with the process bar in it. The shared window takes the whole screen there, and the page itself keeps clear of the bars, the camera and the keyboard. On older versions of Android nothing changes. A [test](../app/src/test/java/nl/streamcore/FullScreenDialogTest.kt) fails when a new page opens a window of its own instead.
 

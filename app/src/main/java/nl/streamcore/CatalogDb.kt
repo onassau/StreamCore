@@ -75,6 +75,8 @@ private const val CATALOG_ORDER = "CASE WHEN :sort IN ('PROVIDER_ORDER','MANUAL'
     "CASE WHEN :sort='ADDED_NEW' THEN providerAdded END DESC, CASE WHEN :sort='ADDED_OLD' THEN providerAdded END ASC, " +
     "CASE WHEN :sort='RELEASE_NEW' THEN releaseDate END DESC, CASE WHEN :sort='RELEASE_OLD' THEN releaseDate END ASC, " +
     "CASE WHEN :sort='SEEN_NEW' THEN firstSeen END DESC, CASE WHEN :sort='SEEN_OLD' THEN firstSeen END ASC, " +
+    // Without a date of the provider, or with the same one for everything, the year says what is new.
+    "CASE WHEN :sort='ADDED_NEW' THEN releaseYear END DESC, " +
     "CASE WHEN :sort='TITLE_DESC' THEN title END COLLATE NOCASE DESC, " +
     "title COLLATE NOCASE ASC,source,id"
 
@@ -87,6 +89,8 @@ private const val PHYSICAL_ORDER = "CASE WHEN :sort='PROVIDER_ORDER' THEN source
     "CASE WHEN :sort='ADDED_NEW' THEN providerAdded END DESC, CASE WHEN :sort='ADDED_OLD' THEN providerAdded END ASC, " +
     "CASE WHEN :sort='RELEASE_NEW' THEN releaseDate END DESC, CASE WHEN :sort='RELEASE_OLD' THEN releaseDate END ASC, " +
     "CASE WHEN :sort='SEEN_NEW' THEN firstSeen END DESC, CASE WHEN :sort='SEEN_OLD' THEN firstSeen END ASC, " +
+    // Without a date of the provider, or with the same one for everything, the year says what is new.
+    "CASE WHEN :sort='ADDED_NEW' THEN releaseYear END DESC, " +
     "CASE WHEN :sort='TITLE_DESC' THEN title END COLLATE NOCASE DESC, title COLLATE NOCASE ASC,source,id"
 
 /** The channels that have a guide in this period, chosen and sorted by the same rules as the channel list. */
@@ -126,16 +130,16 @@ private const val SEAMLESS_MEMBERS=GROUP_ELIGIBLE_PREFIX + WINDOW_TITLES + GROUP
 private const val SEAMLESS_LANGUAGE_ROWS=GROUP_ELIGIBLE_PREFIX + WINDOW_TITLES + GROUP_RELATIONS + "SELECT k.presentationKey,g.variantCount,o.title,o.category FROM keyed k JOIN grouped g ON g.presentationKey=k.presentationKey JOIN ordered_catalog o ON o.source=k.source AND o.id=k.id AND o.kind=k.kind WHERE k.presentationKey LIKE 'g:%' AND g.variantCount>1 AND k.presentationKey IN (SELECT presentationKey FROM keyed WHERE id IN (:loadedIds)) ORDER BY k.presentationKey,k.source,k.id LIMIT 2001"
 private const val GROUP_PAGE=GROUP_ELIGIBLE + "SELECT " + MEDIA_COLUMNS + ",presentationKey,variantCount FROM (SELECT o.*,g.presentationKey,g.variantCount FROM grouped g JOIN keyed k ON k.presentationKey=g.presentationKey AND k.physicalKey=g.representative JOIN ordered_catalog o ON o.source=k.source AND o.id=k.id AND o.kind=k.kind) ORDER BY " + CATALOG_ORDER
 // Lightweight discovery projection: no encrypted payloads or remote lookups until a card is composed.
-private const val RAIL_ROWS=GROUP_ELIGIBLE + "SELECT source,generation,id,title,category,releaseDate,presentationKey,variantCount FROM (SELECT o.*,CASE WHEN :bundled=1 THEN k.presentationKey ELSE 's:'||hex(k.source)||':'||hex(k.id) END AS presentationKey,CASE WHEN :bundled=1 THEN g.variantCount ELSE 1 END AS variantCount FROM keyed k JOIN grouped g ON g.presentationKey=k.presentationKey JOIN ordered_catalog o ON o.source=k.source AND o.id=k.id AND o.kind=k.kind WHERE k.matched=1) ORDER BY " + CATALOG_ORDER
+private const val RAIL_ROWS=GROUP_ELIGIBLE + "SELECT source,generation,id,title,category,releaseDate,presentationKey,variantCount,providerAdded AS added,releaseYear AS year FROM (SELECT o.*,CASE WHEN :bundled=1 THEN k.presentationKey ELSE 's:'||hex(k.source)||':'||hex(k.id) END AS presentationKey,CASE WHEN :bundled=1 THEN g.variantCount ELSE 1 END AS variantCount FROM keyed k JOIN grouped g ON g.presentationKey=k.presentationKey JOIN ordered_catalog o ON o.source=k.source AND o.id=k.id AND o.kind=k.kind WHERE k.matched=1) ORDER BY " + CATALOG_ORDER
 // Foreground discovery uses a single ordered locator scan and indexed membership joins.
 // Counts are reduced in memory; no repeated managed_catalog joins or optional read gate.
 internal const val RAIL_PROJECTION_SQL=METADATA_CTE +
-    ", eligible AS (SELECT source,generation,id,title,category,releaseDate,kind,identityTitle,providerOrder,providerAdded,firstSeen,country,countryRank,groupRank,itemRank,CASE WHEN "+SEARCH_MATCH+" THEN 1 ELSE 0 END AS matched FROM ordered_catalog WHERE "+BROWSE_FILTERS+METADATA_WHERE+WATCH_WHERE+
+    ", eligible AS (SELECT source,generation,id,title,category,releaseDate,kind,identityTitle,providerOrder,providerAdded,firstSeen,releaseYear,country,countryRank,groupRank,itemRank,CASE WHEN "+SEARCH_MATCH+" THEN 1 ELSE 0 END AS matched FROM ordered_catalog WHERE "+BROWSE_FILTERS+METADATA_WHERE+WATCH_WHERE+
     " AND ("+SEARCH_MATCH+" OR (:bundled=1 AND EXISTS (SELECT 1 FROM logical_member m WHERE m.source=ordered_catalog.source AND m.id=ordered_catalog.id AND m.kind=ordered_catalog.kind AND m.logicalId LIKE 'canonical:%')))) "+
-    "SELECT source,generation,id,title,category,releaseDate,presentationKey,matched FROM (SELECT e.*,CASE WHEN :bundled=1 AND p.evidence IS NOT NULL THEN 'g:'||m.logicalId ELSE 's:'||hex(e.source)||':'||hex(e.id) END AS presentationKey FROM eligible e LEFT JOIN logical_member m ON :bundled=1 AND m.source=e.source AND m.id=e.id AND m.kind=e.kind AND m.identityTitle=e.identityTitle LEFT JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence AND p.session=:session AND p.sourceScope=:sourceScope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")) ORDER BY "+CATALOG_ORDER
+    "SELECT source,generation,id,title,category,releaseDate,presentationKey,matched,providerAdded AS added,releaseYear AS year FROM (SELECT e.*,CASE WHEN :bundled=1 AND p.evidence IS NOT NULL THEN 'g:'||m.logicalId ELSE 's:'||hex(e.source)||':'||hex(e.id) END AS presentationKey FROM eligible e LEFT JOIN logical_member m ON :bundled=1 AND m.source=e.source AND m.id=e.id AND m.kind=e.kind AND m.identityTitle=e.identityTitle LEFT JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence AND p.session=:session AND p.sourceScope=:sourceScope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")) ORDER BY "+CATALOG_ORDER
 internal const val RAIL_CARD_SQL="SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND source=:source AND kind=:kind AND generation=:generation AND id=:id LIMIT 1"
-data class RailProjectionRow(val source:String,val generation:String,val id:String,val title:String,val category:String,val releaseDate:Long?,val presentationKey:String,val matched:Boolean)
-data class CatalogRailRow(val source:String,val generation:String,val id:String,val title:String,val category:String,val releaseDate:Long?,val presentationKey:String,val variantCount:Int)
+data class RailProjectionRow(val source:String,val generation:String,val id:String,val title:String,val category:String,val releaseDate:Long?,val presentationKey:String,val matched:Boolean,val added:Long?=null,val year:Int?=null)
+data class CatalogRailRow(val source:String,val generation:String,val id:String,val title:String,val category:String,val releaseDate:Long?,val presentationKey:String,val variantCount:Int,val added:Long?=null,val year:Int?=null)
 data class GroupedCatalogRow(@Embedded val row:VisibleCatalog,val presentationKey:String,val variantCount:Int)
 data class PhysicalCatalogKey(val source:String,val id:String)
 data class SeamlessMember(val source:String,val id:String,val presentationKey:String,val variantCount:Int)

@@ -83,9 +83,9 @@ internal fun railEntries(rail:CatalogRail):List<CollectionEntry> =
 }
 
 /** One list for provider channels, genres and collections: order and visibility work the same for all. */
-@Composable internal fun RailManager(vm:MainModel,kind:MediaKind,mode:CatalogRailMode,rails:List<CatalogRail>,layout:RailLayout,save:(RailLayout)->Unit,
+@Composable internal fun RailManager(vm:MainModel,kind:MediaKind,mode:CatalogRailMode,rails:List<CatalogRail>,usual:List<String>,layout:RailLayout,save:(RailLayout)->Unit,
     addList:()->Unit,addOwn:()->Unit,edit:(MediaCollection)->Unit,editLocal:()->Unit,close:()->Unit){
-    val shown=remember(rails,layout){arrangeRails(rails,layout,includeHidden=true)}
+    val shown=remember(rails,layout,usual){arrangeRails(rails,layout,includeHidden=true,usual=usual)}
     fun store(order:List<String>,hidden:Set<String> =layout.hidden)=save(RailLayout(order,hidden))
     fun move(from:Int,to:Int){store(shown.map{it.key}.toMutableList().apply{add(to.coerceIn(0,size-1),removeAt(from))})}
     BackScreenChrome()
@@ -119,7 +119,7 @@ internal fun railEntries(rail:CatalogRail):List<CollectionEntry> =
                                     DropdownMenu(menu,{menu=false}){
                                         DropdownMenuItem(text={Text(tr("Helemaal bovenaan"))},onClick={menu=false;move(i,0)})
                                         DropdownMenuItem(text={Text(tr("Helemaal onderaan"))},onClick={menu=false;move(i,shown.lastIndex)})
-                                        DropdownMenuItem(text={Text(if(hidden)tr("Tonen") else tr("Verbergen"))},onClick={menu=false;store(shown.map{it.key},if(hidden)layout.hidden-rail.key else layout.hidden+rail.key)})
+                                        DropdownMenuItem(text={Text(if(hidden)tr("Tonen") else tr("Verbergen"))},onClick={menu=false;store(layout.order,if(hidden)layout.hidden-rail.key else layout.hidden+rail.key)})
                                     }
                                 }
                             }

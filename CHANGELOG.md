@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.2 — Watch on another device, and every list stays put (development · code 153)
+## v0.9.2 — Watch on another device, and every list stays put (development · code 154)
 
 **Watching on another device** (code 140)
 
@@ -86,7 +86,18 @@ Needs no newer add-on. [How it works](docs/cinematic-interface.md#the-featured-t
 
 Needs no newer add-on. [How it works](docs/catalog-continuity.md#v092--cards-that-change-group).
 
-**The bottom of a page is on the screen** (code 153)
+**New and popular first** (code 151)
+
+- **Series are no longer in alphabetical order.** Providers name the date of a series differently from that of a film, and StreamCore did not read it. Without a date everything fell back to the alphabet. Refresh your series once to get the dates; until then the year decides.
+- **New and popular is the standard order**, for films and series: in the featured titles, within every row, and for the rows themselves. It weighs when the provider added or renewed a title, its year, and how many people voted for it, as far as this device knows that already. Nothing is looked up for it.
+- **An old series that was uploaded yesterday does not push this year's away.**
+- **Nothing moves while you watch.** The order is fixed when a list opens; information that arrives later changes no places.
+- **What you chose stays.** Another sort order, rows that you moved, linked channels and your own list of genres keep their order. The strict order by date is still in the menu, as "Added by provider".
+- **Filtering series by when they were added** works now as well.
+
+Needs no newer add-on. [How it works](docs/catalog-discovery.md#v092--new-and-popular-first).
+
+**The bottom of a page is on the screen** (code 154)
 
 - **The process bar is no longer cut off** on phones with Android 15 or later. On a page over the whole screen, such as the films of a person, a collection or the details, only the top of the bar stood above the edge. The terminal was cut off with it, and so was the end of a long list.
 - These pages now also use the strip behind the status bar, which used to be dimmed.

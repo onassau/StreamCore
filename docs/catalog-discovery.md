@@ -10,6 +10,22 @@ Since v0.7.0 [external and own collections](external-discovery-collections.md) a
 
 Since v0.8.2 a search shows a title in one genre at most: the first genre of its metadata that has a row, otherwise the row with most of its versions. A provider category counts as a genre only when its name says nothing else ("Action & Adventure", not "Studio Family"). All other categories may repeat a title.
 
+## v0.9.2 · New and popular first
+
+Since build 151 the standard order of films and series is **Nieuw en populair**. Before that, rows stood in alphabetical order, and so did the series in them: Xtream sends the date of a series as `last_modified`, not as `added`, and only `added` was read.
+
+| What counts | Share | Where it comes from |
+| --- | --- | --- |
+| Added or renewed by the provider | 40% | `added`, for series `last_modified`; halves every 45 days. Without a date the year takes its place |
+| Year of release | 35% | Halves every three years, so an old title that was uploaded yesterday does not lead |
+| Popular | 25% | Number of votes in descriptions that this device already has, compared within one source. Unknown counts just below the middle |
+
+- **Rows** follow the ten best titles in them. Linked channels stay in front, and "Overig" at the end.
+- **Featured titles** come from the best of all rows that are shown, then from the top of the first rows.
+- **Fixed while on screen.** The moment, the votes and the score of every title are set when a list opens. Metadata, scores and bundles that arrive later move nothing; a synchronized source does, because it brings new dates.
+- **Your choice wins**: another sort order, rows that were moved in **Categorieën beheren**, and a genre list of your own. Hiding a row is not moving one.
+- **One long list** (**Alles onder elkaar**) has the newest first and does not weigh votes.
+
 ## Architecture
 
 An independent local SQL discovery projection applies the existing physical browse predicates and current identity publication lease. It returns lightweight locators, not encrypted media payloads. A confirmed bundle is listed once per rail, potentially in multiple rails; counts describe the full eligible bundle, not just the active rail. When bundling is disabled each physical stream retains a separate card. No new matching policy, network request, IPC, or schema migration. Genres use retained locator-bound metadata and provider labels; not every title has known genres. The rail index is built off the UI thread, retained while switching in a browse session, and refreshed on bounded intervals; poster payloads are read only as cards compose. The existing flat pager is unchanged. Existing opt-in viewport enrichment uses a bounded set of composed rail cards.
