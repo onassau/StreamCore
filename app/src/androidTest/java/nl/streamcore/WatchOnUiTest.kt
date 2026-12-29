@@ -1,5 +1,6 @@
 package nl.streamcore
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -46,9 +47,10 @@ class WatchOnUiTest{
     /** Synthetic screens only. */
     private fun words(n:SemanticsNode):List<String> = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map{it.text}+n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()+n.children.flatMap(::words)
     private fun shown(m:SemanticsMatcher)=compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
-    /** The list still rebuilds itself just after the start, and a menu that opened on an older row goes with it. */
+    /** The list still rebuilds itself just after the start, and a menu that opened on an older row goes with it. A finger
+     *  would hit the bar at the bottom when the row is still halfway behind it, so the button itself is pressed. */
     private fun open(what:String,button:String,goal:SemanticsMatcher)=until(what){
-        if(!shown(goal) && shown(hasContentDescription(button)))compose.onAllNodesWithContentDescription(button).onFirst().performClick()
+        if(!shown(goal) && shown(hasContentDescription(button)))compose.onAllNodesWithContentDescription(button).onFirst().performSemanticsAction(SemanticsActions.OnClick)
         shown(goal)
     }
     private suspend fun row()=CatalogDb.open(context).catalog().playableRow(source,"MOVIE",film.id)!!
