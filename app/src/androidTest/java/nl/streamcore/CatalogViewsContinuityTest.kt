@@ -1,10 +1,17 @@
 package nl.streamcore
 
 import android.app.Application
+import android.view.View
+import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.AndroidUiDispatcher
+import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
@@ -81,6 +88,12 @@ class CatalogViewsContinuityTest{
     private fun until(millis:Long,met:()->Boolean)=ui.waitUntil(millis){pause(10);ui.waitForIdle();met()}
     private fun there(title:String)=ui.onAllNodesWithText(title,substring=true).fetchSemanticsNodes().isNotEmpty()
 
+    /** What the screen says now; for the main thread. */
+    private fun texts():List<String>{
+        fun roots(view:View):List<ViewRootForTest> =if(view is ViewRootForTest)listOf(view) else (view as? ViewGroup)?.let{g->(0 until g.childCount).flatMap{roots(g.getChildAt(it))}}.orEmpty()
+        fun texts(node:SemanticsNode):List<String> =node.config.getOrNull(SemanticsProperties.Text).orEmpty().map{it.text}+node.children.flatMap(::texts)
+        return roots(ui.activity.window.decorView).flatMap{texts(it.semanticsOwner.unmergedRootSemanticsNode)}
+    }
     /** Shows [view] with [films] titles, lets everything happen that happens during an import, and looks at the screen all the time.
      * [never] is a text that would mean that a card lost what it showed. */
     private fun stays(films:Int=3,deep:Boolean=false,never:String?=null,view:@Composable ()->Unit){
@@ -95,19 +108,29 @@ class CatalogViewsContinuityTest{
         }
         ui.waitForIdle();if(never!=null)until(20_000){!there(tr(never))}
         val title=ui.onAllNodesWithText("Harbor ",substring=true).fetchSemanticsNodes().let{it[it.size/2]}
-            .config[androidx.compose.ui.semantics.SemanticsProperties.Text].first{"Harbor" in it.text}.text
-        val missing=mutableListOf<String>()
-        fun look(event:String,times:Int=25)=repeat(times){
-            // A database that is as busy as on a phone during an import, so a card without its last result would show.
-            repeat(4){vm.engine.db.queryExecutor.execute{Thread.sleep(60)}}
-            ui.waitForIdle();if(!there(title) || never!=null && there(tr(never)))missing+=event;pause(25)
+            .config[SemanticsProperties.Text].first{"Harbor" in it.text}.text
+        val missing=mutableListOf<String>();var event="";val lost=never?.let{tr(it)}
+        // Every picture that is drawn, also one that lasts a single frame.
+        val look=ViewTreeObserver.OnPreDrawListener{
+            val texts=texts()
+            if(texts.none{title in it} || lost!=null && texts.any{lost in it})missing+=event
+            true
+        }
+        ui.runOnUiThread{ui.activity.window.decorView.viewTreeObserver.addOnPreDrawListener(look)}
+        fun look(what:String,times:Int=25){
+            event=what
+            repeat(times){step->
+                // A database that is as busy as on a phone during an import, so a card without its last result would show.
+                repeat(if(step<6)12 else 2){vm.engine.db.queryExecutor.execute{Thread.sleep(60)}}
+                ui.waitForIdle();pause(25)
+            }
         }
         repeat(2){round->
             runBlocking{publish(vm.engine.db,vm.engine.crypto,"next$round",(1..films).map(::film),now-1000)};look("import $round")
             runBlocking{IdentityPublication.mutateScoped{}};look("metadata $round")
             runBlocking{IdentityPublication.mutate{}};look("bundles $round")
         }
-        look("afterwards",60)
+        look("afterwards",60);assertTrue(there(title))
         assertEquals("$title left the screen (of $films)",emptyList<String>(),missing)
     }
     @Test fun watchlist()=stays{MyLibraryScreen(vm,LibrarySection.WATCHLIST.name,{},true)}

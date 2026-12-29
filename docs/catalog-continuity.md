@@ -47,8 +47,8 @@ v0.9.1 covered the rows and the lists of Films, Series, search and Discover. The
 
 Hiding a title or category and moving a category to another country are read at once.
 
-**A new screen** uses one of these parts, and gets one line in `CatalogViewsContinuityTest`. That test shows the real screen, lets imports, metadata and bundles arrive on a busy database, and looks at the screen all the time. `CatalogViewRulesTest` reads the code of all screens and fails when what a screen shows depends on something the app found out, when a list in pages is not read again from its place, or when a refresh pushes a list down. It knows one exception, the safety check of trailers, which shows no list.
+**A new screen** uses one of these parts, and gets one line in `CatalogViewsContinuityTest`. That test shows the real screen, lets imports, metadata and bundles arrive on a busy database, and looks at every picture that is drawn. `CatalogViewRulesTest` reads the code of all screens and fails when what a screen shows depends on something the app found out, when a list in pages is not read again from its place, or when a refresh pushes a list down. It knows one exception, the safety check of trailers, which shows no list.
 
 Reviewed and left as they were, because they already keep their content: film series, the release calendar, and the pages of Discover that read from the shared rails.
 
-Verified on 29 December 2026 in a simulated Android: the tests of continue watching, recently watched, a watchlist of 400 titles and Time Machine fail on v0.9.1 and pass on this version. A short watchlist passed on both. Not measured on a physical phone.
+Verified on 29 December 2026 in a simulated Android: the tests of continue watching, recently watched and a watchlist of 400 titles fail on v0.9.1 and pass on this version. The code of Time Machine in v0.9.1 is refused by the rules; its screen test and that of a short watchlist passed on both. Not measured on a physical phone.
