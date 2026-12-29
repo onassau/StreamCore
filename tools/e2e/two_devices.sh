@@ -35,10 +35,18 @@ if [[ "$step" == build ]]; then
   resign stranger stranger-core "$(debug core)"
 else
   commit() { git -C "$set/$1" rev-parse HEAD; }
-  python3 "$(dirname "$0")/knowledge_sync_e2e.py" --core-apk "$apks/core.apk" --core-test-apk "$apks/core-test.apk" \
+  here=$(dirname "$0")
+  scenarios() { python3 "$here/knowledge_sync_e2e.py" --core-apk "$apks/core.apk" --core-test-apk "$apks/core-test.apk" \
     --mesh-apk "$apks/mesh.apk" --mesh-test-apk "$apks/mesh-test.apk" \
     --stranger-core-apk "$apks/stranger-core.apk" --stranger-mesh-apk "$apks/stranger-mesh.apk" \
     --companion-apk "$apks/companion.apk" --offline-apk "$apks/offline.apk" \
     --core-commit "$(commit core)" --mesh-commit "$(commit mesh)" --companion-commit "$(commit companion)" --offline-commit "$(commit offline)" \
-    --out "${4:?report}"
+    --out "${1:?report}"; }
+  if scenarios "${4:?report}"; then exit 0; fi
+  # Once, and only when an emulator itself broke down.
+  "$here/device_gone.sh" 5554 5556 || exit 1
+  "$here/device_report.sh"
+  "$here/start_emulators.sh"
+  rm -rf "$4"; scenarios "$4"
+  printf '\nAn emulator stopped by itself in the first round; these are the results on two new ones.\n' >>"$4/summary.md"
 fi

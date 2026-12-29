@@ -327,7 +327,7 @@ def version_names(apps):
     return ", ".join(f"{a['repository']} {a['version']} ({a['build']})" for a in apps.values())
 
 
-def main():
+def main(note=""):
     global shots
     p = argparse.ArgumentParser()
     p.add_argument("--set", type=Path, required=True, help="answer of resolve.py")
@@ -432,7 +432,7 @@ def main():
 
     failed = [r for r in results if r["status"] != "PASS"]
     (o.out / "result.json").write_text(json.dumps({"apps": apps, "results": results, "compatible": not failed}, indent=2))
-    lines = ["## Release builds together", "", version_names(apps), "", "Optimized release builds on one Android 14 device, demo data, throwaway certificates.", "",
+    lines = ["## Release builds together", "", version_names(apps), "", *([note, ""] if note else []), "Optimized release builds on one Android 14 device, demo data, throwaway certificates.", "",
              "| Scenario | Result | Seconds |", "|---|---|---|"] + [f"| {r['scenario']} | {r['status']} | {r['seconds']} |" for r in results]
     (o.out / "summary.md").write_text("\n".join(lines) + "\n")
     if failed:
@@ -446,4 +446,12 @@ def main():
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    code = main()
+    tools = Path(__file__).resolve().parent.parent / "e2e"
+    # Once, and only when the emulator itself broke down.
+    if code and subprocess.run([tools / "device_gone.sh", "5554"]).returncode == 0:
+        subprocess.run([tools / "device_report.sh"])
+        subprocess.run([tools / "start_emulators.sh", "5554"], check=True)
+        results.clear()
+        code = main("The emulator stopped by itself in the first round; these are the results on a new one.")
+    raise SystemExit(code)
