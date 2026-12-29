@@ -1,6 +1,6 @@
 # What works, and how we know
 
-*Updated 29 December 2026, for the development version v0.9.2 (build 142).* [Documentation home](README.md) · [Roadmap](roadmap.md)
+*Updated 29 December 2026, for the development version v0.9.2 (build 146).* [Documentation home](README.md) · [Roadmap](roadmap.md)
 
 This page is the one place that says what StreamCore can do today, what proves it, and which decisions hold. Older design pages describe the moment they were written. **Where a page disagrees with this one, this one counts**; where this page disagrees with the code or a test, the code counts and this page needs a correction.
 
@@ -55,6 +55,7 @@ How it is built: [the index](progressive-identity-index.md), [posters and matchi
 | Ratings from the source you put first | v0.8.4 | Develop | [Ratings](../app/src/test/java/nl/streamcore/TitleRatingsTest.kt) |
 | Cast and crew, and how much of somebody's work you have | v0.8.5 | Develop | [People](../app/src/androidTest/java/nl/streamcore/PeopleDeviceTest.kt), [counting](../app/src/test/java/nl/streamcore/PeopleTest.kt) |
 | Film series in order of release or of the story | v0.7.8 | Released | [Film series](../app/src/androidTest/java/nl/streamcore/FilmSeriesDeviceTest.kt) |
+| All collections of a film, and your own choice of films in one | v0.9.2 | Develop | [Rules](../app/src/test/java/nl/streamcore/FilmSeriesTest.kt), [storage](../app/src/androidTest/java/nl/streamcore/FilmSeriesDeviceTest.kt) |
 | Lists, calendar and suggestions, compared with your own catalog | v0.7.0 | Released | [Collections](../app/src/androidTest/java/nl/streamcore/CollectionDeviceTest.kt), [suggestions](../app/src/test/java/nl/streamcore/RecommendationTest.kt) |
 | Trailers through an add-on | v0.6.15 | Released | [Trailers](../app/src/androidTest/java/nl/streamcore/TrailerPlaybackDeviceTest.kt) |
 

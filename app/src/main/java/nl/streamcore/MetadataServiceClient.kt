@@ -82,6 +82,8 @@ internal fun parseHeadlessSearch(data:Bundle,kind:String):HeadlessSearch{
 
 /** A lookup that made way still has to end in the extension; 20 seconds covers its longest request. */
 private const val BUSY_LOOKUP=80
+/** The well-known series, a mark per series, and whether the extension also tells the own collection of a film in one of them. */
+internal data class SeriesOverview(val refs:List<ExternalSeriesRef>,val marks:Map<String,String>,val own:Boolean)
 /** A single interactive session. All client state is confined to the main dispatcher. */
 internal class MetadataServiceClient(context:Context,private val choice:ExtensionChoice,private var traceId:String?=null):AutoCloseable{
     private val context=context.applicationContext
@@ -268,18 +270,18 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         if(e.status==W.INVALID && L.FEATURE_SERIES !in call(L.STATUS,Bundle().apply{putString("language",language)},timeout=60_000L).getString(L.FEATURES).orEmpty().split(","))throw MetadataServiceError(W.INCOMPATIBLE)
         throw e
     }
-    suspend fun seriesIndex(language:String)=seriesOverview(language).first
+    suspend fun seriesIndex(language:String)=seriesOverview(language).refs
     /** Known series and, from extensions that offer it, a mark per series that changes with its contents. */
-    suspend fun seriesOverview(language:String):Pair<List<ExternalSeriesRef>,Map<String,String>> =try{
+    suspend fun seriesOverview(language:String):SeriesOverview=try{
         val data=call(L.SERIES_INDEX,Bundle().apply{putString("language",language)},timeout=60_000L)
-        ListsCodec.seriesIndex(requireNotNull(data.getString("index"))) to data.getString("revisions")?.let(ListsCodec::revisions).orEmpty()
+        SeriesOverview(ListsCodec.seriesIndex(requireNotNull(data.getString("index"))),data.getString("revisions")?.let(ListsCodec::revisions).orEmpty(),data.getBoolean(L.OWN))
     }catch(e:MetadataServiceError){requireSeries(language,e)}
     /** A long series takes many paced requests. */
     suspend fun series(id:String,language:String):ExternalSeries?=
         call(L.SERIES,Bundle().apply{putString("list",id);putString("language",language)},timeout=120_000L).getString("series")?.let(ListsCodec::series)?.also{require(it.id==id)}
-    /** The series that contains one identified film; null when it is in none. */
-    suspend fun seriesOf(namespace:String,externalId:String,language:String):ExternalSeries?=try{
-        call(L.SERIES,Bundle().apply{putString("namespace",namespace);putString("externalId",externalId);putString("language",language)},timeout=120_000L).getString("series")?.let(ListsCodec::series)
+    /** The series that contains one identified film; null when it is in none. [own]: its own collection besides the well-known series; only for an extension that offers it. */
+    suspend fun seriesOf(namespace:String,externalId:String,language:String,own:Boolean=false):ExternalSeries?=try{
+        call(L.SERIES,Bundle().apply{putString("namespace",namespace);putString("externalId",externalId);putString("language",language);if(own)putBoolean(L.OWN,true)},timeout=120_000L).getString("series")?.let(ListsCodec::series)
             ?.also{s->require(s.items.any{it.namespace==namespace && it.externalId==externalId})}
     }catch(e:MetadataServiceError){requireSeries(language,e)}
     /** The identifier goes back only as part of its own namespace, so another extension cannot mistake it. */

@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.2 — Watch on another device, and every list stays put (development · code 142)
+## v0.9.2 — Watch on another device, and every list stays put (development · code 146)
 
 **Watching on another device** (code 140)
 
@@ -28,6 +28,14 @@ This part needs Synced Devices Mesh v0.8.2 (build 23) on the device that sends; 
 - What you hide still disappears at once.
 
 Needs no newer add-on. [How it works](docs/catalog-continuity.md#v092--one-solution-for-every-list).
+
+**Every collection of a film** (code 146)
+
+- **A film in several collections shows them all**, the best known on top. The others are closed, under **More collections**.
+- **Your own films in a collection.** The three dots next to the order open one screen where you add a film, leave one out and drag them into your order. Kept per profile, also when the series is updated, and the original films can be put back.
+- **The title of a featured film opens its details**, like More info.
+
+The smaller collection of a film needs Metadata Companion v0.8.5 (build 26); your own changes do not. The catalog gets one extra table; existing data does not change. [How it works](docs/film-series.md#a-film-in-several-collections).
 
 Not yet tested on physical devices.
 

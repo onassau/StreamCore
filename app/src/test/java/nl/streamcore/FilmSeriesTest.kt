@@ -32,6 +32,41 @@ class FilmSeriesTest{
         val o=seriesSuggestion(saga,listOf("d","b"),emptySet())!!;assertTrue(o.own);assertEquals("a",o.film.ref);assertNull(o.after);assertEquals(listOf("a","d","b"),o.result)
         assertNull("only years, so nothing to decide",seriesSuggestion(series("p",film("a",0),film("b",1)),null,emptySet()))
     }
+    @Test fun theBestKnownCollectionOfAFilmComesFirst(){
+        val x=film("x",4,votes=200);val whole=series("whole",film("a",0,votes=900),film("b",1,votes=800),x);val part=series("part",x,film("y",5,votes=600),rank=FilmSeries.UNRANKED)
+        val other=series("other",film("a",0,votes=9_000_000))
+        assertEquals("the votes of all films together",listOf("whole","part"),collectionsOf("x",listOf(part,other,whole)).map{it.key})
+        // A part of a larger collection stays behind it, whatever is not known.
+        fun FilmSeries.without(vararg refs:String)=copy(films=films.map{if(refs.isEmpty() || it.ref in refs)it.copy(votes=null) else it})
+        val inside=series("a-inside",film("b",1,votes=800),x)
+        for(gone in listOf(arrayOf("a"),arrayOf("b"),arrayOf("x"),arrayOf("a","b"),emptyArray()))
+            assertEquals(gone.toList().toString(),listOf("whole","a-inside"),collectionsOf("x",listOf(inside.without(*gone),whole.without(*gone))).map{it.key})
+        assertTrue(collectionsOf("unknown",listOf(whole,part)).isEmpty())
+    }
+    @Test fun anAddedFilmGetsThePlaceOfItsReleaseAndALeftOutOneStaysOut(){
+        val new=film("n",9).let{it.copy(entry=it.entry.copy(year=2001,releaseDate=null))}
+        val e=editedSeries(saga,listOf(new),setOf("c"))
+        assertEquals(listOf("a","b","n","d"),e.films.map{it.ref});assertEquals(listOf(0,1,2,3),e.films.map{it.position});assertEquals(listOf("c"),e.removed.map{it.ref});assertEquals(setOf("n"),e.added)
+        assertEquals("also in the order of the story, behind what has a place",listOf("b","a","d","n"),e.ordered(SeriesOrder.STORY).map{it.ref})
+        assertEquals("the own order takes it in",listOf("d","b","n","a"),ownOrder(e.films,listOf("d","b","a")).map{it.ref})
+        // The source knows it later too: once, and no longer something of the user.
+        val later=editedSeries(saga,listOf(film("a",0)),emptySet());assertSame(saga,later)
+        assertEquals("what the source adds is simply there",listOf("a","b","n","d","z"),editedSeries(saga.copy(films=saga.films+film("z",7)),listOf(new),setOf("c")).films.map{it.ref})
+        val dated=saga.copy(films=saga.films.mapIndexed{i,f->f.copy(entry=f.entry.copy(releaseDate=i*100L))})
+        assertEquals("the day decides within a year",listOf("a","b","n","c","d"),editedSeries(dated,listOf(new.copy(entry=new.entry.copy(releaseDate=150L))),emptySet()).films.map{it.ref})
+    }
+    @Test fun filmsOfRelatedCollectionsAreOfferedFirst(){
+        val part=series("part",film("d",3),film("y",5));val other=series("other",film("q",0),film("r",1))
+        assertEquals(listOf("y"),relatedFilms(saga,listOf(saga,other,part)).map{it.ref})
+        assertTrue("not what was left out",relatedFilms(editedSeries(part,emptyList(),setOf("d")),listOf(series("x",film("d",3),film("y",5)))).isEmpty())
+    }
+    @Test fun theExtensionIsAskedOnceForWhatIsNotKnown(){
+        fun ask(vararg ranks:Int,supported:Boolean=true,at:Long?=null)=SeriesSync.seriesQuestion(ranks.map{SeriesPlace("k$it",it)},supported,at,now)
+        assertEquals("in none yet",false,ask());assertEquals("also at an older extension",false,ask(supported=false))
+        assertEquals("known series, own collection unknown",true,ask(3));assertNull("an older extension would send the same series again",ask(3,supported=false))
+        assertNull("both are known",ask(3,FilmSeries.UNRANKED));assertNull(ask(FilmSeries.UNRANKED))
+        assertNull("asked this month",ask(at=now-SeriesLibrary.DAY));assertNull(ask(3,at=now-SeriesLibrary.DAY));assertEquals(true,ask(3,at=now-31*SeriesLibrary.DAY))
+    }
     @Test fun marksOfTheIndexAreBoundedAndOptional(){
         val m=mapOf("f.x" to "0a1b");assertEquals(m,ListsCodec.revisions(ListsCodec.revisions(m)))
         for(bad in listOf("[]","{\"f.x\":\"a b\"}","{\"f x\":\"a\"}","{\"f.x\":\"${"a".repeat(65)}\"}"))assertTrue(bad,runCatching{ListsCodec.revisions(bad)}.isFailure)

@@ -1493,7 +1493,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         active && showRails && !watchLoading && !filterState.loading && !filterState.failed)} else RailLoad()
     // One snapshot for the rails and for managing them: the order is never saved without the collections in it.
     val managedCollections=if(canShowRails && showRails)rememberCollectionRails(vm,railLoad.index,kind,search,includeEmpty=true).filter{it.collection?.visible==true} else emptyList()
-    val allSeries=rememberFilmSeries(canShowRails && showRails && kind==MediaKind.MOVIE && discovery!=null)
+    val allSeries=rememberFilmSeries(vm,canShowRails && showRails && kind==MediaKind.MOVIE && discovery!=null)
     val seriesRail=remember(allSeries,search){allSeries?.let{seriesRail(it,search)}}
     val collectionRails=remember(managedCollections,seriesRail){managedCollections.filter{it.entries.isNotEmpty()}+listOfNotNull(seriesRail)}
     LaunchedEffect(railLoad.index,browseScope){if(active)railLoad.index?.let{vm.shelves.keys.retainAll(setOf(kind));vm.shelves[kind]=CatalogShelf(browseScope,it)}}
