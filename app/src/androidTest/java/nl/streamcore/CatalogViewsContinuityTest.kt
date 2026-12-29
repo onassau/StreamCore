@@ -2,12 +2,17 @@ package nl.streamcore
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.room.withTransaction
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.*
@@ -23,6 +28,17 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class CatalogViewsContinuityTest{
     @get:Rule val ui=createAndroidComposeRule<ComponentActivity>()
+    private val main=CoroutineScope(AndroidUiDispatcher.Main)
+    /**
+     * Shows [content] the way the app does, with everything on the main thread and in real time. The rule's own way goes on
+     * with an effect on the thread of a database read, where a change can stay invisible while a list is being drawn.
+     */
+    private fun show(content:@Composable ()->Unit)=ui.runOnUiThread{
+        val recomposer=Recomposer(main.coroutineContext)
+        main.launch{recomposer.runRecomposeAndApplyChanges()}
+        ui.activity.setContent(recomposer){StreamTheme{content()}}
+    }
+    private fun pause(millis:Long)=Thread.sleep(millis)
     private val app get()=ApplicationProvider.getApplicationContext<Application>()
     private val source=Source("views","Example",url="https://stream.invalid",kind=SourceKind.M3U)
     private var before=emptyList<Source>()
@@ -53,6 +69,7 @@ class CatalogViewsContinuityTest{
         }
     }
     @After fun clean()=runBlocking{
+        ui.runOnUiThread{main.cancel()}
         val db=CatalogDb.open(app)
         db.catalog().deleteVisibility(source.id);db.catalog().deleteActive(source.id);db.catalog().purgeAbandoned(source.id)
         db.timeline().deleteSourceEvents(source.id);db.timeline().deleteSourceCommits(source.id);db.timeline().deleteSourceCursor(source.id)
@@ -61,19 +78,19 @@ class CatalogViewsContinuityTest{
         db.catalog().deleteSeen(source.id)
         Store(app).saveSources(before)
     }
-    private fun until(millis:Long,met:()->Boolean)=ui.waitUntil(millis){ui.waitForIdle();met()}
+    private fun until(millis:Long,met:()->Boolean)=ui.waitUntil(millis){pause(10);ui.waitForIdle();met()}
     private fun there(title:String)=ui.onAllNodesWithText(title,substring=true).fetchSemanticsNodes().isNotEmpty()
 
     /** Shows [view] with [films] titles, lets everything happen that happens during an import, and looks at the screen all the time.
      * [never] is a text that would mean that a card lost what it showed. */
     private fun stays(films:Int=3,deep:Boolean=false,never:String?=null,view:@Composable ()->Unit){
         open(films)
-        ui.setContent{StreamTheme{view()}}
+        show(view)
         until(20_000){there("Harbor 0")}
         val list=ui.onAllNodes(hasScrollToIndexAction()).onLast()
         if(deep){
             // Far enough to drop the first pages.
-            repeat(45){list.performTouchInput{swipeUp(durationMillis=60)};ui.waitForIdle();Thread.sleep(25)}
+            repeat(45){list.performTouchInput{swipeUp(durationMillis=60)};ui.waitForIdle();pause(150)}
             until(20_000){!there("Harbor 001")}
         }
         ui.waitForIdle();if(never!=null)until(20_000){!there(tr(never))}
@@ -83,7 +100,7 @@ class CatalogViewsContinuityTest{
         fun look(event:String,times:Int=25)=repeat(times){
             // A database that is as busy as on a phone during an import, so a card without its last result would show.
             repeat(4){vm.engine.db.queryExecutor.execute{Thread.sleep(60)}}
-            ui.waitForIdle();if(!there(title) || never!=null && there(tr(never)))missing+=event;Thread.sleep(25)
+            ui.waitForIdle();if(!there(title) || never!=null && there(tr(never)))missing+=event;pause(25)
         }
         repeat(2){round->
             runBlocking{publish(vm.engine.db,vm.engine.crypto,"next$round",(1..films).map(::film),now-1000)};look("import $round")
@@ -101,7 +118,7 @@ class CatalogViewsContinuityTest{
 
     @Test fun whatSomebodyHidesLeavesTheHistory(){
         open(3)
-        ui.setContent{StreamTheme{MyLibraryScreen(vm,LibrarySection.RECENT.name,{},true)}}
+        show{MyLibraryScreen(vm,LibrarySection.RECENT.name,{},true)}
         until(20_000){there("Harbor 002") && there("Harbor 001")}
         runBlocking{vm.engine.dao.setVisibility(VisibilityRule(source.id,"MOVIE","ITEM","f2",true))}
         until(20_000){!there("Harbor 002")};assertTrue(there("Harbor 001"))
@@ -109,13 +126,13 @@ class CatalogViewsContinuityTest{
     @Test fun aReadThatFailsKeepsWhatWasThereAndAnotherRequestStartsOver(){
         var request by mutableStateOf("a");var behind by mutableIntStateOf(0);var fail=false
         val seen=mutableListOf<String?>()
-        ui.setContent{
+        show{
             val kept=rememberKept(request,null,behind,"failed"){if(fail)error("offline") else "$request$behind"}
             SideEffect{seen+=kept?.value}
         }
         until(5_000){seen.last()=="a0"}
-        ui.runOnUiThread{behind=1};until(20_000){ui.mainClock.advanceTimeBy(500);seen.last()=="a1"}
-        fail=true;ui.runOnUiThread{behind=2};repeat(20){ui.waitForIdle();ui.mainClock.advanceTimeBy(200);Thread.sleep(10)}
+        ui.runOnUiThread{behind=1};until(20_000){seen.last()=="a1"}
+        fail=true;ui.runOnUiThread{behind=2};repeat(40){ui.waitForIdle();pause(50)}
         assertEquals("Nothing empty in between",listOf(null,"a0","a1"),seen.distinct())
         ui.runOnUiThread{request="b"};until(5_000){seen.last()=="failed"}
         assertNull(seen[seen.lastIndexOf("a1")+1])
