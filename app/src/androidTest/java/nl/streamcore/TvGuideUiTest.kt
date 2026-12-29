@@ -42,6 +42,26 @@ class TvGuideUiTest{
         compose.onNodeWithText("b om 20").performClick();assertEquals("bb om 20",opened);assertNull(played)
         compose.onNodeWithContentDescription("Eén afspelen").performClick();assertEquals("a",played)
     }
+    @Test fun aSearchKeepsTheTimelineAndGoesToTheHits(){
+        var opened:String?=null;val scroll=GuideScroll()
+        compose.setContent{StreamTheme{Box(Modifier.size(392.dp,400.dp)){
+            GuideTimeline(channels.size,{channels[it].id},{channels[it]},{m->remember(m){day(m.id).map{if(it.id=="a15"||it.id=="b21")it.copy(title="Shopping Hours",normalizedTitle="shoppinghours") else it}}},
+                start,start+24*hour,start+10*hour,scroll,{_,m->Box(m)},{_,_->},{},{m,p->opened=m.id+p.id},"shopping")
+        }}}
+        compose.waitUntil(5000){compose.onAllNodesWithText("Shopping Hours").fetchSemanticsNodes().isNotEmpty()};compose.waitForIdle()
+        // The first of the two that still comes, on the same axis as the other channel.
+        compose.onNodeWithText("Shopping Hours").assertIsDisplayed().assertIsSelected();compose.onNodeWithText("b om 15").assertIsDisplayed()
+        assertEquals(left("Shopping Hours"),left("b om 15"),1f)
+        compose.onNodeWithContentDescription("Ga naar Shopping Hours om 21:00").performClick();compose.waitForIdle()
+        compose.onNodeWithText("Shopping Hours").performClick();assertEquals("bb21",opened)
+        compose.onNodeWithContentDescription("Ga naar Shopping Hours om 15:00").assertIsDisplayed()
+    }
+    @Test fun aChannelFoundByNameStaysAsItIs(){
+        compose.setContent{StreamTheme{Box(Modifier.size(392.dp,400.dp)){
+            GuideTimeline(1,{channels[it].id},{channels[it]},{remember{day("a")}},start,start+24*hour,start+20*hour,remember{GuideScroll()},{_,m->Box(m)},{_,_->},{},{_,_->},"een")
+        }}}
+        compose.onNodeWithText("a om 20").assertIsDisplayed();compose.onNodeWithContentDescription("Ga naar",substring=true).assertDoesNotExist()
+    }
     @Test fun loadingAndMissingKeepTheirPlace(){
         compose.mainClock.autoAdvance=false
         guide(start+20*hour){m->if(m.id=="a")null else emptyList()}

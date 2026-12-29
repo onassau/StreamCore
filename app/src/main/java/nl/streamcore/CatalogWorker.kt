@@ -10,6 +10,23 @@ import androidx.work.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.withLock
 
+/** A synchronization that waits for Wi-Fi or the charger does nothing yet, so nothing else has to wait for it. */
+internal fun List<WorkInfo>.synchronizing()=any{it.state==WorkInfo.State.RUNNING}
+/** Planned at the start of the app under the user's own conditions. What somebody asks for by hand never has these. */
+internal fun WorkInfo.waitsForMoment()=!state.isFinished && state!=WorkInfo.State.RUNNING &&
+    (constraints.requiredNetworkType==NetworkType.UNMETERED || constraints.requiresCharging())
+/** What a synchronization in the queue is waiting for. */
+internal fun WorkInfo.waitingFor():String{
+    val wifi=constraints.requiredNetworkType==NetworkType.UNMETERED
+    return when{
+        wifi && constraints.requiresCharging()->tr("Wacht op wifi en de oplader")
+        wifi->tr("Wacht op wifi")
+        constraints.requiresCharging()->tr("Wacht op de oplader")
+        constraints.requiredNetworkType==NetworkType.CONNECTED->tr("Wacht op internet")
+        else->tr("In wachtrij")
+    }
+}
+
 class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(context,params) {
     override suspend fun doWork():Result = withContext(Dispatchers.IO) {
         val id=inputData.getString("source") ?: return@withContext Result.failure()
@@ -71,13 +88,14 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
         const val TAG="streamcore-catalog"
         fun name(id:String)="catalog-$id"
         fun enqueue(context:Context,source:Source,guide:Boolean)=enqueue(context,source,SyncSelection.legacy(guide))
-        fun enqueue(context:Context,source:Source,selection:SyncSelection,startup:Boolean=false) {
+        /** [replace]: what waits for its moment makes way, because somebody asked for a synchronization now. */
+        fun enqueue(context:Context,source:Source,selection:SyncSelection,startup:Boolean=false,replace:Boolean=false) {
             val prefs=TimelinePreferences(context)
             val request=OneTimeWorkRequestBuilder<CatalogWorker>()
                 .setInputData(workDataOf("source" to source.id,"selection" to selection.mask,"portion" to selection.portion,"startup" to startup,"enqueueElapsed" to android.os.SystemClock.elapsedRealtimeNanos()))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(if(DemoProvider.matches(source))NetworkType.NOT_REQUIRED else if(startup && prefs.unmetered())NetworkType.UNMETERED else NetworkType.CONNECTED).setRequiresCharging(startup && prefs.charging()).build())
                 .addTag(TAG).addTag(name(source.id)).build()
-            WorkManager.getInstance(context).enqueueUniqueWork(name(source.id),ExistingWorkPolicy.KEEP,request)
+            WorkManager.getInstance(context).enqueueUniqueWork(name(source.id),if(replace)ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,request)
         }
         fun cancel(context:Context,id:String) { WorkManager.getInstance(context).cancelUniqueWork(name(id)) }
     }

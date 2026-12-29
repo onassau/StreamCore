@@ -26,7 +26,7 @@ Real app screens with fictional titles.
 
 Since v0.8.21 there are two ways back to the start.
 
-**Back in an active search** clears the text, closes the keyboard and starts the list at its top. One press is enough, also while the keyboard is open: the field gets that press before the keyboard does. After that, back leaves the page or the app as before. A search that StreamCore opened for one title still closes as a whole.
+**Back in an active search** clears the text and starts the list at its top. While the keyboard is open, the first press only closes the keyboard and your words stay; the next one clears them. (From v0.8.21 to build 142 one press did both.) After that, back leaves the page or the app as before. A search that StreamCore opened for one title still closes as a whole.
 
 **A tap on a tab of the bottom bar** starts that tab over, whether you came from another tab or were already there:
 

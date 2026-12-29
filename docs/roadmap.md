@@ -9,7 +9,7 @@ Living roadmap, not a release claim. Updated 29 December 2026. What already work
 | App | Published | On `develop` |
 | --- | --- | --- |
 | StreamCore Core | v0.8.1 (build 113) | v0.9.2 (build 146) |
-| Metadata Companion | v0.8.1 (build 22) | v0.8.4 (build 25) |
+| Metadata Companion | v0.8.1 (build 22) | v0.8.5 (build 26) |
 | Synced Devices Mesh | v0.8.1 (build 22) | v0.8.2 (build 23) |
 | Offline Travel Cinema | Not yet | v0.1.0 (build 1) |
 

@@ -160,10 +160,10 @@ private data class FilmChoice(val entry:ExternalEntry,val item:ExternalListItem?
     // What was added here stays in the list, so the tick is seen.
     val kept=remember{mutableStateListOf<FilmChoice>()}
     val rows=if(text.length<2)(kept+shown).distinctBy{it.entry.ref} else shown
-    val searchBack=rememberSearchBack(query){query=""}
+    SearchBack(query){query=""}
     Column(Modifier.widthIn(max=720.dp).fillMaxSize()){
         SettingsBar(tr("Film toevoegen"),back,close)
-        OutlinedTextField(query,{query=it.take(100)},Modifier.fillMaxWidth().padding(horizontal=16.dp).testTag("add-film-query").then(searchBack),singleLine=true,label={Text(tr("Zoek een film"))},
+        OutlinedTextField(query,{query=it.take(100)},Modifier.fillMaxWidth().padding(horizontal=16.dp).testTag("add-film-query"),singleLine=true,label={Text(tr("Zoek een film"))},
             leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(query,{query=""})})
         LazyColumn(Modifier.weight(1f).testTag("add-film"),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             item(key="state"){

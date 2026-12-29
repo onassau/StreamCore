@@ -10,14 +10,14 @@ import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Replay
@@ -28,6 +28,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
@@ -44,6 +45,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -53,6 +55,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -94,6 +97,22 @@ internal fun guideDayLabel(date:LocalDate,today:LocalDate):String=when(date){
     else->date.format(DateTimeFormatter.ofPattern("EEE d",AppLanguage.locale)).replaceFirstChar{it.titlecase(AppLanguage.locale)}
 }
 internal fun guideTime(t:Long):String=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
+/** The programmes that a search is about; empty when only the name of the channel was found. */
+internal fun guideHits(programmes:List<VisibleProgramme>,terms:List<String>):List<VisibleProgramme> =
+    if(terms.isEmpty())emptyList() else programmes.filter{p->terms.all{p.normalizedTitle.contains(it)}}
+/** What is on now or comes first; when all of it is over, the last one. */
+internal fun nearestHit(hits:List<GuideBlock>,now:Long):GuideBlock? =hits.filter{it.end>now}.minByOrNull{it.start} ?: hits.maxByOrNull{it.start}
+internal enum class GuideSide{BEFORE,AFTER}
+/** The closest hit that is out of sight, and where; null while the row shows one or has none. */
+internal fun hiddenHit(hits:List<GuideBlock>,from:Long,until:Long):Pair<GuideSide,GuideBlock>?{
+    if(hits.any{it.end>from && it.start<until})return null
+    val after=hits.filter{it.start>=until}.minByOrNull{it.start};val before=hits.filter{it.end<=from}.maxByOrNull{it.end}
+    return when{
+        after==null->before?.let{GuideSide.BEFORE to it}
+        before==null || after.start-until<=from-before.end->GuideSide.AFTER to after
+        else->GuideSide.BEFORE to before
+    }
+}
 internal fun guideTimes(p:VisibleProgramme)=guideTime(p.start)+" – "+guideTime(p.end)
 
 /** One horizontal position for the hours and all channels together. */
@@ -118,18 +137,30 @@ internal fun guideTimes(p:VisibleProgramme)=guideTime(p.start)+" – "+guideTime
 /**
  * Channels below each other, time from left to right. The channels stay at the left and the hours at the top;
  * a swipe in any row moves all of them. Only what is near the screen is composed.
+ * A search keeps the timeline: it goes to the first hit, lights up the hits and points to those out of sight.
  */
 @Composable internal fun GuideTimeline(count:Int,key:(Int)->Any,channel:(Int)->Media?,programmes:@Composable (Media)->List<VisibleProgramme>?,
     start:Long,end:Long,now:Long,scroll:GuideScroll,logo:@Composable (Media,Modifier)->Unit,picture:@Composable (Media,VisibleProgramme)->Unit,play:(Media)->Unit,
-    open:(Media,VisibleProgramme)->Unit,matches:@Composable (List<VisibleProgramme>?)->Map<String,GuideMatch> ={emptyMap()}){
+    open:(Media,VisibleProgramme)->Unit,search:String="",matches:@Composable (List<VisibleProgramme>?)->Map<String,GuideMatch> ={emptyMap()}){
     val density=LocalDensity.current
     val perMilli=with(density){minuteWidth.toPx()}/60_000f
-    val list=rememberLazyListState()
+    val list=rememberLazyListState();val coroutine=rememberCoroutineScope()
+    val terms=remember(search){SearchNormalizer.terms(search)}
+    // What the rows on screen found, for the one move to the first hit of this search on this day.
+    val found=remember(search,start){mutableStateMapOf<Any,GuideBlock>()}
     BoxWithConstraints(Modifier.fillMaxSize()){
         val side=with(density){channelWidth.toPx()}
         val view=(constraints.maxWidth-side).coerceAtLeast(1f)
         remember(start,end,view,perMilli){scroll.apply{bounds((end-start)*perMilli,view,guideTarget(start,now,view,perMilli))}}
         val line=MaterialTheme.colorScheme.primary
+        fun target(b:GuideBlock)=guideTarget(start,maxOf(b.start,if(now in b.start until b.end)now else b.start),view,perMilli)
+        if(terms.isNotEmpty())LaunchedEffect(search,start){
+            snapshotFlow{found.isNotEmpty()}.first{it}
+            // The rows of the first screen arrive one after another.
+            delay(150)
+            val from=start+(scroll.offset/perMilli).toLong();val hits=found.values.toList()
+            if(hiddenHit(hits,from,from+(view/perMilli).toLong())!=null)nearestHit(hits,now)?.let{scroll.to(target(it))}
+        }
         Column(Modifier.fillMaxSize().testTag("guide-timeline").scrollable(scroll.state,Orientation.Horizontal,reverseDirection=true)){
             Row(Modifier.fillMaxWidth().height(32.dp)){
                 Spacer(Modifier.width(channelWidth))
@@ -143,9 +174,15 @@ internal fun guideTimes(p:VisibleProgramme)=guideTime(p.start)+" – "+guideTime
                 items(count,key=key){i->
                     channel(i)?.let{m->
                         val rows=programmes(m);val known=matches(rows)
+                        val hits=remember(rows,terms){guideHits(rows.orEmpty(),terms).mapTo(HashSet()){it.id}}
+                        val blocks=remember(rows,hits,start,end){if(hits.isEmpty())emptyList() else guideBlocks(rows.orEmpty(),start,end).filter{it.programme?.id in hits}}
+                        if(blocks.isNotEmpty())LaunchedEffect(found,blocks){nearestHit(blocks,now)?.let{found[key(i)]=it}}
                         Row(Modifier.fillMaxWidth().height(rowHeight)){
                             GuideChannel(m,logo){play(m)}
-                            GuideTrack(rows,known,start,end,now,scroll,perMilli,view,Modifier.weight(1f).fillMaxHeight(),{picture(m,it)}){open(m,it)}
+                            Box(Modifier.weight(1f).fillMaxHeight()){
+                                GuideTrack(rows,known,hits,start,end,now,scroll,perMilli,view,Modifier.fillMaxSize(),{picture(m,it)}){open(m,it)}
+                                if(blocks.isNotEmpty())GuideHiddenHit(blocks,start,scroll,perMilli,view){coroutine.launch{scroll.to(target(it))}}
+                            }
                         }
                     }
                 }
@@ -187,7 +224,23 @@ internal fun guideTarget(start:Long,now:Long,view:Float,perMilli:Float)=(now-sta
         }
     }
 }
-@Composable private fun GuideTrack(programmes:List<VisibleProgramme>?,known:Map<String,GuideMatch>,start:Long,end:Long,now:Long,scroll:GuideScroll,perMilli:Float,view:Float,modifier:Modifier,picture:@Composable (VisibleProgramme)->Unit,open:(VisibleProgramme)->Unit){
+/** Hits can be hours apart; this tells that a row has one and goes there. */
+@Composable private fun BoxScope.GuideHiddenHit(hits:List<GuideBlock>,start:Long,scroll:GuideScroll,perMilli:Float,view:Float,go:(GuideBlock)->Unit){
+    val hidden by remember(hits,start,perMilli,view){derivedStateOf{val from=start+(scroll.offset/perMilli).toLong();hiddenHit(hits,from,from+(view/perMilli).toLong())}}
+    val (side,hit)=hidden ?: return
+    val after=side==GuideSide.AFTER;val time=guideTime(hit.start);val label=tr("Ga naar {0} om {1}",stripMediaTitleTags(hit.programme?.title.orEmpty()),time)
+    // The touch area is as high as the row; only the pill is drawn.
+    Box(Modifier.align(if(after)Alignment.CenterEnd else Alignment.CenterStart).fillMaxHeight().helpTopic("guide.hit").clickable(role=Role.Button){go(hit)}
+        .semantics(mergeDescendants=true){contentDescription=label}.padding(horizontal=6.dp),contentAlignment=Alignment.Center){
+        Row(Modifier.background(MaterialTheme.colorScheme.primary,RoundedCornerShape(50)).padding(start=if(after)10.dp else 4.dp,end=if(after)4.dp else 10.dp,top=5.dp,bottom=5.dp),verticalAlignment=Alignment.CenterVertically){
+            val tint=MaterialTheme.colorScheme.onPrimary
+            if(!after)Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft,null,Modifier.size(18.dp),tint=tint)
+            Text(time,style=MaterialTheme.typography.labelMedium,color=tint,maxLines=1)
+            if(after)Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight,null,Modifier.size(18.dp),tint=tint)
+        }
+    }
+}
+@Composable private fun GuideTrack(programmes:List<VisibleProgramme>?,known:Map<String,GuideMatch>,hits:Set<String>,start:Long,end:Long,now:Long,scroll:GuideScroll,perMilli:Float,view:Float,modifier:Modifier,picture:@Composable (VisibleProgramme)->Unit,open:(VisibleProgramme)->Unit){
     if(programmes==null){
         Box(modifier.padding(start=4.dp).clip(MaterialTheme.shapes.medium).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(12.dp),contentAlignment=Alignment.CenterStart){PlaceholderText(2)}
         return
@@ -198,20 +251,22 @@ internal fun guideTarget(start:Long,now:Long,view:Float,perMilli:Float)=(now-sta
     val first by remember(step){derivedStateOf{floor(scroll.offset/step).toLong()}}
     val from=start+(first-1)*HALF_HOUR;val until=start+(first+2)*HALF_HOUR+(view/perMilli).toLong()
     val near=remember(blocks,from,until){blocks.filter{it.end>from && it.start<until}}
-    Layout({near.forEach{b->key(b.start){GuideCell(b,b.programme?.id in known,now,{(b.start-start)*perMilli-scroll.offset},picture,open)}}},modifier.clipToBounds()){measurables,c->
+    Layout({near.forEach{b->key(b.start){GuideCell(b,b.programme?.id in known,if(hits.isEmpty())null else b.programme?.id in hits,now,{(b.start-start)*perMilli-scroll.offset},picture,open)}}},modifier.clipToBounds()){measurables,c->
         val gap=3.dp.roundToPx()
         val items=measurables.mapIndexed{i,m->m.measure(Constraints.fixed(((near[i].end-near[i].start)*perMilli-gap).roundToInt().coerceAtLeast(1),c.maxHeight))}
         layout(c.maxWidth,c.maxHeight){items.forEachIndexed{i,p->p.place(((near[i].start-start)*perMilli-scroll.offset).roundToInt(),0)}}
     }
 }
-@Composable private fun GuideCell(b:GuideBlock,own:Boolean,now:Long,left:()->Float,picture:@Composable (VisibleProgramme)->Unit,open:(VisibleProgramme)->Unit){
+@Composable private fun GuideCell(b:GuideBlock,own:Boolean,hit:Boolean?,now:Long,left:()->Float,picture:@Composable (VisibleProgramme)->Unit,open:(VisibleProgramme)->Unit){
     val p=b.programme;val live=p!=null && now in b.start until b.end;val past=b.end<=now
     val scheme=MaterialTheme.colorScheme
     val fill=when{live->onAir;p==null || past->SolidColor(scheme.surfaceContainerLow);else->SolidColor(scheme.surfaceContainerHighest)}
     // Too small for both times and for dots; the start and the first letters say more.
     val narrow=b.end-b.start<HALF_HOUR;val overflow=if(narrow)TextOverflow.Clip else TextOverflow.Ellipsis
     val quiet=if(live)Color(0xFFD3DEFF) else scheme.onSurfaceVariant
-    Box(Modifier.then(if(p!=null)Modifier.helpTopic("guide.programme") else Modifier).clip(MaterialTheme.shapes.medium).background(fill)
+    // Without a search [hit] is null. With one the hits stand out, and what is around them stays to be used.
+    Box(Modifier.then(if(p!=null)Modifier.helpTopic("guide.programme") else Modifier).alpha(if(hit==false).4f else 1f).clip(MaterialTheme.shapes.medium).background(fill)
+        .then(if(hit==true)Modifier.border(2.dp,scheme.primary,MaterialTheme.shapes.medium).semantics{selected=true} else Modifier)
         .then(if(p!=null)Modifier.clickable(onClickLabel=tr("Details")){open(p)} else Modifier),contentAlignment=Alignment.CenterStart){
         // The words stay in sight as long as a part of the programme is.
         Row(Modifier.layout{m,c->
@@ -311,20 +366,20 @@ private val guideIcon:ImageVector by lazy{
     val start=time.start;val end=time.end;val now=time.now;val search=scope.search
     val rows=remember(scope,navCountry,navCategory,start,end){vm.guidePage(scope,navCountry,navCategory,start,end)}.collectAsLazyPagingItems()
     var opened by remember{mutableStateOf<Pair<Media,VisibleProgramme>?>(null)}
+    // A search moves the timeline; without it the guide is back where it was.
+    var before by rememberSaveable{mutableFloatStateOf(-1f)}
+    LaunchedEffect(search.isBlank()){
+        if(search.isNotBlank()){if(before<0f && time.scroll.placed)before=time.scroll.offset}
+        else if(before>=0f){val place=before;before=-1f;time.scroll.to(place)}
+    }
     when{
         rows.loadState.refresh is LoadState.Loading && rows.itemCount==0 -> LinearProgressIndicator(Modifier.fillMaxWidth())
         rows.loadState.refresh is LoadState.Error -> TextButton(onClick={rows.retry()}){Text(tr("Opnieuw proberen"))}
         rows.itemCount==0 -> if(vm.guideCounts.any{it.source in scope.sources && it.count>0})
             Empty(tr("Geen overeenkomende programma's of zenders"),if(scope.choice.favorites)tr("Je favoriete zenders hebben op deze dag geen gids. Zet Favorieten uit in de zoekfilters.") else tr("Pas de zoekopdracht, landenfilter of dag aan."))
         else Empty(tr("Geen EPG beschikbaar"),tr("Synchroniseer TV via vernieuwen; de gids volgt vanzelf."))
-        search.isBlank() -> GuideTimeline(rows.itemCount,rows.itemKey{it.source+":"+it.id},{rows[it]},{m->guideProgrammes(vm,m,start,end)},start,end,now,time.scroll,
-            {m,modifier->ProviderArtwork(m,vm.sources.find{it.id==m.source},modifier)},{m,p->GuidePicture(vm,m,p)},{vm.play(it)},{m,p->opened=m to p}){rememberGuideMatches(vm,it)}
-        // Hits can be hours apart, so a search lists them per channel instead of on the timeline.
-        else -> LazyColumn(contentPadding=PaddingValues(bottom=72.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-            items(rows.itemCount,key=rows.itemKey{it.source+":"+it.id}){i->
-                rows[i]?.let{m->GuideHits(vm,m,start,end,now,search){opened=m to it}}
-            }
-        }
+        else -> GuideTimeline(rows.itemCount,rows.itemKey{it.source+":"+it.id},{rows[it]},{m->guideProgrammes(vm,m,start,end)},start,end,now,time.scroll,
+            {m,modifier->ProviderArtwork(m,vm.sources.find{it.id==m.source},modifier)},{m,p->GuidePicture(vm,m,p)},{vm.play(it)},{m,p->opened=m to p},search){rememberGuideMatches(vm,it)}
     }
     // The player lies over the page; closing it returns to the programme.
     if(visible)opened?.let{(m,p)->GuideProgrammePage(m,p,vm,now,{opened=m to it}){opened=null}}
@@ -343,31 +398,4 @@ internal fun programmeArtwork(channel:Media,p:VisibleProgramme,icon:String)=Medi
 @Composable private fun GuidePicture(vm:MainModel,m:Media,p:VisibleProgramme){
     val icon=rememberProgrammeDetails(vm,p)?.icon.orEmpty()
     if(icon.isNotEmpty())ProviderArtwork(programmeArtwork(m,p,icon),vm.sources.find{it.id==m.source},Modifier.padding(end=10.dp).size(76.dp,48.dp),ContentScale.Crop)
-}
-@Composable private fun GuideHits(vm:MainModel,m:Media,start:Long,end:Long,now:Long,search:String,open:(VisibleProgramme)->Unit){
-    val programmes=guideProgrammes(vm,m,start,end).orEmpty()
-    val terms=remember(search){SearchNormalizer.terms(search)}
-    val displayed=remember(programmes,terms,m.title){
-        if(SearchNormalizer.matches(search,m.title))programmes
-        else programmes.filter{p->terms.all{p.normalizedTitle.contains(it)}}
-    }
-    Card{
-        Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-            Text(m.displayTitle(),style=MaterialTheme.typography.titleMedium,modifier=Modifier.fillMaxWidth().clickable(onClickLabel=tr("Afspelen")){vm.play(m)}.padding(vertical=8.dp))
-            // Starts at what is on now or still comes; what was is one swipe back.
-            val hits=remember(displayed.firstOrNull()?.id,displayed.size){LazyListState(displayed.indexOfFirst{it.end>now}.coerceAtLeast(0))}
-            LazyRow(state=hits,horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                items(displayed.size,key={displayed[it].id}){i->
-                    val p=displayed[i]
-                    val live=now in p.start until p.end
-                    Surface(onClick={open(p)},color=if(live) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,shape=MaterialTheme.shapes.small,modifier=Modifier.width(((p.end-p.start)/60000f*1.7f).coerceIn(100f,320f).dp)){
-                        Column(Modifier.padding(8.dp)){
-                            Text(guideTimes(p),style=MaterialTheme.typography.labelSmall)
-                            Text(stripMediaTitleTags(p.title),minLines=2,maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
-        }
-    }
 }

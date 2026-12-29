@@ -182,7 +182,7 @@
       "steps": [
         {
           "title": "Zoeken",
-          "text": "Typ een deel van de titel. Een tikfout of andere schrijfwijze is meestal geen probleem. Met terug wis je de zoekopdracht en sta je weer bovenaan."
+          "text": "Typ een deel van de titel. Een tikfout of andere schrijfwijze is meestal geen probleem. Met terug sluit je eerst het toetsenbord; nog een keer terug wist de zoekopdracht en brengt je weer bovenaan."
         }
       ]
     },
@@ -487,6 +487,14 @@
         {
           "title": "Programma",
           "text": "Blauw is nu op tv. Een pijltje betekent dat de film of serie ook in je catalogus staat. Tik voor de beschrijving, of om vanaf het begin te kijken."
+        }
+      ]
+    },
+    "guide.hit": {
+      "steps": [
+        {
+          "title": "Zoekresultaat buiten beeld",
+          "text": "Op deze zender staat een treffer eerder of later op de dag. Tik om er meteen heen te gaan."
         }
       ]
     },
