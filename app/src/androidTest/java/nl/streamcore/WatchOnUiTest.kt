@@ -48,7 +48,11 @@ class WatchOnUiTest{
     private fun shown(m:SemanticsMatcher)=compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
     /** The list still rebuilds itself just after the start, and a menu that opened on an older row goes with it. */
     private fun open(what:String,button:String,goal:SemanticsMatcher)=until(what){
-        if(!shown(goal) && shown(hasContentDescription(button)))compose.onAllNodesWithContentDescription(button).onFirst().performClick()
+        if(!shown(goal) && shown(hasContentDescription(button))){
+            // On a small screen the highlighted film pushes the row down, under the line of the running processes.
+            compose.onAllNodes(isRoot()).onFirst().performTouchInput{swipeUp(startY=height*.6f,endY=height*.2f)}
+            if(!shown(goal) && shown(hasContentDescription(button)))compose.onAllNodesWithContentDescription(button).onFirst().performClick()
+        }
         shown(goal)
     }
     private suspend fun row()=CatalogDb.open(context).catalog().playableRow(source,"MOVIE",film.id)!!
