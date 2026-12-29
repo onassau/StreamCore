@@ -1,5 +1,6 @@
 package nl.streamcore
 
+import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -12,33 +13,31 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 /**
- * Back in an active search leaves that search first: [clear] empties it and brings the list to its top.
- * Call it for the whole page, so it also works after scrolling; the result belongs on the search field, because
- * with an open keyboard the system would otherwise use the first press for the keyboard alone.
+ * Back in an active search, one step at a time: an open keyboard closes first and the text stays; the next press runs
+ * [clear], which empties the search and brings the list to its top. Call it for the whole page, so it also works after
+ * scrolling. Normally the system keeps the first press for the keyboard and nothing arrives here, but not on every
+ * phone, so the state of the keyboard is checked at the press itself.
  */
-@OptIn(ExperimentalComposeUiApi::class)
-@Composable internal fun rememberSearchBack(value:String,enabled:Boolean=true,clear:()->Unit):Modifier{
+@Composable internal fun SearchBack(value:String,enabled:Boolean=true,keyboardOpen:(View)->Boolean=::isKeyboardOpen,clear:()->Unit){
     val focus=LocalFocusManager.current
-    val on=enabled && value.isNotEmpty()
-    fun leave(){clear();focus.clearFocus()}
-    BackHandler(on){leave()}
-    return if(!on)Modifier else Modifier.onPreInterceptKeyBeforeSoftKeyboard{event->
-        if(event.key!=Key.Back)false
-        else{if(event.type==KeyEventType.KeyUp && !event.nativeKeyEvent.isCanceled)leave();true}
+    val keyboard=LocalSoftwareKeyboardController.current
+    val view=LocalView.current
+    BackHandler(enabled && value.isNotEmpty()){
+        if(keyboardOpen(view))keyboard?.hide()
+        else{clear();focus.clearFocus()}
     }
 }
+internal fun isKeyboardOpen(view:View)=ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime())==true
 /**
  * Scroll positions for a page that can start over: every new [top] has its own, so the page begins at the top whatever
  * it shows by then. Not key(top) around the regular ones: in the middle of a page that restarts every effect below it.

@@ -471,7 +471,12 @@ class MainModel(app:Application):AndroidViewModel(app) {
     var workInfos by mutableStateOf<List<WorkInfo>>(emptyList()); private set
     fun syncing(id:String):Boolean = workInfos.any{CatalogWorker.name(id) in it.tags && !it.state.isFinished}
     fun running(id:String):Boolean = workInfos.any{CatalogWorker.name(id) in it.tags && it.state==WorkInfo.State.RUNNING}
-    val importing:Boolean get()=workInfos.any{!it.state.isFinished}
+    /** Only while a synchronization really runs: metadata, bundling and switching profiles pause for it. */
+    val importing:Boolean get()=workInfos.synchronizing()
+    internal fun waiting(id:String):WorkInfo?=workInfos.firstOrNull{CatalogWorker.name(id) in it.tags && !it.state.isFinished && it.state!=WorkInfo.State.RUNNING}
+    private fun waitsForMoment(id:String)=waiting(id)?.waitsForMoment()==true
+    /** Nothing in the way of a synchronization by hand: one that waits for Wi-Fi or the charger makes way. */
+    fun maySync(id:String)=!syncing(id) || waitsForMoment(id)
 
     init {
         viewModelScope.launch {
@@ -609,15 +614,15 @@ class MainModel(app:Application):AndroidViewModel(app) {
     }
     fun sync(s:Source?=null) {
         if(!canManageSources || !initialized || busy) return
-        for(source in (if(s==null) sources else listOf(s)).filter{it.enabled}) CatalogWorker.enqueue(getApplication(),source,false)
+        for(source in (if(s==null) sources else listOf(s)).filter{it.enabled}) CatalogWorker.enqueue(getApplication(),source,SyncSelection.legacy(false),replace=waitsForMoment(source.id))
     }
     fun syncEpg(s:Source?=null) {
         if(!canManageSources || !initialized || busy) return
-        for(source in (if(s==null) sources else listOf(s)).filter{it.enabled}) CatalogWorker.enqueue(getApplication(),source,true)
+        for(source in (if(s==null) sources else listOf(s)).filter{it.enabled}) CatalogWorker.enqueue(getApplication(),source,SyncSelection.legacy(true),replace=waitsForMoment(source.id))
     }
     fun syncSelected(s:Source,selection:SyncSelection) {
-        if(!canManageSources || !initialized || busy || !s.enabled || syncing(s.id))return
-        CatalogWorker.enqueue(getApplication(),s,selection)
+        if(!canManageSources || !initialized || busy || !s.enabled || !maySync(s.id))return
+        CatalogWorker.enqueue(getApplication(),s,selection,replace=waitsForMoment(s.id))
     }
     fun cancel(s:Source){if(!canManageSources)return;CatalogWorker.cancel(getApplication(),s.id)}
     fun refreshAccounts()=task {
@@ -1331,7 +1336,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
 @Composable fun SourceCard(s:Source,snap:Snapshot?,vm:MainModel,edit:(Source)->Unit) {
     var menu by remember { mutableStateOf(false) }; var confirm by remember { mutableStateOf(false) }; var manage by rememberSaveable { mutableStateOf(false) }; var selectSync by rememberSaveable { mutableStateOf(false) }; val a=snap?.account
     Card(Modifier.fillMaxWidth().helpTopic("connections.source"),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
-        Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Storage,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(s.name,style=MaterialTheme.typography.titleMedium); Text(runCatching { java.net.URI(s.url).host }.getOrNull().orEmpty(),style=MaterialTheme.typography.bodySmall) }; Box { IconButton(onClick={menu=true},enabled=!vm.busy && vm.canManageSources) { Icon(Icons.Default.MoreVert,null) }; DropdownMenu(expanded=menu,onDismissRequest={menu=false}) { DropdownMenuItem(text={Text(tr("Bewerken"))},enabled=!vm.syncing(s.id),onClick={menu=false;edit(s)}); DropdownMenuItem(text={Text(tr("Catalogus beheren"))},onClick={menu=false;manage=true}); DropdownMenuItem(text={Text(tr("Catalogus synchroniseren"))},onClick={menu=false;vm.sync(s)}); DropdownMenuItem(text={Text(tr("EPG synchroniseren"))},onClick={menu=false;vm.syncEpg(s)}); DropdownMenuItem(text={Text(tr("Selectief synchroniseren…"))},enabled=s.enabled&&!vm.syncing(s.id),onClick={menu=false;selectSync=true}); DropdownMenuItem(text={Text(if(s.enabled) tr("Uitschakelen") else tr("Inschakelen"))},enabled=!vm.syncing(s.id),onClick={menu=false;vm.toggle(s)}); DropdownMenuItem(text={Text(tr("Verwijderen"))},enabled=!vm.syncing(s.id),onClick={menu=false;confirm=true}) } } }
+        Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Storage,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(s.name,style=MaterialTheme.typography.titleMedium); Text(runCatching { java.net.URI(s.url).host }.getOrNull().orEmpty(),style=MaterialTheme.typography.bodySmall) }; Box { IconButton(onClick={menu=true},enabled=!vm.busy && vm.canManageSources) { Icon(Icons.Default.MoreVert,null) }; DropdownMenu(expanded=menu,onDismissRequest={menu=false}) { DropdownMenuItem(text={Text(tr("Bewerken"))},enabled=!vm.syncing(s.id),onClick={menu=false;edit(s)}); DropdownMenuItem(text={Text(tr("Catalogus beheren"))},onClick={menu=false;manage=true}); DropdownMenuItem(text={Text(tr("Catalogus synchroniseren"))},onClick={menu=false;vm.sync(s)}); DropdownMenuItem(text={Text(tr("EPG synchroniseren"))},onClick={menu=false;vm.syncEpg(s)}); DropdownMenuItem(text={Text(tr("Selectief synchroniseren…"))},enabled=s.enabled&&vm.maySync(s.id),onClick={menu=false;selectSync=true}); DropdownMenuItem(text={Text(if(s.enabled) tr("Uitschakelen") else tr("Inschakelen"))},enabled=!vm.syncing(s.id),onClick={menu=false;vm.toggle(s)}); DropdownMenuItem(text={Text(tr("Verwijderen"))},enabled=!vm.syncing(s.id),onClick={menu=false;confirm=true}) } } }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text(if(!s.enabled) tr("Uitgeschakeld") else a?.status?.let(::accountStatus) ?: if((snap?.synced ?: 0L) > 0) tr("Geconfigureerd") else tr("Niet gesynchroniseerd"),color=MaterialTheme.colorScheme.primary); Text(if(runCatching{xtream(s)}.getOrNull()!=null) tr("Xtream") else s.kind.name) }
         HorizontalDivider(); Info(tr("Actief / maximaal"),if(a?.active!=null && a.maximum!=null) "${a.active} / ${a.maximum}" else tr("Onbekend"))
         if(a?.active!=null && a.maximum!=null && a.maximum>0) LinearProgressIndicator(progress={ (a.active.toFloat()/a.maximum).coerceIn(0f,1f) },modifier=Modifier.fillMaxWidth())
@@ -1352,7 +1357,8 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         if(vm.canManageSources && !vm.syncing(s.id) && mayTryHttp(s,failures,vm.counts.any{it.source==s.id && it.count>0}))
             TryHttpOffer(!vm.busy){s.overHttp()?.let{vm.saveSource(it)}}
         if(vm.syncing(s.id)) {
-            Row(verticalAlignment=Alignment.CenterVertically){Text(if(vm.running(s.id)) tr("Synchroniseert op de achtergrond") else tr("In wachtrij"),Modifier.weight(1f),style=MaterialTheme.typography.labelMedium);TextButton(onClick={vm.cancel(s)},enabled=vm.canManageSources){Text(tr("Annuleren"))}}
+            Row(verticalAlignment=Alignment.CenterVertically){Text(if(vm.running(s.id)) tr("Synchroniseert op de achtergrond") else vm.waiting(s.id)?.waitingFor() ?: tr("In wachtrij"),Modifier.weight(1f),style=MaterialTheme.typography.labelMedium);TextButton(onClick={vm.cancel(s)},enabled=vm.canManageSources){Text(tr("Annuleren"))}}
+            if(vm.waiting(s.id)?.waitsForMoment()==true)Text(tr("Je catalogus werkt gewoon door. Nu al synchroniseren kan met de knop bovenaan."),style=MaterialTheme.typography.bodySmall)
         }
         Info(tr("Laatste poging"),snap?.synced?.takeIf{it>0}?.let(::dateTime) ?: tr("Nog niet"))
         snap?.warning?.let { Text(it,color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall) }
@@ -1399,7 +1405,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     var top by rememberSaveable(kind){mutableIntStateOf(0)}
     fun clearSearch(){searchInput="";search="";top++}
     // A search that was opened for one title closes as a whole.
-    val searchBack=rememberSearchBack(searchInput,active && initialSearch.isBlank(),::clearSearch)
+    SearchBack(searchInput,active && initialSearch.isBlank()){clearSearch()}
     var source by remember(kind){mutableStateOf(vm.browsePreferences.source(kind))}
     val sources=vm.sources.filter{it.enabled}
     val effectiveSource=source.takeIf{candidate->sources.any{it.id==candidate}}.orEmpty()
@@ -1574,7 +1580,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Column(margin,verticalArrangement=Arrangement.spacedBy(8.dp)){
         CatalogSearchPanel(searchInput,{if(it.isEmpty())clearSearch() else searchInput=it},tr("Zoeken"),sources,effectiveSource,::selectSource,
-            fieldModifier=searchBack,fresh=home,favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
+            fresh=home,favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
             additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,{mode->if(mode==CatalogRailMode.FLAT && railMode!=mode)update(vm.browsePreferences.flatChoice(choice));railMode=mode;vm.browsePreferences.setRailMode(kind,mode)},{editGenres=true},{editChannels=true},if(showRails)({manageRails=true}) else null)}) else if(tv)({TvViewToggle(vm.tvView,vm::showTvView,sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.takeIf{vm.canManageSources}.orEmpty()){manageGroups=it}}) else null){
             CatalogGroupSortControls(choice,onGroup={chooseGroup=true},onSort={update(choice.copy(sort=it))})
             AdvancedCatalogFilters(kind,choice,::update)

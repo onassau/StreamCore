@@ -55,7 +55,7 @@ class IdentityBackgroundWorker(context:Context,params:WorkerParameters):Coroutin
         fun allowed()=!ProcessTrace.executionPaused.value && (IdentityBackground.mayRun(prefs)||IdentityBackground.mayEnrich(applicationContext))
         if(!allowed())return@withContext Result.success()
         val wm=WorkManager.getInstance(applicationContext)
-        val importing=wm.getWorkInfosByTag(CatalogWorker.TAG).get().any{!it.state.isFinished}
+        val importing=wm.getWorkInfosByTag(CatalogWorker.TAG).get().synchronizing()
         if(importing)return@withContext Result.success()
         try{
             val engine=CatalogEngine(applicationContext)
