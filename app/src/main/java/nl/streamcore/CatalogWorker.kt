@@ -27,6 +27,15 @@ internal fun WorkInfo.waitingFor():String{
     }
 }
 
+/** What Android said about going on with a notification. [REFUSED]: from the background it may say no, or after six hours a day. */
+internal enum class LongRun{ALLOWED,REFUSED}
+internal suspend fun askLongRun(ask:suspend ()->Unit):LongRun=try{ask();LongRun.ALLOWED}
+    catch(e:CancellationException){throw e}
+    // ForegroundServiceStartNotAllowedException, which exists since Android 12 only.
+    catch(_:IllegalStateException){currentCoroutineContext().ensureActive();LongRun.REFUSED}
+/** Without the notification Android gives a short time only. An import that never fits in must not start all over for ever. */
+internal const val SHORT_RUNS=3
+
 class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(context,params) {
     override suspend fun doWork():Result = withContext(Dispatchers.IO) {
         val id=inputData.getString("source") ?: return@withContext Result.failure()
@@ -51,7 +60,9 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
                     selection=SyncSelection(due)
                 }
                 ProcessTrace.phase(trace,tr("Catalogus / EPG importeren"))
-                setForeground(getForegroundInfo())
+                // The import itself does not need the permission; the previous catalog stays in use until the new one is complete.
+                if(askLongRun{setForeground(getForegroundInfo())}==LongRun.REFUSED && runAttemptCount>=SHORT_RUNS)
+                    throw GuideImportException(tr("Android gaf op de achtergrond te weinig tijd. Je catalogus is behouden; met StreamCore open lukt het wel."))
                 val engine=CatalogEngine(applicationContext,metrics)
                 if(engine.sync(s,selection)){outcome=tr("Geslaagd");if(!DemoProvider.matches(s) && selection.mediaKinds.isNotEmpty())DemoProvider.replace(applicationContext,engine);Result.success()} else {outcome=tr("Onvolledig");Result.failure()}
             } catch(e:CancellationException) {

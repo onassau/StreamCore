@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.2 — Watch on another device, and every list stays put (development · code 155)
+## v0.9.2 — Watch on another device, and every list stays put (development · code 156)
 
 **Watching on another device** (code 140)
 
@@ -116,6 +116,14 @@ Needs no newer add-on. [How it works](docs/cinematic-interface.md#a-page-over-th
 - The stream is not to blame, so this no longer counts against it when Smart Play chooses.
 
 Needs no newer add-on. [How it works](docs/seamless-failover.md#recovery-behavior).
+
+**A synchronization that starts in the background** (code 156)
+
+- **"Import: ForegroundServiceStartNotAllowedException" is gone.** Android may refuse the notification of a long task when StreamCore is not open, for example when the daily synchronization starts as soon as you are on Wi-Fi. The whole synchronization then stopped before it had read anything. Now it goes on without the notification.
+- **When Android ends it several times in a row**, it stops and says so in plain words. Your catalog stays as it was; with StreamCore open it works.
+- **An old message goes away.** It stayed at the source for ever, also after later synchronizations that went well.
+
+Needs no newer add-on.
 
 Not yet tested on physical devices.
 
