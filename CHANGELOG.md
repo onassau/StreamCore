@@ -1,13 +1,28 @@
 # StreamCore changelog
 
-## v0.9.2 — Every list stays put (development · code 140)
+## v0.9.2 — Watch on another device, and every list stays put (development · code 141)
+
+**Watching on another device** (code 140)
+
+- **Send a film or episode to another device.** In the three dots, or from the player. The other device asks **Watch here?** and starts where you were; the choices are yes, from the beginning and not now. You see the reply. Nothing ever plays by itself.
+- **Also when StreamCore is closed there, or something else is playing**: then the question comes as a notification.
+- **Hear back where it stopped**, so you can go on yourself.
+- **Continue watching everywhere, per profile.** Switch it on in Settings → Profile and privacy → Profiles. The profile with the same name on your other device is yours, and nobody else's films end up in your list. Off until you choose it.
+- **Messages between your devices no longer get stuck** after StreamCore was closed in the middle of choosing together. Wishes, questions and synchronization could then wait for minutes.
+- **No address or password travels.** The other device plays from its own source and needs the same one.
+
+Both devices need this version and Synced Devices Mesh, which needs no update. Not for live TV. [How it works](docs/watch-on.md).
+
+**Lists that stay put** (code 141)
 
 - **The library and Time Machine no longer blink either.** Continue watching, recently watched and watched were emptied for a moment by each step of a synchronization, and the cards of Time Machine lost their picture. Now they stay and change in place, like Films, Series and Discover since v0.9.1.
 - **A long list keeps its place.** Far down in the watchlist, the favorites, Time Machine, the TV guide or the catalog management, a synchronization could throw you to another part of the list.
 - **Bundles stay together in your history** while a title is compared again.
 - What you hide still disappears at once.
 
-Needs no newer add-on. Not yet tested on a physical phone. [How it works](docs/catalog-continuity.md#v092--one-solution-for-every-list).
+Needs no newer add-on. [How it works](docs/catalog-continuity.md#v092--one-solution-for-every-list).
+
+Not yet tested on physical devices.
 
 ## v0.9.1 — A list that stays put (development · code 139)
 

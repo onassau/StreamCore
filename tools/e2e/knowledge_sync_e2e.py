@@ -70,6 +70,18 @@ def scenario(name, numbers, action):
     print(f"[{status}] {name} ({results[-1]['seconds']} s) {detail}", flush=True)
     return status == "PASS"
 
+def addon_state(device, threads=False):
+    """While a delivery stays away: did the add-on reach the other device, and what does it hold? States, times and stacks only."""
+    def root(command): return adb(device, "shell", "su 0 sh -c " + shlex.quote(command), check=False).strip()
+    data = f"/data/data/{MESH}"
+    text = f"{device} now {root('date +%s')} contact " + " ".join(re.findall(r'name="at[^"]*" value="(\d+)"', root(f"cat {data}/shared_prefs/mesh_contacts_v1.xml"))) + "\n"
+    text += root(f"for f in {data}/databases/*; do case $f in *-journal|*-wal|*-shm) ;; *) sqlite3 $f 'select substr(ref,1,4),state,attempts,next_at,updated_at from outbound' 2>/dev/null;; esac; done") + "\n"
+    if threads:
+        root(f"rm -f /data/anr/*; kill -3 $(pidof {MESH})"); time.sleep(5)
+        stacks = root("cat /data/anr/*").split("\n\n")
+        text += "\n".join("\n".join([x.splitlines()[0][:80]] + [l.strip()[:150] for l in x.splitlines() if l.strip().startswith(("at ", "- "))][:14]) for x in stacks if "nl.streamcore" in x and x.startswith('"'))
+    return text
+
 def seed(device, provider="provider-a", **extra):
     core(device, "seed", provider=provider, trust=MESH, **extra)
 
@@ -160,13 +172,25 @@ def main():
                 problems = [f"{name}: {e}" for name, f in (("host", host), ("guest", guest)) if (e := f.exception())]
             if problems: raise RuntimeError("\n".join(problems))
         scenario("Two devices swipe one pile of common titles live and see the same matches", [], live)
-        def away():
+        def together(on_tablet, on_phone):
+            """Both apps are on screen; a slow delivery also shows what the add-on did in the meantime."""
             seed(A); seed(B); start_mesh(A); start_mesh(B)
             with ThreadPoolExecutor(2) as pool:
-                tablet = pool.submit(core, B, "awayTablet"); phone = pool.submit(core, A, "awayPhone")
+                tablet = pool.submit(core, B, on_tablet); phone = pool.submit(core, A, on_phone)
+                seen = []; started = time.time(); looks = 0
+                while not (phone.done() and tablet.done()):
+                    time.sleep(1)
+                    if time.time() - started > 45 + 15 * looks and looks < 13:
+                        seen += [f"{int(time.time() - started)}s " + addon_state(d, threads=looks in (0, 3, 6)) for d in (A, B)]; looks += 1
                 problems = [f"{name}: {e}" for name, f in (("phone", phone), ("tablet", tablet)) if (e := f.exception())]
+            if seen: print("\n".join(["Slow delivery:"] + seen), flush=True)
             if problems: raise RuntimeError("\n".join(problems))
+        def away():
+            together("awayTablet", "awayPhone")
         scenario("Titles chosen on the phone are made ready by the other device, which reports back", [], away)
+        def watch_on():
+            together("watchTablet", "watchPhone")
+        scenario("A film sent to the other device is accepted there and tells how far it came", [], watch_on)
         def revoked():
             seed(A, manual="id-1"); seed(B); mesh(B, "revoke"); start_mesh(B)
             core(A, "sync", expect="WAITING"); time.sleep(20); core(B, "verify", expect="none")

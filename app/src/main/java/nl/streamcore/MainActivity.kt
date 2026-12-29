@@ -96,13 +96,13 @@ class MainActivity : ComponentActivity() {
     private val knowledgePresence by lazy{KnowledgePresence(this)}
     private var collections:kotlinx.coroutines.Job?=null
     override fun onStart(){super.onStart();knowledgePresence.start(lifecycleScope);collections=lifecycleScope.launch{Collections.run(applicationContext)}}
-    override fun onNewIntent(intent:android.content.Intent){super.onNewIntent(intent);WatchlistNews.opened(intent)}
+    override fun onNewIntent(intent:android.content.Intent){super.onNewIntent(intent);WatchlistNews.opened(intent);WatchOnNews.opened(intent)}
     override fun onStop(){collections?.cancel();knowledgePresence.stop();super.onStop()}
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val bars=androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars,bars)
-        if(savedInstanceState==null)WatchlistNews.opened(intent)
+        if(savedInstanceState==null){WatchlistNews.opened(intent);WatchOnNews.opened(intent)}
         KidsMode.load(this)
         val directoryReadable=runCatching{LocalProfiles(application).read()}.isSuccess
         setContent {
@@ -261,7 +261,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun completed(m:Media){
         if(!historyEnabled)return
         val old=watchProgress[watchKey(m)]?.takeIf{it.matches(m) && !it.deleted} ?: return
-        if(!old.seen)persistWatch(old.copy(seen=true,revision=maxOf(System.currentTimeMillis(),old.revision+1)))
+        if(!old.seen)old.copy(seen=true,revision=maxOf(System.currentTimeMillis(),old.revision+1)).let{persistWatch(it);WatchOn.moved(m,it,profile)}
     }
     internal var seriesIntelligenceEnabled by mutableStateOf(watchPreferences.getBoolean("series_intelligence",true)); private set
     internal fun setSeriesIntelligenceEnabled(value:Boolean){
@@ -396,7 +396,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun positionsFor(media:List<Media>):Map<String,Long> = media.associate{it.id to resumePosition(it)}
     // Kept for existing observers of position changes; selection uses validated physical locators.
     val positions:Map<String,Long> get() = if(!continuityEnabled)emptyMap() else legacyPositions+watchProgress.values.associate{it.id to it.resume()}
-    internal fun playerResume(m:Media)=if(startAtZero)0L else resumePosition(m)
+    /** Where a title of another device starts. The own position stays as it was until it really plays. */
+    private var startAt by mutableStateOf<Pair<String,Long>?>(null)
+    internal fun playerResume(m:Media)=if(startAtZero)0L else startAt?.takeIf{it.first==watchKey(m)}?.second ?: resumePosition(m)
     internal suspend fun legacyContinueRows():List<Media> = withContext(Dispatchers.IO){
         val ids=legacyPositions.filterValues{it>0}.keys.take(300)
         if(ids.isEmpty())emptyList() else dao.legacyWatchRows(ids).map{engine.crypto.media(it)}
@@ -895,6 +897,85 @@ class MainModel(app:Application):AndroidViewModel(app) {
     /** Opens the list of TVs for a title that may be played now. */
     internal fun pickTv(m:Media)=play(m,false,null){tvPick=TvRequest(it,false,null)}
     internal fun pickTvFromPlayer(m:Media){tvPick=TvRequest(m,false,null,fromPlayer=true)}
+    // Watching on with another device of the household.
+    internal var watchOn by mutableStateOf<WatchOnRequest?>(null); private set
+    internal var watchOnBusy by mutableStateOf<String?>(null); private set
+    internal var watchOnNote by mutableStateOf<String?>(null); private set
+    internal fun closeWatchOn(){watchOn=null;watchOnNote=null}
+    private fun watchOnRequest(m:Media,fromPlayer:Boolean):WatchOnRequest{
+        val name=selectedSeries?.takeIf{m.kind==MediaKind.EPISODE && it.source==m.source && it.id==m.seriesId}?.let{it.displayTitle()+" · "+episodeCode(m)} ?: m.displayTitle()
+        val at=lastPosition?.takeIf{fromPlayer && watchKey(it.first)==watchKey(m)}?.second ?: resumePosition(m)
+        return WatchOnRequest(m,name,at,progressEntry(m)?.duration ?: 0L,fromPlayer)
+    }
+    internal fun pickWatchOn(m:Media){watchOnNote=null;watchOn=watchOnRequest(m,false)}
+    /** From the list of screens. One connection per account: the player here lets go first. */
+    internal fun watchOnFromPicker(device:SyncDevice){
+        val request=tvPick ?: return
+        tvPick=null
+        viewModelScope.launch{
+            val here=request.fromPlayer && playing!=null
+            if(here){stop();kotlinx.coroutines.delay(700)}
+            watchOnNote=null;watchOn=watchOnRequest(request.media,here);sendWatchOn(device)
+        }
+    }
+    internal fun sendWatchOn(device:SyncDevice){
+        val request=watchOn ?: return
+        if(watchOnBusy!=null)return
+        watchOnBusy=device.id;watchOnNote=null
+        viewModelScope.launch{
+            try{watchOnNote=when(WatchOn.send(getApplication(),device,request.media,request.title,request.position,request.duration,profile)){
+                SyncStart.PLANNED,SyncStart.DEFERRED->null
+                SyncStart.UNAVAILABLE->tr("Deze bron heeft geen naam die het andere toestel kan herkennen.")
+                else->tr("Kon niet worden gestuurd. Controleer de koppeling met je andere toestel.")
+            }}catch(e:CancellationException){throw e}catch(_:Exception){watchOnNote=tr("Kon niet worden gestuurd. Controleer de koppeling met je andere toestel.")}
+            finally{watchOnBusy=null}
+        }
+    }
+    /** The question or place that is being opened. */
+    internal var answering by mutableStateOf<String?>(null); private set
+    internal fun refuseWatch(call:WatchCall){WatchOnNews.tapped.value=null;answering=call.id;sendAnswer(call.id,WatchReply.LATER)}
+    private fun sendAnswer(id:String,reply:WatchReply)=WatchOn.answer(getApplication(),id,reply){failed->viewModelScope.launch{failed?.let{problem=syncError(tr("Verder kijken"),it)};answering=null}}
+    internal fun answerWatch(call:WatchCall,restart:Boolean=false){
+        if(answering!=null)return
+        WatchOnNews.tapped.value=null
+        // Taken back, answered or too old in the meantime: then nothing starts.
+        if(WatchOn.state.value.calls.none{it.id==call.id && it.ask.revision==call.ask.revision && it.open(System.currentTimeMillis())})return
+        answering=call.id
+        viewModelScope.launch{try{
+            // Without an answer the question stays, for instance while the account is still in use.
+            when(openAt(call.kind,call.source,call.media,call.ask.spot.let{if(restart)it.copy(position=0) else it})){
+                true->watchStarting=startAt?.first?.let{call.id to it}
+                false->WatchOn.reply(getApplication(),call.id,WatchReply.UNABLE)
+                null->Unit
+            }
+        }catch(e:CancellationException){throw e}catch(e:Exception){problem=syncError(tr("Verder kijken"),e)}finally{answering=null}}
+    }
+    /** Opened for another device, but not playing yet. That device only hears "watching" once there is a picture. */
+    internal var watchStarting by mutableStateOf<Pair<String,String>?>(null); private set
+    internal fun watchNotStarted(){watchStarting=null}
+    private fun watchStarted(reply:WatchReply){val id=watchStarting?.first ?: return;watchStarting=null;answering=id;sendAnswer(id,reply)}
+    internal fun watchPlace(k:WatchKnown){
+        if(answering!=null || playing!=null)return
+        answering="place";viewModelScope.launch{try{openAt(k.kind,k.source,k.media,k.place.spot)}catch(e:CancellationException){throw e}catch(e:Exception){problem=syncError(tr("Verder kijken"),e)}finally{answering=null}}
+    }
+    /** True: it opens. False: this title is not here. Null: not now, and the user knows why. */
+    private suspend fun openAt(kind:String,source:String,media:String,spot:WatchSpot):Boolean?{
+        kotlinx.coroutines.withTimeoutOrNull(60_000){androidx.compose.runtime.snapshotFlow{initialized && !busy}.first{it}} ?: return null
+        if(playing!=null){stop();kotlinx.coroutines.delay(700)}
+        val from=sources.find{it.id==source && it.enabled};var silent=false
+        val found=if(from==null)null else try{withContext(Dispatchers.IO){
+            val title=dao.playableRow(source,kind,media)?.let(engine.crypto::media) ?: return@withContext null
+            if(spot.episode==null)Triple(title,null,emptyList<Media>())
+            else loadPlayableEpisodes(from,title).let{list->list.firstOrNull{e->episodeNumber(e).let{it.season==spot.episode.season && it.episode==spot.episode.number}}?.let{Triple(it,title,list)}}
+        }}catch(e:CancellationException){throw e}catch(_:Exception){silent=true;null}
+        if(found==null){problem=if(silent)tr("Je bron antwoordt niet. Probeer het zo opnieuw.") else tr("Deze titel staat niet meer in de catalogus van dit toestel.");return if(silent)null else false}
+        val (m,parent,list)=found
+        if(parent!=null){selectedSeries=parent;episodes=list;saveObservedSeries(parent,list)} else closeSeries()
+        playbackRequest++;problem=null
+        startAt=watchKey(m) to spot.position
+        startPlayback(m,false,null)
+        return if(problem==null)true else null
+    }
     internal fun streamTo(device:StreamToDevice){
         val request=tvPick ?: return
         tvPick=null
@@ -910,7 +991,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             corePlaybackBlock(m,sources.find{it.id==m.source},snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
             if(demoVideoFirst(m){sendToTv(device,m,restart)})return
         }
-        val at=if(restart || m.kind==MediaKind.TV)0L else lastPosition?.takeIf{it.first==m}?.second ?: resumePosition(m)
+        val at=if(restart || m.kind==MediaKind.TV)0L else lastPosition?.takeIf{it.first==m}?.second ?: playerResume(m)
         val parent=selectedSeries
         if(m.kind!=MediaKind.EPISODE)tvSeries=null
         else if(parent!=null && parent.source==m.source && parent.id==m.seriesId)tvSeries=parent to episodes
@@ -947,7 +1028,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         var saved=0L;var phase:ReceiverPhase?=null;var ended:StreamToItem?=null
         StreamTo.session.collect{s->
             tv=s
-            if(s==null){tvRemoteOpen=false;phase=null;return@collect}
+            if(s==null){if(phase!=null)WatchOn.flushSoon(getApplication());tvRemoteOpen=false;phase=null;return@collect}
             val r=s.receiver ?: return@collect
             if(s.item.live || s.item.profile!=profile || r.duration<=0 || r.phase in setOf(ReceiverPhase.LOADING,ReceiverPhase.IDLE,ReceiverPhase.ERROR))return@collect
             val now=android.os.SystemClock.elapsedRealtime()
@@ -958,7 +1039,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             }
         }
     }
-    fun stop(){playbackRequest++;playing=null;stored=null;cancelFailover()}
+    fun stop(){if(playing!=null)watchStarted(WatchReply.UNABLE);playbackRequest++;playing=null;stored=null;startAt=null;cancelFailover();WatchOn.flushSoon(getApplication())}
     fun nextEpisode(current:Media):Media? {
         if(current.kind!=MediaKind.EPISODE) return null
         if(stored!=null)nextStored(current,OfflineShelf.state.value.items)?.let(::offlineMedia)?.let{return it}
@@ -973,6 +1054,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     }
     fun position(m:Media,pos:Long,duration:Long){
         lastPosition=m to pos
+        if(watchStarting?.second==watchKey(m))watchStarted(WatchReply.WATCHING)
         if(!continuityEnabled && !historyEnabled)return
         val key=watchKey(m)
         val old=watchProgress[key]
@@ -980,8 +1062,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
         val checkpoint=watchCheckpoint(m,if(continuityEnabled)pos else old?.takeIf{it.matches(m) && !it.deleted}?.position ?: 0L,effectiveDuration,System.currentTimeMillis()) ?: return
         val next=observedWatch(old,checkpoint,historyEnabled)
         if(old!=null && old.copy(lastPlayed=next.lastPlayed,revision=next.revision)==next)return
-        if(playing?.let{watchKey(it)}==key)startAtZero=false
-        persistWatch(next)
+        if(playing?.let{watchKey(it)}==key){startAtZero=false;startAt=null}
+        persistWatch(next);WatchOn.moved(m,next,profile)
     }
     fun favorite(m:Media)=toggleCollection(m,LibraryCollection.FAVORITE)
     fun watchlist(m:Media)=toggleCollection(m,LibraryCollection.WATCHLIST)
@@ -1047,6 +1129,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             IdentityBackground.foreground=lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
             if(event==Lifecycle.Event.ON_STOP){
                 if(vm.pendingFailover!=null)vm.cancelFailover()
+                WatchOn.flushSoon(vm.getApplication<Application>())
                 IdentityBackground.minimized(vm.getApplication<Application>())
             }
         }
@@ -1173,7 +1256,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                     val known=visual?.record?.details?.episodes.orEmpty()
                     SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy,seasonSummary=vm::liveSeriesSummary,next=next,choice=choice,list=list,onScrolled={seriesScrolled=it},
                         controls={EpisodeDisplayMenu(choice,(vm.liveSeriesSummary(vm.episodes)?.fresh ?: 0)>0,vm::acknowledgeNewEpisodes){choice=it;vm.browsePreferences.writeDisplay("episodes",it)}},
-                        header={Box(Modifier.helpTopic("series.hero")){SeriesHero(series,vm,visual?.record,next){info=true}}},seasonAction={OfflineSeasonButton(it,vm)}){
+                        header={Column{Box(Modifier.helpTopic("series.hero")){SeriesHero(series,vm,visual?.record,next){info=true}};Box(Modifier.padding(horizontal=16.dp)){WatchOnStatus(series,vm)}}},seasonAction={OfflineSeasonButton(it,vm)}){
                         EpisodeCard(it,vm,choice,episodeMetadata(known,it),it.source==next?.source && it.id==next?.id){detail=it}
                     }
                     LaunchedEffect(vm.seriesOpened){info=false}
@@ -1224,6 +1307,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     if(KidsMode.on && !playbackActive)KidsScreen(vm)
     StreamToLayer(vm)
+    WatchOnLayer(vm)
     vm.subtitlesFor?.let{m->SubtitlePicker(m,vm.profile){vm.subtitlesFor=null}}
     OfflineLayer(vm)
     if(arriving)TourImport(vm.counts.filter{it.kind=="MOVIE"}.sumOf{it.count},vm.counts.filter{it.kind=="SERIES"}.sumOf{it.count},vm.counts.filter{it.kind=="TV"}.sumOf{it.count})

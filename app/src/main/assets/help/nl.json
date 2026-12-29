@@ -514,6 +514,14 @@
         }
       ]
     },
+    "details.watchon": {
+      "steps": [
+        {
+          "title": "Kijken op een ander toestel",
+          "text": "Hier zie je of iemand daar ja of nu niet heeft gezegd. Tik op de drie puntjes van een film om hem naar een ander toestel te sturen."
+        }
+      ]
+    },
     "details.away": {
       "steps": [
         {

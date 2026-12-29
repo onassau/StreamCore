@@ -153,10 +153,13 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
         val grouped=entries.groupBy{bundles[PhysicalCatalogKey(it.source,it.id)] ?: "physical:"+watchKey(it.source,it.id)}.values.toList()
         LibraryHistoryResult(entries,legacy,artwork,grouped,bundles)
     }?.value
+    val book by WatchOn.state.collectAsState()
+    val elsewhere=if(section==LibrarySection.CONTINUE && search.isBlank())watchOffers(book,vm.watchProgress.values,vm.profile).filter{k->(kind.isEmpty() || k.kind==kind) && vm.sources.any{it.enabled && it.id==k.source}}.take(5) else emptyList()
     LazyVerticalGrid(columns=libraryGridCells(choice),modifier=Modifier.fillMaxSize(),state=rememberLazyGridState(),verticalArrangement=Arrangement.spacedBy(8.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
         if(current==null)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
+        if(elsewhere.isNotEmpty())item(key="elsewhere",span={GridItemSpan(maxLineSpan)}){WatchOnCard(vm,elsewhere)}
         if(current!=null){
-            if(current.entries.isEmpty() && current.legacy.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Empty(tr("Geen beschikbare items"),tr("Kijkstatus blijft lokaal bewaard; verborgen of niet-beschikbare streams worden niet getoond."))}
+            if(current.entries.isEmpty() && current.legacy.isEmpty() && elsewhere.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Empty(tr("Geen beschikbare items"),tr("Kijkstatus blijft lokaal bewaard; verborgen of niet-beschikbare streams worden niet getoond."))}
             items(current.groups,key={watchKey(it.first().source,it.first().id)}){group->
                 val entry=group.first()
                 val artwork=current.artwork[watchKey(entry.source,entry.id)]

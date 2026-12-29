@@ -84,6 +84,15 @@ class LiveSwipeEngineTest{
         val again=Node("a",a.titles,a.store).also{nodes["a"]=it};b.vote(0,1);on{again.engine.resume(again.store.sessions.values.single())}
         until("back"){again.state.online==setOf("b","c") && again.session.rated("d:b")==1 && c.session.votes.size==2}
     }
+    /** StreamCore was closed in the middle of it. The add-on still holds the room, and must not keep the line to the other device busy. */
+    @Test fun aRoomOfAClosedStreamCoreEndsAtTheAddOnToo(){
+        val (a,b,c)=started();val room=a.room!!;val targets=a.targets;on{cut(room,a,b);cut(room,a,c)}
+        val again=Node("a",a.titles,a.store).also{nodes["a"]=it;it.room=room;it.targets=targets};on{again.connect()}
+        until("closed"){again.room==null && again.links.isEmpty() && b.state.ended && b.links.isEmpty()}
+        // The room can still be opened from its own page.
+        on{again.engine.resume(again.store.sessions.values.single())};until("open again"){again.state.session!=null && again.room==room}
+        val third=Node("a",a.titles,a.store).also{it.room=room;it.targets=targets};on{third.tell(LiveEventType.REFUSED,room,"b",false,reason="AWAY")};until("refused"){third.room==null}
+    }
     @Test fun aGuestSpeaksOnlyForItself(){
         val (a,b,c)=started();val room=a.room!!
         on{b.send(room,"a",LiveSwipeWire.encode(LiveMessage.Vote(2,0,1)));b.send(room,"a",LiveSwipeWire.encode(LiveMessage.State(mapOf(0 to mapOf(1 to 1),2 to mapOf(1 to 1)))));b.send(room,"a",byteArrayOf(1,2,3));b.send(room,"a",LiveSwipeWire.encode(LiveMessage.Vote(1,99,1)))}

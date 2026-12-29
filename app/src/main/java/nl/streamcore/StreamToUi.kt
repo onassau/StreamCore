@@ -88,6 +88,15 @@ import kotlinx.coroutines.withContext
         val kept=vm.tvPick?.let{vm.keptHere(it.media)}==true
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(4.dp)){
             if(kept)KeptNote(tr("Deze titel staat op dit apparaat. De TV haalt hem hier op via je eigen wifi, dus een storing bij je internet of provider merk je niet."),Modifier.padding(bottom=8.dp))
+            if(vm.tvPick?.media?.let(::watchTitle)!=null)rememberWatchDevices().forEach{d->
+                Row(Modifier.fillMaxWidth().clickable{vm.watchOnFromPicker(d)}.heightIn(min=56.dp).testTag("watch-on-screen"),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                    Icon(Icons.Default.TabletAndroid,null,tint=MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f)){
+                        Text(d.label,maxLines=1,overflow=TextOverflow.Ellipsis)
+                        Text(tr("StreamCore · vraagt daar of iemand wil kijken"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
             val online=found.map{it.id}.toSet()
             for(device in mergeDevices(remembered,found).filter{it.id.startsWith("ip:") || it.routes().isNotEmpty()}){
                 val known=device.lastUsed>0

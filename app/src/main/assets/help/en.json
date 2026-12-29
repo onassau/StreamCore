@@ -514,6 +514,14 @@
         }
       ]
     },
+    "details.watchon": {
+      "steps": [
+        {
+          "title": "Watch on another device",
+          "text": "Here you see whether someone there said yes or not now. Tap the three dots of a film to send it to another device."
+        }
+      ]
+    },
     "details.away": {
       "steps": [
         {

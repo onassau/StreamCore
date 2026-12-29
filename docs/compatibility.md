@@ -2,7 +2,7 @@
 
 This is the overview for StreamCore and all of its add-ons. It lives here because StreamCore defines the contracts between the apps. The add-ons link to this page and do not keep a list of their own.
 
-**Checked up to:** StreamCore build 140 · Metadata Companion build 25 · Synced Devices Mesh build 22 · Offline Travel Cinema build 1.
+**Checked up to:** StreamCore build 141 · Metadata Companion build 25 · Synced Devices Mesh build 22 · Offline Travel Cinema build 1.
 
 A version name can cover several builds, so the **build number** decides. You find it in the Settings of StreamCore, and for every app in the Android app info or the name of the download.
 
@@ -34,7 +34,7 @@ A version name can cover several builds, so the **build number** decides. You fi
 | **StreamCore builds 114–115** (v0.8.2–v0.8.3, development) | The same as 112–113 | Everything | Everything except IMDb ratings | Everything except IMDb ratings and people | Everything except IMDb ratings, people and extra subtitles |
 | **StreamCore build 120** (v0.8.4, development) | The same as 112–113 | Everything except IMDb ratings | Everything | Everything except people | Everything except people and extra subtitles |
 | **StreamCore builds 121–132** (v0.8.5–v0.8.16, development) | The same as 112–113 | Everything except IMDb ratings and people | Everything except people | Everything | Everything except extra subtitles |
-| **StreamCore builds 133–140** (v0.8.17–v0.9.2, development) | The same as 112–113 | Everything except IMDb ratings, people and extra subtitles | Everything except people and extra subtitles | Everything except extra subtitles | Everything |
+| **StreamCore builds 133–141** (v0.8.17–v0.9.2, development) | The same as 112–113 | Everything except IMDb ratings, people and extra subtitles | Everything except people and extra subtitles | Everything except extra subtitles | Everything |
 
 "People" means photos, counts and the page of a person. Names and roles are there in every combination.
 
@@ -46,7 +46,7 @@ StreamCore build 13 (v0.4.3) has no connection for this add-on.
 | --- | --- |
 | **StreamCore builds 13, 39 and 86** (v0.4.3, v0.5.15, v0.6.7) | No connection; Mesh does nothing for StreamCore |
 | **StreamCore builds 112–113** (v0.8.0–v0.8.1) | Everything |
-| **StreamCore builds 114–115 and 120–140** (v0.8.2–v0.9.2, development) | Everything |
+| **StreamCore builds 114–115 and 120–141** (v0.8.2–v0.9.2, development) | Everything |
 
 ### StreamCore and Offline Travel Cinema
 
@@ -55,13 +55,13 @@ StreamCore build 13 (v0.4.3) has no connection for this add-on.
 | **StreamCore builds 13–121** (v0.4.3–v0.8.5) | No connection; the add-on does nothing for StreamCore |
 | **StreamCore build 122** (v0.8.6, development) | Everything except a trip, the departure check, the kids screen and titles for another device |
 | **StreamCore build 123** (v0.8.7, development) | Everything except titles for another device |
-| **StreamCore builds 124–140** (v0.8.8–v0.9.2, development) | Everything |
+| **StreamCore builds 124–141** (v0.8.8–v0.9.2, development) | Everything |
 
 ### Two devices with each other
 
 | | Builds that work together |
 | --- | --- |
-| StreamCore on both devices | 112–115 and 120–140, in any combination. Scores of other sources arrive only from and on builds 120–140, references to people only from and on builds 121–140, titles for another device only from and on builds 124–140, and the language of a trip and positions on the other device only from and on builds 127–140 |
+| StreamCore on both devices | 112–115 and 120–141, in any combination. Scores of other sources arrive only from and on builds 120–141, references to people only from and on builds 121–141, titles for another device only from and on builds 124–141, watching on another device only from and on builds 140–141, and the language of a trip and positions on the other device only from and on builds 127–141 |
 | Mesh on both devices | 21–22, in any combination |
 
 ## From which build per function
@@ -100,6 +100,7 @@ Both sides need at least the build in their column. "Every build from" matters f
 | Setup in one step | Optional setup extras | 111 (v0.7.11), every build from 112 | 20 (v0.8.0-alpha) | – |
 | Titles for another device | No new operation; built on 110–114, 121–123 and 125–127 | 124 (v0.8.8) | 18 (v0.6.0-alpha) | Yes, and Offline Travel Cinema on the device that keeps the titles |
 | Positions of those titles | Optional field in the answer | 127 (v0.8.11) | 18 (v0.6.0-alpha) | Yes, otherwise they are ignored |
+| Watch on another device, and places per profile | No new operation; built on 110–114, 121–123 and 125–127 | 140 (v0.9.2) | 18 (v0.6.0-alpha) | Yes |
 
 ### With Offline Travel Cinema
 
@@ -124,6 +125,7 @@ Both sides need at least the build in their column. "Every build from" matters f
 | Newer StreamCore, older Mesh | Known functions keep working. StreamCore asks to update the add-on for synchronizing or swiping |
 | StreamCore builds 94–98, Mesh from build 18 | Mesh falls back to the identity of the film, without description and artwork |
 | StreamCore from build 99, Mesh builds 16–17 | The same: only the identity is delivered |
+| StreamCore from build 140 sends a film to an older StreamCore | The older one finds nothing in common; nothing is stored there, and the sender sees that it was not found |
 | StreamCore from build 124 asks an older StreamCore for a title | The older one finds nothing in common; nothing is stored there, and the phone says that it was not found |
 
 Since Metadata IPC 2 and Mesh IPC 1 no operation was removed or renumbered. The contract files between StreamCore and the Companion are identical in v0.8.0, v0.8.1 and the development versions. `RatingsWire.kt` was added in StreamCore build 120 and Companion build 23, `PeopleWire.kt` in StreamCore build 121 and Companion build 24; the existing files did not change. From build 24 a credit in the details has two extra fields, for the person and the photo. Every older StreamCore ignores them.
@@ -149,10 +151,10 @@ The code of StreamCore 122 and Offline Travel Cinema 1 ran together by hand on o
 
 Not established:
 
-- StreamCore 123–137 with Offline Travel Cinema 1 together on one device. The contract files are the same as in build 122.
+- StreamCore 123–141 with Offline Travel Cinema 1 together on one device. The contract files are the same as in build 122.
 - StreamCore 122 with Offline Travel Cinema 1 on a physical device, with a real provider, or Save locally from the first tap to the file.
-- StreamCore 124–137 with Offline Travel Cinema 1 and Mesh together on two devices.
-- StreamCore 122–137 with the Companion and Mesh did not run together. Their contract files did not change since build 121; build 133 adds the one for extra subtitles, which older builds of the add-on do not know.
+- StreamCore 124–141 with Offline Travel Cinema 1 and Mesh together on two devices.
+- StreamCore 122–141 with the Companion and Mesh did not run together. Their contract files did not change since build 121; build 133 adds the one for extra subtitles, which older builds of the add-on do not know.
 - StreamCore 121 with Companion 24 ran together only in the screenshot test on demo data, in one process and with invented people.
 - StreamCore 120 with Companion 23 ran together only in the screenshot test on demo data, in one process and with invented scores.
 - StreamCore 113–115 with Companion 22 did not run together in CI. The contract files are identical to those of build 112.
