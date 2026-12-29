@@ -384,6 +384,22 @@ class CatalogIntegrationTest {
         db.withTransaction {dao.recordSeen("demo","c","MOVIE",9000L);dao.activate(ActiveCatalog("demo","MOVIE","c"));dao.prune("demo","MOVIE","c")}
         assertEquals(5000L,sorted("SEEN_NEW").single().firstSeen)
     }
+    @Test fun withoutADateTheNewestYearComesFirst()=runBlocking {
+        val rows=listOf(media(1).copy(title="Aaa (1999)"),media(2).copy(title="Bbb (2025)"),media(3).copy(title="Ccc"),media(4).copy(title="Ddd (1980)",providerAdded=1000))
+        dao.insert(rows.map{crypto.row(it,"a")});dao.activate(ActiveCatalog("demo","MOVIE","a"))
+        for(sort in listOf(BrowseSort.ADDED_NEW,BrowseSort.ADDED_LATEST)){
+            val scope=CatalogBrowseScope(listOf("demo"),MediaKind.MOVIE,BrowseChoice(sort=sort),"",null,Long.MAX_VALUE,null)
+            assertEquals(listOf(4,2,1,3).map{media(it).id},db.readPhysicalWindow(scope,null,null,0,40).map{it.id})
+            val rails=db.readRailProjection(scope,IdentityPublication.session.value,identitySourceScope(listOf("demo")),true)
+            assertEquals(listOf(4,2,1,3).map{media(it).id},rails.map{it.id})
+            assertEquals(listOf(1980,2025,1999,null),rails.map{it.year});assertEquals(listOf(1000L,null,null,null),rails.map{it.added})
+        }
+    }
+    @Test fun seriesGetTheirDateFromTheFieldThatProvidersSend() {
+        val source=DemoProvider.source();val found=mutableListOf<Media>()
+        Provider().streamCatalog(xtream(source)!!,source,MediaKind.SERIES){found+=it}
+        assertTrue(found.isNotEmpty() && found.all{it.providerAdded!=null})
+    }
     @Test fun browsePreferencesAreScopedAndRestored() {
         val context=InstrumentationRegistry.getInstrumentation().targetContext
         val source=java.util.UUID.randomUUID().toString()

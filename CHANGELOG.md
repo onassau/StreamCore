@@ -17,6 +17,7 @@ Both devices need this version and Synced Devices Mesh, which needs no update. N
 
 - **"Watch here?" no longer stands in line.** While your devices exchanged a large part of the catalog, a film that you sent waited behind it. Now the question and the reply go first, and the rest goes on after them.
 - What you synchronize yourself with a button goes before the automatic batches.
+- **The texts about synchronizing devices follow the language you chose.** With a Dutch StreamCore on an English phone they stayed English, and the other way round.
 
 This part needs Synced Devices Mesh v0.8.2 (build 23) on the device that sends; with an older one everything works as before, in the old order. [How it works](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/bundle-sync.md#what-goes-first).
 
@@ -89,6 +90,17 @@ Needs no newer add-on. [How it works](docs/cinematic-interface.md#the-featured-t
 - **One animation for all posters**, also in film series, and a little slower, so you can follow where a poster goes. Posters fade in instead of popping up.
 
 Needs no newer add-on. [How it works](docs/catalog-continuity.md#v092--cards-that-change-group).
+
+**New and popular first** (code 151)
+
+- **Series are no longer in alphabetical order.** Providers name the date of a series differently from that of a film, and StreamCore did not read it. Without a date everything fell back to the alphabet. Refresh your series once to get the dates; until then the year decides.
+- **New and popular is the standard order**, for films and series: in the featured titles, within every row, and for the rows themselves. It weighs when the provider added or renewed a title, its year, and how many people voted for it, as far as this device knows that already. Nothing is looked up for it.
+- **An old series that was uploaded yesterday does not push this year's away.**
+- **Nothing moves while you watch.** The order is fixed when a list opens; information that arrives later changes no places.
+- **What you chose stays.** Another sort order, rows that you moved, linked channels and your own list of genres keep their order. The strict order by date is still in the menu, as "Added by provider".
+- **Filtering series by when they were added** works now as well.
+
+Needs no newer add-on. [How it works](docs/catalog-discovery.md#v092--new-and-popular-first).
 
 Not yet tested on physical devices.
 

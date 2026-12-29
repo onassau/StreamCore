@@ -2,12 +2,22 @@ package nl.streamcore
 
 import android.content.Context
 
+/**
+ * [ADDED_NEW] is the standard order and keeps its stored name: rails and the featured titles put new and popular first
+ * ([CatalogRanking]); one long list has the newest first. [ADDED_LATEST] is the strict order by date, for who asks for it.
+ */
 enum class BrowseSort(private val nl:String,private val nlShort:String=nl) {
-    TITLE_ASC("A–Z"), TITLE_DESC("Z–A"), PROVIDER_ORDER("Provider-volgorde","Provider"), MANUAL("Handmatige volgorde","Handmatig"),
-    ADDED_NEW("Provider toegevoegd · nieuw–oud","Toegevoegd ↓"), ADDED_OLD("Provider toegevoegd · oud–nieuw","Toegevoegd ↑"),
+    ADDED_NEW("Nieuw en populair"), TITLE_ASC("A–Z"), TITLE_DESC("Z–A"), PROVIDER_ORDER("Provider-volgorde","Provider"), MANUAL("Handmatige volgorde","Handmatig"),
+    ADDED_LATEST("Provider toegevoegd · nieuw–oud","Toegevoegd ↓"), ADDED_OLD("Provider toegevoegd · oud–nieuw","Toegevoegd ↑"),
     RELEASE_NEW("Releasedatum · nieuw–oud","Release ↓"), RELEASE_OLD("Releasedatum · oud–nieuw","Release ↑"),
     SEEN_NEW("Lokaal voor het eerst gezien · nieuw–oud","Gezien ↓"), SEEN_OLD("Lokaal voor het eerst gezien · oud–nieuw","Gezien ↑");
     val label get()=tr(nl);val shortLabel get()=tr(nlShort)
+    /** The name that the queries know. */
+    internal val query get()=if(this==ADDED_LATEST)ADDED_NEW.name else name
+    internal companion object{
+        /** Channels have no release or popularity, so for them the standard is simply the date. */
+        fun choices(ranked:Boolean)=if(ranked)entries.toList() else entries-ADDED_LATEST
+    }
 }
 enum class CatalogLayout { LIST, GRID }
 enum class CardDensity(private val nl:String,val width:Int) {
