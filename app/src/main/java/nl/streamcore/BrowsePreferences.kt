@@ -40,6 +40,9 @@ class BrowsePreferences(context:Context,profile:ProfileContext=ProfileContext.LO
         }
         setSource(kind,"");prefs.edit().remove(kind.name+":railMode").apply()
     }
+    /** The featured title that is there at once the next time. Only which stream it is: the title and picture come from the catalog. */
+    internal fun featured(kind:MediaKind):FeaturedRef?=parseFeatured(prefs.getString(kind.name+":featured",null))
+    internal fun setFeatured(kind:MediaKind,value:FeaturedRef){if(featured(kind)!=value)prefs.edit().putString(kind.name+":featured",formatFeatured(value)).apply()}
     /** Channels or guide. Two ways to look at the same channels, so it stays as chosen when the tab starts over. */
     internal fun tvView():TvView=TvView.entries.firstOrNull{it.name==prefs.getString("TV:view",null)} ?: TvView.CHANNELS
     internal fun setTvView(view:TvView){prefs.edit().putString("TV:view",view.name).apply()}

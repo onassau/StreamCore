@@ -34,8 +34,11 @@ import kotlin.math.roundToInt
 
 /** One full-bleed picture behind the root chrome. Page and scroll are read while drawing only,
  * so swiping and scrolling never recompose the catalog. */
-internal class StageScene(val images:List<ImageBitmap?>,val strength:Float=1f,
-    val page:()->Float={0f},val scroll:()->Float={0f})
+internal class StageScene(images:List<ImageBitmap?>,val strength:Float=1f,
+    val page:()->Float={0f},val scroll:()->Float={0f},val light:()->Float={1f}){
+    /** Pictures that join around the one in view do not make another scene, so nothing fades. */
+    var images by mutableStateOf(images)
+}
 
 internal class CinematicStage{
     var scene by mutableStateOf<StageScene?>(null);private set
@@ -86,9 +89,10 @@ internal fun DrawScope.drawCropped(image:ImageBitmap,left:Float,top:Float,width:
             val light=glow(Size(size.width,height))
             onDrawBehind{
                 val offset=scene.scroll()
-                val visible=stageVisibility(offset,height)*scene.strength
-                if(visible<=0f || scene.images.isEmpty())return@onDrawBehind
-                val page=scene.page().coerceIn(0f,scene.images.lastIndex.toFloat())
+                val visible=stageVisibility(offset,height)*scene.strength*scene.light()
+                val images=scene.images
+                if(visible<=0f || images.isEmpty())return@onDrawBehind
+                val page=scene.page().coerceIn(0f,images.lastIndex.toFloat())
                 val first=floor(page).toInt()
                 val part=page-first
                 clipRect(left,0f,size.width,size.height){
@@ -99,8 +103,8 @@ internal fun DrawScope.drawCropped(image:ImageBitmap,left:Float,top:Float,width:
                             if(image!=null)drawCropped(image,x,0f,width+extra*2,height,alpha)
                             else drawRect(light,Offset(x,0f),Size(width+extra*2,height),alpha)
                         }
-                        picture(scene.images[first],left-extra-part*extra,visible)
-                        if(part>0f)picture(scene.images[first+1],left-extra+(1f-part)*extra,visible*part)
+                        picture(images[first],left-extra-part*extra,visible)
+                        if(part>0f)picture(images[first+1],left-extra+(1f-part)*extra,visible*part)
                         drawRect(fade,Offset(left-extra,0f),Size(width+extra*2,height+1f))
                         if(wide)drawRect(side,Offset(left,0f),Size(width,height+1f))
                     }
@@ -141,7 +145,8 @@ internal object BackdropMemory{
     return image
 }
 
-internal data class HeroTitle(val media:Media,val record:MetadataRecord?,val image:ImageBitmap?)
+/** [kept]: the title of an earlier visit, which was there before the rails were. */
+internal data class HeroTitle(val media:Media,val record:MetadataRecord?,val image:ImageBitmap?,val kept:Boolean=false)
 
 /** Reads locally retained, accepted metadata only. A billboard never starts a lookup. */
 internal suspend fun localHero(context:Context,media:Media,language:String):HeroTitle?{

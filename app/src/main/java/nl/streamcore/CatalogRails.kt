@@ -256,17 +256,20 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
         val rails=remember(local,collections,layout){local?.let{arrangeRails(it+collections,layout)}}
         // While searching, results come first and the billboard makes way.
         val billboard=scope.search.isBlank() && !load.failed
-        val heroes=rememberHeroes(vm,scope,mode,remember(rails){rails?.filter{it.cards.isNotEmpty()}}.takeIf{billboard},active)
+        val heroes=rememberHeroes(vm,scope,mode,remember(rails){rails?.filter{it.cards.isNotEmpty()}},active,billboard)
         val list=rememberListFrom(top)
         val pager=rememberPagerFrom(top){heroes.size}
         val request=remember(scope){scope.request()}
         val known=remember(request){RailCards()}
-        BillboardStage(heroes,pager,list,active && billboard)
+        val light=remember{BillboardLight()}
+        BillboardStage(heroes,pager,list,active && billboard,light)
+        // The title of an earlier visit does not wait for the rails. A list that was scrolled down keeps its place instead.
+        val ahead=rails==null && billboard && heroes.isNotEmpty() && list.firstVisibleItemIndex==0
         when{
             load.failed->TextButton(onClick=retry,modifier=Modifier.padding(horizontal=16.dp)){Text(tr("Categorieën laden mislukt · opnieuw proberen"))}
-            rails==null->RailSkeleton(scope.kind,billboard)
-            rails.isEmpty()->Empty(tr("Geen resultaten"),emptyText)
-            else->LazyColumn(Modifier.fillMaxSize(),list,verticalArrangement=Arrangement.spacedBy(22.dp),contentPadding=PaddingValues(bottom=24.dp)){
+            rails==null && !ahead->RailSkeleton(scope.kind,billboard)
+            rails?.isEmpty()==true->Empty(tr("Geen resultaten"),emptyText)
+            else->LazyColumn(Modifier.fillMaxSize(),list,verticalArrangement=Arrangement.spacedBy(22.dp),contentPadding=PaddingValues(bottom=24.dp),userScrollEnabled=rails!=null){
                 // The height is reserved from the first frame, so rails never jump when artwork arrives.
                 if(billboard)item(key="billboard",contentType="billboard"){
                     if(heroes.isEmpty())BillboardPlaceholder(scope.kind)
@@ -280,9 +283,10 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
                                 vm.playChecked(m,scope,smart=m.kind==MediaKind.MOVIE && m.variantCount>1,
                                     stillHere={lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)})
                             }
-                        },details={m->vm.entryActions.cancel();openDetails(m,false)},modifier=Modifier.helpTopic("billboard").graphicsLayer{alpha=enter.value})
+                        },details={m->vm.entryActions.cancel();openDetails(m,false)},modifier=Modifier.helpTopic("billboard").graphicsLayer{alpha=enter.value},light=light)
                     }
                 }
+                if(rails==null){item(key="loading",contentType="loading"){RailRowsSkeleton()};return@LazyColumn}
                 items(rails,key={"rail:"+it.key},contentType={"rail"}){rail->
                     Column(quietly().helpTopic(if(rail.series.isNotEmpty())"rail.series" else if(rail.collection!=null)"rail.collection" else "rail"),verticalArrangement=Arrangement.spacedBy(8.dp)){
                         RailHeader(rail,scope.kind==MediaKind.SERIES,openRail?.let{{it(rail)}},swipeRail?.takeIf{rail.entries.size>1}?.let{{it(rail)}})
@@ -314,10 +318,15 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
 
 /** The page in its final shape; while searching there is no featured title to expect. */
 @Composable internal fun RailSkeleton(kind:MediaKind,billboard:Boolean){
-    val fill=placeholderFill()
-    Column(Modifier.fillMaxSize().clipToBounds().semantics{contentDescription=tr("Catalogus laden")}
+    Column(Modifier.fillMaxSize().clipToBounds()
         .wrapContentHeight(Alignment.Top,unbounded=true),verticalArrangement=Arrangement.spacedBy(22.dp)){
         if(billboard)BillboardPlaceholder(kind)
+        RailRowsSkeleton()
+    }
+}
+@Composable private fun RailRowsSkeleton(){
+    val fill=placeholderFill()
+    Column(Modifier.semantics{contentDescription=tr("Catalogus laden")},verticalArrangement=Arrangement.spacedBy(22.dp)){
         repeat(2){Column(Modifier.padding(start=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Box(Modifier.size(150.dp,20.dp).background(fill,MaterialTheme.shapes.small))
             Row(Modifier.wrapContentWidth(Alignment.Start,unbounded=true),horizontalArrangement=Arrangement.spacedBy(8.dp)){

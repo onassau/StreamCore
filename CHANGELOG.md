@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.2 — Watch on another device, and every list stays put (development · code 147)
+## v0.9.2 — Watch on another device, and every list stays put (development · code 148)
 
 **Watching on another device** (code 140)
 
@@ -66,6 +66,15 @@ The smaller collection of a film needs Metadata Companion v0.8.5 (build 26); you
 - **What a device sends you no longer interrupts the next posters.** Receiving used to rank with what is on screen; now only the background steps back for it.
 
 Needs no newer add-on. [How it works](docs/priority-execution.md#v092--three-groups-in-plain-words).
+
+**The featured title is there at once** (code 148)
+
+- **No more waiting for the first featured title.** Films and series open with a title that was kept from your previous visit, while the rows are still loading. The new ones come before it and the kept one goes last in the line; it finishes its turn first and never jumps away.
+- **Every visit starts with another title.** Only which stream it was is kept, per profile. What you hid or filtered out since then does not come back.
+- **Featured titles keep rotating**, every seven seconds. This stopped after one round, or after your first swipe.
+- **The bar of the title in view fills** while its turn runs. Rest your finger on the title to pause it; letting go presses nothing. With Android's animations off, or with a screen reader, nothing moves by itself.
+
+Needs no newer add-on. [How it works](docs/cinematic-interface.md#the-featured-title).
 
 Not yet tested on physical devices.
 
