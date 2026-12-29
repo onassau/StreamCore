@@ -317,7 +317,7 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
         BackScreenChrome()
         Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
             Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
-                Box(Modifier.fillMaxSize().safeDrawingPadding()){holder.SaveableStateProvider(key){FilmSeriesPage(key,vm,close,close,covered=opened!=null){opened=it}}}
+                WithProcessBar(vm,Modifier.safeDrawingPadding()){holder.SaveableStateProvider(key){FilmSeriesPage(key,vm,close,close,covered=opened!=null){opened=it}}}
             }
         }
     }
@@ -420,10 +420,10 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
         return
     }
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
-        Column(Modifier.fillMaxSize().safeDrawingPadding().testTag("title-search")){
+        WithProcessBar(vm,Modifier.safeDrawingPadding()){Column(Modifier.fillMaxSize().testTag("title-search")){
             SettingsBar(tr("Zoeken"),close,close){if(search.ref!=null)IconButton(onClick={details=true}){Icon(Icons.Default.Info,tr("Details van {0}",search.title))}}
             Box(Modifier.weight(1f)){Catalog(vm,search.kind,active,initialSearch=search.title)}
-        }
+        }}
     }
     if(details && search.ref!=null)ExternalTitleDialog(search.ref,vm,active,openMedia={details=false;opened=it}){details=false}
     opened?.let{MediaDetailsDialog(it,vm){opened=null}}

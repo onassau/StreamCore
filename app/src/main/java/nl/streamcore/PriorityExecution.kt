@@ -10,6 +10,9 @@ internal fun priorityAllowed(priority:Int,paused:Set<Int>,demand:Set<Int>,foregr
     priority !in paused && demand.none{it<priority && it !in paused} &&
         (priority<3 || (!foreground && idleMillis>=600_000L))
 
+/** Which work steps back for a running task. An exchange with other devices ranks after P2, so only P3 and P4 wait for it. */
+internal fun demandLevel(id:String):Int?=if(id==PROCESS_MESH)2 else id.removePrefix("P").toIntOrNull()
+
 /** Cleanup can suspend and throw (including cancellation on dispatcher return). Always release. */
 internal suspend fun releaseAfterCleanup(cleanup:suspend ()->Unit,release:()->Unit){
     try{cleanup()}finally{release()}
@@ -63,7 +66,7 @@ internal object PriorityExecution {
             if(q.ahead>0 || q.viewportActive==2)add(2)
             q.buckets.filter{it.count>0}.forEach{add(bucketPriority(it.kind,it.priority,current))}
             q.identityActive?.let{add(ProcessTrace.identityPriority(it,current))}
-            trace.active.filter{it.phase!=tr("Wacht op beoordeling")}.mapNotNullTo(this){it.priority.removePrefix("P").toIntOrNull()}
+            trace.active.filter{it.phase!=tr("Wacht op beoordeling")}.mapNotNullTo(this){demandLevel(it.priority)}
         }
     }
     fun enabled(priority:Int)=priority !in paused.value && !ProcessTrace.executionPaused.value

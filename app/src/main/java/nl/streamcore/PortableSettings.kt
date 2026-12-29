@@ -36,7 +36,7 @@ internal object PortableSettings{
         "logical_catalog" to mapOf("progressive_matching" to flag(true),"budget_mib" to selected(50,setOf(25,50,100)),
             "background" to flag(true),"charging_only" to flag(true),"poster_matching" to number(2,0..2),
             "bundle_enabled" to flag(true),"outside_browse" to flag(false)),
-        "process_queue" to mapOf("priority_level" to number(3,0..5),"terminal_priorities" to set(emptySet(),setOf("P0","P1","P2","P3","P4","sync")),
+        "process_queue" to mapOf("priority_level" to number(3,0..5),"terminal_priorities" to set(emptySet(),processOrder.toSet()),
             "execution_paused" to set(DEFAULT_PAUSED,queueLevels),"terminal_opacity" to Field(1f/3f){it is Float && it.isFinite() && it in 0f..1f}),
         "personal_library" to mapOf("continuity" to flag(true),"history" to flag(true),"series_intelligence" to flag(true),"failover" to flag(false),"movie_watch_filter" to number(0,0..2)),
         "player-preferences" to mapOf("smart-enabled" to flag(true),"language-enabled" to flag(true),"smart-profile" to choice("BALANCED",PlaybackProfile.entries.map{it.name}.toSet()),

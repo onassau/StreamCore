@@ -16,7 +16,7 @@ Settings open as one full screen. At the top you start help or the tour and choo
 | Profiel en privacy | Profiles · continue watching, history, series progress and connection recovery · screenshots |
 | Voorkeuren | Audio, subtitle and metadata language · Smart Play and scores |
 | Uiterlijk | Combine versions of a title · process bar · reset search filters (from a catalog tab) |
-| Metadata, trailers en processen | Automatic metadata and cache · stream information (MKV) · trailers · pace, pause and priorities |
+| Metadata, trailers en processen | Automatic metadata and cache · stream information (MKV) · trailers · pace, and a switch for what is needed now, up next and in the background |
 | Catalogus en herkenning | Title and poster recognition (PMII) · title rules · import diagnostics |
 | Synchronisatie | Sources at startup · Catalog Time Machine · between devices |
 | Add-ons | Choose and pair an add-on for metadata, trailers or device sync, or search for one on GitHub |

@@ -61,7 +61,8 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     LaunchedEffect(route==DiscoveryRoute.Live){if(route==DiscoveryRoute.Live){opened=null;external=null}}
     val pages=rememberSaveableStateHolder()
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
-        Box(Modifier.fillMaxSize().safeDrawingPadding(),contentAlignment=Alignment.TopCenter){
+        // Choosing with cards fills the screen, like the player does.
+        WithProcessBar(vm,Modifier.safeDrawingPadding(),shown=route !is DiscoveryRoute.Swipe && route!=DiscoveryRoute.Live){Box(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter){
             // A film series and a swipe order their own lookups.
             val lists=route !is DiscoveryRoute.Series && route !is DiscoveryRoute.Swipe && route!=DiscoveryRoute.Live
             OnScreenPosters(vm,lists && !context.covered){pages.SaveableStateProvider(route.encode()+":"+kind.name){
@@ -81,7 +82,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
                     is DiscoveryRoute.Series->FilmSeriesPage(route.key,vm,nav::back,nav::close,covered=context.covered){opened=it to false}
                 }
             }}
-        }
+        }}
     }
     external?.let{ref->ExternalTitleDialog(ref,vm,openMedia={external=null;opened=it to false}){external=null}}
     // Outside the filters of the page a title still opens; the regular details decide what can be played.

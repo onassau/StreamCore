@@ -502,7 +502,7 @@
       "steps": [
         {
           "title": "What happens in the background",
-          "text": "The app adds metadata and recognizes titles. Tap for pace and display."
+          "text": "The app adds metadata, recognizes titles and exchanges with your other devices. A line means busy. Tap the dots for pause and pace."
         }
       ]
     },

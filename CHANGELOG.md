@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.2 — Watch on another device, and every list stays put (development · code 146)
+## v0.9.2 — Watch on another device, and every list stays put (development · code 147)
 
 **Watching on another device** (code 140)
 
@@ -56,6 +56,16 @@ Needs no newer add-on.
 - **The title of a featured film opens its details**, like More info.
 
 The smaller collection of a film needs Metadata Companion v0.8.5 (build 26); your own changes do not. The catalog gets one extra table; existing data does not change. [How it works](docs/film-series.md#a-film-in-several-collections).
+
+**See what StreamCore does, in plain words** (code 147)
+
+- **Three groups instead of P0 to P4**: needed now, up next and in the background. Each group has one switch, says whether it is busy, waiting or off, and unfolds to its tasks. Pause and Stop did exactly the same, so they are one switch now. Your earlier choices stay.
+- **Your other devices are in the process bar.** A film that you send stands right after the details; what the devices share stands after the next posters. The block only moves while something really travels: waiting for a tablet that is off is not work.
+- **Films that you get ready** are in the bar as well, with how far they are.
+- **The bar is there on every page that looks something up**: also in Discover, a collection, a person, a program of the TV guide, an episode and a search on top of a page. It is a size smaller, and the button to add a source no longer lies over it.
+- **What a device sends you no longer interrupts the next posters.** Receiving used to rank with what is on screen; now only the background steps back for it.
+
+Needs no newer add-on. [How it works](docs/priority-execution.md#v092--three-groups-in-plain-words).
 
 Not yet tested on physical devices.
 
