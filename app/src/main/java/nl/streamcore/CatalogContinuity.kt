@@ -96,11 +96,48 @@ private fun Media.inBundle(row:CatalogRailRow)=copy(presentationKey=row.presenta
 }
 
 private val appear:FiniteAnimationSpec<Float> =tween(220)
-private val move:FiniteAnimationSpec<IntOffset> =tween(260)
+private val move:FiniteAnimationSpec<IntOffset> =tween(420)
 private val vanish:FiniteAnimationSpec<Float> =tween(180)
 /** Cards that come, go or move do so quietly; the same everywhere in the catalog. */
 internal fun LazyItemScope.quietly(modifier:Modifier=Modifier):Modifier=with(this){modifier.animateItem(appear,move,vanish)}
 internal fun LazyGridItemScope.quietly(modifier:Modifier=Modifier):Modifier=with(this){modifier.animateItem(appear,move,vanish)}
+
+/**
+ * For a page that puts its cards in groups, such as available and maybe available. A lookup settles them one by one, so the
+ * groups follow a moment later and together, and never under a finger ([moving]). Something new for a [request] shows at once.
+ * [between] can put a step in between, see [cardsThatStay].
+ */
+@Composable internal fun <T:Any> rememberSettled(request:Any?,value:T?,moving:()->Boolean,between:(T,T)->T? ={_,_->null}):T?{
+    var settled by remember(request){mutableStateOf(value)}
+    val latest by rememberUpdatedState(value)
+    LaunchedEffect(request){
+        snapshotFlow{latest}.collect{
+            if(settled!=null){
+                if(settled==latest)return@collect
+                delay(GROUPS_SETTLE_MS)
+                snapshotFlow{moving()}.first{!it}
+                val from=settled;val to=latest
+                if(from!=null && to!=null)between(from,to)?.let{settled=it;delay(CARDS_LEAVE_MS)}
+            }
+            settled=latest
+        }
+    }
+    return settled ?: value
+}
+internal const val GROUPS_SETTLE_MS=1_200L
+/** Longer than the movement of the cards that close up. */
+internal const val CARDS_LEAVE_MS=500L
+
+/**
+ * A list follows its first card, also when that card goes to another group: it takes the page along. Then the cards that go
+ * leave first and the rest closes up; a moment later they are in their new group. Null when the page can stay as it is.
+ */
+internal fun <G,T:Any> cardsThatStay(old:Map<G,List<T>>,next:Map<G,List<T>>,first:Any?,key:(T)->Any):Map<G,List<T>>?{
+    val groups=HashMap<Any,G>()
+    for((group,cards) in next)for(card in cards)groups[key(card)]=group
+    if(old.none{(group,cards)->cards.any{key(it)==first} && groups[first].let{it!=null && it!=group}})return null
+    return old.mapValues{(group,cards)->cards.filter{groups[key(it)]==group}}.filterValues{it.isNotEmpty()}
+}
 
 /** A short, small swell of the poster that other versions just joined. */
 @Composable internal fun Modifier.joined(place:String,versions:Int):Modifier{

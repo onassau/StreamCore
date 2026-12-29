@@ -1,5 +1,6 @@
 package nl.streamcore
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
@@ -167,9 +168,10 @@ internal suspend fun acceptedMetadata(context:Context,media:Media,language:Strin
     poster?.let{Image(it,contentDescription=null,modifier=Modifier.width(90.dp).height(135.dp),contentScale=ContentScale.Fit)}
 }
 
-@Composable internal fun MetadataCardDetails(text:MetadataCardText){
+@Composable internal fun MetadataCardDetails(text:MetadataCardText,keepLine:Boolean=false){
     if(text.detail.isNotBlank())Text(text.detail,modifier=Modifier.semantics{contentDescription=text.accessibleDetail},style=MaterialTheme.typography.labelSmall,
         maxLines=1,overflow=TextOverflow.Ellipsis)
+    else if(keepLine)Text("",Modifier.clearAndSetSemantics{},style=MaterialTheme.typography.labelSmall)
 }
 
 @Composable internal fun rememberMetadataCardText(media:Media,record:MetadataRecord?,full:Boolean=false):MetadataCardText{
