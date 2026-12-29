@@ -17,6 +17,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import nl.streamcore.ipc.OfflineWire
 
 /** Steps of the two-device workflow in tools/e2e. Each step runs in a new process, so every
  * assertion also proves durability. Skipped in ordinary device runs. Fixtures are synthetic. */
@@ -32,10 +33,12 @@ class KnowledgeE2eTest{
     private val args=InstrumentationRegistry.getArguments()
     private fun step(name:String)=assumeTrue(args.getString("e2eStep")==name)
     private val source="e2e-source"
+    /** Where the films are. Only a device with the real shelf gets a server that has them. */
+    private val films=args.getString("films") ?: "https://stream.invalid"
     /** Many providers list films without a year; that must work exactly the same. */
     private val titles=if(args.getString("year")=="none")listOf("NL | Voorbeeldfilm","EN | Voorbeeldfilm","MULTI | Voorbeeldfilm")
         else listOf("NL | Voorbeeldfilm (2014)","EN | Voorbeeldfilm (2014)","MULTI | Voorbeeldfilm [2014]")
-    private fun films()=titles.mapIndexed{i,t->Media("film-$i",source,t,MediaKind.MOVIE,url="https://stream.invalid/fixture/$i")}
+    private fun films()=titles.mapIndexed{i,t->Media("film-$i",source,t,MediaKind.MOVIE,url="$films/fixture/$i.mp4")}
     private fun cache()=MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))
     private val language get()=MetadataPreferences(context).language()
     /** What the add-on asked of this device while a step ran, for the message when that step fails. */
@@ -74,7 +77,7 @@ class KnowledgeE2eTest{
             val store=Store(context);val crypto=store.catalogCrypto();val db=CatalogDb.open(context);val md=MetadataCacheDb.get(context)
             cache().clear();OfflineAway.clear(context);WatchOn.clear(context)
             md.openHelper.writableDatabase.let{sql->for(t in listOf("knowledge_request","knowledge_peer","knowledge_decision","knowledge_audit","knowledge_change"))sql.execSQL("DELETE FROM $t")}
-            store.saveSources(listOf(Source(source,"E2E","https://"+requireNotNull(args.getString("provider"))+".invalid",SourceKind.M3U)))
+            store.saveSources(listOf(Source(source,"E2E","https://"+requireNotNull(args.getString("provider"))+".invalid",SourceKind.M3U,allowHttp=films.startsWith("http:"))))
             db.catalog().insert(films().map{crypto.row(it,"e2e")});db.catalog().activate(ActiveCatalog(source,"MOVIE","e2e"));db.catalog().migrated(MigratedSource(source))
             // The receiving device is used with another local profile; profile data is not part of the exchange.
             args.getString("profile")?.let{name->
@@ -192,7 +195,7 @@ class KnowledgeE2eTest{
     private val show=Media("show-1",source,"NL | Reisserie (2020)",MediaKind.SERIES,seriesId="show-1")
     private fun awayCatalog(){runBlocking{
         val crypto=Store(context).catalogCrypto();val db=CatalogDb.open(context)
-        val episodes=(1..3).map{Media("episode-$it",source,"Reisserie S01 E0$it",MediaKind.EPISODE,url="https://stream.invalid/show/$it.mp4",seriesId=show.id,season=1,episode=it)}
+        val episodes=(1..3).map{Media("episode-$it",source,"Reisserie S01 E0$it",MediaKind.EPISODE,url="$films/show/$it.mp4",seriesId=show.id,season=1,episode=it)}
         db.catalog().insert((films()+show+episodes).map{crypto.row(it,"away")});for(kind in listOf("MOVIE","SERIES","EPISODE"))db.catalog().activate(ActiveCatalog(source,kind,"away"))
     }}
     /** The phone asks for a film and two episodes, one of which the tablet does not have, and hears what became of them. */
@@ -212,7 +215,57 @@ class KnowledgeE2eTest{
             fail("Answers: "+OfflineAway.state.value.shown.map{it.current?.items})
         }
     }
-    /** The tablet has a shelf of its own here, because this workflow does not install the add-on that keeps films. */
+    /** The owner links the add-on that keeps films: its own screen names this app, and one tap allows it. */
+    @Test fun linkOffline(){
+        step("linkOffline")
+        val choice=discoverOfflineAddons(context).single{it.component.packageName==requireNotNull(args.getString("trust"))}
+        assertTrue(OfflineSelection(context).choose(choice))
+        val setup=requireNotNull(addonSetupIntent(context,OfflineWire.SETUP,choice.component.packageName))
+        ActivityScenario.launch(MainActivity::class.java).use{scenario->
+            scenario.onActivity{@Suppress("DEPRECATION") it.startActivityForResult(setup,7)}
+            val end=System.currentTimeMillis()+60_000;var tapped=false
+            while(System.currentTimeMillis()<end){
+                val button=instrumentation.uiAutomation.rootInActiveWindow?.takeIf{it.packageName==choice.component.packageName}
+                    ?.let{root->listOf("Toestaan en terug","Allow and return").firstNotNullOfOrNull{root.findAccessibilityNodeInfosByText(it).firstOrNull()}}
+                if(button!=null){
+                    var target=button;while(!target!!.isClickable && target.parent!=null)target=target.parent
+                    tapped=target.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK) || tapped
+                }
+                val answered=runBlocking{OfflineShelf.refresh(context);OfflineShelf.state.value.answered}
+                if(tapped && answered)return
+                Thread.sleep(500)
+            }
+            fail("Tapped: $tapped, answered: "+OfflineShelf.state.value.answered)
+        }
+    }
+    /** The real add-on on the tablet: it asks StreamCore for the content, seals it, and gives exactly the same back. */
+    @Test fun awayTabletReal(){
+        step("awayTabletReal");awayCatalog()
+        runBlocking{OfflineShelf.refresh(context);OfflineShelf.remove(context,OfflineShelf.state.value.items);OfflineShelf.rules(context,false,false)}
+        val want=requireNotNull(args.getString("sha256"))
+        try{app{
+            val end=System.currentTimeMillis()+240_000;val dao=MetadataCacheDb.get(context).knowledge()
+            while(System.currentTimeMillis()<end){
+                val tasks=OfflineAway.state.value.tasks
+                if(tasks.size==2 && tasks.all{it.closed} && runBlocking{tasks.all{t->dao.peers(AwayWire.reportRef(t.id)).any{it.state=="APPLIED" || it.state=="SAME"}}}){
+                    val ready=OfflineShelf.state.value.ready
+                    assertEquals(setOf(offlineId(films()[0]),offlineId(source,MediaKind.EPISODE,"episode-2")),ready.map{it.id}.toSet())
+                    for(item in ready){
+                        val sha=java.security.MessageDigest.getInstance("SHA-256")
+                        runBlocking{requireNotNull(OfflineShelf.open(context,item))}.use{file->
+                            val part=ByteArray(64*1024);var at=0L
+                            while(at<file.size){val n=file.read(at,part,part.size);check(n>0);sha.update(part,0,n);at+=n}
+                        }
+                        assertEquals(want,sha.digest().joinToString(""){"%02x".format(it)})
+                    }
+                    return
+                }
+                repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}
+            }
+            fail("Tasks: "+OfflineAway.state.value.tasks.map{it.states to it.closed}+", shelf: "+OfflineShelf.state.value.items.map{it.state to it.reason})
+        }}finally{runBlocking{OfflineTrips.plan(context,null)}}
+    }
+    /** The tablet has a shelf of its own here, so this also runs where the add-on that keeps films is not installed. */
     @Test fun awayTablet(){
         step("awayTablet");awayCatalog()
         val kept=java.util.concurrent.ConcurrentHashMap<String,Long>();val real=OfflineAway.shelf

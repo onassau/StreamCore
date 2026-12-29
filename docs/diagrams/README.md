@@ -6,6 +6,12 @@
 
 Every section of the README has one product panel and one drawing in this style, in English and Dutch. The drawings live in [tour](tour/) and come from `tools/explain.py`; the older ones were drawn by hand. The panels come from `tools/showcase.mjs`.
 
+## Before a release
+
+![Four apps, one tested set](ecosystem-gate.svg)
+
+[Ecosystem Integration Gate](../ecosystem-gate.md)
+
 ## v0.9.2 development
 
 ![What happens to the list on your screen](lists-that-stay.svg)

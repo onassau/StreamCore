@@ -7,15 +7,17 @@ Mesh adapter connects through adb-forwarded loopback ports. Pairing, trust, mutu
 signatures, host grants, Core policy and storage are production code. This proves no Wi-Fi
 discovery and no Bluetooth behaviour. Every app has its own certificate, like the released apps.
 """
-import argparse, json, os, re, shlex, subprocess, sys, time
+import argparse, hashlib, json, os, re, shlex, subprocess, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 CORE = "nl.streamcore.uat"
+OFFLINE = "nl.streamcore.offline"  # From the APK as well
 MESH = "nl.streamcore.mesh"  # Read from the APK in main(): newer test builds end in .uat
 RUNNER = "androidx.test.runner.AndroidJUnitRunner"
 A, B = "emulator-5554", "emulator-5556"
-LISTEN, HOST_A, HOST_B = 47110, 47111, 47112
+LISTEN, HOST_A, HOST_B, FILMS = 47110, 47111, 47112, 47120
 results = []
 shot = "setup"
 
@@ -82,16 +84,36 @@ def addon_state(device, threads=False):
         text += "\n".join("\n".join([x.splitlines()[0][:80]] + [l.strip()[:150] for l in x.splitlines() if l.strip().startswith(("at ", "- "))][:14]) for x in stacks if "nl.streamcore" in x and x.startswith('"'))
     return text
 
+def serve_films():
+    """A provider with one film of 6 MB, for the add-on that keeps films. The emulator reaches it at its alias for this computer."""
+    film = b"".join(hashlib.sha256(i.to_bytes(4, "big")).digest() for i in range(6 * 2 ** 20 // 32))
+
+    class Films(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+        def do_GET(self):
+            asked = re.fullmatch(r"bytes=(\d+)-", self.headers.get("Range", ""))
+            at = int(asked[1]) if asked else 0
+            self.send_response(206 if asked else 200)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Content-Length", str(len(film) - at))
+            if asked: self.send_header("Content-Range", f"bytes {at}-{len(film) - 1}/{len(film)}")
+            self.end_headers()
+            try: self.wfile.write(film[at:])
+            except OSError: pass
+        def log_message(self, *_): pass
+    threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", FILMS), Films).serve_forever, daemon=True).start()
+    return "http://" + ".".join(("10", "0", "2", "2")) + f":{FILMS}", hashlib.sha256(film).hexdigest()
+
 def seed(device, provider="provider-a", **extra):
     core(device, "seed", provider=provider, trust=MESH, **extra)
 
 def main():
     p = argparse.ArgumentParser()
-    for n in ("core-apk", "core-test-apk", "mesh-apk", "mesh-test-apk", "stranger-core-apk", "stranger-mesh-apk", "companion-apk", "companion-package", "core-commit", "mesh-commit", "out"):
+    for n in ("core-apk", "core-test-apk", "mesh-apk", "mesh-test-apk", "stranger-core-apk", "stranger-mesh-apk", "companion-apk", "offline-apk", "core-commit", "mesh-commit", "companion-commit", "offline-commit", "out"):
         p.add_argument("--" + n, required=True)
     o = p.parse_args()
-    global MESH
-    MESH = sh(f"{os.environ['ANDROID_HOME']}/build-tools/35.0.0/aapt2", "dump", "packagename", o.mesh_apk).strip()
+    global MESH, OFFLINE
+    MESH, OFFLINE, companion = (sh(f"{os.environ['ANDROID_HOME']}/build-tools/35.0.0/aapt2", "dump", "packagename", apk).strip() for apk in (o.mesh_apk, o.offline_apk, o.companion_apk))
     assert MESH in ("nl.streamcore.mesh", "nl.streamcore.mesh.uat"), MESH
     out = Path(o.out); out.mkdir(parents=True, exist_ok=True)
 
@@ -110,14 +132,16 @@ def main():
         adb(device, "uninstall", package); adb(device, "install", "-t", "-g", apk)
 
     def install():
-        apps = {n: signer(a) for n, a in (("core", o.core_apk), ("mesh", o.mesh_apk), ("companion", o.companion_apk), ("stranger", o.stranger_core_apk))}
-        assert len(set(apps.values())) == 4 and signer(o.stranger_mesh_apk) == apps["stranger"], apps
+        apps = {n: signer(a) for n, a in (("core", o.core_apk), ("mesh", o.mesh_apk), ("companion", o.companion_apk), ("offline", o.offline_apk), ("stranger", o.stranger_core_apk))}
+        assert len(set(apps.values())) == 5 and signer(o.stranger_mesh_apk) == apps["stranger"], apps
         for d in (A, B):
             for apk in (o.core_apk, o.core_test_apk, o.mesh_apk, o.mesh_test_apk):
                 adb(d, "install", "-r", "-t", "-g", apk)
         # Only the sender has the metadata companion: both combinations exist in one exchange.
         adb(A, "install", "-r", "-t", "-g", o.companion_apk)
-        assert o.companion_package not in adb(B, "shell", "pm", "list", "packages")
+        assert companion not in adb(B, "shell", "pm", "list", "packages")
+        # Only the receiver keeps films.
+        adb(B, "install", "-r", "-t", "-g", o.offline_apk)
         adb(A, "forward", f"tcp:{HOST_A}", f"tcp:{LISTEN}"); adb(B, "forward", f"tcp:{HOST_B}", f"tcp:{LISTEN}")
 
     def pair():
@@ -131,6 +155,10 @@ def main():
     ready = scenario("Install real APKs on two isolated devices", [], install) and \
         scenario("One-time pairing and host authorization", [5], pair)
     if ready:
+        def contract():
+            """The add-on answers, and gives nothing to a StreamCore that the owner did not allow."""
+            instrument(A, CORE, "nl.streamcore.MetadataHeadlessTest#independentlyInstalledExtensionRejectsUnpairedHostAndWrongPin", "contract", requireCompanion="true")
+        scenario("The metadata companion gives nothing before it is allowed", [], contract)
         scenario("One action in the Core bundle menu applies knowledge on the other device", [3, 4, 5, 8, 9, 11, 14, 15, 25, 27],
             lambda: (core(A, "sync", expect="APPLIED", label="Tablet Kelly"), core(B, "verify", expect="id-1")))
         scenario("Repeating the action processes nothing again", [17],
@@ -172,11 +200,11 @@ def main():
                 problems = [f"{name}: {e}" for name, f in (("host", host), ("guest", guest)) if (e := f.exception())]
             if problems: raise RuntimeError("\n".join(problems))
         scenario("Two devices swipe one pile of common titles live and see the same matches", [], live)
-        def together(on_tablet, on_phone):
+        def together(on_tablet, on_phone, seeds={}, **args):
             """Both apps are on screen; a slow delivery also shows what the add-on did in the meantime."""
-            seed(A); seed(B); start_mesh(A); start_mesh(B)
+            seed(A); seed(B, **seeds); start_mesh(A); start_mesh(B)
             with ThreadPoolExecutor(2) as pool:
-                tablet = pool.submit(core, B, on_tablet); phone = pool.submit(core, A, on_phone)
+                tablet = pool.submit(core, B, on_tablet, **seeds, **args); phone = pool.submit(core, A, on_phone)
                 seen = []; started = time.time(); looks = 0
                 while not (phone.done() and tablet.done()):
                     time.sleep(1)
@@ -188,6 +216,11 @@ def main():
         def away():
             together("awayTablet", "awayPhone")
         scenario("Titles chosen on the phone are made ready by the other device, which reports back", [], away)
+        def away_real():
+            films, sha = serve_films()
+            core(B, "linkOffline", trust=OFFLINE)
+            together("awayTabletReal", "awayPhone", {"films": films}, sha256=sha)
+        scenario("The same with the real add-on: it keeps the film and one episode, sealed and complete", [], away_real)
         def watch_on():
             together("watchTablet", "watchPhone")
         scenario("A film sent to the other device is accepted there and tells how far it came", [], watch_on)
@@ -206,18 +239,19 @@ def main():
             adb(A, "uninstall", MESH); core(A, "standalone")
         scenario("Core works with only the metadata companion", [2], companion_only)
         def alone():
-            adb(A, "uninstall", o.companion_package); core(A, "standalone")
+            adb(A, "uninstall", companion); core(A, "standalone")
         scenario("Core works without any add-on", [1], alone)
 
     failed = [r for r in results if r["status"] != "PASS"]
-    report = {"core_commit": o.core_commit, "mesh_commit": o.mesh_commit, "ipc": {"core_host": 1, "capability": 1, "session": "SCB1/2", "live": "SCL1/1"},
+    report = {"core_commit": o.core_commit, "mesh_commit": o.mesh_commit, "companion_commit": o.companion_commit, "offline_commit": o.offline_commit, "ipc": {"core_host": 1, "capability": 1, "session": "SCB1/2", "live": "SCL1/1"},
         "core_version": version(CORE), "devices": [adb(d, "shell", "getprop", "ro.build.fingerprint").strip() for d in (A, B)],
         "transport": "debug loopback adapter; Wi-Fi discovery and Bluetooth not exercised", "fixtures": "synthetic", "results": results,
         "compatible": not failed}
     report["mesh_version"] = re.search(r"versionName=(\S+)", adb(B, "shell", "dumpsys", "package", MESH)).group(1)
     (out / "result.json").write_text(json.dumps(report, indent=2))
     lines = ["## Core and Mesh end-to-end", "", f"Core `{report['core_version']}` at `{o.core_commit}`  ",
-        f"Mesh `{report['mesh_version']}` at `{o.mesh_commit}`  ", f"Transport: {report['transport']}", "", "| Scenario | Spec | Result |", "|---|---|---|"]
+        f"Mesh `{report['mesh_version']}` at `{o.mesh_commit}`  ",
+        f"Companion at `{o.companion_commit}`, Offline Travel Cinema at `{o.offline_commit}`  ", f"Transport: {report['transport']}", "", "| Scenario | Spec | Result |", "|---|---|---|"]
     lines += [f"| {r['scenario']} | {', '.join(map(str, r['spec']))} | {r['status']} |" for r in results]
     (out / "summary.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines), flush=True)

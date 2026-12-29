@@ -1,0 +1,340 @@
+#!/usr/bin/env python3
+"""The four apps as people will install them, together on one device.
+
+These are the release builds: shrunk by R8, without test code, each with its own certificate. Nothing
+is reached from the inside. The script only installs, taps what is on the screen and reads it back,
+so it proves what a user can do: start fresh, link every add-on, get metadata, keep a film and play it
+without internet, survive a restart, and update from the published versions without losing anything.
+
+The certificates are thrown away afterwards. The real signature is checked where it is made: in the
+signing job of every repository.
+"""
+import argparse
+import json
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+CORE, COMPANION, MESH, OFFLINE = "nl.streamcore", "nl.streamcore.metadata.tmdb", "nl.streamcore.mesh", "nl.streamcore.offline"
+DEVICE = "emulator-5554"
+# A demo film. The part of the actor is only in the data of the Companion, so it proves where the page came from.
+FILM, ONLY_FROM_COMPANION = "Asfaltkoning", "Dex Moreau"
+results, shots = [], None
+
+
+def adb(*cmd, check=True, timeout=300):
+    p = subprocess.run(["adb", "-s", DEVICE, *cmd], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout)
+    text = p.stdout.decode("utf-8", "replace")
+    if check and p.returncode:
+        raise RuntimeError(f"adb {' '.join(cmd[:4])}: {text[-600:]}")
+    return text
+
+
+def shell(*cmd, **kw):
+    return adb("shell", *cmd, **kw)
+
+
+class Node:
+    def __init__(self, n):
+        self.text, self.label, self.package = n.get("text", ""), n.get("content-desc", ""), n.get("package", "")
+        self.enabled, self.scrolls = n.get("enabled") == "true", n.get("scrollable") == "true"
+        self.box = tuple(map(int, re.findall(r"-?\d+", n.get("bounds", "[0,0][0,0]"))))
+
+    @property
+    def words(self):
+        return self.text or self.label
+
+    def tap(self):
+        x1, y1, x2, y2 = self.box
+        shell("input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+
+
+def screen():
+    """What is on the screen now. A moving picture can make one reading fail; the next one works."""
+    for _ in range(8):
+        text = shell("uiautomator dump /sdcard/gate.xml >/dev/null 2>&1 && cat /sdcard/gate.xml; rm -f /sdcard/gate.xml", check=False)
+        if "<hierarchy" in text:
+            try:
+                return [Node(n) for n in ET.fromstring(text[text.index("<?xml"):text.rindex(">") + 1]).iter("node")]
+            except ET.ParseError:
+                pass
+        time.sleep(1)
+    raise RuntimeError("The screen cannot be read")
+
+
+def find(nodes, words, package=None, part=False, enabled=True, last=False):
+    """last: the bar at the bottom comes after the page, which may use the same word."""
+    for n in reversed(nodes) if last else nodes:
+        if (package is None or n.package == package) and (n.enabled or not enabled):
+            if any(w == words or part and words in w for w in (n.text, n.label)):
+                return n
+    return None
+
+
+def snap(name):
+    if shots:
+        with open(shots / f"{len(list(shots.glob('*.png'))):02d}-{re.sub(r'[^a-z0-9]+', '-', name.lower())}.png", "wb") as f:
+            subprocess.run(["adb", "-s", DEVICE, "exec-out", "screencap", "-p"], stdout=f, timeout=60)
+
+
+def wait(words, seconds=60, **kw):
+    """Several words: whichever comes first."""
+    options = [words] if isinstance(words, str) else words
+    end = time.time() + seconds
+    while True:
+        nodes = screen()
+        for w in options:
+            if n := find(nodes, w, **kw):
+                return n
+        if time.time() > end:
+            snap("not reached " + options[0])
+            seen = " | ".join(dict.fromkeys(n.words.replace("\n", " ") for n in nodes if n.words))
+            raise AssertionError(f"Not on the screen: {' / '.join(options)}. There is: {seen[:1500]}")
+        time.sleep(0.7)
+
+
+def tap(words, seconds=60, **kw):
+    n = wait(words, seconds, **kw)
+    n.tap()
+    time.sleep(0.8)
+    return n
+
+
+def scroll_to(words, part=False, tries=14):
+    for _ in range(tries):
+        nodes = screen()
+        if n := find(nodes, words, part=part):
+            return n
+        shell("input", "swipe", "500", "1500", "500", "800", "300")
+        time.sleep(0.8)
+    return wait(words, 1, part=part)
+
+
+def scenario(name, action):
+    started, status, detail = time.time(), "PASS", ""
+    try:
+        action()
+        snap(name)
+    except Exception as e:
+        status, detail = "FAIL", str(e) or type(e).__name__
+    results.append({"scenario": name, "status": status, "seconds": round(time.time() - started, 1), "detail": detail})
+    print(f"[{status}] {name} ({results[-1]['seconds']} s) {detail}", flush=True)
+    return status == "PASS"
+
+
+def installed(package):
+    text = shell("dumpsys", "package", package)
+    return int(re.search(r"versionCode=(\d+)", text)[1])
+
+
+def start(package=CORE):
+    activity = {CORE: ".MainActivity", COMPANION: ".LookupActivity", MESH: ".MeshActivity", OFFLINE: ".MainActivity"}[package]
+    assert "Status: ok" in shell("am", "start", "-W", "-n", f"{package}/{activity}")
+
+
+def welcome(addons):
+    """The first start of StreamCore: language, demo catalogue, and every add-on that is installed."""
+    start()
+    tap("Nederlands"); tap("Verder"); tap("Laat me de app zien")
+    tap("Rondleiding sluiten", 120)
+    tap("Alles automatisch")
+    tap("Vertrouwen en koppelen")
+    allow(addons)
+    tap("Naar StreamCore")
+
+
+def allow(addons):
+    """Every add-on asks for permission on its own screen, one after the other."""
+    asked, end = [], time.time() + 60 * len(addons)
+    while len(asked) < len(addons):
+        n = wait("Toestaan en terug", max(1, end - time.time()))
+        assert n.package in addons, f"{n.package} asked for permission"
+        if n.package not in asked:
+            asked.append(n.package)
+        n.tap(); time.sleep(1.5)
+    assert sorted(asked) == sorted(addons), asked
+
+
+def open_film():
+    """From the first screen of StreamCore to the page of the demo film."""
+    start()
+    tap("Films", 90, last=True)
+    scroll_to(FILM, part=True).tap()
+    wait("Beschikbare streams", part=True)
+
+
+def play_button(nodes):
+    return next((n for w in ("Slim verder kijken", "Verder kijken", "Slim afspelen", "Afspelen") if (n := find(nodes, w))), None)
+
+
+def seconds():
+    """The place in the film, from the controls of the player."""
+    for _ in range(12):
+        nodes = screen()
+        for n in nodes:
+            if m := re.fullmatch(r"(?:(\d+):)?(\d+):(\d+) / [\d:]+", n.text):
+                return int(m[1] or 0) * 3600 + int(m[2]) * 60 + int(m[3])
+        assert not find(nodes, "Afspelen onderbroken"), "The player stopped: " + " | ".join(n.words for n in nodes if n.words)
+        shell("input", "tap", "540", "400")
+        time.sleep(0.5)
+    raise AssertionError("No player: " + " | ".join(n.words for n in screen() if n.words)[:800])
+
+
+def watch(seconds_long=12):
+    n = play_button(screen())
+    assert n, "Nothing to play"
+    n.tap()
+    if fetch := next((x for x in screen() if x.text == "Ophalen en afspelen"), None):
+        fetch.tap()
+        time.sleep(1)
+    end = time.time() + 180
+    while time.time() < end and find(screen(), "Video voor de demo"):
+        time.sleep(2)
+    first = seconds()
+    time.sleep(seconds_long)
+    second = seconds()
+    assert second > first, f"The film stands still at {first} s"
+    snap("player")
+    shell("input", "keyevent", "KEYCODE_BACK")
+    wait("Beschikbare streams", part=True)
+    return second
+
+
+def linked(*roles):
+    """What StreamCore itself says about its add-ons, on the page of the film."""
+    open_film()
+    if "metadata" in roles:
+        scroll_to(ONLY_FROM_COMPANION, part=True, tries=20)
+        shell("input", "keyevent", "KEYCODE_BACK")
+        open_film()
+    if "devices" in roles:
+        # Mesh answered: it knows this StreamCore and has no other device yet.
+        scroll_to("Synchroniseren met apparaten")
+        wait("Geen geschikt gekoppeld apparaat")
+
+
+def restart():
+    for package in (CORE, COMPANION, MESH, OFFLINE):
+        shell("am", "force-stop", package)
+
+
+def version_names(apps):
+    return ", ".join(f"{a['repository']} {a['version']} ({a['build']})" for a in apps.values())
+
+
+def main():
+    global shots
+    p = argparse.ArgumentParser()
+    p.add_argument("--set", type=Path, required=True, help="answer of resolve.py")
+    p.add_argument("--apks", type=Path, required=True, help="<app>.apk and, from the last release, <app>-published.apk")
+    p.add_argument("--out", type=Path, required=True)
+    o = p.parse_args()
+    apps = json.loads(o.set.read_text())["apps"]
+    package = {app: a["package"] for app, a in apps.items()}
+    shots = o.out / "screens"
+    shots.mkdir(parents=True, exist_ok=True)
+    apk = {app: o.apks / f"{app}.apk" for app in apps}
+    old = {app: f if (f := o.apks / f"{app}-published.apk").exists() else apk[app] for app, a in apps.items() if a["published"]}
+    shell("settings", "put", "global", "stay_on_while_plugged_in", "7")
+
+    def install(files):
+        for app, file in files.items():
+            adb("install", "-r", "-g", str(file))
+
+    def remove():
+        for name in package.values():
+            adb("uninstall", name, check=False)
+
+    def fresh():
+        remove(); install(apk)
+        for app, a in apps.items():
+            assert installed(a["package"]) == a["build"], app
+        welcome([COMPANION, MESH, OFFLINE])
+
+    def keep_offline():
+        open_film()
+        watch()
+        tap("Afspeelopties"); tap("Offline klaarzetten")
+        wait("Staat offline klaar", 180, part=True)
+
+    def without_internet():
+        """The demo plays from the device itself, so its video goes first: only the sealed copy is left."""
+        restart()
+        shell("cmd", "connectivity", "airplane-mode", "enable")
+        try:
+            shell("su 0 rm -rf /data/data/nl.streamcore/no_backup/demo-video")
+            open_film()
+            wait("Staat offline klaar", 60, part=True)
+            assert find(screen(), "Verder kijken", part=True) or find(screen(), "Slim verder kijken"), "The place in the film is gone"
+            watch()
+        finally:
+            shell("cmd", "connectivity", "airplane-mode", "disable")
+
+    def after_restart():
+        adb("reboot")
+        adb("wait-for-device", timeout=600)
+        end = time.time() + 600
+        while shell("getprop", "sys.boot_completed", check=False).strip() != "1":
+            assert time.time() < end, "The device did not start"
+            time.sleep(3)
+        shell("input", "keyevent", "82")
+        linked("metadata", "devices")
+        open_film(); wait("Staat offline klaar", 60, part=True)
+
+    def without_addons():
+        for name in (COMPANION, MESH, OFFLINE):
+            adb("uninstall", name)
+        open_film()
+        assert not find(screen(), "Staat offline klaar", part=True)
+        assert play_button(screen()), "Without add-ons a film must still play"
+
+    def published():
+        remove(); install(old)
+        welcome([package[app] for app in old if app != "core"])
+        open_film(); watch()
+
+    def update():
+        install({app: apk[app] for app in old})
+        for app in old:
+            assert installed(package[app]) == apps[app]["build"], app
+        linked(*[role for app, role in (("companion", "metadata"), ("mesh", "devices")) if app in old])
+        open_film()
+        assert find(screen(), "Verder kijken", part=True) or find(screen(), "Slim verder kijken"), "The place in the film is gone"
+
+    def late_addon():
+        """An add-on that comes later introduces itself; the others stay as they are."""
+        new = [app for app in apps if app not in old]
+        install({app: apk[app] for app in new})
+        start(); tap("Bronnen", last=True); tap("Vertrouwen en koppelen")
+        allow([package[app] for app in new])
+        linked("metadata", "devices")
+
+    if scenario("Fresh start: all add-ons linked from the welcome of StreamCore", fresh):
+        scenario("The page of a film has what the Companion knows, and Mesh answers", lambda: linked("metadata", "devices"))
+        if scenario("A film is kept by Offline Travel Cinema", keep_offline):
+            scenario("Without internet and without the original it plays on from the same place", without_internet)
+            scenario("After a restart of the device every link and the kept film are still there", after_restart)
+        scenario("StreamCore goes on when all add-ons are removed", without_addons)
+    if len(old) < 2 or "core" not in old:
+        results.append({"scenario": "Update from the published versions", "status": "FAIL", "seconds": 0, "detail": "No published version was found"})
+    elif scenario("The published versions work together", published):
+        scenario("Update to the new versions: nothing to set up again, the place in the film is kept", update)
+        if len(old) < len(apps):
+            scenario("A new add-on links afterwards", late_addon)
+
+    failed = [r for r in results if r["status"] != "PASS"]
+    (o.out / "result.json").write_text(json.dumps({"apps": apps, "results": results, "compatible": not failed}, indent=2))
+    lines = ["## Release builds together", "", version_names(apps), "", "Optimized release builds on one Android 14 device, demo data, throwaway certificates.", "",
+             "| Scenario | Result | Seconds |", "|---|---|---|"] + [f"| {r['scenario']} | {r['status']} | {r['seconds']} |" for r in results]
+    (o.out / "summary.md").write_text("\n".join(lines) + "\n")
+    if failed:
+        crashes = adb("logcat", "-d", "-v", "time", "AndroidRuntime:E", "*:S", check=False)
+        (o.out / "crashes.txt").write_text(crashes[-200000:])
+        print(crashes[-6000:])
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
