@@ -104,7 +104,7 @@ internal fun CatalogDb.readPhysicalWindow(scope:CatalogBrowseScope,navCountry:St
     val c=scope.choice
     val args=mapOf<String,Any?>(
         "sources" to scope.sources,"kind" to scope.kind.name,"groupName" to c.group,
-        "search" to scope.search,"onlyFavorites" to if(c.favorites)1 else 0,"sort" to c.sort.name,
+        "search" to scope.search,"onlyFavorites" to if(c.favorites)1 else 0,"sort" to c.sort.query,
         "excludedRegions" to c.excludedRegions.sorted(),"groupRegion" to c.groupRegion,
         "yearFrom" to c.yearFrom.takeIf{scope.kind!=MediaKind.TV},"yearTo" to c.yearTo.takeIf{scope.kind!=MediaKind.TV},
         "addedAfter" to scope.after,"addedBefore" to scope.before,"normalizedSearch" to SearchNormalizer.normalize(scope.search),
@@ -127,7 +127,7 @@ internal suspend fun CatalogDb.readRailProjection(scope:CatalogBrowseScope,sessi
         val c=scope.choice
         val args=mapOf<String,Any?>(
             "sources" to scope.sources,"kind" to scope.kind.name,"groupName" to c.group,
-            "search" to scope.search,"onlyFavorites" to if(c.favorites)1 else 0,"sort" to c.sort.name,
+            "search" to scope.search,"onlyFavorites" to if(c.favorites)1 else 0,"sort" to c.sort.query,
             "excludedRegions" to c.excludedRegions.sorted(),"groupRegion" to c.groupRegion,
             "yearFrom" to c.yearFrom,"yearTo" to c.yearTo,"addedAfter" to scope.after,"addedBefore" to scope.before,
             "normalizedSearch" to SearchNormalizer.normalize(scope.search),"metadataKeys" to scope.metadataKeys,
@@ -140,7 +140,8 @@ internal suspend fun CatalogDb.readRailProjection(scope:CatalogBrowseScope,sessi
             fun common(i:Int)=cursor.getString(i).let{value->shared.getOrPut(value){value}}
             buildList{
                 while(cursor.moveToNext())add(RailProjectionRow(common(0),common(1),cursor.getString(2),
-                    cursor.getString(3),common(4),if(cursor.isNull(5))null else cursor.getLong(5),cursor.getString(6),cursor.getInt(7)!=0))
+                    cursor.getString(3),common(4),if(cursor.isNull(5))null else cursor.getLong(5),cursor.getString(6),cursor.getInt(7)!=0,
+                    if(cursor.isNull(8))null else cursor.getLong(8),if(cursor.isNull(9))null else cursor.getInt(9)))
             }
         }}
     }

@@ -79,19 +79,21 @@ internal fun CatalogGroupControl(choice:BrowseChoice,onGroup:()->Unit){
     }
 }
 @Composable
-internal fun CatalogGroupSortControls(choice:BrowseChoice,onGroup:()->Unit,onSort:(BrowseSort)->Unit){
+internal fun CatalogGroupSortControls(choice:BrowseChoice,onGroup:()->Unit,onSort:(BrowseSort)->Unit,ranked:Boolean=true){
+    // Without a ranking the standard order goes by date, and says so.
+    fun named(sort:BrowseSort)=if(!ranked && sort==BrowseSort.ADDED_NEW)BrowseSort.ADDED_LATEST else sort
     var chooseSort by remember{mutableStateOf(false)}
     CatalogGroupControl(choice,onGroup)
     Box(Modifier.fillMaxWidth()){
         OutlinedButton(onClick={chooseSort=true},modifier=Modifier.fillMaxWidth()){
             Icon(Icons.Default.Sort,null,Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text(choice.sort.shortLabel,Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
+            Text(named(choice.sort).shortLabel,Modifier.weight(1f),maxLines=1,overflow=TextOverflow.Ellipsis)
             Icon(Icons.Default.ArrowDropDown,null)
         }
         DropdownMenu(expanded=chooseSort,onDismissRequest={chooseSort=false}){
-            BrowseSort.entries.forEach{sort->
-                DropdownMenuItem(text={Text(sort.label)},onClick={onSort(sort);chooseSort=false},trailingIcon={if(choice.sort==sort)Icon(Icons.Default.Check,tr("Geselecteerd"))})
+            BrowseSort.choices(ranked).forEach{sort->
+                DropdownMenuItem(text={Text(named(sort).label)},onClick={onSort(sort);chooseSort=false},trailingIcon={if(choice.sort==sort)Icon(Icons.Default.Check,tr("Geselecteerd"))})
             }
         }
     }

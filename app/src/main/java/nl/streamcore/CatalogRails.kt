@@ -143,6 +143,8 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
     val language=remember(context,revision){MetadataPreferences(context).language()}
     var metadata by remember(scope.sources,scope.kind,language){mutableStateOf<Map<MetadataFilterIdentity,List<String>>>(emptyMap())}
     var index by remember(request,bundled){mutableStateOf(initial)}
+    // One for as long as this request is on screen, also when another screen takes the list over.
+    var ranking by remember(request,bundled){mutableStateOf(initial?.ranking)}
     var eligibilityRevision by remember(request){mutableLongStateOf(0L)}
     var changes by remember(request){mutableLongStateOf(0L)}
     val inputs by rememberUpdatedState(RailInputs(scope,session,sourceScope,changes))
@@ -214,16 +216,18 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
             while(isActive){
                 val stamps=cache.stamps().first()
                 metadata=withContext(Dispatchers.IO){
+                    val votes=mutableListOf<VoteCount>();val scores=TitleRatings.state.value
                     buildMap<MetadataFilterIdentity,List<String>>{
                         for(stamp in stamps){
                             val entry=cache.filterEntry(stamp.key,System.currentTimeMillis()) ?: continue
                             val id=entry.identity ?: continue
-                            if(id.kind==scope.kind.name && id.source in scope.sources && entry.language==language){
+                            if(id.kind==scope.kind.name && entry.language==language){
+                                scores.apply(stamp.key,entry.record).let{r->r.votes?.takeIf{it>0}?.let{votes+=VoteCount(PhysicalCatalogKey(id.source,id.id),r.scoreSource ?: r.provider,it)}}
                                 val genres=entry.record.details?.genres.orEmpty()
-                                if(genres.isNotEmpty())put(id,genres)
+                                if(id.source in scope.sources && genres.isNotEmpty())put(id,genres)
                             }
                         }
-                    }
+                    }.also{CatalogPopularity.publish(scope.kind,popularity(votes))}
                 }
                 delay(30000L)
             }
@@ -233,7 +237,9 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
         if(!enabled)return@LaunchedEffect
         val snapshot=rows ?: return@LaunchedEffect
         val requestedRevision=eligibilityRevision
-        val result=withContext(Dispatchers.Default){buildCatalogRails(snapshot,rules,metadata,scope.kind.name,channelRules,mainGenreOnly=scope.search.isNotBlank())}
+        if(c.sort==BrowseSort.ADDED_NEW && ranking==null)ranking=CatalogRanking(System.currentTimeMillis(),CatalogPopularity.of(scope.kind))
+        val order=ranking.takeIf{c.sort==BrowseSort.ADDED_NEW}
+        val result=withContext(Dispatchers.Default){buildCatalogRails(snapshot,rules,metadata,scope.kind.name,channelRules,mainGenreOnly=scope.search.isNotBlank(),ranking=order)}
         if(requestedRevision==eligibilityRevision){index=result;error=false}
     }
     return RailLoad(index,error)
@@ -253,10 +259,10 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
     collections:List<CatalogRail> = emptyList(),layout:RailLayout=RailLayout(),openRail:((CatalogRail)->Unit)?=null,swipeRail:((CatalogRail)->Unit)?=null,openExternal:(String)->Unit={},openSeries:(String)->Unit={},emptyText:String=tr("Synchroniseer je bronnen of wijzig de filters."),top:Int=0){
     holder.SaveableStateProvider(mode.name){
         val local=when(mode){CatalogRailMode.CHANNEL->load.index?.channels;CatalogRailMode.GENRE->load.index?.genres;else->null}
-        val rails=remember(local,collections,layout){local?.let{arrangeRails(it+collections,layout)}}
+        val rails=remember(local,collections,layout){local?.let{arrangeRails(it+collections,layout,usual=load.index?.usual.orEmpty())}}
         // While searching, results come first and the billboard makes way.
         val billboard=scope.search.isBlank() && !load.failed
-        val heroes=rememberHeroes(vm,scope,mode,remember(rails){rails?.filter{it.cards.isNotEmpty()}},active,billboard)
+        val heroes=rememberHeroes(vm,scope,mode,remember(rails){rails?.filter{it.cards.isNotEmpty()}},active,billboard,load.index?.ranking)
         val list=rememberListFrom(top)
         val pager=rememberPagerFrom(top){heroes.size}
         val request=remember(scope){scope.request()}

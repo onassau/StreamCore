@@ -87,6 +87,13 @@ class CatalogTimelineDeviceTest {
         assertTrue(events("CHANGED").isEmpty())
         assertTrue(events("DATE_ONLY").isEmpty())
     }
+    @Test fun aDateThatWasNotReadBeforeIsNoChange()=runBlocking{
+        activate("base",10,false,item("a"))
+        activate("dated",20,false,item("a").copy(providerAdded=20L))
+        assertTrue(events("DATE_ONLY").isEmpty());assertTrue(events("CHANGED").isEmpty())
+        activate("episode",30,false,item("a").copy(providerAdded=30L))
+        assertEquals(1,events("DATE_ONLY").size)
+    }
     @Test fun stagedOrRolledBackImportCannotPublish()=runBlocking{
         activate("base",10,false,item("a"))
         val dao=db.catalog()

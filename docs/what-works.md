@@ -37,6 +37,7 @@ Everything in these tables is built and on `develop`. **Released** means that it
 | Posters as evidence, also with a banner or another crop; up to eight confirmed copies help to choose the metadata | v0.5.15, v0.6.6 | Released | [Poster comparison](../app/src/test/java/nl/streamcore/PosterMatchingTest.kt) |
 | Your own title rules for names, languages and lookups | v0.6.8 | Released | [Rules](../app/src/test/java/nl/streamcore/TitlePatternRulesTest.kt), [on a device](../app/src/androidTest/java/nl/streamcore/TitleRulesDeviceTest.kt) |
 | Catalog Time Machine: what was added, changed, removed or came back | v0.6.5 | Released | [Time Machine](../app/src/androidTest/java/nl/streamcore/CatalogTimelineDeviceTest.kt) |
+| New and popular films and series first, in the featured titles, in every row and for the rows; your own order stays | v0.9.2 | Develop | [Ranking](../app/src/test/java/nl/streamcore/CatalogRankingTest.kt), [dates and years](../app/src/androidTest/java/nl/streamcore/CatalogIntegrationTest.kt) |
 | Lists that stay in place while posters and bundles arrive | v0.9.1, every list since v0.9.2 | Develop | [Every view](../app/src/androidTest/java/nl/streamcore/CatalogViewsContinuityTest.kt), [on screen](../app/src/androidTest/java/nl/streamcore/CatalogContinuityUiTest.kt), [long lists](../app/src/androidTest/java/nl/streamcore/LargeCatalogRailTest.kt) |
 
 How it is built: [the index](progressive-identity-index.md), [posters and matching](automatic-poster-matching.md), [title rules](title-rules-detail.md), [lists that stay](catalog-continuity.md).

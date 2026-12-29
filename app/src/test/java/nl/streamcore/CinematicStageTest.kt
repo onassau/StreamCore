@@ -29,7 +29,7 @@ class CinematicStageTest{
         assertEquals(listOf("1","2","4"),picked.take(3))
         assertEquals(13,picked.size)
         assertFalse("late" in picked)
-        assertEquals(listOf("1","2"),heroCandidates(rails,2).map{it.id})
+        assertEquals(listOf("1","2"),heroCandidates(rails,limit=2).map{it.id})
     }
     private fun hero(id:String,film:String?=null,bundle:String?=null)=HeroTitle(Media(id,"s",id,MediaKind.MOVIE,presentationKey=bundle),
         film?.let{MetadataRecord("p",it,id,"MOVIE",2025,"",null,null)},null)

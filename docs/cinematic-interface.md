@@ -15,7 +15,7 @@ Real app screens with fictional titles.
 
 - **Stage.** One picture behind the status bar, title bar, search field and content. It fades into the background, drifts slower than the content and disappears while scrolling.
 - **Series page** (v0.7.3). One page: picture, title, facts, play or continue, and the seasons as tabs that stay visible while scrolling. Only the chosen season is listed; it opens at the season you are in. An episode shows its number, title, length, summary and progress, and opens with the same picture. Display options are behind one small button.
-- **Billboard.** Up to five titles from the first four rails that already have a local backdrop. Swipe, play or open details. It keeps rotating, and it makes way while searching: see [the featured title](#the-featured-title).
+- **Billboard.** Up to five titles that already have a local backdrop: since v0.9.2 (build 151) the [newest and most popular](catalog-discovery.md#v092--new-and-popular-first) of all rails, then the top of the first four. Swipe, play or open details. It keeps rotating, and it makes way while searching: see [the featured title](#the-featured-title).
 - **Details.** Picture behind the back button, title and poster; the bar becomes solid when text scrolls underneath. Landscape keeps title and actions visible on a phone.
 - **Flat lists and series.** A softer picture of the first title in view, or of the opened series.
 - **Theme.** Near-black in every system mode. The former light palette is no longer used.
