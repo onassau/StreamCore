@@ -154,9 +154,9 @@ internal fun watchOffers(book:WatchBook,progress:Collection<WatchProgress>,profi
 /** What goes along with a stored request that is not metadata. [wide]: other versions of the title help a device with another source. */
 internal class Parcel(val namespace:String,val type:String,val media:String,val content:ByteArray,val wide:Boolean,val key:(ByteArray)->ByteArray){
     companion object{
-        fun known(row:String)=AwayWire.parse(row)!=null || WatchOnWire.parse(row)!=null
-        suspend fun of(context:Context,row:String):Parcel?=OfflineAway.parcel(context,row)?.let{(type,media,content)->Parcel(AwayWire.NAMESPACE,type,media,content,type==AwayWire.WISH,AwayWire::key)} ?: WatchOn.parcel(context,row)
-        val namespaces=mapOf<String,(ByteArray)->ByteArray>(AwayWire.NAMESPACE to AwayWire::key,WatchOnWire.NAMESPACE to WatchOnWire::key)
+        fun known(row:String)=AwayWire.parse(row)!=null || WatchOnWire.parse(row)!=null || SeriesShareWire.parse(row)!=null
+        suspend fun of(context:Context,row:String):Parcel?=OfflineAway.parcel(context,row)?.let{(type,media,content)->Parcel(AwayWire.NAMESPACE,type,media,content,type==AwayWire.WISH,AwayWire::key)} ?: WatchOn.parcel(context,row) ?: SeriesShare.parcel(context,row)
+        val namespaces=mapOf<String,(ByteArray)->ByteArray>(AwayWire.NAMESPACE to AwayWire::key,WatchOnWire.NAMESPACE to WatchOnWire::key,SeriesShareWire.NAMESPACE to SeriesShareWire::key)
     }
 }
 
@@ -225,7 +225,7 @@ internal object WatchOn{
         submit(context,KnowledgeRequestRow(id,sent.kind,sent.source,WatchOnWire.row(WatchOnWire.ASK,id),sent.ask.at,System.currentTimeMillis(),"PLANNED",sent.peer))
     }
     /** The devices recognise a source by the name of its server; without one there is nothing to compare. */
-    private suspend fun comparable(context:Context,source:String)=withContext(Dispatchers.IO){Store(context).sources().firstOrNull{it.id==source && it.enabled}?.let{ProviderIntersection.domain(it.url)}}!=null
+    internal suspend fun comparable(context:Context,source:String)=withContext(Dispatchers.IO){Store(context).sources().firstOrNull{it.id==source && it.enabled}?.let{ProviderIntersection.domain(it.url)}}!=null
     private suspend fun submit(context:Context,row:KnowledgeRequestRow):SyncStart=withContext(Dispatchers.IO){
         val dao=MetadataCacheDb.get(context).knowledge()
         // The state of an earlier round says nothing about this one.

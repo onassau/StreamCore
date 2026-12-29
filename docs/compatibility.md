@@ -64,7 +64,7 @@ StreamCore build 13 (v0.4.3) has no connection for this add-on.
 
 | | Builds that work together |
 | --- | --- |
-| StreamCore on both devices | 112–115 and 120–146, in any combination. Scores of other sources arrive only from and on builds 120–146, references to people only from and on builds 121–146, titles for another device only from and on builds 124–146, watching on another device only from and on builds 140–146, and the language of a trip and positions on the other device only from and on builds 127–146 |
+| StreamCore on both devices | 112–115 and 120–146, in any combination. Scores of other sources arrive only from and on builds 120–146, references to people only from and on builds 121–146, titles for another device only from and on builds 124–146, watching on another device only from and on builds 140–146, shared changes to a film series only from and on build 146, and the language of a trip and positions on the other device only from and on builds 127–146 |
 | Mesh on both devices | 21–23, in any combination. A question goes first when the device that sends it has build 23 |
 
 ## From which build per function
@@ -105,6 +105,7 @@ Both sides need at least the build in their column. "Every build from" matters f
 | Titles for another device | No new operation; built on 110–114, 121–123 and 125–127 | 124 (v0.8.8) | 18 (v0.6.0-alpha) | Yes, and Offline Travel Cinema on the device that keeps the titles |
 | Positions of those titles | Optional field in the answer | 127 (v0.8.11) | 18 (v0.6.0-alpha) | Yes, otherwise they are ignored |
 | Watch on another device, and places per profile | No new operation; built on 110–114, 121–123 and 125–127 | 140 (v0.9.2) | 18 (v0.6.0-alpha) | Yes |
+| Changes to a film series, shared | No new operation; built on 110–114, 121–123 and 125–127 | 146 (v0.9.2) | 18 (v0.6.0-alpha) | Yes, and an extension with film series on both |
 | A question goes before a running synchronization | Optional field `priority` in operation 111 | 142 (v0.9.2) | 23 (v0.8.2) | No |
 
 ### With Offline Travel Cinema

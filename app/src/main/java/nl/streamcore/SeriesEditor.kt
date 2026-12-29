@@ -43,10 +43,10 @@ import kotlin.math.roundToInt
     val context=LocalContext.current.applicationContext
     val scope=rememberCoroutineScope()
     val library=remember(context){SeriesSync.library(context)}
-    val profile=vm.profile.id;val key=series.key
+    val profile=SeriesOwnOrders.revision.intValue.let{SeriesShare.scope(context,vm.profile).id};val key=series.key
     var adding by rememberSaveable(key){mutableStateOf(false)}
     var problem by remember{mutableStateOf(false)}
-    fun change(block:suspend ()->Unit){scope.launch{problem=try{withContext(Dispatchers.IO){block()};false}catch(e:CancellationException){throw e}catch(_:Exception){true}}}
+    fun change(block:suspend ()->Unit){scope.launch{problem=try{withContext(Dispatchers.IO){block()};SeriesShare.changedSoon(context,vm.profile,key);false}catch(e:CancellationException){throw e}catch(_:Exception){true}}}
     val back={if(adding)adding=false else close()}
     val arrangement=rememberSeriesArrangement(vm,series)
     BackScreenChrome()
@@ -89,7 +89,7 @@ import kotlin.math.roundToInt
         SettingsBar(tr("Films en volgorde"),close,close)
         Column(Modifier.padding(horizontal=16.dp)){
             Text(series.title,style=MaterialTheme.typography.titleMedium)
-            SettingsNote(tr("Slepen of de pijlen maken je eigen volgorde. Toevoegen en weglaten geldt voor elke volgorde. Alles wordt meteen bewaard in dit profiel, en blijft zo als de reeks wordt bijgewerkt."))
+            SettingsNote(if(a.sharing)tr("Slepen of de pijlen maken de volgorde. Toevoegen en weglaten geldt voor elke volgorde. Alles wordt meteen bewaard en gedeeld, en blijft zo als de reeks wordt bijgewerkt.") else tr("Slepen of de pijlen maken je eigen volgorde. Toevoegen en weglaten geldt voor elke volgorde. Alles wordt meteen bewaard in dit profiel, en blijft zo als de reeks wordt bijgewerkt."))
             if(problem)Text(tr("De wijziging is niet bewaard. Probeer het opnieuw."),color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall)
             FilledTonalButton(onClick=add,modifier=Modifier.fillMaxWidth().padding(vertical=6.dp).testTag("series-add")){Icon(Icons.Default.Add,null,Modifier.size(18.dp));Spacer(Modifier.width(6.dp));Text(tr("Film toevoegen"))}
             @OptIn(ExperimentalLayoutApi::class)

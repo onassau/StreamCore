@@ -22,6 +22,7 @@ Core finds add-ons by capability and pins the reviewed signer. Each capability h
 | Version | Change | Specification |
 | --- | --- | --- |
 | v0.9.2 (development) | A film in several collections, and own films in a collection; optional `own` in `series.v1`; catalog schema 20 | [Film series](film-series.md#a-film-in-several-collections) |
+| v0.9.2 (development) | Shared changes to a film series: the newest state per series as an ordinary Mesh bundle under a key of its own; no new operation in Mesh IPC 1 | [Film series](film-series.md#share-your-changes) |
 | v0.9.2 (development) | Watching on another device: a question, a reply and a place as ordinary Mesh bundles under a key of their own; no new operation in Mesh IPC 1 | [Watch on another device](watch-on.md) |
 | v0.9.0 (development) | TV and guide share one tab and one browse scope; programmes compared with the own catalog; the guide follows a TV sync in the same job; no schema change | [TV guide](tv-guide.md) |
 | v0.8.11 (development) | The answer to a wish may hold positions; an older version does not read them, no new operation in Mesh IPC 1 | [On another device](offline.md#on-another-device) |

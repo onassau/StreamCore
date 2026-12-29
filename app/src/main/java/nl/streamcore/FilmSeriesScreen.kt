@@ -65,7 +65,7 @@ internal const val MAX_TITLE_SEARCHES=5
     val context=LocalContext.current.applicationContext
     if(!enabled)return emptyList()
     val library=remember(context){SeriesSync.library(context)}
-    val profile=vm.profile.id
+    val profile=SeriesOwnOrders.revision.intValue.let{SeriesShare.scope(context,vm.profile).id}
     return key(profile){remember(library){library.observe(profile).catch{e->if(e is CancellationException)throw e;emit(emptyList())}.flowOn(Dispatchers.IO)}.collectAsState(initial=null).value}
 }
 @Composable internal fun seenFilms(vm:MainModel):Set<PhysicalCatalogKey>{
@@ -247,6 +247,7 @@ internal const val MAX_TITLE_SEARCHES=5
                         Text(series.description,Modifier.fillMaxWidth().clickable(onClickLabel=if(open)tr("Inklappen") else tr("Alles lezen")){open=!open},style=MaterialTheme.typography.bodyMedium,maxLines=if(open)Int.MAX_VALUE else 2,overflow=TextOverflow.Ellipsis)
                     }
                     OrderSwitch(arrangement){editing=true}
+                    SharedSeriesCard(arrangement)
                     SuggestionCard(arrangement){editing=true}
                 }
             }
