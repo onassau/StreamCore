@@ -490,6 +490,14 @@
         }
       ]
     },
+    "guide.hit": {
+      "steps": [
+        {
+          "title": "Search result out of sight",
+          "text": "This channel has a match earlier or later that day. Tap to go straight to it."
+        }
+      ]
+    },
     "process": {
       "steps": [
         {

@@ -25,7 +25,11 @@ All channels stand below each other on one time axis. The channels stay at the l
 | Swipe sideways | Earlier or later on the same day |
 | Choose a day | The same time on that day, up to a week ahead |
 | Tap **Nu** | Today, at the line that marks the time |
-| Search | The hits per channel, starting at what is on now or still comes |
+| Search | The same timeline with only the channels that have a hit. It goes to the first hit on now or still to come; hits have a bright edge, the rest is dimmed |
+| Tap a time with an arrow at the edge of a row | The hit of that channel that is earlier or later that day |
+| Clear the search | All channels again, at the time where you were |
+
+<img src="images/guide-search.webp" alt="A search in the guide: hits with a bright edge on the same timeline, and a time with an arrow that leads to an earlier hit" width="260">
 
 Blue is on now, dark is over. Only a live channel can be played, so the page of a programme that is over or still to come offers the channel, not the programme.
 

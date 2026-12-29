@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.2 — Watch on another device, and every list stays put (development · code 143)
+## v0.9.2 — Watch on another device, and every list stays put (development · code 145)
 
 **Watching on another device** (code 140)
 
@@ -20,6 +20,12 @@ Both devices need this version and Synced Devices Mesh, which needs no update. N
 
 This part needs Synced Devices Mesh v0.8.2 (build 23) on the device that sends; with an older one everything works as before, in the old order. [How it works](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/bundle-sync.md#what-goes-first).
 
+**Searching in the TV guide** (code 144)
+
+- **A search keeps the timeline.** The channels with a hit stay lined up on one time axis, instead of loose cards per channel. The guide goes to the hit that is on now or comes first; hits have a bright edge and the rest is dimmed.
+- **A hit out of sight is one tap away.** A time with an arrow at the edge of a row takes you to it.
+- Clear the search and the guide is back where you were. [How it works](docs/tv-guide.md).
+
 **Lists that stay put** (code 141)
 
 - **The library and Time Machine no longer blink either.** Continue watching, recently watched and watched were emptied for a moment by each step of a synchronization, and the cards of Time Machine lost their picture. Now they stay and change in place, like Films, Series and Discover since v0.9.1.
@@ -32,6 +38,15 @@ Needs no newer add-on. [How it works](docs/catalog-continuity.md#v092--one-solut
 **Back in a search, one step at a time** (code 143)
 
 - **With the keyboard open, back only closes the keyboard.** Your words and the results stay. Back again clears the search and brings the list to the top. Before, the first press did both. This applies to every list that you can search. [How it works](docs/cinematic-interface.md#starting-over).
+
+**Waiting for Wi-Fi is not working** (code 145)
+
+- **A daily synchronization that waits for Wi-Fi no longer stops the rest.** Away from home it counted as running for hours. Meanwhile no information was fetched and copies of a film were not joined, so one film stood in the search results several times, and you could not switch profiles.
+- **The process bar only shows a synchronization that really runs.**
+- **The source says what it waits for**: Wi-Fi, the charger or the internet.
+- **Synchronize by hand works at once**, also on mobile data. The button did nothing while the daily synchronization was waiting.
+
+Needs no newer add-on.
 
 Not yet tested on physical devices.
 
