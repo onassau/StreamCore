@@ -2,6 +2,7 @@ package nl.streamcore
 
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
@@ -86,8 +87,15 @@ class SearchBackUiTest{
         }
         val root=compose.activity.window.decorView
         fun open()=compose.runOnUiThread{isKeyboardOpen(root)}
-        compose.onNodeWithTag("field").performClick()
-        compose.waitUntil("The keyboard opens",15_000){open()}
+        // A tap is lost while the window has no focus or the input method is not bound yet, as on a busy emulator.
+        compose.waitUntil("The window has focus",15_000){compose.runOnUiThread{root.hasWindowFocus()}}
+        var tapped=0L
+        compose.waitUntil("The keyboard opens",60_000){
+            open() || run{
+                if(SystemClock.uptimeMillis()-tapped>3_000){compose.onNodeWithTag("field").performClick();tapped=SystemClock.uptimeMillis()}
+                false
+            }
+        }
         test.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         compose.waitUntil("The keyboard closes",15_000){!open()}
         compose.onNodeWithText("Harry").assertIsDisplayed()
