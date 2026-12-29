@@ -299,7 +299,7 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
                         if(rail.series.isNotEmpty()){
                             val seen=seenFilms(vm)
                             LazyRow(state=rememberListFrom(top),horizontalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(horizontal=16.dp)){
-                                items(rail.series.take(SERIES_RAIL_LIMIT),key={it.key},contentType={"series"}){s->FilmSeriesCard(s,seen,Modifier.width(264.dp)){openSeries(s.key)}}
+                                items(rail.series.take(SERIES_RAIL_LIMIT),key={it.key},contentType={"series"}){s->FilmSeriesCard(s,seen,quietly(Modifier.width(264.dp))){openSeries(s.key)}}
                             }
                             return@Column
                         }
@@ -336,7 +336,7 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
         repeat(2){Column(Modifier.padding(start=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Box(Modifier.size(150.dp,20.dp).background(fill,MaterialTheme.shapes.small))
             Row(Modifier.wrapContentWidth(Alignment.Start,unbounded=true),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                repeat(6){Box(Modifier.width(124.dp).aspectRatio(2f/3f).background(fill,MaterialTheme.shapes.small))}
+                repeat(6){Column(Modifier.width(124.dp)){Box(Modifier.fillMaxWidth().aspectRatio(2f/3f).background(fill,MaterialTheme.shapes.small));CardLines()}}
             }
         }}
     }

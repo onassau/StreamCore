@@ -79,4 +79,19 @@ class CatalogContinuityTest{
         assertEquals(8_000L,railSettleDelay(2_000))
         for(read in listOf(10L,900L,5_000L,40_000L))assertTrue(railSettleDelay(read)<=railRefreshDelay(read))
     }
+    @Test fun aCardAtTheTopOfTheScreenLeavesBeforeItArrives(){
+        val old=mapOf("here" to listOf("a"),"maybe" to listOf("b","c","d"))
+        fun stay(next:Map<String,List<String>>,first:Any?)=cardsThatStay(old,next,first){it}
+        val next=mapOf("here" to listOf("a","b"),"maybe" to listOf("c","d"))
+        assertEquals(mapOf("here" to listOf("a"),"maybe" to listOf("c","d")),stay(next,"b"))
+        assertNull("The page holds on to a card that stays",stay(next,"c"));assertNull("Or to a title",stay(next,"title:maybe"));assertNull(stay(next,null))
+        assertNull("New cards push nothing away",stay(mapOf("here" to listOf("a","new"),"maybe" to listOf("b","c","d")),"b"))
+        assertEquals("A group that is empty goes along",mapOf("here" to listOf("a")),stay(mapOf("here" to listOf("a","b","c","d")),"b"))
+    }
+    @Test fun titlesAreGroupedByWhatIsKnown(){
+        val t=nl.streamcore.ipc.PersonTitle("1","MOVIE","Film",null,2000,null,null,emptyList())
+        fun group(state:Availability,released:Long?)=workGroup(WorkEntry(t,"r",state,released),100L)
+        assertEquals(WorkGroup.HERE,group(Availability.AVAILABLE,null));assertEquals(WorkGroup.POSSIBLE,group(Availability.POSSIBLE,200L))
+        assertEquals(WorkGroup.REST,group(Availability.MISSING,100L));assertEquals(WorkGroup.COMING,group(Availability.SOON,200L));assertEquals(WorkGroup.COMING,group(Availability.MISSING,null))
+    }
 }

@@ -171,7 +171,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
                 }
             }
             Text(cardText.title,Modifier.fillMaxWidth().then(action).padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=if(poster)1 else 2,overflow=TextOverflow.Ellipsis)
-            MetadataCardDetails(cardText)
+            MetadataCardDetails(cardText,keepLine=poster)
             if(m.variantCount>1)Text(tr("{0} versies",m.variantCount),Modifier.helpTopic("card.versions"),style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
             if(vm?.seen(m)==true)Text(tr("Bekeken"),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
             vm?.seriesSummary(m)?.let{SeriesProgressLabel(it,lastObserved=true)}
