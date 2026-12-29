@@ -191,7 +191,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     val saved=remember(watched){watched.toSet()}
     var query by rememberSaveable{mutableStateOf("")}
     var top by rememberSaveable{mutableIntStateOf(0)}
-    val searchBack=rememberSearchBack(query){query="";top++}
+    SearchBack(query){query="";top++}
     var chosen by rememberSaveable(filter){mutableStateOf(filter)}
     var order by rememberSaveable(sort){mutableStateOf(sort)}
     val shown by produceState(entries,entries,query,chosen,order){
@@ -205,7 +205,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
         item(span={GridItemSpan(maxLineSpan)}){
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
                 header()
-                OutlinedTextField(query,{query=it},Modifier.fillMaxWidth().then(searchBack),singleLine=true,label={Text(tr("Zoeken in deze collectie"))},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(query,{query=""})})
+                OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),singleLine=true,label={Text(tr("Zoeken in deze collectie"))},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(query,{query=""})})
                 Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
                     var menu by remember{mutableStateOf(false)}
                     Box{
@@ -373,7 +373,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
         SettingsBar(tr("Lijsten ontdekken"),c.nav::back,c.nav::close)
         if(sources==null && problem==null || busy)LinearProgressIndicator(Modifier.fillMaxWidth())
         var top by rememberSaveable{mutableIntStateOf(0)}
-        val searchBack=rememberSearchBack(query){query="";submitted="";top++}
+        SearchBack(query){query="";submitted="";top++}
         LazyColumn(Modifier.weight(1f),state=rememberListFrom(top),contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
             if(sources==null){
                 item{
@@ -394,7 +394,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
                 }
                 source?.let{s->
                     Text(s.hint,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                    if(s.search || s.reference)OutlinedTextField(query,{query=it.take(ListsWire.MAX_QUERY)},Modifier.fillMaxWidth().padding(top=8.dp).testTag("list-query").then(searchBack),singleLine=true,
+                    if(s.search || s.reference)OutlinedTextField(query,{query=it.take(ListsWire.MAX_QUERY)},Modifier.fillMaxWidth().padding(top=8.dp).testTag("list-query"),singleLine=true,
                         label={Text(if(s.reference)tr("Titel, adres of nummer") else tr("Zoeken"))},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(query,{query="";submitted=""})},
                         keyboardOptions=androidx.compose.foundation.text.KeyboardOptions(imeAction=androidx.compose.ui.text.input.ImeAction.Search),
                         keyboardActions=androidx.compose.foundation.text.KeyboardActions(onSearch={submitted=query.trim()}))
