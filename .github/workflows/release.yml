@@ -37,10 +37,19 @@ jobs:
           notes="docs/releases/$tag.md"
           test -f "$notes"
           [[ "$(head -n 1 "$notes")" == "# StreamCore $tag "* ]]
-          for workflow in android.yml catalog-integration.yml; do
+          for workflow in android.yml catalog-integration.yml ecosystem-gate.yml; do
             count=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow/runs" -f head_sha="$commit" -f branch="$branch" -f event=push -f status=success --jq '.total_count')
             test "$count" -gt 0 || { echo "Missing successful same-commit $workflow run."; exit 1; }
           done
+      - name: Require that the add-ons are still the ones that were tested together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ecosystem-gate.yml/runs" -f head_sha="$GITHUB_SHA" -f branch="$GITHUB_REF_NAME" -f event=push -f status=success --jq '.workflow_runs[0].id')
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" --name ecosystem-gate-report --dir "$RUNNER_TEMP/gate"
+          python3 tools/gate/resolve.py --root "$RUNNER_TEMP/set" --out "$RUNNER_TEMP/now.json" --core "$GITHUB_SHA" --same-as "$RUNNER_TEMP/gate/result.json"
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
