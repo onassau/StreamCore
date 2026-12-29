@@ -75,6 +75,7 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.10 | A trip that fills itself, three episodes ahead, a check of the sound | In development; [scope](offline.md#a-trip-that-fills-itself), physical test open |
 | v0.8.7 | A trip with a departure check, and a simple screen for children | In development; [scope](offline.md#a-trip), physical test open |
 | v0.9.0 | TV and guide in one place in the navigation; the guide refreshes by itself | In development; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
+| v0.9.2 | Rows and lists change in place while metadata and bundles arrive, without the placeholder in between | In development; [scope](catalog-continuity.md#v092--rows-that-stay), physical test open |
 | v0.9.1 | [Send a film to another device](watch-on.md), which asks whether to watch there; go on where another device stopped, per profile | In development; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
 | Later in v0.9.x | [Profiles that travel](#planned-profiles-that-travel) between devices; richer programme details through the Companion | Planned; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
 | v0.10.x | Advanced Playback & Performance | Planned |
