@@ -149,6 +149,7 @@ Since Metadata IPC 2 and Mesh IPC 1 no operation was removed or renumbered. The 
 
 | Combination | Test |
 | --- | --- |
+| StreamCore from build 142, Companion 25–26, Mesh 23 and Offline Travel Cinema 1, all four together | **[Ecosystem Integration Gate](ecosystem-gate.md)**, again after every merge to `develop`: the optimized release builds on one emulator, and test builds on two. Also the update from the published StreamCore 113, Companion 22 and Mesh 22 |
 | StreamCore 115 with Mesh 21 | **Core and Mesh end-to-end**, two emulators |
 | StreamCore 124 and 125 with Mesh 21 | **Core and Mesh end-to-end**, two emulators, also a title for another device; the shelf of the receiving device is a stand-in |
 | StreamCore 112 with Mesh 22 | The same workflow, started from the Mesh repository |
@@ -158,10 +159,10 @@ The code of StreamCore 122 and Offline Travel Cinema 1 ran together by hand on o
 
 Not established:
 
-- StreamCore 123–153 with Offline Travel Cinema 1 together on one device. The contract files are the same as in build 122.
+- StreamCore 123–141 with Offline Travel Cinema 1 together on one device. The contract files are the same as in build 122.
 - StreamCore 122 with Offline Travel Cinema 1 on a physical device, with a real provider, or Save locally from the first tap to the file.
-- StreamCore 124–153 with Offline Travel Cinema 1 and Mesh together on two devices.
-- StreamCore 122–153 with the Companion and Mesh did not run together. Their contract files did not change since build 121; build 133 adds the one for extra subtitles, which older builds of the add-on do not know. Build 146 adds the optional `own`, which it sends only to a Companion that announced it.
+- StreamCore 124–141 with Offline Travel Cinema 1 and Mesh together on two devices.
+- StreamCore 122–141 with the Companion and Mesh did not run together. Their contract files did not change since build 121; build 133 adds the one for extra subtitles, which older builds of the add-on do not know. Build 146 adds the optional `own`, which it sends only to a Companion that announced it.
 - StreamCore 121 with Companion 24 ran together only in the screenshot test on demo data, in one process and with invented people.
 - StreamCore 120 with Companion 23 ran together only in the screenshot test on demo data, in one process and with invented scores.
 - StreamCore 113–115 with Companion 22 did not run together in CI. The contract files are identical to those of build 112.
