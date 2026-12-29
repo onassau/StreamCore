@@ -1,5 +1,7 @@
 # StreamCore — project plan and engineering roadmap
 
+> **State now, 29 December 2026:** the [roadmap](roadmap.md) has the current order. This page keeps the history and the reasons. Current state: [What works, and how we know](what-works.md).
+
 **Baseline: 26 December 2026 — v0.8.1, versionCode 113, signed release published.** [Release notes](releases/v0.8.1.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.8.1). The Companion and Mesh have a signed v0.8.1 as well (both versionCode 22). The previous signed release is [v0.8.0](releases/v0.8.0.md), versionCode 112.
 
 **Open: physical test of everything since v0.6.7.** [First start and help](help-and-first-start.md), [film series](film-series.md), [external collections](external-discovery-collections.md), [swiping together](live-swipe.md), [streaming to a TV](stream-to-device.md) and [trailers](companion-trailers.md).

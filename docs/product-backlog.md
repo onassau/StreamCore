@@ -1,5 +1,7 @@
 # StreamCore product backlog
 
+> **State now, 29 December 2026:** the [roadmap](roadmap.md) has the current order. This list is older; several open boxes are built since, such as the TV guide in v0.8.3 and v0.9.0. Current state: [What works, and how we know](what-works.md).
+
 The [current plan](project-plan.md) and [acceptance record](uat-v0512-2026-12-18.md) govern sequencing. This is the detailed future scope carried forward from the pre-consolidation roadmap. M = Must, S = Should, C = Could within a proposed milestone. Checkboxes represent planned acceptance, even where an earlier increment provides part of a capability. A target is not authorization to start development.
 
 ## Earlier items to keep visible

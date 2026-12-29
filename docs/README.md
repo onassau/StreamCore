@@ -6,7 +6,7 @@
 
 Since v0.6.7 the signed release has a [guided first start and help](help-and-first-start.md), the [app language](app-language.md), the [demo provider](demo-provider.md), [external collections and swipe](external-discovery-collections.md), [film series](film-series.md), the [cinematic interface](cinematic-interface.md), [trailers through an extension](companion-trailers.md) and [device sync](bundle-knowledge-sync.md). All of it still needs testing on a physical phone.
 
-![How StreamCore, the Companion and Mesh work together](diagrams/system-map-v0616.svg)
+![How StreamCore, your sources, your TV and the three add-ons work together](diagrams/system-map-v092.svg)
 
 StreamCore plays your own authorized sources. Start without integrations; add optional features when you need them.
 
@@ -29,6 +29,7 @@ StreamCore plays your own authorized sources. Start without integrations; add op
 - [Release notes and verification](releases/v0.8.1.md) — known limits and exact build evidence.
 
 ## Developer documentation
+- [What works, and how we know](what-works.md) — every function with its tests, what was tried on a real device, the decisions that hold and the known limits. Start here.
 - [Title and language recognition](title-language-recognition.md) — interpretation, grouped labels, reversible rules and schema boundaries.
 - [Architecture](architecture.md) · [Visual system map and diagrams](diagrams/README.md)
 - [Seamless browsing](seamless-catalog.md) · [PMII](progressive-identity-index.md) · [Poster matching](automatic-poster-matching.md)

@@ -76,13 +76,13 @@ Search for a team, a show or a channel, and open it straight from the guide. Sta
 
 <img src="docs/images/showcase/en/addon.webp" alt="Works alone, shines together. The same film without and with the optional Metadata Companion." width="100%">
 
-### Three apps, and you choose which
+### Four apps, and you choose which
 
-StreamCore is complete by itself. The optional [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion) adds ratings, cast, film series and trailers. The optional [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh) connects your own devices directly. Neither ever receives your stream addresses, passwords or viewing history.
+StreamCore is complete by itself. The optional [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion) adds ratings, cast, film series and trailers. The optional [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh) connects your own devices directly. The optional [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema), still a test version, keeps films and episodes for the road. None of them ever receives your stream addresses or passwords. Where you stopped only goes to your own devices, and only for something you switched on or sent there.
 
-![StreamCore in the middle, the optional Companion and Mesh beside it, each with one job.](docs/diagrams/tour/apps.svg)
+![StreamCore on top, with the optional Companion, Mesh and Offline Travel Cinema below, each with one job.](docs/diagrams/tour/apps.svg)
 
-[How the apps work together](docs/architecture.md)
+[How the apps work together](docs/architecture.md) · [What works, and how we know](docs/what-works.md)
 
 <img src="docs/images/showcase/en/demo.webp" alt="No subscription? Try it anyway. One button fills the app with the demo provider." width="100%">
 

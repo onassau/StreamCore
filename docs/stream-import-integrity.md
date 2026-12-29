@@ -1,5 +1,7 @@
 # Stream import integrity — Core quality gate
 
+> **State now, 29 December 2026:** the owner confirmed the check of the import on 23 December 2026 and let the work on Mesh go on; see the [record](real-knowledge-pilot.md). The rules for importing on this page still hold. Current state: [What works, and how we know](what-works.md).
+
 Owner decision, 20 December 2026: no Synced Device Knowledge or Community Companion implementation until physical-stream import identity is demonstrated, including repeated portion imports on the owner’s real source. Green synthetic CI is necessary, not sufficient.
 
 ![Movie import integrity](diagrams/stream-import-integrity.svg)
