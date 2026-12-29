@@ -83,6 +83,7 @@ Living roadmap, not a release claim. Updated 29 December 2026. What already work
 | v0.9.2 | [The featured title at once](cinematic-interface.md#the-featured-title), rotating, with a pause while you hold it | In development; physical test open |
 | v0.9.2 | The library, Time Machine and long lists change in place too, by one shared solution | In development; [scope](catalog-continuity.md#v092--one-solution-for-every-list), physical test open |
 | Later in v0.9.x | [Profiles that travel](#planned-profiles-that-travel) between devices; richer programme details through the Companion; zapping and reminders | Planned; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
+| Later | [Diagnostics](#planned-diagnostics): a log that you switch on yourself and can share | Planned; version not chosen yet |
 | v0.10.x | Advanced Playback & Performance | Planned |
 | v0.11.x | Android TV, Accessibility & F-Droid readiness | Planned; was v0.9.x until 28 December 2026. An own app on the TV comes after playing from the phone and the TV guide, see [the order](#planned-watching-on-a-tv) |
 | v1.0.0 | Stable Release | Planned |
@@ -148,6 +149,20 @@ Owner decision, 28 December 2026: no own app on a TV yet. First playing from the
 | Later | LG webOS and Samsung Tizen | [Research and trials](nl/webos-onderzoek.md) (Dutch) | A separate web app; a small measuring app on a real TV comes first |
 
 Android TV can use the existing Android app. webOS and Tizen cannot run it and need their own.
+
+### Planned: diagnostics
+
+Owner request, 29 December 2026: switch on a log when something goes wrong, and share it with whoever looks into the problem. Not built yet, and the version is open.
+
+What exists stays: the measurements of the last import, the processes bar with the latest tasks, and the stream information in the player. Each shows its own part, on screen only.
+
+Proposed, still to be decided by the owner:
+
+- **Off by default.** You switch it on, repeat what went wrong, and switch it off again.
+- **You share it yourself.** You see the log first, and choose where it goes. StreamCore sends nothing on its own.
+- **Without passwords and addresses.** Accounts, keys and addresses of providers are left out when the log is written, not only when it is shared.
+
+To settle before building: whether titles and names of devices may be in it, how much is kept and for how long, and whether the add-ons write in the same log.
 
 ## 3. Metadata Companion (TMDB)
 
