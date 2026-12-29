@@ -149,7 +149,7 @@ Since Metadata IPC 2 and Mesh IPC 1 no operation was removed or renumbered. The 
 
 | Combination | Test |
 | --- | --- |
-| StreamCore from build 142, Companion 25, Mesh 23 and Offline Travel Cinema 1, all four together | **[Ecosystem Integration Gate](ecosystem-gate.md)**, again after every merge to `develop`: the optimized release builds on one emulator, and test builds on two. Also the update from the published StreamCore 113, Companion 22 and Mesh 22 |
+| StreamCore from build 142, Companion 25–26, Mesh 23 and Offline Travel Cinema 1, all four together | **[Ecosystem Integration Gate](ecosystem-gate.md)**, again after every merge to `develop`: the optimized release builds on one emulator, and test builds on two. Also the update from the published StreamCore 113, Companion 22 and Mesh 22 |
 | StreamCore 115 with Mesh 21 | **Core and Mesh end-to-end**, two emulators |
 | StreamCore 124 and 125 with Mesh 21 | **Core and Mesh end-to-end**, two emulators, also a title for another device; the shelf of the receiving device is a stand-in |
 | StreamCore 112 with Mesh 22 | The same workflow, started from the Mesh repository |
