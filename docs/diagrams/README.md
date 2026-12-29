@@ -24,6 +24,10 @@ Every section of the README has one product panel and one drawing in this style,
 
 [Catalog continuity](../catalog-continuity.md#v092--one-solution-for-every-list)
 
+![How a recognised title goes to its group](card-to-its-group.svg)
+
+[Cards that change group](../catalog-continuity.md#v092--cards-that-change-group)
+
 ## v0.8.5 development
 
 ![How the counts under a person are made](cast-and-crew.svg)

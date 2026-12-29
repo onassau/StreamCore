@@ -52,3 +52,18 @@ Hiding a title or category and moving a category to another country are read at 
 Reviewed and left as they were, because they already keep their content: film series, the release calendar, and the pages of Discover that read from the shared rails.
 
 Verified on 29 December 2026 in a simulated Android: the tests of continue watching, recently watched and a watchlist of 400 titles fail on v0.9.1 and pass on this version. The code of Time Machine in v0.9.1 is refused by the rules; its screen test and that of a short watchlist passed on both. Not measured on a physical phone.
+
+## v0.9.2 — Cards that change group
+
+![A title that is recognised turns green in its place and then moves to its group](diagrams/card-to-its-group.svg)
+
+The page of a person puts titles in groups: in your catalog, maybe, not, and still to come. While the page is open the maybes are looked up one by one, so titles change group all the time. Until build 148 that page had no animation, and a grid follows its first card: when that card went to another group, the page went along.
+
+- **The card first, the group later.** The card shows its new state at once. The groups follow 1.2 seconds after the first change, with everything that was found until then, and wait while somebody scrolls (`rememberSettled`).
+- **The page stays where it is.** When the first card on screen changes group, the cards that go leave first and the rest closes up. Half a second later they are in their new group (`cardsThatStay`). In every other case the cards move in one step.
+- **The same movement everywhere.** Film series used their own animation and the page of a person none; now every card in a list uses `quietly`. A card takes 420 ms to reach its new place instead of 260.
+- **Room for the lines under a poster** (`CardLines`). A card that was still being read had no lines, and the line with year and score came later. Each time the row grew and everything below moved.
+
+`GroupsThatMoveTest` shows the page, lets titles be recognised and measures frame by frame where the cards are drawn. Without the step in between, the page follows the card and the test fails. `CatalogViewRulesTest` fails for a new list of titles without the shared animation.
+
+Verified on 29 December 2026 in a simulated Android. Not measured on a physical phone.

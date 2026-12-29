@@ -90,7 +90,7 @@ internal const val MAX_TITLE_SEARCHES=5
     Column(Modifier.fillMaxWidth().then(if(current)Modifier.semantics{stateDescription=tr("Deze film")} else Modifier)){
         Box(if(current)Modifier.border(2.dp,MaterialTheme.colorScheme.primary,MaterialTheme.shapes.small).padding(4.dp) else Modifier){
             if(m!=null)MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,openDetails={x,_->if(!current)openMedia(x)},poster=true)
-            else if(film.available && !resolved)Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){}
+            else if(film.available && !resolved)Column{Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){};CardLines()}
             else MissingFilm(film){vm.searchTitle(film.entry.title,film.ref,details=film.upcoming())}
             Row(Modifier.align(Alignment.TopStart).padding(4.dp).background(Color.Black.copy(alpha=.74f),MaterialTheme.shapes.small).padding(horizontal=7.dp,vertical=2.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
                 Text("$place",Modifier.semantics{contentDescription=tr("Deel {0}",place)},color=Color.White,style=MaterialTheme.typography.labelMedium,fontWeight=FontWeight.Bold)
@@ -176,7 +176,7 @@ internal const val MAX_TITLE_SEARCHES=5
         }
         OrderSwitch(arrangement){edit(key)}
         LazyRow(state=row,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            itemsIndexed(films,key={_,f->f.ref}){i,f->Box(Modifier.width(124.dp).animateItem()){SeriesFilmCard(f,i+1,vm,f.ref==ref,f.links.any{it in seen},openMedia)}}
+            itemsIndexed(films,key={_,f->f.ref}){i,f->Box(quietly(Modifier.width(124.dp))){SeriesFilmCard(f,i+1,vm,f.ref==ref,f.links.any{it in seen},openMedia)}}
         }
     }
 }
@@ -251,7 +251,7 @@ internal const val MAX_TITLE_SEARCHES=5
                     SuggestionCard(arrangement){editing=true}
                 }
             }
-            itemsIndexed(films,key={_,f->f.ref}){i,f->Box(Modifier.animateItem()){SeriesFilmCard(f,i+1,vm,false,f.links.any{it in seen},openMedia)}}
+            itemsIndexed(films,key={_,f->f.ref}){i,f->Box(quietly()){SeriesFilmCard(f,i+1,vm,false,f.links.any{it in seen},openMedia)}}
             item(key="note",span={GridItemSpan(maxLineSpan)}){
                 Column{
                     if(films.any{!it.available})SettingsNote(tr("Een gedimde film staat niet in je catalogus. Tik erop om ernaar te zoeken."))
@@ -396,7 +396,7 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
                 if(all.orEmpty().isEmpty())Empty(tr("Nog geen collecties"),tr("De Metadata-add-on levert de filmreeksen aan. Koppel hem of werk hem bij via Instellingen › Add-ons › Metadata; daarna vult deze pagina zich vanzelf."))
                 else Empty(tr("Geen collecties"),tr("Geen reeks voldoet aan deze keuze. Wis een filter."))
             }
-            items(shown.orEmpty(),key={it.key}){s->FilmSeriesCard(s,seen,Modifier.fillMaxWidth().animateItem()){open(s.key)}}
+            items(shown.orEmpty(),key={it.key}){s->FilmSeriesCard(s,seen,quietly(Modifier.fillMaxWidth())){open(s.key)}}
         }
     }
 }
