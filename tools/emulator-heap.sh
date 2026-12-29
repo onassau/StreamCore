@@ -13,7 +13,13 @@ adb shell stop
 adb shell setprop sys.boot_completed 0
 adb shell start
 timeout 180 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ] && adb shell pm path android >/dev/null 2>&1; do sleep 2; done'
-adb unroot
+# The connection can drop just after the restart ("unable to connect for unroot: closed"), so ask again a few times.
+for try in 1 2 3 4 5; do
+  if adb unroot; then break; fi
+  if [ "$try" = 5 ]; then exit 1; fi
+  sleep 2
+  adb wait-for-device
+done
 adb wait-for-device
 adb shell input keyevent 82
 test "$(adb shell getprop dalvik.vm.heapgrowthlimit | tr -d '\r')" = "$limit"

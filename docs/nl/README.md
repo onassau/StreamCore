@@ -200,7 +200,7 @@ Externe diensten hebben eigen voorwaarden en privacybeleid; gebruik alleen geaut
 
 ## Waar StreamCore naartoe gaat — roadmap
 
-![Nu v0.8.1, hierna delen zonder knop en series, later Android TV en gezinsbeheer.](../diagrams/tour/roadmap-nl.svg)
+![Nu v0.8.1, hierna de tv-gids, profielen op elk apparaat en een versleutelde back-up, later Android TV en gezinsbeheer.](../diagrams/tour/roadmap-nl.svg)
 
 We willen een IPTV-beleving die veel verder gaat dan een traditionele zenderlijst. Op de planning: rijkere ontdekking en aanbevelingen, optimalisatie voor Android TV, geavanceerde live-tv en EPG, en gezinsprofielen met ouderlijk toezicht en kijkstatistieken.
 
