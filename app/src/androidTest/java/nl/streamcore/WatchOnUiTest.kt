@@ -73,13 +73,27 @@ class WatchOnUiTest{
         arrives(WatchOnWire.ASK,ask(2).encode());until("asked again"){shown(hasTestTag("watch-call"))}
         arrives(WatchOnWire.ASK,ask(3,true).encode());until("taken back"){!shown(hasTestTag("watch-call"))}
     }
-    @Test fun yesStartsWhereTheOtherDeviceWas()=app{
-        until("the app"){shown(hasText("Films"))}
-        arrives(WatchOnWire.ASK,ask().encode())
-        until("the question"){shown(hasTestTag("watch-call"))};compose.onNodeWithTag("watch-call-yes").performClick()
-        until("the reply"){WatchOn.state.value.calls.single().reply==WatchReply.WATCHING}
-        until("the player"){!shown(hasTestTag("watch-call")) && IdentityBackground.playing}
+    /** Opens the question with yes, and hands over the model once the player is there. */
+    private fun yes(block:(MainModel)->Unit){
+        try{ActivityScenario.launch(MainActivity::class.java).use{scenario->
+            until("the app"){shown(hasText("Films"))}
+            arrives(WatchOnWire.ASK,ask().encode())
+            until("the question"){shown(hasTestTag("watch-call"))};compose.onNodeWithTag("watch-call-yes").performClick()
+            until("the player"){!shown(hasTestTag("watch-call")) && IdentityBackground.playing}
+            assertNull("Opening is not watching yet",WatchOn.state.value.calls.single().reply);assertTrue(posted.isEmpty())
+            scenario.onActivity{block(androidx.lifecycle.ViewModelProvider(it)[MainModel::class.java])}
+        }}finally{compose.mainClock.advanceTimeBy(1_000)}
+    }
+    @Test fun yesStartsWhereTheOtherDeviceWasAndSaysSoOnceItPlays(){
+        yes{vm->assertEquals(43*60_000L,vm.playerResume(film));vm.position(film,43*60_000L+1_000,7_200_000L)}
+        until("the reply"){WatchOn.state.value.calls.single().reply==WatchReply.WATCHING && posted.size==1}
         assertNotNull(runBlocking{WatchOn.parcel(context,posted.first().id)})
+        assertEquals("The same question a second time",1,arrives(WatchOnWire.ASK,ask().encode()).same)
+        assertEquals("Nothing is asked again",WatchReply.WATCHING,WatchOn.state.value.calls.single().reply)
+    }
+    @Test fun aFilmThatNeverPlayedIsNotReportedAsWatching(){
+        yes{it.stop()}
+        until("the reply"){WatchOn.state.value.calls.single().reply==WatchReply.UNABLE}
     }
     @Test fun nothingArrivesWhereTheOwnerDoesNotWantIt()=runBlocking{
         WatchOn.setAllowed(context,false)

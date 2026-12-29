@@ -936,12 +936,23 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun refuseWatch(call:WatchCall){WatchOnNews.tapped.value=null;answering=call.id;viewModelScope.launch{try{WatchOn.reply(getApplication(),call.id,WatchReply.LATER)}catch(e:CancellationException){throw e}catch(e:Exception){problem=syncError(tr("Verder kijken"),e)}finally{answering=null}}}
     internal fun answerWatch(call:WatchCall,restart:Boolean=false){
         if(answering!=null)return
-        WatchOnNews.tapped.value=null;answering=call.id
+        WatchOnNews.tapped.value=null
+        // Taken back, answered or too old in the meantime: then nothing starts.
+        if(WatchOn.state.value.calls.none{it.id==call.id && it.ask.revision==call.ask.revision && it.open(System.currentTimeMillis())})return
+        answering=call.id
         viewModelScope.launch{try{
             // Without an answer the question stays, for instance while the account is still in use.
-            openAt(call.kind,call.source,call.media,call.ask.spot.let{if(restart)it.copy(position=0) else it})?.let{WatchOn.reply(getApplication(),call.id,if(it)WatchReply.WATCHING else WatchReply.UNABLE)}
+            when(openAt(call.kind,call.source,call.media,call.ask.spot.let{if(restart)it.copy(position=0) else it})){
+                true->watchStarting=startAt?.first?.let{call.id to it}
+                false->WatchOn.reply(getApplication(),call.id,WatchReply.UNABLE)
+                null->Unit
+            }
         }catch(e:CancellationException){throw e}catch(e:Exception){problem=syncError(tr("Verder kijken"),e)}finally{answering=null}}
     }
+    /** Opened for another device, but not playing yet. That device only hears "watching" once there is a picture. */
+    internal var watchStarting by mutableStateOf<Pair<String,String>?>(null); private set
+    internal fun watchNotStarted(){watchStarting=null}
+    private fun watchStarted(reply:WatchReply){val id=watchStarting?.first ?: return;watchStarting=null;answering=id;viewModelScope.launch{try{WatchOn.reply(getApplication(),id,reply)}catch(e:CancellationException){throw e}catch(e:Exception){problem=syncError(tr("Verder kijken"),e)}finally{answering=null}}}
     internal fun watchPlace(k:WatchKnown){
         if(answering!=null || playing!=null)return
         answering="place";viewModelScope.launch{try{openAt(k.kind,k.source,k.media,k.place.spot)}catch(e:CancellationException){throw e}catch(e:Exception){problem=syncError(tr("Verder kijken"),e)}finally{answering=null}}
@@ -1027,7 +1038,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             }
         }
     }
-    fun stop(){playbackRequest++;playing=null;stored=null;startAt=null;cancelFailover();WatchOn.flushSoon(getApplication())}
+    fun stop(){if(playing!=null)watchStarted(WatchReply.UNABLE);playbackRequest++;playing=null;stored=null;startAt=null;cancelFailover();WatchOn.flushSoon(getApplication())}
     fun nextEpisode(current:Media):Media? {
         if(current.kind!=MediaKind.EPISODE) return null
         if(stored!=null)nextStored(current,OfflineShelf.state.value.items)?.let(::offlineMedia)?.let{return it}
@@ -1042,6 +1053,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     }
     fun position(m:Media,pos:Long,duration:Long){
         lastPosition=m to pos
+        if(watchStarting?.second==watchKey(m))watchStarted(WatchReply.WATCHING)
         if(!continuityEnabled && !historyEnabled)return
         val key=watchKey(m)
         val old=watchProgress[key]

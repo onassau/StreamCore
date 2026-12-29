@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -115,8 +116,11 @@ internal fun watchPlaceText(k:WatchKnown)=tr("{0} · gebleven bij {1}",k.place.f
         if(call?.id!=t.id)WatchOnNews.tapped.value=null
         else if(t.play){WatchOnNews.tapped.value=null;vm.answerWatch(call)}
     }
+    // The choice for a TV was cancelled, or it did not come to playing there: the question is still open.
+    val opened=vm.playing!=null || vm.tv!=null || vm.tvChoice!=null || vm.demoVideoWanted!=null
+    LaunchedEffect(vm.watchStarting,opened){if(vm.watchStarting!=null && !opened){delay(5_000);vm.watchNotStarted()}}
     // Whoever watches here is not disturbed; Android shows the question as a notification then.
-    if(call!=null && vm.watchOn==null && vm.answering!=call.id && vm.problem==null && tap?.play!=true && (tap!=null || vm.playing==null && vm.pendingFailover==null))WatchCallSheet(call,vm)
+    if(call!=null && vm.watchOn==null && vm.answering!=call.id && vm.watchStarting?.first!=call.id && vm.problem==null && tap?.play!=true && (tap!=null || vm.playing==null && vm.pendingFailover==null))WatchCallSheet(call,vm)
 }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun WatchCallSheet(call:WatchCall,vm:MainModel){

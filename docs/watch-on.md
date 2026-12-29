@@ -14,7 +14,7 @@ Start a film on your phone and go on with it on the tablet. Or pick something on
 
 1. In the three dots of a film or episode, tap **Watch on another device**. While something plays, the same devices are in the list behind **Stream to**.
 2. Pick the device and tap **Send**. When you send from the player, it stops here first: many sources allow one stream at a time. **Continue watching here instead** takes you back.
-3. The other device asks **Watch here?**, with the poster, your device and where you were. The choices are **Yes, continue watching**, **From the beginning** and **Not now**. Nothing ever plays by itself.
+3. The other device asks **Watch here?**, with the poster, your device and where you were. The choices are **Yes, continue watching**, **From the beginning** and **Not now**. Nothing ever plays by itself. A question that was taken back, answered or is older than twelve hours starts nothing, and the same question arriving twice is asked once.
 4. You see the reply at the film.
 
 When StreamCore is not on screen there, or something else is playing, the question comes as a notification with the same choices. It waits for twelve hours; after that nobody is asked any more. **Cancel** takes it back.
