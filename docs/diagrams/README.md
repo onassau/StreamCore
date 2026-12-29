@@ -6,6 +6,12 @@
 
 Every section of the README has one product panel and one drawing in this style, in English and Dutch. The drawings live in [tour](tour/) and come from `tools/explain.py`; the older ones were drawn by hand. The panels come from `tools/showcase.mjs`.
 
+## Current system · v0.9.2 development
+
+![StreamCore, your sources, your TV and the three optional add-ons](system-map-v092.svg)
+
+[What works, and how we know](../what-works.md) · [Architecture](../architecture.md)
+
 ## v0.9.2 development
 
 ![What happens to the list on your screen](lists-that-stay.svg)
@@ -30,7 +36,7 @@ Every section of the README has one product panel and one drawing in this style,
 
 [Settings navigation](../settings-navigation.md)
 
-## Current system · v0.6.16 development (unchanged in v0.6.17)
+## System of v0.6.16 (unchanged in v0.6.17)
 
 ![StreamCore, your sources and the two optional add-ons](system-map-v0616.svg)
 

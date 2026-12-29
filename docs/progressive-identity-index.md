@@ -1,5 +1,7 @@
 # Progressive Media Identity Index — v0.5.6
 
+> **State now, 29 December 2026:** this page records v0.5.6. The index now covers the whole catalog, uses posters and joins titles in different languages through a proven identity; see [codes 57 to 61](automatic-poster-matching.md). Current state: [What works, and how we know](what-works.md).
+
 Core v0.5.6, versionCode 27, introduces the Progressive Media Identity Index. Companion 0.1.3-alpha is unchanged. Non-destructive catalog Room migration 8→9 adds logical_media (title-bucket evidence checkpoint), logical_member (multi-member relationships with local logical IDs), pending_identity (persistent priority queue). Singleton entries use their original keys, with no membership row. Indexed candidate discovery across all enabled sources, independent of temporary browse filters, reuses kind/identityTitle and releaseYear. No external requests or extra stream connections. The pure matcher distinguishes provisional exact-title/known-year groups and confirmed groups with matching namespaced approved identity and compatible year. Read existing encrypted remembered matches across all five languages and legacy cache evidence in batches; only keyed tokens, not raw external IDs, are used for persisted relationship derivation. No stored URLs, copies of metadata or artwork. Conflicting or uncertain evidence blocks unsafe provisional grouping. Title buckets exceeding 256 candidates fail closed. No TV/episode grouping.
 
 ![Implemented index](diagrams/progressive-identity-index.svg)
