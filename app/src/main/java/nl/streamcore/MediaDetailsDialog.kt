@@ -503,7 +503,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                         if(scope!=null)DropdownMenuItem(text={Text(if(vm.outsideBrowse)tr("Alleen binnen actieve filters") else tr("Ook versies buiten actieve filters"))},onClick={close();vm.setOutsideBrowse(!vm.outsideBrowse)})
                         if(showScore)DropdownMenuItem(text={Text(tr("Uitleg streamscore"))},onClick={close();scoreInfo=true})
                     }}
-                    (kept ?: selected).let{OfflineStatus(it,vm);OfflineAwayStatus(it,vm)}
+                    (kept ?: selected).let{OfflineStatus(it,vm);OfflineAwayStatus(it,vm);WatchOnStatus(it,vm)}
                     if(scoreInfo)AlertDialog(onDismissRequest={scoreInfo=false},title={Text(tr("Streamscore"))},text={Text(tr("Score tot 100 voor jouw voorkeuren. Alleen bevestigde versies binnen je filters tellen mee."))},confirmButton={TextButton(onClick={scoreInfo=false}){Text(tr("Sluiten"))}})
                     var streamDetails by rememberSaveable{mutableStateOf(false)}
                     var streamsOpen by rememberSaveable{mutableStateOf(chooserOnly)}

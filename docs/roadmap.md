@@ -75,8 +75,8 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.10 | A trip that fills itself, three episodes ahead, a check of the sound | In development; [scope](offline.md#a-trip-that-fills-itself), physical test open |
 | v0.8.7 | A trip with a departure check, and a simple screen for children | In development; [scope](offline.md#a-trip), physical test open |
 | v0.9.0 | TV and guide in one place in the navigation; the guide refreshes by itself | In development; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
-| v0.9.1 | Send a film to another device, which asks whether to watch there; go on where another device stopped, per profile | In development; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
-| Later in v0.9.x | Profiles that travel between devices; richer programme details through the Companion | Planned; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
+| v0.9.1 | [Send a film to another device](watch-on.md), which asks whether to watch there; go on where another device stopped, per profile | In development; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
+| Later in v0.9.x | [Profiles that travel](#planned-profiles-that-travel) between devices; richer programme details through the Companion | Planned; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
 | v0.10.x | Advanced Playback & Performance | Planned |
 | v0.11.x | Android TV, Accessibility & F-Droid readiness | Planned; was v0.9.x until 28 December 2026. An own app on the TV comes after playing from the phone and the TV guide, see [the order](#planned-watching-on-a-tv) |
 | v1.0.0 | Stable Release | Planned |
@@ -179,11 +179,25 @@ To settle before building: how well TMDB covers Dutch episodes (not measured yet
 | v0.7.0-alpha | Live rooms for swiping together | Released in v0.8.0; physical test open |
 | v0.8.0 | First signed release, pairing during the first start of StreamCore, Dutch and English | Released; physical test open |
 | v0.8.1 | Optimized release: about 3 MB instead of 22 | Released; physical test open |
+| StreamCore v0.9.1 | [Watch on another device](watch-on.md): send a film, yes or not now, and continue watching per profile | In development; needs no newer add-on, physical test open |
+| StreamCore v0.9.x | [Profiles that travel](#planned-profiles-that-travel) | Planned |
 | Later | Series, sharing without a button, dividing lookups with quotas and task takeover | Planned |
 | Later | Optional off-LAN connectivity, store-and-forward, conflict review | Planned |
-| With Core v0.9.x | Sending a film and profiles between devices; what Mesh itself needs for it is not settled | [Scope](#planned-v09x-tv-guide-and-synced-profiles) |
+| With Core v0.9.x | Sending a film needs nothing new in Mesh; what the travelling profiles need is not settled | [Scope](#planned-v09x-tv-guide-and-synced-profiles) |
 | Later | Optional profile continuity and distributed stream inspection, separately scoped | Planned |
 | v1.0.0 | Stable Release | Planned |
+
+### Planned: profiles that travel
+
+Owner request, 28 December 2026, for v0.9.x. Everybody has a profile, most have a device of their own, and anybody can pick up another device and go on in their own profile, for example when a battery is empty.
+
+- **Bring a profile to another device.** Choose it from a linked device instead of typing the name again. Until then the same name means the same person.
+- **Favorites, watchlist, finished titles and places** go along with the profile, per part to switch off.
+- **A usual device per profile.** You send a film to a person; StreamCore picks the device where that profile is in use, and otherwise the usual one.
+- **A TV has no profile of its own.** A later TV app asks who is watching, and shows the favorites of that profile.
+- **For any group of people.** The app says "profile", never "family".
+
+A profile is not a login. Protection with a PIN stays a [separate plan](family-controls-statistics-roadmap.md). To settle before building: what happens when two devices change the same list, and how to leave a borrowed device without a trace.
 
 ### Pilot: enrich a household's authorized IPTV catalog faster
 

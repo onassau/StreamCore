@@ -21,6 +21,7 @@ Core finds add-ons by capability and pins the reviewed signer. Each capability h
 
 | Version | Change | Specification |
 | --- | --- | --- |
+| v0.9.1 (development) | Watching on another device: a question, a reply and a place as ordinary Mesh bundles under a key of their own; no new operation in Mesh IPC 1 | [Watch on another device](watch-on.md) |
 | v0.8.11 (development) | The answer to a wish may hold positions; an older version does not read them, no new operation in Mesh IPC 1 | [On another device](offline.md#on-another-device) |
 | v0.8.10 (development) | Titles that get ready by themselves: series that stay three episodes ahead, a suggestion for a trip, and a check of the sound beforehand; all in Core, no new operation in Offline IPC 1 | [A trip that fills itself](offline.md#a-trip-that-fills-itself) |
 | v0.8.9 (development) | A stored title as a source for Stream to TV: the server of the session reads it in parts through the file that the add-on lends; no new operation in Offline IPC 1 | [On the TV](offline.md#on-the-tv) |

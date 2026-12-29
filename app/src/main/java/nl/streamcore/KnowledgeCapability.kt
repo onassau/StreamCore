@@ -182,6 +182,7 @@ internal fun KnowledgeCapabilityPanel() {
                 }
                 Switch(checked = automatic, onCheckedChange = null)
             }
+            WatchOnSettings()
             val shelf by OfflineShelf.state.collectAsState()
             if (!shelf.linked) {
                 var send by remember { mutableStateOf(OfflineAway.wanted(context)) }

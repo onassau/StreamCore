@@ -1,5 +1,15 @@
 # StreamCore changelog
 
+## v0.9.1 — Watch on another device (development · code 139)
+
+- **Send a film or episode to another device.** In the three dots, or from the player. The other device asks **Watch here?** and starts where you were; the choices are yes, from the beginning and not now. You see the reply. Nothing ever plays by itself.
+- **Also when StreamCore is closed there, or something else is playing**: then the question comes as a notification.
+- **Hear back where it stopped**, so you can go on yourself.
+- **Continue watching everywhere, per profile.** Switch it on in Settings → Profile and privacy → Profiles. The profile with the same name on your other device is yours, and nobody else's films end up in your list. Off until you choose it.
+- **No address or password travels.** The other device plays from its own source and needs the same one.
+
+Both devices need this version and Synced Devices Mesh, which needs no update. Not for live TV. Not yet tested on physical devices. [How it works](docs/watch-on.md).
+
 ## v0.8.21 — Back clears your search, and a tab starts over (development · code 137)
 
 - **Back in a search clears it** and brings the list to the top, while you are typing and also after scrolling. Without a search, back does what it did before. It works in Films, Series, TV, the TV guide, your library, a collection, the list of film series and the lists of the add-on.
