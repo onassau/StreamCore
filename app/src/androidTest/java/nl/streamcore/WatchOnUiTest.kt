@@ -1,6 +1,5 @@
 package nl.streamcore
 
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -47,10 +46,13 @@ class WatchOnUiTest{
     /** Synthetic screens only. */
     private fun words(n:SemanticsNode):List<String> = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map{it.text}+n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()+n.children.flatMap(::words)
     private fun shown(m:SemanticsMatcher)=compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
-    /** The list still rebuilds itself just after the start, and a menu that opened on an older row goes with it. A finger
-     *  would hit the bar at the bottom when the row is still halfway behind it, so the button itself is pressed. */
+    /** The list still rebuilds itself just after the start, and a menu that opened on an older row goes with it. */
     private fun open(what:String,button:String,goal:SemanticsMatcher)=until(what){
-        if(!shown(goal) && shown(hasContentDescription(button)))compose.onAllNodesWithContentDescription(button).onFirst().performSemanticsAction(SemanticsActions.OnClick)
+        if(!shown(goal) && shown(hasContentDescription(button))){
+            // On a small screen the highlighted film pushes the row down, under the line of the running processes.
+            compose.onAllNodes(isRoot()).onFirst().performTouchInput{swipeUp(startY=height*.6f,endY=height*.2f)}
+            if(!shown(goal) && shown(hasContentDescription(button)))compose.onAllNodesWithContentDescription(button).onFirst().performClick()
+        }
         shown(goal)
     }
     private suspend fun row()=CatalogDb.open(context).catalog().playableRow(source,"MOVIE",film.id)!!
@@ -94,10 +96,10 @@ class WatchOnUiTest{
     @Test fun yesStartsWhereTheOtherDeviceWasAndSaysSoOnceItPlays(){
         yes{vm->assertEquals(43*60_000L,vm.playerResume(film));vm.position(film,43*60_000L+1_000,7_200_000L)}
         // The app closed right after the first picture: the other device hears it all the same.
-        // Closing also tells how far it came, as a message of its own; which of the two comes first does not matter.
-        fun answers()=posted.filter{it.ref==WatchOnWire.answerRef(id)}
-        until("the reply"){WatchOn.state.value.calls.single().reply==WatchReply.WATCHING && answers().size==1}
-        assertNotNull(runBlocking{WatchOn.parcel(context,answers().single().id)})
+        // Half a second later the place follows as a message of its own; on a slow device both are there by now.
+        fun reply()=posted.filter{it.ref==WatchOnWire.answerRef(id)}
+        until("the reply"){WatchOn.state.value.calls.single().reply==WatchReply.WATCHING && reply().isNotEmpty()}
+        assertNotNull(runBlocking{WatchOn.parcel(context,reply().single().id)})
         assertEquals("The same question a second time",1,arrives(WatchOnWire.ASK,ask().encode()).same)
         assertEquals("Nothing is asked again",WatchReply.WATCHING,WatchOn.state.value.calls.single().reply)
     }
