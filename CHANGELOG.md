@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.2 — Watch on another device, and every list stays put (development · code 148)
+## v0.9.2 — Watch on another device, and every list stays put (development · code 149)
 
 **Watching on another device** (code 140)
 
@@ -75,6 +75,13 @@ Needs no newer add-on. [How it works](docs/priority-execution.md#v092--three-gro
 - **The bar of the title in view fills** while its turn runs. Rest your finger on the title to pause it; letting go presses nothing. With Android's animations off, or with a screen reader, nothing moves by itself.
 
 Needs no newer add-on. [How it works](docs/cinematic-interface.md#the-featured-title).
+
+**The bottom of a page is on the screen** (code 149)
+
+- **The process bar is no longer cut off** on phones with Android 15 or later. On a page over the whole screen, such as the films of a person, a collection or the details, only the top of the bar stood above the edge. The terminal was cut off with it, and so was the end of a long list.
+- These pages now also use the strip behind the status bar, which used to be dimmed.
+
+Needs no newer add-on. [How it works](docs/cinematic-interface.md#a-page-over-the-whole-screen).
 
 Not yet tested on physical devices.
 

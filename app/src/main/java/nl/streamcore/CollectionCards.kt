@@ -27,8 +27,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import nl.streamcore.ipc.ExternalListItem
@@ -198,7 +196,7 @@ internal fun Availability.icon()=when(this){
     if(covered)return
     val poster=rememberExternalArt(ref)
     BackScreenChrome()
-    Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
+    FullScreenDialog(close){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){WithProcessBar(vm,Modifier.safeDrawingPadding()){
             val title=info
             Column(Modifier.fillMaxSize()){

@@ -39,6 +39,12 @@ Since v0.9.2 (build 148) films and series do not wait for their featured title.
 - **Resting your finger pauses it.** The bar waits, and goes on when you let go. After such a hold, letting go does not press the button underneath.
 - **It stands still** while details are open, in help mode, with Android's animations off and with a screen reader that reads by touch. The bar is then simply full.
 
+## A page over the whole screen
+
+Details, an episode, a person, a collection and its editor, a title outside your catalog, a program of the TV guide, the picture viewer and the two catalog managers each have a window of their own. Since v0.9.2 (build 149) they all open through [one shared window](../app/src/main/java/nl/streamcore/FullScreenDialog.kt).
+
+From Android 15 the height of the screen includes the status bar and the navigation bar. A window that also left room for those bars pushed its page down, and the lowest strip fell off the screen, with the process bar in it. The shared window takes the whole screen there, and the page itself keeps clear of the bars, the camera and the keyboard. On older versions of Android nothing changes. A [test](../app/src/test/java/nl/streamcore/FullScreenDialogTest.kt) fails when a new page opens a window of its own instead.
+
 ## Starting over
 
 Since v0.8.21 there are two ways back to the start.

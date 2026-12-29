@@ -19,8 +19,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +49,7 @@ internal fun guideStatus(p:VisibleProgramme,now:Long):String=when(guideMoment(p.
     val coroutine=rememberCoroutineScope();val lifecycle=androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val following by remember(channel.source,channel.epgId,p.end){vm.dao.programmes(channel.source,channel.epgId,p.end,p.end+24*3600_000L)}.collectAsState(initial=null)
     BackScreenChrome()
-    Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
+    FullScreenDialog(close){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){WithProcessBar(vm,Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))){
             GuideProgrammeContent(channel,p,now,details,following?.filter{it.start>=p.end}?.distinctBy{it.start}?.take(3),
                 {ProviderArtwork(channel,source,it)},{icon,m->ProviderArtwork(programmeArtwork(channel,p,icon),source,m,ContentScale.Fit)},{vm.play(channel)},select,close,

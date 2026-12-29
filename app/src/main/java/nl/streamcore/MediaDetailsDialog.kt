@@ -421,7 +421,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
     if(vm.titleSearches.size<=LocalSearchLayer.current){
     BackScreenChrome()
     detailState.SaveableStateProvider("detail"){CompositionLocalProvider(LocalOpenSections provides openSections){
-    Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false,decorFitsSystemWindows=true)){
+    FullScreenDialog(onClose){
         val help=remember{HelpController()}
         val enter=remember{Animatable(0f)}
         LaunchedEffect(Unit){enter.animateTo(1f,tween(240,easing=FastOutSlowInEasing))}

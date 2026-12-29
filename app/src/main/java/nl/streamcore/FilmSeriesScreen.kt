@@ -33,8 +33,6 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.conflate
@@ -315,7 +313,7 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
     val holder=rememberSaveableStateHolder()
     if(vm.titleSearches.size<=LocalSearchLayer.current){
         BackScreenChrome()
-        Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
+        FullScreenDialog(close){
             Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
                 WithProcessBar(vm,Modifier.safeDrawingPadding()){holder.SaveableStateProvider(key){FilmSeriesPage(key,vm,close,close,covered=opened!=null){opened=it}}}
             }

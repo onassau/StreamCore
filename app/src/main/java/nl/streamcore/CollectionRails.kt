@@ -18,8 +18,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
@@ -91,7 +89,7 @@ internal fun railEntries(rail:CatalogRail):List<CollectionEntry> =
     fun store(order:List<String>,hidden:Set<String> =layout.hidden)=save(RailLayout(order,hidden))
     fun move(from:Int,to:Int){store(shown.map{it.key}.toMutableList().apply{add(to.coerceIn(0,size-1),removeAt(from))})}
     BackScreenChrome()
-    Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
+    FullScreenDialog(close){
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){
             Column(Modifier.fillMaxSize().safeDrawingPadding()){
                 SettingsBar(tr("Categorieën beheren"),close,close)
