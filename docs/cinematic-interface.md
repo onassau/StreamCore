@@ -15,12 +15,29 @@ Real app screens with fictional titles.
 
 - **Stage.** One picture behind the status bar, title bar, search field and content. It fades into the background, drifts slower than the content and disappears while scrolling.
 - **Series page** (v0.7.3). One page: picture, title, facts, play or continue, and the seasons as tabs that stay visible while scrolling. Only the chosen season is listed; it opens at the season you are in. An episode shows its number, title, length, summary and progress, and opens with the same picture. Display options are behind one small button.
-- **Billboard.** Up to five titles from the first four rails that already have a local backdrop. Swipe, play or open details. It advances every seven seconds for one round, stops at the first swipe, and stays still when Android's animations are off. It makes way while searching.
+- **Billboard.** Up to five titles from the first four rails that already have a local backdrop. Swipe, play or open details. It keeps rotating, and it makes way while searching: see [the featured title](#the-featured-title).
 - **Details.** Picture behind the back button, title and poster; the bar becomes solid when text scrolls underneath. Landscape keeps title and actions visible on a phone.
 - **Flat lists and series.** A softer picture of the first title in view, or of the opened series.
 - **Theme.** Near-black in every system mode. The former light palette is no longer used.
 
-- **While loading** (v0.8.21). The place of the billboard shows the shape of the picture, title, facts, text, buttons and dots, with the words "Loading featured movie…". It stays until the first title is ready, also when the rails are there already.
+- **While loading** (v0.8.21). The place of the billboard shows the shape of the picture, title, facts, text, buttons and dots, with the words "Loading featured movie…". It stays until the first title is ready, also when the rails are there already. Since v0.9.2 you only see it when there is no title from an earlier visit.
+
+## The featured title
+
+Since v0.9.2 (build 148) films and series do not wait for their featured title.
+
+| Moment | What you see |
+| --- | --- |
+| You open films or series | The title that was kept from your previous visit, with its picture and both buttons; the rows below it are still loading |
+| The new titles are ready | The same title. The new ones are placed before it, so it is the last one in the line |
+| Its turn is over | The first new title, with a short fade |
+| Your next visit | The first new title of this visit: every visit starts with another one |
+
+- **Kept is only which stream it was**, per profile and for films and series apart. Title, picture and text come from the catalog and the accepted metadata on this device. A title that is hidden, filtered out, or gone from the source is not shown.
+- **Five titles at most**, the kept one included. A title that is also among the new ones appears once.
+- **Seven seconds each, round and round.** The wide bar fills while a turn runs. A swipe starts the turn of the title that you swiped to.
+- **Resting your finger pauses it.** The bar waits, and goes on when you let go. After such a hold, letting go does not press the button underneath.
+- **It stands still** while details are open, in help mode, with Android's animations off and with a screen reader that reads by touch. The bar is then simply full.
 
 ## Starting over
 
@@ -60,4 +77,4 @@ The metadata contract accepts backdrops up to 768×512 and 96 KB. On a high-dens
 
 ## Acceptance
 
-Unit tests cover crop, fade, billboard selection and landscape height; device tests cover the billboard actions, its placeholder, back in a search and what a tab keeps. Frame times and first-picture latency on a physical phone with a large catalog have not been measured.
+Unit tests cover crop, fade, billboard selection, the place of the kept title and landscape height; device tests cover the billboard actions, rotating and pausing, a kept title that was hidden, its placeholder, back in a search and what a tab keeps. Frame times and first-picture latency on a physical phone with a large catalog have not been measured.
