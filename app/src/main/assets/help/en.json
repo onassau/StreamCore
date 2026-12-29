@@ -230,7 +230,7 @@
       "steps": [
         {
           "title": "Featured",
-          "text": "A pick from your own catalog. Swipe sideways for the next one."
+          "text": "A pick from your own catalog that moves on by itself. Swipe sideways for the next one, or hold to pause."
         }
       ]
     },

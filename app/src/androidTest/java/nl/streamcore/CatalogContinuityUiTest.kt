@@ -77,4 +77,16 @@ class CatalogContinuityUiTest{
         ui.waitUntil(20_000){there("Other Name")}
         assertFalse(there("Harbor One"));assertTrue(empty.isNotEmpty())
     }
+    /** The featured title of an earlier visit is read by itself, so it has to pass the same choices as the rows. */
+    @Test fun aFeaturedTitleOfAnEarlierVisitObeysWhatIsHiddenAndFiltered()=runBlocking{
+        val all=scope.copy(search="");val ref=FeaturedRef(source,"b",2)
+        assertEquals("Harbor Two",vm.keptMedia(ref,all)?.title);assertEquals(2,vm.keptMedia(ref,all)?.variantCount)
+        assertNull("Another source",vm.keptMedia(ref,all.copy(sources=listOf("other"))))
+        assertNull("Another group",vm.keptMedia(ref,all.copy(choice=BrowseChoice(group="Elsewhere"))))
+        assertNull("Only favorites",vm.keptMedia(ref,all.copy(choice=BrowseChoice(favorites=true))))
+        assertNull("Gone from the source",vm.keptMedia(ref.copy(id="gone"),all))
+        vm.engine.dao.setVisibility(VisibilityRule(source,"MOVIE","ITEM","b",true))
+        assertNull("Hidden",vm.keptMedia(ref,all))
+        assertNotNull(vm.keptMedia(ref.copy(id="a"),all))
+    }
 }
