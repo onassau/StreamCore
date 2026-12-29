@@ -12,6 +12,12 @@ Every section of the README has one product panel and one drawing in this style,
 
 [What works, and how we know](../what-works.md) · [Architecture](../architecture.md)
 
+## Before a release
+
+![Four apps, one tested set](ecosystem-gate.svg)
+
+[Ecosystem Integration Gate](../ecosystem-gate.md)
+
 ## v0.9.2 development
 
 ![What happens to the list on your screen](lists-that-stay.svg)

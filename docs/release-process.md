@@ -2,6 +2,10 @@
 
 ![Release process from accepted feature to signed APK](diagrams/release-governance.svg)
 
+## The four apps together — 29 December 2026
+
+The [Ecosystem Integration Gate](ecosystem-gate.md) has to be green for the exact release commit. It tests the versions of all four apps that would be published at that moment. The signing workflow checks this, and stops when an add-on has moved on since. Publish the add-ons first and StreamCore last, so that the last gate runs on what people really get.
+
 ## Current branch flow — 20 December 2026
 
 The [new branch policy](branches.md) keeps `main` on the published lineage. Integrate accepted feature increments via PR on `develop`, including current main governance/history, then cut `release/vX.Y.Z` from reviewed develop. Run the existing full exact push CI, owner signoff, protected signing, upgrade and publication checks. After publication integrate the signed source into main by PR and validate that the official tag remains the signed source. Forward-integrate main governance changes into develop. The signing environment and publication workflow are unchanged. Historical procedures below retain their original ordering for those releases.

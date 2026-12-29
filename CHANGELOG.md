@@ -17,6 +17,7 @@ Both devices need this version and Synced Devices Mesh, which needs no update. N
 
 - **"Watch here?" no longer stands in line.** While your devices exchanged a large part of the catalog, a film that you sent waited behind it. Now the question and the reply go first, and the rest goes on after them.
 - What you synchronize yourself with a button goes before the automatic batches.
+- **The texts about synchronizing devices follow the language you chose.** With a Dutch StreamCore on an English phone they stayed English, and the other way round.
 
 This part needs Synced Devices Mesh v0.8.2 (build 23) on the device that sends; with an older one everything works as before, in the old order. [How it works](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/bundle-sync.md#what-goes-first).
 
