@@ -498,6 +498,14 @@
         }
       ]
     },
+    "guide.fold": {
+      "steps": [
+        {
+          "title": "Time without a match",
+          "text": "The dots are hours in which no channel has a match. Tap them to see what is on then."
+        }
+      ]
+    },
     "process": {
       "steps": [
         {
