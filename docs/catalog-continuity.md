@@ -29,3 +29,26 @@ v0.5.11 and v0.5.12 made the flat list keep its cards during a refresh. The rows
 - **The same card.** A card is known by the stream that it shows, not by its bundle, so it keeps its picture when versions join. Cards and rows appear, move and leave with short animations, and the poster that others join swells by 4%.
 
 Verified on 29 December 2026: the previous version returned to the placeholder 6 times in a simulated search on demo data while 10 titles got their metadata, this one 0 times. Tests cover new matches, a new session, an import, hiding and another search. Smoothness on a physical phone and with a large catalog is not measured.
+
+## v0.9.2 — One solution for every list
+
+![What happens to the list on your screen](diagrams/lists-that-stay.svg)
+
+v0.9.1 covered the rows and the lists of Films, Series, search and Discover. The library and Time Machine had their own way of reading and the same fault. They now use the shared parts in `CatalogContinuity.kt`:
+
+| Shared part | For | What it does |
+| --- | --- | --- |
+| `CatalogBrowseScope.request()` | the catalog | Separates what the user asked for from what the app works out itself |
+| `rememberKept` | a result that is read as a whole: history, a card of Time Machine | Keeps the last result until the next read replaces it, also when that read fails. What somebody does is read at once. What the app finds out never cancels a read, and waits four times as long as the last one took |
+| `rememberKeptPages`, `keptPager` | a list in pages: watchlist and favorites | Titles found under another name are added at the same place |
+| `inPlace()` | every list in pages that Room reads | Reads again from the place on screen. Room counts that place from the pages it still holds; once the first pages were dropped, a synchronization moved a long list |
+| `BundleHold` | rows, lists and history | Keeps a bundle for at most 20 seconds while it is compared again |
+| `quietly`, `joined` | every card | The same short animations everywhere |
+
+Hiding a title or category and moving a category to another country are read at once.
+
+**A new screen** uses one of these parts, and gets one line in `CatalogViewsContinuityTest`. That test shows the real screen, lets imports, metadata and bundles arrive on a busy database, and looks at every picture that is drawn. `CatalogViewRulesTest` reads the code of all screens and fails when what a screen shows depends on something the app found out, when a list in pages is not read again from its place, or when a refresh pushes a list down. It knows one exception, the safety check of trailers, which shows no list.
+
+Reviewed and left as they were, because they already keep their content: film series, the release calendar, and the pages of Discover that read from the shared rails.
+
+Verified on 29 December 2026 in a simulated Android: the tests of continue watching, recently watched and a watchlist of 400 titles fail on v0.9.1 and pass on this version. The code of Time Machine in v0.9.1 is refused by the rules; its screen test and that of a short watchlist passed on both. Not measured on a physical phone.

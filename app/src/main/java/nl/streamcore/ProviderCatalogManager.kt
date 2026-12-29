@@ -125,7 +125,7 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
                 OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),placeholder={Text(if(itemsMode)tr("Media zoeken") else tr("Groepen zoeken"))},singleLine=true,leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(search,{search=""})})
                 if(itemsMode){
                     val rows=remember(source.id,kind,country,category,search,hiddenOnly){vm.managedPage(source.id,kind,country,category,search,hiddenOnly)}.collectAsLazyPagingItems()
-                    if(rows.loadState.refresh is LoadState.Loading)LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if(rows.itemCount==0 && rows.loadState.refresh is LoadState.Loading)LinearProgressIndicator(Modifier.fillMaxWidth())
                     else if(rows.loadState.refresh is LoadState.Error)TextButton(onClick={rows.retry()}){Text(tr("Opnieuw proberen"))}
                     else if(rows.itemCount==0)Text(tr("Geen media gevonden."))
                     LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){

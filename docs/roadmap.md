@@ -78,6 +78,7 @@ Living roadmap, not a release claim. Updated 29 December 2026.
 | v0.9.0 | TV and the TV guide in one tab with shared filters and favorites, a guide that refreshes itself, and "watch from the beginning" from the own catalog | In development; [how it works](tv-guide.md), [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles), physical test open |
 | v0.9.1 | Rows and lists change in place while metadata and bundles arrive, without the placeholder in between | In development; [scope](catalog-continuity.md#v091--rows-that-stay), physical test open |
 | v0.9.2 | [Send a film to another device](watch-on.md), which asks whether to watch there; go on where another device stopped, per profile | In development; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
+| v0.9.2 | The library, Time Machine and long lists change in place too, by one shared solution | In development; [scope](catalog-continuity.md#v092--one-solution-for-every-list), physical test open |
 | Later in v0.9.x | [Profiles that travel](#planned-profiles-that-travel) between devices; richer programme details through the Companion; zapping and reminders | Planned; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
 | v0.10.x | Advanced Playback & Performance | Planned |
 | v0.11.x | Android TV, Accessibility & F-Droid readiness | Planned; was v0.9.x until 28 December 2026. An own app on the TV comes after playing from the phone and the TV guide, see [the order](#planned-watching-on-a-tv) |

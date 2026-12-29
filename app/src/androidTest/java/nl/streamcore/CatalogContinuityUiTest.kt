@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -17,9 +18,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /** While metadata and bundles arrive, a list that is on screen changes in place: it never goes back to its placeholder. */
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class CatalogContinuityUiTest{
-    @get:Rule val ui=createAndroidComposeRule<ComponentActivity>()
+    // Effects run on the main thread, as in the app. The rule's own dispatcher goes on with them on the thread of a database
+    // read, where a change that comes in while a list is being drawn can stay invisible.
+    @get:Rule val ui=createAndroidComposeRule<ComponentActivity>(StandardTestDispatcher())
     private val source="continuity"
     private lateinit var vm:MainModel
     private var scope by mutableStateOf(CatalogBrowseScope(listOf(source),MediaKind.MOVIE,BrowseChoice(),"harbor",null,Long.MAX_VALUE,null))
