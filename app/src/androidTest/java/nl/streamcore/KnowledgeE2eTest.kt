@@ -23,6 +23,7 @@ import org.junit.runner.RunWith
 @OptIn(ExperimentalTestApi::class,ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 class KnowledgeE2eTest{
+    private companion object{const val crowdBatches=12}
     /** The default unconfined test dispatcher resumes the recomposer on whichever thread finishes background work,
      * so it can compose while the main thread disposes the Activity. This one only runs on the main thread, like the app. */
     @get:Rule(order=0) val ready=ReadyApp()
@@ -274,6 +275,45 @@ class KnowledgeE2eTest{
                 repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}
             }
             fail("Told: $told")
+        }
+    }
+    /** Many titles with an own match on the phone, all of them also on the tablet: enough for a long synchronization. */
+    private val crowd=(1..crowdBatches*BundleWire.MAX_ITEMS).map{Media("crowd-$it",source,"NL | Drukke film $it (2014)",MediaKind.MOVIE,url="https://stream.invalid/crowd/$it")}
+    private fun crowdCatalog(matched:Boolean){runBlocking{
+        val crypto=Store(context).catalogCrypto();val db=CatalogDb.open(context)
+        db.catalog().insert((films()+crowd).map{crypto.row(it,"crowd")});db.catalog().activate(ActiveCatalog(source,"MOVIE","crowd"))
+        if(matched)for(m in crowd){
+            val l=MetadataFilterIdentity.from(m);val r=MetadataRecord("fixture","id-"+m.id,m.title,"MOVIE",2014,"Beschrijving",null,null);val owner=RememberedMetadataMatch.PEER_COMPONENT
+            assertTrue(cache().save(l.key(language),r,identity=l,language=language,match=RememberedMetadataMatch(owner,owner,"fixture","id-"+m.id,m.title,"MOVIE",2014,m.identity().year,"MANUAL")))
+        }
+    }}
+    /** A question sent while a large synchronization runs: how long it took, and how much of the rest was still waiting. */
+    @Test fun busyPhone(){
+        step("busyPhone");crowdCatalog(true)
+        app{
+            val dao=MetadataCacheDb.get(context).knowledge();val device=runBlocking{KnowledgeSync.devices(context).devices.single()}
+            fun states(refs:List<String>)=runBlocking{refs.map{r->dao.peers(r).singleOrNull()?.state ?: "NONE"}}
+            fun done(state:String)=state=="APPLIED" || state=="SAME"
+            fun wait(what:String,condition:()->Boolean){val end=System.currentTimeMillis()+240_000;while(!condition()){if(System.currentTimeMillis()>end)fail("Not reached: $what");repeat(4){compose.mainClock.advanceTimeByFrame();Thread.sleep(25)}}}
+            val batches=crowd.chunked(BundleWire.MAX_ITEMS).map{part->KnowledgeRequestRow(java.util.UUID.randomUUID().toString(),"MOVIE",source,KnowledgeBatch.id(part.map{it.id}),1,1,"PLANNED")}
+            runBlocking{for(row in batches){dao.putRequest(row);assertEquals(SyncStart.PLANNED,KnowledgeSync.submit(context,row))}}
+            wait("the synchronization runs"){states(batches.map{it.ref}).any{done(it) || it=="ACTIVE" || it=="SENT"}}
+            val started=System.nanoTime();assertEquals(SyncStart.PLANNED,runBlocking{WatchOn.send(context,device,films()[0],"Voorbeeldfilm",43*60_000L,7_200_000L)})
+            val ask=WatchOn.state.value.sent.single().ask.id
+            wait("the question arrived"){done(states(listOf(ask)).single())}
+            val asked=(System.nanoTime()-started)/1_000_000;val left=states(batches.map{it.ref}).count{!done(it)}
+            wait("the rest arrived"){states(batches.map{it.ref}).all(::done)}
+            instrumentation.sendStatus(0,Bundle().apply{putString("e2eTiming","question ${asked} ms, waiting after it $left of ${batches.size}, everything ${(System.nanoTime()-started)/1_000_000} ms")})
+        }
+    }
+    @Test fun busyTablet(){
+        step("busyTablet");crowdCatalog(false)
+        app{
+            until(300_000){shown(hasTestTag("watch-call"))}
+            // Stay on screen until the rest has arrived as well.
+            val end=System.currentTimeMillis()+240_000
+            while(System.currentTimeMillis()<end){if(runBlocking{crowd.filterIndexed{i,_->i%BundleWire.MAX_ITEMS==0}.all{stored(it)!=null}})return;repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}}
+            fail("The synchronization did not finish")
         }
     }
     /** expect = identity on the confirmed item, or none. */
