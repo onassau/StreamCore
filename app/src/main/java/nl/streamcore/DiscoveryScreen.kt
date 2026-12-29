@@ -330,7 +330,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     var open by rememberSaveable{mutableStateOf<String?>(null)}
     if(titles.isNotEmpty())Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
         Text(tr("Via lijsten bewaard · {0} van {1} beschikbaar",titles.count{it.state==Availability.AVAILABLE},titles.size),style=MaterialTheme.typography.titleMedium)
-        LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){items(titles,key={it.ref}){t->Box(Modifier.width(108.dp)){ExternalTitleCard(t,true){open=t.ref}}}}
+        LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){items(titles,key={it.ref}){t->Box(quietly(Modifier.width(108.dp))){ExternalTitleCard(t,true){open=t.ref}}}}
         HorizontalDivider()
     }
     open?.let{ref->ExternalTitleDialog(ref,vm,openMedia={open=null;openMedia(it)}){open=null}}

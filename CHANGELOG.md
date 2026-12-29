@@ -81,6 +81,15 @@ Needs no newer add-on. [How it works](docs/priority-execution.md#v092--three-gro
 
 Needs no newer add-on. [How it works](docs/cinematic-interface.md#the-featured-title).
 
+**Posters that move calmly** (code 150)
+
+- **A title that is recognised no longer makes the page jump.** On the page of a person, the poster first turns green where it is. A moment later it goes to "In your catalog", together with others that were found, and the rest glides together. The page used to jump along with the poster.
+- **Nothing moves under your finger.** While you scroll, the groups wait.
+- **Rows keep their height** while title, year and score come in, so the rows below stay where they are.
+- **One animation for all posters**, also in film series, and a little slower, so you can follow where a poster goes. Posters fade in instead of popping up.
+
+Needs no newer add-on. [How it works](docs/catalog-continuity.md#v092--cards-that-change-group).
+
 Not yet tested on physical devices.
 
 ## v0.9.1 — A list that stays put (development · code 139)
