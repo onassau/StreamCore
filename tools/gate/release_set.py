@@ -122,13 +122,30 @@ def tap(words, seconds=60, **kw):
 
 
 def scroll_to(words, part=False, tries=14):
-    for _ in range(tries):
-        nodes = screen()
-        if n := find(nodes, words, part=part):
-            return n
-        shell("input", "swipe", "500", "1500", "500", "800", "300")
-        time.sleep(0.8)
-    return wait(words, 1, part=part)
+    """Down the page, up and down again: a part that arrives after it was passed stands above. Never opens the page anew."""
+    seen = {}
+    for turn, (start_y, end_y) in enumerate(((1500, 800), (800, 1500), (1500, 800))):
+        before = None
+        for _ in range(tries):
+            nodes = screen()
+            if not any(n.words for n in nodes):
+                time.sleep(1)  # Now and then a reading comes before the app has told what is on its page.
+                nodes = screen()
+            if n := find(nodes, words, part=part):
+                if turn:
+                    print(f"{words} came later than the first look at the page", flush=True)
+                return n
+            seen.update(dict.fromkeys(n.words.replace("\n", " ") for n in nodes if n.words))
+            now = [(n.words, n.box) for n in nodes]
+            if now == before:
+                break
+            before = now
+            shell("input", "swipe", "500", str(start_y), "500", str(end_y), "300")
+            time.sleep(0.8)
+        time.sleep(3)
+    snap("not on the page " + words)
+    window = re.search(r"mCurrentFocus=(.*)", shell("dumpsys", "window", check=False))
+    raise AssertionError(f"Not on the page: {words}. Window: {window[1].strip() if window else '?'}. Seen: {' | '.join(seen)[:2500]}")
 
 
 def scenario(name, action):
