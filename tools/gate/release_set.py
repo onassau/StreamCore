@@ -205,13 +205,13 @@ def place_kept():
         time.sleep(1)
 
 
-def seconds():
-    """The place in the film, from the controls of the player."""
+def place():
+    """The place in the film and its length, from the controls of the player."""
     for _ in range(12):
         nodes = screen()
         for n in nodes:
-            if m := re.fullmatch(r"(?:(\d+):)?(\d+):(\d+) / [\d:]+", n.text):
-                return int(m[1] or 0) * 3600 + int(m[2]) * 60 + int(m[3])
+            if m := re.fullmatch(r"([\d:]+) / ([\d:]+)", n.text):
+                return tuple(sum(int(part) * 60 ** i for i, part in enumerate(reversed(t.split(":")))) for t in m.groups())
         assert not find(nodes, "Afspelen onderbroken"), "The player stopped: " + " | ".join(n.words for n in nodes if n.words)
         shell("input", "tap", "540", "400")
         time.sleep(0.5)
@@ -266,10 +266,19 @@ def playing(seconds_long=12):
     end = time.time() + 30
     while time.time() < end and any(find(screen(), w) for w in ("Metadata-opties", "Bibliotheek")):
         time.sleep(1)  # A tap for the controls would press something on the page that is still there.
-    first = seconds()
+    first, length = place()
+    # One of the demo files lasts a minute, and every scenario goes on where the last one stopped. Close to the end
+    # there is nothing left to measure, so go back the way a person does.
+    for _ in range(12):
+        if length - first >= seconds_long + 15:
+            break
+        if button := find(screen(), "10 seconden terug"):
+            button.tap()
+            time.sleep(0.5)
+        first, length = place()
     time.sleep(seconds_long)
-    second = seconds()
-    assert second > first, f"The film stands still at {first} s"
+    second, _ = place()
+    assert second > first, f"The film stands still at {first} of {length} s"
     snap("player")
     shell("input", "keyevent", "KEYCODE_BACK")
     return second
