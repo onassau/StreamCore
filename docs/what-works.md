@@ -1,6 +1,6 @@
 # What works, and how we know
 
-*Updated 29 December 2026, for the development version v0.9.2 (build 142).* [Documentation home](README.md) · [Roadmap](roadmap.md)
+*Updated 29 December 2026, for the development version v0.9.2 (build 144).* [Documentation home](README.md) · [Roadmap](roadmap.md)
 
 This page is the one place that says what StreamCore can do today, what proves it, and which decisions hold. Older design pages describe the moment they were written. **Where a page disagrees with this one, this one counts**; where this page disagrees with the code or a test, the code counts and this page needs a correction.
 
@@ -71,7 +71,7 @@ How it is built: [priority](priority-execution.md), [ratings and storage](rating
 | Smart Play picks a stream; after an error the next one follows at the same place | v0.5.13, v0.6.1 | Released | [Playback](../app/src/androidTest/java/nl/streamcore/SmartPlaybackDeviceTest.kt), [failover](../app/src/test/java/nl/streamcore/SeamlessFailoverTest.kt) |
 | Resume, history, watchlist and favorites, per profile | v0.6.0, v0.6.4, v0.6.6 | Released | [Library](../app/src/androidTest/java/nl/streamcore/MyLibraryDeviceTest.kt), [positions](../app/src/androidTest/java/nl/streamcore/WatchProgressDeviceTest.kt), [profiles](../app/src/androidTest/java/nl/streamcore/LocalProfilesDeviceTest.kt) |
 | Next episode, and which episodes are missing | v0.6.3, v0.7.1 | Released | [Series](../app/src/androidTest/java/nl/streamcore/SeriesIntelligenceDeviceTest.kt) |
-| TV and guide in one tab, a page per programme, "watch from the beginning" from your own catalog | v0.8.3, v0.9.0 | Develop | [Guide on screen](../app/src/androidTest/java/nl/streamcore/TvGuideUiTest.kt), [guide files](../app/src/androidTest/java/nl/streamcore/XmltvIntegrationTest.kt), [own catalog](../app/src/test/java/nl/streamcore/GuideCatalogMatchTest.kt) |
+| TV and guide in one tab, a page per programme, "watch from the beginning" from your own catalog, a search that keeps the timeline | v0.8.3, v0.9.0, v0.9.2 | Develop | [Guide on screen](../app/src/androidTest/java/nl/streamcore/TvGuideUiTest.kt), [guide files](../app/src/androidTest/java/nl/streamcore/XmltvIntegrationTest.kt), [own catalog](../app/src/test/java/nl/streamcore/GuideCatalogMatchTest.kt) |
 | Extra subtitles through the Companion, in the player and on the TV | v0.8.17 | Develop | [Subtitles](../app/src/test/java/nl/streamcore/ExtraSubtitlesTest.kt) |
 | Stream to a TV with this device as the remote; MKV offered as MPEG-TS where the TV needs it | v0.7.5, v0.8.14 | Released, MPEG-TS on develop | [Streaming](../app/src/test/java/nl/streamcore/StreamToTest.kt), [MPEG-TS](../app/src/test/java/nl/streamcore/MkvToTsTest.kt) |
 

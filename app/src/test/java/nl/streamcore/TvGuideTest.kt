@@ -56,4 +56,12 @@ class TvGuideTest{
         scroll.bounds(1000f,400f,0f);assertEquals(600f,scroll.offset,0f)
         scroll.bounds(300f,400f,0f);assertEquals(0f,scroll.offset,0f)
     }
+    @Test fun aSearchPointsToTheClosestHitOutOfSight(){
+        fun hit(from:Long,until:Long)=GuideBlock(from,until,null)
+        val hits=listOf(hit(10,20),hit(50,60),hit(90,95))
+        assertEquals(50L,nearestHit(hits,30)?.start);assertEquals(50L,nearestHit(hits,55)?.start);assertEquals(90L,nearestHit(hits,99)?.start);assertNull(nearestHit(emptyList(),5))
+        assertNull("One in sight is enough",hiddenHit(hits,15,30));assertNull(hiddenHit(emptyList(),0,10))
+        assertEquals(GuideSide.BEFORE to hits[0],hiddenHit(hits,21,40));assertEquals(GuideSide.AFTER to hits[1],hiddenHit(hits,25,49))
+        assertEquals(GuideSide.BEFORE to hits[2],hiddenHit(hits,96,99));assertEquals(GuideSide.AFTER to hits[0],hiddenHit(hits,0,10))
+    }
 }

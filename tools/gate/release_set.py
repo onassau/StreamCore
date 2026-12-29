@@ -219,22 +219,53 @@ def seconds():
 
 
 def watch(seconds_long=12):
-    n = play_button(screen())
-    assert n, "Nothing to play"
-    n.tap()
+    def press():
+        n = play_button(screen())
+        assert n, "Nothing to play"
+        n.tap()
+    press()
+    if not demo_video():
+        open_film(); press()
     second = playing(seconds_long)
     wait("Beschikbare streams", part=True)
     return second
 
 
-def playing(seconds_long=12):
-    """The film runs, after its demo video was fetched where that is still needed. Ends with a step back."""
-    if fetch := next((x for x in screen() if x.text == "Ophalen en afspelen"), None):
-        fetch.tap()
+def demo_video(tries=5):
+    """Fetches the video of the demo when StreamCore asks for it, the way a person does. False: start the film again.
+
+    GitHub refuses a shared address now and then. That says nothing about the four apps, so the same files then come
+    from the checkout; StreamCore checks their size when it starts."""
+    end, taps = time.time() + 5, 0
+    while time.time() < end or find(screen(), "Video voor de demo"):
+        nodes = screen()
+        if not find(nodes, "Video voor de demo"):
+            time.sleep(0.5)
+            continue
+        if button := find(nodes, "Ophalen en afspelen"):
+            if taps == tries:
+                break
+            taps += 1
+            button.tap()
+            time.sleep(5 * taps)
         time.sleep(1)
-    end = time.time() + 180
-    while time.time() < end and find(screen(), "Video voor de demo"):
-        time.sleep(2)
+        end = time.time() + 1
+    else:
+        return True
+    print("GitHub does not hand out the demo video now; it comes from the checkout", flush=True)
+    folder = "/data/data/nl.streamcore/no_backup/demo-video"
+    shell("am", "force-stop", CORE)
+    adb("push", str(Path(__file__).parents[2] / "Demo-data/video"), "/data/local/tmp/demo")
+    shell(f"su 0 sh -c 'mkdir -p {folder} && cp /data/local/tmp/demo/bbb-*.m* /data/local/tmp/demo/bbb-live.ts {folder}/ && "
+          f"chown -R $(stat -c %u:%g /data/data/nl.streamcore/no_backup) {folder} && restorecon -R {folder}'")
+    return False
+
+
+def playing(seconds_long=12):
+    """The film runs. Ends with a step back."""
+    end = time.time() + 30
+    while time.time() < end and any(find(screen(), w) for w in ("Metadata-opties", "Bibliotheek")):
+        time.sleep(1)  # A tap for the controls would press something on the page that is still there.
     first = seconds()
     time.sleep(seconds_long)
     second = seconds()
@@ -336,7 +367,8 @@ def main():
             adb("uninstall", name)
         # Without a Companion there is nothing more to tell about a film, so a tap plays it at once.
         choose_film()
-        time.sleep(3)
+        if not demo_video():
+            choose_film()
         playing()
         wait("Films", last=True)
 
