@@ -92,8 +92,10 @@ class WatchOnUiTest{
     @Test fun yesStartsWhereTheOtherDeviceWasAndSaysSoOnceItPlays(){
         yes{vm->assertEquals(43*60_000L,vm.playerResume(film));vm.position(film,43*60_000L+1_000,7_200_000L)}
         // The app closed right after the first picture: the other device hears it all the same.
-        until("the reply"){WatchOn.state.value.calls.single().reply==WatchReply.WATCHING && posted.size==1}
-        assertNotNull(runBlocking{WatchOn.parcel(context,posted.first().id)})
+        // Half a second later the place follows as a message of its own; on a slow device both are there by now.
+        fun reply()=posted.filter{it.ref==WatchOnWire.answerRef(id)}
+        until("the reply"){WatchOn.state.value.calls.single().reply==WatchReply.WATCHING && reply().isNotEmpty()}
+        assertNotNull(runBlocking{WatchOn.parcel(context,reply().single().id)})
         assertEquals("The same question a second time",1,arrives(WatchOnWire.ASK,ask().encode()).same)
         assertEquals("Nothing is asked again",WatchReply.WATCHING,WatchOn.state.value.calls.single().reply)
     }
