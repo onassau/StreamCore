@@ -21,6 +21,8 @@ CORE, COMPANION, MESH, OFFLINE = "nl.streamcore", "nl.streamcore.metadata.tmdb",
 DEVICE = "emulator-5554"
 # A demo film. The part of the actor is only in the data of the Companion, so it proves where the page came from.
 FILM, ONLY_FROM_COMPANION = "Asfaltkoning", "Dex Moreau"
+# A demo file can last only a minute and a film goes on where it stopped, so the third time playing takes another film.
+SECOND_FILM = "Blauwdruk"
 results, shots = [], None
 
 
@@ -181,11 +183,11 @@ def allow(addons):
     assert sorted(asked) == sorted(addons), asked
 
 
-def choose_film():
-    """From the first screen of StreamCore to a tap on the demo film."""
+def choose_film(film=FILM):
+    """From the first screen of StreamCore to a tap on a demo film."""
     reopen()
     tap("Films", 90, last=True)
-    still(scroll_to(FILM, part=True), FILM, part=True).tap()
+    still(scroll_to(film, part=True), film, part=True).tap()
 
 
 def open_film():
@@ -267,15 +269,6 @@ def playing(seconds_long=12):
     while time.time() < end and any(find(screen(), w) for w in ("Metadata-opties", "Bibliotheek")):
         time.sleep(1)  # A tap for the controls would press something on the page that is still there.
     first, length = place()
-    # One of the demo files lasts a minute, and every scenario goes on where the last one stopped. Close to the end
-    # there is nothing left to measure, so go back the way a person does.
-    for _ in range(12):
-        if length - first >= seconds_long + 15:
-            break
-        if button := find(screen(), "10 seconden terug"):
-            button.tap()
-            time.sleep(0.5)
-        first, length = place()
     time.sleep(seconds_long)
     second, _ = place()
     assert second > first, f"The film stands still at {first} of {length} s"
@@ -375,9 +368,9 @@ def main():
         for name in (COMPANION, MESH, OFFLINE):
             adb("uninstall", name)
         # Without a Companion there is nothing more to tell about a film, so a tap plays it at once.
-        choose_film()
+        choose_film(SECOND_FILM)
         if not demo_video():
-            choose_film()
+            choose_film(SECOND_FILM)
         playing()
         wait("Films", last=True)
 
