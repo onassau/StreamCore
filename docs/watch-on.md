@@ -72,6 +72,7 @@ There is no new operation in Mesh IPC 1. A question and its reply ask for [the h
 - Times are in milliseconds. `episode` is season and number, such as `1x2`.
 - The highest `rev` of a question counts. `stop` takes it back.
 - **Open for other receivers.** A reader ignores fields that it does not know, and only needs to understand `ask` and send `answer`. A TV app or another kind of device can take part later without a change for the apps of today. None exists yet.
+- [Shared changes to a film series](film-series.md#between-devices) travel in the same way since v0.9.2 (build 146), with a namespace and a key of their own.
 
 `WatchOn.kt` holds the messages and rules, `WatchOnUi.kt` the screens. What is sent and received is stored encrypted on the device and left out of backups.
 

@@ -86,8 +86,8 @@ internal object KnowledgeSync{
     internal fun priority(row:String)=when{
         // Somebody holds a device in the hand and waits: "Watch here?" and the reply to it.
         WatchOnWire.parse(row)?.first.let{it==WatchOnWire.ASK || it==WatchOnWire.ANSWER}->2
-        // Goes along in the background: automatic batches, and where somebody stopped.
-        KnowledgeBatch.ids(row)!=null || WatchOnWire.parse(row)!=null || AwayWire.parse(row).let{it!=null && it.first!=AwayWire.WISH}->0
+        // Goes along in the background: automatic batches, changes to a film series, and where somebody stopped.
+        KnowledgeBatch.ids(row)!=null || SeriesShareWire.parse(row)!=null || WatchOnWire.parse(row)!=null || AwayWire.parse(row).let{it!=null && it.first!=AwayWire.WISH}->0
         // Somebody pressed a button for this one title.
         else->1
     }
@@ -155,6 +155,7 @@ internal class KnowledgePresence(context:Context){
                     automatic?.cancel()
                     automatic=scope.launch{
                         try{KnowledgeSync.resubmit(app)}catch(e:CancellationException){throw e}catch(_:Exception){}
+                        try{SeriesShare.catchUp(app)}catch(e:CancellationException){throw e}catch(_:Exception){}
                         KnowledgeAutoSync.run(app)
                     }
                 }

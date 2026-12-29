@@ -160,7 +160,7 @@ class KnowledgeHostService:Service(){
                 if(entries.any{it.namespace in Parcel.namespaces}){
                     require(entries.distinctBy{it.namespace to it.externalId}.size==1 && entries.distinctBy{it.kind}.size==1)
                     val body=requireNotNull(data.getByteArray("content"));val rows=BundleKnowledge.open(this).locateAway(entries,key())
-                    val r=if(entries[0].namespace==WatchOnWire.NAMESPACE)WatchOn.receive(this,entries[0].externalId,body,entries[0].kind,rows) else OfflineAway.receive(this,entries[0].externalId,body,entries[0].kind,rows)
+                    val r=if(entries[0].namespace==SeriesShareWire.NAMESPACE)SeriesShare.receive(this,entries[0].externalId,body) else if(entries[0].namespace==WatchOnWire.NAMESPACE)WatchOn.receive(this,entries[0].externalId,body,entries[0].kind,rows) else OfflineAway.receive(this,entries[0].externalId,body,entries[0].kind,rows)
                     return ok().apply{putInt("applied",r.applied);putInt("same",r.same);putInt("conflict",r.conflict);putInt("rejected",r.rejected);putInt("unavailable",r.unavailable)}
                 }
                 val content=if(extended && push)data.getByteArray("content")?.let(KnowledgeContent::decode) else null
