@@ -1488,7 +1488,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val emptyText=if(initialSearch.isNotBlank() && search==initialSearch)tr("'{0}' staat niet in je catalogus. Controleer de filters of pas de zoektekst aan.",search) else tr("Synchroniseer je bronnen of wijzig de filters.")
     Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Column(margin,verticalArrangement=Arrangement.spacedBy(8.dp)){
-        CatalogSearchPanel(searchInput,{if(it.isEmpty())clearSearch() else searchInput=it},if(guide)tr("Zender of titel") else tr("Zoeken"),sources,effectiveSource,::selectSource,
+        CatalogSearchPanel(searchInput,{if(it.isEmpty())clearSearch() else searchInput=it},tr("Zoeken"),sources,effectiveSource,::selectSource,
             fieldModifier=searchBack,fresh=home,favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
             additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,{mode->if(mode==CatalogRailMode.FLAT && railMode!=mode)update(vm.browsePreferences.flatChoice(choice));railMode=mode;vm.browsePreferences.setRailMode(kind,mode)},{editGenres=true},{editChannels=true},if(showRails)({manageRails=true}) else null)}) else if(tv)({TvViewToggle(vm.tvView,vm::showTvView,sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.takeIf{vm.canManageSources}.orEmpty()){manageGroups=it}}) else null){
             CatalogGroupSortControls(choice,onGroup={chooseGroup=true},onSort={update(choice.copy(sort=it))})

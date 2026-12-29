@@ -24,16 +24,19 @@ internal fun CatalogSearchPanel(search:String,onSearch:(String)->Unit,placeholde
     var expanded by rememberSaveable(fresh){mutableStateOf(false)}
     val active=selectedSource.isNotBlank() || favorites || additionalSummary.isNotEmpty()
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)){
-        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp)){
+        Row(verticalAlignment=Alignment.CenterVertically){
             OutlinedTextField(search,onSearch,modifier=Modifier.weight(1f).helpTopic("catalog.search").then(fieldModifier),placeholder={Text(placeholder,maxLines=1,overflow=TextOverflow.Ellipsis)},
-                leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(search,{onSearch("")})},singleLine=true)
-            FilledTonalIconButton(onClick={expanded=!expanded},modifier=Modifier.size(48.dp).helpTopic("catalog.filters"),
+                leadingIcon={Icon(Icons.Default.Search,null)},
+                // Without words there is no cross, and an empty slot would cost the hint its room.
+                trailingIcon=if(search.isEmpty())null else ({SearchClearAction(search,{onSearch("")})}),singleLine=true)
+            FilledTonalIconButton(onClick={expanded=!expanded},modifier=Modifier.padding(start=6.dp).size(48.dp).helpTopic("catalog.filters"),
                 colors=IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor=if(expanded||active)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                     contentColor=if(expanded||active)MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)){
                 Icon(Icons.Default.Tune,if(expanded)tr("Zoekfilters inklappen") else tr("Zoekfilters uitklappen"))
             }
-            endAction?.invoke()
+            // Words need the room more than the choice of a view does; the filters stay, because they narrow the hits.
+            if(endAction!=null)AnimatedVisibility(search.isBlank()){Box(Modifier.padding(start=6.dp)){endAction()}}
         }
         if(!expanded && active){
             val name=sources.firstOrNull{it.id==selectedSource}?.name ?: tr("Alle bronnen")

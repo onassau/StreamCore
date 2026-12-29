@@ -206,7 +206,15 @@
       "steps": [
         {
           "title": "Zenders of tv-gids",
-          "text": "Links de zenders, rechts de gids. Zoektekst, filters en menu gelden voor allebei. Tik nog eens of houd vast om je groepen te beheren."
+          "text": "Links de zenders, rechts de gids. Zoektekst, filters en menu gelden voor allebei."
+        }
+      ]
+    },
+    "tv.manage": {
+      "steps": [
+        {
+          "title": "Groepen beheren",
+          "text": "Kies hier welke groepen en zenders je ziet, voor de lijst en voor de gids."
         }
       ]
     },

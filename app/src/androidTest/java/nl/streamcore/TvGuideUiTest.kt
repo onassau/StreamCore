@@ -64,11 +64,8 @@ class TvGuideUiTest{
         compose.setContent{StreamTheme{TvViewToggle(view,{view=it},sources){managed=it.id}}}
         compose.onNodeWithContentDescription("Zenders").assertIsSelected();compose.onNodeWithContentDescription("Tv-gids").assertIsNotSelected().performClick()
         compose.onNodeWithContentDescription("Tv-gids").assertIsSelected();assertEquals(TvView.GUIDE,view)
-        // The half that is on opens the menu; holding does so on either half and does not switch.
-        compose.onNodeWithContentDescription("Tv-gids").performClick();compose.onNodeWithText("Groepen beheren · twee").performClick()
-        compose.runOnIdle{assertEquals("twee",managed)}
-        compose.onNodeWithContentDescription("Zenders").performTouchInput{longClick()};compose.onNodeWithText("Groepen beheren · een").performClick()
-        compose.runOnIdle{assertEquals("een",managed);assertEquals(TvView.GUIDE,view)}
+        compose.onNodeWithContentDescription("Meer voor zenders en gids").performClick();compose.onNodeWithText("Groepen beheren · twee").performClick()
+        compose.runOnIdle{assertEquals("twee",managed);assertEquals(TvView.GUIDE,view)}
     }
     @Test fun aFilmOfYourOwnStartsAtTheBeginning(){
         val film=Media("f","s","NL | Koraal (2021)",MediaKind.MOVIE,"https://example.test/f.mp4");var played=0;var opened=0

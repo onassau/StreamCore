@@ -12,7 +12,7 @@ The button next to the search field and the filters has two halves: **Zenders** 
 | Group and countries, **Menu** with countries and categories | Guide: the day and the time |
 | Order and advanced filters | |
 
-Searching in the guide finds programmes as well as channels. **Groepen beheren** (manage groups) belongs to the whole button and does the same in both views: tap the half that is on, the one with the small arrow, or hold either half. StreamCore remembers the view, also when you start the tab over.
+Searching in the guide finds programmes as well as channels. **Groepen beheren** (manage groups) stands behind the three dots at the end of the button and does the same in both views. While you search, the button makes way for a wider search field; clear the text to switch. StreamCore remembers the view, also when you start the tab over.
 
 ## The timeline
 

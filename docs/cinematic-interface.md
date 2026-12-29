@@ -40,6 +40,8 @@ Since v0.8.21 there are two ways back to the start.
 
 On TV, the choice between channels and guide stays (v0.9.0), and the guide returns to today and now. The library opens at Continue watching, or at Offline when there is no internet and something is stored. Going back from the library to films or series is not a tap on a tab, so that list stays where it was.
 
+While there is text in the search field of films, series or TV, the field takes the room of the buttons for the view (v0.9.0). The filter button stays.
+
 ## Rules
 
 - No extra lookup, IPC or network request for a backdrop. Only accepted, locally retained metadata counts.

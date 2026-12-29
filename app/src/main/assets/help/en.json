@@ -206,7 +206,15 @@
       "steps": [
         {
           "title": "Channels or TV guide",
-          "text": "Channels on the left, the guide on the right. Your search, filters and menu apply to both. Tap again or hold to manage your groups."
+          "text": "Channels on the left, the guide on the right. Your search, filters and menu apply to both."
+        }
+      ]
+    },
+    "tv.manage": {
+      "steps": [
+        {
+          "title": "Manage groups",
+          "text": "Choose which groups and channels you see, in the list and in the guide."
         }
       ]
     },

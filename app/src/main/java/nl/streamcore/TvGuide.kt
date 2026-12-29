@@ -1,10 +1,8 @@
 package nl.streamcore
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.animateScrollBy
@@ -16,12 +14,12 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.LiveTv
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
@@ -37,6 +35,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
@@ -44,7 +44,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -234,29 +233,51 @@ internal fun guideTarget(start:Long,now:Long,view:Float,perMilli:Float)=(now-sta
 
 /** The two ways to look at the same channels. Source, filters, menu and search belong to both. */
 internal enum class TvView(private val nl:String){CHANNELS("Zenders"),GUIDE("Tv-gids");val label get()=tr(nl)}
-/** One button of two halves, like the choice between list and covers. The menu belongs to both halves. */
-@OptIn(ExperimentalFoundationApi::class)
+/** The guide in small: three programmes that start and end at different moments, with the line of now through them. */
+private val guideIcon:ImageVector by lazy{
+    ImageVector.Builder("Guide",24.dp,24.dp,24f,24f).apply{
+        path(fill=SolidColor(Color.Black)){
+            fun bar(left:Float,top:Float,right:Float,bottom:Float,start:Float,end:Float){
+                moveTo(left+start,top);horizontalLineTo(right-end);arcToRelative(end,end,0f,false,true,end,end);verticalLineTo(bottom-end);arcToRelative(end,end,0f,false,true,-end,end)
+                horizontalLineTo(left+start);arcToRelative(start,start,0f,false,true,-start,-start);verticalLineTo(top+start);arcToRelative(start,start,0f,false,true,start,-start);close()
+            }
+            // The line leaves a gap in every bar, otherwise bar and line become one spot at this size.
+            listOf(2f to 16.5f,4.6f to 22f,3.2f to 19.4f).forEachIndexed{i,(from,to)->
+                val top=6.6f+i*5.3f
+                bar(from,top,7.7f,top+3.8f,1.2f,.3f);bar(11.5f,top,to,top+3.8f,.3f,1.2f)
+            }
+            bar(8.75f,4f,10.45f,22.4f,.85f,.85f)
+            moveTo(6.6f,1.5f);horizontalLineToRelative(6f);lineTo(9.6f,6f);close()
+        }
+    }.build()
+}
+/** One button of two halves, like the choice between list and covers, and the menu for both as its last cell. */
 @Composable internal fun TvViewToggle(view:TvView,select:(TvView)->Unit,sources:List<Source>,manage:(Source)->Unit){
     var menu by remember{mutableStateOf(false)}
     val shape=RoundedCornerShape(12.dp);val scheme=MaterialTheme.colorScheme
-    Box{
-        Row(Modifier.helpTopic("tv.view").clip(shape).border(1.dp,scheme.outline,shape).selectableGroup(),verticalAlignment=Alignment.CenterVertically){
+    Row(Modifier.clip(shape).background(scheme.surface).border(1.dp,scheme.outline,shape),verticalAlignment=Alignment.CenterVertically){
+        Row(Modifier.helpTopic("tv.view").selectableGroup()){
             TvView.entries.forEachIndexed{index,option->
-                val chosen=view==option;val more=sources.isNotEmpty()
+                val chosen=view==option
                 if(index>0)Box(Modifier.width(1.dp).height(48.dp).background(scheme.outline))
-                // A tap on the other half switches; on the half that is on already, it opens what belongs to the button.
-                Row(Modifier.size(48.dp).background(if(chosen)scheme.secondaryContainer else scheme.surface)
-                    .combinedClickable(role=Role.RadioButton,onLongClickLabel=if(more)tr("Groepen beheren") else null,onLongClick=if(more)({menu=true}) else null){if(!chosen)select(option) else if(more)menu=true}
-                    .semantics{contentDescription=option.label;selected=chosen},verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.Center){
-                    val tint=if(chosen)scheme.onSecondaryContainer else scheme.primary
-                    Icon(if(option==TvView.GUIDE)Icons.Default.CalendarToday else Icons.Default.LiveTv,null,Modifier.size(22.dp),tint=tint)
-                    if(chosen && more)Icon(Icons.Default.ArrowDropDown,null,Modifier.size(16.dp),tint=tint)
+                Box(Modifier.size(48.dp).background(if(chosen)scheme.secondaryContainer else scheme.surface).selectable(selected=chosen,role=Role.RadioButton){select(option)}
+                    .semantics{contentDescription=option.label},contentAlignment=Alignment.Center){
+                    Icon(if(option==TvView.GUIDE)guideIcon else Icons.Default.LiveTv,null,Modifier.size(if(option==TvView.GUIDE)27.dp else 24.dp),tint=if(chosen)scheme.onSecondaryContainer else scheme.primary)
                 }
             }
         }
-        DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
-            sources.forEach{s->DropdownMenuItem(text={Text(tr("Groepen beheren")+if(sources.size>1)" · "+s.name else "",maxLines=1,overflow=TextOverflow.Ellipsis)},
-                onClick={menu=false;manage(s)},leadingIcon={Icon(Icons.Default.Tune,null)})}
+        if(sources.isNotEmpty()){
+            Box(Modifier.width(1.dp).height(48.dp).background(scheme.outline))
+            Box{
+                // As narrow as the dots allow, so that the search field stays readable on a small phone.
+                Box(Modifier.size(32.dp,48.dp).helpTopic("tv.manage").clickable(role=Role.Button){menu=true}.semantics{contentDescription=tr("Meer voor zenders en gids")},contentAlignment=Alignment.Center){
+                    Icon(Icons.Default.MoreVert,null,Modifier.size(20.dp),tint=scheme.primary)
+                }
+                DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
+                    sources.forEach{s->DropdownMenuItem(text={Text(tr("Groepen beheren")+if(sources.size>1)" · "+s.name else "",maxLines=1,overflow=TextOverflow.Ellipsis)},
+                        onClick={menu=false;manage(s)},leadingIcon={Icon(Icons.Default.Tune,null)})}
+                }
+            }
         }
     }
 }
