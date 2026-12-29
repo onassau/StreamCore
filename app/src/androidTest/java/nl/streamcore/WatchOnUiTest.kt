@@ -41,6 +41,11 @@ class WatchOnUiTest{
     private inline fun app(block:()->Unit){try{ActivityScenario.launch(MainActivity::class.java).use{block()}}finally{compose.mainClock.advanceTimeBy(1_000)}}
     private fun until(what:String,condition:()->Boolean){try{compose.waitUntil(30_000){condition()}}catch(e:ComposeTimeoutException){throw AssertionError("Not reached: $what",e)}}
     private fun shown(m:SemanticsMatcher)=compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
+    /** The list still rebuilds itself just after the start, and a menu that opened on an older row goes with it. */
+    private fun open(what:String,button:String,goal:SemanticsMatcher)=until(what){
+        if(!shown(goal) && shown(hasContentDescription(button)))compose.onAllNodesWithContentDescription(button).onFirst().performClick()
+        shown(goal)
+    }
     private suspend fun row()=CatalogDb.open(context).catalog().playableRow(source,"MOVIE",film.id)!!
     private fun arrives(type:String,content:ByteArray)=runBlocking{WatchOn.receive(context,type,content,"MOVIE",listOf(row()))}
     private val id="00000000-0000-4000-8000-0000000000aa"
@@ -48,8 +53,7 @@ class WatchOnUiTest{
 
     @Test fun sendingShowsTheReplyOfTheOtherDevice()=app{
         until("films"){shown(hasText("Films"))};compose.onAllNodesWithText("Films").onLast().performClick()
-        until("the film"){shown(hasContentDescription("Media-opties"))};compose.onAllNodesWithContentDescription("Media-opties").onFirst().performClick()
-        until("the menu"){shown(hasText("Details"))};compose.onAllNodesWithText("Details").onLast().performClick()
+        open("the menu","Media-opties",hasText("Details"));compose.onAllNodesWithText("Details").onLast().performClick()
         until("the details"){shown(hasContentDescription("Afspeelopties"))};compose.onAllNodesWithContentDescription("Afspeelopties").onFirst().performClick()
         until("the choice"){shown(hasTestTag("watch-on-add"))};compose.onNodeWithTag("watch-on-add").performClick()
         until("the device"){shown(hasTestTag("watch-on-send"))};compose.onNodeWithTag("watch-on-send").performClick()

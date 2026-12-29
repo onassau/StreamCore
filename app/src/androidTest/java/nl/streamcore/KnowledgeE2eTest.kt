@@ -38,6 +38,8 @@ class KnowledgeE2eTest{
     private fun films()=titles.mapIndexed{i,t->Media("film-$i",source,t,MediaKind.MOVIE,url="https://stream.invalid/fixture/$i")}
     private fun cache()=MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))
     private val language get()=MetadataPreferences(context).language()
+    /** What the add-on asked of this device while a step ran, for the message when that step fails. */
+    private val asked=java.util.concurrent.ConcurrentLinkedQueue<String>().also{q->val start=System.currentTimeMillis();KnowledgeHostService.answered={op,status->q+="${(System.currentTimeMillis()-start)/1000}s $op $status"}}
     private suspend fun stored(m:Media)=metadataLanguages.keys.mapNotNull{cache().match(MetadataFilterIdentity.from(m).key(it))}.singleOrNull()
 
     /** Closes the app and finishes its cancelled work on the main thread, before the rule cleans up on the test thread. */
@@ -248,14 +250,14 @@ class KnowledgeE2eTest{
                 repeat(10){compose.mainClock.advanceTimeByFrame();Thread.sleep(50)}
             }
             val ref=WatchOn.state.value.sent.single().ask.id
-            fail("Reply: "+WatchOn.state.value.sent.map{it.reply}+", places: "+WatchOn.state.value.far.size+", delivery: "+runBlocking{MetadataCacheDb.get(context).knowledge().peers(ref).map{it.state}})
+            fail("Reply: "+WatchOn.state.value.sent.map{it.reply}+", places: "+WatchOn.state.value.far.size+", delivery: "+runBlocking{MetadataCacheDb.get(context).knowledge().peers(ref).map{it.state}}+", asked: "+asked.take(40))
         }
     }
     /** The tablet gets the question on its screen. Playing itself is left out, because these addresses lead nowhere. */
     @Test fun watchTablet(){
         step("watchTablet");awayCatalog()
         app{
-            try{until(240_000){shown(hasTestTag("watch-call"))}}catch(e:AssertionError){throw AssertionError("Questions: "+WatchOn.state.value.calls.map{it.reply}+", kids: "+KidsMode.on+", allowed: "+WatchOn.allowed(context)+". "+e.message,e)}
+            try{until(240_000){shown(hasTestTag("watch-call"))}}catch(e:AssertionError){throw AssertionError("Questions: "+WatchOn.state.value.calls.map{it.reply}+", kids: "+KidsMode.on+", allowed: "+WatchOn.allowed(context)+", asked: "+asked.take(40)+". "+e.message,e)}
             shot("watch-call")
             val call=WatchOn.state.value.calls.single();assertEquals(43*60_000L,call.ask.spot.position)
             runBlocking{WatchOn.reply(context,call.id,WatchReply.WATCHING)}

@@ -70,6 +70,14 @@ def scenario(name, numbers, action):
     print(f"[{status}] {name} ({results[-1]['seconds']} s) {detail}", flush=True)
     return status == "PASS"
 
+def addon_state(device):
+    """When a delivery stays away: did the add-on reach the other device, and what does it still hold? States and times only."""
+    contact = adb(device, "shell", "run-as", MESH, "sh", "-c", "'grep -ho \"name=.at[^/]*value=.[0-9]*\" shared_prefs/*.xml | sed s/at[.][0-9a-f]*/at/'", check=False)
+    log = adb(device, "logcat", "-d", "-v", "time", "-t", "4000", "*:W", check=False)
+    lines = [l[:300] for l in log.splitlines() if "streamcore" in l.lower() or "ActivityManager" in l or "System.err" in l]
+    return f"{device} now {adb(device, 'shell', 'date', '+%s', check=False).strip()} contact {contact.strip()}\n" + "\n".join(lines[-60:]) + "\n" + \
+        adb(device, "shell", "dumpsys", "activity", "services", MESH, check=False)[:3000]
+
 def seed(device, provider="provider-a", **extra):
     core(device, "seed", provider=provider, trust=MESH, **extra)
 
@@ -172,6 +180,7 @@ def main():
             with ThreadPoolExecutor(2) as pool:
                 tablet = pool.submit(core, B, "watchTablet"); phone = pool.submit(core, A, "watchPhone")
                 problems = [f"{name}: {e}" for name, f in (("phone", phone), ("tablet", tablet)) if (e := f.exception())]
+            if problems: problems += [addon_state(A), addon_state(B)]
             if problems: raise RuntimeError("\n".join(problems))
         scenario("A film sent to the other device is accepted there and tells how far it came", [], watch_on)
         def revoked():

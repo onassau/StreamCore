@@ -71,6 +71,10 @@ class KnowledgeHostService:Service(){
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
     private val gate=Mutex()
     private val queued=java.util.concurrent.atomic.AtomicInteger()
+    internal companion object{
+        /** For tests: which question of the add-on got which status, never what it was about. */
+        @Volatile var answered:((Int,String)->Unit)?=null
+    }
     override fun onCreate(){
         super.onCreate()
         worker=HandlerThread("knowledge-host").apply{start()}
@@ -94,6 +98,7 @@ class KnowledgeHostService:Service(){
         fun send(body:Bundle){
             if(!authorized(uid))return
             body.putString("id",id);body.putInt("version",BundleWire.VERSION);body.putInt("operation",op)
+            answered?.invoke(op,body.getString("status").orEmpty())
             runCatching{reply.send(Message.obtain(null,BundleWire.HOST_RESPONSE).apply{this.data=body})}
         }
         fun status(value:String)=Bundle().apply{putString("status",value)}
