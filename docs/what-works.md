@@ -1,6 +1,6 @@
 # What works, and how we know
 
-*Updated 29 December 2026, for the development version v0.9.2 (build 142).* [Documentation home](README.md) · [Roadmap](roadmap.md)
+*Updated 29 December 2026, for the development version v0.9.2 (build 143).* [Documentation home](README.md) · [Roadmap](roadmap.md)
 
 This page is the one place that says what StreamCore can do today, what proves it, and which decisions hold. Older design pages describe the moment they were written. **Where a page disagrees with this one, this one counts**; where this page disagrees with the code or a test, the code counts and this page needs a correction.
 

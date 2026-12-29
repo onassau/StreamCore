@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.2 — Watch on another device, and every list stays put (development · code 142)
+## v0.9.2 — Watch on another device, and every list stays put (development · code 143)
 
 **Watching on another device** (code 140)
 
@@ -28,6 +28,10 @@ This part needs Synced Devices Mesh v0.8.2 (build 23) on the device that sends; 
 - What you hide still disappears at once.
 
 Needs no newer add-on. [How it works](docs/catalog-continuity.md#v092--one-solution-for-every-list).
+
+**Back in a search, one step at a time** (code 143)
+
+- **With the keyboard open, back only closes the keyboard.** Your words and the results stay. Back again clears the search and brings the list to the top. Before, the first press did both. This applies to every list that you can search. [How it works](docs/cinematic-interface.md#starting-over).
 
 Not yet tested on physical devices.
 

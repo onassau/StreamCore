@@ -1,5 +1,7 @@
 package nl.streamcore
 
+import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
@@ -15,7 +17,9 @@ import androidx.compose.ui.unit.dp
 import androidx.activity.ComponentActivity
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
+import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,9 +37,9 @@ class SearchBackUiTest{
                 var top by remember{mutableIntStateOf(0)}
                 BackHandler{left++}
                 // The field scrolls along, as in Discover: back must work when it is out of sight.
-                val back=rememberSearchBack(query){query="";top++}
+                SearchBack(query){query="";top++}
                 LazyColumn(Modifier.height(400.dp).testTag("list"),state=rememberListFrom(top)){
-                    item{OutlinedTextField(query,{query=it},Modifier.testTag("field").then(back))}
+                    item{OutlinedTextField(query,{query=it},Modifier.testTag("field"))}
                     items(80,key={it}){Text("Film $it",Modifier.height(48.dp))}
                 }
             }
@@ -50,25 +54,50 @@ class SearchBackUiTest{
         back()
         assertEquals("Without a search back does what it did before",1,left)
     }
-    /** With an open keyboard the system offers the press to the field before it closes the keyboard. */
-    @Test fun oneBackWhileTypingIsEnough(){
+    /** Some phones offer back to the page although the keyboard is open: then the words stay, too. */
+    @Test fun backWithAnOpenKeyboardKeepsTheWords(){
+        var left=0;var open=true
+        compose.setContent{
+            var query by remember{mutableStateOf("Harry")}
+            BackHandler{left++}
+            SearchBack(query,keyboardOpen={open}){query=""}
+            OutlinedTextField(query,{query=it})
+        }
+        back()
+        compose.onNodeWithText("Harry").assertIsDisplayed()
+        open=false
+        back()
+        compose.onNodeWithText("Harry").assertDoesNotExist()
+        assertEquals("Both presses belong to the search",0,left)
+        back()
+        assertEquals(1,left)
+    }
+    /** The same with the keyboard of the device and the key itself, on the path that a person uses. */
+    @Test fun theKeyClosesTheKeyboardBeforeItClearsTheSearch(){
+        assumeFalse("Robolectric has no keyboard",Build.FINGERPRINT=="robolectric")
+        val test=InstrumentationRegistry.getInstrumentation()
+        test.uiAutomation.executeShellCommand("settings put secure show_ime_with_hard_keyboard 1").use{ParcelFileDescriptor.AutoCloseInputStream(it).readBytes()}
         var left=0
         compose.setContent{
             var query by remember{mutableStateOf("Harry")}
             BackHandler{left++}
-            OutlinedTextField(query,{query=it},Modifier.testTag("field").then(rememberSearchBack(query){query=""}))
+            SearchBack(query){query=""}
+            OutlinedTextField(query,{query=it},Modifier.testTag("field"))
         }
-        compose.onNodeWithTag("field").requestFocus()
-        fun press()=compose.runOnUiThread{listOf(KeyEvent.ACTION_DOWN,KeyEvent.ACTION_UP).map{compose.activity.window.decorView.dispatchKeyEventPreIme(KeyEvent(it,KeyEvent.KEYCODE_BACK))}.all{it}}
-        assertTrue(press());compose.waitForIdle()
-        compose.onNodeWithText("Harry").assertDoesNotExist()
+        val root=compose.activity.window.decorView
+        fun open()=compose.runOnUiThread{isKeyboardOpen(root)}
+        compose.onNodeWithTag("field").performClick()
+        compose.waitUntil("The keyboard opens",15_000){open()}
+        test.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.waitUntil("The keyboard closes",15_000){!open()}
+        compose.onNodeWithText("Harry").assertIsDisplayed()
+        test.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.waitUntil("The search empties",15_000){compose.onAllNodesWithText("Harry").fetchSemanticsNodes().isEmpty()}
         assertEquals(0,left)
-        compose.onNodeWithTag("field").requestFocus()
-        assertFalse("An empty field leaves the press to the keyboard",press())
     }
     @Test fun aSearchThatIsNotInViewLeavesBackAlone(){
         var left=0;var cleared=0
-        compose.setContent{BackHandler{left++};rememberSearchBack("Harry",enabled=false){cleared++}}
+        compose.setContent{BackHandler{left++};SearchBack("Harry",enabled=false){cleared++}}
         back()
         assertEquals(1,left);assertEquals(0,cleared)
     }
