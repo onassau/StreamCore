@@ -30,4 +30,21 @@ class CatalogViewRulesTest{
         val wrong=sources.flatMap{file->file.readLines().filter{"refresh is LoadState.Loading" in it && "ProgressIndicator" in it && "itemCount==0" !in it && ".align(" !in it}.map{file.name+": "+it.trim().take(120)}}
         assertEquals(emptyList<String>(),wrong)
     }
+    /** A title card that comes, goes or moves in a list does so with the shared animation, also when metadata moves it. */
+    @Test fun everyTitleInAListMovesQuietly(){
+        val card=Regex("""\b(MediaGridCard|CatalogRowCard|ExternalTitleCard|EntryCard|WorkCard|SeriesFilmCard|FilmSeriesCard|TimelineCard)\(""")
+        val list=Regex("""\bitems(Indexed)?\(""")
+        val wrong=sources.flatMap{file->
+            val text=file.readText();val lists=list.findAll(text).map{it.range.first}.toList()
+            card.findAll(text).filter{!text.substring(0,it.range.first).endsWith("fun ")}.mapNotNull{found->
+                // The card belongs to the nearest list before it in the same function.
+                val start=lists.lastOrNull{it<found.range.first} ?: return@mapNotNull null
+                val between=text.substring(start,text.indexOf('\n',found.range.last))
+                (file.name+": "+between.take(80)).takeUnless{"\n}" in between || "quietly(" in between}
+            }
+        }
+        assertEquals("Wrap the card in quietly()",emptyList<String>(),wrong)
+        val own=sources.filter{it.name !in setOf("CatalogContinuity.kt","ProcessQueue.kt")}.flatMap{file->file.readLines().filter{".animateItem(" in it}.map{file.name+": "+it.trim().take(120)}}
+        assertEquals("Use quietly(), so everything moves alike",emptyList<String>(),own)
+    }
 }
