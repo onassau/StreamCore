@@ -294,15 +294,16 @@ class KnowledgeE2eTest{
             val dao=MetadataCacheDb.get(context).knowledge();val device=runBlocking{KnowledgeSync.devices(context).devices.single()}
             fun states(refs:List<String>)=runBlocking{refs.map{r->dao.peers(r).singleOrNull()?.state ?: "NONE"}}
             fun done(state:String)=state=="APPLIED" || state=="SAME"
-            fun wait(what:String,condition:()->Boolean){val end=System.currentTimeMillis()+240_000;while(!condition()){if(System.currentTimeMillis()>end)fail("Not reached: $what");repeat(4){compose.mainClock.advanceTimeByFrame();Thread.sleep(25)}}}
+            fun wait(what:String,seen:()->Any,condition:()->Boolean){val end=System.currentTimeMillis()+240_000;while(!condition()){if(System.currentTimeMillis()>end)fail("Not reached: $what; ${seen()}");repeat(4){compose.mainClock.advanceTimeByFrame();Thread.sleep(25)}}}
             val batches=crowd.chunked(BundleWire.MAX_ITEMS).map{part->KnowledgeRequestRow(java.util.UUID.randomUUID().toString(),"MOVIE",source,KnowledgeBatch.id(part.map{it.id}),1,1,"PLANNED")}
             runBlocking{for(row in batches){dao.putRequest(row);assertEquals(SyncStart.PLANNED,KnowledgeSync.submit(context,row))}}
-            wait("the synchronization runs"){states(batches.map{it.ref}).any{done(it) || it=="ACTIVE" || it=="SENT"}}
+            wait("the synchronization runs",{states(batches.map{it.ref})}){states(batches.map{it.ref}).any{done(it) || it=="ACTIVE" || it=="SENT"}}
             val started=System.nanoTime();assertEquals(SyncStart.PLANNED,runBlocking{WatchOn.send(context,device,films()[0],"Voorbeeldfilm",43*60_000L,7_200_000L)})
             val ask=WatchOn.state.value.sent.single().ask.id
-            wait("the question arrived"){done(states(listOf(ask)).single())}
+            wait("the question arrived",{states(listOf(ask)+batches.map{it.ref})}){done(states(listOf(ask)).single())}
+            fun answers()=this@KnowledgeE2eTest.asked.toList().takeLast(30)
             val asked=(System.nanoTime()-started)/1_000_000;val left=states(batches.map{it.ref}).count{!done(it)}
-            wait("the rest arrived"){states(batches.map{it.ref}).all(::done)}
+            wait("the rest arrived",{"question after $asked ms, $left waited then, now "+states(batches.map{it.ref})+", last answers "+answers()}){states(batches.map{it.ref}).all(::done)}
             // Before this build the add-on delivered in the order of asking; the exchange itself must work with both.
             val addon=requireNotNull(KnowledgeSelection(context).read()).component.packageName
             if(context.packageManager.getPackageInfo(addon,0).longVersionCode>=23)assertTrue("Only $left of ${batches.size} still waited",left>=batches.size/2)
