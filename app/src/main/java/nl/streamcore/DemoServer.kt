@@ -96,7 +96,7 @@ internal class DemoServer(private val files:DemoFiles,private val rounds:DemoRou
         "get_vod_streams"->{val round=rounds.next("movie");JSONArray(catalog.movies.flatMap{m->m.streams.filter{it.listed(round)}.map{s->JSONObject().put("stream_id",s.id).put("name",s.name).put("category_id",s.category)
             .put("container_extension",extension(s.video)).put("stream_icon",art(m.poster)).put("plot",m.plot).put("release_date",m.released).put("added",added(m.added,s.id))}}).toString()}
         "get_series"->{val round=rounds.next("series");JSONArray(catalog.series.flatMap{m->m.listings.filter{it.listed(round)}.map{s->JSONObject().put("series_id",s.id).put("name",s.name).put("category_id",s.category)
-            .put("cover",art(m.poster)).put("plot",m.plot).put("releaseDate",m.released).put("added",added(m.added,s.id))}}).toString()}
+            .put("cover",art(m.poster)).put("plot",m.plot).put("releaseDate",m.released).put("last_modified",added(m.added,s.id))}}).toString()}
         "get_live_streams"->JSONArray(catalog.channels.map{JSONObject().put("stream_id",it.id).put("name",it.name).put("category_id",it.category).put("stream_icon",art(it.logo)).put("epg_channel_id",it.epgId)}).toString()
         "get_series_info"->episodes(url.queryParameter("series_id")?.toLongOrNull())
         else->"[]"

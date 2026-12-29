@@ -96,7 +96,7 @@ internal fun collapseRailProjection(rows:List<RailProjectionRow>):List<CatalogRa
     val counts=rows.asSequence().filter{it.matched || it.presentationKey.startsWith("g:canonical:")}
         .groupingBy{it.presentationKey}.eachCount()
     return rows.filter{it.matched}.map{r->CatalogRailRow(r.source,r.generation,r.id,r.title,r.category,r.releaseDate,
-        r.presentationKey,counts[r.presentationKey] ?: 1)}
+        r.presentationKey,counts[r.presentationKey] ?: 1,r.added,r.year)}
 }
 /** [entries] may also contain titles that are not in the catalog; [cards] never does. */
 internal data class CatalogRail(val label:String,val cards:List<CatalogRailRow>,val key:String="l:"+label,val collection:MediaCollection?=null,
@@ -106,10 +106,13 @@ internal data class CatalogRail(val label:String,val cards:List<CatalogRailRow>,
     /** Not from the provider: a new one starts on top. */
     val added get()=collection!=null || series.isNotEmpty()
 }
-private val ownRailNames by lazy{parseGenreRules(defaultGenreRulesText).orEmpty().map{it.label}.toSet()+"Overig"+"Overig / onbekend genre"}
+private const val UNKNOWN_GENRE="Overig / onbekend genre"
+private val ownRailNames by lazy{parseGenreRules(defaultGenreRulesText).orEmpty().map{it.label}.toSet()+"Overig"+UNKNOWN_GENRE}
 /** The names of the app itself are translated; what the provider or the user wrote stays as it is. */
 internal fun railName(label:String)=if(label in ownRailNames)tr(label) else label
-internal data class CatalogRailIndex(val channels:List<CatalogRail>,val genres:List<CatalogRail>,val rows:List<CatalogRailRow> = emptyList())
+internal data class CatalogRailIndex(val channels:List<CatalogRail>,val genres:List<CatalogRail>,val rows:List<CatalogRailRow> = emptyList(),
+    /** With [ranking], new and popular rails come first; [usual] is the order in which they stand without it. */
+    val ranking:CatalogRanking?=null,val usual:List<String> = emptyList())
 
 /** Words around a genre that do not make it another category. */
 private val genreFiller=setOf("en","and","et","und","film","films","movie","movies","serie","series","tv","vod")
@@ -137,7 +140,8 @@ internal fun mainGenreRail(rails:Map<String,List<String>>,known:List<String>,ver
 
 /** One card per confirmed presentation key per rail; membership can come from any eligible variant.
  * With [mainGenreOnly], for search results, a title stands in one genre at most; channels and other categories still repeat it. */
-internal fun buildCatalogRails(rows:List<CatalogRailRow>,rules:List<GenreRailRule>,genres:Map<MetadataFilterIdentity,List<String>>,kind:String,channelRules:List<ChannelRailRule> = defaultChannelRules,mainGenreOnly:Boolean=false):CatalogRailIndex{
+internal fun buildCatalogRails(rows:List<CatalogRailRow>,rules:List<GenreRailRule>,genres:Map<MetadataFilterIdentity,List<String>>,kind:String,channelRules:List<ChannelRailRule> = defaultChannelRules,mainGenreOnly:Boolean=false,ranking:CatalogRanking?=null):CatalogRailIndex{
+    ranking?.learn(rows)
     val channels=linkedMapOf<String,LinkedHashMap<String,CatalogRailRow>>()
     val genreRows=linkedMapOf<String,LinkedHashMap<String,CatalogRailRow>>()
     val genreMatchers=rules.map{r->r.label to (listOf(r.label)+r.aliases).map(::railWords).distinct()}
@@ -174,10 +178,32 @@ internal fun buildCatalogRails(rows:List<CatalogRailRow>,rules:List<GenreRailRul
             }
             if(genresForBundle.size>1)mainGenreRail(genresForBundle.associateWith{listOf(it)},described.toList(),inGenre)?.let{main->genresForBundle.retainAll{it==main}}
         }
-        if(genresForBundle.isEmpty())genreRows.getOrPut("Overig / onbekend genre"){linkedMapOf()}[representative.presentationKey]=representative
+        if(genresForBundle.isEmpty())genreRows.getOrPut(UNKNOWN_GENRE){linkedMapOf()}[representative.presentationKey]=representative
         else genresForBundle.forEach{label->genreRows.getOrPut(label){linkedMapOf()}[representative.presentationKey]=representative}
     }
-    fun rail(label:String,values:Map<String,CatalogRailRow>,prefix:String)=CatalogRail(label,values.values.toList(),prefix+label)
-    return CatalogRailIndex(channels.entries.sortedWith(compareBy({channelRules.indexOfFirst{rule->rule.label==it.key}.let{rank->if(rank>=0)rank else if(it.key=="Overig")Int.MAX_VALUE else channelRules.size}},{it.key.lowercase(Locale.ROOT)})).map{rail(it.key,it.value,"c:")},
-        (rules.map{it.label}+"Overig / onbekend genre").distinct().mapNotNull{label->genreRows[label]?.let{rail(label,it,"g:")}},rows)
+    // The versions of a title within one rail, so its place does not depend on what is found elsewhere.
+    fun best(kept:Map<String,LinkedHashMap<String,CatalogRailRow>>,of:(CatalogRailRow)->Collection<String>):Map<String,Map<String,Double>>{
+        val scores=HashMap<String,HashMap<String,Double>>()
+        if(ranking!=null)for(row in rows)for(label in of(row))if(kept[label]?.containsKey(row.presentationKey)==true)
+            scores.getOrPut(label){HashMap()}.merge(row.presentationKey,ranking.of(row),::maxOf)
+        return scores
+    }
+    val inGenres=HashMap<String,MutableList<String>>()
+    if(ranking!=null)genreRows.forEach{(label,cards)->cards.keys.forEach{inGenres.getOrPut(it){mutableListOf()}+=label}}
+    val channelScores=best(channels){listOf(channelCache.getValue(it.category))}
+    val genreScores=best(genreRows){inGenres[it.presentationKey].orEmpty()}
+    fun rail(label:String,values:Map<String,CatalogRailRow>,prefix:String,scores:Map<String,Double>?)=
+        CatalogRail(label,if(scores==null)values.values.toList() else values.values.sortedByDescending{scores[it.presentationKey] ?: 0.0},prefix+label)
+    fun ranked(rails:List<CatalogRail>,scores:Map<String,Map<String,Double>>,movable:(CatalogRail)->Boolean):List<CatalogRail>{
+        if(ranking==null)return rails
+        val moving=rails.filter(movable).sortedByDescending{r->ranking.rail(r.key,r.cards.take(10).map{scores[r.label]?.get(it.presentationKey) ?: 0.0})}.iterator()
+        return rails.map{if(movable(it))moving.next() else it}
+    }
+    val channelRails=channels.entries.sortedWith(compareBy({channelRules.indexOfFirst{rule->rule.label==it.key}.let{rank->if(rank>=0)rank else if(it.key=="Overig")Int.MAX_VALUE else channelRules.size}},{it.key.lowercase(Locale.ROOT)})).map{rail(it.key,it.value,"c:",channelScores[it.key])}
+    val genreRails=(rules.map{it.label}+UNKNOWN_GENRE).distinct().mapNotNull{label->genreRows[label]?.let{rail(label,it,"g:",genreScores[label])}}
+    val linked=channelRules.mapTo(HashSet()){it.label}
+    // Somebody who wrote the genres down chose their order as well.
+    val ownGenres=rules!=parseGenreRules(defaultGenreRulesText)
+    return CatalogRailIndex(ranked(channelRails,channelScores){it.label !in linked && it.label!="Overig"},
+        ranked(genreRails,genreScores){!ownGenres && it.label!=UNKNOWN_GENRE},rows,ranking,if(ranking==null)emptyList() else (channelRails+genreRails).map{it.key})
 }

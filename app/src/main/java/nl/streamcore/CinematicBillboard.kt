@@ -51,11 +51,18 @@ import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
 internal const val HERO_LIMIT=5
-private const val HERO_CANDIDATES=30
+private const val HERO_CANDIDATES=60
+private const val HERO_BEST=30
 
-/** The top of the first rails, once per bundle, in the order in which the user sees them. */
-internal fun heroCandidates(rails:List<CatalogRail>,limit:Int=HERO_CANDIDATES):List<CatalogRailRow> =
-    rails.asSequence().take(4).flatMap{it.cards.asSequence().take(10)}.distinctBy{it.presentationKey}.take(limit).toList()
+/**
+ * Once per bundle: the newest and most popular titles of all rails that are shown, then the top of the first rails in the
+ * order in which the user sees them. Those are described first, so there is a picture among them early on.
+ */
+internal fun heroCandidates(rails:List<CatalogRail>,ranking:CatalogRanking?=null,limit:Int=HERO_CANDIDATES):List<CatalogRailRow>{
+    val best=if(ranking==null)emptyList() else rails.asSequence().flatMap{it.cards.asSequence().take(HERO_BEST)}.distinctBy{it.presentationKey}
+        .sortedByDescending(ranking::of).take(HERO_BEST).toList()
+    return (best.asSequence()+rails.asSequence().take(4).flatMap{it.cards.asSequence().take(10)}).distinctBy{it.presentationKey}.take(limit).toList()
+}
 
 /** Which stream was featured, and how many versions its bundle had. */
 internal data class FeaturedRef(val source:String,val id:String,val versions:Int=1)
@@ -84,7 +91,7 @@ internal suspend fun MainModel.keptMedia(ref:FeaturedRef,scope:CatalogBrowseScop
  * come before it, and the first of them is kept for the next visit, so that one starts with another title.
  * Titles with a real backdrop win. Without any metadata add-on the first title keeps its own provider poster.
  */
-@Composable internal fun rememberHeroes(vm:MainModel,scope:CatalogBrowseScope,mode:CatalogRailMode,rails:List<CatalogRail>?,enabled:Boolean,featured:Boolean=true):List<HeroTitle>{
+@Composable internal fun rememberHeroes(vm:MainModel,scope:CatalogBrowseScope,mode:CatalogRailMode,rails:List<CatalogRail>?,enabled:Boolean,featured:Boolean=true,ranking:CatalogRanking?=null):List<HeroTitle>{
     val context=LocalContext.current.applicationContext
     val revision by MetadataPreferences.changes.collectAsState()
     val language=remember(context,revision){MetadataPreferences(context).language()}
@@ -109,7 +116,7 @@ internal suspend fun MainModel.keptMedia(ref:FeaturedRef,scope:CatalogBrowseScop
                 heroes=listOfNotNull(kept)
                 return@LaunchedEffect
             }
-            val candidates=heroCandidates(rails)
+            val candidates=withContext(Dispatchers.Default){heroCandidates(rails,ranking)}
             if(candidates.isEmpty()){heroes=emptyList();return@LaunchedEffect}
             val rows=rails.asSequence().flatMap{it.cards}
             // The same stream stays featured when its bundle changes.

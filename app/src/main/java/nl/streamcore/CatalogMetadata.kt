@@ -3,7 +3,7 @@ package nl.streamcore
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** Xtream's explicit added field is in epoch seconds. Do not derive dates from IDs or titles. */
+/** Xtream's explicit added field is in epoch seconds. Series have last_modified instead: the date of their newest episode. Do not derive dates from IDs or titles. */
 fun providerAddedMillis(value:String?):Long? =
     value?.trim()?.toLongOrNull()?.takeIf{it in 1L..7258118400L}?.let{it*1000L}
 
