@@ -1,6 +1,5 @@
 package nl.streamcore
 
-import android.util.LruCache
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -135,50 +134,71 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
 @Composable internal fun rememberCatalogRails(vm:MainModel,scope:CatalogBrowseScope,session:String,sourceScope:String,
     bundled:Boolean,rules:List<GenreRailRule>,channelRules:List<ChannelRailRule>,enabled:Boolean,initial:CatalogRailIndex?=null):RailLoad{
     val c=scope.choice
-    var rows by remember(scope,session,sourceScope,bundled){mutableStateOf<List<CatalogRailRow>?>(null)}
-    var error by remember(scope,session,sourceScope,bundled){mutableStateOf(false)}
+    // The rails belong to the request. Everything else that changes is read behind them, see CatalogContinuity.
+    val request=remember(scope){scope.request()}
+    var rows by remember(request,bundled){mutableStateOf<List<CatalogRailRow>?>(null)}
+    var error by remember(request,bundled){mutableStateOf(false)}
     val context=LocalContext.current.applicationContext
     val revision by MetadataPreferences.changes.collectAsState()
     val language=remember(context,revision){MetadataPreferences(context).language()}
     var metadata by remember(scope.sources,scope.kind,language){mutableStateOf<Map<MetadataFilterIdentity,List<String>>>(emptyMap())}
-    var index by remember(scope,session,sourceScope,bundled){mutableStateOf(initial)}
-    var eligibilityRevision by remember(scope){mutableLongStateOf(0L)}
-    val firstSession=remember{session}
-    // Do not display a retained index after a hard physical eligibility change, including while flat.
+    var index by remember(request,bundled){mutableStateOf(initial)}
+    var eligibilityRevision by remember(request){mutableLongStateOf(0L)}
+    var changes by remember(request){mutableLongStateOf(0L)}
+    val inputs by rememberUpdatedState(RailInputs(scope,session,sourceScope,changes))
+    val firstInputs=remember(request,bundled){inputs}
     var observed by remember{mutableStateOf(false)}
     LaunchedEffect(enabled){if(enabled)observed=true}
-    LaunchedEffect(scope,vm.engine.db,observed){
+    // Do not display a retained index after somebody hid something or moved it to another country, including while flat.
+    LaunchedEffect(request,vm.engine.db,observed){
         if(!observed)return@LaunchedEffect
-        val tables=buildList{
-            addAll(listOf("active_catalog","visibility_rules","group_regions","country_overrides"))
-            if(c.favorites)add("personal_library_entries")
-            if(c.sort==BrowseSort.MANUAL)add("manual_order")
-        }
-        vm.engine.db.invalidationTracker.createFlow(*tables.toTypedArray(),emitInitialState=false).collect{
+        vm.engine.db.invalidationTracker.createFlow("visibility_rules","country_overrides",emitInitialState=false).collect{
             rows=null;index=null;eligibilityRevision++
         }
     }
-    LaunchedEffect(scope,session,sourceScope,bundled,enabled,eligibilityRevision){
+    // A finished import, a favorite or another order changes the rails that are there.
+    LaunchedEffect(request,vm.engine.db,observed){
+        if(!observed)return@LaunchedEffect
+        val tables=buildList{
+            addAll(listOf("active_catalog","group_regions"))
+            if(c.favorites)add("personal_library_entries")
+            if(c.sort==BrowseSort.MANUAL)add("manual_order")
+        }
+        vm.engine.db.invalidationTracker.createFlow(*tables.toTypedArray(),emitInitialState=false).collect{changes++}
+    }
+    LaunchedEffect(request,bundled,enabled,eligibilityRevision){
         if(!enabled)return@LaunchedEffect
         val requestedRevision=eligibilityRevision
         // An index handed over by another screen is current until the catalog or the identities change.
-        if(initial!=null && index===initial && requestedRevision==0L && session==firstSession)return@LaunchedEffect
+        if(initial!=null && index===initial && requestedRevision==0L)snapshotFlow{inputs}.first{it!=firstInputs}
         if(scope.sources.isEmpty()){rows=emptyList();return@LaunchedEffect}
-        try{
-            while(isActive){
-                // This is a foreground browse, not optional work. No shared gate/mutex.
-                val started=android.os.SystemClock.elapsedRealtime()
+        val hold=BundleHold()
+        while(isActive){
+            // This is a foreground browse, not optional work. No shared gate/mutex.
+            val started=android.os.SystemClock.elapsedRealtime()
+            val wanted=inputs
+            var waiting=false
+            try{
+                val shown=rows
                 val next=withTimeoutOrNull(RAIL_READ_MS){
-                    val projection=vm.engine.db.readRailProjection(scope,session,sourceScope,bundled)
-                    withContext(Dispatchers.Default){collapseRailProjection(projection)}
+                    val projection=vm.engine.db.readRailProjection(wanted.scope,wanted.session,wanted.sourceScope,bundled)
+                    withContext(Dispatchers.Default){
+                        val found=collapseRailProjection(projection)
+                        hold.rows(shown,found,android.os.SystemClock.elapsedRealtime()).also{waiting=it!==found}
+                    }
                 }
                 if(requestedRevision==eligibilityRevision){
                     if(next!=null){rows=next;error=false}
                     else if(rows==null)error=true
                 }
-                delay(railRefreshDelay(android.os.SystemClock.elapsedRealtime()-started))
-            }
-        }catch(e:CancellationException){throw e}catch(_:Exception){if(requestedRevision==eligibilityRevision){rows=null;index=null;error=true}}
+            }catch(e:CancellationException){throw e}
+            // A failed refresh leaves the rails as they are; only a first read has nothing to show.
+            catch(_:Exception){if(requestedRevision==eligibilityRevision && rows==null)error=true}
+            val elapsed=android.os.SystemClock.elapsedRealtime()-started
+            val settle=railSettleDelay(elapsed)
+            delay(settle)
+            withTimeoutOrNull(if(waiting)BUNDLE_RECHECK_MS else (railRefreshDelay(elapsed)-settle).coerceAtLeast(1L)){snapshotFlow{inputs}.first{it!=wanted}}
+        }
     }
     // A native reader waiting for a saturated IO lane must not leave the UI spinning forever.
     LaunchedEffect(enabled,eligibilityRevision,index==null){
@@ -239,7 +259,8 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
         val heroes=rememberHeroes(vm,scope,mode,remember(rails){rails?.filter{it.cards.isNotEmpty()}}.takeIf{billboard},active)
         val list=rememberListFrom(top)
         val pager=rememberPagerFrom(top){heroes.size}
-        val resolved=remember(load.index){LruCache<CatalogRailRow,Media>(400)}
+        val request=remember(scope){scope.request()}
+        val known=remember(request){RailCards()}
         BillboardStage(heroes,pager,list,active && billboard)
         when{
             load.failed->TextButton(onClick=retry,modifier=Modifier.padding(horizontal=16.dp)){Text(tr("Categorieën laden mislukt · opnieuw proberen"))}
@@ -263,7 +284,7 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
                     }
                 }
                 items(rails,key={"rail:"+it.key},contentType={"rail"}){rail->
-                    Column(Modifier.helpTopic(if(rail.series.isNotEmpty())"rail.series" else if(rail.collection!=null)"rail.collection" else "rail"),verticalArrangement=Arrangement.spacedBy(8.dp)){
+                    Column(quietly().helpTopic(if(rail.series.isNotEmpty())"rail.series" else if(rail.collection!=null)"rail.collection" else "rail"),verticalArrangement=Arrangement.spacedBy(8.dp)){
                         RailHeader(rail,scope.kind==MediaKind.SERIES,openRail?.let{{it(rail)}},swipeRail?.takeIf{rail.entries.size>1}?.let{{it(rail)}})
                         if(rail.series.isNotEmpty()){
                             val seen=seenFilms(vm)
@@ -274,10 +295,10 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
                         }
                         val entries=remember(rail){railEntries(rail)}
                         LazyRow(state=rememberListFrom(top),horizontalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(horizontal=16.dp)){
-                            items(entries,key={it.key},contentType={if(it.row!=null)"poster" else "external"}){entry->
-                                Box(Modifier.width(124.dp)){
+                            items(entries,key={it.place},contentType={if(it.row!=null)"poster" else "external"}){entry->
+                                Box(quietly(Modifier.width(124.dp))){
                                     val row=entry.row
-                                    if(row!=null)RailMediaCard(row,vm,scope,openDetails,resolved)
+                                    if(row!=null)CatalogRowCard(row,scope.kind,vm,scope,known,openDetails,compare=true)
                                     else ExternalTitleCard(entry.title!!,false){openExternal(entry.title.ref)}
                                 }
                             }
@@ -303,21 +324,5 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
                 repeat(6){Box(Modifier.width(124.dp).aspectRatio(2f/3f).background(fill,MaterialTheme.shapes.small))}
             }
         }}
-    }
-}
-
-@Composable private fun RailMediaCard(row:CatalogRailRow,vm:MainModel,scope:CatalogBrowseScope,openDetails:(Media,Boolean)->Unit,known:LruCache<CatalogRailRow,Media>){
-    var media by remember(row,scope,known){mutableStateOf(known.get(row))}
-    var resolved by remember(row,scope,known){mutableStateOf(false)}
-    LaunchedEffect(row,scope,known){
-        if(media==null)media=vm.railMedia(row,scope.kind)?.also{known.put(row,it)}
-        resolved=true
-    }
-    val m=media
-    if(m==null)Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){if(resolved)Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(tr("Niet beschikbaar"),style=MaterialTheme.typography.labelSmall)}}
-    else{
-        LaunchedEffect(m,vm.identityEnabled){if(vm.identityEnabled)vm.identityRunner.offer(listOf(m))}
-        MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),
-            play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails,poster=true)
     }
 }

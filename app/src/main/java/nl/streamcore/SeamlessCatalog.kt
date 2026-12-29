@@ -87,10 +87,12 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
     val ids=remember(rows){rows.map{it.id}.distinct()}
     val titles=remember(rows){rows.map{it.identity().key}.distinct()}
     val c=scope.choice
-    // Fail closed on new window/query/session. No previous membership reused after invalidation.
+    // Fail closed on a new query. Within one query the last known bundles stay until the next read replaces them.
+    val request=remember(scope){scope.request()}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
-    var links by remember(scope,session,sourceScope){mutableStateOf<List<SeamlessMember>>(emptyList())}
-    var languageRows by remember(scope,session,sourceScope,large){mutableStateOf<List<SeamlessLanguageRow>>(emptyList())}
+    val hold=remember(request){BundleHold()}
+    var links by remember(request){mutableStateOf<List<SeamlessMember>>(emptyList())}
+    var languageRows by remember(request,large){mutableStateOf<List<SeamlessLanguageRow>>(emptyList())}
     LaunchedEffect(scope,ids,titles,session,sourceScope,lifecycle){
         if(ids.isEmpty() || titles.isEmpty() || scope.sources.isEmpty() ||
             ids.size+titles.size+scope.sources.size+c.excludedRegions.size>950){links=emptyList();return@LaunchedEffect}
@@ -98,7 +100,15 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
             c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
             metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
             .let{if(scope.search.isBlank())it.sampledCatalogSnapshot() else it.distinctUntilChanged()}
-            .catch{e->if(e is CancellationException)throw e;emit(emptyList())}.collect{links=it}}
+            .catch{e->if(e is CancellationException)throw e;emit(emptyList())}.collectLatest{next->
+                val loaded=rows.mapTo(HashSet()){PhysicalCatalogKey(it.source,it.id)}
+                while(true){
+                    val kept=hold.members(links,next,loaded,android.os.SystemClock.elapsedRealtime())
+                    links=kept
+                    if(kept===next)break
+                    delay(BUNDLE_RECHECK_MS)
+                }
+            }}
     }
     LaunchedEffect(scope,ids,titles,session,sourceScope,large,lifecycle){
         if(!large || ids.isEmpty() || titles.isEmpty() || scope.sources.isEmpty() ||
@@ -108,9 +118,9 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
             metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
             .sampledCatalogSnapshot().catch{e->if(e is CancellationException)throw e;emit(emptyList())}.collect{languageRows=it}}
     }
-    val previous=remember(scope,session,sourceScope){PreviousCards()}
+    val previous=remember(request){PreviousCards()}
     // Sample the currently rendered viewport at a data change, not on every scroll frame.
-    val result=remember(rows,links,scope,session,sourceScope){
+    val result=remember(rows,links,request){
         projectSeamless(rows,links,visibleCardScores(list,grid,layout),previous.value)
     }
     SideEffect{previous.value=result}
@@ -136,7 +146,7 @@ internal fun <T> Flow<T>.sampledCatalogSnapshot(interval:Long=5000L):Flow<T> = f
 /** Independent, lifecycle-bound snapshot; at most one expensive count at a time, never gates paging. */
 @Composable internal fun rememberSeamlessCount(dao:CatalogDao,scope:CatalogBrowseScope,session:String,
     sourceScope:String,active:Boolean,scrolling:()->Boolean):Int?{
-    var value by remember(scope,session,sourceScope,active){mutableStateOf<Int?>(null)}
+    var value by remember(scope.request(),active){mutableStateOf<Int?>(null)}
     val currentScrolling by rememberUpdatedState(scrolling)
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(dao,scope,session,sourceScope,active,lifecycle){

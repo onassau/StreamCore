@@ -142,10 +142,11 @@ internal suspend fun acceptedMetadata(context:Context,media:Media,language:Strin
     val context=LocalContext.current.applicationContext
     val revision by PosterChoiceStore.changes.collectAsState()
     val publication by IdentityPublication.session.collectAsState()
-    var chosen by remember(media,source,revision,publication){mutableStateOf<Pair<Media,Source>?>(null)}
+    // The chosen picture stays until the check says otherwise; a new bundle alone is no reason to show another one first.
+    var chosen by remember(media.source,media.id,media.kind,source){mutableStateOf<Pair<Media,Source>?>(null)}
     LaunchedEffect(media,source,revision,publication){
-        if(source?.enabled==true && PosterChoiceStore.has(context,media)){
-            chosen=try{withContext(Dispatchers.IO){PosterChoiceStore.provider(context,media)}}catch(e:CancellationException){throw e}catch(_:Exception){null}
+        chosen=if(source?.enabled!=true || !PosterChoiceStore.has(context,media))null else{
+            try{withContext(Dispatchers.IO){PosterChoiceStore.provider(context,media)}}catch(e:CancellationException){throw e}catch(_:Exception){null}
         }
     }
     val selected=chosen
