@@ -121,8 +121,8 @@ The demo provider is inside the app: bundles, film series, channels, a guide and
 <!-- versions -->
 | App | Signed release | Development version | Test build |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.9.2 (build 144)** | [latest from develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.1) | **v0.8.4 (build 25)** | [latest from develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.9.2 (build 147)** | [latest from develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.1) | **v0.8.5 (build 26)** | [latest from develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.1) | **v0.8.2 (build 23)** | [latest from develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema/tree/develop) | not yet | **v0.1.0 (build 1)** | [latest from develop](https://github.com/onassau/StreamCore-OfflineTravelCinema/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 <!-- /versions -->
@@ -144,6 +144,7 @@ StreamCore organizes and plays streams from authorized IPTV sources. It is not a
 | Version | What changes for you |
 | --- | --- |
 | v0.9.2 (development) | [Watch on another device](docs/watch-on.md): send a film to a linked phone or tablet, which asks whether to watch and starts where you were; every profile can continue watching everywhere |
+| v0.9.2 (development) | [Every collection of a film](docs/film-series.md#a-film-in-several-collections), the best known on top, and [your own films in it](docs/film-series.md#your-own-films-in-a-collection): add what you miss, leave out what you do not want, and [share it](docs/film-series.md#share-your-changes) with other profiles and devices if you like |
 | v0.9.2 (development) | [The library and Time Machine stay put too](docs/catalog-continuity.md#v092--one-solution-for-every-list), by the same rules as Films, Series and Discover |
 | v0.9.1 (development) | [A list that stays put](docs/catalog-continuity.md#v091--rows-that-stay): new information and bundles change the posters concerned, with a small animation, instead of building the screen again |
 | v0.9.0 (development) | [TV and guide in one place](docs/tv-guide.md): one button switches between channels and timeline, with your favorites and filters in both, and a film that is halfway on TV [starts from the beginning](docs/tv-guide.md#watch-from-the-beginning) when your own catalog has it |

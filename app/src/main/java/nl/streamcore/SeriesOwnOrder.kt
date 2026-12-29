@@ -5,6 +5,8 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -22,9 +24,6 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.zIndex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -58,38 +57,49 @@ internal fun <T> List<T>.moved(from:Int,to:Int)=if(from !in indices || to !in in
 
 // --- storage ---------------------------------------------------------------------------------------------------
 internal enum class SeriesCheck(private val nl:String,val days:Int){OFF("Uit",0),WEEKLY("Wekelijks",7),MONTHLY("Maandelijks",30);val label get()=tr(nl)}
-/** Per profile and on this device only. Nothing that is fetched ever writes here, so an update cannot undo a choice. */
+/** Per profile, or of all profiles that share, see [SeriesShare]. Nothing that is fetched ever writes here, so an update cannot undo a choice. */
 internal class SeriesOwnOrders(context:Context,profile:ProfileContext){
     private val prefs=profilePrefs(context,"series-own",profile)
-    private fun list(key:String)=prefs.getString(key,null)?.split(",")?.filter{it.isNotBlank()}?.takeIf{it.isNotEmpty()}
-    fun own(series:String)=list("order:$series")
-    fun active(series:String)=prefs.getBoolean("active:$series",false) && own(series)!=null
+    private val sharing=SeriesShare.sharing(context,profile)
+    /** The order itself can be shared; which order is on screen is up to each profile. */
+    private val orders=if(sharing)profilePrefs(context,"series-own",SeriesShare.SCOPE) else prefs
+    private fun list(key:String)=list(prefs,key)
+    fun own(series:String)=list(orders,"order:$series")
+    /** A shared order shows itself until the profile picks another. */
+    fun active(series:String)=prefs.getBoolean("active:$series",sharing) && own(series)!=null
     fun skipped(series:String)=list("skip:$series").orEmpty().toSet()
     fun suggest()=prefs.getBoolean("suggest",true)
     fun suggest(value:Boolean){prefs.edit().putBoolean("suggest",value).apply();revision.intValue++}
-    fun save(series:String,refs:List<String>){prefs.edit().putString("order:$series",refs.joinToString(",")).putBoolean("active:$series",true).apply();revision.intValue++}
+    fun save(series:String,refs:List<String>){orders.edit().putString("order:$series",refs.joinToString(",")).apply();prefs.edit().putBoolean("active:$series",true).apply();revision.intValue++}
     fun activate(series:String,value:Boolean){prefs.edit().putBoolean("active:$series",value).apply();revision.intValue++}
     fun skip(series:String,ref:String){prefs.edit().putString("skip:$series",(skipped(series)+ref).joinToString(",")).apply();revision.intValue++}
-    fun clear(series:String){prefs.edit().remove("order:$series").remove("active:$series").apply();revision.intValue++}
+    fun clear(series:String){orders.edit().remove("order:$series").apply();prefs.edit().remove("active:$series").apply();revision.intValue++}
     /** An order that was already made under the new key wins; ignored suggestions of both count. */
     fun move(from:String,to:String){
         val order=list("order:$from");val skip=skipped(from)
         if(order==null && skip.isEmpty())return
         prefs.edit().apply{
-            if(order!=null && own(to)==null)putString("order:$to",order.joinToString(",")).putBoolean("active:$to",active(from))
+            if(order!=null && list("order:$to")==null)putString("order:$to",order.joinToString(",")).apply{if(prefs.contains("active:$from"))putBoolean("active:$to",prefs.getBoolean("active:$from",false))}
             if(skip.isNotEmpty())putString("skip:$to",(skipped(to)+skip).joinToString(","))
             remove("order:$from").remove("active:$from").remove("skip:$from")
         }.apply();revision.intValue++
     }
     companion object{
         val revision=mutableIntStateOf(0)
-        fun move(context:Context,from:String,to:String)=LocalProfiles(context).read().profiles.forEach{SeriesOwnOrders(context,it.context).move(from,to)}
+        fun move(context:Context,from:String,to:String)=(LocalProfiles(context).read().profiles.map{it.context}+SeriesShare.SCOPE).forEach{SeriesOwnOrders(context,it).move(from,to)}
+        fun changed(){androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot{revision.intValue++}}
+        private fun list(prefs:android.content.SharedPreferences,key:String)=prefs.getString(key,null)?.split(",")?.filter{it.isNotBlank()}?.takeIf{it.isNotEmpty()}
+        fun orders(context:Context,profile:ProfileContext):Map<String,List<String>> = profilePrefs(context,"series-own",profile).let{p->p.all.keys.filter{it.startsWith("order:")}.mapNotNull{k->list(p,k)?.let{k.removePrefix("order:") to it}}.toMap()}
+        /** An empty order takes it away. */
+        fun put(context:Context,profile:ProfileContext,orders:Map<String,List<String>>){
+            check(profilePrefs(context,"series-own",profile).edit().apply{for((k,refs) in orders)if(refs.isEmpty())remove("order:$k") else putString("order:$k",refs.joinToString(","))}.commit())
+        }
     }
 }
 
 // --- screens ---------------------------------------------------------------------------------------------------
 /** The order in which one series is shown, with everything that can change it. */
-internal class SeriesArrangement(private val context:Context,private val profile:ProfileContext,val series:FilmSeries,val order:SeriesOrder,val own:List<String>?,val suggestion:SeriesSuggestion?,private val changed:(SeriesOrder)->Unit){
+internal class SeriesArrangement(private val context:Context,private val profile:ProfileContext,val series:FilmSeries,val order:SeriesOrder,val own:List<String>?,val suggestion:SeriesSuggestion?,val sharing:Boolean=false,val offer:SharedEntry?=null,private val changed:(SeriesOrder)->Unit){
     private val store=SeriesOwnOrders(context,profile)
     val films=if(order==SeriesOrder.OWN)ownOrder(series.films,own.orEmpty()) else series.ordered(order)
     /** The own order belongs to this series; the other two are the preference for all series. Switching keeps the own order. */
@@ -97,46 +107,61 @@ internal class SeriesArrangement(private val context:Context,private val profile
         if(value==SeriesOrder.OWN){if(own==null)save(films.map{it.ref}) else store.activate(series.key,true)}
         else{store.activate(series.key,false);SeriesSync.setOrder(context,profile,value);changed(value)}
     }
-    fun save(refs:List<String>)=store.save(series.key,refs)
-    fun clear()=store.clear(series.key)
+    fun save(refs:List<String>){store.save(series.key,refs);SeriesShare.changedSoon(context,profile,series.key)}
+    fun clear(){store.clear(series.key);SeriesShare.changedSoon(context,profile,series.key)}
+    fun share(on:Boolean)=SeriesShare.choose(context,profile,on)
+    fun decline()=SeriesShare.decline(context,profile)
     fun skip(ref:String)=store.skip(series.key,ref)
 }
 @Composable internal fun rememberSeriesArrangement(vm:MainModel,series:FilmSeries):SeriesArrangement{
     val context=LocalContext.current.applicationContext
     var general by remember(vm.profile){mutableStateOf(SeriesSync.order(context,vm.profile))}
     val revision=SeriesOwnOrders.revision.intValue
-    return remember(vm.profile,series,general,revision){
+    val book by SeriesShare.state.collectAsState()
+    LaunchedEffect(Unit){SeriesShare.load(context)}
+    return remember(vm.profile,series,general,revision,book){
         val store=SeriesOwnOrders(context,vm.profile);val own=store.own(series.key)
         // The preference stays, also when this one series has no known story order.
         val order=if(store.active(series.key))SeriesOrder.OWN else if(series.hasStory)general else SeriesOrder.RELEASE
-        SeriesArrangement(context,vm.profile,series,order,own,if(store.suggest())seriesSuggestion(series,own,store.skipped(series.key)) else null){general=it}
+        SeriesArrangement(context,vm.profile,series,order,own,if(store.suggest())seriesSuggestion(series,own,store.skipped(series.key)) else null,SeriesShare.sharing(context,vm.profile),
+            SeriesShare.offer(book,SeriesShare.choice(context,vm.profile),series.key)){general=it}
     }
 }
-@Composable internal fun OrderSwitch(a:SeriesArrangement){
+@Composable internal fun OrderSwitch(a:SeriesArrangement,edit:()->Unit){
     val series=a.series
-    var edit by androidx.compose.runtime.saveable.rememberSaveable(series.key){mutableStateOf(false)}
     Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()){
-            SeriesOrder.entries.forEachIndexed{i,o->
-                SegmentedButton(selected=a.order==o,onClick={if(o==SeriesOrder.OWN && a.own==null)edit=true;a.select(o)},enabled=o!=SeriesOrder.STORY || series.hasStory,
-                    shape=SegmentedButtonDefaults.itemShape(i,SeriesOrder.entries.size),icon={},modifier=Modifier.testTag("series-order:"+o.name)){
-                    Text(o.label,style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis)
+        val scheme=MaterialTheme.colorScheme
+        ChoiceBar(Modifier.fillMaxWidth()){
+            Row(Modifier.weight(1f).selectableGroup()){
+                SeriesOrder.entries.forEachIndexed{i,o->
+                    val chosen=a.order==o;val enabled=o!=SeriesOrder.STORY || series.hasStory
+                    if(i>0)ChoiceDivider()
+                    Box(Modifier.weight(1f).height(48.dp).background(if(chosen)scheme.secondaryContainer else scheme.surface).testTag("series-order:"+o.name)
+                        .selectable(selected=chosen,enabled=enabled,role=Role.RadioButton){if(o==SeriesOrder.OWN && a.own==null)edit();a.select(o)}.padding(horizontal=4.dp),contentAlignment=Alignment.Center){
+                        Text(o.label,style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis,
+                            color=if(chosen)scheme.onSecondaryContainer else scheme.onSurface.copy(alpha=if(enabled)1f else .38f))
+                    }
                 }
             }
+            // Opening the editor changes nothing yet. Adding and leaving out hold for every order; the first move makes it the own one.
+            ChoiceMenu(tr("Meer voor deze reeks"),Modifier.testTag("series-menu")){close->
+                DropdownMenuItem(text={Text(tr("Films en volgorde aanpassen"))},onClick={close();edit()},leadingIcon={Icon(Icons.Default.SwapVert,null)},modifier=Modifier.testTag("series-edit"))
+                // Stays open, so the switch is seen to change.
+                DropdownMenuItem(text={Column{Text(tr("Aanpassingen delen"));Text(tr("Met andere profielen en apparaten"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}},onClick={a.share(!a.sharing)},
+                    leadingIcon={Icon(Icons.Default.Group,null)},trailingIcon={Switch(a.sharing,null)},modifier=Modifier.testTag("series-share").semantics{toggleableState=androidx.compose.ui.state.ToggleableState(a.sharing);role=Role.Switch})
+            }
         }
-        if(a.order==SeriesOrder.OWN)TextButton(onClick={edit=true},modifier=Modifier.testTag("series-edit")){Icon(Icons.Default.SwapVert,null,Modifier.size(18.dp));Spacer(Modifier.width(6.dp));Text(tr("Volgorde aanpassen"))}
+        if(a.order==SeriesOrder.OWN)Unit
         else if(!series.hasStory)SettingsNote(tr("Van deze reeks is geen aparte tijdlijn bekend."))
         else if(a.order==SeriesOrder.STORY){
             if(series.note.isNotBlank())SettingsNote(series.note)
             if(series.unplaced>0)SettingsNote(if(series.unplaced==1)tr("1 film heeft nog geen bekende plek in de tijdlijn en staat achteraan.") else tr("{0} films hebben nog geen bekende plek in de tijdlijn en staan achteraan.",series.unplaced))
         }
     }
-    if(edit)OwnOrderDialog(a){edit=false}
 }
 /** Nothing changes before the user agrees. */
-@Composable internal fun SuggestionCard(a:SeriesArrangement){
+@Composable internal fun SuggestionCard(a:SeriesArrangement,edit:()->Unit){
     val s=a.suggestion ?: return
-    var edit by androidx.compose.runtime.saveable.rememberSaveable(a.series.key){mutableStateOf(false)}
     Card(Modifier.fillMaxWidth().testTag("series-suggestion"),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainerHigh)){
         Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
             Text(tr("Nog zonder vaste plek: ")+s.film.entry.title+(s.film.entry.year?.let{" ($it)"} ?: ""),style=MaterialTheme.typography.titleSmall)
@@ -144,77 +169,9 @@ internal class SeriesArrangement(private val context:Context,private val profile
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){
                 TextButton(onClick={a.save(s.result)},modifier=Modifier.testTag("suggestion-accept")){Text(tr("Overnemen"))}
-                TextButton(onClick={a.save(s.result);edit=true}){Text(tr("Zelf plaatsen"))}
+                TextButton(onClick={a.save(s.result);edit()}){Text(tr("Zelf plaatsen"))}
                 TextButton(onClick={a.skip(s.film.ref)}){Text(tr("Negeren"))}
             }
-        }
-    }
-    if(edit)OwnOrderDialog(a){edit=false}
-}
-@Composable private fun OwnOrderDialog(a:SeriesArrangement,close:()->Unit){
-    BackScreenChrome()
-    Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
-        Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
-            Box(Modifier.fillMaxSize().safeDrawingPadding(),contentAlignment=Alignment.TopCenter){OwnOrderEditor(a,close)}
-        }
-    }
-}
-/** Every move is saved at once. Rows have one height, so dragging needs no measuring; the arrows do the same without dragging. */
-@Composable internal fun OwnOrderEditor(a:SeriesArrangement,close:()->Unit){
-    val series=a.series
-    var films by remember(series){mutableStateOf(ownOrder(series.films,a.own ?: a.films.map{it.ref}))}
-    var held by remember{mutableStateOf<String?>(null)}
-    var offset by remember{mutableFloatStateOf(0f)}
-    var view by remember{mutableIntStateOf(0)}
-    val scroll=rememberScrollState()
-    val density=LocalDensity.current
-    val height=64.dp*density.fontScale.coerceIn(1f,1.6f)
-    val row=with(density){height.toPx()}
-    fun use(next:List<SeriesFilm>){films=next;a.save(next.map{it.ref})}
-    fun settle(){
-        val at=films.indexOfFirst{it.ref==held};if(at<0)return
-        val to=(at+(offset/row).roundToInt()).coerceIn(films.indices)
-        if(to!=at){films=films.moved(at,to);offset-=(to-at)*row}
-    }
-    // Held near an edge, the list moves along.
-    LaunchedEffect(held){
-        while(held!=null){
-            val y=films.indexOfFirst{it.ref==held}*row+offset-scroll.value
-            val step=if(y<row*.4f)-row*.12f else if(view>0 && y>view-row*1.4f)row*.12f else 0f
-            if(step!=0f){offset+=scroll.scrollBy(step);settle()}
-            delay(16)
-        }
-    }
-    Column(Modifier.widthIn(max=720.dp).fillMaxSize()){
-        SettingsBar(tr("Mijn volgorde"),close,close)
-        Column(Modifier.padding(horizontal=16.dp)){
-            Text(series.title,style=MaterialTheme.typography.titleMedium)
-            SettingsNote(tr("Sleep aan de greep of gebruik de pijlen. Alles wordt meteen bewaard, alleen op dit apparaat en in dit profiel."))
-            @OptIn(ExperimentalLayoutApi::class)
-            FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){
-                AssistChip(onClick={use(series.ordered(SeriesOrder.RELEASE))},label={Text(tr("Begin vanaf jaartal"))})
-                if(series.hasStory)AssistChip(onClick={use(series.ordered(SeriesOrder.STORY))},label={Text(tr("Begin vanaf tijdlijn"))})
-                AssistChip(onClick={a.clear();close()},label={Text(tr("Mijn volgorde wissen"))})
-            }
-        }
-        Column(Modifier.weight(1f).onSizeChanged{view=it.height}.verticalScroll(scroll).padding(horizontal=8.dp).testTag("own-order")){
-            films.forEachIndexed{i,f->key(f.ref){
-                val mine=held==f.ref
-                Row(Modifier.fillMaxWidth().height(height).zIndex(if(mine)1f else 0f).graphicsLayer{translationY=if(held==f.ref)offset else 0f}
-                    .clip(MaterialTheme.shapes.small).background(if(mine)MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.background)
-                    .semantics{stateDescription=tr("Plaats {0} van {1}",i+1,films.size)}.testTag("own:"+f.ref),verticalAlignment=Alignment.CenterVertically){
-                    Icon(Icons.Default.DragHandle,tr("Versleep {0}",f.entry.title),Modifier.size(48.dp).testTag("grip:"+f.ref).pointerInput(series,f.ref){
-                        detectDragGestures(onDragStart={held=f.ref;offset=0f},onDragEnd={if(held==f.ref){settle();held=null;offset=0f;use(films)}},onDragCancel={if(held==f.ref){held=null;offset=0f;use(films)}}){change,by->change.consume();if(held==f.ref){offset+=by.y;settle()}}
-                    }.padding(12.dp))
-                    Text("${i+1}",Modifier.widthIn(min=28.dp),style=MaterialTheme.typography.titleMedium,color=MaterialTheme.colorScheme.primary,fontWeight=FontWeight.Bold)
-                    Column(Modifier.weight(1f)){
-                        Text(f.entry.title,style=MaterialTheme.typography.bodyLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
-                        Text(listOfNotNull(f.entry.year?.toString(),f.label.takeIf{it.isNotBlank()}?.let(::storyLabel)).joinToString(" · "),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
-                    }
-                    IconButton(onClick={use(films.moved(i,i-1))},enabled=i>0 && held==null){Icon(Icons.Default.KeyboardArrowUp,tr("{0} omhoog",f.entry.title))}
-                    IconButton(onClick={use(films.moved(i,i+1))},enabled=i<films.lastIndex && held==null){Icon(Icons.Default.KeyboardArrowDown,tr("{0} omlaag",f.entry.title))}
-                }
-            }}
         }
     }
 }
@@ -234,6 +191,9 @@ internal class SeriesArrangement(private val context:Context,private val profile
         SettingsNote(tr("Reeksen zonder bekende tijdlijn staan op jaartal. Mijn volgorde kies je per reeks; die gaat altijd voor."))
         SettingsToggle(tr("Plek voorstellen voor nieuwe films"),suggest){suggest=it;own.suggest(it)}
         SettingsNote(tr("Heeft een film nog geen plek in de tijdlijn of in jouw volgorde, dan krijg je bij de reeks een voorstel. Er verandert niets zonder jouw akkoord."))
+        val shared=SeriesOwnOrders.revision.intValue.let{SeriesShare.sharing(context,vm.profile)}
+        SettingsToggle(tr("Reeksaanpassingen delen"),shared){SeriesShare.choose(context,vm.profile,it)}
+        SettingsNote(tr("Profielen die dit aanzetten, zien en bewerken dezelfde films en volgorde: op dit apparaat en, met Synced Devices Mesh, op je gekoppelde apparaten. De nieuwste aanpassing telt. Zet je het uit, dan houd je wat je nu ziet."))
         if(owner){
             ChoiceRow(tr("Controleren op nieuwe films"),SeriesCheck.entries,check,{it.label}){check=it;SeriesSync.check(context,it)}
             SettingsNote(tr("Geldt voor alle profielen en werkt zolang StreamCore open is. Uit: bekende reeksen blijven zoals ze zijn; een reeks die je voor het eerst tegenkomt wordt nog wel opgehaald."))

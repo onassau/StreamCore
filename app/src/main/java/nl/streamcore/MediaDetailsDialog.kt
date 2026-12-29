@@ -120,13 +120,13 @@ private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val e
 /** Sections opened or closed by hand. A dialog window loses its own saved state when a search replaces it. */
 private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,Boolean>?>{null}
 
-@Composable internal fun DetailSection(title:String,initiallyOpen:Boolean=false,topic:String?=null,content:@Composable ()->Unit){
+@Composable internal fun DetailSection(title:String,initiallyOpen:Boolean=false,topic:String?=null,id:String=title,content:@Composable ()->Unit){
     val sections=LocalOpenSections.current
-    var saved by rememberSaveable(title){mutableStateOf(initiallyOpen)}
-    val open=sections?.get(title) ?: saved
+    var saved by rememberSaveable(id){mutableStateOf(initiallyOpen)}
+    val open=sections?.get(id) ?: saved
     Column(if(topic!=null)Modifier.helpTopic(topic) else Modifier,verticalArrangement=Arrangement.spacedBy(6.dp)){
         HorizontalDivider()
-        Row(Modifier.fillMaxWidth().clickable{val next=!open;saved=next;sections?.put(title,next)}.padding(vertical=10.dp),
+        Row(Modifier.fillMaxWidth().clickable{val next=!open;saved=next;sections?.put(id,next)}.padding(vertical=10.dp),
             verticalAlignment=Alignment.CenterVertically){
             Text(title,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
             Icon(if(open)Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
@@ -647,7 +647,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
     openedPerson?.let{PersonDialog(it,vm,language,depth){openedPerson=null}}
     openedSeries?.let{FilmSeriesDialog(it,vm,depth){openedSeries=null}}
     otherDetail?.let{other->MediaDetailsDialog(other,vm,depth=depth+1){otherDetail=null}}
-    if(processSettings)AlertDialog(onDismissRequest={processSettings=false},title={Text(tr("Processen & resources queue"))},text={Column(Modifier.verticalScroll(rememberScrollState())){ProcessDisplaySettings(vm.progress,vm.importing);ProcessExecutionSettings()}},confirmButton={TextButton(onClick={processSettings=false}){Text(tr("Sluiten"))}})
+    if(processSettings)ProcessSettingsDialog(vm){processSettings=false}
     if(matchingInfo)AlertDialog(onDismissRequest={matchingInfo=false},title={Text(tr("Matchingblokkade uitleggen"))},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(tr("Streamgroepering"),style=MaterialTheme.typography.titleSmall)

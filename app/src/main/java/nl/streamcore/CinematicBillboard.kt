@@ -4,6 +4,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -172,7 +174,7 @@ internal fun billboardHeightDp(width:Int,height:Int):Float=if(width>height && he
     val textAlign=if(wide)TextAlign.Start else TextAlign.Center
     Box(modifier.fillMaxSize().padding(horizontal=20.dp),contentAlignment=if(wide)Alignment.BottomStart else Alignment.BottomCenter){
         Column(Modifier.widthIn(max=460.dp).fillMaxWidth(),horizontalAlignment=align,verticalArrangement=Arrangement.spacedBy(8.dp)){
-            Text(text.title,Modifier.semantics{heading()},color=Color.White,textAlign=textAlign,maxLines=if(wide)1 else 3,overflow=TextOverflow.Ellipsis,
+            Text(text.title,Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClickLabel=tr("Meer info"),role=Role.Button,onClick=details).semantics{heading()}.testTag("billboard-title"),color=Color.White,textAlign=textAlign,maxLines=if(wide)1 else 3,overflow=TextOverflow.Ellipsis,
                 style=if(text.title.length>22)MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displaySmall)
             val facts=(listOf(text.detail)+hero.record?.details?.genres.orEmpty().take(3)).filter{it.isNotBlank()}
             if(facts.isNotEmpty())Text(facts.joinToString("  ·  "),color=Color.White.copy(alpha=.86f),textAlign=textAlign,maxLines=1,

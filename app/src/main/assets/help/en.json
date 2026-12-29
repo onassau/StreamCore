@@ -182,7 +182,7 @@
       "steps": [
         {
           "title": "Search",
-          "text": "Type part of the title. A typo or different spelling is usually fine. Back clears the search and returns to the top."
+          "text": "Type part of the title. A typo or different spelling is usually fine. Back first closes the keyboard; back again clears the search and returns to the top."
         }
       ]
     },
@@ -502,7 +502,7 @@
       "steps": [
         {
           "title": "What happens in the background",
-          "text": "The app adds metadata and recognizes titles. Tap for pace and display."
+          "text": "The app adds metadata, recognizes titles and exchanges with your other devices. A line means busy. Tap the dots for pause and pace."
         }
       ]
     },
@@ -582,7 +582,7 @@
       "steps": [
         {
           "title": "Film series",
-          "text": "If this movie belongs to a series, the other parts and what you have seen appear here."
+          "text": "If this movie belongs to a series, the other parts appear here. Change films and order through the three dots."
         }
       ]
     },

@@ -40,7 +40,7 @@ import androidx.paging.compose.itemKey
     var search by rememberSaveable{mutableStateOf("")}
     var kind by rememberSaveable{mutableStateOf("")}
     var top by rememberSaveable{mutableIntStateOf(0)}
-    val searchBack=rememberSearchBack(search,active && !covered && section!=LibrarySection.OFFLINE){search="";top++}
+    SearchBack(search,active && !covered && section!=LibrarySection.OFFLINE){search="";top++}
     var filtersOpen by rememberSaveable{mutableStateOf(false)}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val current by rememberUpdatedState(active to section)
@@ -72,7 +72,7 @@ import androidx.paging.compose.itemKey
             if(section==LibrarySection.FAVORITES && vm.profile==ProfileContext.LOCAL)TextButton(onClick={select(LibrarySection.RECOVER.name)}){Text(tr("Oude favorieten"))}
             if(section==LibrarySection.RECOVER)TextButton(onClick={select(LibrarySection.FAVORITES.name)}){Text(tr("Terug"))}
         }
-        OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth().then(searchBack),singleLine=true,
+        OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),singleLine=true,
             label={Text(tr("Zoeken in bibliotheek"))},leadingIcon={Icon(Icons.Default.Search,null)},
             trailingIcon={SearchClearAction(search,{search=""})})
         val mediaTypes=listOf("" to tr("Alles"),"MOVIE" to tr("Films"),"SERIES" to tr("Series"),"TV" to "TV")

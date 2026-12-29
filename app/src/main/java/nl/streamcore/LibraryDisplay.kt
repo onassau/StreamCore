@@ -110,7 +110,7 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
     if(!visible)return
     BackScreenChrome()
     Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false)){
-        Surface(Modifier.fillMaxSize()){Box(Modifier.fillMaxSize()){
+        Surface(Modifier.fillMaxSize()){WithProcessBar(vm,Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))){
             val picture=rememberBackdrop(visual?.record?.details?.backdropBase64) ?: visual?.poster
             val surface=MaterialTheme.colorScheme.surface
             val height=LocalConfiguration.current.let{if(it.screenWidthDp>it.screenHeightDp)it.screenHeightDp*.6f else it.screenHeightDp*.42f}.dp

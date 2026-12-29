@@ -224,6 +224,9 @@ def main():
         def watch_on():
             together("watchTablet", "watchPhone")
         scenario("A film sent to the other device is accepted there and tells how far it came", [], watch_on)
+        def share():
+            together("shareTablet", "sharePhone")
+        scenario("Changes to a film series reach the other device, which asks before it uses them", [], share)
         def busy():
             seed(A); seed(B); start_mesh(A); start_mesh(B)
             with ThreadPoolExecutor(2) as pool:

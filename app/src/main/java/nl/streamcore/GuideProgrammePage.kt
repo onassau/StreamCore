@@ -52,14 +52,14 @@ internal fun guideStatus(p:VisibleProgramme,now:Long):String=when(guideMoment(p.
     val following by remember(channel.source,channel.epgId,p.end){vm.dao.programmes(channel.source,channel.epgId,p.end,p.end+24*3600_000L)}.collectAsState(initial=null)
     BackScreenChrome()
     Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
-        Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){
+        Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){WithProcessBar(vm,Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))){
             GuideProgrammeContent(channel,p,now,details,following?.filter{it.start>=p.end}?.distinctBy{it.start}?.take(3),
                 {ProviderArtwork(channel,source,it)},{icon,m->ProviderArtwork(programmeArtwork(channel,p,icon),source,m,ContentScale.Fit)},{vm.play(channel)},select,close,
                 own?.let{match->{GuideOwnTitle(match,{ProviderArtwork(match.media,vm.sources.find{it.id==match.media.source},it)},{
                     if(match.media.kind==MediaKind.SERIES)vm.openSeries(match.media)
                     else vm.entryActions.start(coroutine){vm.playChecked(match.media,smart=true,stillHere={lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)},restart=true)}
                 }){ownDetails=match.media}}})
-        }
+        }}
     }
     ownDetails?.let{MediaDetailsDialog(it,vm){ownDetails=null}}
 }

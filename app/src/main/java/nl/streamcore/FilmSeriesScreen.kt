@@ -1,6 +1,6 @@
 package nl.streamcore
 
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.DragInteraction
@@ -61,11 +61,12 @@ internal const val MAX_TITLE_SEARCHES=5
     }
 }
 /** Null while the first read runs. */
-@Composable internal fun rememberFilmSeries(enabled:Boolean=true):List<FilmSeries>?{
+@Composable internal fun rememberFilmSeries(vm:MainModel,enabled:Boolean=true):List<FilmSeries>?{
     val context=LocalContext.current.applicationContext
     if(!enabled)return emptyList()
     val library=remember(context){SeriesSync.library(context)}
-    return remember(library){library.observe().catch{e->if(e is CancellationException)throw e;emit(emptyList())}.flowOn(Dispatchers.IO)}.collectAsState(initial=null).value
+    val profile=SeriesOwnOrders.revision.intValue.let{SeriesShare.scope(context,vm.profile).id}
+    return key(profile){remember(library){library.observe(profile).catch{e->if(e is CancellationException)throw e;emit(emptyList())}.flowOn(Dispatchers.IO)}.collectAsState(initial=null).value}
 }
 @Composable internal fun seenFilms(vm:MainModel):Set<PhysicalCatalogKey>{
     val now=seenItems(MediaKind.MOVIE,vm.watchProgress,vm.historyEnabled)
@@ -115,16 +116,43 @@ internal const val MAX_TITLE_SEARCHES=5
 }
 
 // --- details of one film ---------------------------------------------------------------------------------------
-/** The series of the opened film. Absent when there is none, and silent when no extension can tell. */
+/** The collections of the opened film, the best known first and the others closed. Absent when there is none, and silent when no extension can tell. */
 @Composable internal fun FilmSeriesSection(media:Media,record:MetadataRecord?,vm:MainModel,covered:Boolean,openMedia:(Media)->Unit,openSeries:(String)->Unit){
     val context=LocalContext.current.applicationContext
-    var found by remember(media.source,media.id){mutableStateOf<Pair<String,String>?>(null)}
+    var found by remember(media.source,media.id){mutableStateOf<String?>(null)}
+    var editing by rememberSaveable(media.source,media.id){mutableStateOf<String?>(null)}
     LaunchedEffect(media.source,media.id,record?.externalId){
-        if(found==null)try{found=SeriesSync.of(context,media,record)}
-        catch(e:TimeoutCancellationException){}catch(e:CancellationException){throw e}catch(_:Exception){/* Optional knowledge; the film works without it. */}
+        try{
+            val ref=found ?: SeriesSync.film(context,media,record)?.also{found=it}
+            if(ref!=null && record!=null)SeriesSync.discover(context,ref,record)
+        }catch(e:TimeoutCancellationException){}catch(e:CancellationException){throw e}catch(_:Exception){/* Optional knowledge; the film works without it. */}
     }
-    val (key,ref)=found ?: return
-    val series=rememberFilmSeries()?.firstOrNull{it.key==key} ?: return
+    val ref=found ?: return
+    val all=rememberFilmSeries(vm) ?: return
+    // Outside the collection itself: leaving out this very film must not close the screen it is done on.
+    editing?.let{k->all.firstOrNull{it.key==k}?.let{SeriesEditorDialog(it,all,vm){editing=null}}}
+    val here=all.filter{s->s.films.any{it.ref==ref}}.associateBy{it.key}
+    // Decided when a collection comes or goes, so a new number of votes never swaps them under a finger.
+    val order=remember(ref,here.keys){collectionsOf(ref,here.values.toList()).map{it.key}}
+    val series=order.mapNotNull(here::get)
+    if(series.isEmpty())return
+    Column(Modifier.fillMaxWidth().helpTopic("details.series").testTag("film-series"),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        HorizontalDivider()
+        key(series[0].key){CollectionOfFilm(series[0],ref,media,vm,covered,openMedia,openSeries){editing=it}}
+        val more=series.drop(1)
+        AnimatedVisibility(more.isNotEmpty(),enter=fadeIn()+expandVertically(),exit=fadeOut()+shrinkVertically()){
+            DetailSection(tr("Meer collecties ({0})",more.size),id="more-collections"){
+                more.forEachIndexed{i,s->key(s.key){
+                    if(i>0)HorizontalDivider()
+                    CollectionOfFilm(s,ref,media,vm,covered,openMedia,openSeries){editing=it}
+                }}
+            }
+        }
+    }
+}
+@Composable private fun CollectionOfFilm(series:FilmSeries,ref:String,media:Media,vm:MainModel,covered:Boolean,openMedia:(Media)->Unit,openSeries:(String)->Unit,edit:(String)->Unit){
+    val context=LocalContext.current.applicationContext
+    val key=series.key
     val arrangement=rememberSeriesArrangement(vm,series)
     val order=arrangement.order;val films=arrangement.films
     val at=films.indexOfFirst{it.ref==ref}
@@ -137,8 +165,7 @@ internal const val MAX_TITLE_SEARCHES=5
     // These posters go before background work; the details they belong to go before them.
     LaunchedEffect(key,sources,covered){if(!covered)try{val onScreen={row.layoutInfo.visibleItemsInfo.mapNotNull{it.key as? String}.toSet()}
         SeriesMetadata.recognise(context,films,sources,1,onScreen);SeriesMetadata.complete(context,films.filter{it.available},sources,1,onScreen)}catch(e:CancellationException){throw e}catch(_:Exception){}}
-    Column(Modifier.fillMaxWidth().helpTopic("details.series").testTag("film-series"),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        HorizontalDivider()
+    Column(Modifier.fillMaxWidth().testTag("collection:$key"),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Row(Modifier.fillMaxWidth().clickable(onClickLabel=tr("Collectie openen")){openSeries(key)}.padding(top=6.dp),verticalAlignment=Alignment.CenterVertically){
             Column(Modifier.weight(1f)){
                 Text(if(at>=0)tr("Deel {0} van {1}",at+1,films.size) else tr("Filmreeks"),style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.primary)
@@ -147,7 +174,7 @@ internal const val MAX_TITLE_SEARCHES=5
             }
             Icon(Icons.Default.ChevronRight,null)
         }
-        OrderSwitch(arrangement)
+        OrderSwitch(arrangement){edit(key)}
         LazyRow(state=row,horizontalArrangement=Arrangement.spacedBy(8.dp)){
             itemsIndexed(films,key={_,f->f.ref}){i,f->Box(Modifier.width(124.dp).animateItem()){SeriesFilmCard(f,i+1,vm,f.ref==ref,f.links.any{it in seen},openMedia)}}
         }
@@ -156,7 +183,7 @@ internal const val MAX_TITLE_SEARCHES=5
 
 // --- one series ------------------------------------------------------------------------------------------------
 @Composable internal fun FilmSeriesPage(key:String,vm:MainModel,back:()->Unit,close:()->Unit,covered:Boolean=false,openMedia:(Media)->Unit){
-    val all=rememberFilmSeries()
+    val all=rememberFilmSeries(vm)
     val series=all?.firstOrNull{it.key==key}
     if(series==null){
         Column(Modifier.fillMaxSize()){
@@ -165,10 +192,12 @@ internal const val MAX_TITLE_SEARCHES=5
         }
         return
     }
-    FilmSeriesContent(series,vm,back,covered,openMedia)
+    FilmSeriesContent(series,all,vm,back,covered,openMedia)
 }
-@Composable private fun FilmSeriesContent(series:FilmSeries,vm:MainModel,back:()->Unit,covered:Boolean,openMedia:(Media)->Unit){
+@Composable private fun FilmSeriesContent(series:FilmSeries,all:List<FilmSeries>,vm:MainModel,back:()->Unit,covered:Boolean,openMedia:(Media)->Unit){
     val context=LocalContext.current.applicationContext
+    var editing by rememberSaveable(series.key){mutableStateOf(false)}
+    if(editing)SeriesEditorDialog(series,all,vm){editing=false}
     val arrangement=rememberSeriesArrangement(vm,series)
     val order=arrangement.order;val films=arrangement.films
     val seen=seenFilms(vm)
@@ -217,8 +246,9 @@ internal const val MAX_TITLE_SEARCHES=5
                         var open by rememberSaveable{mutableStateOf(false)}
                         Text(series.description,Modifier.fillMaxWidth().clickable(onClickLabel=if(open)tr("Inklappen") else tr("Alles lezen")){open=!open},style=MaterialTheme.typography.bodyMedium,maxLines=if(open)Int.MAX_VALUE else 2,overflow=TextOverflow.Ellipsis)
                     }
-                    OrderSwitch(arrangement)
-                    SuggestionCard(arrangement)
+                    OrderSwitch(arrangement){editing=true}
+                    SharedSeriesCard(arrangement)
+                    SuggestionCard(arrangement){editing=true}
                 }
             }
             itemsIndexed(films,key={_,f->f.ref}){i,f->Box(Modifier.animateItem()){SeriesFilmCard(f,i+1,vm,false,f.links.any{it in seen},openMedia)}}
@@ -287,7 +317,7 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
         BackScreenChrome()
         Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
             Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
-                Box(Modifier.fillMaxSize().safeDrawingPadding()){holder.SaveableStateProvider(key){FilmSeriesPage(key,vm,close,close,covered=opened!=null){opened=it}}}
+                WithProcessBar(vm,Modifier.safeDrawingPadding()){holder.SaveableStateProvider(key){FilmSeriesPage(key,vm,close,close,covered=opened!=null){opened=it}}}
             }
         }
     }
@@ -318,11 +348,11 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
     }
 }
 @Composable internal fun FilmSeriesOverview(vm:MainModel,back:()->Unit,close:()->Unit,open:(String)->Unit){
-    val all=rememberFilmSeries()
+    val all=rememberFilmSeries(vm)
     val seen=seenFilms(vm)
     var query by rememberSaveable{mutableStateOf("")}
     var top by rememberSaveable{mutableIntStateOf(0)}
-    val searchBack=rememberSearchBack(query){query="";top++}
+    SearchBack(query){query="";top++}
     var films by rememberSaveable{mutableIntStateOf(0)}
     var rating by rememberSaveable{mutableFloatStateOf(0f)}
     var popular by rememberSaveable{mutableStateOf(false)}
@@ -341,7 +371,7 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
             horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
             item(key="filters",span={GridItemSpan(maxLineSpan)}){
                 Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
-                    OutlinedTextField(query,{query=it.take(100)},Modifier.fillMaxWidth().then(searchBack),singleLine=true,label={Text(tr("Zoek een reeks of film"))},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(query,{query=""})})
+                    OutlinedTextField(query,{query=it.take(100)},Modifier.fillMaxWidth(),singleLine=true,label={Text(tr("Zoek een reeks of film"))},leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(query,{query=""})})
                     Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
                         MenuChip(sort.label,true,SeriesSort.entries,sort,{it.label},Icons.Default.Sort){sort=it}
                         MenuChip(if(films==0)tr("Aantal films") else tr("Minstens {0} films",films),films>0,listOf(0,3,4,5,8,10),films,{if(it==0)tr("Elk aantal") else tr("Minstens {0} films",it)}){films=it}
@@ -390,10 +420,10 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
         return
     }
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
-        Column(Modifier.fillMaxSize().safeDrawingPadding().testTag("title-search")){
+        WithProcessBar(vm,Modifier.safeDrawingPadding()){Column(Modifier.fillMaxSize().testTag("title-search")){
             SettingsBar(tr("Zoeken"),close,close){if(search.ref!=null)IconButton(onClick={details=true}){Icon(Icons.Default.Info,tr("Details van {0}",search.title))}}
             Box(Modifier.weight(1f)){Catalog(vm,search.kind,active,initialSearch=search.title)}
-        }
+        }}
     }
     if(details && search.ref!=null)ExternalTitleDialog(search.ref,vm,active,openMedia={details=false;opened=it}){details=false}
     opened?.let{MediaDetailsDialog(it,vm){opened=null}}

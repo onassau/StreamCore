@@ -44,7 +44,7 @@ class FilmSeriesDeviceTest{
         assertEquals("The version that was started wins","a2",library.media(s.films[0],listOf("s","t"),setOf(PhysicalCatalogKey("t","a2")))!!.id)
         assertEquals("a2",library.media(s.films[0],listOf("t"))!!.id);assertNull(library.media(s.films[1],listOf("s","t")))
         val ref=s.films[0].ref
-        assertEquals(key,library.dao.seriesOf(ref));assertEquals(ref,library.dao.refOf("t","a2"));assertNull(library.dao.refOf("s","other"))
+        assertEquals(listOf(SeriesPlace(key,0)),library.dao.seriesOf(ref));assertEquals(ref,library.dao.refOf("t","a2"));assertNull(library.dao.refOf("s","other"))
         catalog(film("a","Voorbeeldfilm (2000)"),film("b","Tweede film (2001)"),generation="g2");engine.resolveAll()
         s=library.read().single();assertEquals(2,s.available)
         // Lists come and go; films of a series stay.
@@ -132,7 +132,7 @@ class FilmSeriesDeviceTest{
         library.storeIndex("test",index,"nl-NL");val key=library.key("test","f.saga")
         var s=library.read().single();assertEquals("Visible until it is read again",key,s.key);assertEquals(3,s.films.size);assertEquals(1,s.available)
         assertEquals(listOf(old to key),moves);assertEquals(listOf("f.saga"),library.due("test","nl-NL",9).map{it.second})
-        library.store("test",saga,"nl-NL");assertEquals(key,library.read().single().key);assertEquals(key,library.dao.seriesOf(s.films[0].ref))
+        library.store("test",saga,"nl-NL");assertEquals(key,library.read().single().key);assertEquals(key,library.dao.seriesOf(s.films[0].ref).single().seriesKey)
         // And back again.
         library.storeIndex("ext",index,"nl-NL");s=library.read().single();assertEquals(old,s.key);assertEquals(1,library.dao.all().size)
     }
@@ -150,6 +150,31 @@ class FilmSeriesDeviceTest{
         val old=library.store("ext",saga,"nl-NL");val key=library.store("test",saga.copy(items=saga.items.take(2),timeline=emptyList()),"nl-NL")
         assertEquals(key,library.read().single().key);assertEquals(2,library.dao.items().size);assertEquals(listOf(old to key),moves)
     }
+    /** The well-known series does not hide the smaller collection of the same film, whichever of the two was found first. */
+    @Test fun aFilmStandsInEveryCollectionThatHoldsIt()=runBlocking{
+        fun rated(id:String,title:String,year:Int,votes:Int)=item(id,title,year).copy(votes=votes)
+        val whole=saga.copy(items=listOf(rated("1","Voorbeeldfilm",2000,900),rated("2","Tweede film",2001,800),rated("3","Derde film",2002,70)))
+        val part=ExternalSeries("c.9","Voorlopers","",listOf(rated("3","Derde film",2002,70),rated("4","Vierde film",2003,60)),emptyList())
+        val small=library.store("ext",part,"nl-NL");val ref=library.read().single().films[0].ref
+        library.storeIndex("ext",listOf(ExternalSeriesRef("f.saga","Voorbeeldreeks")),"nl-NL");val large=library.store("ext",whole,"nl-NL")
+        assertEquals(listOf(SeriesPlace(large,0),SeriesPlace(small,FilmSeries.UNRANKED)),library.dao.seriesOf(ref))
+        assertEquals(listOf(large,small),collectionsOf(ref,library.read()).map{it.key})
+        assertEquals("Only in the smaller one",listOf(small),collectionsOf(library.read().single{it.key==small}.films[1].ref,library.read()).map{it.key})
+    }
+    /** Changes belong to one profile, survive a new list from the source, follow the series to another extension and can be undone. */
+    @Test fun ownChangesInTheContentsStay()=runBlocking{
+        catalog(film("n","Vijfde film (2001)"));val index=listOf(ExternalSeriesRef("f.saga","Voorbeeldreeks"));library.storeIndex("ext",index,"nl-NL")
+        val key=library.store("ext",saga,"nl-NL");val refs=library.read("one").single().films.map{it.ref}
+        library.edit("one",key,refs[2],false);library.add("one",key,item("5","Vijfde film",2001))
+        fun titles(p:String?)=runBlocking{library.read(p).single().films.map{it.entry.title}}
+        assertEquals(listOf("Voorbeeldfilm","Tweede film","Vijfde film"),titles("one"));assertEquals("Compared with the catalog at once",1,library.read("one").single().available)
+        assertEquals("Another profile",3,titles("two").size);assertEquals(listOf("Voorbeeldfilm","Tweede film","Derde film"),titles(null))
+        engine.prune();assertEquals("Kept although no list holds it",3,titles("one").size);assertNotNull(library.dao.refOf("s","n"))
+        library.store("ext",saga.copy(items=saga.items+item("6","Zesde film",2006)),"nl-NL");assertEquals(listOf("Voorbeeldfilm","Tweede film","Vijfde film","Zesde film"),titles("one"))
+        library.storeIndex("test",index,"nl-NL");val next=library.key("test","f.saga");assertEquals(next,library.read("one").single().key);assertEquals(4,titles("one").size)
+        library.edit("one",next,refs[2],true);assertEquals(5,titles("one").size);assertTrue(library.read("one").single().removed.isEmpty())
+        library.restore("one",next);assertEquals(titles(null),titles("one"));assertTrue(library.dao.edits("one").isEmpty())
+    }
     @Test fun theOwnOrderMovesAlong(){
         val mine=SeriesOwnOrders(context,ProfileContext.LOCAL);val keys=listOf("move-a","move-b","move-c");keys.forEach(mine::clear)
         try{
@@ -159,15 +184,15 @@ class FilmSeriesDeviceTest{
         }finally{keys.forEach(mine::clear)}
     }
     /** Room itself checks the created tables against its entities. */
-    @Test fun version18OpensAsVersion19WithEveryRecord()=runBlocking{
+    @Test fun version18OpensAsTheNewestVersionWithEveryRecord()=runBlocking{
         val name="series-migration-test.db";context.deleteDatabase(name)
         val first=Room.databaseBuilder(context,CatalogDb::class.java,name).build()
         first.catalog().insert(listOf(crypto.row(film("a","Voorbeeldfilm (2000)"),"g1")));first.catalog().activate(ActiveCatalog("s","MOVIE","g1"));first.close()
-        FrameworkSQLiteOpenHelperFactory().create(SupportSQLiteOpenHelper.Configuration.builder(context).name(name).callback(object:SupportSQLiteOpenHelper.Callback(19){
+        FrameworkSQLiteOpenHelperFactory().create(SupportSQLiteOpenHelper.Configuration.builder(context).name(name).callback(object:SupportSQLiteOpenHelper.Callback(20){
             override fun onCreate(db:androidx.sqlite.db.SupportSQLiteDatabase){}
             override fun onUpgrade(db:androidx.sqlite.db.SupportSQLiteDatabase,oldVersion:Int,newVersion:Int){}
-        }).build()).use{h->for(t in listOf("external_series","external_series_item","external_series_check"))h.writableDatabase.execSQL("DROP TABLE $t");h.writableDatabase.version=18}
-        val next=Room.databaseBuilder(context,CatalogDb::class.java,name).addMigrations(CatalogDb.MIGRATION_18_19).build()
+        }).build()).use{h->for(t in listOf("external_series","external_series_item","external_series_check","external_series_edit"))h.writableDatabase.execSQL("DROP TABLE $t");h.writableDatabase.version=18}
+        val next=Room.databaseBuilder(context,CatalogDb::class.java,name).addMigrations(CatalogDb.MIGRATION_18_19,CatalogDb.MIGRATION_19_20).build()
         try{
             assertEquals("a",next.catalog().playableRow("s","MOVIE","a")!!.id);assertTrue(next.filmSeries().all().isEmpty())
         }finally{next.close();context.deleteDatabase(name)}

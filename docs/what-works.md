@@ -1,6 +1,6 @@
 # What works, and how we know
 
-*Updated 29 December 2026, for the development version v0.9.2 (build 144).* [Documentation home](README.md) · [Roadmap](roadmap.md)
+*Updated 29 December 2026, for the development version v0.9.2 (build 147).* [Documentation home](README.md) · [Roadmap](roadmap.md)
 
 This page is the one place that says what StreamCore can do today, what proves it, and which decisions hold. Older design pages describe the moment they were written. **Where a page disagrees with this one, this one counts**; where this page disagrees with the code or a test, the code counts and this page needs a correction.
 
@@ -32,6 +32,7 @@ Everything in these tables is built and on `develop`. **Released** means that it
 | Copies of one film in one card, over all providers and in the background | v0.5.6, whole catalog since v0.6.6 | Released | [Index](../app/src/androidTest/java/nl/streamcore/ProgressiveIdentityIndexTest.kt), [grouping rules](../app/src/test/java/nl/streamcore/IdentityGroupingTest.kt) |
 | **The index keeps itself up to date**: a change in a source or a match only reviews the groups it touches | v0.6.6 | Released | [Index](../app/src/androidTest/java/nl/streamcore/ProgressiveIdentityIndexTest.kt) |
 | **Titles in different languages in one card**, when both are linked to the same work with the same year | v0.6.6 | Released | [Index](../app/src/androidTest/java/nl/streamcore/ProgressiveIdentityIndexTest.kt), [which identity wins](../app/src/test/java/nl/streamcore/CanonicalMatchingTest.kt) |
+| A synchronization that waits for Wi-Fi or the charger holds up nothing: metadata, bundling and profiles go on, and synchronizing by hand goes first | v0.9.2 | Develop | [Waiting](../app/src/test/java/nl/streamcore/WaitingSyncTest.kt) |
 | Posters as evidence, also with a banner or another crop; up to eight confirmed copies help to choose the metadata | v0.5.15, v0.6.6 | Released | [Poster comparison](../app/src/test/java/nl/streamcore/PosterMatchingTest.kt) |
 | Your own title rules for names, languages and lookups | v0.6.8 | Released | [Rules](../app/src/test/java/nl/streamcore/TitlePatternRulesTest.kt), [on a device](../app/src/androidTest/java/nl/streamcore/TitleRulesDeviceTest.kt) |
 | Catalog Time Machine: what was added, changed, removed or came back | v0.6.5 | Released | [Time Machine](../app/src/androidTest/java/nl/streamcore/CatalogTimelineDeviceTest.kt) |
@@ -51,10 +52,12 @@ How it is built: [the index](progressive-identity-index.md), [posters and matchi
 | --- | --- | --- | --- |
 | Details, artwork and filters through the Companion, only after your consent | v0.5.0 | Released | [Connection](../app/src/androidTest/java/nl/streamcore/MetadataHeadlessTest.kt), [storage](../app/src/androidTest/java/nl/streamcore/MetadataFoundationTest.kt) |
 | What is on screen goes first, in every list with posters | v0.8.2, every list since v0.8.19 | Develop | [Order](../app/src/test/java/nl/streamcore/PriorityExecutionTest.kt), [on screen](../app/src/androidTest/java/nl/streamcore/OnScreenPostersUiTest.kt) |
+| What StreamCore does in three groups with a switch each, and work between devices in the process bar | v0.9.2 | Develop | [Bar and groups](../app/src/test/java/nl/streamcore/ProcessQueueTest.kt), [switches](../app/src/androidTest/java/nl/streamcore/ProcessGroupUiTest.kt) |
 | One engine for all automatic lookups; metadata goes after 150 days without a refresh | v0.8.4 | Develop | [Ratings and age](../app/src/androidTest/java/nl/streamcore/RatingsDeviceTest.kt) |
 | Ratings from the source you put first | v0.8.4 | Develop | [Ratings](../app/src/test/java/nl/streamcore/TitleRatingsTest.kt) |
 | Cast and crew, and how much of somebody's work you have | v0.8.5 | Develop | [People](../app/src/androidTest/java/nl/streamcore/PeopleDeviceTest.kt), [counting](../app/src/test/java/nl/streamcore/PeopleTest.kt) |
 | Film series in order of release or of the story | v0.7.8 | Released | [Film series](../app/src/androidTest/java/nl/streamcore/FilmSeriesDeviceTest.kt) |
+| All collections of a film, and your own choice of films in one | v0.9.2 | Develop | [Rules](../app/src/test/java/nl/streamcore/FilmSeriesTest.kt), [storage](../app/src/androidTest/java/nl/streamcore/FilmSeriesDeviceTest.kt) |
 | Lists, calendar and suggestions, compared with your own catalog | v0.7.0 | Released | [Collections](../app/src/androidTest/java/nl/streamcore/CollectionDeviceTest.kt), [suggestions](../app/src/test/java/nl/streamcore/RecommendationTest.kt) |
 | Trailers through an add-on | v0.6.15 | Released | [Trailers](../app/src/androidTest/java/nl/streamcore/TrailerPlaybackDeviceTest.kt) |
 
@@ -87,6 +90,7 @@ How it is built: [Smart Play](smart-playback.md), [library](my-library.md), [pro
 | **Recognised films shared without the button**: only the identity, off until you switch it on | v0.6.19 | Released | [Sync](../app/src/androidTest/java/nl/streamcore/BundleKnowledgeDeviceTest.kt) |
 | Swipe together, on one device or on several | v0.7.0, v0.7.4 | Released | [Rules](../app/src/test/java/nl/streamcore/LiveSwipeEngineTest.kt), [catalog](../app/src/androidTest/java/nl/streamcore/LiveCatalogDeviceTest.kt) |
 | Send a film to another device, and continue per profile | v0.9.2 | Develop | [Messages](../app/src/test/java/nl/streamcore/WatchOnTest.kt), [both sides on screen](../app/src/androidTest/java/nl/streamcore/WatchOnUiTest.kt), [two emulators](https://github.com/onassau/StreamCore/actions/workflows/knowledge-mesh-e2e.yml) |
+| Your own films and order in a series, shared with other profiles and devices when you switch it on | v0.9.2 | Develop | [Message](../app/src/test/java/nl/streamcore/SeriesShareTest.kt), [profiles and devices](../app/src/androidTest/java/nl/streamcore/SeriesShareDeviceTest.kt), [two emulators](https://github.com/onassau/StreamCore/actions/workflows/knowledge-mesh-e2e.yml) |
 | A question to another device goes before a running synchronization | v0.9.2 with Mesh v0.8.2 | Develop | [Order in StreamCore](../app/src/test/java/nl/streamcore/WatchOnTest.kt), [measured in Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/bundle-sync.md#what-goes-first), [two emulators](https://github.com/onassau/StreamCore/actions/workflows/knowledge-mesh-e2e.yml) |
 | Films and episodes on the device, trips, a kids screen | v0.8.6, v0.8.7, v0.8.10 | Develop | [Contract](../app/src/test/java/nl/streamcore/OfflineTest.kt), [trips](../app/src/test/java/nl/streamcore/OfflineTripTest.kt), [departure check](../app/src/androidTest/java/nl/streamcore/OfflineCheckDeviceTest.kt) |
 | Titles made ready on another device | v0.8.8 | Develop | [Messages](../app/src/test/java/nl/streamcore/OfflineAwayTest.kt) |

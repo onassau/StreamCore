@@ -25,6 +25,9 @@ internal data class KnowledgeAuditRow(@PrimaryKey(autoGenerate=true) val id:Long
 @Entity(tableName="knowledge_change",primaryKeys=["kind","source","id"])
 internal data class KnowledgeChangeRow(val kind:String,val source:String,val id:String,val at:Long)
 
+/** A delivery that is not finished, with what it is about. */
+internal data class KnowledgeUnderway(val ref:String,val item:String,val createdAt:Long,val peer:String,val label:String,val state:String,val updatedAt:Long)
+
 internal data class PeerWrite(val identity:MetadataFilterIdentity,val language:String,val match:RememberedMetadataMatch,
     val replace:Boolean=false)
 
@@ -50,6 +53,8 @@ internal data class PeerWrite(val identity:MetadataFilterIdentity,val language:S
     @Query("SELECT * FROM knowledge_peer WHERE `ref`=:ref ORDER BY label,peer") fun watchPeers(ref:String):Flow<List<KnowledgePeerRow>>
     @Query("SELECT * FROM knowledge_peer WHERE `ref`=:ref ORDER BY label,peer") suspend fun peers(ref:String):List<KnowledgePeerRow>
     @Query("SELECT * FROM knowledge_peer WHERE `ref` IN (:refs)") fun watchPeersOf(refs:List<String>):Flow<List<KnowledgePeerRow>>
+    @Query("SELECT r.`ref` AS `ref`,r.id AS item,r.createdAt AS createdAt,p.peer AS peer,p.label AS label,p.state AS state,p.updatedAt AS updatedAt FROM knowledge_peer p JOIN knowledge_request r ON r.`ref`=p.`ref` WHERE p.state IN ('PLANNED','WAITING','ACTIVE','SENT') ORDER BY r.createdAt,p.label LIMIT 512")
+    fun watchUnderway():Flow<List<KnowledgeUnderway>>
     @Query("DELETE FROM knowledge_peer WHERE `ref`=:ref") suspend fun clearPeers(ref:String)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putPeers(rows:List<KnowledgePeerRow>)
     @Query("SELECT * FROM knowledge_decision WHERE `key`=:key") suspend fun decision(key:String):KnowledgeDecisionRow?

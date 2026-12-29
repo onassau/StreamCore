@@ -33,7 +33,7 @@ class WatchOnTest{
     /** Every kind of message has tokens of its own, so an earlier StreamCore finds nothing in common and stops there. */
     @Test fun keysAndRowsAreToldApart(){
         val session=ByteArray(32){7};val keys=(listOf(session)+Parcel.namespaces.values.map{it(session)}).map{ProviderIntersection.providerToken("https://provider-a.invalid",it)}
-        assertEquals(3,keys.toSet().size)
+        assertEquals(3,Parcel.namespaces.size);assertEquals("Every kind has a key of its own",keys.size,keys.toSet().size)
         for(type in listOf(WatchOnWire.ASK,WatchOnWire.ANSWER,WatchOnWire.PLACE)){val row=WatchOnWire.row(type,id);assertEquals(type to id,WatchOnWire.parse(row));assertNull(AwayWire.parse(row));assertTrue(Parcel.known(row))}
         assertNull(WatchOnWire.parse(AwayWire.wishRow(id)));assertNull(WatchOnWire.parse("watch:film-1"));assertFalse(Parcel.known("film-1"))
         assertTrue(BundleWire.uuid(WatchOnWire.answerRef(id)));assertTrue(BundleWire.uuid(WatchOnWire.placeRef("MOVIE","s","m","a")));assertNotEquals(WatchOnWire.placeRef("MOVIE","s","m","a"),WatchOnWire.placeRef("SERIES","s","m","a"));assertNotEquals(WatchOnWire.placeRef("MOVIE","s","m","a"),WatchOnWire.placeRef("MOVIE","s","m","b"))
@@ -97,6 +97,6 @@ class WatchOnTest{
         val id="00000000-0000-0000-0000-000000000001"
         for(row in listOf(WatchOnWire.row(WatchOnWire.ASK,id),WatchOnWire.row(WatchOnWire.ANSWER,id)))assertEquals(row,2,KnowledgeSync.priority(row))
         for(row in listOf("film-1",AwayWire.wishRow(id)))assertEquals(row,1,KnowledgeSync.priority(row))
-        for(row in listOf(KnowledgeBatch.id(listOf("film-1")),WatchOnWire.row(WatchOnWire.PLACE,id),AwayWire.reportRow(id)))assertEquals(row,0,KnowledgeSync.priority(row))
+        for(row in listOf(KnowledgeBatch.id(listOf("film-1")),SeriesShareWire.row("f.saga"),WatchOnWire.row(WatchOnWire.PLACE,id),AwayWire.reportRow(id)))assertEquals(row,0,KnowledgeSync.priority(row))
     }
 }
