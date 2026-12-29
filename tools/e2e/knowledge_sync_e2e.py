@@ -191,6 +191,14 @@ def main():
         def watch_on():
             together("watchTablet", "watchPhone")
         scenario("A film sent to the other device is accepted there and tells how far it came", [], watch_on)
+        def busy():
+            seed(A); seed(B); start_mesh(A); start_mesh(B)
+            with ThreadPoolExecutor(2) as pool:
+                tablet = pool.submit(core, B, "busyTablet"); phone = pool.submit(core, A, "busyPhone")
+                problems = [f"{name}: {e}" for name, f in (("phone", phone), ("tablet", tablet)) if (e := f.exception())]
+            if problems: raise RuntimeError("\n".join(problems))
+            print("Timing: " + re.search(r"e2eTiming=(.+)", phone.result()).group(1), flush=True)
+        scenario("A film sent during a large synchronization does not wait for it", [], busy)
         def revoked():
             seed(A, manual="id-1"); seed(B); mesh(B, "revoke"); start_mesh(B)
             core(A, "sync", expect="WAITING"); time.sleep(20); core(B, "verify", expect="none")

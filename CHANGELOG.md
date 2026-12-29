@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.2 — Watch on another device, and every list stays put (development · code 141)
+## v0.9.2 — Watch on another device, and every list stays put (development · code 142)
 
 **Watching on another device** (code 140)
 
@@ -12,6 +12,13 @@
 - **No address or password travels.** The other device plays from its own source and needs the same one.
 
 Both devices need this version and Synced Devices Mesh, which needs no update. Not for live TV. [How it works](docs/watch-on.md).
+
+**A question goes first** (code 142)
+
+- **"Watch here?" no longer stands in line.** While your devices exchanged a large part of the catalog, a film that you sent waited behind it. Now the question and the reply go first, and the rest goes on after them.
+- What you synchronize yourself with a button goes before the automatic batches.
+
+This part needs Synced Devices Mesh v0.8.2 (build 23) on the device that sends; with an older one everything works as before, in the old order. [How it works](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/bundle-sync.md#what-goes-first).
 
 **Lists that stay put** (code 141)
 
