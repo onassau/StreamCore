@@ -2,13 +2,13 @@
 
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-Living roadmap, not a release claim. Updated 29 December 2026.
+Living roadmap, not a release claim. Updated 29 December 2026. What already works, and what proves it, is in [What works, and how we know](what-works.md).
 
 ![Now v0.8.1, next the TV guide, profiles on every device and an encrypted backup, later Android TV and family controls](diagrams/tour/roadmap.svg)
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.8.1 (build 113) | v0.9.1 (build 139) |
+| StreamCore Core | v0.8.1 (build 113) | v0.9.2 (build 141) |
 | Metadata Companion | v0.8.1 (build 22) | v0.8.4 (build 25) |
 | Synced Devices Mesh | v0.8.1 (build 22) | v0.8.1 (build 22) |
 | Offline Travel Cinema | Not yet | v0.1.0 (build 1) |
@@ -20,8 +20,8 @@ Living roadmap, not a release claim. Updated 29 December 2026.
 ## 1. Immediate priorities
 
 1. **Delivery simplification (Core and all add-ons):** one working branch per increment, no separate branches for corrections/docs, one authorized integration PR, automatic merge after required checks where explicitly approved and configured. No repeated owner GO for already authorized development; report only genuine blockers and release decisions. Keep existing protected release flow until an alternative has been implemented and verified.
-2. **Test and publish what is ready, after v0.9.2:** one round on physical devices, with the optimized add-ons, the interface with a large catalog, trailers with a real source, and device sync over Wi-Fi. Then the [agreed order](#planned-the-order-until-v10).
-3. Finish v0.6.8 title-rule reconciliation, in v0.9.3, and multi-reference poster matching. Preserve manually confirmed/rejected evidence and original physical stream identity.
+2. **Test and publish what is ready, after v0.9.2:** first the [Ecosystem Integration Gate](#planned-the-order-until-v10), then one round on physical devices, with the optimized add-ons, the interface with a large catalog, trailers with a real source, and device sync over Wi-Fi. Then the [agreed order](#planned-the-order-until-v10).
+3. Finish v0.6.8 title-rule reconciliation, in v0.9.3, and compare posters across different titles. Within one title, up to eight confirmed copies already count. Preserve manually confirmed/rejected evidence and original physical stream identity.
 4. Continue remaining Core and add-on roadmap. Separate independent add-on versions; increase each Android versionCode monotonically.
 
 ## 2. Core
@@ -29,7 +29,7 @@ Living roadmap, not a release claim. Updated 29 December 2026.
 | SemVer | Feature / milestone | State |
 | --- | --- | --- |
 | v0.6.7 | Trailer & Companion Experience (local trailer foundation; online discovery not shipped) | Released |
-| v0.6.8 | Dynamic Title Rules, Universal Matching, Detailview | Released in v0.8.0; universal reindex and multi-reference posters open |
+| v0.6.8 | Dynamic Title Rules, Universal Matching, Detailview | Released in v0.8.0, with an index that updates itself for the whole catalog. Open: title rules that reach the bundles, and posters across different titles |
 | v0.6.9 | Synced Devices Mesh readiness: generic capability, provider/item intersection, durable logical bundle revisions, validated export/import and local metadata reuse | Released in v0.8.0; [foundation](extension-foundation-implementation.md) |
 | v0.6.10 | Catalog discovery: rows by channel and genre | Released in v0.8.0; [scope](catalog-discovery.md) |
 | v0.6.11 | Generic knowledge capability pilot | Released in v0.8.0; [scope](knowledge-capability-ipc.md) |
@@ -95,17 +95,29 @@ Owner decision, 29 December 2026: publish first, then tidy up once, then profile
 
 | Step | What it brings | Why here |
 | --- | --- | --- |
-| v0.9.1 and v0.9.2 | Lists that change in place; watching on another device | In development |
-| Test and release | Automated checks with the current add-ons together, one round on the owner's devices, then everything since v0.8.1 and the first release of Offline Travel Cinema | Every extra build makes that round larger. Publishing needs separate authorization |
-| v0.9.3 | One answer to "is this title in my catalog" on every screen; favorites, watchlist, the watched filter and the Time Machine shown per film instead of per stream; own title rules that reach the bundles | Profiles can only carry a favorite that belongs to a film |
-| v0.9.4 | [Profiles that travel](#planned-v09x-tv-guide-and-synced-profiles) | Uses v0.9.3 |
-| v0.9.5 | Encrypted Backup & Restore | Uses the same portable form of favorites, watched titles and positions |
+| v0.9.1 and v0.9.2 | Lists that change in place; watching on another device | Built, on `develop` |
+| Ecosystem Integration Gate | The versions of all four apps that will really be published, tested together before the owner's round: StreamCore, Metadata Companion, Synced Devices Mesh and Offline Travel Cinema | Until now each app was tested against older, fixed versions of the others. In development |
+| Test and release | A green gate, one round on the owner's devices, then everything since v0.8.1 and the first release of Offline Travel Cinema | Every extra build makes that round larger. Publishing needs separate authorization |
+| v0.9.3 | One answer to "is this title in my catalog" on every screen; favorites, watchlist, the watched filter and the Time Machine shown per film instead of per stream; own title rules that reach the bundles. Also the [design of one form of storage](#planned-one-answer-and-one-form-of-storage) for profiles and backup | Profiles can only carry a favorite that belongs to a film |
+| v0.9.4 | [Profiles that travel](#planned-profiles-that-travel) | Uses the recognition and the design of v0.9.3 |
+| v0.9.5 | Encrypted Backup & Restore | Uses the same design, so nothing is built or migrated twice |
 | v0.10.x | Playback and performance, measured on a large catalog on a real device; public lists by theme in the Companion; series between devices | As planned, with two additions |
 | v0.11.x | Android TV, accessibility, F-Droid readiness and one security review of all add-ons | As planned |
 
 - **The rest of the TV guide** stays in v0.9.x and may be built beside these steps. Dividing lookups between devices stays in v1.2.x.
 - **v0.9.3 changes what is shown, not what is kept.** Every stream keeps its own identity and history. Confirmed and refused matches stay as they are, and a new title rule only reviews the bundles it touches.
 - **The backup** is one file with a password of its own: settings, sources, profiles, favorites, positions, title rules and match decisions. Links with add-ons and other devices are made again after a restore, because their keys cannot leave the device. Films of Offline Travel Cinema are not in it.
+
+### Planned: one answer and one form of storage
+
+Owner request, 29 December 2026, for v0.9.3. It starts after the test round of v0.9.2.
+
+![Now three parts of the app have rules of their own; planned is one recognition, and on top of it one form of storage for profiles and backup](diagrams/one-answer.svg)
+
+- **One recognition.** Lists, film series, people, related titles and the TV guide ask the same part whether a title is in the catalog. It weighs the evidence, the identity and your decisions, and answers sure, possible or no. A screen may still ask for more certainty than another.
+- **One form of what you keep.** Before profiles and backup are built, one design covers both: favorites, watchlist, watched titles, positions, title rules and match decisions, each belonging to a film or episode and to a profile. Profiles that travel (v0.9.4) and Encrypted Backup & Restore (v0.9.5) then build on it.
+- **What the design has to settle:** how a title is named so that another device or a restored catalog finds it again; what happens to something that has no match there yet; which of two changes counts, and how a removal is remembered; how the form can grow while older versions still read it; and what never goes along, such as keys and, between devices, accounts.
+- **One migration at most.** Existing favorites, history and choices are kept. The design is a page in this documentation with its decisions, before any table changes.
 
 ### Planned: v0.9.x, TV guide and synced profiles
 
@@ -202,7 +214,7 @@ To settle before building: how well TMDB covers Dutch episodes (not measured yet
 | v0.8.1 | Optimized release: about 3 MB instead of 22 | Released; physical test open |
 | StreamCore v0.9.2 | [Watch on another device](watch-on.md): send a film, yes or not now, and continue watching per profile | In development; needs no newer add-on, physical test open |
 | StreamCore v0.9.x | [Profiles that travel](#planned-profiles-that-travel) | Planned |
-| Later | Series, sharing without a button, dividing lookups with quotas and task takeover | Planned |
+| Later | Series proven on two devices, descriptions and artwork without a button, dividing lookups with quotas and task takeover | Planned; recognised films without a button were released in v0.8.0, off by default |
 | Later | Optional off-LAN connectivity, store-and-forward, conflict review | Planned |
 | With Core v0.9.x | Sending a film needs nothing new in Mesh; what the travelling profiles need is not settled | [Scope](#planned-v09x-tv-guide-and-synced-profiles) |
 | Later | Optional profile continuity and distributed stream inspection, separately scoped | Planned |
@@ -218,7 +230,7 @@ Owner request, 28 December 2026, for v0.9.x. Everybody has a profile, most have 
 - **A TV has no profile of its own.** A later TV app asks who is watching, and shows the favorites of that profile.
 - **For any group of people.** The app says "profile", never "family".
 
-A profile is not a login. Protection with a PIN stays a [separate plan](family-controls-statistics-roadmap.md). To settle before building: what happens when two devices change the same list, and how to leave a borrowed device without a trace.
+A profile is not a login. Protection with a PIN stays a [separate plan](family-controls-statistics-roadmap.md). To settle before building: what happens when two devices change the same list, as part of the [shared design](#planned-one-answer-and-one-form-of-storage), and how to leave a borrowed device without a trace.
 
 ### Pilot: enrich a household's authorized IPTV catalog faster
 
@@ -271,7 +283,7 @@ A separate, optional add-on with its own repository. Owner decision, 28 December
 
 These are feasibility proposals, not development authorization or claims about APIs/licensing. Family policy transport remains optional rather than required for local parental controls.
 
-## 7. Delivery simplification — proposed operating model
+## 8. Delivery simplification — proposed operating model
 
 - Keep `main` as published source and `develop` as development integration for now; retain immutable version tags. One branch per increment, all corrections on that branch. No per-fix PR or duplicated GO. No automatic archival/deletion of historical refs.
 - GitHub Allow auto-merge was explicitly authorized, enabled and verified for Core and Metadata Companion on 23 December; enable it **per authorized PR** after review of scope. Required status checks, no force push, no bypass and signing protection remain unchanged. The setting does not itself merge any PR. Use merge commits; automatic publication is not implied.

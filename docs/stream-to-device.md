@@ -1,6 +1,6 @@
 # Streaming to a TV
 
-Status: v0.7.7 (code 107), test version, released in v0.8.0. **First test on a physical LG TV (28 December 2026): it was found and took the command, but refused a stored film. v0.8.13 answers that; whether it is enough is open.** First target: LG OLED55E8PLA (2018, webOS 4.0). The wider TV plan is in [webos-onderzoek.md](nl/webos-onderzoek.md) (Dutch).
+Status: v0.7.7 (code 107), test version, released in v0.8.0. **First test on a physical LG TV (28 December 2026): it was found and took the command, but refused a stored film. v0.8.13 answers that. Later that day a film with a subtitle played on the same TV.** First target: LG OLED55E8PLA (2018, webOS 4.0). The wider TV plan is in [webos-onderzoek.md](nl/webos-onderzoek.md) (Dutch).
 
 ## What the user sees
 
@@ -107,4 +107,6 @@ Many TVs know the picture (H.264, H.265) and the sound (Dolby Digital, AAC) but 
 
 The whole session was also run against GMediaRender, an independent DLNA player, on a separate network: finding it, start at a position, pause, seek, new subtitles at the same place, end, changing to another way, and falling back when the provider refuses the TV.
 
-Open on the real TV: whether a stored film plays, MKV as it is and converted, live TV, subtitle files, subtitles from a stored MKV, the arrow keys, and how long the provider holds a connection. FCast has not been tested with a real receiver.
+On 28 December 2026 a film with a subtitle played on the owner's LG TV. Which form the film had was not recorded.
+
+Open on the real TV: MKV as it is and converted, live TV, subtitle files, subtitles from a stored MKV, the arrow keys, and how long the provider holds a connection. FCast has not been tested with a real receiver.

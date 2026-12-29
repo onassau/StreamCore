@@ -166,11 +166,60 @@ def tv(name, t):
 
 
 def apps(name, t):
-    p = Picture(t[0], t[1], 350)
-    p.text(360, 46, t[0], 27, MINT)
-    p.box(235, 76, 250, 160, "StreamCore", t[2]).box(18, 100, 172, 136, "Companion", t[3], False, True, 18).box(530, 100, 172, 136, "Mesh", t[4], False, True, 18)
-    p.both(196, 166, 33).both(491, 166, 33)
-    p.lines(360, 280, t[5], 20, SOFT).save(name)
+    p = Picture(t[0], t[1], 452)
+    p.text(360, 46, t[0], 27, MINT).box(200, 70, 320, 164, "StreamCore", t[2])
+    p.path("M126 272V252H594V272M360 234V272", MINT, 3)
+    for i, (head, rows) in enumerate(t[3]): p.box(18 + i * 234, 272, 216, 130, head, rows, False, True, 18)
+    p.text(360, 434, t[4], 20, SOFT).save(name)
+
+
+def system_map():
+    """The technical map of docs/architecture.md and docs/what-works.md."""
+    p = Picture("The current system, v0.9.2", "Your sources go into StreamCore, which keeps the encrypted catalog, recognises titles, plays them and takes every decision. "
+                "Three optional add-ons connect through Android: the Metadata Companion to services on the internet, Synced Devices Mesh to your own devices, and Offline Travel Cinema to sealed storage on the device. A TV is reached by StreamCore itself.", 780, 1100)
+    p.text(550, 46, "The current system · v0.9.2 on develop", 28, MINT)
+    p.box(30, 76, 200, 120, "Your sources", ("Playlists, accounts", "and TV guides"), False)
+    p.box(30, 256, 200, 120, "Your TV", ("DLNA, webOS, FCast", "over your own network"), False)
+    p.rect(300, 76, 770, 370, 16, "none", MINT, 3).text(685, 112, "StreamCore", 25).text(685, 140, "complete by itself, every decision is taken here", 18, SOFT)
+    p.path("M232 136H290m-10 -8l12 8l-12 8", MINT, 4).path("M298 316H242m10 -8l-12 8l12 8", MINT, 4)
+    parts = (("Catalog", ("Encrypted database", "Import switches at the end", "Time Machine")), ("Recognition", ("Title rules, bundles", "Your choice always wins", "Refused pairs stay apart")),
+             ("Metadata engine", ("One queue for all lookups", "On screen goes first", "Kept at most 150 days")), ("Player", ("Best stream, failover", "Trailers, subtitles", "Stream to a TV")),
+             ("Screens", ("TV with guide, films, series", "Lists, people, film series", "Library, swipe together")), ("Profiles", ("Favorites, positions", "Watch on another device", "Kids screen")))
+    for i, (head, rows) in enumerate(parts): p.box(318 + (i % 3) * 248, 160 + (i // 3) * 142, 236, 130, head, rows, True, size=17)
+    p.text(685, 482, "Android service between apps · signer checked on every call · consent per capability", 18, GOLD)
+    p.path("M685 446V462M685 494V510M168 540V510H932V540M550 510V540", GOLD, 3)
+    add = (("Metadata Companion", ("Details, artwork, cast, lists", "Ratings, trailers, subtitles", "Holds your own keys")), ("Synced Devices Mesh", ("Pairing and encrypted transport", "Recognised titles, swipe rooms", "Films sent to a device")),
+           ("Offline Travel Cinema", ("Queue, Wi-Fi and charging rules", "Titles in sealed storage", "No internet permission")))
+    out = (("Services on the internet", "each off until you switch it on"), ("Your own paired devices", "directly, without a server"), ("Storage of this device", "a trip, the kids screen, the TV"))
+    for i, (head, rows) in enumerate(add):
+        x = 30 + i * 358
+        p.box(x, 540, 324, 126, head, rows, False, True, 18).path(f"M{x + 162} 668V690m-7 -8l7 9l7 -9", EDGE, 4)
+        p.text(x + 162, 716, out[i][0], 20).text(x + 162, 742, out[i][1], 17, SOFT, False)
+    p.save("../system-map-v092")
+
+
+def proven():
+    p = Picture("From an idea to proven", "Five steps: built, checked by automated tests, on develop with a test version, released with a signature, and tried on a real device. Each step is recorded separately; the last one is never assumed.", 290, 1100)
+    p.text(550, 46, "Five steps, each recorded on its own", 27, MINT)
+    for i, (head, rows) in enumerate((("Built", ("The code and", "the page about it")), ("Checked", ("Automated tests", "are green")), ("On develop", ("In a test version", "you can install")), ("Released", ("Signed, after the", "owner's approval")), ("Tried for real", ("On a device, with", "a real source")))):
+        x = 24 + i * 214
+        p.box(x, 96, 196, 118, head, rows, i < 4, i == 4, 18).add(f'<circle cx="{x + 98}" cy="90" r="17" fill="{MINT if i < 4 else GOLD}"/>').text(x + 98, 97, str(i + 1), 19, BG)
+    p.text(550, 258, "A green test never counts as a test on a real device.", 20, SOFT).save("../proven")
+
+
+def one_answer():
+    p = Picture("Planned for v0.9.3: one answer and one form", "Now three parts of the app each decide whether a title is in the catalog. Planned: one recognition that weighs evidence, identity and your decisions, and on top of it one form of storage that travelling profiles and the encrypted backup both use.", 542, 1100)
+    p.text(270, 46, "Now", 27, SOFT).text(820, 46, "Planned for v0.9.3", 27, MINT).rect(24, 66, 492, 452).rect(584, 66, 492, 452)
+    p.path("M536 270l14 13l-14 13", MINT, 5)
+    for i, (a, b) in enumerate((("Lists, film series, people", "own rules"), ("Related titles", "own rules"), ("TV guide", "own rules"))):
+        p.rect(48, 92 + i * 86, 444, 70, 14, PANEL, GOLD, 2).text(66, 134 + i * 86, a, 21, TEXT, True, "start").text(474, 134 + i * 86, b, 18, GOLD, True, "end")
+    p.rect(48, 366, 444, 104, 14, PANEL, GOLD, 2).text(270, 404, "Favorites and watchlist", 21).text(270, 434, "belong to one stream, not to the film", 18, SOFT)
+    p.pill(608, 90, 138, "Lists", PANEL, EDGE, size=18).pill(760, 90, 138, "Related", PANEL, EDGE, size=18).pill(912, 90, 138, "TV guide", PANEL, EDGE, size=18)
+    p.path("M830 130V154m-8 -9l8 10l8 -10", MINT, 4).box(608, 162, 442, 84, "One recognition", ("Evidence · identity · your decisions",), True)
+    p.path("M830 250V288m-8 -9l8 10l8 -10", MINT, 4).box(608, 296, 442, 82, "One form of what you keep", ("Designed once, belongs to the film",), True)
+    p.path("M719 382V404m-8 -9l8 10l8 -10M939 382V404m-8 -9l8 10l8 -10", MINT, 4)
+    p.box(608, 412, 214, 82, "Profiles", ("that travel · v0.9.4",), False, True, 16).box(836, 412, 214, 82, "Backup", ("encrypted · v0.9.5",), False, True, 16)
+    p.save("../one-answer")
 
 
 def demo(name, t):
@@ -208,8 +257,10 @@ for x, n in (("", 0), ("-nl", 1)):
                           ("Verder waar je stopte", "Aflevering één en twee zijn gezien, drie is half gezien, vier ontbreekt bij de provider. De app biedt aan om verder te gaan met drie.", "Eén seizoen", "Eén knop", "Aflevering 4 ontbreekt", "Verder kijken", "Aflevering 3, halverwege"))[n])
     tv("tv" + x, (("From channels to what is on", "Left a list of channels. Right the same channels with the current and the next programme; a line marks the present moment.", "Channels", "Now and next", ("News", "Sport", "Movies", "Kids"), (("Headlines", "Weather", 190), ("Live match", "Analysis", 236), ("Red Sand", "Coral", 160), ("Little Giant", "Cosmos", 206))),
                   ("Van zenders naar wat er nu is", "Links een lijst met zenders. Rechts dezelfde zenders met het programma van nu en straks; een lijn geeft het huidige moment aan.", "Zenders", "Nu en straks", ("Nieuws", "Sport", "Film", "Kids"), (("Journaal", "Weer", 190), ("Wedstrijd", "Analyse", 236), ("Rood Zand", "Koraal", 160), ("Kleine Reus", "Kosmos", 206))))[n])
-    apps("apps" + x, (("Three apps, one job each", "StreamCore keeps the catalog, playback and choices. The optional Companion brings knowledge about titles. The optional Mesh connects your own devices.", ("Your sources and catalog", "Playback and history", "Every decision", "Complete by itself"), ("What a film", "is about", "optional"), ("Your own", "devices", "optional"), ("Add-ons never receive stream addresses,", "passwords or viewing history.")),
-                      ("Drie apps, elk één taak", "StreamCore bewaart de catalogus, het afspelen en de keuzes. De optionele Companion brengt kennis over titels. De optionele Mesh verbindt je eigen apparaten.", ("Je bronnen en catalogus", "Afspelen en geschiedenis", "Elke beslissing", "Compleet op zichzelf"), ("Waar een film", "over gaat", "optioneel"), ("Je eigen", "apparaten", "optioneel"), ("Add-ons krijgen nooit streamadressen,", "wachtwoorden of kijkgeschiedenis.")))[n])
+    apps("apps" + x, (("Four apps, one job each", "StreamCore keeps the catalog, playback and choices. Three optional add-ons: the Companion brings knowledge about titles, Mesh connects your own devices, Offline Travel Cinema keeps titles for the road.",
+                       ("Your sources and catalog", "Playback and history", "Every decision", "Complete by itself"), (("Companion", ("What a film", "is about", "optional")), ("Mesh", ("Your own", "devices", "optional")), ("Offline", ("Titles for", "the road", "optional"))), "Add-ons never receive stream addresses or passwords."),
+                      ("Vier apps, elk één taak", "StreamCore bewaart de catalogus, het afspelen en de keuzes. Drie optionele add-ons: de Companion brengt kennis over titels, Mesh verbindt je eigen apparaten, Offline Travel Cinema bewaart titels voor onderweg.",
+                       ("Je bronnen en catalogus", "Afspelen en geschiedenis", "Elke beslissing", "Compleet op zichzelf"), (("Companion", ("Waar een film", "over gaat", "optioneel")), ("Mesh", ("Je eigen", "apparaten", "optioneel")), ("Offline", ("Titels voor", "onderweg", "optioneel"))), "Add-ons krijgen nooit streamadressen of wachtwoorden."))[n])
     demo("demo" + x, (("One tap fills the app", "Left an empty app with a demo button. Right the app filled with films, series and channels.", "Empty", "One tap later", "49 films · 15 series · 14 channels"),
                       ("Eén tik vult de app", "Links een lege app met een demoknop. Rechts de app gevuld met films, series en zenders.", "Leeg", "Eén tik later", "49 films · 15 series · 14 zenders"))[n])
     privacy("privacy" + x, (("What stays and what leaves", "Catalog, history, passwords, profiles and choices stay on the device. Only what you switch on asks something outside.", "Stays on your device", "Only if you want", ("Catalog", "History", "Passwords", "Profiles", "Choices", "Settings"), ("Film details", "Trailers", "Own devices"), ("No account, no ads,", "no tracking.")),
@@ -220,3 +271,6 @@ for x, n in (("", 0), ("-nl", 1)):
                          ("Drie stappen naar je eerste film", "Installeer de app, voeg je eigen bron of de demo toe, en kijk.", ("Installeer", "Download de", "ondertekende APK"), ("Bron", "Je provider,", "of de demo"), ("Kijk", "Synchroniseer", "en speel af")))[n])
     versions("versions" + x, *(("How a version reaches you", "Every change is tested, then signed after the owner approves, and then offered as a download that updates the installed app.", ("Tested", "Test build", "from develop"), ("Signed", "After approval", "by the owner"), ("Yours", "Updates your", "installed app")),
                                ("Hoe een versie bij je komt", "Elke wijziging wordt getest, na akkoord van de eigenaar ondertekend, en dan aangeboden als download die de geïnstalleerde app bijwerkt.", ("Getest", "Testversie", "van develop"), ("Ondertekend", "Na akkoord van", "de eigenaar"), ("Van jou", "Werkt je app", "gewoon bij")))[n])
+system_map()
+proven()
+one_answer()
