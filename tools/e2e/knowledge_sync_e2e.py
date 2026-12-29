@@ -70,13 +70,17 @@ def scenario(name, numbers, action):
     print(f"[{status}] {name} ({results[-1]['seconds']} s) {detail}", flush=True)
     return status == "PASS"
 
-def addon_state(device):
-    """When a delivery stays away: did the add-on reach the other device, and what does it still hold? States and times only."""
-    contact = adb(device, "shell", "run-as", MESH, "sh", "-c", "'grep -ho \"name=.at[^/]*value=.[0-9]*\" shared_prefs/*.xml | sed s/at[.][0-9a-f]*/at/'", check=False)
-    log = adb(device, "logcat", "-d", "-v", "time", "-t", "4000", "*:W", check=False)
-    lines = [l[:300] for l in log.splitlines() if "streamcore" in l.lower() or "ActivityManager" in l or "System.err" in l]
-    return f"{device} now {adb(device, 'shell', 'date', '+%s', check=False).strip()} contact {contact.strip()}\n" + "\n".join(lines[-60:]) + "\n" + \
-        adb(device, "shell", "dumpsys", "activity", "services", MESH, check=False)[:3000]
+def addon_state(device, threads=False):
+    """While a delivery stays away: did the add-on reach the other device, and what does it hold? States, times and stacks only."""
+    def root(command): return adb(device, "shell", "su 0 sh -c " + shlex.quote(command), check=False).strip()
+    data = f"/data/data/{MESH}"
+    text = f"{device} now {root('date +%s')} contact " + " ".join(re.findall(r'name="at[^"]*" value="(\d+)"', root(f"cat {data}/shared_prefs/mesh_contacts_v1.xml"))) + "\n"
+    text += root(f"for f in {data}/databases/*; do case $f in *-journal|*-wal|*-shm) ;; *) sqlite3 $f 'select substr(ref,1,4),state,attempts,next_at,updated_at from outbound' 2>/dev/null;; esac; done") + "\n"
+    if threads:
+        root(f"rm -f /data/anr/*; kill -3 $(pidof {MESH})"); time.sleep(5)
+        stacks = root("cat /data/anr/*").split("\n\n")
+        text += "\n".join("\n".join([x.splitlines()[0][:80]] + [l.strip()[:150] for l in x.splitlines() if l.strip().startswith(("at ", "- "))][:14]) for x in stacks if "nl.streamcore" in x and x.startswith('"'))
+    return text
 
 def seed(device, provider="provider-a", **extra):
     core(device, "seed", provider=provider, trust=MESH, **extra)
@@ -179,9 +183,12 @@ def main():
             seed(A); seed(B); start_mesh(A); start_mesh(B)
             with ThreadPoolExecutor(2) as pool:
                 tablet = pool.submit(core, B, "watchTablet"); phone = pool.submit(core, A, "watchPhone")
+                seen = []; started = time.time()
+                while not phone.done() and time.time() - started < 230:
+                    time.sleep(15); round = len(seen)
+                    seen += [f"{int(time.time() - started)}s " + addon_state(d, threads=round in (4, 12)) for d in (A, B)]
                 problems = [f"{name}: {e}" for name, f in (("phone", phone), ("tablet", tablet)) if (e := f.exception())]
-            if problems: problems += [addon_state(A), addon_state(B)]
-            if problems: raise RuntimeError("\n".join(problems))
+            if problems: raise RuntimeError("\n".join(problems + seen))
         scenario("A film sent to the other device is accepted there and tells how far it came", [], watch_on)
         def revoked():
             seed(A, manual="id-1"); seed(B); mesh(B, "revoke"); start_mesh(B)
