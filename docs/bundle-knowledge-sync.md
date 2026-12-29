@@ -78,6 +78,18 @@ Dividing metadata lookups between devices and announcing a provider refresh are 
 
 Planned, waiting, active, sent, applied and already synchronized are separate states. "Synchronized" appears only when the receiving StreamCore reported its commit. A delivered message without that answer returns to waiting. Requests and states survive restarts.
 
+## What goes first
+
+StreamCore gives Mesh a number with every request, in the optional field `priority` of operation 111. It decides about the order only.
+
+| Priority | Requests |
+| --- | --- |
+| 2 | "Watch here?" and the reply to it |
+| 1 | A title that you synchronize yourself, or ask another device to make ready |
+| 0, not sent | Automatic batches, where somebody stopped, and reports about offline titles |
+
+Mesh before v0.8.2 (build 23) does not know the field and answers `INVALID` before it stores anything. StreamCore then asks again without it. [What Mesh does with it](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/bundle-sync.md#what-goes-first).
+
 ## Trust
 
 StreamCore, Metadata Companion and Mesh are signed with different keys on purpose. StreamCore contains no fixed add-on name or certificate. The user chooses an add-on once, and StreamCore stores its component and complete current signer set. Every call checks these again, together with the calling user id. A different certificate means: not chosen, no data, and StreamCore works on without the add-on. Mesh checks StreamCore in the same way. [Both sides compared](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/host-ipc-pilot.md#trust-between-separately-signed-apps).

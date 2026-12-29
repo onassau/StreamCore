@@ -10,7 +10,7 @@ Start a film on your phone and go on with it on the tablet. Or pick something on
 
 ## Send a film
 
-**What you need.** Synced Devices Mesh on both devices, linked once, and StreamCore from build 140 on both. Both have the same source. Mesh itself needs no update.
+**What you need.** Synced Devices Mesh on both devices, linked once, and StreamCore from build 140 on both. Both have the same source. Mesh needs no update, but from its v0.8.2 (build 23), with StreamCore from build 142, a question goes first when your devices are still exchanging something else.
 
 1. In the three dots of a film or episode, tap **Watch on another device**. While something plays, the same devices are in the list behind **Stream to**.
 2. Pick the device and tap **Send**. When you send from the player, it stops here first: many sources allow one stream at a time. **Continue watching here instead** takes you back.
@@ -61,7 +61,7 @@ The title travels as a token that only means something to a device with the same
 
 ## The contract
 
-There is no new operation in Mesh IPC 1. A message is an ordinary bundle of the [film sync](bundle-knowledge-sync.md) with namespace `streamcore.watch` and as external identity `ask`, `answer` or `place`. The tokens are made with a key of their own, `HMAC-SHA256(session key, "SC-WATCH-ON-1")`, so an older StreamCore finds nothing in common and stores nothing. The content is JSON.
+There is no new operation in Mesh IPC 1. A question and its reply ask for [the highest priority](bundle-knowledge-sync.md#what-goes-first); a place travels in the background. A message is an ordinary bundle of the [film sync](bundle-knowledge-sync.md) with namespace `streamcore.watch` and as external identity `ask`, `answer` or `place`. The tokens are made with a key of their own, `HMAC-SHA256(session key, "SC-WATCH-ON-1")`, so an older StreamCore finds nothing in common and stores nothing. The content is JSON.
 
 | Message | Fields |
 | --- | --- |

@@ -303,6 +303,9 @@ class KnowledgeE2eTest{
             wait("the question arrived"){done(states(listOf(ask)).single())}
             val asked=(System.nanoTime()-started)/1_000_000;val left=states(batches.map{it.ref}).count{!done(it)}
             wait("the rest arrived"){states(batches.map{it.ref}).all(::done)}
+            // Before this build the add-on delivered in the order of asking; the exchange itself must work with both.
+            val addon=requireNotNull(KnowledgeSelection(context).read()).component.packageName
+            if(context.packageManager.getPackageInfo(addon,0).longVersionCode>=23)assertTrue("Only $left of ${batches.size} still waited",left>=batches.size/2)
             instrumentation.sendStatus(0,Bundle().apply{putString("e2eTiming","question ${asked} ms, waiting after it $left of ${batches.size}, everything ${(System.nanoTime()-started)/1_000_000} ms")})
         }
     }

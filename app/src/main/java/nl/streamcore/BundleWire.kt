@@ -17,6 +17,7 @@ internal object BundleWire{
     const val MAX_PROVIDERS=16
     // Core -> add-on, on the existing discovered capability service.
     const val CAPABILITIES=110
+    /** Optional field "priority", 0 to 2; see [KnowledgeSync.priority]. */
     const val SYNC=111
     const val SYNC_STATUS=112
     const val DEVICES=113
