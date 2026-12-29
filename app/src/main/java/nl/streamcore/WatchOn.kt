@@ -312,7 +312,11 @@ internal object WatchOn{
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Default)
     /** Outlives the screen that stopped. */
     fun flushSoon(context:Context){val app=context.applicationContext;scope.launch{try{delay(500);flush(app)}catch(e:CancellationException){throw e}catch(_:Exception){}}}
-    internal fun later(context:Context,id:String,done:()->Unit){val app=context.applicationContext;scope.launch{try{reply(app,id,WatchReply.LATER)}catch(e:CancellationException){throw e}catch(_:Exception){}finally{done()}}}
+    /** Not tied to a screen: who closes StreamCore right after the choice, still answers. */
+    internal fun answer(context:Context,id:String,reply:WatchReply,done:(Exception?)->Unit){val app=context.applicationContext;scope.launch{
+        var failed:Exception?=null
+        try{reply(app,id,reply)}catch(e:CancellationException){throw e}catch(e:Exception){failed=e}finally{done(failed)}
+    }}
 }
 /** The kind and id that a message is about, and the episode; null for what cannot be named elsewhere, such as live TV. */
 internal fun watchTitle(m:Media):Triple<String,String,EpisodeKey?>?=when(m.kind){
@@ -351,5 +355,5 @@ internal fun watchName(call:WatchCall)=call.title+(call.ask.spot.episode?.let{" 
 internal fun watchFrom(call:WatchCall)=if(call.ask.spot.position<60_000)tr("Gestuurd vanaf {0}",call.ask.from) else tr("Gestuurd vanaf {0} · gebleven bij {1}",call.ask.from,playbackClock(call.ask.spot.position))
 internal fun watchStart(call:WatchCall)=if(call.ask.spot.position<60_000)tr("Kijken") else tr("Verder kijken")
 class WatchOnReceiver:BroadcastReceiver(){
-    override fun onReceive(context:Context,intent:Intent){val id=WatchOnNews.call(intent) ?: return;val wait=goAsync();WatchOn.later(context,id){wait.finish()}}
+    override fun onReceive(context:Context,intent:Intent){val id=WatchOnNews.call(intent) ?: return;val wait=goAsync();WatchOn.answer(context,id,WatchReply.LATER){wait.finish()}}
 }

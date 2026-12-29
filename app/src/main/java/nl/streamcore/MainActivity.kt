@@ -933,7 +933,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
     }
     /** The question or place that is being opened. */
     internal var answering by mutableStateOf<String?>(null); private set
-    internal fun refuseWatch(call:WatchCall){WatchOnNews.tapped.value=null;answering=call.id;viewModelScope.launch{try{WatchOn.reply(getApplication(),call.id,WatchReply.LATER)}catch(e:CancellationException){throw e}catch(e:Exception){problem=syncError(tr("Verder kijken"),e)}finally{answering=null}}}
+    internal fun refuseWatch(call:WatchCall){WatchOnNews.tapped.value=null;answering=call.id;sendAnswer(call.id,WatchReply.LATER)}
+    private fun sendAnswer(id:String,reply:WatchReply)=WatchOn.answer(getApplication(),id,reply){failed->viewModelScope.launch{failed?.let{problem=syncError(tr("Verder kijken"),it)};answering=null}}
     internal fun answerWatch(call:WatchCall,restart:Boolean=false){
         if(answering!=null)return
         WatchOnNews.tapped.value=null
@@ -952,7 +953,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     /** Opened for another device, but not playing yet. That device only hears "watching" once there is a picture. */
     internal var watchStarting by mutableStateOf<Pair<String,String>?>(null); private set
     internal fun watchNotStarted(){watchStarting=null}
-    private fun watchStarted(reply:WatchReply){val id=watchStarting?.first ?: return;watchStarting=null;answering=id;viewModelScope.launch{try{WatchOn.reply(getApplication(),id,reply)}catch(e:CancellationException){throw e}catch(e:Exception){problem=syncError(tr("Verder kijken"),e)}finally{answering=null}}}
+    private fun watchStarted(reply:WatchReply){val id=watchStarting?.first ?: return;watchStarting=null;answering=id;sendAnswer(id,reply)}
     internal fun watchPlace(k:WatchKnown){
         if(answering!=null || playing!=null)return
         answering="place";viewModelScope.launch{try{openAt(k.kind,k.source,k.media,k.place.spot)}catch(e:CancellationException){throw e}catch(e:Exception){problem=syncError(tr("Verder kijken"),e)}finally{answering=null}}

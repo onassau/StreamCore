@@ -42,7 +42,7 @@ class WatchOnUiTest{
         WatchOn.devices=devices;WatchOn.post=post;WatchOn.clear(context);directory.edit().putString("directory",profiles).commit();CatalogDb.open(context).catalog().run{deleteCatalog(source);deleteActive(source)};Store(context).saveSources(before)
     }
     private inline fun app(block:()->Unit){try{ActivityScenario.launch(MainActivity::class.java).use{block()}}finally{compose.mainClock.advanceTimeBy(1_000)}}
-    private fun until(what:String,condition:()->Boolean){try{compose.waitUntil(30_000){condition()}}catch(e:ComposeTimeoutException){throw AssertionError("Not reached: $what. On screen: "+compose.onAllNodes(isRoot()).fetchSemanticsNodes().joinToString(" || "){root->words(root).joinToString(" | ").take(1500)},e)}}
+    private fun until(what:String,condition:()->Boolean){try{compose.waitUntil(30_000){condition()}}catch(e:ComposeTimeoutException){throw AssertionError("Not reached: $what. On screen: "+runCatching{compose.onAllNodes(isRoot()).fetchSemanticsNodes().joinToString(" || "){root->words(root).joinToString(" | ").take(1500)}}.getOrDefault("nothing, the app is closed"),e)}}
     /** Synthetic screens only. */
     private fun words(n:SemanticsNode):List<String> = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map{it.text}+n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()+n.children.flatMap(::words)
     private fun shown(m:SemanticsMatcher)=compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
@@ -91,6 +91,7 @@ class WatchOnUiTest{
     }
     @Test fun yesStartsWhereTheOtherDeviceWasAndSaysSoOnceItPlays(){
         yes{vm->assertEquals(43*60_000L,vm.playerResume(film));vm.position(film,43*60_000L+1_000,7_200_000L)}
+        // The app closed right after the first picture: the other device hears it all the same.
         until("the reply"){WatchOn.state.value.calls.single().reply==WatchReply.WATCHING && posted.size==1}
         assertNotNull(runBlocking{WatchOn.parcel(context,posted.first().id)})
         assertEquals("The same question a second time",1,arrives(WatchOnWire.ASK,ask().encode()).same)
