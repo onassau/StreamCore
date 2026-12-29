@@ -1,5 +1,7 @@
 # v0.5.10 — Integration & Acceptance
 
+> **State now, 29 December 2026:** this page records v0.5.10. The tests run in CI; the times on a real device were never recorded. Current state: [What works, and how we know](what-works.md).
+
 Core version 0.5.10, code 31, branch feature/v0510-integration-acceptance. Owner authorized parallel work on 2026-12-16; v0.5.9 physical UAT is separate and not presumed passed. Verified application baseline [4902ca8](https://github.com/onassau/StreamCore/commit/4902ca8b7b76f993686e7956e79a6934e6d68fc4), documentation parent d11bdf1. No production release authorized.
 
 ![Acceptance workflow](diagrams/integration-acceptance.svg)

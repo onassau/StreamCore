@@ -76,13 +76,13 @@ Zoek op club, programma of zender en open die meteen vanuit de gids. Geef je fav
 
 <img src="../images/showcase/nl/addon.webp" alt="Werkt alleen, straalt samen. Dezelfde film zonder en met de optionele Metadata Companion." width="100%">
 
-### Drie apps, en jij kiest welke
+### Vier apps, en jij kiest welke
 
-StreamCore is compleet op zichzelf. De optionele [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion) voegt cijfers, acteurs, filmreeksen en trailers toe. De optionele [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh) verbindt je eigen toestellen rechtstreeks. Geen van beide krijgt ooit je streamadressen, wachtwoorden of kijkgeschiedenis.
+StreamCore is compleet op zichzelf. De optionele [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion) voegt cijfers, acteurs, filmreeksen en trailers toe. De optionele [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh) verbindt je eigen toestellen rechtstreeks. De optionele [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema), nog een testversie, bewaart films en afleveringen voor onderweg. Geen van de drie krijgt ooit je streamadressen of wachtwoorden. Waar je gebleven was gaat alleen naar je eigen toestellen, en alleen voor iets dat je hebt aangezet of daarheen hebt gestuurd.
 
-![StreamCore in het midden, de optionele Companion en Mesh ernaast, elk met één taak.](../diagrams/tour/apps-nl.svg)
+![StreamCore bovenaan, met daaronder de optionele Companion, Mesh en Offline Travel Cinema, elk met één taak.](../diagrams/tour/apps-nl.svg)
 
-[Hoe de apps samenwerken](../architecture.md)
+[Hoe de apps samenwerken](../architecture.md) · [Wat werkt, en hoe we dat weten](../what-works.md) (Engels)
 
 <img src="../images/showcase/nl/demo.webp" alt="Geen abonnement? Probeer het toch. Eén knop vult de app met de demo provider." width="100%">
 
