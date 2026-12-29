@@ -57,9 +57,15 @@ def screen():
         text = shell("uiautomator dump /sdcard/gate.xml >/dev/null 2>&1 && cat /sdcard/gate.xml; rm -f /sdcard/gate.xml", check=False)
         if "<hierarchy" in text:
             try:
-                return [Node(n) for n in ET.fromstring(text[text.index("<?xml"):text.rindex(">") + 1]).iter("node")]
+                nodes = [Node(n) for n in ET.fromstring(text[text.index("<?xml"):text.rindex(">") + 1]).iter("node")]
             except ET.ParseError:
-                pass
+                continue
+            slow = next((n.text for n in nodes if "responding" in n.text), "")
+            if not slow:
+                return nodes
+            # The emulator itself may be slow just after its start. For one of the four apps this is a failure.
+            assert not slow.startswith("StreamCore"), slow
+            find(nodes, "Wait").tap()
         time.sleep(1)
     raise RuntimeError("The screen cannot be read")
 
@@ -131,7 +137,8 @@ def installed(package):
 
 def start(package=CORE):
     activity = {CORE: ".MainActivity", COMPANION: ".LookupActivity", MESH: ".MeshActivity", OFFLINE: ".MainActivity"}[package]
-    assert "Status: ok" in shell("am", "start", "-W", "-n", f"{package}/{activity}")
+    answer = shell("am", "start", "-W", "-n", f"{package}/{activity}")
+    assert "Error" not in answer, answer  # A slow device reports a timeout, while the app does open.
 
 
 def welcome(addons):

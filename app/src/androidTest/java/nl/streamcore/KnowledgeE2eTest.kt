@@ -215,6 +215,8 @@ class KnowledgeE2eTest{
             fail("Answers: "+OfflineAway.state.value.shown.map{it.current?.items})
         }
     }
+    private fun nodes(node:android.view.accessibility.AccessibilityNodeInfo?):List<android.view.accessibility.AccessibilityNodeInfo> =
+        if(node==null)emptyList() else listOf(node)+(0 until node.childCount).flatMap{nodes(node.getChild(it))}
     /** The owner links the add-on that keeps films: its own screen names this app, and one tap allows it. */
     @Test fun linkOffline(){
         step("linkOffline")
@@ -223,19 +225,21 @@ class KnowledgeE2eTest{
         val setup=requireNotNull(addonSetupIntent(context,OfflineWire.SETUP,choice.component.packageName))
         ActivityScenario.launch(MainActivity::class.java).use{scenario->
             scenario.onActivity{@Suppress("DEPRECATION") it.startActivityForResult(setup,7)}
-            val end=System.currentTimeMillis()+60_000;var tapped=false
+            val end=System.currentTimeMillis()+60_000;var tapped=false;var seen:String?=null
             while(System.currentTimeMillis()<end){
-                val button=instrumentation.uiAutomation.rootInActiveWindow?.takeIf{it.packageName==choice.component.packageName}
-                    ?.let{root->listOf("Toestaan en terug","Allow and return").firstNotNullOfOrNull{root.findAccessibilityNodeInfosByText(it).firstOrNull()}}
-                if(button!=null){
-                    var target=button;while(!target!!.isClickable && target.parent!=null)target=target.parent
+                val root=instrumentation.uiAutomation.rootInActiveWindow;seen=root?.packageName?.toString()
+                val nodes=if(seen==choice.component.packageName)nodes(root) else emptyList()
+                // Compose does not answer a search by text, so the tree is walked; what is below the fold is not in it yet.
+                val label=nodes.firstOrNull{it.text?.toString() in setOf("Toestaan en terug","Allow and return")}
+                if(label!=null){
+                    val target=generateSequence(label){it.parent}.firstOrNull{it.isClickable} ?: label
                     tapped=target.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK) || tapped
-                }
+                }else nodes.firstOrNull{it.isScrollable}?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
                 val answered=runBlocking{OfflineShelf.refresh(context);OfflineShelf.state.value.answered}
                 if(tapped && answered)return
                 Thread.sleep(500)
             }
-            fail("Tapped: $tapped, answered: "+OfflineShelf.state.value.answered)
+            fail("On screen: $seen, tapped: $tapped, answered: "+OfflineShelf.state.value.answered)
         }
     }
     /** The real add-on on the tablet: it asks StreamCore for the content, seals it, and gives exactly the same back. */
