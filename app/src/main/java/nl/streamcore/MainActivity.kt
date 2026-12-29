@@ -1406,9 +1406,10 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val collectionRails=remember(managedCollections,seriesRail){managedCollections.filter{it.entries.isNotEmpty()}+listOfNotNull(seriesRail)}
     LaunchedEffect(railLoad.index,browseScope){if(active)railLoad.index?.let{vm.shelves.keys.retainAll(setOf(kind));vm.shelves[kind]=CatalogShelf(browseScope,it)}}
     var opened by remember(kind){mutableStateOf<Pair<Media,Boolean>?>(null)}
-    var returnAnchor by remember(browseScope){mutableStateOf<CatalogReturnAnchor?>(null)}
-    var restorePending by remember(browseScope){mutableStateOf(false)}
-    var physicalReady by remember(browseScope,navCountry,navCategory){mutableStateOf(false)}
+    val request=remember(browseScope){browseScope.request()}
+    var returnAnchor by remember(request){mutableStateOf<CatalogReturnAnchor?>(null)}
+    var restorePending by remember(request){mutableStateOf(false)}
+    var physicalReady by remember(request,navCountry,navCategory){mutableStateOf(false)}
     val count by remember(browseScope,navCountry,navCategory,seamless,active,physicalReady){
         if(seamless || !active || !physicalReady)flowOf(0) else vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=resolvedTokens,profile=vm.profile.id,searchAliasKeys=aliases).sampledCatalogSnapshot(15000L)
     }.collectAsState(initial=0)
@@ -1445,7 +1446,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
         restorePending=false;opened=item to compact
     }
-    val railPosters=remember(browseScope,railMode){PosterShelf()}
+    val railPosters=remember(request,railMode){PosterShelf()}
     VisibleCardEnrichment(active=active && (if(showRails)railLoad.index!=null else physicalReady) && !vm.busy && !vm.importing && !filterState.loading && !filterState.failed &&
         kind in setOf(MediaKind.MOVIE,MediaKind.SERIES),
         media=media,projection=projection,grid=gridState,sources=ids,list=if(choice.layout==CatalogLayout.LIST)listState else null,paused=opened!=null,railCandidates=if(showRails)railPosters::visible else null)
@@ -1520,7 +1521,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                 }
                 LazyColumn(state=listState,verticalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
                     items(projection?.size ?: media.itemCount,key=if(projection==null)media.itemKey{it.catalogKey()} else {i:Int->projection[i].media.catalogKey()}){i->presentedItem(media,projection,i)?.let{item->
-                        Column{
+                        Column((if(projection==null)Modifier else quietly()).joined(item.catalogKey(),item.variantCount)){
                         if(choice.density==CardDensity.LARGE && item.hasDetails()){
                             MediaGridCard(item,vm.sources.find{it.id==item.source},vm.isFavorite(item),vm.resumePosition(item),
                                 play={vm.play(item)},favorite={vm.favorite(item)},vm=vm,scope=browseScope,openDetails=::openDetails,expanded=true)

@@ -151,13 +151,17 @@ internal fun Availability.icon()=when(this){
     }
 }
 /** The regular catalog card, resolved from its row. Used by rails, collections and swipe results alike. */
-@Composable internal fun CatalogRowCard(row:CatalogRailRow,kind:MediaKind,vm:MainModel,scope:CatalogBrowseScope?,known:LruCache<CatalogRailRow,Media>,openDetails:(Media,Boolean)->Unit){
-    var media by remember(row,known){mutableStateOf(known.get(row))}
-    var resolved by remember(row,known){mutableStateOf(false)}
-    LaunchedEffect(row,known){if(media==null)media=vm.railMedia(row,kind)?.also{known.put(row,it)};resolved=true}
-    val m=media
+@Composable internal fun CatalogRowCard(row:CatalogRailRow,kind:MediaKind,vm:MainModel,scope:CatalogBrowseScope?,known:RailCards,openDetails:(Media,Boolean)->Unit,
+    /** Offers the title for comparison with others, as the catalog does with what is on screen. */
+    compare:Boolean=false){
+    val (m,resolved)=rememberRailMedia(row,kind,vm,known)
     if(m==null)Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){if(resolved)Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(tr("Niet beschikbaar"),style=MaterialTheme.typography.labelSmall)}}
-    else MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails,poster=true)
+    else{
+        if(compare)LaunchedEffect(m,vm.identityEnabled){if(vm.identityEnabled)vm.identityRunner.offer(listOf(m))}
+        Box(Modifier.joined(row.source+":"+row.id,row.variantCount)){
+            MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails,poster=true)
+        }
+    }
 }
 
 /** Details of a title that is not, or not certainly, in the catalog. Found versions always open the regular details. An announced title leads with its trailer and facts. */
