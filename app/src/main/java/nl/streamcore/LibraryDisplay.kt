@@ -24,8 +24,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 
 internal fun libraryGridCells(choice:BrowseChoice):GridCells =
     if(choice.layout==CatalogLayout.LIST)GridCells.Fixed(1)
@@ -109,7 +107,7 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
     val inspectionEnabled=remember(context,metadataRevision){MetadataPreferences(context).inspection()}
     if(!visible)return
     BackScreenChrome()
-    Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false)){
+    FullScreenDialog(onClose){
         Surface(Modifier.fillMaxSize()){WithProcessBar(vm,Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))){
             val picture=rememberBackdrop(visual?.record?.details?.backdropBase64) ?: visual?.poster
             val surface=MaterialTheme.colorScheme.surface

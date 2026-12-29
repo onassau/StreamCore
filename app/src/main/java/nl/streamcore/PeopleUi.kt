@@ -34,8 +34,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
@@ -207,7 +205,7 @@ internal fun workGroup(e:WorkEntry,now:Long)=when{
     val holder=rememberSaveableStateHolder()
     if(vm.titleSearches.size<=LocalSearchLayer.current){
         BackScreenChrome()
-        Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
+        FullScreenDialog(close){
             Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
                 WithProcessBar(vm,Modifier.safeDrawingPadding()){holder.SaveableStateProvider("person"){PersonPage(person,vm,language,close,media!=null || title!=null,{m,ref->media=m;sameAs=ref}){title=it}}}
             }

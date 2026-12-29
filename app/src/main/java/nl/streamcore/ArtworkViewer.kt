@@ -21,8 +21,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -33,7 +31,7 @@ import kotlinx.coroutines.launch
     var zoom by remember(pager.currentPage){mutableFloatStateOf(1f)}
     var pan by remember(pager.currentPage){mutableStateOf(Offset.Zero)}
     BackScreenChrome()
-    Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false)){
+    FullScreenDialog(onClose){
         BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).clipToBounds()){
             val w=constraints.maxWidth.toFloat()
             val h=constraints.maxHeight.toFloat()
@@ -52,12 +50,12 @@ import kotlinx.coroutines.launch
                     else ProviderArtwork(media,source,Modifier.fillMaxSize())
                 }
             }
-            IconButton(onClick=onClose,modifier=Modifier.align(Alignment.TopEnd)){Icon(Icons.Default.Close,tr("Sluiten"),tint=Color.White)}
+            IconButton(onClick=onClose,modifier=Modifier.align(Alignment.TopEnd).safeDrawingPadding()){Icon(Icons.Default.Close,tr("Sluiten"),tint=Color.White)}
             if(count>1){
-                IconButton(onClick={scope.launch{pager.animateScrollToPage(pager.currentPage-1)}},enabled=pager.currentPage>0,modifier=Modifier.align(Alignment.CenterStart)){
+                IconButton(onClick={scope.launch{pager.animateScrollToPage(pager.currentPage-1)}},enabled=pager.currentPage>0,modifier=Modifier.align(Alignment.CenterStart).safeDrawingPadding()){
                     Icon(Icons.Default.ChevronLeft,tr("Vorige afbeelding"),tint=Color.White.copy(alpha=if(pager.currentPage>0)1f else .3f))
                 }
-                IconButton(onClick={scope.launch{pager.animateScrollToPage(pager.currentPage+1)}},enabled=pager.currentPage<count-1,modifier=Modifier.align(Alignment.CenterEnd)){
+                IconButton(onClick={scope.launch{pager.animateScrollToPage(pager.currentPage+1)}},enabled=pager.currentPage<count-1,modifier=Modifier.align(Alignment.CenterEnd).safeDrawingPadding()){
                     Icon(Icons.Default.ChevronRight,tr("Volgende afbeelding"),tint=Color.White.copy(alpha=if(pager.currentPage<count-1)1f else .3f))
                 }
             }
