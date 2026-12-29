@@ -141,6 +141,12 @@ def start(package=CORE):
     assert "Error" not in answer, answer  # A slow device reports a timeout, while the app does open.
 
 
+def reopen():
+    """StreamCore from its first screen, wherever it was: an app that is open would only come back to the same page."""
+    shell("am", "force-stop", CORE)
+    start()
+
+
 def welcome(addons):
     """The first start of StreamCore: language, demo catalogue, and every add-on that is installed."""
     start()
@@ -166,7 +172,7 @@ def allow(addons):
 
 def open_film():
     """From the first screen of StreamCore to the page of the demo film."""
-    start()
+    reopen()
     tap("Films", 90, last=True)
     scroll_to(FILM, part=True).tap()
     wait("Beschikbare streams", part=True)
@@ -214,11 +220,17 @@ def linked(*roles):
     open_film()
     if "metadata" in roles:
         scroll_to(ONLY_FROM_COMPANION, part=True, tries=20)
-        shell("input", "keyevent", "KEYCODE_BACK")
-        open_film()
     if "devices" in roles:
         # Mesh answered: it knows this StreamCore and has no other device yet.
-        scroll_to("Synchroniseren met apparaten")
+        # The line stands just below the streams and appears once Mesh has answered, so the page only moves in small steps.
+        open_film()
+        for _ in range(5):
+            try:
+                wait("Synchroniseren met apparaten", 12)
+                break
+            except AssertionError:
+                shell("input", "swipe", "500", "1200", "500", "850", "400")
+        wait("Synchroniseren met apparaten", 5)
         wait("Geen geschikt gekoppeld apparaat")
 
 
@@ -314,7 +326,7 @@ def main():
         """An add-on that comes later introduces itself; the others stay as they are."""
         new = [app for app in apps if app not in old]
         install({app: apk[app] for app in new})
-        start(); tap("Bronnen", last=True); tap("Vertrouwen en koppelen")
+        reopen(); tap("Bronnen", last=True); tap("Vertrouwen en koppelen")
         allow([package[app] for app in new])
         linked("metadata", "devices")
 
