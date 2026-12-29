@@ -647,7 +647,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
     openedPerson?.let{PersonDialog(it,vm,language,depth){openedPerson=null}}
     openedSeries?.let{FilmSeriesDialog(it,vm,depth){openedSeries=null}}
     otherDetail?.let{other->MediaDetailsDialog(other,vm,depth=depth+1){otherDetail=null}}
-    if(processSettings)AlertDialog(onDismissRequest={processSettings=false},title={Text(tr("Processen & resources queue"))},text={Column(Modifier.verticalScroll(rememberScrollState())){ProcessDisplaySettings(vm.progress,vm.importing);ProcessExecutionSettings()}},confirmButton={TextButton(onClick={processSettings=false}){Text(tr("Sluiten"))}})
+    if(processSettings)ProcessSettingsDialog(vm){processSettings=false}
     if(matchingInfo)AlertDialog(onDismissRequest={matchingInfo=false},title={Text(tr("Matchingblokkade uitleggen"))},text={
         Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(tr("Streamgroepering"),style=MaterialTheme.typography.titleSmall)

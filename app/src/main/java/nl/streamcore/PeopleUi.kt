@@ -195,7 +195,7 @@ private enum class WorkKind{ALL,MOVIE,SERIES}
         BackScreenChrome()
         Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
             Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
-                Box(Modifier.fillMaxSize().safeDrawingPadding()){holder.SaveableStateProvider("person"){PersonPage(person,vm,language,close,media!=null || title!=null,{m,ref->media=m;sameAs=ref}){title=it}}}
+                WithProcessBar(vm,Modifier.safeDrawingPadding()){holder.SaveableStateProvider("person"){PersonPage(person,vm,language,close,media!=null || title!=null,{m,ref->media=m;sameAs=ref}){title=it}}}
             }
         }
     }

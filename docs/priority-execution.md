@@ -37,6 +37,26 @@ Order: the opened title (P0), the posters on screen (P1), everything else (P2–
 - A background refresh of a list or the release calendar that steps aside is not a failure and stays due.
 - Automatic metadata for visible titles must be on, as before. The add-on's request limits are unchanged.
 
+## v0.9.2 — three groups in plain words
+
+Since build 147 the numbers are only in the terminal. The five levels and their order did not change, and the stored choices keep working.
+
+<img src="images/processes.webp" alt="Three groups with a switch each, unfolded to their tasks" width="300">
+
+| Group | Levels | Blocks in the bar, in this order |
+| --- | --- | --- |
+| Needed now | P0, P1 | Details · Watch request · On screen |
+| Up next | P2 | Ahead · Devices · Sources · Get ready |
+| In the background | P3, P4 | Category · Catalog |
+
+- **One switch per group** (`ProcessGroup`) pauses its levels and cancels what runs. Pause and Stop of before did the same. Pausing "needed now" is allowed, and the screen says that details and posters stay empty.
+- **Outside the switches:** a watch request always goes on, sources are refreshed under their own conditions, and what you get ready has its own buttons. "Up next" does pause the automatic batches to other devices, not what you send yourself.
+- **The bar only reads.** `DeviceTasks` follows the deliveries that the add-on reports. `ACTIVE` and `SENT` are work; `PLANNED` and `WAITING` are only counted. An exchange without news for two minutes no longer counts as running.
+- **The real order between devices is made in the add-on** (`KnowledgeSync.priority`): a watch request goes first, then what somebody asked for by hand, then the batches. The bar shows that order.
+- **An exchange ranks after P2** (`demandLevel`): P3 and P4 step back for it. Receiving ranked as P1 before, and cancelled lookups of the next posters.
+- **Not in the bar:** converting a film for a TV and playing there, which has its own bar; extra subtitles, which are fetched while the player covers the screen.
+- **Where the bar is:** the tabs, a series page, Time Machine, Discover and every page on top that looks up metadata (`WithProcessBar`). Not in the player, the kids screen, swiping, the picture viewer and the settings. The bar with the main tabs belongs to the five tabs; a page with a back arrow hides it.
+
 ## Acceptance
 - P4 IPC in progress, P1 becomes runnable: P4 yields/cancels, P1 proceeds without a contention timeout or stale active trace.
 - P0 interrupts P1/P2; P1 must precede P2, and P3 must precede P4 among enabled pending work.

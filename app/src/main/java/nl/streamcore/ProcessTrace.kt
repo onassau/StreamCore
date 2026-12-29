@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import java.util.concurrent.atomic.AtomicLong
 
-internal enum class TraceType { METADATA, MATCHING, POSTER, SYNC }
+internal enum class TraceType { METADATA, MATCHING, POSTER, SYNC, OFFLINE }
 internal enum class TraceResult { PLANNED, ACTIVE, SUCCESS, FAILED, CANCELLED }
 internal data class TraceTask(val key:String,val priority:String,val type:TraceType,val title:String,
     val result:TraceResult=TraceResult.PLANNED,val phase:String="",val started:Long=0,val ended:Long=0,val phaseStarted:Long=started)
@@ -15,7 +15,7 @@ internal data class TraceSnapshot(val active:List<TraceTask> = emptyList(),
     fun upcoming(priority:String)=plans.values.flatten().filter{it.priority==priority && active.none{a->a.key.substringBeforeLast("#")==it.key}}.distinctBy{it.key}.take(3)
     fun previous(priority:String)=previous(setOf(priority))
     fun previous(priorities:Set<String>)=history.filter{it.priority in priorities}.takeLast(3)
-    fun upcoming(priorities:Set<String>)=plans.values.flatten().filter{it.priority in priorities && active.none{a->a.key.substringBeforeLast("#")==it.key}}.distinctBy{it.key}.sortedBy{it.priority}.take(3)
+    fun upcoming(priorities:Set<String>)=plans.values.flatten().filter{it.priority in priorities && active.none{a->a.key.substringBeforeLast("#")==it.key}}.distinctBy{it.key}.sortedBy{processOrder.indexOf(it.priority)}.take(3)
 }
 
 /** Process-local, bounded structured events. Never store URLs, identifiers from IPC or exception messages. */
@@ -36,7 +36,8 @@ internal object ProcessTrace {
         mutable.update{s->s.copy(active=s.active+active.copy(key=id))}
         return id
     }
-    fun phase(id:String,phase:String){mutable.update{s->s.copy(active=s.active.map{if(it.key==id)it.copy(phase=phase,phaseStarted=if(it.phase==phase)it.phaseStarted else System.currentTimeMillis()) else it})}}
+    /** [restart]: a new step has its own clock; a percentage does not. */
+    fun phase(id:String,phase:String,restart:Boolean=true){mutable.update{s->s.copy(active=s.active.map{if(it.key==id)it.copy(phase=phase,phaseStarted=if(it.phase==phase || !restart)it.phaseStarted else System.currentTimeMillis()) else it})}}
     fun retryFailure(id:String,e:Exception){mutable.update{s->
         val task=s.active.firstOrNull{it.key==id} ?: return@update s
         s.copy(history=(s.history+task.copy(result=TraceResult.FAILED,phase=failure(e),ended=System.currentTimeMillis())).takeLast(64))

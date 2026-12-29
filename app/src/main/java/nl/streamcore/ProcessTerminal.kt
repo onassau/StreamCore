@@ -34,7 +34,7 @@ import kotlinx.coroutines.delay
         Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha=terminalAlpha(opacity,0,false))).padding(horizontal=8.dp),
             verticalAlignment=Alignment.CenterVertically){
             Icon(Icons.Default.Info,null,Modifier.size(18.dp))
-            Text((if(priorities.size>2)"${priorities.size} filters" else priorities.sorted().joinToString("+"))+tr(" · Diagnostiek"),Modifier.weight(1f).padding(start=4.dp),style=MaterialTheme.typography.labelLarge,maxLines=2,overflow=TextOverflow.Ellipsis)
+            Text((if(priorities.size>2)"${priorities.size} filters" else priorities.sortedBy(processOrder::indexOf).joinToString("+",transform=::processName))+tr(" · Diagnostiek"),Modifier.weight(1f).padding(start=4.dp),style=MaterialTheme.typography.labelLarge,maxLines=2,overflow=TextOverflow.Ellipsis)
             TerminalControl(tr("Weergave"),viewPaused){viewPaused=it}
             TerminalControl(tr("Uitvoering"),executionPaused){ProcessTrace.pause(it)}
             IconButton(onClick=onClose,modifier=Modifier.size(36.dp)){Icon(Icons.Default.Close,tr("Terminal sluiten"))}
@@ -91,10 +91,10 @@ internal fun terminalAlpha(value:Float,distance:Int,text:Boolean):Float{
     Row(Modifier.fillMaxWidth().background(scheme.surface.copy(alpha=terminalAlpha(opacity,distance,false))).padding(horizontal=10.dp,vertical=4.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
         Text(status,color=tint.copy(alpha=terminalAlpha(opacity,distance,true)),style=MaterialTheme.typography.labelMedium)
-        Icon(when(task.type){TraceType.METADATA->Icons.Default.Storage;TraceType.MATCHING->Icons.Default.CompareArrows;TraceType.POSTER->Icons.Default.Image;TraceType.SYNC->Icons.Default.Sync},null,Modifier.size(16.dp),tint=scheme.onSurface.copy(alpha=terminalAlpha(opacity,distance,true)))
+        Icon(when(task.type){TraceType.METADATA->Icons.Default.Storage;TraceType.MATCHING->Icons.Default.CompareArrows;TraceType.POSTER->Icons.Default.Image;TraceType.SYNC->Icons.Default.Sync;TraceType.OFFLINE->Icons.Default.Download},null,Modifier.size(16.dp),tint=scheme.onSurface.copy(alpha=terminalAlpha(opacity,distance,true)))
         Column(Modifier.weight(1f)){
             Text(task.title,style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis,color=scheme.onSurface.copy(alpha=terminalAlpha(opacity,distance,true)))
-            Text((if(multiple)task.priority+" · " else "")+task.type.name+(if(task.phase.isBlank())"" else " · "+task.phase)+duration,style=MaterialTheme.typography.labelSmall,maxLines=2,overflow=TextOverflow.Ellipsis,color=tint.copy(alpha=terminalAlpha(opacity,distance,true)))
+            Text((if(multiple)processName(task.priority)+" · " else "")+task.type.name+(if(task.phase.isBlank())"" else " · "+task.phase)+duration,style=MaterialTheme.typography.labelSmall,maxLines=2,overflow=TextOverflow.Ellipsis,color=tint.copy(alpha=terminalAlpha(opacity,distance,true)))
         }
     }
 }
