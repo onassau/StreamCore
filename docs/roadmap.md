@@ -74,6 +74,7 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.12 | A film series continues under the Metadata add-on in use, so it is shown once | In development; [scope](film-series.md#storage), physical test open |
 | v0.8.10 | A trip that fills itself, three episodes ahead, a check of the sound | In development; [scope](offline.md#a-trip-that-fills-itself), physical test open |
 | v0.8.7 | A trip with a departure check, and a simple screen for children | In development; [scope](offline.md#a-trip), physical test open |
+| v0.9.2 | The library, Time Machine and long lists change in place too, by one shared solution | In development; [scope](catalog-continuity.md#v092--one-solution-for-every-list), physical test open |
 | v0.9.1 | Rows and lists change in place while metadata and bundles arrive, without the placeholder in between | In development; [scope](catalog-continuity.md#v091--rows-that-stay), physical test open |
 | v0.9.0 | TV and the TV guide in one tab with shared filters and favorites, a guide that refreshes itself, and "watch from the beginning" from the own catalog | In development; [how it works](tv-guide.md), [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles), physical test open |
 | v0.9.1 | Send a film to another device, which asks whether to watch there; go on where another device stopped, per profile | In development; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |

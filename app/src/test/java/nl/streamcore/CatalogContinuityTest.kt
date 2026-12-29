@@ -1,5 +1,8 @@
 package nl.streamcore
 
+import androidx.paging.PagingConfig
+import androidx.paging.PagingSource
+import androidx.paging.PagingState
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -47,6 +50,25 @@ class CatalogContinuityTest{
         assertEquals(listOf(x[0]),hold.members(x,emptyList(),setOf(PhysicalCatalogKey("one","a")),10))
         assertTrue(hold.members(x,emptyList(),loaded,500).size<2)
         assertSame(x,hold.members(emptyList(),x,loaded,510))
+    }
+    @Test fun aListThatGroupsItsOwnTitlesKeepsABundleWhileItIsCompared(){
+        val hold=BundleHold(100);val a=PhysicalCatalogKey("one","a");val b=PhysicalCatalogKey("one","b")
+        val together=mapOf<PhysicalCatalogKey,String?>(a to "x",b to "x");val apart=mapOf<PhysicalCatalogKey,String?>(a to null,b to null)
+        assertSame(together,hold.bundles(emptyMap(),together,0))
+        assertEquals(together,hold.bundles(together,apart,10))
+        assertEquals("A title that left is not brought back",mapOf<PhysicalCatalogKey,String?>(b to "x"),hold.bundles(together,mapOf(b to null),20))
+        assertEquals("And b is really apart by now",together+(b to null),hold.bundles(together,apart,115))
+    }
+    @Test fun aLongListIsReadAgainFromThePlaceOnScreen(){
+        val source=object:PagingSource<Int,String>(){
+            override suspend fun load(params:LoadParams<Int>):LoadResult<Int,String> =LoadResult.Page(emptyList(),null,null)
+            override fun getRefreshKey(state:PagingState<Int,String>):Int?=null
+        }.inPlace()
+        fun page(from:Int)=PagingSource.LoadResult.Page(List(40){"t${from+it}"},from-40,from+40,from,1000)
+        val config=PagingConfig(pageSize=40,initialLoadSize=40,enablePlaceholders=false,maxSize=160)
+        fun key(pages:List<PagingSource.LoadResult.Page<Int,String>>,anchor:Int?)=source.getRefreshKey(PagingState(pages,anchor,config,0))
+        assertEquals("Row 330 was on screen",310,key(listOf(page(280),page(320)),50))
+        assertEquals(0,key(listOf(page(0)),10));assertNull(key(emptyList(),null))
     }
     @Test fun aCardKeepsItsPlaceWhenItBecomesABundle(){
         assertEquals(CollectionEntry(row("a"),null).place,CollectionEntry(row("a","g:x",3),null).place)

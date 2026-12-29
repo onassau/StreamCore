@@ -21,10 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.paging.LoadState
-import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.collect
 
 @Composable internal fun LibraryBookmark(media:Media,vm:MainModel,modifier:Modifier=Modifier){
     val saved=vm.isWatchlisted(media)
@@ -93,11 +90,11 @@ import kotlinx.coroutines.flow.collect
                     if(section==LibrarySection.RECOVER)Text(tr("Oude referenties kunnen meerdere versies bevatten. Kies zelf de juiste ster om ze opnieuw toe te voegen."),style=MaterialTheme.typography.bodySmall)
                     val collection=if(section==LibrarySection.WATCHLIST)LibraryCollection.WATCHLIST else LibraryCollection.FAVORITE
                     val aliases=rememberSearchAliasKeys(vm,enabledIds,kind,search)
-                    val rows=remember(vm,collection,enabledIds,kind,search,section,aliases){
-                        vm.libraryPage(collection,enabledIds,kind,search,section==LibrarySection.RECOVER,aliases)
-                    }.collectAsLazyPagingItems()
+                    val rows=rememberKeptPages(listOf(vm,vm.profile,section,enabledIds,kind,search),aliases){
+                        vm.libraryPage(collection,enabledIds,kind,search,section==LibrarySection.RECOVER,it)
+                    }
                     LazyVerticalGrid(columns=libraryGridCells(choice),modifier=Modifier.fillMaxSize(),state=rememberLazyGridState(),verticalArrangement=Arrangement.spacedBy(6.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
-                        if(rows.loadState.refresh is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
+                        if(rows.itemCount==0 && rows.loadState.refresh is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
                         if(rows.loadState.refresh is LoadState.Error)item(span={GridItemSpan(maxLineSpan)}){TextButton(onClick=rows::retry){Text(tr("Opnieuw proberen"))}}
                         if(section==LibrarySection.WATCHLIST)item(key="external",span={GridItemSpan(maxLineSpan)}){UnavailableWatchlist(vm,kind,search){details(it,false)}}
                         if(rows.itemCount==0 && rows.loadState.refresh is LoadState.NotLoading)item(span={GridItemSpan(maxLineSpan)}){
@@ -106,9 +103,9 @@ import kotlinx.coroutines.flow.collect
                         items(rows.itemCount,key=rows.itemKey{it.catalogKey()}){index->
                             rows[index]?.let{media->
                                 val play:()->Unit={if(media.kind==MediaKind.EPISODE)vm.openLegacyProgress(media,false,::stillHere) else vm.play(media)}
-                                if(choice.layout==CatalogLayout.GRID)MediaGridCard(media,vm.sources.find{it.id==media.source},vm.isFavorite(media),
+                                Box(quietly(Modifier)){if(choice.layout==CatalogLayout.GRID)MediaGridCard(media,vm.sources.find{it.id==media.source},vm.isFavorite(media),
                                     vm.resumePosition(media),play,{vm.favorite(media)},vm=vm,openDetails=::details)
-                                else MediaRow(media,vm,showArtwork=true,openDetails=::details,large=choice.density==CardDensity.LARGE,playOverride=play,compactActions=true)
+                                else MediaRow(media,vm,showArtwork=true,openDetails=::details,large=choice.density==CardDensity.LARGE,playOverride=play,compactActions=true)}
                             }
                         }
                         if(rows.loadState.append is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
@@ -122,7 +119,8 @@ import kotlinx.coroutines.flow.collect
     opened?.let{(media,compact)->MediaDetailsDialog(media,vm,chooserOnly=compact,visibleDialog=active){opened=null}}
 }
 
-private data class LibraryHistoryResult(val entries:List<WatchProgress>,val legacy:List<Media>,val artwork:Map<String,Media>,val groups:List<List<WatchProgress>> = entries.map{listOf(it)})
+private data class LibraryHistoryResult(val entries:List<WatchProgress>,val legacy:List<Media>,val artwork:Map<String,Media>,val groups:List<List<WatchProgress>>,
+    val bundles:Map<PhysicalCatalogKey,String?>)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun LibraryHistory(vm:MainModel,section:LibrarySection,kind:String,search:String,choice:BrowseChoice,stillHere:()->Boolean,details:(Media,Boolean)->Unit){
     if((section==LibrarySection.CONTINUE && !vm.continuityEnabled) || (section!=LibrarySection.CONTINUE && !vm.historyEnabled)){
@@ -130,34 +128,31 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
         return
     }
     var limit by rememberSaveable{mutableIntStateOf(100)}
-    var epoch by remember{mutableLongStateOf(0L)}
-    LaunchedEffect(vm.engine.db){
-        vm.engine.db.invalidationTracker.createFlow("catalog","active_catalog","visibility_rules","country_overrides","group_regions").collect{epoch++}
-    }
+    val changes=rememberCatalogChanges(vm.engine.db)
     val candidates=remember(vm.watchProgress,section,kind,search){libraryWatchSelection(vm.watchProgress.values,section,kind,search)}
-    var result by remember(section,kind,search,vm.sources,epoch){mutableStateOf<LibraryHistoryResult?>(null)}
     val publication by IdentityPublication.session.collectAsState()
     val scoped by IdentityPublication.scopedChanges.collectAsState()
-    LaunchedEffect(section,kind,search,vm.sources,epoch,candidates,limit,publication,scoped){
-            result=try{
-                val entries=vm.visibleHistory(candidates.take(limit),includePartial=section==LibrarySection.CONTINUE)
-                val legacy=if(section==LibrarySection.CONTINUE)vm.legacyContinueRows().filter{
-                    (kind.isEmpty() || it.kind.name==kind || (kind=="SERIES" && it.kind==MediaKind.EPISODE)) &&
-                        SearchNormalizer.matches(search,it.displayTitle())
-                }else emptyList()
-                val artwork=vm.historyArtwork(entries)
-                val sources=vm.sources.filter{it.enabled}.map{it.id}
-                val grouped=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
-                    entries.map{entry->
-                        val id=if(entry.kind==MediaKind.MOVIE)vm.engine.db.identityIndex().confirmedLogicalId(entry.source,entry.id,entry.kind.name,publication,identitySourceScope(sources)) else null
-                        (id ?: "physical:"+watchKey(entry.source,entry.id)) to entry
-                    }.groupBy({it.first},{it.second}).values.toList()
-                }
-                LibraryHistoryResult(entries,legacy,artwork,grouped)
-            }catch(e:CancellationException){throw e}
-            catch(_:Exception){LibraryHistoryResult(emptyList(),emptyList(),emptyMap())}
-    }
-    val current=result
+    val request=listOf(vm.profile,section,kind,search,vm.sources.filter{it.enabled}.map{it.id})
+    val hold=remember(request){BundleHold()}
+    val current=rememberKept(request,listOf(candidates,limit,changes.hidden),listOf(changes.content,publication,scoped),
+        LibraryHistoryResult(emptyList(),emptyList(),emptyMap(),emptyList(),emptyMap())){shown->
+        val entries=vm.visibleHistory(candidates.take(limit),includePartial=section==LibrarySection.CONTINUE)
+        val legacy=if(section==LibrarySection.CONTINUE)vm.legacyContinueRows().filter{
+            (kind.isEmpty() || it.kind.name==kind || (kind=="SERIES" && it.kind==MediaKind.EPISODE)) &&
+                SearchNormalizer.matches(search,it.displayTitle())
+        }else emptyList()
+        val artwork=vm.historyArtwork(entries)
+        val sources=vm.sources.filter{it.enabled}.map{it.id}
+        val found=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
+            entries.associate{entry->PhysicalCatalogKey(entry.source,entry.id) to
+                if(entry.kind==MediaKind.MOVIE)vm.engine.db.identityIndex().confirmedLogicalId(entry.source,entry.id,entry.kind.name,publication,identitySourceScope(sources)) else null
+            }
+        }
+        val bundles=hold.bundles(shown?.bundles.orEmpty(),found,android.os.SystemClock.elapsedRealtime())
+        again=bundles!==found
+        val grouped=entries.groupBy{bundles[PhysicalCatalogKey(it.source,it.id)] ?: "physical:"+watchKey(it.source,it.id)}.values.toList()
+        LibraryHistoryResult(entries,legacy,artwork,grouped,bundles)
+    }?.value
     LazyVerticalGrid(columns=libraryGridCells(choice),modifier=Modifier.fillMaxSize(),state=rememberLazyGridState(),verticalArrangement=Arrangement.spacedBy(8.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
         if(current==null)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
         if(current!=null){
@@ -199,7 +194,7 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
                         }
                     }
                 }
-                Card(Modifier.fillMaxWidth().animateContentSize().then(if(entry.kind==MediaKind.MOVIE && artwork!=null)
+                Card(quietly(Modifier.fillMaxWidth()).joined(watchKey(entry.source,entry.id),group.size).animateContentSize().then(if(entry.kind==MediaKind.MOVIE && artwork!=null)
                     Modifier.clickable{details(artwork,false)} else Modifier)){
                     if(choice.layout==CatalogLayout.LIST)Row(Modifier.padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         cover(Modifier.width(if(choice.density==CardDensity.LARGE)100.dp else 52.dp).aspectRatio(2f/3f))
@@ -224,7 +219,7 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
                     IconButton(onClick={vm.openLegacyProgress(media,false,stillHere)},enabled=!vm.busy){Icon(Icons.Default.PlayArrow,tr("Hervatten"))}
                     IconButton(onClick={vm.openLegacyProgress(media,true,stillHere)},enabled=!vm.busy){Icon(Icons.Default.Refresh,tr("Opnieuw"))}
                 }
-                Card(Modifier.fillMaxWidth().animateContentSize()){
+                Card(quietly(Modifier.fillMaxWidth()).animateContentSize()){
                     if(choice.layout==CatalogLayout.LIST)Row(Modifier.padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         cover(Modifier.width(if(choice.density==CardDensity.LARGE)100.dp else 52.dp).aspectRatio(2f/3f))
                         Text(rememberMetadataCardText(media,visual?.record).title,modifier=Modifier.weight(1f),style=MaterialTheme.typography.titleSmall,maxLines=3,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)

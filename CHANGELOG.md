@@ -1,5 +1,14 @@
 # StreamCore changelog
 
+## v0.9.2 — Every list stays put (development · code 140)
+
+- **The library and Time Machine no longer blink either.** Continue watching, recently watched and watched were emptied for a moment by each step of a synchronization, and the cards of Time Machine lost their picture. Now they stay and change in place, like Films, Series and Discover since v0.9.1.
+- **A long list keeps its place.** Far down in the watchlist, the favorites, Time Machine, the TV guide or the catalog management, a synchronization could throw you to another part of the list.
+- **Bundles stay together in your history** while a title is compared again.
+- What you hide still disappears at once.
+
+Needs no newer add-on. Not yet tested on a physical phone. [How it works](docs/catalog-continuity.md#v092--one-solution-for-every-list).
+
 ## v0.9.1 — A list that stays put (development · code 139)
 
 - **No more flickering while you scroll or search.** When information or bundles arrived, the whole screen went back to its placeholder and was built again. Now the list stays, in the same place, and only the posters concerned change.

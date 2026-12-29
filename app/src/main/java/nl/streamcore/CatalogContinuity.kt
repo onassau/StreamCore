@@ -10,6 +10,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
+import androidx.paging.*
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * A list that is on screen is changed, never built again. This is what the user asked for: kind, sources, search and filters.
@@ -51,6 +59,11 @@ internal class BundleHold(private val keep:Long=20_000L){
         val before=shown.associateBy{PhysicalCatalogKey(it.source,it.id)}
         val held=held(before.keys.filterTo(HashSet()){it in loaded && it !in present},now)
         return if(held.isEmpty())next else next+held.map(before::getValue)
+    }
+    /** The same for a list that groups its own titles: the bundle of each stream, null without one. */
+    fun bundles(shown:Map<PhysicalCatalogKey,String?>,next:Map<PhysicalCatalogKey,String?>,now:Long):Map<PhysicalCatalogKey,String?>{
+        val held=held(next.keys.filterTo(HashSet()){next[it]==null && shown[it]!=null},now)
+        return if(held.isEmpty())next else next.mapValues{(key,bundle)->if(key in held)shown[key] else bundle}
     }
 }
 internal const val BUNDLE_RECHECK_MS=4_000L
@@ -100,4 +113,82 @@ internal fun LazyGridItemScope.quietly(modifier:Modifier=Modifier):Modifier=with
         if(size.value!=1f)size.animateTo(1f,tween(260))
     }
     return graphicsLayer{scaleX=size.value;scaleY=size.value}
+}
+
+// --- for every list that is not made of rails ------------------------------------------------------------------
+
+/** What happens to the catalog behind a list. [hidden]: somebody hid or moved something. [content]: an import or a new order. */
+internal class CatalogChanges{
+    var hidden by mutableLongStateOf(0L);internal set
+    var content by mutableLongStateOf(0L);internal set
+}
+@Composable internal fun rememberCatalogChanges(db:CatalogDb):CatalogChanges{
+    val changes=remember(db){CatalogChanges()}
+    LaunchedEffect(db){db.invalidationTracker.createFlow("visibility_rules","country_overrides",emitInitialState=false).collect{changes.hidden++}}
+    LaunchedEffect(db){db.invalidationTracker.createFlow("catalog","active_catalog","group_regions",emitInitialState=false).collect{changes.content++}}
+    return changes
+}
+
+/** A result that was read; there is none only before the first read of a request. */
+internal data class Kept<out T>(val value:T)
+/** Set [again] when what was read is not final, such as a bundle that is held for a moment. */
+internal class KeptRead{var again=false}
+
+/**
+ * What a list shows for one [request]. It stays until the next read of the same request replaces it, also when that fails.
+ * [direct] is what somebody did; it is read at once. [behind] is what the app found out: it never cancels a read and takes
+ * a small part of the time, however fast it changes.
+ */
+@Composable internal fun <T> rememberKept(request:Any?,direct:Any?,behind:Any?,failed:T,read:suspend KeptRead.(T?)->T):Kept<T>?{
+    var kept by remember(request){mutableStateOf<Kept<T>?>(null)}
+    val latest by rememberUpdatedState(behind)
+    val reader by rememberUpdatedState(read)
+    LaunchedEffect(request,direct){
+        while(true){
+            val wanted=latest
+            val started=android.os.SystemClock.elapsedRealtime()
+            val pass=KeptRead()
+            try{kept=Kept(pass.reader(kept?.value))}
+            catch(e:CancellationException){throw e}
+            catch(_:Exception){if(kept==null)kept=Kept(failed)}
+            delay(railSettleDelay(android.os.SystemClock.elapsedRealtime()-started))
+            val next=snapshotFlow{latest}.filter{it!=wanted}
+            if(pass.again)withTimeoutOrNull(BUNDLE_RECHECK_MS){next.first()} else next.first()
+        }
+    }
+    return kept
+}
+
+/**
+ * Pages for one [request]. [input] is what the app works out itself: a change reads the same place again behind the pages
+ * that are shown, instead of starting a new list.
+ */
+@Composable internal fun <K,T:Any> rememberKeptPages(request:Any?,input:K,pages:(StateFlow<K>)->Flow<PagingData<T>>):LazyPagingItems<T>{
+    val inputs=remember(request){MutableStateFlow(input)}
+    SideEffect{inputs.value=input}
+    return remember(request){pages(inputs)}.collectAsLazyPagingItems()
+}
+internal fun <K,T:Any> keptPager(config:PagingConfig,inputs:StateFlow<K>,source:(K)->PagingSource<Int,T>):Flow<PagingData<T>> = channelFlow{
+    val used=MutableStateFlow<Kept<K>?>(null)
+    val sources=InvalidatingPagingSourceFactory{val input=inputs.value;used.value=Kept(input);source(input).inPlace()}
+    launch{inputs.collect{input->if(used.value?.let{it.value!=input}==true)sources.invalidate()}}
+    Pager(config,pagingSourceFactory=sources).flow.collect{send(it)}
+}
+
+/**
+ * Room reads a list again from the place that is on screen, but counts that place from the pages it still holds. Once the
+ * first pages were dropped, a change in the catalog threw a long list back to another place.
+ */
+internal fun <T:Any> PagingSource<Int,T>.inPlace():PagingSource<Int,T> =InPlacePagingSource(this)
+private class InPlacePagingSource<T:Any>(private val room:PagingSource<Int,T>):PagingSource<Int,T>(){
+    init{
+        room.registerInvalidatedCallback(::invalidate)
+        registerInvalidatedCallback(room::invalidate)
+    }
+    override val jumpingSupported get()=room.jumpingSupported
+    override suspend fun load(params:LoadParams<Int>)=room.load(params)
+    override fun getRefreshKey(state:PagingState<Int,T>):Int?=state.anchorPosition?.let{anchor->
+        val dropped=if(state.config.enablePlaceholders)0 else state.pages.firstOrNull()?.itemsBefore?.coerceAtLeast(0) ?: 0
+        (dropped+anchor-state.config.initialLoadSize/2).coerceAtLeast(0)
+    }
 }

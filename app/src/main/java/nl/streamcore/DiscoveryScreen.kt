@@ -217,7 +217,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
             }
         }
         if(shown.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Text(if(loading && entries.isEmpty())tr("Titels worden opgehaald…") else tr("Geen titels voor deze keuze."),Modifier.padding(vertical=24.dp),color=MaterialTheme.colorScheme.onSurfaceVariant)}
-        items(shown,key={it.key},contentType={if(it.row!=null)"poster" else "external"}){entry->EntryCard(entry,c,entry.title?.ref in saved,reasons[entry.key])}
+        items(shown,key={it.place},contentType={if(it.row!=null)"poster" else "external"}){entry->Box(quietly(Modifier)){EntryCard(entry,c,entry.title?.ref in saved,reasons[entry.key])}}
     }
 }
 @Composable private fun RailPage(c:DiscoveryContext,key:String){
