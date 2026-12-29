@@ -50,8 +50,9 @@ internal fun heroCandidates(rails:List<CatalogRail>,limit:Int=HERO_CANDIDATES):L
     val context=LocalContext.current.applicationContext
     val revision by MetadataPreferences.changes.collectAsState()
     val language=remember(context,revision){MetadataPreferences(context).language()}
-    var heroes by remember(scope,mode,language){mutableStateOf<List<Pair<CatalogRailRow,HeroTitle>>>(emptyList())}
-    LaunchedEffect(scope,mode,language,rails,enabled){
+    val request=remember(scope){scope.request()}
+    var heroes by remember(request,mode,language){mutableStateOf<List<Pair<CatalogRailRow,HeroTitle>>>(emptyList())}
+    LaunchedEffect(request,mode,language,rails,enabled){
         if(!enabled || rails==null){
             // Ineligible or hidden titles disappear together with the rails.
             if(rails==null)heroes=emptyList()
@@ -59,9 +60,12 @@ internal fun heroCandidates(rails:List<CatalogRail>,limit:Int=HERO_CANDIDATES):L
         }
         try{
             val candidates=heroCandidates(rails)
-            val allowed=candidates.toSet()
-            val found=heroes.filter{it.first in allowed && it.second.record!=null && it.second.image!=null}.toMutableList()
-            if(found.size!=heroes.size)heroes=found.toList()
+            // The same stream stays featured when its bundle changes.
+            val allowed=candidates.associateBy{it.physicalKey to it.generation}
+            val found=heroes.filter{it.second.record!=null && it.second.image!=null}.mapNotNull{(row,hero)->
+                allowed[row.physicalKey to row.generation]?.let{it to if(it==row)hero else hero.copy(media=hero.media.copy(presentationKey=it.presentationKey,variantCount=it.variantCount))}
+            }.toMutableList()
+            if(found!=heroes && (found.isNotEmpty() || candidates.isEmpty()))heroes=found.toList()
             var fallback:Pair<CatalogRailRow,Media>?=null
             for(row in candidates){
                 if(found.size>=HERO_LIMIT)break
