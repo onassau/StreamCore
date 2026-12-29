@@ -200,11 +200,26 @@ def play_button(nodes):
 
 
 def place_kept():
-    """The page opens before the place in the film has been read."""
-    end = time.time() + 20
-    while not any("verder kijken" in w.lower() for n in screen() for w in (n.text, n.label)):
-        assert time.time() < end, "The place in the film is gone: " + " | ".join(n.words for n in screen() if n.words)[:800]
+    """The place in the film is still known.
+
+    The page opens before the place has been read. StreamCore keeps the place with the stream that played, and Smart
+    selection may recommend another one after a stream that stuttered, as it does on a slow emulator. The button then
+    says nothing about it, so look at the streams themselves too."""
+    known = lambda: any("verder kijken" in w.lower() for n in screen() for w in (n.text, n.label))
+    end = time.time() + 15
+    while time.time() < end:
+        if known():
+            return
         time.sleep(1)
+    snap("place not on the button")
+    still(scroll_to("Streams uitklappen"), "Streams uitklappen").tap()
+    for _ in range(8):
+        time.sleep(1)
+        if known():
+            print("The place is with a stream that Smart selection does not recommend now", flush=True)
+            return
+        shell("input", "swipe", "500", "1500", "500", "900", "300")
+    raise AssertionError("The place in the film is gone: " + " | ".join(n.words for n in screen() if n.words)[:800])
 
 
 def place():
