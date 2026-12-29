@@ -12,6 +12,7 @@ internal fun recoverableStreamFailure(code:Int,httpStatus:Int?=null,securityFail
 }
 
 /** Android took the decoder back for something else. That says nothing about the stream; asking again gives a new one. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal fun decoderTaken(code:Int)=code==PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED
 
 internal class StreamPolicyException:java.io.IOException(tr("HTTP niet toegestaan"))
