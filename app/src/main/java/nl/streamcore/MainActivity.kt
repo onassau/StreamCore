@@ -175,9 +175,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal val shelves=mutableStateMapOf<MediaKind,CatalogShelf>()
     private var playbackRequest=0L
     internal suspend fun playChecked(m:Media,scope:CatalogBrowseScope?=null,smart:Boolean=false,
-        stillHere:()->Boolean={true},onAccepted:()->Unit={},failoverScope:CatalogBrowseScope?=scope){
+        stillHere:()->Boolean={true},onAccepted:()->Unit={},failoverScope:CatalogBrowseScope?=scope,restart:Boolean=false){
         if(switchingProfile)return
-        if(m.kind==MediaKind.MOVIE)storedItem(m)?.let{onAccepted();playStored(it,false,m);return}
+        if(m.kind==MediaKind.MOVIE)storedItem(m)?.let{onAccepted();playStored(it,restart,m);return}
         val request=++playbackRequest
         try{
             val current=withContext(Dispatchers.IO){resolveMovie(m,scope,smart)}
@@ -188,7 +188,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             if(current.kind==MediaKind.SERIES && busy){problem=tr("Wacht tot de actieve bewerking is afgerond.");return}
             corePlaybackBlock(current,sources.find{it.id==current.source},snapshots[current.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
             onAccepted()
-            startPlayback(current,false,failoverScope)
+            startPlayback(current,restart,failoverScope)
         }catch(e:CancellationException){throw e}
         catch(_:Exception){problem=tr("Deze stream kon niet worden gecontroleerd.")}
     }
@@ -691,9 +691,14 @@ class MainModel(app:Application):AndroidViewModel(app) {
     fun resetVisibility(source:String,kind:MediaKind)=visibilityTask {
         engine.db.withTransaction { dao.resetVisibility(source,kind.name);dao.resetCountryOverrides(source,kind.name) }
     }
-    fun guidePage(ids:List<String>,search:String,start:Long,end:Long,choice:BrowseChoice=BrowseChoice()):Flow<PagingData<Media>> =
+    /** Channels or guide: read by the TV tab, by the refresh button and by the help. */
+    internal var tvView by mutableStateOf(browsePreferences.tvView());private set
+    internal fun showTvView(view:TvView){tvView=view;browsePreferences.setTvView(view)}
+    internal fun guidePage(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,start:Long,end:Long):Flow<PagingData<Media>> =
         Pager(PagingConfig(pageSize=25,prefetchDistance=5,enablePlaceholders=false,maxSize=100)) {
-            dao.guidePage(ids,search,start,end,choice.excludedRegions.sorted(),choice.group,choice.groupRegion)
+            val c=scope.choice
+            if(c.sort==BrowseSort.MANUAL)dao.guidePageManual(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,c.sort.name,navCountry,navCategory,scope.after,scope.before,scope.profile.id)
+            else dao.guidePage(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,c.sort.name,navCountry,navCategory,scope.after,scope.before,scope.profile.id)
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
     fun play(m:Media,restart:Boolean=false,scope:CatalogBrowseScope?=null)=play(m,restart,scope,null)
     /** [ready] takes the checked title somewhere else than the player on this device. */
@@ -1061,15 +1066,17 @@ class MainModel(app:Application):AndroidViewModel(app) {
 }
 /** The words a server uses for an account; anything else is shown as it was received. */
 internal fun accountStatus(value:String)=when(value.trim().lowercase()){"active"->tr("Actief");"expired"->tr("Verlopen");"banned"->tr("Geblokkeerd");"disabled"->tr("Uitgeschakeld");else->value}
-private val tabs get()=listOf(tr("Bronnen"),tr("Films"),tr("Series"),"TV",tr("Tv-gids"),tr("Bibliotheek"))
-private val HELP_SCREENS=listOf("connections","movies","series","tv","guide","library")
-private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default.VideoLibrary,Icons.Default.LiveTv,Icons.Default.CalendarToday,Icons.Default.VideoLibrary)
+private val tabs get()=listOf(tr("Bronnen"),tr("Films"),tr("Series"),"TV",tr("Bibliotheek"))
+private val HELP_SCREENS=listOf("connections","movies","series","tv","library")
+private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default.VideoLibrary,Icons.Default.LiveTv,Icons.Default.VideoLibrary)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun StreamCore(vm: MainModel=viewModel(),onProfileChanged:()->Unit={}) {
     var tab by rememberSaveable { mutableIntStateOf(0) }; var editing by remember { mutableStateOf<Source?>(null) }; var add by remember { mutableStateOf(false) }
     val settings=remember{SettingsNavigator()}
     var libraryReturnTab by rememberSaveable{mutableIntStateOf(-1)}
     var lastExitBack by remember{mutableStateOf(0L)}
+    // A task that was restored from a version with six tabs may point past the last one.
+    if(tab>tabs.lastIndex)tab=tabs.lastIndex
     val stateHolder=rememberSaveableStateHolder()
     val activity=generateSequence(LocalContext.current){(it as? android.content.ContextWrapper)?.baseContext?.takeIf{base->base!==it}}.filterIsInstance<android.app.Activity>().firstOrNull()
     fun returnFromLibrary(){tab=libraryReturnTab;libraryReturnTab=-1}
@@ -1088,8 +1095,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             1->{vm.browsePreferences.startOver(MediaKind.MOVIE);vm.setMovieWatchFilter(0)}
             2->vm.browsePreferences.startOver(MediaKind.SERIES)
             3->vm.browsePreferences.startOver(MediaKind.TV)
-            4->vm.browsePreferences.startGuideOver()
-            5->librarySection=(if(OfflineShelf.state.value.ready.isNotEmpty() && !hasInternet(vm.getApplication<Application>()))LibrarySection.OFFLINE else LibrarySection.CONTINUE).name
+            4->librarySection=(if(OfflineShelf.state.value.ready.isNotEmpty() && !hasInternet(vm.getApplication<Application>()))LibrarySection.OFFLINE else LibrarySection.CONTINUE).name
         }
         if(index==tab && index in 1..3)home++ else refreshTab(index)
         tab=index
@@ -1141,7 +1147,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     // Opened without internet: straight to what plays.
     var arrived by rememberSaveable{mutableStateOf(false)}
-    LaunchedEffect(offline.answered){if(offline.answered && !arrived){arrived=true;if(offline.ready.isNotEmpty() && playing==null && series==null && !hasInternet(vm.getApplication<Application>())){librarySection=LibrarySection.OFFLINE.name;tab=5}}}
+    LaunchedEffect(offline.answered){if(offline.answered && !arrived){arrived=true;if(offline.ready.isNotEmpty() && playing==null && series==null && !hasInternet(vm.getApplication<Application>())){librarySection=LibrarySection.OFFLINE.name;tab=4}}}
     SideEffect{IdentityBackground.playing=playbackActive;IdentityBackground.busy=vm.busy||vm.importing}
     LaunchedEffect(Unit){IdentityBackground.opened(vm.getApplication<Application>());IdentityBackground.schedule(vm.getApplication<Application>())}
     SideEffect{IdentityBackground.activeKind=when(tab){1->"MOVIE";2->"SERIES";else->""}}
@@ -1156,7 +1162,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     val backScreens=remember{mutableStateListOf<Any>()}
     val registerBackScreen=remember{ {token:Any,show:Boolean->if(show){backScreens.add(token)}else{backScreens.remove(token)};Unit} }
-    val showRootBars=!playbackActive && series==null && !timeline && !(tab==5 && libraryReturnTab in 1..2) && backScreens.isEmpty()
+    val showRootBars=!playbackActive && series==null && !timeline && !(tab==4 && libraryReturnTab in 1..2) && backScreens.isEmpty()
     val stage=remember{CinematicStage()}
     val help=remember{HelpController()}
     var replay by rememberSaveable{mutableStateOf(false)}
@@ -1165,7 +1171,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     fun go(screen:String){
         settings.close();timeline=false;libraryReturnTab=-1;vm.closeSeries()
         if(screen=="discover"){if(tab !in 1..2)tab=1;discovery.open(MediaKind.MOVIE,DiscoveryRoute.Home)}
-        else{discovery.close();HELP_SCREENS.indexOf(screen).takeIf{it>=0}?.let{tab=it}}
+        else{discovery.close();if(screen=="tv")vm.showTvView(TvView.CHANNELS);HELP_SCREENS.indexOf(screen).takeIf{it>=0}?.let{tab=it}}
     }
     // The tour shows the real app: the demo is imported like any other source, and everything keeps working afterwards.
     LaunchedEffect(FirstRun.stage,replay,vm.initialized){
@@ -1195,7 +1201,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     if(!playbackActive && (series!=null || !timeline))CinematicBackdrop(stage)
     LaunchedEffect(tab,timeline,series,playbackActive,settings.open,add,editing){lastExitBack=0L}
     BackHandler(!playbackActive && series==null && !timeline && !settings.open && !discovery.isOpen && vm.titleSearches.isEmpty()){
-        if(tab==5 && libraryReturnTab in 1..2)returnFromLibrary()
+        if(tab==4 && libraryReturnTab in 1..2)returnFromLibrary()
         else{
             val now=android.os.SystemClock.elapsedRealtime()
             if(lastExitBack>0L && now-lastExitBack<2000L){IdentityBackground.explicitExit(vm.getApplication<Application>());activity?.finish()}
@@ -1209,15 +1215,16 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     CompositionLocalProvider(LocalHelpCovered provides covered){Scaffold(modifier=if(covered)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,containerColor=Color.Transparent,contentColor=MaterialTheme.colorScheme.onBackground,topBar={ TopAppBar(colors=TopAppBarDefaults.topAppBarColors(containerColor=Color.Transparent,scrolledContainerColor=Color.Transparent),title={ Column { Text(if(series!=null)(if(seriesScrolled)series.displayTitle() else "") else "StreamCore",style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Row(verticalAlignment=Alignment.CenterVertically){
         Text(if(timeline)tr("Catalog Time Machine") else tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
         if(vm.profileDirectory.profiles.size>1){Icon(Icons.Default.Person,null,Modifier.padding(start=5.dp).size(12.dp));Text(vm.profileName,style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis)}
-    } } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,tr("Terug")) } else if(timeline) IconButton(onClick={timeline=false}){Icon(Icons.Default.ArrowBack,tr("Terug"))} else if(tab==5 && libraryReturnTab in 1..2)IconButton(onClick={returnFromLibrary()}){Icon(Icons.Default.ArrowBack,tr("Terug"))} },actions={ if(series==null && !timeline && tab in listOf(0,5))IconButton(onClick={settings.start(SettingsPageId.PROFILES)},enabled=vm.canSwitchProfile,modifier=Modifier.helpTopic("bar.profiles")){Icon(Icons.Default.Person,tr("Profielen"))}; if(series==null && tab in listOf(0,5) && !timeline)IconButton(onClick={timeline=true},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.timeline")){Icon(Icons.Default.History,tr("Catalog Time Machine"))}; if(series==null && !timeline && tab in listOf(1,2,5))IconButton(onClick={discovery.open(if(tab==2)MediaKind.SERIES else MediaKind.MOVIE,DiscoveryRoute.Home)},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.discover")){Icon(Icons.Default.Explore,tr("Ontdekken"))}; if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.RECENT.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,tr("Kijkgeschiedenis"))}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.CONTINUE.name;tab=5},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.continue")){Icon(Icons.Default.History,tr("Verder kijken"))}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy && vm.canManageSources,modifier=Modifier.helpTopic("bar.sync")) { Icon(Icons.Default.Refresh,tr("Synchroniseren")) }; IconButton(onClick={settings.start()},modifier=Modifier.helpTopic("bar.settings")) { Icon(Icons.Default.Settings,tr("Instellingen")) } }) },floatingActionButton={ if(vm.canManageSources && tab==0 && series==null && !timeline && !vm.busy && vm.initialized) ExtendedFloatingActionButton(modifier=Modifier.helpTopic("connections.add"),onClick={add=true},icon={Icon(Icons.Default.Add,tr("Bron toevoegen"))},text={Text(tr("Bron toevoegen"))},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ if(showRootBars)NavigationBar(modifier=Modifier.helpTopic("tabs"),containerColor=MaterialTheme.colorScheme.background.copy(alpha=.94f),tonalElevation=0.dp) { tabs.forEachIndexed { index,title -> NavigationBarItem(modifier=Modifier.helpTopic("tab."+HELP_SCREENS[index],{go(HELP_SCREENS[index])},"screen."+HELP_SCREENS[index]),selected=tab==index,onClick={press(index)},icon={Icon(icons[index],null)},label={Text(title,style=MaterialTheme.typography.labelSmall,letterSpacing=(-.2).sp,maxLines=1,softWrap=false)}) } } }) { padding ->
+    } } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,tr("Terug")) } else if(timeline) IconButton(onClick={timeline=false}){Icon(Icons.Default.ArrowBack,tr("Terug"))} else if(tab==4 && libraryReturnTab in 1..2)IconButton(onClick={returnFromLibrary()}){Icon(Icons.Default.ArrowBack,tr("Terug"))} },actions={ if(series==null && !timeline && tab in listOf(0,4))IconButton(onClick={settings.start(SettingsPageId.PROFILES)},enabled=vm.canSwitchProfile,modifier=Modifier.helpTopic("bar.profiles")){Icon(Icons.Default.Person,tr("Profielen"))}; if(series==null && tab in listOf(0,4) && !timeline)IconButton(onClick={timeline=true},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.timeline")){Icon(Icons.Default.History,tr("Catalog Time Machine"))}; if(series==null && !timeline && tab in listOf(1,2,4))IconButton(onClick={discovery.open(if(tab==2)MediaKind.SERIES else MediaKind.MOVIE,DiscoveryRoute.Home)},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.discover")){Icon(Icons.Default.Explore,tr("Ontdekken"))}; if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.RECENT.name;tab=4},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,tr("Kijkgeschiedenis"))}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.CONTINUE.name;tab=4},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.continue")){Icon(Icons.Default.History,tr("Verder kijken"))}; IconButton(onClick={ if(tab==3 && vm.tvView==TvView.GUIDE) vm.syncEpg() else vm.sync() },enabled=!vm.busy && vm.canManageSources,modifier=Modifier.helpTopic("bar.sync")) { Icon(Icons.Default.Refresh,tr("Synchroniseren")) }; IconButton(onClick={settings.start()},modifier=Modifier.helpTopic("bar.settings")) { Icon(Icons.Default.Settings,tr("Instellingen")) } }) },floatingActionButton={ if(vm.canManageSources && tab==0 && series==null && !timeline && !vm.busy && vm.initialized) ExtendedFloatingActionButton(modifier=Modifier.helpTopic("connections.add"),onClick={add=true},icon={Icon(Icons.Default.Add,tr("Bron toevoegen"))},text={Text(tr("Bron toevoegen"))},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ if(showRootBars)NavigationBar(modifier=Modifier.helpTopic("tabs"),containerColor=MaterialTheme.colorScheme.background.copy(alpha=.94f),tonalElevation=0.dp) { tabs.forEachIndexed { index,title -> NavigationBarItem(modifier=Modifier.helpTopic("tab."+HELP_SCREENS[index],{go(HELP_SCREENS[index])},"screen."+HELP_SCREENS[index]),selected=tab==index,onClick={press(index)},icon={Icon(icons[index],null)},label={Text(title,style=MaterialTheme.typography.labelSmall,letterSpacing=(-.2).sp,maxLines=1,softWrap=false)}) } } }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if(vm.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); vm.syncStage?.let { Text(it,Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.labelMedium) } }
-            if(tab in 1..2 && series==null && !timeline)OfflineHint(vm){libraryReturnTab=-1;librarySection=LibrarySection.OFFLINE.name;tab=5}
+            if(tab in 1..2 && series==null && !timeline)OfflineHint(vm){libraryReturnTab=-1;librarySection=LibrarySection.OFFLINE.name;tab=4}
             Box(Modifier.weight(1f).fillMaxWidth()){
+                val screen=if(tab==3 && vm.tvView==TvView.GUIDE)"guide" else HELP_SCREENS[tab]
                 val enter=remember(tab){androidx.compose.animation.core.Animatable(0f)}
                 LaunchedEffect(enter){enter.animateTo(1f,androidx.compose.animation.core.tween(200))}
-                CompositionLocalProvider(LocalHelpCovered provides (covered || series!=null || timeline)){Box((if(series!=null)Modifier.fillMaxSize().alpha(0f).clearAndSetSemantics{} else Modifier.fillMaxSize().graphicsLayer{alpha=enter.value;translationY=(1f-enter.value)*10.dp.toPx()}).helpTopic("screen."+HELP_SCREENS[tab])){
-                stateHolder.SaveableStateProvider("${fresh[tab]}:$tab") { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery,home=home); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery,home=home); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null,home=home); 4 -> Guide(vm,!playbackActive && series==null); 5 -> MyLibraryScreen(vm,librarySection,{librarySection=it},!playbackActive && series==null,covered=timeline || discovery.isOpen){kind->libraryReturnTab=-1;tab=if(kind==MediaKind.SERIES)2 else 1} } }
+                CompositionLocalProvider(LocalHelpCovered provides (covered || series!=null || timeline)){Box((if(series!=null)Modifier.fillMaxSize().alpha(0f).clearAndSetSemantics{} else Modifier.fillMaxSize().graphicsLayer{alpha=enter.value;translationY=(1f-enter.value)*10.dp.toPx()}).helpTopic("screen."+screen)){
+                stateHolder.SaveableStateProvider("${fresh[tab]}:$tab") { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery,home=home); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery,home=home); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null,home=home); 4 -> MyLibraryScreen(vm,librarySection,{librarySection=it},!playbackActive && series==null,covered=timeline || discovery.isOpen){kind->libraryReturnTab=-1;tab=if(kind==MediaKind.SERIES)2 else 1} } }
                 }}
                 if(timeline){
                     BackHandler(!playbackActive && series==null){timeline=false}
@@ -1266,10 +1273,9 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         settings.close();timeline=false;vm.closeSeries();discovery.open(if(series)MediaKind.SERIES else MediaKind.MOVIE,DiscoveryRoute.Live)
     }
     if(!playbackActive && vm.initialized && !KidsMode.on)WatchlistArrival(vm){settings.close();timeline=false;vm.closeSeries();discovery.close()}
-    if(settings.open && !playbackActive)SettingsScreen(vm,settings,canResetFilters=tab in 1..4 && series==null,resetFilters={confirmBrowseReset=true},help={settings.close();help.start(HelpBook.load(context))},tour={settings.close();replay=true}){settings.close();onProfileChanged()}
+    if(settings.open && !playbackActive)SettingsScreen(vm,settings,canResetFilters=tab in 1..3 && series==null,resetFilters={confirmBrowseReset=true},help={settings.close();help.start(HelpBook.load(context))},tour={settings.close();replay=true}){settings.close();onProfileChanged()}
     if(confirmBrowseReset)AlertDialog(onDismissRequest={confirmBrowseReset=false},title={Text(tr("Zoekfilters herstellen?"))},text={Text(tr("Herstel de zoekfilters en sortering van de huidige bron en tab. Providerzichtbaarheid en weergave blijven behouden."))},confirmButton={TextButton(onClick={
-        if(tab==4){val source=vm.browsePreferences.guideSource().takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.writeGuide(source,vm.browsePreferences.readGuide(source).resetFilters())}
-        else if(tab in 1..3){val kind=listOf(MediaKind.MOVIE,MediaKind.SERIES,MediaKind.TV)[tab-1];val source=vm.browsePreferences.source(kind).takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.write(kind,source,vm.browsePreferences.read(kind,source).resetFilters())}
+        if(tab in 1..3){val kind=listOf(MediaKind.MOVIE,MediaKind.SERIES,MediaKind.TV)[tab-1];val source=vm.browsePreferences.source(kind).takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.write(kind,source,vm.browsePreferences.read(kind,source).resetFilters())}
         refreshTab(tab);confirmBrowseReset=false
     }){Text(tr("Herstellen"))}},dismissButton={TextButton(onClick={confirmBrowseReset=false}){Text(tr("Annuleren"))}})
     if(pending!=null){
@@ -1395,6 +1401,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         source=id
     }
     var chooseGroup by rememberSaveable(kind){mutableStateOf(false)}
+    var manageGroups by remember(kind){mutableStateOf<Source?>(null)}
     var menuOpen by remember(kind,effectiveSource){mutableStateOf(false)}
     var groupsReady by remember(ids,kind){mutableStateOf(false)}
     val loadedGroups:List<BrowseGroup>? = if(!chooseGroup && !menuOpen && !(kind==MediaKind.TV && groupsReady))null else key(ids,kind,choice.sort){remember(ids,kind,choice.sort){vm.dao.browseGroups(ids,kind.name,choice.sort==BrowseSort.MANUAL)}.collectAsState(initial=null).value}
@@ -1405,6 +1412,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         nav=value;vm.browsePreferences.writeTvNavigation(effectiveSource,value)
     }
     val tv=kind==MediaKind.TV
+    val guide=tv && vm.tvView==TvView.GUIDE
     val canShowRails=kind==MediaKind.MOVIE || kind==MediaKind.SERIES
     var railMode by remember(kind){mutableStateOf(vm.browsePreferences.railMode(kind))}
     var genreRules by remember(kind){mutableStateOf(vm.browsePreferences.genreRules())}
@@ -1545,6 +1553,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         source=vm.browsePreferences.source(kind);choice=vm.browsePreferences.read(kind,source);nav=vm.browsePreferences.readTvNavigation(source)
         railMode=vm.browsePreferences.railMode(kind);menuOpen=false;chooseGroup=false
     }
+    val guideTime=if(guide)rememberGuideTime(home) else null
     // Rails run edge to edge; everything else keeps the regular margin.
     val margin=Modifier.padding(horizontal=16.dp)
     val emptyText=if(initialSearch.isNotBlank() && search==initialSearch)tr("'{0}' staat niet in je catalogus. Controleer de filters of pas de zoektekst aan.",search) else tr("Synchroniseer je bronnen of wijzig de filters.")
@@ -1552,7 +1561,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         Column(margin,verticalArrangement=Arrangement.spacedBy(8.dp)){
         CatalogSearchPanel(searchInput,{if(it.isEmpty())clearSearch() else searchInput=it},tr("Zoeken"),sources,effectiveSource,::selectSource,
             fieldModifier=searchBack,fresh=home,favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
-            additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,{mode->if(mode==CatalogRailMode.FLAT && railMode!=mode)update(vm.browsePreferences.flatChoice(choice));railMode=mode;vm.browsePreferences.setRailMode(kind,mode)},{editGenres=true},{editChannels=true},if(showRails)({manageRails=true}) else null)}) else null){
+            additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,{mode->if(mode==CatalogRailMode.FLAT && railMode!=mode)update(vm.browsePreferences.flatChoice(choice));railMode=mode;vm.browsePreferences.setRailMode(kind,mode)},{editGenres=true},{editChannels=true},if(showRails)({manageRails=true}) else null)}) else if(tv)({TvViewToggle(vm.tvView,vm::showTvView,sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.takeIf{vm.canManageSources}.orEmpty()){manageGroups=it}}) else null){
             CatalogGroupSortControls(choice,onGroup={chooseGroup=true},onSort={update(choice.copy(sort=it))})
             AdvancedCatalogFilters(kind,choice,::update)
             if(kind==MediaKind.MOVIE || kind==MediaKind.SERIES) MetadataFilterControls(choice.metadata){update(choice.copy(metadata=it))}
@@ -1564,7 +1573,8 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             else if(seamlessCount!=null)"$seamlessCount "+if(kind==MediaKind.MOVIE)"films" else "series"
             else tr("Aantal wordt bepaald…")
         }else null
-        if(!showRails)CatalogDisplayControls(choice,if(watchLoading || filterState.loading || filterState.failed)0 else count,menuOpen=menuOpen,onMenu=if(tv)({menuOpen=!menuOpen}) else null,countLabel=countLabel,update=::update)
+        if(!showRails && !guide)CatalogDisplayControls(choice,if(watchLoading || filterState.loading || filterState.failed)0 else count,menuOpen=menuOpen,onMenu=if(tv)({menuOpen=!menuOpen}) else null,countLabel=countLabel,update=::update)
+        if(guideTime!=null)GuideDays(guideTime){FilterChip(menuOpen,{menuOpen=!menuOpen},{Text(tr("Menu"))})}
         if(tv && navCountry!=null)Text(countryLabel(navCountry)+(navCategory?.let{" · "+tvGroupLabel(it)} ?: ""),style=MaterialTheme.typography.labelSmall)
         }
         Row(Modifier.weight(1f).fillMaxWidth().then(if(showRails)Modifier else margin),horizontalArrangement=Arrangement.spacedBy(if(tv&&menuOpen)8.dp else 0.dp)){
@@ -1574,6 +1584,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             },Modifier.weight(0.43f).fillMaxHeight())
             Box(Modifier.weight(if(tv&&menuOpen)0.57f else 1f).fillMaxHeight().then(if(tv)Modifier.nestedScroll(closeOnScroll) else Modifier)){
         when {
+            guideTime!=null -> GuideRows(vm,guideTime,browseScope,navCountry,navCategory,active)
             watchLoading || filterState.loading -> CatalogLoadingSkeleton(choice.layout,if(tv&&menuOpen)CardDensity.LARGE else choice.density,kind)
             filterState.failed -> TextButton(onClick={filterRetry++}){Text(tr("Metadatafilters laden mislukt · opnieuw proberen"))}
             showRails -> CompositionLocalProvider(LocalPosterShelf provides railPosters){CatalogRailContent(railLoad,railMode,vm,browseScope,::openDetails,{railRetry++},railHolder,active,paused=opened!=null || external!=null || manageRails,
@@ -1611,6 +1622,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     if(active && editChannels)ChannelRailEditor(vm,kind,ids,channelRules,{channelRules=it;vm.browsePreferences.writeChannelRules(it)},{editChannels=false})
     if(active && editGenres)GenreRailEditor(genreRules,{genreRules=it;vm.browsePreferences.writeGenreRules(it)},{editGenres=false})
     if(active && chooseGroup) RegionGroupPicker(groups,choice,::update,{chooseGroup=false})
+    if(active)manageGroups?.let{ProviderCatalogManager(it,vm){manageGroups=null}}
     external?.let{ref->ExternalTitleDialog(ref,vm,active,openMedia={external=null;opened=it to false}){external=null}}
     if(active && manageRails && discovery!=null)RailManager(vm,kind,railMode,(if(railMode==CatalogRailMode.GENRE)railLoad.index?.genres else railLoad.index?.channels).orEmpty()+managedCollections+listOfNotNull(seriesRail),
         railLayout,{railLayout=it;vm.browsePreferences.writeRailLayout(kind,railMode,it)},addList={manageRails=false;discovery.open(kind,DiscoveryRoute.Lists)},

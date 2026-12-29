@@ -68,7 +68,7 @@ Progress per episode and season, the next episode, episodes that your provider l
 
 ### Live TV without the zapping
 
-Search for a team, a show or a channel, and open it straight from the guide. Star what you watch, hide what you never use. Or send it to the big screen and use your phone as the remote.
+Search for a team, a show or a channel, and open it straight from the guide. Star what you watch, hide what you never use. Tuned in halfway? If the film is in your own catalog too, watch it from the beginning. Or send it to the big screen and use your phone as the remote.
 
 ![A list of channels, and the same channels with what is on now and next.](docs/diagrams/tour/tv.svg)
 
@@ -112,7 +112,7 @@ The demo provider is inside the app: bundles, film series, channels, a guide and
 
 1. Install the [signed release v0.8.1](https://github.com/onassau/StreamCore/releases/tag/v0.8.1).
 2. Choose your language and name, then follow the tour with the demo, or add your own provider account (Xtream), playlist (M3U or M3U8) or direct stream. StreamCore comes without real channels or subscriptions.
-3. Choose what to sync. For programme times, sync your TV channels first, then the guide (EPG).
+3. Choose what to sync. For programme times, sync your TV channels first, then the guide (EPG); since v0.9.0 the guide follows by itself.
 
 [Getting started and user guides](docs/README.md) · [Settings reference](docs/guide/settings.md) · [Troubleshooting](docs/guide/troubleshooting.md)
 
@@ -121,7 +121,7 @@ The demo provider is inside the app: bundles, film series, channels, a guide and
 <!-- versions -->
 | App | Signed release | Development version | Test build |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.9.1 (build 139)** | [latest from develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.9.2 (build 140)** | [latest from develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.1) | **v0.8.4 (build 25)** | [latest from develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.1) | **v0.8.1 (build 22)** | [latest from develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 | [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema/tree/develop) | not yet | **v0.1.0 (build 1)** | [latest from develop](https://github.com/onassau/StreamCore-OfflineTravelCinema/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
@@ -143,7 +143,8 @@ StreamCore organizes and plays streams from authorized IPTV sources. It is not a
 
 | Version | What changes for you |
 | --- | --- |
-| v0.9.1 (development) | [Watch on another device](docs/watch-on.md): send a film to a linked phone or tablet, which asks whether to watch and starts where you were; every profile can continue watching everywhere |
+| v0.9.2 (development) | [Watch on another device](docs/watch-on.md): send a film to a linked phone or tablet, which asks whether to watch and starts where you were; every profile can continue watching everywhere |
+| v0.9.0 (development) | [TV and guide in one place](docs/tv-guide.md): one button switches between channels and timeline, with your favorites and filters in both, and a film that is halfway on TV [starts from the beginning](docs/tv-guide.md#watch-from-the-beginning) when your own catalog has it |
 | v0.8.21 (development) | [Back clears your search, a tab starts over](docs/cinematic-interface.md#starting-over): one press or tap brings you to the top without filters, and the featured title shows what is coming while it loads |
 | v0.8.20 (development) | A [score](docs/ratings-and-retention.md#one-number-not-two-after-each-other) appears once, from the source you prefer, instead of changing a few seconds later |
 | v0.8.19 (development) | [Every list with posters goes first](docs/priority-execution.md#v0819--every-list-with-posters): after the title you opened, the posters on your screen get their information before all other work, also in Discover and your library |

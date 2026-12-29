@@ -1,5 +1,7 @@
 package nl.streamcore
 
+/** One guide refresh after the channels: not twice, and not after a trial portion. */
+internal fun guideFollows(selection:SyncSelection,channels:Boolean,wanted:Boolean)=wanted && channels && !selection.epg && !selection.portion
 /** Stable WorkManager bitmask; old queued requests keep their original guide-only behavior. */
 data class SyncSelection(val mask:Int,val portion:Boolean=false) {
     init { require(mask in 1..15) }

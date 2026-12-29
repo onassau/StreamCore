@@ -25,7 +25,8 @@ class FirstRunTest{
         val topics=book("nl").topics.keys
         val used=Regex("""helpTopic\(([^\n]{0,120})""").findAll(source).flatMap{Regex(""""([a-z][a-z.-]+[a-z])"""").findAll(it.groupValues[1].substringBefore(").")).map{m->m.groupValues[1]}}.toSet()
         assertEquals(emptySet<String>(),used-topics)
-        for(s in listOf("connections","movies","series","tv","guide","library")){assertTrue(s,"tab.$s" in topics);assertTrue(s,"screen.$s" in topics)}
+        for(s in listOf("connections","movies","series","tv","library"))assertTrue(s,"tab.$s" in topics)
+        for(s in listOf("connections","movies","series","tv","guide","library"))assertTrue(s,"screen.$s" in topics)
         for(t in topics.filter{!it.startsWith("tab.") && !it.startsWith("screen.")})assertTrue(t,"\"$t\"" in source)
         for(t in book("nl").tour){assertTrue(t.topic,t.topic==null || t.topic in topics);assertTrue(t.screen in listOf(null,"connections","movies","series","tv","guide","library","discover"))}
     }

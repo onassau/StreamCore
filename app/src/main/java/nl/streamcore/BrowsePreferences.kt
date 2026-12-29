@@ -40,10 +40,9 @@ class BrowsePreferences(context:Context,profile:ProfileContext=ProfileContext.LO
         }
         setSource(kind,"");prefs.edit().remove(kind.name+":railMode").apply()
     }
-    internal fun startGuideOver(){
-        for(id in setOf("",guideSource()))writeGuide(id,readGuide(id).startOver())
-        setGuideSource("")
-    }
+    /** Channels or guide. Two ways to look at the same channels, so it stays as chosen when the tab starts over. */
+    internal fun tvView():TvView=TvView.entries.firstOrNull{it.name==prefs.getString("TV:view",null)} ?: TvView.CHANNELS
+    internal fun setTvView(view:TvView){prefs.edit().putString("TV:view",view.name).apply()}
     fun readTvNavigation(source:String):TvNavigation{
         val p=prefix(MediaKind.TV,source)+"menu:"
         return TvNavigation(prefs.getString(p+"country",null),prefs.getString(p+"category",null),
@@ -56,12 +55,8 @@ class BrowsePreferences(context:Context,profile:ProfileContext=ProfileContext.LO
             .putStringSet(p+"expanded",value.expanded.toSet()).putString(p+"anchor",value.anchorKey)
             .putInt(p+"index",value.anchorIndex).putInt(p+"offset",value.anchorOffset).apply()
     }
-    fun guideSource():String=prefs.getString("EPG:source","").orEmpty()
-    fun setGuideSource(source:String){prefs.edit().putString("EPG:source",source).apply()}
     fun readDisplay(scope:String):BrowseChoice=readPrefix("display:"+scope+":")
     fun writeDisplay(scope:String,choice:BrowseChoice)=writePrefix("display:"+scope+":",choice)
-    fun readGuide(source:String):BrowseChoice=readPrefix("EPG:"+source+":")
-    fun writeGuide(source:String,choice:BrowseChoice)=writePrefix("EPG:"+source+":",choice)
     fun read(kind:MediaKind,source:String):BrowseChoice=readPrefix(prefix(kind,source))
     private fun readPrefix(p:String):BrowseChoice {
         val sort=BrowseSort.entries.firstOrNull{it.name==prefs.getString(p+"sort",null)} ?: BrowseSort.ADDED_NEW

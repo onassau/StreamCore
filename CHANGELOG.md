@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.1 — Watch on another device (development · code 139)
+## v0.9.2 — Watch on another device (development · code 140)
 
 - **Send a film or episode to another device.** In the three dots, or from the player. The other device asks **Watch here?** and starts where you were; the choices are yes, from the beginning and not now. You see the reply. Nothing ever plays by itself.
 - **Also when StreamCore is closed there, or something else is playing**: then the question comes as a notification.
@@ -9,6 +9,16 @@
 - **No address or password travels.** The other device plays from its own source and needs the same one.
 
 Both devices need this version and Synced Devices Mesh, which needs no update. Not for live TV. Not yet tested on physical devices. [How it works](docs/watch-on.md).
+
+## v0.9.0 — TV and the TV guide in one place (development · code 138)
+
+- **One TV tab.** The button next to the search field and the filters has two halves, **Zenders** (channels) and **Tv-gids** (the timeline), so one tap switches. The bottom bar has five tabs instead of six. The view that you chose stays, also after a tap on the tab.
+- **One choice for both views.** Source, search text, favorites, groups and countries, order, advanced filters and **Menu** now apply to the list and to the guide. The guide follows the order of the channel list instead of always A–Z. **Groepen beheren** (manage groups) stands behind the three dots at its end, for both views.
+- **More room for your search.** The search field grows as soon as you type, in Films, Series and TV: the buttons for the view make way and come back when you clear the text. The filters stay within reach.
+- **Watch from the beginning.** An arrow in a programme means that the same film or series is in your own catalog. Its page offers the film from the start, or the episodes. Title and year have to agree; otherwise it says *Possibly in your catalog*. Works without an add-on and without a lookup outside the app.
+- **The guide follows by itself** after a sync of the TV channels, once. You can switch this off per source, in the settings for syncing at the start of the app. When the guide fails, the channels and the previous guide stay.
+
+Needs no newer add-on. Not yet tested on a physical phone. [How it works](docs/tv-guide.md).
 
 ## v0.8.21 — Back clears your search, and a tab starts over (development · code 137)
 

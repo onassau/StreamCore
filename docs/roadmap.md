@@ -74,9 +74,9 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.8.12 | A film series continues under the Metadata add-on in use, so it is shown once | In development; [scope](film-series.md#storage), physical test open |
 | v0.8.10 | A trip that fills itself, three episodes ahead, a check of the sound | In development; [scope](offline.md#a-trip-that-fills-itself), physical test open |
 | v0.8.7 | A trip with a departure check, and a simple screen for children | In development; [scope](offline.md#a-trip), physical test open |
-| v0.9.0 | TV and guide in one place in the navigation; the guide refreshes by itself | In development; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
-| v0.9.1 | [Send a film to another device](watch-on.md), which asks whether to watch there; go on where another device stopped, per profile | In development; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
-| Later in v0.9.x | [Profiles that travel](#planned-profiles-that-travel) between devices; richer programme details through the Companion | Planned; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
+| v0.9.0 | TV and the TV guide in one tab with shared filters and favorites, a guide that refreshes itself, and "watch from the beginning" from the own catalog | In development; [how it works](tv-guide.md), [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles), physical test open |
+| v0.9.2 | [Send a film to another device](watch-on.md), which asks whether to watch there; go on where another device stopped, per profile | In development; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
+| Later in v0.9.x | [Profiles that travel](#planned-profiles-that-travel) between devices; richer programme details through the Companion; zapping and reminders | Planned; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
 | v0.10.x | Advanced Playback & Performance | Planned |
 | v0.11.x | Android TV, Accessibility & F-Droid readiness | Planned; was v0.9.x until 28 December 2026. An own app on the TV comes after playing from the phone and the TV guide, see [the order](#planned-watching-on-a-tv) |
 | v1.0.0 | Stable Release | Planned |
@@ -105,7 +105,7 @@ Owner decision, 28 December 2026: no own app on a TV yet. First playing from the
 | Order | Step | What exists | What is missing |
 | --- | --- | --- | --- |
 | 1 | Playing from the phone to the TV, dependable for films, episodes and live TV, with subtitles | [Built](stream-to-device.md); one stored film with a subtitle played on the owner's LG TV | Proof on the TV for MKV as MPEG-TS, live TV, episodes and [extra subtitles](extra-subtitles.md) |
-| 2 (v0.9.x) | TV and guide in one place, richer programme details, refreshing the guide by itself | [The timeline and a page per programme](tv-guide.md) | The [next steps](tv-guide.md#next-steps) of the guide |
+| 2 (v0.9.x) | TV and guide in one place, richer programme details, refreshing the guide by itself | [One tab, the timeline, a guide that refreshes itself](tv-guide.md), in development in v0.9.0 | The [next steps](tv-guide.md#next-steps) of the guide |
 | Later (v0.11.x) | StreamCore on Android TV | Catalog, player and add-ons of the Android app | Screens for a distance, operation with a remote control, a place in the TV's launcher |
 | Later | The phone helps the TV: passing on a source, continuing on every device, one stream per account | Pairing and film knowledge through Synced Devices Mesh; positions of offline titles only | The rest of [the plan](nl/webos-onderzoek.md#de-tv-als-eindapparaat) (Dutch) |
 | Later | The guide and zapping with a remote control; titles kept on the TV or a USB drive | The timeline for touch; Offline Travel Cinema on phones and tablets | A version for the TV |
@@ -179,7 +179,7 @@ To settle before building: how well TMDB covers Dutch episodes (not measured yet
 | v0.7.0-alpha | Live rooms for swiping together | Released in v0.8.0; physical test open |
 | v0.8.0 | First signed release, pairing during the first start of StreamCore, Dutch and English | Released; physical test open |
 | v0.8.1 | Optimized release: about 3 MB instead of 22 | Released; physical test open |
-| StreamCore v0.9.1 | [Watch on another device](watch-on.md): send a film, yes or not now, and continue watching per profile | In development; needs no newer add-on, physical test open |
+| StreamCore v0.9.2 | [Watch on another device](watch-on.md): send a film, yes or not now, and continue watching per profile | In development; needs no newer add-on, physical test open |
 | StreamCore v0.9.x | [Profiles that travel](#planned-profiles-that-travel) | Planned |
 | Later | Series, sharing without a button, dividing lookups with quotas and task takeover | Planned |
 | Later | Optional off-LAN connectivity, store-and-forward, conflict review | Planned |

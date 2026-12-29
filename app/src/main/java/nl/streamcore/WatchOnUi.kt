@@ -68,7 +68,7 @@ internal fun watchPlaceText(k:WatchKnown)=tr("{0} · gebleven bij {1}",k.place.f
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun WatchOnSheet(request:WatchOnRequest,vm:MainModel){
     val context=LocalContext.current.applicationContext;val scope=rememberCoroutineScope()
-    val devices=rememberWatchDevices();val book by WatchOn.state.collectAsState();val now=rememberMinute()
+    val devices=rememberWatchDevices();val book by WatchOn.state.collectAsState();val now by rememberMinute()
     val title=watchTitle(request.media)
     val sent=book.sent.filter{it.profile==vm.profile.id && it.source==request.media.source && it.kind==title?.first && it.media==title.second && it.ask.spot.episode==title.third && !it.ask.stop}
     val states=rememberSentStates(sent.map{it.ask.id})
@@ -104,7 +104,7 @@ internal fun watchPlaceText(k:WatchKnown)=tr("{0} · gebleven bij {1}",k.place.f
 /** What was sent and what was asked, above the rest of the app. */
 @Composable internal fun WatchOnLayer(vm:MainModel){
     val context=LocalContext.current.applicationContext
-    val book by WatchOn.state.collectAsState();val tap by WatchOnNews.tapped.collectAsState();val now=rememberMinute()
+    val book by WatchOn.state.collectAsState();val tap by WatchOnNews.tapped.collectAsState();val now by rememberMinute()
     LaunchedEffect(Unit){WatchOn.load(context)}
     vm.watchOn?.let{WatchOnSheet(it,vm)}
     if(!vm.initialized || !book.loaded)return
@@ -148,7 +148,7 @@ internal fun watchPlaceText(k:WatchKnown)=tr("{0} · gebleven bij {1}",k.place.f
 
 /** At a film or series: where another device is, and otherwise what became of the last question. */
 @Composable internal fun WatchOnStatus(media:Media,vm:MainModel){
-    val book by WatchOn.state.collectAsState();val now=rememberMinute();val context=LocalContext.current.applicationContext
+    val book by WatchOn.state.collectAsState();val now by rememberMinute();val context=LocalContext.current.applicationContext
     LaunchedEffect(Unit){WatchOn.load(context)}
     val offer=if(vm.continuityEnabled)watchOffers(book,vm.watchProgress.values,vm.profile).firstOrNull{it.of(media)} else null
     if(offer!=null){

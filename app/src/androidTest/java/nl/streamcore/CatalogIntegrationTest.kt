@@ -467,8 +467,8 @@ class CatalogIntegrationTest {
         dao.insertGuide(listOf(Programme("rtl","Mr. Bean",100L,200L),Programme("de","Mr Bean",120L,220L),
             Programme("later","Mr. Bean",400L,500L)).map{crypto.guide("demo","guide",it)})
         dao.activateGuide(ActiveGuide("demo","guide"))
-        suspend fun matches(search:String,excluded:List<String> = emptyList(),group:String="",region:String=""):Set<String>{
-            val page=dao.guidePage(listOf("demo"),search,0L,300L,excluded,group,region).load(PagingSource.LoadParams.Refresh(null,40,false))
+        suspend fun matches(search:String,excluded:List<String> = emptyList(),group:String="",region:String="",favorites:Boolean=false,menu:Pair<String,String?>?=null):Set<String>{
+            val page=dao.guidePage(listOf("demo"),search,0L,300L,excluded,group,region,favorites,navCountry=menu?.first,navCategory=menu?.second).load(PagingSource.LoadParams.Refresh(null,40,false))
             return (page as PagingSource.LoadResult.Page).data.map{it.id}.toSet()
         }
         assertEquals(setOf("nl","de"),matches("Mr Bean"))
@@ -476,7 +476,10 @@ class CatalogIntegrationTest {
         assertEquals(setOf("nl"),matches("RTL7"))
         assertEquals(setOf("nl"),matches("Mr. Bean",listOf("DE")))
         assertEquals(setOf("de"),matches("bean",group="DE | TV",region="DE"))
-        assertEquals(setOf("NL","DE"),dao.guideGroups(listOf("demo"),0L,300L).first().map{it.country}.toSet())
+        assertEquals(setOf("de"),matches("",menu="DE" to null));assertEquals(emptySet<String>(),matches("",menu="DE" to "NL | TV"))
+        assertEquals(emptySet<String>(),matches("",favorites=true))
+        PersonalLibraryRepository(db,ProfileContext.LOCAL).toggle(LibraryCollection.FAVORITE,LibraryMediaRef.from(nl))
+        assertEquals(setOf("nl"),matches("",favorites=true))
         dao.setVisibility(VisibilityRule("demo","TV","COUNTRY","DE",true))
         assertEquals(setOf("nl"),matches("bean"))
         dao.insertGuide(listOf(crypto.guide("demo","pending",Programme("rtl","Hidden pending",100L,200L))))

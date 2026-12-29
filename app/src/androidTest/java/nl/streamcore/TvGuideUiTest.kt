@@ -58,4 +58,26 @@ class TvGuideUiTest{
         compose.runOnIdle{now=start+21*hour+30*60_000L}
         compose.onNodeWithText("Kijk live").assertExists();compose.onNodeWithText("Nog 30 min").assertExists()
     }
+    @Test fun theSwitchChoosesAViewAndManagesGroups(){
+        var view by mutableStateOf(TvView.CHANNELS);var managed:String?=null
+        val sources=listOf("een","twee").map{Source(it,it,"https://example.test/$it")}
+        compose.setContent{StreamTheme{TvViewToggle(view,{view=it},sources){managed=it.id}}}
+        compose.onNodeWithContentDescription("Zenders").assertIsSelected();compose.onNodeWithContentDescription("Tv-gids").assertIsNotSelected().performClick()
+        compose.onNodeWithContentDescription("Tv-gids").assertIsSelected();assertEquals(TvView.GUIDE,view)
+        compose.onNodeWithContentDescription("Meer voor zenders en gids").performClick();compose.onNodeWithText("Groepen beheren · twee").performClick()
+        compose.runOnIdle{assertEquals("twee",managed);assertEquals(TvView.GUIDE,view)}
+    }
+    @Test fun aFilmOfYourOwnStartsAtTheBeginning(){
+        val film=Media("f","s","NL | Koraal (2021)",MediaKind.MOVIE,"https://example.test/f.mp4");var played=0;var opened=0
+        compose.setContent{StreamTheme{GuideOwnTitle(GuideMatch(film,true),{Box(it)},{played++},{opened++})}}
+        compose.onNodeWithText("In je catalogus").assertExists();compose.onNodeWithText("Film · 2021").assertExists()
+        compose.onNodeWithText("Kijk vanaf het begin").performClick();compose.onNodeWithText("Koraal").performClick()
+        compose.runOnIdle{assertEquals(1,played);assertEquals(1,opened)}
+    }
+    @Test fun aProgrammeOfYourOwnHasASign(){
+        compose.setContent{StreamTheme{Box(Modifier.size(392.dp,400.dp)){
+            GuideTimeline(1,{channels[it].id},{channels[it]},{remember{day("a")}},start,start+24*hour,start+20*hour,remember{GuideScroll()},{_,m->Box(m)},{_,_->},{},{_,_->}){mapOf("a20" to GuideMatch(channels[0],true))}
+        }}}
+        compose.onAllNodesWithContentDescription("Ook in je catalogus",useUnmergedTree=true).assertCountEquals(1)
+    }
 }

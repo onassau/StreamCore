@@ -94,4 +94,19 @@ class SearchBackUiTest{
         compose.runOnIdle{billboard=false};compose.waitForIdle();compose.mainClock.advanceTimeByFrame()
         compose.onNodeWithTag("billboard-placeholder").assertDoesNotExist()
     }
+    @Test fun wordsGetTheRoomOfTheViewButtons(){
+        compose.setContent{
+            StreamTheme{
+                var query by remember{mutableStateOf("")}
+                Box(Modifier.width(360.dp)){CatalogSearchPanel(query,{query=it},"Zoeken",emptyList(),"",{},fieldModifier=Modifier.testTag("field"),endAction={Text("Weergave",Modifier.width(96.dp))})}
+            }
+        }
+        fun width()=compose.onNodeWithTag("field").fetchSemanticsNode().size.width
+        val before=width()
+        compose.onNodeWithTag("field").performTextInput("Koraal")
+        compose.onNodeWithText("Weergave").assertDoesNotExist();compose.onNodeWithContentDescription("Zoekfilters uitklappen").assertIsDisplayed()
+        assertTrue("The field grows",width()>before)
+        compose.onNodeWithTag("field").performTextClearance()
+        compose.onNodeWithText("Weergave").assertIsDisplayed();assertEquals(before,width())
+    }
 }

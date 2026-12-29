@@ -266,6 +266,8 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->tr("Films");"SERIES"->tr(
                 FilterChip(mask and bit!=0,{val next=mask xor bit;prefs.setStartupMask(s.id,next);masks=masks+(s.id to next)},enabled=s.enabled,label={Text(label)})
             }
         }
+        var follow by remember(s.id){mutableStateOf(prefs.guideAfterTv(s.id))}
+        SettingsToggle(tr("Tv-gids ophalen na elke TV-synchronisatie"),follow){follow=it;prefs.setGuideAfterTv(s.id,it)}
     }
     Text(tr("Minimaal interval tussen volledige syncs"),style=MaterialTheme.typography.titleSmall)
     FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){

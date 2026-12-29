@@ -1,6 +1,6 @@
 # Watch on another device
 
-*Development version v0.9.1 (build 139), with the optional add-on [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh).* [Documentation index](README.md)
+*Development version v0.9.2 (build 140), with the optional add-on [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh).* [Documentation index](README.md)
 
 Start a film on your phone and go on with it on the tablet. Or pick something on the couch and send it to somebody else's device, who says yes or not now.
 
@@ -10,7 +10,7 @@ Start a film on your phone and go on with it on the tablet. Or pick something on
 
 ## Send a film
 
-**What you need.** Synced Devices Mesh on both devices, linked once, and StreamCore from build 139 on both. Both have the same source. Mesh itself needs no update.
+**What you need.** Synced Devices Mesh on both devices, linked once, and StreamCore from build 140 on both. Both have the same source. Mesh itself needs no update.
 
 1. In the three dots of a film or episode, tap **Watch on another device**. While something plays, the same devices are in the list behind **Stream to**.
 2. Pick the device and tap **Send**. When you send from the player, it stops here first: many sources allow one stream at a time. **Continue watching here instead** takes you back.
@@ -25,7 +25,7 @@ When StreamCore is not on screen there, or something else is playing, the questi
 | On the screen there, waiting for a reply | The question arrived |
 | Continues playing there | Somebody said yes |
 | Not now, says someone there | Somebody said no; you can send it again |
-| Not found: the title is missing there, or StreamCore is too old | The device does not have this source or title, or its StreamCore is older than build 139 |
+| Not found: the title is missing there, or StreamCore is too old | The device does not have this source or title, or its StreamCore is older than build 140 |
 | This device accepts nothing right now | The kids screen is on there, or the owner switched receiving off |
 
 After a yes, the other device tells you where it stopped, up to three weeks later. So you can go on where you left off together.
