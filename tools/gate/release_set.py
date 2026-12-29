@@ -101,8 +101,19 @@ def wait(words, seconds=60, **kw):
         time.sleep(0.7)
 
 
+def still(n, words, **kw):
+    """A list that is still filling moves; a tap on the old place would press something else."""
+    for _ in range(8):
+        again = find(screen(), words, **kw)
+        if again and again.box == n.box:
+            return again
+        n = again or n
+        time.sleep(0.5)
+    raise AssertionError(f"Keeps moving: {words}")
+
+
 def tap(words, seconds=60, **kw):
-    n = wait(words, seconds, **kw)
+    n = still(wait(words, seconds, **kw), words, **kw)
     n.tap()
     time.sleep(0.8)
     return n
@@ -174,7 +185,7 @@ def open_film():
     """From the first screen of StreamCore to the page of the demo film."""
     reopen()
     tap("Films", 90, last=True)
-    scroll_to(FILM, part=True).tap()
+    still(scroll_to(FILM, part=True), FILM, part=True).tap()
     wait("Beschikbare streams", part=True)
 
 

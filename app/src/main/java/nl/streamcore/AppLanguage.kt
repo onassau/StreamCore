@@ -48,8 +48,8 @@ internal object AppLanguage{
         chosen=true;words=next
     }
     fun text(source:String)=words.map[source] ?: source
-    /** For texts that Android itself keeps as resources. */
-    fun context(base:Context):Context=if(!chosen)base else base.createConfigurationContext(Configuration(base.resources.configuration).apply{setLocale(locale)})
+    /** For texts that Android itself keeps as resources. A Configuration has a locale of its own, which is that of the device. */
+    fun context(base:Context):Context=if(!chosen)base else base.createConfigurationContext(Configuration(base.resources.configuration).apply{setLocale(this@AppLanguage.locale)})
     fun tongues(json:String)=JSONArray(json).let{a->(0 until a.length()).map{a.getJSONObject(it)}}.map{AppTongue(it.getString("code"),it.getString("name"),it.getString("flag"))}
     fun dictionary(json:String):Map<String,String> =JSONObject(json).getJSONObject("texts").let{t->t.keys().asSequence().associateWith(t::getString)}
 }
