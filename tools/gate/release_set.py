@@ -181,11 +181,15 @@ def allow(addons):
     assert sorted(asked) == sorted(addons), asked
 
 
-def open_film():
-    """From the first screen of StreamCore to the page of the demo film."""
+def choose_film():
+    """From the first screen of StreamCore to a tap on the demo film."""
     reopen()
     tap("Films", 90, last=True)
     still(scroll_to(FILM, part=True), FILM, part=True).tap()
+
+
+def open_film():
+    choose_film()
     wait("Beschikbare streams", part=True)
 
 
@@ -210,6 +214,13 @@ def watch(seconds_long=12):
     n = play_button(screen())
     assert n, "Nothing to play"
     n.tap()
+    second = playing(seconds_long)
+    wait("Beschikbare streams", part=True)
+    return second
+
+
+def playing(seconds_long=12):
+    """The film runs, after its demo video was fetched where that is still needed. Ends with a step back."""
     if fetch := next((x for x in screen() if x.text == "Ophalen en afspelen"), None):
         fetch.tap()
         time.sleep(1)
@@ -222,7 +233,6 @@ def watch(seconds_long=12):
     assert second > first, f"The film stands still at {first} s"
     snap("player")
     shell("input", "keyevent", "KEYCODE_BACK")
-    wait("Beschikbare streams", part=True)
     return second
 
 
@@ -316,9 +326,11 @@ def main():
     def without_addons():
         for name in (COMPANION, MESH, OFFLINE):
             adb("uninstall", name)
-        open_film()
-        assert not find(screen(), "Staat offline klaar", part=True)
-        assert play_button(screen()), "Without add-ons a film must still play"
+        # Without a Companion there is nothing more to tell about a film, so a tap plays it at once.
+        choose_film()
+        time.sleep(3)
+        playing()
+        wait("Films", last=True)
 
     def published():
         remove(); install(old)

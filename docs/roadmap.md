@@ -96,7 +96,7 @@ Owner decision, 29 December 2026: publish first, then tidy up once, then profile
 | Step | What it brings | Why here |
 | --- | --- | --- |
 | v0.9.1 and v0.9.2 | Lists that change in place; watching on another device | Built, on `develop` |
-| Ecosystem Integration Gate | The versions of all four apps that will really be published, tested together before the owner's round: StreamCore, Metadata Companion, Synced Devices Mesh and Offline Travel Cinema | Until now each app was tested against older, fixed versions of the others. In development |
+| Ecosystem Integration Gate | The versions of all four apps that will really be published, tested together before the owner's round: StreamCore, Metadata Companion, Synced Devices Mesh and Offline Travel Cinema | Before, each app was tested against older, fixed versions of the others. Built; [what it covers](ecosystem-gate.md) |
 | Test and release | A green gate, one round on the owner's devices, then everything since v0.8.1 and the first release of Offline Travel Cinema | Every extra build makes that round larger. Publishing needs separate authorization |
 | v0.9.3 | One answer to "is this title in my catalog" on every screen; favorites, watchlist, the watched filter and the Time Machine shown per film instead of per stream; own title rules that reach the bundles. Also the [design of one form of storage](#planned-one-answer-and-one-form-of-storage) for profiles and backup | Profiles can only carry a favorite that belongs to a film |
 | v0.9.4 | [Profiles that travel](#planned-profiles-that-travel) | Uses the recognition and the design of v0.9.3 |
