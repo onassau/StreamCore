@@ -2,15 +2,16 @@
 
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-Living roadmap, not a release claim. Updated 28 December 2026.
+Living roadmap, not a release claim. Updated 29 December 2026.
 
-![Now v0.8.1, next sharing without a button and series, later Android TV and family controls](diagrams/tour/roadmap.svg)
+![Now v0.8.1, next the TV guide, profiles on every device and an encrypted backup, later Android TV and family controls](diagrams/tour/roadmap.svg)
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.8.1 (build 113) | v0.8.1 (build 113) |
-| Metadata Companion | v0.8.1 (build 22) | v0.8.1 (build 22) |
+| StreamCore Core | v0.8.1 (build 113) | v0.9.1 (build 139) |
+| Metadata Companion | v0.8.1 (build 22) | v0.8.4 (build 25) |
 | Synced Devices Mesh | v0.8.1 (build 22) | v0.8.1 (build 22) |
+| Offline Travel Cinema | Not yet | v0.1.0 (build 1) |
 
 ![How the apps work together](diagrams/tour/apps.svg)
 
@@ -19,8 +20,8 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 ## 1. Immediate priorities
 
 1. **Delivery simplification (Core and all add-ons):** one working branch per increment, no separate branches for corrections/docs, one authorized integration PR, automatic merge after required checks where explicitly approved and configured. No repeated owner GO for already authorized development; report only genuine blockers and release decisions. Keep existing protected release flow until an alternative has been implemented and verified.
-2. **Test v0.8.1 on physical phones:** the optimized add-ons, the new interface with a large catalog, trailers with a real source, and device sync over Wi-Fi.
-3. Finish v0.6.8 title-rule reconciliation, multi-reference poster matching and regression fixes. Preserve manually confirmed/rejected evidence and original physical stream identity.
+2. **Test and publish what is ready, after v0.9.2:** one round on physical devices, with the optimized add-ons, the interface with a large catalog, trailers with a real source, and device sync over Wi-Fi. Then the [agreed order](#planned-the-order-until-v10).
+3. Finish v0.6.8 title-rule reconciliation, in v0.9.3, and multi-reference poster matching. Preserve manually confirmed/rejected evidence and original physical stream identity.
 4. Continue remaining Core and add-on roadmap. Separate independent add-on versions; increase each Android versionCode monotonically.
 
 ## 2. Core
@@ -41,9 +42,9 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v0.6.19 | Metadata push without manual confirmation, films without a year, optional automatic batches | Released in v0.8.0; [sync](bundle-knowledge-sync.md), physical test open |
 | Next | Divide metadata lookups between devices; announce provider refreshes to the other devices | Planned after the physical sync test, in the owner's order |
 | v0.6.18 | Corrections from the phone test: rails, playback redirects and errors, full-screen trailers | Released in v0.8.0; [rails](catalog-discovery.md#v0618-correction), physical test open |
-| Next | Distribute newly confirmed knowledge automatically, without the button; series bundles | Planned |
+| Next | Series bundles between devices, proven on two devices; descriptions and artwork with automatic sharing | Planned; sharing recognised titles without the button was released in v0.8.0, off by default |
 | Next | Faster metadata: text before images, no limit of 1,000 titles (the fixed pause between titles is gone in v0.8.2) | Proposed; [advice](metadata-speed-and-people.md) |
-| Later in v0.6.x | Encrypted Backup & Restore (number not assigned) | Planned |
+| v0.9.5 | Encrypted Backup & Restore | Planned; was "later in v0.6.x" until 29 December 2026, see [the order](#planned-the-order-until-v10) |
 | v0.7.0 | External collections in the rails, list browser, collection editor, availability, swipe on one device | Released in v0.8.0; [design and phases](external-discovery-collections.md), physical test open |
 | v0.7.1 | Completeness per season and episode, release calendar, more discover filters | Released in v0.8.0; physical test open |
 | v0.7.2 | Local suggestions with a reason, as a page, rail and swipe pile | Released in v0.8.0; physical test open |
@@ -86,6 +87,24 @@ Living roadmap, not a release claim. Updated 28 December 2026.
 | v1.3.x | Family Controls, Parental Controls & Viewing Statistics | Planned |
 
 The precise accelerated Core patch numbers are proposals implementing the owner's priority; the broader release trains retain the [project plan](project-plan.md). Self-hosted media servers are outside scope, and so are media downloads in Core itself; since the owner decision of 28 December 2026 the separate add-on [Offline Travel Cinema](#6-offline-travel-cinema) keeps titles for the road. F-Droid acceptance/classification is not guaranteed.
+
+### Planned: the order until v1.0
+
+Owner decision, 29 December 2026: publish first, then tidy up once, then profiles, then backup.
+
+| Step | What it brings | Why here |
+| --- | --- | --- |
+| v0.9.1 and v0.9.2 | Lists that change in place; watching on another device | In development |
+| Test and release | Automated checks with the current add-ons together, one round on the owner's devices, then everything since v0.8.1 and the first release of Offline Travel Cinema | Every extra build makes that round larger. Publishing needs separate authorization |
+| v0.9.3 | One answer to "is this title in my catalog" on every screen; favorites, watchlist, the watched filter and the Time Machine shown per film instead of per stream; own title rules that reach the bundles | Profiles can only carry a favorite that belongs to a film |
+| v0.9.4 | [Profiles that travel](#planned-v09x-tv-guide-and-synced-profiles) | Uses v0.9.3 |
+| v0.9.5 | Encrypted Backup & Restore | Uses the same portable form of favorites, watched titles and positions |
+| v0.10.x | Playback and performance, measured on a large catalog on a real device; public lists by theme in the Companion; series between devices | As planned, with two additions |
+| v0.11.x | Android TV, accessibility, F-Droid readiness and one security review of all add-ons | As planned |
+
+- **The rest of the TV guide** stays in v0.9.x and may be built beside these steps. Dividing lookups between devices stays in v1.2.x.
+- **v0.9.3 changes what is shown, not what is kept.** Every stream keeps its own identity and history. Confirmed and refused matches stay as they are, and a new title rule only reviews the bundles it touches.
+- **The backup** is one file with a password of its own: settings, sources, profiles, favorites, positions, title rules and match decisions. Links with add-ons and other devices are made again after a restore, because their keys cannot leave the device. Films of Offline Travel Cinema are not in it.
 
 ### Planned: v0.9.x, TV guide and synced profiles
 
