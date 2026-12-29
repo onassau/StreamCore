@@ -92,4 +92,11 @@ class WatchOnTest{
         assertEquals(Triple("SERIES","show",EpisodeKey(1,2)),watchTitle(Media("e","s","Serie S01E02",MediaKind.EPISODE,seriesId="show")))
         assertNull(watchTitle(Media("t","s","Zender",MediaKind.TV)));assertNull(watchTitle(Media("e","s","Los deel",MediaKind.EPISODE,seriesId="show")));assertNull(watchTitle(Media("show","s","Serie",MediaKind.SERIES)))
     }
+    /** Only the order between devices depends on it: a question first, then what somebody pressed, then the background. */
+    @Test fun whatSomebodyWaitsForGoesBeforeTheBackground(){
+        val id="00000000-0000-0000-0000-000000000001"
+        for(row in listOf(WatchOnWire.row(WatchOnWire.ASK,id),WatchOnWire.row(WatchOnWire.ANSWER,id)))assertEquals(row,2,KnowledgeSync.priority(row))
+        for(row in listOf("film-1",AwayWire.wishRow(id)))assertEquals(row,1,KnowledgeSync.priority(row))
+        for(row in listOf(KnowledgeBatch.id(listOf("film-1")),WatchOnWire.row(WatchOnWire.PLACE,id),AwayWire.reportRow(id)))assertEquals(row,0,KnowledgeSync.priority(row))
+    }
 }

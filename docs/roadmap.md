@@ -8,9 +8,9 @@ Living roadmap, not a release claim. Updated 29 December 2026. What already work
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.8.1 (build 113) | v0.9.2 (build 141) |
+| StreamCore Core | v0.8.1 (build 113) | v0.9.2 (build 142) |
 | Metadata Companion | v0.8.1 (build 22) | v0.8.4 (build 25) |
-| Synced Devices Mesh | v0.8.1 (build 22) | v0.8.1 (build 22) |
+| Synced Devices Mesh | v0.8.1 (build 22) | v0.8.2 (build 23) |
 | Offline Travel Cinema | Not yet | v0.1.0 (build 1) |
 
 ![How the apps work together](diagrams/tour/apps.svg)
@@ -213,6 +213,7 @@ To settle before building: how well TMDB covers Dutch episodes (not measured yet
 | v0.8.0 | First signed release, pairing during the first start of StreamCore, Dutch and English | Released; physical test open |
 | v0.8.1 | Optimized release: about 3 MB instead of 22 | Released; physical test open |
 | StreamCore v0.9.2 | [Watch on another device](watch-on.md): send a film, yes or not now, and continue watching per profile | In development; needs no newer add-on, physical test open |
+| Mesh v0.8.2 | [A question goes first](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/bundle-sync.md#what-goes-first), also during a long synchronization | In development; with StreamCore from build 142, physical test open |
 | StreamCore v0.9.x | [Profiles that travel](#planned-profiles-that-travel) | Planned |
 | Later | Series proven on two devices, descriptions and artwork without a button, dividing lookups with quotas and task takeover | Planned; recognised films without a button were released in v0.8.0, off by default |
 | Later | Optional off-LAN connectivity, store-and-forward, conflict review | Planned |
