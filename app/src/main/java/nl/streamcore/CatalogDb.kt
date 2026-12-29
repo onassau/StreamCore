@@ -289,6 +289,8 @@ interface CatalogDao {
     @Query("DELETE FROM active_catalog WHERE source=:source") suspend fun deleteActive(source:String)
     @Query("DELETE FROM programmes WHERE source=:source") suspend fun deleteGuide(source:String)
     @Query("DELETE FROM active_guide WHERE source=:source") suspend fun deleteActiveGuide(source:String)
+    /** The failure of an earlier synchronization as a whole says nothing any more once a new one reads the catalog. */
+    @Query("DELETE FROM import_progress WHERE source=:source AND kind='IMPORT'") suspend fun forgetFailure(source:String)
     @Query("DELETE FROM import_progress WHERE source=:source") suspend fun deleteProgress(source:String)
     @Query("DELETE FROM migrated_sources WHERE source=:source") suspend fun deleteMigration(source:String)
 }

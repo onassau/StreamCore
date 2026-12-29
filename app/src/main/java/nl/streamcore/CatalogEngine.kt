@@ -220,6 +220,7 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
         metrics.measure(tr("Migratie en voorbereiding")){migrate(s)
         dao.interrupt(s.id); dao.purgeAbandoned(s.id); dao.purgeAbandonedGuide(s.id)}
         if(selection.mediaKinds.isEmpty()) return guide(s,selection.portion)
+        dao.forgetFailure(s.id)
         val selectedKinds=selection.catalogKinds
         store.saveMetadata(s.id,store.metadata(s.id).copy(synced=System.currentTimeMillis()))
         status(s.id,"ACCOUNT",0,"running")

@@ -63,7 +63,7 @@ fun syncError(stage: String,e: Exception): String = "$stage: ${when(e) {
     is java.net.UnknownHostException -> tr("server niet gevonden")
     is java.io.IOException -> tr("netwerk- of opslagfout")
     is IllegalArgumentException -> tr("ongeldige response of limiet bereikt")
-    else -> e.javaClass.simpleName.take(60)
+    else -> tr("onverwachte fout ({0})",e.javaClass.simpleName.take(60))
 }}"
 
 /** Parse explicit Xtream playlist/API links without interpreting arbitrary URL tokens. */
