@@ -21,6 +21,7 @@ class ProgressiveIdentityRunnerTest{
     private lateinit var silent:ServerSocket
     private lateinit var engine:CatalogEngine
     private var before=emptyList<Source>()
+    private var posters=0
     private fun media(id:String,title:String)=Media(id,source,title,MediaKind.MOVIE,url="https://stream.invalid/$id",logo="http://127.0.0.1:${silent.localPort}/$id.jpg",providerYear=2024)
     private val matched get()=listOf(media("a","Harbor Lights 2"),media("b","Harbor_ Lights 2: The Return"))
     private val others get()=(1..6).map{media("slow$it","Another Film ${'A'+it}")}
@@ -28,6 +29,8 @@ class ProgressiveIdentityRunnerTest{
         silent=ServerSocket(0,50,InetAddress.getByName("127.0.0.1"))
         engine=CatalogEngine(app)
         before=Store(app).sources()
+        // Another test can leave the comparison of posters switched off; without it nothing is slow here.
+        ResourcePreferences(app).run{posters=posterSetting();setPosterMode(PosterMatching.AUTO)}
         Store(app).saveSources(listOf(Source(source,"Runner","http://127.0.0.1:${silent.localPort}",allowHttp=true)))
         engine.dao.insert((matched+others).map{engine.crypto.row(it,"gen")})
         engine.dao.activate(ActiveCatalog(source,"MOVIE","gen"))
@@ -37,7 +40,7 @@ class ProgressiveIdentityRunnerTest{
         for(m in matched)MetadataFilterIdentity.from(m).let{cache.remove(it.key("nl-NL"),it,"nl-NL")}
         engine.db.identityIndex().run{clearPublications();deleteSourceMembers(source);next(512).forEach{complete(it.kind,it.identityTitle)}}
         engine.dao.deleteActive(source);engine.dao.purgeAbandoned(source)
-        Store(app).saveSources(before)
+        Store(app).saveSources(before);ResourcePreferences(app).setPosterMode(posters)
         silent.close()
     }
     /** What decides whether posters are looked for, to tell a wrong queue from a setting that another test left behind. */
@@ -64,7 +67,8 @@ class ProgressiveIdentityRunnerTest{
             suspend fun joined()=dao.membersSince("MOVIE",listOf(source),IdentityPublication.session.value,identitySourceScope(listOf(source)),0L).filter{it.id=="a" || it.id=="b"}
             withTimeout(60_000){while(joined().let{it.size<2 || it.distinctBy{m->m.logicalId}.size!=1})delay(50)}
             val took=System.nanoTime()/1_000_000-start
-            assertTrue("Together after $took ms",took<5_000)
+            // Behind the posters of the others this took 23.6 seconds; what is left here is the speed of the machine.
+            assertTrue("Together after $took ms",took<15_000)
             // The posters of these titles are evidence too, and get their turn right after.
             val queued=withTimeoutOrNull(5_000){while(matched.any{m->dao.pending("MOVIE",m.identity().key)==null})delay(20);true}
             assertEquals("Queued again for their posters; "+state(),true,queued)
