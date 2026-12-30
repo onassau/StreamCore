@@ -12,6 +12,12 @@ Every section of the README has one product panel and one drawing in this style,
 
 [What works, and how we know](../what-works.md) · [Architecture](../architecture.md)
 
+## v0.9.3 development
+
+![How much of the time is left, per action](speed-v093.svg)
+
+[What was measured and how it works](../speed.md).
+
 ## Before a release
 
 ![Four apps, one tested set](ecosystem-gate.svg)
