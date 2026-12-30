@@ -7,7 +7,7 @@
 <rect x="40" y="137" width="340" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
 <text x="61" y="171" font-size="17" fill="#a9d8fa" font-weight="700">01   /   FEATURE</text>
 <text x="60" y="210" font-size="25" fill="#f3f8f5" font-weight="700">Develop &amp; verify</text>
-<text x="60" y="245" font-size="19" fill="#c5d6cd" font-weight="400">feature/vX.Y.Z-topic</text>
+<text x="60" y="245" font-size="19" fill="#c5d6cd" font-weight="400">feature/v000-topic</text>
 <text x="60" y="272" font-size="19" fill="#c5d6cd" font-weight="400">Keep Core and add-ons split.</text>
 <text x="60" y="299" font-size="19" fill="#c5d6cd" font-weight="400">Record physical acceptance.</text>
 <rect x="430" y="137" width="340" height="178" rx="17" fill="#1d3129" stroke="#365245"/>
