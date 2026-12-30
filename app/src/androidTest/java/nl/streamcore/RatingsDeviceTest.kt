@@ -95,7 +95,7 @@ class RatingsDeviceTest{
             Room.databaseBuilder(context,MetadataCacheDb::class.java,name).build().also{
                 it.cache().put(MetadataCacheRow("kept",Long.MAX_VALUE,1,ByteArray(1)));it.openHelper.writableDatabase.apply{execSQL("DROP TABLE metadata_rating");version=6};it.close()
             }
-            val md=Room.databaseBuilder(context,MetadataCacheDb::class.java,name).addMigrations(MetadataCacheDb.MIGRATION_6_7,MetadataCacheDb.MIGRATION_7_8,MetadataCacheDb.MIGRATION_8_9).build()
+            val md=Room.databaseBuilder(context,MetadataCacheDb::class.java,name).addMigrations(MetadataCacheDb.MIGRATION_6_7,MetadataCacheDb.MIGRATION_7_8,MetadataCacheDb.MIGRATION_8_9,MetadataCacheDb.MIGRATION_9_10).build()
             try{assertEquals(listOf("kept"),md.cache().olderThan(2));assertTrue(md.ratings().of("kept").isEmpty())}finally{md.close()}
         }finally{context.deleteDatabase(name)}
     }
