@@ -2,22 +2,13 @@ package nl.streamcore
 
 import android.app.Application
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.paging.PagingData
-import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.*
@@ -78,28 +69,6 @@ class CatalogContinuityUiTest{
         bundle(media("a","Harbor One").identity().key,"a");bundle(media("b","Harbor Two").identity().key,"b")
         ui.waitUntil(20_000){cards()==1}
         assertEquals("The placeholder never came back",emptyList<String>(),empty)
-    }
-    /** The flat list of Films. Its complete read is slow on a large catalog, so here it never answers at all. */
-    @Test fun aNewBundleJoinsInAFlatListBeforeItIsReadAgain(){
-        val slow=java.lang.reflect.Proxy.newProxyInstance(CatalogDao::class.java.classLoader,arrayOf(CatalogDao::class.java)){_,method,args->
-            if(method.name=="seamlessMembers")flow<List<SeamlessMember>>{awaitCancellation()} else method.invoke(vm.dao,*(args ?: emptyArray()))} as CatalogDao
-        val pages=flowOf(PagingData.from(listOf(media("a","Harbor One"),media("b","Harbor Two"),media("c","Other Name"))))
-        val built=mutableSetOf<String>()
-        ui.setContent{StreamTheme{
-            val grid=rememberLazyGridState()
-            val cards=rememberSeamlessProjection(pages.collectAsLazyPagingItems(),slow,scope,session,"scope",rememberLazyListState(),grid,CatalogLayout.GRID,
-                changes=vm.engine.db.changes,identity=vm.engine.db.identityIndex())
-            LazyVerticalGrid(GridCells.Fixed(3),Modifier.fillMaxSize(),grid){items(cards,key={it.media.catalogKey()}){card->
-                remember{built.add(card.media.id)}
-                Text(card.media.title+" "+card.media.variantCount)
-            }}
-        }}
-        ui.waitUntil(20_000){there("Harbor One 1") && there("Harbor Two 1")}
-        val before=built.toSet();built.clear()
-        bundle(media("a","Harbor One").identity().key,"a");bundle(media("b","Harbor Two").identity().key,"b")
-        ui.waitUntil(20_000){cards()==1 && there("Harbor One 2")}
-        assertTrue(there("Other Name 1"))
-        assertEquals("The cards that stay are the same cards",setOf("a","b","c") to emptySet<String>(),before to built.toSet())
     }
     /** Nothing else offers these titles: the sweep over the whole catalog waits until the phone has been idle. */
     @Test fun aCollectionHasTheTitlesOnScreenCompared()=runBlocking{

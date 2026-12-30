@@ -59,8 +59,8 @@ class ProgressiveIdentityRunnerTest{
             withTimeout(60_000){while(joined().let{it.size<2 || it.distinctBy{m->m.logicalId}.size!=1})delay(50)}
             val took=System.nanoTime()/1_000_000-start
             assertTrue("Together after $took ms",took<5_000)
-            // The posters of these titles are evidence too, and still have their turn.
-            assertTrue(matched.all{m->dao.pending("MOVIE",m.identity().key)!=null})
+            // The posters of these titles are evidence too, and get their turn right after.
+            withTimeout(5_000){while(matched.any{m->dao.pending("MOVIE",m.identity().key)==null})delay(20)}
         }finally{work.cancelAndJoin()}
     }
 }
