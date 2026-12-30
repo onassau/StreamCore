@@ -34,6 +34,9 @@ internal const val ACTIVE_IDENTITY_STAMP="SELECT COALESCE(group_concat(token,','
 data class PublishedMember(val source:String,val id:String,val logicalId:String)
 data class PmiiConfidenceCount(val confidence:String,val count:Int)
 
+// The plus signs keep SQLite, which has no statistics here, from walking the whole source in primary-key order.
+internal const val TITLE_CANDIDATES_SQL="SELECT * FROM visible_catalog WHERE kind=:kind AND identityTitle=:title AND source IN (:sources) ORDER BY +source,+id LIMIT 257"
+
 @Dao
 interface ProgressiveIdentityDao{
     @Query("SELECT * FROM logical_poster WHERE source=:source AND kind=:kind AND id=:id") suspend fun poster(source:String,kind:String,id:String):PosterEvidenceRow?
@@ -90,13 +93,13 @@ interface ProgressiveIdentityDao{
     @Query("SELECT source,id FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND identityTitle=:title")
     suspend fun visibleKeys(kind:String,title:String,sources:List<String>):List<PhysicalCatalogKey>
 
-    @Query("SELECT * FROM visible_catalog WHERE kind=:kind AND identityTitle=:title AND source IN (:sources) ORDER BY source,id LIMIT 257")
+    @Query(TITLE_CANDIDATES_SQL)
     suspend fun candidates(kind:String,title:String,sources:List<String>):List<VisibleCatalog>
     @Query("SELECT kind,identityTitle,0 AS priority,0 AS queuedAt FROM visible_catalog WHERE source IN (:sources) AND kind IN ('MOVIE','SERIES') AND identityTitle!='' AND (kind>:afterKind OR (kind=:afterKind AND identityTitle>:afterTitle)) GROUP BY kind,identityTitle HAVING COUNT(*)>1 OR EXISTS (SELECT 1 FROM logical_media l WHERE l.kind=visible_catalog.kind AND l.identityTitle=visible_catalog.identityTitle) ORDER BY kind,identityTitle LIMIT :limit")
     suspend fun catalogBuckets(sources:List<String>,afterKind:String,afterTitle:String,limit:Int):List<PendingIdentity>
     @Query("SELECT kind,identityTitle,0 AS priority,0 AS queuedAt FROM visible_catalog WHERE source IN (:sources) AND kind IN ('MOVIE','SERIES') AND identityTitle!='' AND ((:preferred!='' AND kind=:preferred AND :afterKind=:preferred AND identityTitle>:afterTitle) OR (:afterKind='' ) OR (:afterKind=:preferred AND kind!=:preferred) OR (:afterKind!=:preferred AND kind!=:preferred AND (kind>:afterKind OR (kind=:afterKind AND identityTitle>:afterTitle)))) GROUP BY kind,identityTitle HAVING :allTitles OR COUNT(*)>1 OR EXISTS (SELECT 1 FROM logical_media l WHERE l.kind=visible_catalog.kind AND l.identityTitle=visible_catalog.identityTitle) ORDER BY CASE WHEN kind=:preferred THEN 0 ELSE 1 END,kind,identityTitle LIMIT :limit")
     suspend fun prioritizedCatalogBuckets(sources:List<String>,preferred:String,afterKind:String,afterTitle:String,limit:Int,allTitles:Boolean):List<PendingIdentity>
-    @Query("SELECT kind,identityTitle,0 AS priority,0 AS queuedAt FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND identityTitle>:afterTitle GROUP BY kind,identityTitle HAVING :allTitles OR COUNT(*)>1 OR EXISTS (SELECT 1 FROM logical_media l WHERE l.kind=visible_catalog.kind AND l.identityTitle=visible_catalog.identityTitle) ORDER BY identityTitle LIMIT :limit")
+    @Query("SELECT kind,identityTitle,0 AS priority,0 AS queuedAt FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND identityTitle>:afterTitle GROUP BY identityTitle HAVING :allTitles OR COUNT(*)>1 OR EXISTS (SELECT 1 FROM logical_media l WHERE l.kind=visible_catalog.kind AND l.identityTitle=visible_catalog.identityTitle) ORDER BY identityTitle LIMIT :limit")
     suspend fun categoryBuckets(sources:List<String>,kind:String,afterTitle:String,limit:Int,allTitles:Boolean):List<PendingIdentity>
     @Query("SELECT * FROM logical_media WHERE kind=:kind AND identityTitle=:title")
     suspend fun checkpoint(kind:String,title:String):LogicalMediaCheckpoint?

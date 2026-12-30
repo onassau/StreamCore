@@ -180,8 +180,10 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
             val started=android.os.SystemClock.elapsedRealtime()
             val wanted=inputs
             var waiting=false
+            var mark:Long?=null
             try{
                 val shown=rows
+                val before=vm.engine.db.changes.mark()
                 val next=withTimeoutOrNull(RAIL_READ_MS){
                     val projection=vm.engine.db.readRailProjection(wanted.scope,wanted.session,wanted.sourceScope,bundled)
                     withContext(Dispatchers.Default){
@@ -190,7 +192,7 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
                     }
                 }
                 if(requestedRevision==eligibilityRevision){
-                    if(next!=null){rows=next;error=false}
+                    if(next!=null){rows=next;error=false;mark=before}
                     else if(rows==null)error=true
                 }
             }catch(e:CancellationException){throw e}
@@ -200,6 +202,8 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
             val settle=railSettleDelay(elapsed)
             delay(settle)
             withTimeoutOrNull(if(waiting)BUNDLE_RECHECK_MS else (railRefreshDelay(elapsed)-settle).coerceAtLeast(1L)){snapshotFlow{inputs}.first{it!=wanted}}
+            // As long as nothing was bundled, hidden or replaced, another read would give the same rails.
+            if(!waiting)mark?.let{seen->merge(snapshotFlow{inputs}.filter{it!=wanted}.map{},vm.engine.db.changes.after(seen).map{}).first()}
         }
     }
     // A native reader waiting for a saturated IO lane must not leave the UI spinning forever.
@@ -216,10 +220,10 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
             while(isActive){
                 val stamps=cache.stamps().first()
                 metadata=withContext(Dispatchers.IO){
-                    val votes=mutableListOf<VoteCount>();val scores=TitleRatings.state.value
+                    val entries=cache.digests(stamps);val votes=mutableListOf<VoteCount>();val scores=TitleRatings.state.value
                     buildMap<MetadataFilterIdentity,List<String>>{
                         for(stamp in stamps){
-                            val entry=cache.filterEntry(stamp.key,System.currentTimeMillis()) ?: continue
+                            val entry=entries[stamp.key] ?: continue
                             val id=entry.identity ?: continue
                             if(id.kind==scope.kind.name && entry.language==language){
                                 scores.apply(stamp.key,entry.record).let{r->r.votes?.takeIf{it>0}?.let{votes+=VoteCount(PhysicalCatalogKey(id.source,id.id),r.scoreSource ?: r.provider,it)}}

@@ -49,8 +49,15 @@ class CatalogMigrationTest {
                 sql.version=1
             }
             val migrated:CatalogDb=Room.databaseBuilder(context,CatalogDb::class.java,name)
-                .addMigrations(CatalogDb.MIGRATION_1_2,CatalogDb.MIGRATION_2_3,CatalogDb.MIGRATION_3_4,CatalogDb.MIGRATION_4_5,CatalogDb.MIGRATION_5_6,CatalogDb.MIGRATION_6_7,CatalogDb.MIGRATION_7_8,CatalogDb.MIGRATION_8_9,CatalogDb.MIGRATION_9_10,CatalogDb.MIGRATION_10_11,CatalogDb.MIGRATION_11_12,CatalogDb.MIGRATION_12_13,CatalogDb.MIGRATION_13_14,CatalogDb.MIGRATION_14_15,CatalogDb.MIGRATION_15_16,CatalogDb.MIGRATION_16_17,CatalogDb.MIGRATION_17_18,CatalogDb.MIGRATION_18_19,CatalogDb.MIGRATION_19_20).build()
+                .addMigrations(CatalogDb.MIGRATION_1_2,CatalogDb.MIGRATION_2_3,CatalogDb.MIGRATION_3_4,CatalogDb.MIGRATION_4_5,CatalogDb.MIGRATION_5_6,CatalogDb.MIGRATION_6_7,CatalogDb.MIGRATION_7_8,CatalogDb.MIGRATION_8_9,CatalogDb.MIGRATION_9_10,CatalogDb.MIGRATION_10_11,CatalogDb.MIGRATION_11_12,CatalogDb.MIGRATION_12_13,CatalogDb.MIGRATION_13_14,CatalogDb.MIGRATION_14_15,CatalogDb.MIGRATION_15_16,CatalogDb.MIGRATION_16_17,CatalogDb.MIGRATION_17_18,CatalogDb.MIGRATION_18_19,CatalogDb.MIGRATION_19_20,CatalogDb.MIGRATION_20_21).build()
             try {
+                // An updated catalog has the indexes of a new one, and the two that begin alike stand in the same order: see CatalogRow.
+                fun indexes(db:CatalogDb)=buildList{db.openHelper.readableDatabase.query("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='catalog' AND sql IS NOT NULL ORDER BY rowid").use{while(it.moveToNext())add(it.getString(0))}}
+                val fresh=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
+                try{
+                    assertEquals(indexes(fresh).toSet(),indexes(migrated).toSet())
+                    for(db in listOf(fresh,migrated))assertEquals(listOf("index_catalog_source_kind_generation_identityTitle","index_catalog_source_kind_generation"),indexes(db).filter{it.startsWith("index_catalog_source_kind")})
+                }finally{fresh.close()}
                 val dao=migrated.catalog()
                 assertNull(migrated.bundleRevisions().find("MOVIE","existing"))
                 assertEquals(emptyList<WatchProgressRow>(),migrated.watchProgress().read(DEFAULT_WATCH_PROFILE))

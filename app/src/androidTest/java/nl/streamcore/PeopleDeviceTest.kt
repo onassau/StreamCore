@@ -103,7 +103,7 @@ class PeopleDeviceTest{
             Room.databaseBuilder(context,MetadataCacheDb::class.java,name).build().also{
                 it.cache().put(MetadataCacheRow("kept",Long.MAX_VALUE,1,ByteArray(1)));it.openHelper.writableDatabase.apply{execSQL("DROP TABLE metadata_person");version=7};it.close()
             }
-            val old=Room.databaseBuilder(context,MetadataCacheDb::class.java,name).addMigrations(MetadataCacheDb.MIGRATION_7_8).build()
+            val old=Room.databaseBuilder(context,MetadataCacheDb::class.java,name).addMigrations(MetadataCacheDb.MIGRATION_7_8,MetadataCacheDb.MIGRATION_8_9).build()
             try{assertEquals(listOf("kept"),old.cache().olderThan(2));assertEquals(0,old.people().count())}finally{old.close()}
         }finally{context.deleteDatabase(name)}
     }

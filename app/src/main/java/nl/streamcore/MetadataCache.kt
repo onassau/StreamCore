@@ -57,13 +57,15 @@ internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:M
 }
 @Database(entities=[MetadataCacheRow::class,MetadataMatchRow::class,MetadataCheckRow::class,
     KnowledgeRequestRow::class,KnowledgePeerRow::class,KnowledgeDecisionRow::class,KnowledgeAuditRow::class,
-    KnowledgeChangeRow::class,MetadataLinkRow::class,MetadataRatingRow::class,PersonRow::class],version=8,exportSchema=false)
+    KnowledgeChangeRow::class,MetadataLinkRow::class,MetadataRatingRow::class,PersonRow::class,MetadataDigestRow::class],version=9,exportSchema=false)
 internal abstract class MetadataCacheDb:RoomDatabase(){
     abstract fun cache():MetadataCacheDao
     abstract fun knowledge():KnowledgeDao
     abstract fun links():MetadataLinkDao
     abstract fun ratings():MetadataRatingDao
     abstract fun people():PersonDao
+    abstract fun digests():MetadataDigestDao
+    internal val digestMemory=DigestMemory()
     companion object {
         val MIGRATION_1_2=object:Migration(1,2){
             override fun migrate(db:SupportSQLiteDatabase){db.execSQL("CREATE TABLE IF NOT EXISTS metadata_match (`key` TEXT NOT NULL PRIMARY KEY, savedAt INTEGER NOT NULL, sealed BLOB NOT NULL)")}
@@ -92,14 +94,15 @@ internal abstract class MetadataCacheDb:RoomDatabase(){
         val MIGRATION_5_6=METADATA_LINK_MIGRATION
         val MIGRATION_6_7=RATING_MIGRATION
         val MIGRATION_7_8=PERSON_MIGRATION
+        val MIGRATION_8_9=DIGEST_MIGRATION
         @Volatile private var instance:MetadataCacheDb?=null
         fun get(context:Context):MetadataCacheDb=instance ?: synchronized(this){
-            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8).build().also{instance=it}
+            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9).build().also{instance=it}
         }
     }
 }
 
-internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:CatalogCrypto,private val catalog:CatalogDb?=null){
+internal class MetadataCache(internal val db:MetadataCacheDb,internal val crypto:CatalogCrypto,private val catalog:CatalogDb?=null){
     /** Unpublish only the exact active bucket, before changing its evidence. Unknown locator fails closed. */
     private suspend fun invalidateLocator(identity:MetadataFilterIdentity?,invalidateAll:()->Unit){
         val cat=catalog
@@ -140,16 +143,16 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
     fun stamps()=db.cache().stamps()
     suspend fun filterEntry(key:String,now:Long):MetadataFilterEntry?{
         val row=db.cache().retained(key) ?: return null
-        return runCatching{
-            val j=JSONObject(crypto.open("metadata:"+key,row.sealed))
-            val record=decodeJson(j) ?: return null
-            val l=j.optJSONObject("locator")
-            val lang=l?.optString("language")
-            val identity=l?.let{MetadataFilterIdentity(it.getString("source"),it.getString("id"),it.getString("title"),
-                it.getString("kind"),if(it.isNull("releaseDate"))null else it.getLong("releaseDate"))}
-            if(identity!=null && (lang==null || identity.key(lang)!=key || identity.kind!=record.kind))return null
-            MetadataFilterEntry(record,identity,lang)
-        }.getOrNull()
+        return runCatching{filterEntry(key,JSONObject(crypto.open("metadata:"+key,row.sealed)))}.getOrNull()
+    }
+    internal fun filterEntry(key:String,j:JSONObject):MetadataFilterEntry?{
+        val record=decodeJson(j) ?: return null
+        val l=j.optJSONObject("locator")
+        val lang=l?.optString("language")
+        val identity=l?.let{MetadataFilterIdentity(it.getString("source"),it.getString("id"),it.getString("title"),
+            it.getString("kind"),if(it.isNull("releaseDate"))null else it.getLong("releaseDate"))}
+        if(identity!=null && (lang==null || identity.key(lang)!=key || identity.kind!=record.kind))return null
+        return MetadataFilterEntry(record,identity,lang)
     }
     suspend fun save(key:String,record:MetadataRecord,now:Long=System.currentTimeMillis(),
         identity:MetadataFilterIdentity?=null,language:String?=null,match:RememberedMetadataMatch?=null,
@@ -196,6 +199,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
                     db.knowledge().putChange(KnowledgeChangeRow(identity.kind,identity.source,identity.id,now))
             }
         }
+        db.digestMemory.forget(key)
         committed=true
         }
         if(lease==null)IdentityPublication.mutateScoped(write) else write(lease)
@@ -265,7 +269,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
         }}
         return old.size
     }
-    suspend fun clear()=IdentityPublication.mutate{db.withTransaction{db.cache().clear();db.cache().clearMatches();db.cache().clearChecks();db.ratings().clear();db.people().clear()}}
+    suspend fun clear()=IdentityPublication.mutate{db.withTransaction{db.cache().clear();db.cache().clearMatches();db.cache().clearChecks();db.ratings().clear();db.people().clear()};db.digestMemory.clear()}
     companion object{
         /** Record only: no locator, provider item, account or profile. */
         fun encodeJson(record:MetadataRecord)=JSONObject().put("provider",record.provider).put("externalId",record.externalId)

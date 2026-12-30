@@ -24,14 +24,15 @@ internal fun mediaIdentity(kind:String,raw:String,releaseDate:Long?,providerYear
     val evidence=mutableSetOf<Int>()
     dateYear?.let{evidence.add(it)}
     explicit?.let{evidence.add(it)}
-    repeat(8){
+    for(step in 1..8){
+        val before=title
         val q=quality.find(title)
-        if(q!=null && q.range.first>0){title=title.substring(0,q.range.first).trim();return@repeat}
+        if(q!=null && q.range.first>0){title=title.substring(0,q.range.first).trim();continue}
         val m=yearSuffix.find(title)
         if(m!=null && m.range.first>0){
             val y=m.groupValues.drop(1).firstOrNull{it.isNotBlank()}?.toIntOrNull()
             val rest=title.substring(0,m.range.first).trim()
-            if(rest.isNotBlank() && y!=null){evidence.add(y);title=rest;return@repeat}
+            if(rest.isNotBlank() && y!=null){evidence.add(y);title=rest;continue}
         }
         // Bare terminal numbers may belong to a real title (Blade Runner 2049).
         // Strip a bare year only when independent release evidence corroborates it.
@@ -39,15 +40,27 @@ internal fun mediaIdentity(kind:String,raw:String,releaseDate:Long?,providerYear
         if(bare!=null && bare.range.first>0 && bare.groupValues[1].toIntOrNull() in listOfNotNull(dateYear,explicit)){
             title=title.substring(0,bare.range.first).trim()
         }
+        // Nothing left to take off.
+        if(title==before)break
     }
     return MediaIdentity(title.ifBlank{raw},evidence.singleOrNull(),evidence.size>1)
 }
 internal fun Media.identity()=mediaIdentity(kind.name,title,releaseDate,providerYear)
 
+internal fun tidy(raw:String)=spaces.replace(controls.replace(Normalizer.normalize(raw,Normalizer.Form.NFKC),"")," ").trim()
+/** Ordinary printable characters with single spaces: [tidy] would only trim it. */
+private fun isTidy(raw:String):Boolean{
+    var space=false
+    for(c in raw){
+        if(c !in ' '..'~' || c==' ' && space)return false
+        space=c==' '
+    }
+    return true
+}
 /** Only explicitly delimited leading tags, never free-standing country words.
  * Same grammar as the verified VOD identity parser. Raw data is not changed. */
 internal fun stripMediaTitleTags(raw:String,normalize:Boolean=false):String{
-    var title=spaces.replace(controls.replace(Normalizer.normalize(raw,Normalizer.Form.NFKC),"")," ").trim()
+    var title=if(isTidy(raw))raw.trim() else tidy(raw)
     var removed=false
     fun result()=if(removed || normalize)title.ifBlank{raw} else raw
     repeat(8){

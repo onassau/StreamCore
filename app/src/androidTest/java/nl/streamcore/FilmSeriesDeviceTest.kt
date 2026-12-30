@@ -188,11 +188,11 @@ class FilmSeriesDeviceTest{
         val name="series-migration-test.db";context.deleteDatabase(name)
         val first=Room.databaseBuilder(context,CatalogDb::class.java,name).build()
         first.catalog().insert(listOf(crypto.row(film("a","Voorbeeldfilm (2000)"),"g1")));first.catalog().activate(ActiveCatalog("s","MOVIE","g1"));first.close()
-        FrameworkSQLiteOpenHelperFactory().create(SupportSQLiteOpenHelper.Configuration.builder(context).name(name).callback(object:SupportSQLiteOpenHelper.Callback(20){
+        FrameworkSQLiteOpenHelperFactory().create(SupportSQLiteOpenHelper.Configuration.builder(context).name(name).callback(object:SupportSQLiteOpenHelper.Callback(21){
             override fun onCreate(db:androidx.sqlite.db.SupportSQLiteDatabase){}
             override fun onUpgrade(db:androidx.sqlite.db.SupportSQLiteDatabase,oldVersion:Int,newVersion:Int){}
         }).build()).use{h->for(t in listOf("external_series","external_series_item","external_series_check","external_series_edit"))h.writableDatabase.execSQL("DROP TABLE $t");h.writableDatabase.version=18}
-        val next=Room.databaseBuilder(context,CatalogDb::class.java,name).addMigrations(CatalogDb.MIGRATION_18_19,CatalogDb.MIGRATION_19_20).build()
+        val next=Room.databaseBuilder(context,CatalogDb::class.java,name).addMigrations(CatalogDb.MIGRATION_18_19,CatalogDb.MIGRATION_19_20,CatalogDb.MIGRATION_20_21).build()
         try{
             assertEquals("a",next.catalog().playableRow("s","MOVIE","a")!!.id);assertTrue(next.filmSeries().all().isEmpty())
         }finally{next.close();context.deleteDatabase(name)}

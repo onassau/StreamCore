@@ -41,7 +41,7 @@ StreamCore plays your own authorized sources. Start without integrations; add op
 - [Streaming to a TV](stream-to-device.md) — remote, rules, security, limits
 - [Bundle knowledge sync between devices](bundle-knowledge-sync.md) — contract, receive policy, tests
 - [Cinematic interface](cinematic-interface.md) — stage, billboard, motion and limits
-- [Resource management](resource-management.md) · [Catalog continuity](catalog-continuity.md)
+- [Resource management](resource-management.md) · [Catalog continuity](catalog-continuity.md) · [Speed](speed.md) — what was measured, how it works, how to repeat it
 - [Contributor instructions](../AGENTS.md) · [CI policy](ci-policy.md) · [Ecosystem Integration Gate](ecosystem-gate.md) · [Release process](release-process.md) · [Signing](signing.md)
 - [Personal Library & extension roadmap](personal-library-roadmap.md) · [Trailers & Companion UX](trailers-extras-companion.md) · [Private trailers via an extension](companion-trailers.md) · [Family Controls & Statistics v1.3.x](family-controls-statistics-roadmap.md) · [Roadmap](roadmap.md) · [Project plan](project-plan.md) · [Backlog](product-backlog.md) · [Versioning](versioning.md) · [Branch history](branches.md)
 

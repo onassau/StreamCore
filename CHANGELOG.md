@@ -1,5 +1,20 @@
 # StreamCore changelog
 
+## v0.9.3 — A faster app (development · code 157)
+
+![Before and after, per action](docs/diagrams/speed-v093.svg)
+
+- **Importing is faster.** Titles are sealed on several cores while earlier ones are already being stored.
+- **Films, series and channels open sooner and scroll without waiting**, in every order. A list is sorted once, not again for every next page.
+- **Searching answers sooner.**
+- **Bundling versions of a title takes far less work.** Each title used to read its whole source again; now it is looked up directly. This runs in the background for thousands of titles, so the rest of the app notices it too.
+- **Featured no longer waits for the pictures of everything that is stored.** Ratings, genres and cast are kept in a small sealed digest of their own.
+- **Nothing is read again when nothing changed.** Rows, counts and languages used to be read at fixed intervals.
+
+What you see stays the same: every list is compared with the previous version for each filter and order, with hidden titles and after a new import. The first start after the update prepares the catalog and the metadata once; nothing has to be imported again. The add-ons need no update.
+
+Measured on a computer with a made-up catalog of 58,710 films, 21,467 series and 10,374 channels, not on a phone. [What was measured and how it works](docs/speed.md).
+
 ## v0.9.2 — Watch on another device, and every list stays put (development · code 156)
 
 **Watching on another device** (code 140)

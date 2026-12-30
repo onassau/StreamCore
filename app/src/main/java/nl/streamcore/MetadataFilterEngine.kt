@@ -22,9 +22,10 @@ internal suspend fun resolveMetadataTokens(cache:MetadataCache,dao:CatalogDao,
     val sources=generations.map{it.source}.toSet()
     val tokens=linkedSetOf<String>()
     val legacy=mutableSetOf<String>()
+    val entries=cache.digests(stamps)
     for(stamp in stamps){
         currentCoroutineContext().ensureActive()
-        val entry=cache.filterEntry(stamp.key,now) ?: continue
+        val entry=entries[stamp.key] ?: continue
         if(entry.record.kind!=kind || !filter.matches(ratings.apply(stamp.key,entry.record)))continue
         val identity=entry.identity
         if(identity==null)legacy.add(stamp.key)

@@ -69,7 +69,7 @@ import kotlinx.coroutines.*
                     val cache=MetadataCache(MetadataCacheDb.get(context),vm.engine.crypto);val language=MetadataPreferences(context).language()
                     val rated=if(options.hideRated)store.rated(vm.profile.id,raters,options.returnMonths) else emptySet()
                     return swipeCandidates(sources,c.kind.name,options,rows?.seenKeys.orEmpty(),rated,vm.engine.crypto){e->
-                        e.row?.let{r->certificationAge(cache.filterEntry(MetadataFilterIdentity(r.source,r.id,r.title,c.kind.name,r.releaseDate).key(language),System.currentTimeMillis())?.record?.details?.certification)}
+                        e.row?.let{r->certificationAge(cache.digest(MetadataFilterIdentity(r.source,r.id,r.title,c.kind.name,r.releaseDate).key(language))?.record?.details?.certification)}
                     }
                 }
                 val name=selected.joinToString(" + "){it.label}.ifBlank{if(c.series)tr("Alle series") else tr("Alle films")}

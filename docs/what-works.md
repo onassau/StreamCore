@@ -1,6 +1,6 @@
 # What works, and how we know
 
-*Updated 29 December 2026, for the development version v0.9.2 (build 156).* [Documentation home](README.md) · [Roadmap](roadmap.md)
+*Updated 30 December 2026, for the development version v0.9.3 (build 157).* [Documentation home](README.md) · [Roadmap](roadmap.md)
 
 This page is the one place that says what StreamCore can do today, what proves it, and which decisions hold. Older design pages describe the moment they were written. **Where a page disagrees with this one, this one counts**; where this page disagrees with the code or a test, the code counts and this page needs a correction.
 
@@ -40,8 +40,9 @@ Everything in these tables is built and on `develop`. **Released** means that it
 | Catalog Time Machine: what was added, changed, removed or came back | v0.6.5 | Released | [Time Machine](../app/src/androidTest/java/nl/streamcore/CatalogTimelineDeviceTest.kt) |
 | New and popular films and series first, in the featured titles, in every row and for the rows; your own order stays | v0.9.2 | Develop | [Ranking](../app/src/test/java/nl/streamcore/CatalogRankingTest.kt), [dates and years](../app/src/androidTest/java/nl/streamcore/CatalogIntegrationTest.kt) |
 | Lists that stay in place while posters and bundles arrive | v0.9.1, every list since v0.9.2 | Develop | [Every view](../app/src/androidTest/java/nl/streamcore/CatalogViewsContinuityTest.kt), [on screen](../app/src/androidTest/java/nl/streamcore/CatalogContinuityUiTest.kt), [titles that change group](../app/src/androidTest/java/nl/streamcore/GroupsThatMoveTest.kt), [long lists](../app/src/androidTest/java/nl/streamcore/LargeCatalogRailTest.kt) |
+| Importing, opening, scrolling, searching and bundling a large catalog with far less reading, with the same titles in the same order | v0.9.3 | Develop | [Every filter and order](../app/src/androidTest/java/nl/streamcore/CatalogSelectionTest.kt), [import](../app/src/test/java/nl/streamcore/ImportPipelineTest.kt), [digest](../app/src/androidTest/java/nl/streamcore/MetadataDigestDeviceTest.kt), [measured](speed.md) |
 
-How it is built: [the index](progressive-identity-index.md), [posters and matching](automatic-poster-matching.md), [title rules](title-rules-detail.md), [lists that stay](catalog-continuity.md).
+How it is built: [the index](progressive-identity-index.md), [posters and matching](automatic-poster-matching.md), [title rules](title-rules-detail.md), [lists that stay](catalog-continuity.md), [speed](speed.md).
 
 ![Search in two languages finds the same card, because both titles are linked to the same work](diagrams/canonical-cross-title.svg)
 
@@ -136,6 +137,7 @@ Phone tests of v0.6.17 and later versions found faults that were then corrected;
 | **What is on screen goes first**, after the title you opened | 27 and 28 December 2026 | [Priority](priority-execution.md#v0819--every-list-with-posters) |
 | **One engine for all automatic metadata**; a score is never an average of sources | v0.8.4 | [Ratings](ratings-and-retention.md) |
 | **Lists change in place**, through shared parts that every new screen uses | v0.9.1 and v0.9.2 | [Lists that stay](catalog-continuity.md#v092--one-solution-for-every-list) |
+| **Speed is solved in the shared parts and compared with the slower, plain query**, not per screen | v0.9.3 | [Speed](speed.md) |
 | **A placeholder shows what is loading or not available** | 27 December 2026 | [Maintainer guide](../AGENTS.md) |
 | **Downloads only in Offline Travel Cinema**, in sealed storage; Core stays a player | 28 December 2026 | [Offline](offline.md) |
 | **A profile is recognised by its name**; a TV gets no profile of its own | 28 December 2026 | [Watch on another device](watch-on.md#continue-watching-everywhere-per-profile), [roadmap](roadmap.md#planned-profiles-that-travel) |

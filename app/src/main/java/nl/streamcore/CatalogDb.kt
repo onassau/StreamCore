@@ -7,7 +7,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.paging.PagingSource
 import kotlinx.coroutines.flow.Flow
 
-@Entity(tableName="catalog",primaryKeys=["source","generation","id"],indices=[Index(value=["source","kind","generation"]),Index(value=["kind","title"]),Index(value=["kind","identityTitle"]),Index(value=["source","epgId"]),Index(value=["source","seriesId"])])
+// The order of the first two matters: SQLite takes the one that was made last when both fit. Reading a whole source must go
+// along (source,kind,generation), which follows the rows as they are stored; along the titles it jumps through the file.
+@Entity(tableName="catalog",primaryKeys=["source","generation","id"],indices=[Index(value=["source","kind","generation","identityTitle"]),Index(value=["source","kind","generation"]),Index(value=["kind","identityTitle"]),Index(value=["source","epgId"]),Index(value=["source","seriesId"])])
 data class CatalogRow(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray,val providerOrder:Long?=null,val providerAdded:Long?=null,val releaseDate:Long?=null,@ColumnInfo(defaultValue="''") val normalizedTitle:String=SearchNormalizer.normalize(title),val releaseYear:Int?=catalogReleaseYear(kind,title,releaseDate),@ColumnInfo(defaultValue="''") val identityTitle:String=mediaIdentity(kind,title,releaseDate).key,val changeToken:String?=null)
 
 @Entity(tableName="catalog_seen",primaryKeys=["source","id"])
@@ -178,7 +180,7 @@ interface CatalogDao {
     suspend fun knowledgeRows(source:String,kind:String,after:String,limit:Int):List<KnowledgeCatalogRow>
     @Query("SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND source=:source AND kind=:kind AND id=:id LIMIT 1")
     suspend fun playableRow(source:String,kind:String,id:String):VisibleCatalog?
-    @Query("SELECT source,id FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND identityTitle=:title ORDER BY source,id")
+    @Query("SELECT source,id FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND identityTitle=:title ORDER BY +source,+id")
     fun observeDetailVisibleKeys(kind:String,title:String,sources:List<String>):Flow<List<PhysicalCatalogKey>>
 
     @Query("SELECT v.source,v.id FROM managed_catalog v WHERE v.hidden=0 AND v.source IN (:sources) AND v.kind=:kind AND (v.identityTitle=:title OR EXISTS (SELECT 1 FROM logical_member m JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence JOIN logical_member r ON r.logicalId=m.logicalId AND r.kind=m.kind JOIN logical_publication q ON q.kind=r.kind AND q.identityTitle=r.identityTitle AND q.evidence=r.evidence WHERE m.source=v.source AND m.id=v.id AND m.kind=v.kind AND m.identityTitle=v.identityTitle AND r.source=:refSource AND r.id=:refId AND m.logicalId LIKE 'canonical:%' AND p.session=:session AND q.session=:session AND p.sourceScope=:scope AND q.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+") AND q.catalogStamp=p.catalogStamp)) ORDER BY v.source,v.id")
@@ -228,7 +230,8 @@ interface CatalogDao {
     @Query("DELETE FROM programmes WHERE source=:source AND generation=:gen AND NOT EXISTS(SELECT 1 FROM active_guide a WHERE a.source=programmes.source AND a.generation=programmes.generation)") suspend fun discardGuide(source:String,gen:String)
     @Query("DELETE FROM catalog WHERE source=:source AND NOT EXISTS(SELECT 1 FROM active_catalog a WHERE a.source=catalog.source AND a.kind=catalog.kind AND a.generation=catalog.generation)") suspend fun purgeAbandoned(source:String)
     @Query("DELETE FROM programmes WHERE source=:source AND NOT EXISTS(SELECT 1 FROM active_guide a WHERE a.source=programmes.source AND a.generation=programmes.generation)") suspend fun purgeAbandonedGuide(source:String)
-    @Query("SELECT source,kind,COUNT(*) AS count FROM visible_catalog GROUP BY source,kind") fun counts():Flow<List<CatalogCount>>
+    /** One count per active generation, from the index alone. */
+    @Query("SELECT source,kind,count FROM (SELECT a.source,a.kind,(SELECT COUNT(*) FROM catalog c WHERE c.source=a.source AND c.kind=a.kind AND c.generation=a.generation) AS count FROM active_catalog a) WHERE count>0 ORDER BY source,kind") fun counts():Flow<List<CatalogCount>>
     @Query("SELECT source,COUNT(*) AS count FROM visible_programmes GROUP BY source") fun guideCounts():Flow<List<GuideCount>>
     @Query("SELECT * FROM import_progress") fun observeProgress():Flow<List<ImportProgress>>
     @Query("UPDATE import_progress SET phase='cancelled',message='Geannuleerd' WHERE source=:source AND phase='running'") suspend fun cancelRunning(source:String)
@@ -241,7 +244,7 @@ interface CatalogDao {
     @Query("SELECT DISTINCT category FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND category!='' ORDER BY category COLLATE NOCASE") fun groups(sources:List<String>,kind:String):Flow<List<String>>
     @Query("SELECT category,COUNT(*) AS count FROM ordered_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND category!='' GROUP BY category ORDER BY CASE WHEN :manual=1 AND MIN(countryRank) IS NULL THEN 1 ELSE 0 END, CASE WHEN :manual=1 THEN MIN(countryRank) END, CASE WHEN :manual=1 THEN MIN(country) END, CASE WHEN :manual=1 AND MIN(groupRank) IS NULL THEN 1 ELSE 0 END, CASE WHEN :manual=1 THEN MIN(groupRank) END,category COLLATE NOCASE,category") fun groupCounts(sources:List<String>,kind:String,manual:Boolean=false):Flow<List<GroupCount>>
     @Query("SELECT country,category,COUNT(*) AS count FROM ordered_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind GROUP BY country,category ORDER BY CASE WHEN :manual=1 AND MIN(countryRank) IS NULL THEN 1 ELSE 0 END, CASE WHEN :manual=1 THEN MIN(countryRank) END,country, CASE WHEN :manual=1 AND MIN(groupRank) IS NULL THEN 1 ELSE 0 END, CASE WHEN :manual=1 THEN MIN(groupRank) END,category COLLATE NOCASE,category") fun browseGroups(sources:List<String>,kind:String,manual:Boolean=false):Flow<List<BrowseGroup>>
-    @Query("SELECT " + MEDIA_COLUMNS + " FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND identityTitle=:normalizedTitle ORDER BY source,id LIMIT 100")
+    @Query("SELECT " + MEDIA_COLUMNS + " FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND identityTitle=:normalizedTitle ORDER BY +source,+id LIMIT 100")
     suspend fun detailCandidates(sources:List<String>,kind:String,normalizedTitle:String):List<VisibleCatalog>
     @Query("SELECT " + MEDIA_COLUMNS + " FROM managed_catalog WHERE hidden=0 AND source=:source AND kind='EPISODE' AND seriesId=:id ORDER BY season,episode,title LIMIT 200")
     suspend fun detailEpisodes(source:String,id:String):List<VisibleCatalog>
@@ -253,7 +256,7 @@ interface CatalogDao {
     /** The ranks cost a join for every channel, so only the manual order reads them. */
     @Query(GUIDE_HEAD+"ordered_catalog c"+GUIDE_WHERE+CATALOG_ORDER) fun guidePageManual(sources:List<String>,search:String,start:Long,end:Long,excludedRegions:List<String> = emptyList(),groupName:String="",groupRegion:String="",onlyFavorites:Boolean=false,sort:String="TITLE_ASC",navCountry:String?=null,navCategory:String?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,profile:String=DEFAULT_WATCH_PROFILE,normalizedSearch:String=SearchNormalizer.normalize(search),queryTerms:String=SearchNormalizer.encodedTerms(search)):PagingSource<Int,VisibleCatalog>
     /** Films and series whose own title equals one of [titles]; the caller judges year, length and episode. */
-    @Query("SELECT " + MEDIA_COLUMNS + " FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind IN ('MOVIE','SERIES') AND identityTitle IN (:titles) ORDER BY kind,source,id LIMIT 200")
+    @Query("SELECT " + MEDIA_COLUMNS + " FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind IN ('MOVIE','SERIES') AND identityTitle IN (:titles) ORDER BY +kind,+source,+id LIMIT 200")
     suspend fun titlesInCatalog(sources:List<String>,titles:List<String>):List<VisibleCatalog>
     /** When the hits of a search are on, over all channels of the guide. A channel found by its name counts for the whole day. */
     @Query(SEARCH_TERMS_CTE+" SELECT DISTINCT CASE WHEN "+GUIDE_NAME+" THEN :start ELSE p.start END AS start,CASE WHEN "+GUIDE_NAME+" THEN :end ELSE p.end END AS `end` FROM managed_catalog c INNER JOIN visible_programmes p ON p.source=c.source AND p.channel=c.epgId"+GUIDE_CHANNELS+" AND p.end>:start AND p.start<:end AND :search!='' AND ("+GUIDE_NAME+" OR instr(p.normalizedTitle,:normalizedSearch)>0 OR NOT EXISTS(SELECT 1 FROM search_terms WHERE term!='' AND instr(p.normalizedTitle,term)=0))")
@@ -295,8 +298,11 @@ interface CatalogDao {
     @Query("DELETE FROM migrated_sources WHERE source=:source") suspend fun deleteMigration(source:String)
 }
 
-@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class,LogicalMediaCheckpoint::class,LogicalMember::class,PendingIdentity::class,LogicalPublication::class,LogicalReview::class,PosterEvidenceRow::class,WatchProgressRow::class,LibraryEntryRow::class,LibraryMigrationRow::class,TimelineCommit::class,TimelineEvent::class,TimelineCursor::class,BundleRevisionRow::class,MediaCollectionRow::class,MediaCollectionSourceRow::class,ExternalListRow::class,ExternalItemRow::class,ExternalTitleRow::class,ExternalLinkRow::class,ExternalDecisionRow::class,ExternalWatchRow::class,SwipeSessionRow::class,SwipeCandidateRow::class,SwipeVoteRow::class,ExternalScheduleRow::class,ExternalEpisodeRow::class,ExternalSeriesRow::class,ExternalSeriesItemRow::class,ExternalSeriesCheckRow::class,SeriesEditRow::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=20,exportSchema=false)
+@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class,LogicalMediaCheckpoint::class,LogicalMember::class,PendingIdentity::class,LogicalPublication::class,LogicalReview::class,PosterEvidenceRow::class,WatchProgressRow::class,LibraryEntryRow::class,LibraryMigrationRow::class,TimelineCommit::class,TimelineEvent::class,TimelineCursor::class,BundleRevisionRow::class,MediaCollectionRow::class,MediaCollectionSourceRow::class,ExternalListRow::class,ExternalItemRow::class,ExternalTitleRow::class,ExternalLinkRow::class,ExternalDecisionRow::class,ExternalWatchRow::class,SwipeSessionRow::class,SwipeCandidateRow::class,SwipeVoteRow::class,ExternalScheduleRow::class,ExternalEpisodeRow::class,ExternalSeriesRow::class,ExternalSeriesItemRow::class,ExternalSeriesCheckRow::class,SeriesEditRow::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=21,exportSchema=false)
 abstract class CatalogDb:RoomDatabase() {
+    internal val readers=CatalogReaders()
+    internal val changes=ListWatch(this)
+    override fun close(){readers.close();super.close()}
     abstract fun collections():CollectionDao
     abstract fun schedules():ScheduleDao
     abstract fun filmSeries():FilmSeriesDao
@@ -485,9 +491,19 @@ abstract class CatalogDb:RoomDatabase() {
         val MIGRATION_17_18=SCHEDULE_MIGRATION
         val MIGRATION_18_19=FILM_SERIES_MIGRATION
         val MIGRATION_19_20=SERIES_EDIT_MIGRATION
+        /** Indexes only, no row changes. A lookup by title read every row of its source, because no index held source and title together. */
+        val MIGRATION_20_21=object:Migration(20,21){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_catalog_source_kind_generation_identityTitle ON catalog(source,kind,generation,identityTitle)")
+                // Made again, so that it comes after the new one: see CatalogRow.
+                db.execSQL("DROP INDEX IF EXISTS index_catalog_source_kind_generation")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_catalog_source_kind_generation ON catalog(source,kind,generation)")
+                db.execSQL("DROP INDEX IF EXISTS index_catalog_kind_title")
+            }
+        }
         @Volatile private var instance:CatalogDb?=null
         fun open(context:Context):CatalogDb=instance ?: synchronized(this) {
-            instance ?: run { IdentityPublication.initialize(context); Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9,MIGRATION_9_10,MIGRATION_10_11,MIGRATION_11_12,MIGRATION_12_13,MIGRATION_13_14,MIGRATION_14_15,MIGRATION_15_16,MIGRATION_16_17,MIGRATION_17_18,MIGRATION_18_19,MIGRATION_19_20).build().also{instance=it} }
+            instance ?: run { IdentityPublication.initialize(context); Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9,MIGRATION_9_10,MIGRATION_10_11,MIGRATION_11_12,MIGRATION_12_13,MIGRATION_13_14,MIGRATION_14_15,MIGRATION_15_16,MIGRATION_16_17,MIGRATION_17_18,MIGRATION_18_19,MIGRATION_19_20,MIGRATION_20_21).build().also{instance=it} }
         }
     }
 }

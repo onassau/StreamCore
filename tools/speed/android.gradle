@@ -1,0 +1,10 @@
+pluginManager.withPlugin('com.android.application') {
+    def bench = System.getProperty('bench.dir')
+    android.testOptions.unitTests.includeAndroidResources = true
+    android.sourceSets.test.java.srcDirs += "$bench/java"
+    afterEvaluate {
+        dependencies.add('benchSandbox', 'org.robolectric:android-all-instrumented:15-robolectric-12650502-i7')
+        for (d in ['org.robolectric:robolectric:4.14.1', 'androidx.test:core:1.6.1', 'androidx.test.ext:junit:1.2.1',
+                   'androidx.work:work-testing:2.10.1']) dependencies.add('testImplementation', d)
+    }
+}

@@ -81,7 +81,7 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
 
 @Composable internal fun rememberSeamlessProjection(media:LazyPagingItems<Media>,dao:CatalogDao,
     scope:CatalogBrowseScope,session:String,sourceScope:String,
-    list:LazyListState,grid:LazyGridState,layout:CatalogLayout,large:Boolean=false,enabled:Boolean=true):List<PresentedCard>{
+    list:LazyListState,grid:LazyGridState,layout:CatalogLayout,large:Boolean=false,enabled:Boolean=true,changes:ListWatch?=null):List<PresentedCard>{
     val rows=media.itemSnapshotList.items
     if(!enabled)return remember(rows){projectSeamless(rows,emptyList())}
     val ids=remember(rows){rows.map{it.id}.distinct()}
@@ -99,7 +99,7 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){dao.seamlessMembers(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
             c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
             metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
-            .let{if(scope.search.isBlank())it.sampledCatalogSnapshot() else it.distinctUntilChanged()}
+            .let{if(scope.search.isBlank())it.sampledCatalogSnapshot(changes=changes) else it.distinctUntilChanged()}
             .catch{e->if(e is CancellationException)throw e;emit(emptyList())}.collectLatest{next->
                 val loaded=rows.mapTo(HashSet()){PhysicalCatalogKey(it.source,it.id)}
                 while(true){
@@ -116,7 +116,7 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){dao.seamlessLanguageRows(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
             c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
             metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
-            .sampledCatalogSnapshot().catch{e->if(e is CancellationException)throw e;emit(emptyList())}.collect{languageRows=it}}
+            .sampledCatalogSnapshot(changes=changes).catch{e->if(e is CancellationException)throw e;emit(emptyList())}.collect{languageRows=it}}
     }
     val previous=remember(request){PreviousCards()}
     // Sample the currently rendered viewport at a data change, not on every scroll frame.
@@ -134,18 +134,23 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
     return summarized
 }
 
-/** Observe only one query per interval rather than rerunning SQL for every individual index write. */
-internal fun <T> Flow<T>.sampledCatalogSnapshot(interval:Long=5000L):Flow<T> = flow{
+/** Observe only one query per interval rather than rerunning SQL for every individual index write; with [changes], none while nothing changes. */
+internal fun <T> Flow<T>.sampledCatalogSnapshot(interval:Long=5000L,changes:ListWatch?=null):Flow<T> = flow{
     delay(350)
     while(currentCoroutineContext().isActive){
-        if(!IdentityBackground.browseLoading)emit(optionalCatalogReads.withLock{this@sampledCatalogSnapshot.first()})
+        var mark:Long?=null
+        if(!IdentityBackground.browseLoading){
+            mark=changes?.mark()
+            emit(optionalCatalogReads.withLock{this@sampledCatalogSnapshot.first()})
+        }
         delay(interval)
+        mark?.let{changes?.awaitAfter(it)}
     }
 }.distinctUntilChanged()
 
 /** Independent, lifecycle-bound snapshot; at most one expensive count at a time, never gates paging. */
 @Composable internal fun rememberSeamlessCount(dao:CatalogDao,scope:CatalogBrowseScope,session:String,
-    sourceScope:String,active:Boolean,scrolling:()->Boolean):Int?{
+    sourceScope:String,active:Boolean,scrolling:()->Boolean,changes:ListWatch?=null):Int?{
     var value by remember(scope.request(),active){mutableStateOf<Int?>(null)}
     val currentScrolling by rememberUpdatedState(scrolling)
     val lifecycle=LocalLifecycleOwner.current.lifecycle
@@ -155,16 +160,20 @@ internal fun <T> Flow<T>.sampledCatalogSnapshot(interval:Long=5000L):Flow<T> = f
             // Physical browsing is primary; global grouped totals can arrive later.
             delay(2500)
             while(isActive){
+                var mark:Long?=null
                 if(!currentScrolling() && !IdentityBackground.browseLoading){
                     val c=scope.choice
                     try{
+                        val before=changes?.mark()
                         value=optionalCatalogReads.withLock{dao.groupedCount(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
                             c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
                             metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope).first()}
+                        mark=before
                     }catch(e:CancellationException){throw e}
                     catch(_:Exception){/* keep last successful snapshot for this query only */}
                 }
                 delay(30000)
+                mark?.let{changes?.awaitAfter(it)}
             }
         }
     }
