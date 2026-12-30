@@ -10,13 +10,14 @@ These names apply in all four repositories: StreamCore, Metadata Companion, Sync
 
 | Kind of work | Branch name | Example |
 | --- | --- | --- |
-| New or changed function | `feature/v000-topic` | `feature/v095-search-suggestions` |
-| Bounded correction | `fix/v000-topic` | `fix/v093-import-message` |
+| New or changed function | `feature/vX.Y.Z-topic` | `feature/v0.9.5-search-suggestions` |
+| Bounded correction | `fix/vX.Y.Z-topic` | `fix/v0.9.3-import-message` |
 | Documentation, architecture, infrastructure or CI | `chore/topic` | `chore/branch-names` |
 | Release candidate | `release/vX.Y.Z` | `release/v0.9.3` |
 
-- `v000` is the version the work is meant for, without dots. The topic names the feature set, in lowercase with hyphens, and is always there.
-- A release branch is the one exception: it carries the full version with dots and no topic. The signing workflow compares its name with `versionName` and stops on anything else.
+- `X.Y.Z` is the version the work is meant for, with dots, because each part can have two digits: `v0.6.19` cannot be read as `v0.61.9`. The topic names the feature set, in lowercase with hyphens.
+- Branches from before this decision keep their names, such as `feature/v065-catalog-time-machine` without dots.
+- A release branch is the one exception: it carries the version only, without a topic. The signing workflow compares its name with `versionName` and stops on anything else.
 - An automatically assigned name such as `claude/project-thread-xxxx` is not a name for our branches. A tool or AI session that starts on one makes a branch from `develop` with a name from the table before its first push, and opens the pull request from there.
 
 ## Transition · 22 December 2026
@@ -33,8 +34,8 @@ The temporary PR branch for this governance update is outside this exact invento
 | --- | --- |
 | `main` | Default, last officially published source plus reviewed documentation/governance. No unreleased app changes. PR only; both required checks. |
 | `develop` | Rolling development integration. Created from v0.6.4 code 48 at `9cd7a60`, both exact push CI green; physical UAT not performed. No direct feature commits. |
-| `feature/v000-topic` | One functional increment from verified develop; e.g. `feature/v065-catalog-time-machine`. Fixes before acceptance normally stay on this branch. |
-| `fix/v000-topic` | Bounded correction; if a historical scanner rejects an intermediate commit, start from last clean source, preserve failed branch as its own archival checkpoint. Never rewrite history or weaken scanners. |
+| `feature/vX.Y.Z-topic` (earlier `feature/v000-topic`) | One functional increment from verified develop; e.g. `feature/v065-catalog-time-machine`. Fixes before acceptance normally stay on this branch. |
+| `fix/vX.Y.Z-topic` (earlier `fix/v000-topic`) | Bounded correction; if a historical scanner rejects an intermediate commit, start from last clean source, preserve failed branch as its own archival checkpoint. Never rewrite history or weaken scanners. |
 | `chore/*` | Documentation, architecture, infrastructure or CI. Use PR to appropriate line. Governance-only main changes are allowed; forward-integrate main into develop via PR and recheck. |
 | `experiment/*` | Isolated hypotheses; no merge without separate decision. |
 | `release/vX.Y.Z` | Reviewed candidate from develop after integration of main history. Full exact push CI, owner approval, protected signing, upgrade and publication; then PR signed source into main. |

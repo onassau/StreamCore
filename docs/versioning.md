@@ -40,6 +40,8 @@ These increments describe development history. Only GitHub Releases establishes 
 
 ## Feature branch naming — owner convention 2026-12-16
 
+Since 30 December 2026 the version is written with dots, `feature/vX.Y.Z-topic`; see [branch names](branches.md#branch-names--confirmed-by-the-owner-30-december-2026). The text below describes the earlier notation.
+
 Use `feature/v000-topic`: version first (numeric version components without dots for the current 0.5.x series), lowercase descriptive kebab-case topic second. Examples: `feature/v058-tv-navigation`, `feature/v059-resource-management`, `feature/v0510-integration-acceptance`. Create a separate branch from the verified previous application revision for every new functional version. Keep repair commits on the same unaccepted version branch. Read actual versionName/versionCode from Gradle; keep the version-specific README, changelog, badges, exact tested source and APK evidence aligned before completion. Preserve existing legacy refs and historical artifact URLs; no forced ref updates or renumbering. Start the next functional version only after authorization. This is a documented Definition of Done, not yet an automated branch-name gate.
 
 Owner direction 2026-12-17: keep all four strategies until physical acceptance and owner choice. No premature strategy removal. Next 0.6.0 remains gated.
