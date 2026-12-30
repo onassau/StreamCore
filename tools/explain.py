@@ -218,7 +218,7 @@ def one_answer():
     p.path("M830 130V154m-8 -9l8 10l8 -10", MINT, 4).box(608, 162, 442, 84, "One recognition", ("Evidence · identity · your decisions",), True)
     p.path("M830 250V288m-8 -9l8 10l8 -10", MINT, 4).box(608, 296, 442, 82, "One form of what you keep", ("Designed once, belongs to the film",), True)
     p.path("M719 382V404m-8 -9l8 10l8 -10M939 382V404m-8 -9l8 10l8 -10", MINT, 4)
-    p.box(608, 412, 214, 82, "Profiles", ("that travel · v0.9.5",), False, True, 16).box(836, 412, 214, 82, "Backup", ("encrypted · v0.9.6",), False, True, 16)
+    p.box(608, 412, 214, 82, "Profiles", ("that travel · v0.9.6",), False, True, 16).box(836, 412, 214, 82, "Backup", ("encrypted · v0.9.7",), False, True, 16)
     p.save("../one-answer")
 
 

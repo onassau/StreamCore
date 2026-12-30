@@ -29,7 +29,7 @@ Owner-approved `chore/v064-core-foundation`: central identity and profile contex
 | 0.6.6 | [Personal / User Profiles](local-profiles.md) | Local profiles, independent permissions, history, preferences and filters; shared underlying catalog. |
 | 0.6.7 | [Trailers, Extras & Companion Experience](trailers-extras-companion.md) | Generic extras, native in-app trailer playback and bounded offline trailer pilot using authorized local/direct sources; existing metadata companion, privacy-first onboarding UI, no automatic external app. Since 25 December 2026 the user can choose in the Companion to [open YouTube trailers outside StreamCore](companion-trailers.md#youtube). |
 | 0.6.8 | Offline Cinema | My Library offline media, download manager, availability/storage settings; authorized sources only, scope and add-on feasibility review. |
-| 0.6.9 | Backup & Restore ([now planned for v0.9.6](roadmap.md#planned-the-order-until-v10)) | Versioned encrypted optional export of profiles, history, preferences, matches and configuration; credentials excluded by default. |
+| 0.6.9 | Backup & Restore ([now planned for v0.9.7](roadmap.md#planned-the-order-until-v10)) | Versioned encrypted optional export of profiles, history, preferences, matches and configuration; credentials excluded by default. |
 | 0.6.10 | Personal Library Consolidation | Performance, privacy, compatibility, end-to-end migration/upgrade, physical UAT and signed release. |
 
 ### Seamless Failover
