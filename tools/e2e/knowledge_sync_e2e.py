@@ -17,7 +17,9 @@ OFFLINE = "nl.streamcore.offline"  # From the APK as well
 MESH = "nl.streamcore.mesh"  # Read from the APK in main(): newer test builds end in .uat
 RUNNER = "androidx.test.runner.AndroidJUnitRunner"
 A, B = "emulator-5554", "emulator-5556"
-LISTEN, HOST_A, HOST_B, FILMS = 47110, 47111, 47112, 47120
+LISTEN = 47110  # On the emulators.
+# On the host every port is handed out: a fixed one can belong to a connection of the runner ("Address already in use").
+HOST = {}
 results = []
 shot = "setup"
 
@@ -101,8 +103,9 @@ def serve_films():
             try: self.wfile.write(film[at:])
             except OSError: pass
         def log_message(self, *_): pass
-    threading.Thread(target=ThreadingHTTPServer(("127.0.0.1", FILMS), Films).serve_forever, daemon=True).start()
-    return "http://" + ".".join(("10", "0", "2", "2")) + f":{FILMS}", hashlib.sha256(film).hexdigest()
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Films)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return "http://" + ".".join(("10", "0", "2", "2")) + f":{server.server_port}", hashlib.sha256(film).hexdigest()
 
 def seed(device, provider="provider-a", **extra):
     core(device, "seed", provider=provider, trust=MESH, **extra)
@@ -142,11 +145,11 @@ def main():
         assert companion not in adb(B, "shell", "pm", "list", "packages")
         # Only the receiver keeps films.
         adb(B, "install", "-r", "-t", "-g", o.offline_apk)
-        adb(A, "forward", f"tcp:{HOST_A}", f"tcp:{LISTEN}"); adb(B, "forward", f"tcp:{HOST_B}", f"tcp:{LISTEN}")
+        for d in (A, B): HOST[d] = int(adb(d, "forward", "tcp:0", f"tcp:{LISTEN}").strip())
 
     def pair():
-        invite_a = mesh(A, "prepare", listen=LISTEN, remote=HOST_B)
-        mesh(B, "prepare", listen=LISTEN, remote=HOST_A)
+        invite_a = mesh(A, "prepare", listen=LISTEN, remote=HOST[B])
+        mesh(B, "prepare", listen=LISTEN, remote=HOST[A])
         invite_b = mesh(B, "accept", invitation=invite_a, join="true", label="Telefoon")
         mesh(A, "accept", invitation=invite_b, join="false", label="Tablet Kelly")
         seed(A, manual="id-1"); seed(B, profile="Kelly")
