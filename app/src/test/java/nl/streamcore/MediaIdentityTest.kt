@@ -4,6 +4,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class MediaIdentityTest {
+    /** No translated title: the original one can be in a script that says nothing to somebody who chose a Latin language. */
+    @Test fun aTitleInAnotherScriptGivesWayToTheOneOfTheSource(){
+        val m=Media("a","one","NL | Harbor Lights 2 (2024)",MediaKind.MOVIE)
+        fun shown(title:String,media:Media=m)=metadataCardText(media,MetadataRecord("Example","42",title,"MOVIE",2024,"",5.8,12)).title
+        assertEquals("Harbor Lights 2",shown("\ud56d\uad6c 2"))
+        assertEquals("Les Lumières du port 2",shown("Les Lumières du port 2"))
+        assertEquals("Half of it can be read","Harbor \ud56d\uad6c",shown("Harbor \ud56d\uad6c"))
+        assertEquals("1917",shown("1917"))
+        assertEquals("The source has nothing better","\ud56d\uad6c 2",shown("\ud56d\uad6c 2",m.copy(title="\ud56d\uad6c \ub458")))
+    }
     @Test fun normalizesRecognizedPrefixAndSuffixWithoutMutatingSource(){
         val raw="\u200eEN\u00a0│ NL ｜ Safe House (2025) 4K"
         val m=Media("id","source",raw,MediaKind.MOVIE)

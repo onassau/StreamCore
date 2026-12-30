@@ -49,6 +49,9 @@ interface ProgressiveIdentityDao{
 
     @Query("SELECT m.source,m.id,m.logicalId FROM logical_member m JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence JOIN managed_catalog v ON v.source=m.source AND v.id=m.id AND v.kind=m.kind AND v.identityTitle=m.identityTitle WHERE v.hidden=0 AND m.kind=:kind AND m.source IN (:sources) AND m.id IN (:ids) AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
     fun publishedMembers(kind:String,sources:List<String>,ids:List<String>,session:String,scope:String):kotlinx.coroutines.flow.Flow<List<PublishedMember>>
+    /** The bundle of each stream that a list has loaded, also of one that is alone in it so far. */
+    @Query("SELECT m.source,m.id,m.logicalId FROM logical_member m JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence WHERE m.kind=:kind AND m.source IN (:sources) AND m.id IN (:ids) AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
+    suspend fun loadedMembers(kind:String,sources:List<String>,ids:List<String>,session:String,scope:String):List<PublishedMember>
     /** The bundles that were made after [since], a small read next to the one of a whole list. */
     @Query("SELECT m.source,m.id,m.logicalId FROM logical_publication p JOIN logical_member m ON m.kind=p.kind AND m.identityTitle=p.identityTitle AND m.evidence=p.evidence WHERE p.kind=:kind AND p.publishedAt>:since AND m.source IN (:sources) AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
     suspend fun membersSince(kind:String,sources:List<String>,session:String,scope:String,since:Long):List<PublishedMember>
@@ -122,6 +125,9 @@ interface ProgressiveIdentityDao{
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putPending(rows:List<PendingIdentity>)
     @Query("SELECT * FROM pending_identity ORDER BY priority DESC,CASE WHEN kind=:preferred THEN 0 ELSE 1 END,queuedAt ASC,kind,identityTitle LIMIT :limit")
     suspend fun next(limit:Int,preferred:String=""):List<PendingIdentity>
+    /** Titles that a match was just saved for, see MetadataCache.invalidateLocator. */
+    @Query("SELECT * FROM pending_identity WHERE queuedAt=0 ORDER BY priority DESC,kind,identityTitle LIMIT 8")
+    fun justMatched():kotlinx.coroutines.flow.Flow<List<PendingIdentity>>
     @Query("DELETE FROM pending_identity WHERE kind=:kind AND identityTitle=:title")
     suspend fun complete(kind:String,title:String)
     @Query("DELETE FROM pending_identity WHERE rowid IN (SELECT rowid FROM pending_identity ORDER BY priority DESC,queuedAt ASC,kind,identityTitle LIMIT -1 OFFSET 512)")

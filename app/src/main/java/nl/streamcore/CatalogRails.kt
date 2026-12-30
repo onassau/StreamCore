@@ -230,7 +230,7 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
                 if(next!==shown && readAt==from)rows=next
             }catch(e:CancellationException){throw e}catch(_:Exception){/* The next read of the whole list has them too. */}
             merge(snapshotFlow{readAt}.filter{it!=from}.map{},vm.engine.db.changes.after(seen).map{}).first()
-            delay(800)
+            delay(BUNDLE_PATCH_MS)
         }
     }
     // A native reader waiting for a saturated IO lane must not leave the UI spinning forever.

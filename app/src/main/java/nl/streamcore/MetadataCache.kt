@@ -145,6 +145,7 @@ internal class MetadataCache(internal val db:MetadataCacheDb,internal val crypto
                 val dao=cat.identityIndex()
                 dao.unpublish(identity.kind,title)
                 // In front of what else is on screen, but not before it: the lookups of the other cards go on meanwhile.
+                // The 0 marks a title that was just matched: ProgressiveIdentityRunner compares it without waiting for posters.
                 dao.putPending(listOf(PendingIdentity(identity.kind,title,1,0L)))
                 dao.trimQueue()
             }

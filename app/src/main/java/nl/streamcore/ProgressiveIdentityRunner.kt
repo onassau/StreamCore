@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.withTransaction
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.atomic.AtomicLong
 
 /** Foreground-only single writer. Persistent pending work survives process recreation. */
@@ -50,6 +52,7 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
         var budgetSample:IndexBudget?=null
         var sampledAt=0L
         var sampledEpoch=-1L
+        val matched=launch{compareJustMatched(index,resource,sources)}
         try{while(isActive && enabled()){
             ProcessTrace.awaitExecution()
             if(IdentityBackground.browseLoading){delay(250);continue}
@@ -58,7 +61,7 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
             val pending=dao.next(512,preferred)
             ProcessTrace.plan("identity",pending.take(16).map{ProcessTrace.identity(it,preferred)})
             val prepared=if(resource.posterMode()==PosterMatching.AUTO)pending.firstOrNull{
-                PriorityExecution.allowed(ProcessTrace.identityPriority(it,preferred))
+                it.queuedAt!=0L && PriorityExecution.allowed(ProcessTrace.identityPriority(it,preferred))
             } else null
             val moreEvidence=if(prepared!=null){
                 val priority=ProcessTrace.identityPriority(prepared,preferred)
@@ -113,7 +116,7 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                 val tasks=if(resource.posterMode()==PosterMatching.AUTO){
                     if(prepared==null || moreEvidence==null){emptyList()}
                     else listOf(prepared)
-                }else dao.next(512,IdentityBackground.activeKind).filter{PriorityExecution.enabled(ProcessTrace.identityPriority(it,preferred))}.take(8)
+                }else dao.next(512,IdentityBackground.activeKind).filter{it.queuedAt!=0L && PriorityExecution.enabled(ProcessTrace.identityPriority(it,preferred))}.take(8)
                 try{ProcessQueueState.identityCounts(dao.queueCounts())}catch(e:CancellationException){throw e}catch(_:Exception){}
                 val now=android.os.SystemClock.elapsedRealtime()
                 if(tasks.isNotEmpty() && (budgetSample==null || sampledEpoch!=generation || now-sampledAt>=2000L || budgetSample?.limit!=resource.budgetMiB()*MIB)){
@@ -143,6 +146,38 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
             if(paused)withTimeoutOrNull(1_000){signal.receive()}
             else if(didWork)delay(350)
             else withTimeoutOrNull(1_000){signal.receive()}
-        }}finally{ProcessQueueState.identityActive(null);ProcessQueueState.identityCounts(emptyList());ProcessTrace.plan("identity",emptyList())}
+        }}finally{matched.cancel();ProcessQueueState.identityActive(null);ProcessQueueState.identityCounts(emptyList());ProcessTrace.plan("identity",emptyList())}
+    }
+    /**
+     * What was just matched is what the user sees change. It is compared right away, next to the loop that collects posters:
+     * that one can wait for a slow server, and stops as long as titles on screen are looked up. Reads nothing from the network.
+     */
+    private suspend fun compareJustMatched(index:ProgressiveIdentityIndex,resource:ResourcePreferences,sources:List<String>){
+        val dao=engine.db.identityIndex()
+        while(currentCoroutineContext().isActive && enabled()){
+            val tasks=dao.justMatched().first{it.isNotEmpty()}
+            ProcessTrace.awaitExecution()
+            var done=0
+            if(!IdentityBackground.browseLoading && PriorityExecution.allowed(1))try{CatalogEngine.gate.withLock{
+                val preferred=IdentityBackground.activeKind
+                val budget=IndexBudget(resource.budgetMiB()*MIB,dao.estimatedBytes())
+                for(task in tasks){
+                    // Matched again or completed while this waited for its turn.
+                    if(IdentityBackground.browseLoading)break
+                    if(dao.pending(task.kind,task.identityTitle)?.queuedAt!=0L)continue
+                    val processed=PriorityExecution.run(ProcessTrace.identityPriority(task,preferred)){
+                        ProcessTrace.run(ProcessTrace.identity(task,preferred),tr("Identiteiten vergelijken / opslaan"),
+                            {ok->if(ok)TraceResult.SUCCESS to tr("Verwerkt") else TraceResult.CANCELLED to tr("Budget of scope blokkeert")}){index.process(task,sources,budget)}
+                    } ?: break
+                    if(!processed)continue
+                    done++
+                    // Posters that are still missing can join more versions; they have their turn in the ordinary queue.
+                    if(dao.pending(task.kind,task.identityTitle)==null && needsBucketEvidence(app,engine,task,sources))
+                        dao.putPending(listOf(task.copy(queuedAt=System.currentTimeMillis())))
+                }
+            }}catch(e:CancellationException){throw e}catch(_:Exception){/* The queue keeps them. */}
+            // Matches come in bursts; together they are read by the lists.
+            delay(if(done>0)150 else 1_000)
+        }
     }
 }
