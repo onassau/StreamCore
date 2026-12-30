@@ -208,8 +208,8 @@ def proven():
 
 
 def one_answer():
-    p = Picture("Planned for v0.9.3: one answer and one form", "Now three parts of the app each decide whether a title is in the catalog. Planned: one recognition that weighs evidence, identity and your decisions, and on top of it one form of storage that travelling profiles and the encrypted backup both use.", 542, 1100)
-    p.text(270, 46, "Now", 27, SOFT).text(820, 46, "Planned for v0.9.3", 27, MINT).rect(24, 66, 492, 452).rect(584, 66, 492, 452)
+    p = Picture("Planned for v0.9.4: one answer and one form", "Now three parts of the app each decide whether a title is in the catalog. Planned: one recognition that weighs evidence, identity and your decisions, and on top of it one form of storage that travelling profiles and the encrypted backup both use.", 542, 1100)
+    p.text(270, 46, "Now", 27, SOFT).text(820, 46, "Planned for v0.9.4", 27, MINT).rect(24, 66, 492, 452).rect(584, 66, 492, 452)
     p.path("M536 270l14 13l-14 13", MINT, 5)
     for i, (a, b) in enumerate((("Lists, film series, people", "own rules"), ("Related titles", "own rules"), ("TV guide", "own rules"))):
         p.rect(48, 92 + i * 86, 444, 70, 14, PANEL, GOLD, 2).text(66, 134 + i * 86, a, 21, TEXT, True, "start").text(474, 134 + i * 86, b, 18, GOLD, True, "end")
@@ -218,7 +218,7 @@ def one_answer():
     p.path("M830 130V154m-8 -9l8 10l8 -10", MINT, 4).box(608, 162, 442, 84, "One recognition", ("Evidence · identity · your decisions",), True)
     p.path("M830 250V288m-8 -9l8 10l8 -10", MINT, 4).box(608, 296, 442, 82, "One form of what you keep", ("Designed once, belongs to the film",), True)
     p.path("M719 382V404m-8 -9l8 10l8 -10M939 382V404m-8 -9l8 10l8 -10", MINT, 4)
-    p.box(608, 412, 214, 82, "Profiles", ("that travel · v0.9.4",), False, True, 16).box(836, 412, 214, 82, "Backup", ("encrypted · v0.9.5",), False, True, 16)
+    p.box(608, 412, 214, 82, "Profiles", ("that travel · v0.9.5",), False, True, 16).box(836, 412, 214, 82, "Backup", ("encrypted · v0.9.6",), False, True, 16)
     p.save("../one-answer")
 
 
