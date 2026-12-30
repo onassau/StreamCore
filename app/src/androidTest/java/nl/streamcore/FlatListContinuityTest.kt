@@ -70,7 +70,8 @@ class FlatListContinuityTest{
                     changes=engine.db.changes,identity=engine.db.identityIndex())
                 LazyVerticalGrid(GridCells.Fixed(3),Modifier.fillMaxSize(),grid){items(cards,key={it.media.catalogKey()}){card->
                     remember{built.add(card.media.id)}
-                    Text(card.media.title+" "+card.media.variantCount)
+                    // One line, so every card is equally high: the one closest to the middle of the screen would stay otherwise.
+                    Text(card.media.title+" "+card.media.variantCount,maxLines=1)
                 }}
             }}
         }

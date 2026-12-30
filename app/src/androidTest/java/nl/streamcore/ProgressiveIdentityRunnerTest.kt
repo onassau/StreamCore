@@ -40,6 +40,12 @@ class ProgressiveIdentityRunnerTest{
         Store(app).saveSources(before)
         silent.close()
     }
+    /** What decides whether posters are looked for, to tell a wrong queue from a setting that another test left behind. */
+    private suspend fun state():String{
+        val needed=matched.map{m->runCatching{needsBucketEvidence(app,engine,PendingIdentity("MOVIE",m.identity().key,1,1L),listOf(source))}}
+        return "waiting: ${engine.db.identityIndex().next(512).map{it.identityTitle+" "+it.priority}.take(12)}, needed: $needed, posters: ${ResourcePreferences(app).posterMode()}, "+
+            "paused: ${PriorityExecution.paused.value}, busy: ${IdentityBackground.busy}, playing: ${IdentityBackground.playing}, sources: ${Store(app).sources().map{it.id}}"
+    }
     @Test fun matchedTitlesJoinWhileOtherPostersAreStillLoading()=runBlocking{
         val dao=engine.db.identityIndex()
         assertEquals("Two titles that are compared apart",2,matched.map{it.identity().key}.distinct().size)
@@ -60,7 +66,8 @@ class ProgressiveIdentityRunnerTest{
             val took=System.nanoTime()/1_000_000-start
             assertTrue("Together after $took ms",took<5_000)
             // The posters of these titles are evidence too, and get their turn right after.
-            withTimeout(5_000){while(matched.any{m->dao.pending("MOVIE",m.identity().key)==null})delay(20)}
+            val queued=withTimeoutOrNull(5_000){while(matched.any{m->dao.pending("MOVIE",m.identity().key)==null})delay(20);true}
+            assertEquals("Queued again for their posters; "+state(),true,queued)
         }finally{work.cancelAndJoin()}
     }
 }
