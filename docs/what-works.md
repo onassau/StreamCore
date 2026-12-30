@@ -1,6 +1,6 @@
 # What works, and how we know
 
-*Updated 30 December 2026, for the development version v0.9.3 (build 160).* [Documentation home](README.md) · [Roadmap](roadmap.md)
+*Updated 30 December 2026, for the development version v0.9.3 (build 161).* [Documentation home](README.md) · [Roadmap](roadmap.md)
 
 This page is the one place that says what StreamCore can do today, what proves it, and which decisions hold. Older design pages describe the moment they were written. **Where a page disagrees with this one, this one counts**; where this page disagrees with the code or a test, the code counts and this page needs a correction.
 
@@ -41,6 +41,7 @@ Everything in these tables is built and on `develop`. **Released** means that it
 | New and popular films and series first, in the featured titles, in every row and for the rows; your own order stays | v0.9.2 | Develop | [Ranking](../app/src/test/java/nl/streamcore/CatalogRankingTest.kt), [dates and years](../app/src/androidTest/java/nl/streamcore/CatalogIntegrationTest.kt) |
 | Lists that stay in place while posters and bundles arrive | v0.9.1, every list since v0.9.2 | Develop | [Every view](../app/src/androidTest/java/nl/streamcore/CatalogViewsContinuityTest.kt), [on screen](../app/src/androidTest/java/nl/streamcore/CatalogContinuityUiTest.kt), [titles that change group](../app/src/androidTest/java/nl/streamcore/GroupsThatMoveTest.kt), [long lists](../app/src/androidTest/java/nl/streamcore/LargeCatalogRailTest.kt) |
 | Importing, opening, scrolling, searching and bundling a large catalog with far less reading, with the same titles in the same order | v0.9.3 | Develop | [Every filter and order](../app/src/androidTest/java/nl/streamcore/CatalogSelectionTest.kt), [import](../app/src/test/java/nl/streamcore/ImportPipelineTest.kt), [digest](../app/src/androidTest/java/nl/streamcore/MetadataDigestDeviceTest.kt), [measured](speed.md) |
+| Posters and descriptions that stay on the device: nothing is downloaded twice in a week, and no answer is asked for again without a reason | v0.9.3 | Develop | [Pictures, descriptions, answers and bundles](../app/src/androidTest/java/nl/streamcore/KeptOnDeviceTest.kt); [measured](data-and-battery.md) with a made-up provider. The battery of a phone is not measured |
 | Versions that join on the page of a collection or category moments after their match, with the next 50 titles looked up ahead | v0.9.3 | Develop | [On screen](../app/src/androidTest/java/nl/streamcore/CatalogContinuityUiTest.kt), [the rows](../app/src/test/java/nl/streamcore/CatalogContinuityTest.kt), [looking ahead](../app/src/test/java/nl/streamcore/OnScreenPostersTest.kt) |
 | The first suggestion taken by itself when it clearly fits; real doubt stays a choice | v0.9.3 | Develop | [Matching rules](../app/src/test/java/nl/streamcore/IntelligentMatchingTest.kt) |
 
@@ -142,6 +143,7 @@ Phone tests of v0.6.17 and later versions found faults that were then corrected;
 | **One engine for all automatic metadata**; a score is never an average of sources | v0.8.4 | [Ratings](ratings-and-retention.md) |
 | **Lists change in place**, through shared parts that every new screen uses | v0.9.1 and v0.9.2 | [Lists that stay](catalog-continuity.md#v092--one-solution-for-every-list) |
 | **Speed is solved in the shared parts and compared with the slower, plain query**, not per screen | v0.9.3 | [Speed](speed.md) |
+| **A poster or answer holds for 7 days**, sooner when the title gets other streams; versions are compared again only after a change; 50,000 descriptions stay (owner decisions, 30 December 2026) | v0.9.3 | [Less data and battery](data-and-battery.md) |
 | **A placeholder shows what is loading or not available** | 27 December 2026 | [Maintainer guide](../AGENTS.md) |
 | **Downloads only in Offline Travel Cinema**, in sealed storage; Core stays a player | 28 December 2026 | [Offline](offline.md) |
 | **A profile is recognised by its name**; a TV gets no profile of its own | 28 December 2026 | [Watch on another device](watch-on.md#continue-watching-everywhere-per-profile), [roadmap](roadmap.md#planned-profiles-that-travel) |

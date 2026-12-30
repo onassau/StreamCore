@@ -110,7 +110,7 @@ internal object DetailLookupGate{
         if(cached.second?.let{it.sourceYear!=media.identity().year}==true){
             status=tr("Releasejaar gewijzigd. Controleer de opgeslagen match.");return@LaunchedEffect
         }
-        if(cached.first?.stale==false){
+        if(cached.first?.let{it.complete && it.backdrop}==true){
             visualReason=when(cached.second?.origin){"MANUAL"->tr("Handmatig bevestigd");"PEER","PEER_RELATED"->tr("Kennis ontvangen van vertrouwd apparaat");"AUTO_TITLE"->tr("Automatisch gekoppeld op titelbewijs");"AUTO_VISUAL"->tr("Automatisch gekoppeld op posterbewijs");"DERIVED"->tr("Overgenomen van bevestigde identiteit");else->""}
             // An add-on that was updated since can say who the people in this title are. A failure costs nothing that is shown.
             quiet=choice!=null && cached.second?.trusted(choice)==true && cached.first?.let{People.canComplete(context,choice,it)}==true

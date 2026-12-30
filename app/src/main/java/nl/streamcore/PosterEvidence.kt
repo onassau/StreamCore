@@ -69,6 +69,11 @@ internal object PosterEvidence{
         }
     }
 
+    /** Tried without a usable result. Another picture counts as a new one. [settled]: not because of the connection. */
+    suspend fun failed(context:Context,crypto:CatalogCrypto,media:Media,settled:Boolean=false):Boolean=
+        RecentMetadataChecks.recent(MetadataCacheDb.get(context.applicationContext),listOf(RecentMetadataChecks.posterKey(posterLocator(crypto,media))),
+            until=if(settled)RecentMetadataChecks.RETRY else 0L)
+
     suspend fun has(context:Context,media:Media):Boolean=withContext(Dispatchers.IO){
         val engine=CatalogEngine(context.applicationContext)
         val row=engine.dao.playableRow(media.source,media.kind.name,media.id) ?: return@withContext false
@@ -85,7 +90,14 @@ internal object PosterEvidence{
         val row=engine.dao.playableRow(media.source,media.kind.name,media.id) ?: return@withContext false
         if(posterLocator(engine.crypto,media)!=posterLocator(engine.crypto,engine.crypto.media(row)))return@withContext false
         if(read(engine.db,engine.crypto,row)!=null)return@withContext true
-        val fp=loadProviderFingerprint(app,media,source,row.generation) ?: return@withContext false
+        if(failed(app,engine.crypto,media))return@withContext false
+        val reading=loadProviderFingerprint(app,media,source,row.generation);val fp=reading.fingerprint
+        if(fp==null){
+            // No such picture, or one that says nothing: not again for every time that its title comes by.
+            RecentMetadataChecks.completed(MetadataCacheDb.get(app),listOf(RecentMetadataChecks.posterKey(posterLocator(engine.crypto,media))),
+                wait=if(reading.settled)RecentMetadataChecks.TTL else RecentMetadataChecks.RETRY)
+            return@withContext false
+        }
         persist(app,engine,media,row.generation,fp,priority)
     }
 

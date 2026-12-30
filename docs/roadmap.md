@@ -43,7 +43,7 @@ Living roadmap, not a release claim. Updated 30 December 2026. What already work
 | Next | Divide metadata lookups between devices; announce provider refreshes to the other devices | Planned after the physical sync test, in the owner's order |
 | v0.6.18 | Corrections from the phone test: rails, playback redirects and errors, full-screen trailers | Released in v0.8.0; [rails](catalog-discovery.md#v0618-correction), physical test open |
 | Next | Series bundles between devices, proven on two devices; descriptions and artwork with automatic sharing | Planned; sharing recognised titles without the button was released in v0.8.0, off by default |
-| Next | Faster metadata: text before images, no limit of 1,000 titles (the fixed pause between titles is gone in v0.8.2) | Proposed; [advice](metadata-speed-and-people.md) |
+| Next | Faster metadata: text before images (the fixed pause between titles is gone in v0.8.2, the limit of 1,000 titles in [v0.9.3](data-and-battery.md)) | Proposed; [advice](metadata-speed-and-people.md) |
 | v0.9.6 | Encrypted Backup & Restore | Planned; was "later in v0.6.x" until 29 December 2026 and v0.9.5 until 30 December 2026, see [the order](#planned-the-order-until-v10) |
 | v0.7.0 | External collections in the rails, list browser, collection editor, availability, swipe on one device | Released in v0.8.0; [design and phases](external-discovery-collections.md), physical test open |
 | v0.7.1 | Completeness per season and episode, release calendar, more discover filters | Released in v0.8.0; physical test open |

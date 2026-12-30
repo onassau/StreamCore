@@ -21,6 +21,8 @@ internal data class MetadataDigestRow(@PrimaryKey val key:String,val savedAt:Lon
     @Query("SELECT d.* FROM metadata_digest d JOIN metadata_cache c ON c.`key`=d.`key` AND c.savedAt=d.savedAt WHERE d.`key` IN (:keys)") suspend fun current(keys:List<String>):List<MetadataDigestRow>
     @Query("SELECT `key`,expiresAt,savedAt FROM metadata_cache WHERE `key`=:key") suspend fun stamp(key:String):MetadataCacheStamp?
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun put(rows:List<MetadataDigestRow>)
+    /** Only descriptions that are looked through need one. */
+    @Query("DELETE FROM metadata_digest WHERE `key` NOT IN (SELECT `key` FROM metadata_cache ORDER BY rowid DESC LIMIT :keep)") suspend fun trim(keep:Int)
     @Query("SELECT COUNT(*) FROM metadata_digest") suspend fun count():Int
 }
 /** A new table only; it fills itself the first time that all descriptions are looked through. */
@@ -42,7 +44,7 @@ internal class DigestMemory{
 /** The descriptions of these [stamps] without their pictures; one that cannot be read is left out. */
 internal suspend fun MetadataCache.digests(stamps:List<MetadataCacheStamp>):Map<String,MetadataFilterEntry>{
     val memory=db.digestMemory.known()
-    // The store holds a thousand descriptions at most; what is beyond that belongs to removed ones.
+    // A look through all reads a thousand descriptions at most; what is beyond that belongs to removed ones.
     if(memory.size>2000)memory.clear()
     for(batch in stamps.filter{memory[it.key]?.savedAt!=it.savedAt}.chunked(200)){
         currentCoroutineContext().ensureActive()
@@ -50,15 +52,15 @@ internal suspend fun MetadataCache.digests(stamps:List<MetadataCacheStamp>):Map<
         val fresh=mutableListOf<MetadataDigestRow>()
         for(stamp in batch){
             val row=stored[stamp.key]?.takeIf{it.savedAt==stamp.savedAt}
-            val entry=row?.let{runCatching{filterEntry(stamp.key,JSONObject(crypto.open("metadata-digest:"+stamp.key,it.sealed)))}.getOrNull()}
+            val entry=row?.let{runCatching{filterEntry(stamp.key,JSONObject(unpackText(crypto.openBytes("metadata-digest:"+stamp.key,it.sealed))))}.getOrNull()}
             if(entry!=null){memory[stamp.key]=DigestMemory.Known(stamp.savedAt,entry);continue}
             currentCoroutineContext().ensureActive()
             // Its first time: read the whole record once and keep what was needed of it.
             val whole=db.cache().retained(stamp.key) ?: continue
-            val json=runCatching{JSONObject(crypto.open("metadata:"+stamp.key,whole.sealed)).apply{remove("poster");remove("backdrop")}}.getOrNull()
+            val json=runCatching{JSONObject(openMetadata(crypto,stamp.key,whole.sealed)).apply{remove("poster");remove("backdrop")}}.getOrNull()
             val found=json?.let{runCatching{filterEntry(stamp.key,it)}.getOrNull()}
             memory[stamp.key]=DigestMemory.Known(whole.savedAt,found)
-            if(found!=null)fresh+=MetadataDigestRow(stamp.key,whole.savedAt,crypto.seal("metadata-digest:"+stamp.key,json.toString()))
+            if(found!=null)fresh+=MetadataDigestRow(stamp.key,whole.savedAt,crypto.sealBytes("metadata-digest:"+stamp.key,packText(json.toString())))
         }
         // Another screen may remove a description in the meantime; then there is nothing to keep a digest for.
         if(fresh.isNotEmpty())db.withTransaction{db.digests().put(fresh.filter{db.digests().stamp(it.key)?.savedAt==it.savedAt})}

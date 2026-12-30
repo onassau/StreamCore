@@ -77,8 +77,8 @@ internal fun posterPlan(visible:List<Media>,ahead:List<Media>,key:(Media)->Strin
                 val outstanding=withContext(Dispatchers.IO){
                     val learned=TitleRulePreferences(context).read();val checks=MetadataCacheDb.get(context)
                     visible.filter{(_,m)->
-                        cache.readState(metadataCacheKey(m,language))?.stale!=false &&
-                            !RecentMetadataChecks.recent(checks,RecentMetadataChecks.keys(context,m,choice,language,sources,learned))
+                        !cache.complete(metadataCacheKey(m,language)) &&
+                            !RecentMetadataChecks.recentAutomatic(checks,RecentMetadataChecks.keys(context,m,choice,language,learned))
                     }
                 }
                 val remaining=outstanding.groupingBy{it.first}.eachCount().toMutableMap()
@@ -98,14 +98,14 @@ internal fun posterPlan(visible:List<Media>,ahead:List<Media>,key:(Media)->Strin
                     if(!presentationMetadataQuery(m,language,learned).valid() || m.identity().conflict || m.presentationIdentity(learned).conflict)continue
                     val subject=try{engine.subject(m,language,choice,learned,sources)}catch(e:CancellationException){throw e}catch(_:Exception){continue}
                     if(!subject.wantsLookup())continue
-                    if(engine.recent(subject) || DetailLookupGate.blocked(subject.gate))continue
+                    if(engine.recentAutomatic(subject) || DetailLookupGate.blocked(subject.gate))continue
                     val job=lookups.launch{while(PriorityExecution.enabled(priority)){
                     val completed=PriorityExecution.run(priority) execution@{
                         try{
                             MetadataEngine.session(context,choice,ProcessTrace.media(m,"P"+priority,language),priority){
                                 IdentityBackground.visibleDemand=true
                                 enter()
-                                if(DetailLookupGate.blocked(subject.gate) || engine.recent(subject))return@session
+                                if(DetailLookupGate.blocked(subject.gate) || engine.recentAutomatic(subject))return@session
                                 ProcessQueueState.viewportActive(priority)
                                 phase(tr("Lokale cache controleren"))
                                 if(!engine.unchanged(subject))return@session
@@ -114,7 +114,7 @@ internal fun posterPlan(visible:List<Media>,ahead:List<Media>,key:(Media)->Strin
                                 val answer=lookupCard(context,engine,subject)
                                 currentCoroutineContext().ensureActive()
                                 if(answer is MetadataAnswer.Found)engine.commit(subject,answer,row){prefs.visibleAutomatic() && prefs.language()==language}
-                                if(answer==MetadataAnswer.Nothing)engine.checked(subject)
+                                engine.unanswered(subject,answer)
                                 rememberAttempt(key,android.os.SystemClock.elapsedRealtime())
                                 done(if(answer is MetadataAnswer.Found)tr("Metadata verwerkt") else tr("Geen zekere match"))
                             }
