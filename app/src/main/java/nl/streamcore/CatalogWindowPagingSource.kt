@@ -118,7 +118,7 @@ internal class PhysicalPages(private val db:CatalogDb,scope:CatalogBrowseScope,n
     }
     private fun CatalogReader.places(limit:Int?):LongArray{
         val rules=rows(selection.rulesSql,selection.args){cursor->buildSet{while(cursor.moveToNext())add(cursor.getString(0))}}
-        return rows(selection.placesSql(rules,limit!=null),selection.args+("limit" to limit),windowBytes=if(limit==null)RAIL_WINDOW_BYTES else 0L){cursor->
+        return rows(selection.placesSql(rules,limit!=null),selection.args+("limit" to limit),windowBytes=if(limit==null)PLACES_WINDOW_BYTES else 0L){cursor->
             // Counting first would run the whole query once more.
             var found=LongArray(limit ?: 4096);var size=0
             while(cursor.moveToNext()){if(size==found.size)found=found.copyOf(size*2);found[size++]=cursor.getLong(0)}
@@ -135,6 +135,8 @@ internal class PhysicalPages(private val db:CatalogDb,scope:CatalogBrowseScope,n
         return part.map{found[it] ?: throw CatalogMovedException()}
     }
     private companion object{
+        /** Room for the places of some 300,000 titles; more than fits is read in parts. */
+        const val PLACES_WINDOW_BYTES=8L*1024*1024
         const val TITLES_SQL="SELECT c.source,c.generation,c.id,c.kind,c.title,c.category,c.epgId,c.seriesId,c.season,c.episode,c.hls,c.sealed,c.providerOrder,c.providerAdded,c.releaseDate,s.firstSeen,c.normalizedTitle,c.releaseYear,c.identityTitle,c.changeToken,c.rowid FROM catalog c INNER JOIN active_catalog a ON a.source=c.source AND a.kind=c.kind AND a.generation=c.generation LEFT JOIN catalog_seen s ON s.source=c.source AND s.id=c.id WHERE c.rowid IN (:places)"
     }
 }
