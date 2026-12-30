@@ -2,13 +2,13 @@
 
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-Living roadmap, not a release claim. Updated 29 December 2026. What already works, and what proves it, is in [What works, and how we know](what-works.md).
+Living roadmap, not a release claim. Updated 30 December 2026. What already works, and what proves it, is in [What works, and how we know](what-works.md).
 
 ![Now v0.8.1, next the TV guide, profiles on every device and an encrypted backup, later Android TV and family controls](diagrams/tour/roadmap.svg)
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.8.1 (build 113) | v0.9.2 (build 147) |
+| StreamCore Core | v0.8.1 (build 113) | v0.9.2 (build 156) |
 | Metadata Companion | v0.8.1 (build 22) | v0.8.5 (build 26) |
 | Synced Devices Mesh | v0.8.1 (build 22) | v0.8.2 (build 23) |
 | Offline Travel Cinema | Not yet | v0.1.0 (build 1) |
@@ -20,8 +20,8 @@ Living roadmap, not a release claim. Updated 29 December 2026. What already work
 ## 1. Immediate priorities
 
 1. **Delivery simplification (Core and all add-ons):** one working branch per increment, no separate branches for corrections/docs, one authorized integration PR, automatic merge after required checks where explicitly approved and configured. No repeated owner GO for already authorized development; report only genuine blockers and release decisions. Keep existing protected release flow until an alternative has been implemented and verified.
-2. **Test and publish what is ready, after v0.9.2:** first the [Ecosystem Integration Gate](#planned-the-order-until-v10), then one round on physical devices, with the optimized add-ons, the interface with a large catalog, trailers with a real source, and device sync over Wi-Fi. Then the [agreed order](#planned-the-order-until-v10).
-3. Finish v0.6.8 title-rule reconciliation, in v0.9.3, and compare posters across different titles. Within one title, up to eight confirmed copies already count. Preserve manually confirmed/rejected evidence and original physical stream identity.
+2. **Test and publish what is ready, after v0.9.3:** first a [faster app](#planned-the-order-until-v10), then the [Ecosystem Integration Gate](#planned-the-order-until-v10), and then one round on physical devices, with the optimized add-ons, the interface with a large catalog, trailers with a real source, and device sync over Wi-Fi. Then the [agreed order](#planned-the-order-until-v10).
+3. Finish v0.6.8 title-rule reconciliation, in v0.9.4, and compare posters across different titles. Within one title, up to eight confirmed copies already count. Preserve manually confirmed/rejected evidence and original physical stream identity.
 4. Continue remaining Core and add-on roadmap. Separate independent add-on versions; increase each Android versionCode monotonically.
 
 ## 2. Core
@@ -44,7 +44,7 @@ Living roadmap, not a release claim. Updated 29 December 2026. What already work
 | v0.6.18 | Corrections from the phone test: rails, playback redirects and errors, full-screen trailers | Released in v0.8.0; [rails](catalog-discovery.md#v0618-correction), physical test open |
 | Next | Series bundles between devices, proven on two devices; descriptions and artwork with automatic sharing | Planned; sharing recognised titles without the button was released in v0.8.0, off by default |
 | Next | Faster metadata: text before images, no limit of 1,000 titles (the fixed pause between titles is gone in v0.8.2) | Proposed; [advice](metadata-speed-and-people.md) |
-| v0.9.5 | Encrypted Backup & Restore | Planned; was "later in v0.6.x" until 29 December 2026, see [the order](#planned-the-order-until-v10) |
+| v0.9.6 | Encrypted Backup & Restore | Planned; was "later in v0.6.x" until 29 December 2026 and v0.9.5 until 30 December 2026, see [the order](#planned-the-order-until-v10) |
 | v0.7.0 | External collections in the rails, list browser, collection editor, availability, swipe on one device | Released in v0.8.0; [design and phases](external-discovery-collections.md), physical test open |
 | v0.7.1 | Completeness per season and episode, release calendar, more discover filters | Released in v0.8.0; physical test open |
 | v0.7.2 | Local suggestions with a reason, as a page, rail and swipe pile | Released in v0.8.0; physical test open |
@@ -82,9 +82,10 @@ Living roadmap, not a release claim. Updated 29 December 2026. What already work
 | v0.9.2 | [Share your changes to a film series](film-series.md#share-your-changes) with other profiles and devices | In development; needs no newer add-on, physical test open |
 | v0.9.2 | [The featured title at once](cinematic-interface.md#the-featured-title), rotating, with a pause while you hold it | In development; physical test open |
 | v0.9.2 | The library, Time Machine and long lists change in place too, by one shared solution | In development; [scope](catalog-continuity.md#v092--one-solution-for-every-list), physical test open |
+| v0.9.3 | A faster app: importing, opening and browsing the catalog, stored metadata and Featured | In development; measured on a made-up catalog of real size first, see [the order](#planned-the-order-until-v10) |
 | Later in v0.9.x | [Profiles that travel](#planned-profiles-that-travel) between devices; richer programme details through the Companion; zapping and reminders | Planned; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
 | Later | [Diagnostics](#planned-diagnostics): a log that you switch on yourself and can share | Planned; version not chosen yet |
-| v0.10.x | Advanced Playback & Performance | Planned |
+| v0.10.x | Advanced Playback & Performance | Planned; the first round of speed is v0.9.3 |
 | v0.11.x | Android TV, Accessibility & F-Droid readiness | Planned; was v0.9.x until 28 December 2026. An own app on the TV comes after playing from the phone and the TV guide, see [the order](#planned-watching-on-a-tv) |
 | v1.0.0 | Stable Release | Planned |
 | v1.1.x | Advanced Live TV & EPG, multiview and timeshift evaluation | Planned |
@@ -95,31 +96,32 @@ The precise accelerated Core patch numbers are proposals implementing the owner'
 
 ### Planned: the order until v1.0
 
-Owner decision, 29 December 2026: publish first, then tidy up once, then profiles, then backup.
+Owner decision, 29 December 2026: publish first, then tidy up once, then profiles, then backup. Owner decision, 30 December 2026: a faster app comes before that as v0.9.3, and the planned steps move up one version. Their content and order stay the same.
 
 | Step | What it brings | Why here |
 | --- | --- | --- |
 | v0.9.1 and v0.9.2 | Lists that change in place; watching on another device | Built, on `develop` |
+| v0.9.3 | A faster app: importing, looking up and bundling titles, browsing, Featured and stored metadata. Solved once in the shared parts, not per screen, with tests on a large catalog and on updates of existing data | Every later step uses these parts, and the release has it at once |
 | Ecosystem Integration Gate | The versions of all four apps that will really be published, tested together before the owner's round: StreamCore, Metadata Companion, Synced Devices Mesh and Offline Travel Cinema | Before, each app was tested against older, fixed versions of the others. Built; [what it covers](ecosystem-gate.md) |
 | Test and release | A green gate, one round on the owner's devices, then everything since v0.8.1 and the first release of Offline Travel Cinema | Every extra build makes that round larger. Publishing needs separate authorization |
-| v0.9.3 | One answer to "is this title in my catalog" on every screen; favorites, watchlist, the watched filter and the Time Machine shown per film instead of per stream; own title rules that reach the bundles. Also the [design of one form of storage](#planned-one-answer-and-one-form-of-storage) for profiles and backup | Profiles can only carry a favorite that belongs to a film |
-| v0.9.4 | [Profiles that travel](#planned-profiles-that-travel) | Uses the recognition and the design of v0.9.3 |
-| v0.9.5 | Encrypted Backup & Restore | Uses the same design, so nothing is built or migrated twice |
-| v0.10.x | Playback and performance, measured on a large catalog on a real device; public lists by theme in the Companion; series between devices | As planned, with two additions |
+| v0.9.4 | One answer to "is this title in my catalog" on every screen; favorites, watchlist, the watched filter and the Time Machine shown per film instead of per stream; own title rules that reach the bundles. Also the [design of one form of storage](#planned-one-answer-and-one-form-of-storage) for profiles and backup | Profiles can only carry a favorite that belongs to a film |
+| v0.9.5 | [Profiles that travel](#planned-profiles-that-travel) | Uses the recognition and the design of v0.9.4 |
+| v0.9.6 | Encrypted Backup & Restore | Uses the same design, so nothing is built or migrated twice |
+| v0.10.x | Playback and performance, measured on a large catalog on a real device; public lists by theme in the Companion; series between devices | As planned, with two additions. v0.9.3 brings the first round of speed forward; measuring on a real device and playback stay here |
 | v0.11.x | Android TV, accessibility, F-Droid readiness and one security review of all add-ons | As planned |
 
 - **The rest of the TV guide** stays in v0.9.x and may be built beside these steps. Dividing lookups between devices stays in v1.2.x.
-- **v0.9.3 changes what is shown, not what is kept.** Every stream keeps its own identity and history. Confirmed and refused matches stay as they are, and a new title rule only reviews the bundles it touches.
+- **v0.9.4 changes what is shown, not what is kept.** Every stream keeps its own identity and history. Confirmed and refused matches stay as they are, and a new title rule only reviews the bundles it touches.
 - **The backup** is one file with a password of its own: settings, sources, profiles, favorites, positions, title rules and match decisions. Links with add-ons and other devices are made again after a restore, because their keys cannot leave the device. Films of Offline Travel Cinema are not in it.
 
 ### Planned: one answer and one form of storage
 
-Owner request, 29 December 2026, for v0.9.3. It starts after the test round of v0.9.2.
+Owner request, 29 December 2026, for v0.9.4. It starts after the test round and the release that follow v0.9.3. It was planned as v0.9.3 until 30 December 2026.
 
 ![Now three parts of the app have rules of their own; planned is one recognition, and on top of it one form of storage for profiles and backup](diagrams/one-answer.svg)
 
 - **One recognition.** Lists, film series, people, related titles and the TV guide ask the same part whether a title is in the catalog. It weighs the evidence, the identity and your decisions, and answers sure, possible or no. A screen may still ask for more certainty than another.
-- **One form of what you keep.** Before profiles and backup are built, one design covers both: favorites, watchlist, watched titles, positions, title rules and match decisions, each belonging to a film or episode and to a profile. Profiles that travel (v0.9.4) and Encrypted Backup & Restore (v0.9.5) then build on it.
+- **One form of what you keep.** Before profiles and backup are built, one design covers both: favorites, watchlist, watched titles, positions, title rules and match decisions, each belonging to a film or episode and to a profile. Profiles that travel (v0.9.5) and Encrypted Backup & Restore (v0.9.6) then build on it.
 - **What the design has to settle:** how a title is named so that another device or a restored catalog finds it again; what happens to something that has no match there yet; which of two changes counts, and how a removal is remembered; how the form can grow while older versions still read it; and what never goes along, such as keys and, between devices, accounts.
 - **One migration at most.** Existing favorites, history and choices are kept. The design is a page in this documentation with its decisions, before any table changes.
 
