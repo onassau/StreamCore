@@ -90,18 +90,31 @@ internal data class RatingState(val sources:List<RatingSourceInfo> = emptyList()
      */
     fun apply(key:String,record:MetadataRecord,wait:Boolean=false):MetadataRecord{
         if(sources.none{!it.own})return record
+        if(!wait)return score(key,record.rating,record.votes).let{if(it.source==null)record else record.copy(rating=it.rating,votes=it.votes,scoreSource=it.source)}
         val known=scores[key].orEmpty()
         for(s in sources){
             if(s.own){if(record.rating!=null && record.votes!=0)return record.copy(scoreSource=s.label)}
             else{
                 known[s.id]?.let{return record.copy(rating=it.rating,votes=it.votes,scoreSource=s.label)}
-                if(wait && waits && s.revision.isNotEmpty() && s.id !in without[key].orEmpty() && record.extended?.identifiers?.any{it.namespace==s.namespace}==true)
+                if(waits && s.revision.isNotEmpty() && s.id !in without[key].orEmpty() && record.extended?.identifiers?.any{it.namespace==s.namespace}==true)
                     return record.copy(rating=null,votes=null,scorePending=true)
             }
         }
         return record
     }
+    /** The same for what filters and calculations know of a title: its own [rating] and [votes]. No source when none has a score. */
+    fun score(key:String,rating:Double?,votes:Int?):TitleScore{
+        if(sources.any{!it.own}){
+            val known=scores[key].orEmpty()
+            for(s in sources){
+                if(s.own){if(rating!=null && votes!=0)return TitleScore(rating,votes,s.label)}
+                else known[s.id]?.let{return TitleScore(it.rating,it.votes,s.label)}
+            }
+        }
+        return TitleScore(rating,votes,null)
+    }
 }
+internal data class TitleScore(val rating:Double?,val votes:Int?,val source:String?)
 internal fun orderedRatingSources(saved:List<String>,sources:List<RatingSourceInfo>):List<RatingSourceInfo>{
     val byId=sources.associateBy{it.id}
     return (saved+sources.map{it.id}).distinct().mapNotNull{byId[it]}

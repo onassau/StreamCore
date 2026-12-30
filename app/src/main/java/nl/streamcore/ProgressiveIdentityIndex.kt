@@ -189,6 +189,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                     dao.unpublish(task.kind,task.identityTitle)
                     if(writes>=8){more=true;continue}
                     metadata.withTransaction{metadata.cache().remove(target);metadata.cache().removeMatch(target)}
+                    metadata.known.forget(target)
                     writes++
                     continue
                 }
@@ -227,6 +228,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                         metadata.cache().putMatch(MetadataMatchRow(target,System.currentTimeMillis(),
                             crypto.seal("metadata-match:"+target,replacement.json())))
                     }
+                    metadata.known.forget(target)
                 }else continue
                 writes++
             }

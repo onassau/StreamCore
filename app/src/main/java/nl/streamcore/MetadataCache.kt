@@ -23,14 +23,10 @@ internal data class CachedMetadata(val record:MetadataRecord,val stale:Boolean,v
     /** Nothing has to be fetched to show a card. */
     val complete get()=!stale && poster
 }
-internal data class MetadataCacheStamp(val key:String,val expiresAt:Long,val savedAt:Long)
-internal data class SearchEvidenceStamp(val key:String,val expiresAt:Long,val savedAt:Long,val matchSavedAt:Long?)
 internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:MetadataFilterIdentity?,val language:String?)
 
 /** How many descriptions stay (owner decision, 30 December 2026): a whole large catalog. Only text; the pictures are in [PictureStore]. */
 internal const val METADATA_TITLES=50_000
-/** What looks through all descriptions at once, such as a filter, reads the ones that were stored last. */
-internal const val METADATA_SCAN=1000
 /** A film of years ago hardly changes; what is new or still running does. */
 internal fun metadataFresh(record:MetadataRecord,now:Long):Long{
     val year=java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneOffset.UTC).year
@@ -44,10 +40,6 @@ internal fun metadataFresh(record:MetadataRecord,now:Long):Long{
     @Query("DELETE FROM metadata_check WHERE expiresAt<=:now OR checkedAt>:now") suspend fun pruneChecks(now:Long)
     @Query("DELETE FROM metadata_check WHERE `key` IN (SELECT `key` FROM metadata_check ORDER BY checkedAt DESC LIMIT -1 OFFSET 100000)") suspend fun trimChecks()
     @Query("DELETE FROM metadata_check") suspend fun clearChecks()
-    @Query("SELECT c.`key`,c.expiresAt,c.savedAt,m.savedAt AS matchSavedAt FROM (SELECT `key`,expiresAt,savedAt FROM metadata_cache ORDER BY rowid DESC LIMIT "+METADATA_SCAN+") c LEFT JOIN metadata_match m ON m.`key`=c.`key` ORDER BY c.`key`")
-    fun searchEvidenceStamps():kotlinx.coroutines.flow.Flow<List<SearchEvidenceStamp>>
-    @Query("SELECT * FROM (SELECT `key`,expiresAt,savedAt FROM metadata_cache ORDER BY rowid DESC LIMIT "+METADATA_SCAN+") ORDER BY `key`")
-    fun stamps():kotlinx.coroutines.flow.Flow<List<MetadataCacheStamp>>
     @Query("SELECT * FROM metadata_cache WHERE `key`=:key AND expiresAt>:now LIMIT 1")
     suspend fun get(key:String,now:Long):MetadataCacheRow?
     @Query("SELECT * FROM metadata_cache WHERE `key`=:key LIMIT 1") suspend fun retained(key:String):MetadataCacheRow?
@@ -72,7 +64,7 @@ internal fun metadataFresh(record:MetadataRecord,now:Long):Long{
 }
 @Database(entities=[MetadataCacheRow::class,MetadataMatchRow::class,MetadataCheckRow::class,
     KnowledgeRequestRow::class,KnowledgePeerRow::class,KnowledgeDecisionRow::class,KnowledgeAuditRow::class,
-    KnowledgeChangeRow::class,MetadataLinkRow::class,MetadataRatingRow::class,PersonRow::class,MetadataDigestRow::class],version=9,exportSchema=false)
+    KnowledgeChangeRow::class,MetadataLinkRow::class,MetadataRatingRow::class,PersonRow::class,MetadataDigestRow::class],version=10,exportSchema=false)
 internal abstract class MetadataCacheDb:RoomDatabase(){
     abstract fun cache():MetadataCacheDao
     abstract fun knowledge():KnowledgeDao
@@ -80,7 +72,8 @@ internal abstract class MetadataCacheDb:RoomDatabase(){
     abstract fun ratings():MetadataRatingDao
     abstract fun people():PersonDao
     abstract fun digests():MetadataDigestDao
-    internal val digestMemory=DigestMemory()
+    /** What is known about all titles at once; see [KnownTitles]. */
+    internal val known by lazy{KnownTitles(this)}
     /** Without a place for pictures they stay inside the description, as before build 161. */
     internal var pictures:(()->PictureStore)?=null
     internal val writes=java.util.concurrent.atomic.AtomicInteger()
@@ -113,9 +106,10 @@ internal abstract class MetadataCacheDb:RoomDatabase(){
         val MIGRATION_6_7=RATING_MIGRATION
         val MIGRATION_7_8=PERSON_MIGRATION
         val MIGRATION_8_9=DIGEST_MIGRATION
+        val MIGRATION_9_10=KNOWN_TITLES_MIGRATION
         @Volatile private var instance:MetadataCacheDb?=null
         fun get(context:Context):MetadataCacheDb=instance ?: synchronized(this){
-            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9).build().also{db->val app=context.applicationContext;db.pictures={PictureStore.get(app)};instance=db}
+            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9,MIGRATION_9_10).build().also{db->val app=context.applicationContext;db.pictures={PictureStore.get(app)};instance=db}
         }
     }
 }
@@ -193,12 +187,12 @@ internal class MetadataCache(internal val db:MetadataCacheDb,internal val crypto
         val ref=kind+java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
         ref.takeIf{store.has(it) || store.write(it,bytes)}
     }.getOrNull()
-    fun stamps()=db.cache().stamps()
     suspend fun filterEntry(key:String,now:Long):MetadataFilterEntry?{
-        val row=db.cache().retained(key) ?: return null
-        return runCatching{filterEntry(key,JSONObject(openMetadata(crypto,key,row.sealed)))}.getOrNull()
+        return db.cache().retained(key)?.let(::entry)
     }
-    internal fun filterEntry(key:String,j:JSONObject):MetadataFilterEntry?{
+    /** Without its pictures. */
+    internal fun entry(row:MetadataCacheRow)=json(row)?.let{j->j.remove("poster");j.remove("backdrop");runCatching{filterEntry(row.key,j)}.getOrNull()}
+    private fun filterEntry(key:String,j:JSONObject):MetadataFilterEntry?{
         val record=decodeJson(j) ?: return null
         val l=j.optJSONObject("locator")
         val lang=l?.optString("language")
@@ -235,14 +229,14 @@ internal class MetadataCache(internal val db:MetadataCacheDb,internal val crypto
             val before=if(match==null)null else this@MetadataCache.match(key)
             if(match!=null && db.cache().match(key)==null)require(db.cache().matchCount()<100_000){tr("Limiet opgeslagen matches bereikt")}
             db.cache().put(MetadataCacheRow(key,now+metadataFresh(record,now),now,sealMetadata(crypto,key,j.toString())))
+            db.known.put(this@MetadataCache,key,MetadataFilterEntry(record,identity,language.takeIf{identity!=null}))
             // Counting is for now and then, not for every title.
             if(db.writes.getAndIncrement()%64==0){
                 for(batch in db.cache().beyond(METADATA_TITLES).filter{it!=key}.chunked(128)){
                     // Removing a description without a match can remove identity evidence. Durable matches survive.
                     if(db.cache().matches(batch).size<batch.size)invalidateAll()
-                    db.cache().removePayloads(batch)
+                    db.cache().removePayloads(batch);batch.forEach(db.known::forget)
                 }
-                db.digests().trim(2*METADATA_SCAN)
             }
             if(match==null)db.cache().removeMatch(key)
             else {
@@ -252,7 +246,6 @@ internal class MetadataCache(internal val db:MetadataCacheDb,internal val crypto
                     db.knowledge().putChange(KnowledgeChangeRow(identity.kind,identity.source,identity.id,now))
             }
         }
-        db.digestMemory.forget(key)
         committed=true
         }
         if(lease==null)IdentityPublication.mutateScoped(write) else write(lease)
@@ -275,7 +268,7 @@ internal class MetadataCache(internal val db:MetadataCacheDb,internal val crypto
             db.withTransaction{
                 require(db.cache().matchCount()+writes.size<=100_000){tr("Limiet opgeslagen matches bereikt")}
                 for(w in writes.filter{it.replace})for(l in metadataLanguages.keys){
-                    db.cache().remove(w.identity.key(l));db.cache().removeMatch(w.identity.key(l))
+                    db.cache().remove(w.identity.key(l));db.cache().removeMatch(w.identity.key(l));db.known.forget(w.identity.key(l))
                 }
                 for(w in writes){
                     val key=w.identity.key(w.language)
@@ -298,7 +291,7 @@ internal class MetadataCache(internal val db:MetadataCacheDb,internal val crypto
             invalidateLocator(identity,invalidateAll)
             val key=identity.key(language)
             db.withTransaction{
-                for(l in metadataLanguages.keys){db.cache().remove(identity.key(l));db.cache().removeMatch(identity.key(l))}
+                for(l in metadataLanguages.keys){db.cache().remove(identity.key(l));db.cache().removeMatch(identity.key(l));db.known.forget(identity.key(l))}
                 db.cache().putMatch(MetadataMatchRow(key,System.currentTimeMillis(),crypto.seal("metadata-match:"+key,match.json())))
                 link(key,identity,match)
                 db.knowledge().putDecision(decision)
@@ -309,6 +302,7 @@ internal class MetadataCache(internal val db:MetadataCacheDb,internal val crypto
         require(identity==null || language!=null && identity.key(language)==key)
         invalidateLocator(identity,invalidateAll)
         db.withTransaction{db.cache().remove(key);db.cache().removeMatch(key)}
+        db.known.forget(key)
     }
     /** Removes descriptions that were delivered before [before]. The match stays, so the title is fetched again when it is shown. */
     suspend fun expire(before:Long):Int{
@@ -317,12 +311,12 @@ internal class MetadataCache(internal val db:MetadataCacheDb,internal val crypto
             for(batch in old.chunked(128)){
                 // A description without a match can be the only identity evidence of a title.
                 if(db.cache().matches(batch).size<batch.size)invalidateAll()
-                db.cache().removePayloads(batch)
+                db.cache().removePayloads(batch);batch.forEach(db.known::forget)
             }
         }}
         return old.size
     }
-    suspend fun clear()=IdentityPublication.mutate{db.pictures?.invoke()?.clear();db.withTransaction{db.cache().clear();db.cache().clearMatches();db.cache().clearChecks();db.ratings().clear();db.people().clear()};db.digestMemory.clear()}
+    suspend fun clear()=IdentityPublication.mutate{db.pictures?.invoke()?.clear();db.withTransaction{db.cache().clear();db.cache().clearMatches();db.cache().clearChecks();db.ratings().clear();db.people().clear()};db.known.clear()}
     companion object{
         /** Record only: no locator, provider item, account or profile. */
         fun encodeJson(record:MetadataRecord)=JSONObject().put("provider",record.provider).put("externalId",record.externalId)

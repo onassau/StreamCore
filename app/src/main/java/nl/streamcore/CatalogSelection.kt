@@ -29,8 +29,8 @@ internal class CatalogSelection(private val scope:CatalogBrowseScope,private val
 
     private fun tokens(name:String,value:String)="$name(token,rest) AS (SELECT '',:$value UNION ALL SELECT substr(rest,1,instr(rest,',')-1),substr(rest,instr(rest,',')+1) FROM $name WHERE rest!='' AND instr(rest,',')>0)"
     private val lists=buildList{
-        if(aliases)add(tokens("search_alias_tokens","searchAliasKeys"))
-        if(scope.metadataKeys!=null)add(tokens("approved_tokens","metadataKeys"))
+        if(aliases)add(ALIAS_KEYS_CTE)
+        if(scope.metadataKeys!=null)add(APPROVED_KEYS_CTE)
         if(scope.watchMode!=0)add(tokens("watch_tokens","watchTokens"))
     }
     private val with=if(lists.isEmpty())"" else "WITH RECURSIVE "+lists.joinToString(",")+" "
@@ -63,13 +63,13 @@ internal class CatalogSelection(private val scope:CatalogBrowseScope,private val
         if(yearTo!=null)add("x.releaseYear<=:yearTo")
         if(scope.after!=null)add("x.providerAdded>=:addedAfter AND x.providerAdded<=:addedBefore")
         if(c.favorites)add("EXISTS(SELECT 1 FROM personal_library_entries f WHERE f.profile=:profile AND f.collection='FAVORITE' AND f.source=x.source AND f.kind=x.kind AND f.id=x.id)")
-        if(scope.metadataKeys!=null)add("(hex(x.source)||':'||hex(x.id)||':'||hex(x.title)||':'||COALESCE(CAST(x.releaseDate AS TEXT),'null')) IN (SELECT token FROM approved_tokens WHERE token!='')")
+        if(scope.metadataKeys!=null)add("("+onRow(APPROVED_NAME)+")"+IN_APPROVED_KEYS)
         if(scope.watchMode!=0)add("(hex(x.source)||':'||hex(x.id)||':'||hex(x.generation)) "+(if(scope.watchMode==1)"" else "NOT ")+"IN (SELECT token FROM watch_tokens WHERE token!='')")
     }.joinToString(" AND ")
     private val match=if(!searching)null else buildString{
         append("(instr(x.normalizedTitle,:whole)>0 OR instr(x.identityTitle,:whole)>0 OR ")
         append(if(words.isEmpty())"1" else words.indices.joinToString(" AND ","(",")"){"(instr(x.normalizedTitle,:word$it)>0 OR instr(x.identityTitle,:word$it)>0)"})
-        if(aliases)append(" OR (x.kind||':'||hex(x.source)||':'||hex(x.id)||':'||hex(x.title)||':'||COALESCE(CAST(x.releaseDate AS TEXT),'null')||':'||hex(x.generation)) IN (SELECT token FROM search_alias_tokens WHERE token!='')")
+        if(aliases)append(" OR ("+onRow(ALIAS_NAME)+")"+IN_ALIAS_KEYS)
         append(")")
     }
     private val order=(if((manual || sort=="PROVIDER_ORDER") && scope.sources.size>1)"+x.source," else "")+when(sort){
@@ -96,5 +96,9 @@ internal class CatalogSelection(private val scope:CatalogBrowseScope,private val
         (if(bundled)" LEFT JOIN logical_member m ON m.source=x.source AND m.id=x.id AND m.kind=x.kind AND m.identityTitle=x.identityTitle LEFT JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence AND p.session=:session AND p.sourceScope=:sourceScope AND p.catalogStamp=($ACTIVE_IDENTITY_STAMP)" else "")+
         " WHERE "+filters+(match?.let{" AND ("+it+(if(bundled)" OR EXISTS(SELECT 1 FROM logical_member q WHERE q.source=x.source AND q.id=x.id AND q.kind=x.kind AND q.logicalId LIKE 'canonical:%')" else "")+")"} ?: "")+" ORDER BY "+order
 
-    private companion object{const val COUNTRY="COALESCE(o.country,r.country,'UNKNOWN')"}
+    private companion object{
+        private val column=Regex("\\b(kind|source|id|title|releaseDate|releaseYear)\\b")
+        fun onRow(name:String)=column.replace(name){"x."+it.value}
+        const val COUNTRY="COALESCE(o.country,r.country,'UNKNOWN')"
+    }
 }

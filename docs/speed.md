@@ -44,13 +44,13 @@ The figures are averages of the two runs. The second page of a list takes about 
 | Ratings, genres and cast of stored titles | Opened every description with its pictures | A digest without pictures, sealed in the same way |
 | Importing | Sealed and stored one title after another | Sealed on several cores, stored in the order of arrival |
 
-All of this is in shared parts, not in a screen: [the lists](../app/src/main/java/nl/streamcore/CatalogSelection.kt), [their pages](../app/src/main/java/nl/streamcore/CatalogWindowPagingSource.kt), [what changed](../app/src/main/java/nl/streamcore/ListWatch.kt), [the digest](../app/src/main/java/nl/streamcore/MetadataDigest.kt) and [the import](../app/src/main/java/nl/streamcore/ImportPipeline.kt).
+All of this is in shared parts, not in a screen: [the lists](../app/src/main/java/nl/streamcore/CatalogSelection.kt), [their pages](../app/src/main/java/nl/streamcore/CatalogWindowPagingSource.kt), [what changed](../app/src/main/java/nl/streamcore/ListWatch.kt), [what is known of all titles](../app/src/main/java/nl/streamcore/KnownTitles.kt) and [the import](../app/src/main/java/nl/streamcore/ImportPipeline.kt).
 
 ## What stays the same
 
 - **The same titles in the same order.** The complete query of v0.9.2 is still the definition. [A test](../app/src/androidTest/java/nl/streamcore/CatalogSelectionTest.kt) compares every filter and order with it, also with hidden titles and after a new import.
 - **The new catalog only appears when it is complete.** A list that is open during an import starts reading again from the new one, and keeps your place as [before](catalog-continuity.md).
-- **What is stored stays sealed.** A digest goes together with its description: when you clear it, when it expires, or when it changes. [Test](../app/src/androidTest/java/nl/streamcore/MetadataDigestDeviceTest.kt).
+- **What is stored stays sealed.** A digest goes together with its description: when you clear it, when it expires, or when it changes. [Test](../app/src/androidTest/java/nl/streamcore/KnownTitlesDeviceTest.kt).
 
 ## The update
 
@@ -61,5 +61,7 @@ The catalog database goes to version 21 and the metadata database to version 9. 
 - A phone. Its processor and storage are slower, and a warm phone slows down.
 - How smoothly a list moves. That depends on drawing, not on reading.
 - The TV guide itself reads in the same way as before; only its import is faster.
+
+From build 163 the digest covers every stored title, up to 50,000: [what that takes](data-and-battery.md#v093--everything-that-is-stored-counts-build-163).
 
 To repeat the measurement: [tools/speed](../tools/speed/README.md).

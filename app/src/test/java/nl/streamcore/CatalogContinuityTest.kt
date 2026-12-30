@@ -12,8 +12,8 @@ class CatalogContinuityTest{
 
     @Test fun onlyWhatTheUserAskedForStartsAListOver(){
         val asked=scope.request()
-        assertEquals("Titles found under another name",asked,scope.copy(searchAliasKeys="MOVIE:1,").request())
-        assertEquals("Resolved filters",asked,scope.copy(metadataKeys="a,b",watchTokens="x").request())
+        assertEquals("Titles found under another name",asked,scope.copy(searchAliasKeys=KeyList.of("MOVIE:1")).request())
+        assertEquals("Resolved filters",asked,scope.copy(metadataKeys=KeyList.of("a","b"),watchTokens="x").request())
         assertEquals("The next minute",asked,scope.copy(after=5L,before=9L).request())
         assertNotEquals(asked,scope.copy(search="harry p").request())
         assertNotEquals(asked,scope.copy(sources=listOf("two")).request())
