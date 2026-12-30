@@ -442,7 +442,12 @@ class MainModel(app:Application):AndroidViewModel(app) {
         return null
     }
     private val accountChoices=mutableMapOf<Media,AccountCopy>()
-    internal suspend fun accountOptions(m:Media):List<AccountOption> = kotlinx.coroutines.coroutineScope{
+    /** Runs here and not in the screen that asks, like the choice at the start; it ends when that screen closes. */
+    internal suspend fun accountOptions(m:Media):List<AccountOption>{
+        val work=viewModelScope.async{readAccountOptions(m)}
+        try{return work.await()}finally{work.cancel()}
+    }
+    private suspend fun readAccountOptions(m:Media):List<AccountOption> = kotlinx.coroutines.coroutineScope{
         accountChoices.clear()
         val own=sources.filter{it.id==m.source}.map{AccountOption(it,m,snapshots[it.id]?.account,true)}
         own+otherAccounts(m).map{o->async{
@@ -1097,13 +1102,28 @@ class MainModel(app:Application):AndroidViewModel(app) {
             sendToTv(device,request.media,request.restart)
         }
     }
+    private var tvRequest=0L
+    /** Like the player here: with more accounts at the provider, the TV gets one that has room. */
     private fun sendToTv(device:StreamToDevice,m:Media,restart:Boolean){
+        val request=++tvRequest
+        val at=if(restart || m.kind==MediaKind.TV)0L else lastPosition?.takeIf{it.first==m}?.second ?: playerResume(m)
+        if(storedItem(m)!=null || accounts[m.source]==null){openOnTv(device,m,at,false){sendToTv(device,m,restart)};return}
+        // What this TV plays now ends when the next one starts, so it does not count as somebody else.
+        val before=tv
+        if(before!=null && before.device.id==device.id && before.item.kept==null)releasedAccounts[before.item.media.source]=android.os.SystemClock.elapsedRealtime()
+        viewModelScope.launch{
+            val other=roomyCopy(m)
+            // Chosen again meanwhile, or the TV was stopped.
+            if(request!=tvRequest || before!=null && tv==null)return@launch
+            openOnTv(device,other ?: m,at,other!=null){sendToTv(device,m,restart)}
+        }
+    }
+    private fun openOnTv(device:StreamToDevice,m:Media,at:Long,moved:Boolean,again:()->Unit){
         val stored=storedItem(m);val app=getApplication<Application>()
         if(stored==null){
-            corePlaybackBlock(m,sources.find{it.id==m.source},snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
-            if(demoVideoFirst(m){sendToTv(device,m,restart)})return
+            corePlaybackBlock(m,sources.find{it.id==m.source},if(moved)accountSeen[m.source]?.copy(active=null) else snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
+            if(demoVideoFirst(m,again))return
         }
-        val at=if(restart || m.kind==MediaKind.TV)0L else lastPosition?.takeIf{it.first==m}?.second ?: playerResume(m)
         val parent=selectedSeries
         if(m.kind!=MediaKind.EPISODE)tvSeries=null
         else if(parent!=null && parent.source==m.source && parent.id==m.seriesId)tvSeries=parent to episodes

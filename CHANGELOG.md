@@ -25,7 +25,7 @@ Measured on a computer with a made-up catalog of 58,710 films, 21,467 series and
 **Two accounts at one provider** (code 159)
 
 - **The same stream through another account is recognised.** The domain and the file name say so; the user name and password do not count. Such films are one title in the matching, also without a year.
-- **Starting picks an account with room.** Is the chosen one in use, then the title plays through the other one, and the player says so.
+- **Starting picks an account with room.** Is the chosen one in use, then the title plays through the other one, and the player says so. A TV gets an account with room in the same way.
 - **Switch while you watch**, with the account button in the player. You go on at the same place, and both accounts remember it.
 - **The full stream address no longer shows your user name and password**, but `*U*` and `*P*`.
 

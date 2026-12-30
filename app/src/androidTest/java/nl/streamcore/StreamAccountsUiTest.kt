@@ -1,13 +1,17 @@
 package nl.streamcore
 
 import android.content.Context
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
@@ -53,12 +57,13 @@ class StreamAccountsUiTest{
         CatalogDb.open(context).catalog().run{for(s in sources){deleteCatalog(s.id);deleteActive(s.id)}};Store(context).saveSources(before);server.close()
     }
     private fun shown(m:SemanticsMatcher)=compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
-    private fun until(what:String,condition:()->Boolean){try{compose.waitUntil(30_000){condition()}}catch(e:ComposeTimeoutException){throw AssertionError("Not reached: $what",e)}}
+    private fun until(what:String,condition:()->Boolean){try{compose.waitUntil(30_000){condition()}}catch(e:ComposeTimeoutException){throw AssertionError("Not reached: $what; on screen: "+compose.onAllNodes(SemanticsMatcher("any"){true}).fetchSemanticsNodes().mapNotNull{n->n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString()}.takeLast(30),e)}}
     private fun app(block:(ActivityScenario<MainActivity>,MainModel)->Unit){
         try{ActivityScenario.launch(MainActivity::class.java).use{scenario->
             until("the films"){shown(hasText("Films"))}
             lateinit var vm:MainModel;scenario.onActivity{vm=ViewModelProvider(it)[MainModel::class.java]}
-            until("the sources"){vm.initialized && vm.sources.size==2}
+            // The accounts are read right after the start; a series does not open until that is done.
+            until("the sources"){vm.initialized && vm.sources.size==2 && !vm.busy}
             block(scenario,vm)
         }}finally{compose.mainClock.advanceTimeBy(1_000)}
     }
@@ -78,6 +83,17 @@ class StreamAccountsUiTest{
         until("the player"){vm.playing!=null}
         assertEquals("accounts-one",vm.playing?.source);assertEquals("",vm.accountNotice)
         scenario.onActivity{vm.stop()}
+    }
+    @Test fun aTvAlsoGetsTheAccountWithRoom()=app{scenario,vm->
+        watching["u"]=1
+        // No TV answers here, so the session is over at once: listen from the start instead of looking now and then.
+        val asked=java.util.concurrent.CopyOnWriteArrayList<String>()
+        val listener=CoroutineScope(Dispatchers.Unconfined).launch{StreamTo.session.collect{s->s?.let{asked+=it.item.media.source}}}
+        try{
+            scenario.onActivity{vm.pickTvFromPlayer(films[0]);vm.streamTo(StreamToDevice("test:tv","TV","127.0.0.1",fcast=9))}
+            until("the TV"){asked.isNotEmpty()}
+            assertEquals(setOf("accounts-two"),asked.toSet())
+        }finally{listener.cancel();StreamTo.stop()}
     }
     @Test fun switchingGoesOnAtTheSamePlaceAndBothAccountsRememberIt()=app{scenario,vm->
         scenario.onActivity{vm.play(films[0])}

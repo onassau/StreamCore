@@ -51,7 +51,7 @@ A provider can count a viewer for a while after the player closed. For one minut
 - Some providers do not refuse a second viewer but cut off the first one, or do not say how many are watching. Then only choosing by hand helps.
 - Both sources need a user name and password that StreamCore can read: an Xtream source or a playlist link with both in it.
 - Channels and series keep one card per source. In "Continue watching" an episode can stand there once per account, both with the newest place.
-- What plays on a TV keeps its account.
+- On a TV the account is chosen at the start, in the same way. While it plays there is no button to switch; start the title again for that.
 - Not tried yet with real accounts.
 
 ## Tests
