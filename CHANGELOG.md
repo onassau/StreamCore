@@ -15,6 +15,16 @@ What you see stays the same: every list is compared with the previous version fo
 
 Measured on a computer with a made-up catalog of 58,710 films, 21,467 series and 10,374 channels, not on a phone. [What was measured and how it works](docs/speed.md).
 
+**Less data and battery** (code 161)
+
+- **Posters stay on the device.** Scrolling back, or starting the app again, downloads nothing. After a week StreamCore asks your provider whether a poster changed, and only then gets it again.
+- **50,000 descriptions stay instead of 1,000.** The text is compressed. Pictures have a limit of their own, 512 MB unless you choose otherwise.
+- **"No certain match" is not looked up again every five minutes**, but after a week, or as soon as the title gets another stream.
+- **Versions of a title are compared again only when something changed**, such as after an import, and no longer every day.
+- **A new description no longer wakes every card on the screen.**
+
+[What was measured and how it works](docs/data-and-battery.md). The effect on the battery of a phone still has to be tried.
+
 **Collections and categories that keep up** (code 158)
 
 - **Versions join while you look.** An opened category or collection kept the rows it started with, so two cards with the same match stayed apart. They now come together a moment after they are matched, and the page has its titles compared like the catalog does. [How it works](docs/catalog-continuity.md#v093--bundles-that-join-right-away).

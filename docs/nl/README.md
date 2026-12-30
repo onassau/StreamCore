@@ -143,7 +143,7 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 
 | Versie | Wat je ervan merkt |
 | --- | --- |
-| v0.9.3 (ontwikkelversie) | [Een snellere app](../speed.md): importeren, openen, scrollen en zoeken in een grote catalogus, en bundelen op de achtergrond; gemeten op een computer, nog niet op een telefoon |
+| v0.9.3 (ontwikkelversie) | [Een snellere app](../speed.md): importeren, openen, scrollen en zoeken in een grote catalogus, en bundelen op de achtergrond; [minder dataverkeer](../data-and-battery.md) tijdens het scrollen; gemeten op een computer, nog niet op een telefoon |
 | v0.9.2 (ontwikkelversie) | [Kijken op een ander toestel](../watch-on.md): stuur een film naar een gekoppelde telefoon of tablet, die vraagt of iemand wil kijken en begint waar je was; elk profiel kan overal verder kijken |
 | v0.9.2 (ontwikkelversie) | [De uitgelichte titel staat er meteen](../cinematic-interface.md#the-featured-title) als je films of series opent, de titels blijven rouleren met een balkje dat de tijd laat zien, en vasthouden pauzeert |
 | v0.9.2 (ontwikkelversie) | [Alle collecties van een film](../film-series.md#a-film-in-several-collections), de bekendste bovenaan, en [je eigen films erin](../film-series.md#your-own-films-in-a-collection): voeg toe wat je mist, laat weg wat je niet wilt |

@@ -2295,6 +2295,9 @@
   "Uit: alleen wat je zelf verstuurt": "Off: only what you send yourself",
   "Regel je bij Bronnen": "Set this under Sources",
   "Regel je bij Bibliotheek, Offline": "Set this under Library, Offline",
-  "Wijziging in een filmreeks": "Change to a film series"
+  "Wijziging in een filmreeks": "Change to a film series",
+  "Bewaarde afbeeldingen": "Stored pictures",
+  "Posters en achtergronden blijven versleuteld op dit apparaat, zodat ze niet steeds opnieuw worden gedownload. Is de ruimte vol, dan gaan de afbeeldingen weg die je het langst niet hebt gezien. Teksten en beoordelingen blijven staan.": "Posters and backdrops stay on this device, encrypted, so they are not downloaded again and again. When the space is full, the pictures you have not seen for the longest time go. Texts and scores stay.",
+  "Nu in gebruik: {0}.": "In use now: {0}."
  }
 }

@@ -39,6 +39,8 @@ Changes are independent unless noted.
 ## PMII advanced controls
 Open settings and statistics only when needed. The soft storage budget can be 25, 50 (default) or 100 MiB. At the estimated limit, derived-index growth pauses; it is not a guaranteed limit for the full app storage. Existing decisions remain. Processing outside the app is on since v0.8.0 and only runs while charging. Statistics show local processing/storage information, not external analytics.
 
+**Stored pictures** sets how much space posters and backdrops may take: 256 MB, 512 MB (default), 1 GB or 2 GB. They are encrypted. When it is full, the pictures you have not seen for the longest time go first. See [less data and battery](../data-and-battery.md).
+
 ## Reset and privacy
 Reset match decisions only when necessary. Clearing metadata removes cached enrichment according to the selected action; it is not the same as removing a source or resetting local identity decisions. Revoking companion authorization is separate from clearing its Core preference. Avoid clearing all app data for routine troubleshooting.
 

@@ -23,18 +23,20 @@ class CatalogCrypto(private val key:SecretKey) {
         val hex="0123456789abcdef"
         return buildString(bytes.size*2){for(b in bytes){val n=b.toInt() and 255;append(hex[n ushr 4]);append(hex[n and 15])}}
     }
-    fun seal(aad:String,plain:String):ByteArray {
+    fun seal(aad:String,plain:String)=sealBytes(aad,plain.toByteArray(Charsets.UTF_8))
+    internal fun sealBytes(aad:String,plain:ByteArray):ByteArray {
         val c=requireNotNull(ciphers.get())
         c.init(Cipher.ENCRYPT_MODE,key)
         c.updateAAD(aad.toByteArray(Charsets.UTF_8))
-        return c.iv+c.doFinal(plain.toByteArray(Charsets.UTF_8))
+        return c.iv+c.doFinal(plain)
     }
-    fun open(aad:String,bytes:ByteArray):String {
+    fun open(aad:String,bytes:ByteArray)=openBytes(aad,bytes).toString(Charsets.UTF_8)
+    internal fun openBytes(aad:String,bytes:ByteArray):ByteArray {
         require(bytes.size>=28)
         val c=requireNotNull(ciphers.get())
         c.init(Cipher.DECRYPT_MODE,key,GCMParameterSpec(128,bytes.copyOfRange(0,12)))
         c.updateAAD(aad.toByteArray(Charsets.UTF_8))
-        return c.doFinal(bytes.copyOfRange(12,bytes.size)).toString(Charsets.UTF_8)
+        return c.doFinal(bytes,12,bytes.size-12)
     }
     internal fun streamToken(key:String)=if(key.isEmpty())"" else identityToken("stream-v1",key).take(32)
     fun url(source:String,id:String,sealed:ByteArray)=JSONObject(open("media:$source:$id",sealed)).optString("url")

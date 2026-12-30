@@ -121,7 +121,9 @@ internal suspend fun acceptedMetadata(context:Context,media:Media,language:Strin
     LaunchedEffect(key,media.providerYear){
         try{
             val cache=withContext(Dispatchers.IO){VisibleMetadataCache.get(context)}
-            cache.watch(key).collectLatest{row->
+            // Room reports every write to the table. Only when this title changed are its pictures read and opened again.
+            cache.changes(key).collectLatest{change->
+                val row=if(change==null)null else withContext(Dispatchers.IO){cache.row(key)}
                 val previous=visual
                 visual=if(row==null)null else withContext(Dispatchers.IO){
                     val remembered=cache.match(key)
@@ -131,7 +133,7 @@ internal suspend fun acceptedMetadata(context:Context,media:Media,language:Strin
                 }
                 VisualMemory.put(memoryKey,visual)
                 if(row!=null && visual!=null && row.expiresAt>System.currentTimeMillis()){
-                    delay((row.expiresAt-System.currentTimeMillis()).coerceIn(1L,MetadataProtocol.TTL))
+                    delay((row.expiresAt-System.currentTimeMillis()).coerceAtLeast(1L))
                     visual=visual?.copy(stale=true)
                 }
             }
@@ -161,7 +163,7 @@ internal suspend fun acceptedMetadata(context:Context,media:Media,language:Strin
     androidx.compose.animation.Crossfade(targetState=poster.takeIf{source?.enabled==true && source.id==media.source},
         modifier=modifier,animationSpec=androidx.compose.animation.core.tween(180),label="poster") { image->
         if(image!=null)Image(image,contentDescription=null,modifier=Modifier.fillMaxSize().clip(MaterialTheme.shapes.small),contentScale=scale)
-        else ProviderArtwork(media,source,Modifier.fillMaxSize(),scale)
+        else ProviderArtwork(media,source,Modifier.fillMaxSize(),scale,wanted=poster==null)
     }
 }
 

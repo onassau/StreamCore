@@ -21,7 +21,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             crypto.identityToken("verified",value.component,value.fingerprint,value.provider,value.externalId),value.year,!value.isProtected,value.neutral)
     }
     private fun legacy(r:MetadataCacheRow,kind:String):Approved{
-        val j=JSONObject(crypto.open("metadata:"+r.key,r.sealed))
+        val j=JSONObject(openMetadata(crypto,r.key,r.sealed))
         require(j.getString("kind")==kind)
         val provider=j.getString("provider");val id=j.getString("externalId")
         require(provider.length in 1..100 && id.length in 1..128)
@@ -235,35 +235,41 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
     }
     private fun bundleKey(task:PendingIdentity,sources:List<String>,evidence:String):String{
         val choice=reconciliationChoice()
-        return stableId("bundle-evaluation-v1",task.kind,task.identityTitle,evidence,identitySourceScope(sources),
+        return stableId("bundle-evaluation-v2",posterMode().toString(),task.kind,task.identityTitle,evidence,identitySourceScope(sources),
             choice?.component?.flattenToString().orEmpty(),choice?.fingerprint.orEmpty())
     }
     /** Validate the saved local snapshot before skipping comparisons. Never reuse an invalid publication. */
-    suspend fun recentlyBundled(task:PendingIdentity,sources:List<String>):Boolean=IdentityPublication.read{session->
-        val saved=dao.checkpoint(task.kind,task.identityTitle) ?: return@read false
+    suspend fun recentlyBundled(task:PendingIdentity,sources:List<String>):Boolean=compared(task,sources)==Compared.CURRENT
+    /** OUTDATED: the comparison still holds, only its publication is from before a restart or an import. */
+    private enum class Compared{NO,OUTDATED,CURRENT}
+    /** There is no time after which the same streams are compared again: other streams, posters, matches or decisions give other evidence. */
+    private suspend fun compared(task:PendingIdentity,sources:List<String>):Compared=IdentityPublication.read{session->
+        val saved=dao.checkpoint(task.kind,task.identityTitle) ?: return@read Compared.NO
         if(saved.algorithm!=ALGORITHM || saved.oversized ||
-            !RecentMetadataChecks.recent(metadata,listOf(bundleKey(task,sources,saved.evidence))))return@read false
+            !RecentMetadataChecks.recent(metadata,listOf(bundleKey(task,sources,saved.evidence))))return@read Compared.NO
+        var current=true
         if(saved.related>0){
-            val publication=dao.publication(task.kind,task.identityTitle) ?: return@read false
-            if(publication.session!=session || publication.evidence!=saved.evidence || publication.catalogStamp!=dao.activeStamp() ||
-                publication.sourceScope!=identitySourceScope(sources))return@read false
+            val publication=dao.publication(task.kind,task.identityTitle) ?: return@read Compared.NO
+            current=publication.session==session && publication.evidence==saved.evidence && publication.catalogStamp==dao.activeStamp() &&
+                publication.sourceScope==identitySourceScope(sources)
         }
         val s=snapshot(task.kind,task.identityTitle,sources)
-        !s.oversized && s.evidence==saved.evidence
+        if(s.oversized || s.evidence!=saved.evidence)Compared.NO else if(current)Compared.CURRENT else Compared.OUTDATED
     }
 
     /** Persist only changed evidence; generation itself is not identity. Caller serializes writers. */
     suspend fun process(task:PendingIdentity,sources:List<String>,budget:IndexBudget?=null):Boolean{
-        if(recentlyBundled(task,sources)){dao.complete(task.kind,task.identityTitle);return true}
+        val known=compared(task,sources)
+        if(known==Compared.CURRENT){dao.complete(task.kind,task.identityTitle);return true}
         val choice=reconciliationChoice()
-        val more=if(choice!=null && posterMode()==PosterMatching.AUTO)IdentityPublication.mutateScoped{lease->
+        val more=if(known==Compared.NO && choice!=null && posterMode()==PosterMatching.AUTO)IdentityPublication.mutateScoped{lease->
             reconcile(task,sources,choice,lease)
         }else false
         return IdentityPublication.read{session->
             val result=processLocked(task,sources,session,budget)
             if(more && result)dao.putPending(listOf(task))
             if(result && !more)dao.checkpoint(task.kind,task.identityTitle)?.takeUnless{it.oversized}?.let{
-                RecentMetadataChecks.completed(metadata,listOf(bundleKey(task,sources,it.evidence)))
+                RecentMetadataChecks.completed(metadata,listOf(bundleKey(task,sources,it.evidence)),wait=MetadataRetention.KEEP)
             }
             result
         }

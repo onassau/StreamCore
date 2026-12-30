@@ -143,7 +143,7 @@ StreamCore organizes and plays streams from authorized IPTV sources. It is not a
 
 | Version | What changes for you |
 | --- | --- |
-| v0.9.3 (development) | [A faster app](docs/speed.md): importing, opening, scrolling and searching a large catalog, and bundling in the background; measured on a computer, not yet on a phone |
+| v0.9.3 (development) | [A faster app](docs/speed.md): importing, opening, scrolling and searching a large catalog, and bundling in the background; [less data](docs/data-and-battery.md) while scrolling; measured on a computer, not yet on a phone |
 | v0.9.2 (development) | [Watch on another device](docs/watch-on.md): send a film to a linked phone or tablet, which asks whether to watch and starts where you were; every profile can continue watching everywhere |
 | v0.9.2 (development) | [The featured title is there at once](docs/cinematic-interface.md#the-featured-title) when you open films or series, the titles keep rotating with a bar that shows the time, and resting your finger pauses them |
 | v0.9.2 (development) | [Every collection of a film](docs/film-series.md#a-film-in-several-collections), the best known on top, and [your own films in it](docs/film-series.md#your-own-films-in-a-collection): add what you miss, leave out what you do not want, and [share it](docs/film-series.md#share-your-changes) with other profiles and devices if you like |
