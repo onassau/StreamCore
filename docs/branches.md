@@ -4,6 +4,22 @@ Owner-requested governance revision, 20 December 2026. **Main is the published b
 
 ![Branching and acceptance strategy](diagrams/branching-strategy.svg)
 
+## Branch names — owner decision, 30 December 2026
+
+These names apply in all four repositories: StreamCore, Metadata Companion, Synced Devices Mesh and Offline Travel Cinema. This page is the source; the add-ons refer to it.
+
+| Kind of work | Branch name | Example |
+| --- | --- | --- |
+| New or changed function | `feature/vX.Y.Z-topic` | `feature/v0.9.5-search-suggestions` |
+| Correction outside a running feature branch | `hotfix/vX.Y.Z-topic` | `hotfix/v0.9.3-import-message` |
+| Documentation, architecture, infrastructure or CI | `chore/topic` | `chore/branch-names` |
+| Release candidate | `release/vX.Y.Z` | `release/v0.9.3` |
+
+- `X.Y.Z` is the version the work is meant for, with dots. The topic is short, in lowercase, with hyphens.
+- A release branch carries the version only. The signing workflow compares its name with `versionName` and stops on anything else.
+- An automatically assigned name such as `claude/project-thread-xxxx` is not a name for our branches. A tool or AI session that starts on one makes a branch from `develop` with a name from the table before its first push, and opens the pull request from there.
+- Existing branches keep their names. `feature/v065-topic` and `fix/*` are the earlier notation.
+
 ## Transition · 22 December 2026
 
 Owner GO for consolidation: verified develop at `4f4f063` (v0.6.6 code 80), retained `feature/v067-trailer-intelligence` (PR #23 integrates the trailer foundation and roadmap). Physical UAT is not inferred. Preserve main and the latest signed release branch.
@@ -18,8 +34,8 @@ The temporary PR branch for this governance update is outside this exact invento
 | --- | --- |
 | `main` | Default, last officially published source plus reviewed documentation/governance. No unreleased app changes. PR only; both required checks. |
 | `develop` | Rolling development integration. Created from v0.6.4 code 48 at `9cd7a60`, both exact push CI green; physical UAT not performed. No direct feature commits. |
-| `feature/v000-topic` | One functional increment from verified develop; e.g. `feature/v065-catalog-time-machine`. Fixes before acceptance normally stay on this branch. |
-| `fix/v000-topic` | Bounded correction; if a historical scanner rejects an intermediate commit, start from last clean source, preserve failed branch as its own archival checkpoint. Never rewrite history or weaken scanners. |
+| `feature/vX.Y.Z-topic` (earlier `feature/v000-topic`) | One functional increment from verified develop; e.g. `feature/v065-catalog-time-machine`. Fixes before acceptance normally stay on this branch. |
+| `hotfix/vX.Y.Z-topic` (earlier `fix/v000-topic`) | Bounded correction; if a historical scanner rejects an intermediate commit, start from last clean source, preserve failed branch as its own archival checkpoint. Never rewrite history or weaken scanners. |
 | `chore/*` | Documentation, architecture, infrastructure or CI. Use PR to appropriate line. Governance-only main changes are allowed; forward-integrate main into develop via PR and recheck. |
 | `experiment/*` | Isolated hypotheses; no merge without separate decision. |
 | `release/vX.Y.Z` | Reviewed candidate from develop after integration of main history. Full exact push CI, owner approval, protected signing, upgrade and publication; then PR signed source into main. |

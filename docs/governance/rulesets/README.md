@@ -5,7 +5,7 @@ These JSON payloads are **not evidence of an applied configuration**. Review exi
 | Payload | Scope |
 | --- | --- |
 | [integration-release.json](integration-release.json) | main, develop, release/*: require PR, merge commit, resolved threads, two stable checks, up-to-date branch, block removal and force updates. |
-| [working-branches.json](working-branches.json) | feature/*, fix/*, chore/*, experiment/*: block force updates, allow ordinary development and reviewed archival retirement. |
+| [working-branches.json](working-branches.json) | feature/*, fix/*, hotfix/*, chore/*, experiment/*: block force updates, allow ordinary development and reviewed archival retirement. |
 | [immutable-tags.json](immutable-tags.json) | archive/** and v*: prevent tag updates or deletion; creation remains allowed. |
 
 Use the two check names exactly. Where GitHub offers a source restriction, select the verified GitHub Actions app for each check; do not guess an integration ID. Solo workflow: zero required second approvals while retaining PR review and owner GO in the record. An additional maintainer can warrant an independent approval. Do not enable a rule that requires self-review impossible on a solo repository. Do not enable linear history alongside merge-commit-only rules.
