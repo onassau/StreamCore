@@ -1,5 +1,7 @@
 # Intelligent catalog search · v0.6.6 code 54
 
+Planned for v0.9.5: [one search for films, series, cast and crew](search-suggestions.md), with suggestions while you type.
+
 ![Local query and filter pipeline](diagrams/intelligent-search.svg)
 
 - Search in any order, case- and accent-insensitive: `potter harry`, `Harry Potter vuurbeker`, `goblet vuurbeker` (when both titles are present in approved local evidence). All terms are required; substrings remain useful for incomplete typing. Compact exact matching and the existing identity normalizer are unchanged.
