@@ -1,6 +1,6 @@
 # What works, and how we know
 
-*Updated 30 December 2026, for the development version v0.9.3 (build 157).* [Documentation home](README.md) · [Roadmap](roadmap.md)
+*Updated 30 December 2026, for the development version v0.9.3 (build 160).* [Documentation home](README.md) · [Roadmap](roadmap.md)
 
 This page is the one place that says what StreamCore can do today, what proves it, and which decisions hold. Older design pages describe the moment they were written. **Where a page disagrees with this one, this one counts**; where this page disagrees with the code or a test, the code counts and this page needs a correction.
 
@@ -80,6 +80,7 @@ How it is built: [priority](priority-execution.md), [ratings and storage](rating
 | --- | --- | --- | --- |
 | Smart Play picks a stream; after an error the next one follows at the same place | v0.5.13, v0.6.1 | Released | [Playback](../app/src/androidTest/java/nl/streamcore/SmartPlaybackDeviceTest.kt), [failover](../app/src/test/java/nl/streamcore/SeamlessFailoverTest.kt) |
 | The same stream through two accounts of one provider: recognised, started through the account with room, switched in the player at the same place | v0.9.3 | Develop | [Rules](../app/src/test/java/nl/streamcore/StreamAccountsTest.kt), [in the app](../app/src/androidTest/java/nl/streamcore/StreamAccountsUiTest.kt) |
+| One provider with several accounts: every stream once in lists, counts, bundles, guide, Time Machine and library, and one card in Sources | v0.9.3 | Develop | [The catalog](../app/src/androidTest/java/nl/streamcore/AccountCatalogDeviceTest.kt), [in the app](../app/src/androidTest/java/nl/streamcore/StreamAccountsUiTest.kt), with made-up accounts |
 | Resume, history, watchlist and favorites, per profile | v0.6.0, v0.6.4, v0.6.6 | Released | [Library](../app/src/androidTest/java/nl/streamcore/MyLibraryDeviceTest.kt), [positions](../app/src/androidTest/java/nl/streamcore/WatchProgressDeviceTest.kt), [profiles](../app/src/androidTest/java/nl/streamcore/LocalProfilesDeviceTest.kt) |
 | Next episode, and which episodes are missing | v0.6.3, v0.7.1 | Released | [Series](../app/src/androidTest/java/nl/streamcore/SeriesIntelligenceDeviceTest.kt) |
 | TV and guide in one tab, a page per programme, "watch from the beginning" from your own catalog, a search that keeps the timeline | v0.8.3, v0.9.0, v0.9.2 | Develop | [Guide on screen](../app/src/androidTest/java/nl/streamcore/TvGuideUiTest.kt), [guide files](../app/src/androidTest/java/nl/streamcore/XmltvIntegrationTest.kt), [own catalog](../app/src/test/java/nl/streamcore/GuideCatalogMatchTest.kt) |

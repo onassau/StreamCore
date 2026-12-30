@@ -190,7 +190,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             }
             if(current.kind==MediaKind.SERIES && busy){problem=tr("Wacht tot de actieve bewerking is afgerond.");return}
             // With a second account at this provider, being full or expired is no reason to stop yet: see startPlayback.
-            corePlaybackBlock(current,sources.find{it.id==current.source},snapshots[current.source]?.account.takeIf{otherAccounts(current).isEmpty()},System.currentTimeMillis())?.let{problem=it;return}
+            corePlaybackBlock(current,sources.find{it.id==current.source},accountStatus(current.source).takeIf{otherAccounts(current).isEmpty()},System.currentTimeMillis())?.let{problem=it;return}
             onAccepted()
             startPlayback(current,restart,failoverScope)
         }catch(e:CancellationException){throw e}
@@ -219,29 +219,43 @@ class MainModel(app:Application):AndroidViewModel(app) {
         watchPreferences.edit().putInt("movie_watch_filter",value.coerceIn(0,2)).apply();movieWatchFilter=value.coerceIn(0,2)
     }
     internal fun seen(m:Media):Boolean=historyEnabled && watched(m)?.let{!it.deleted && it.seen}==true
+    /** The row that the catalog shows for a stream, which another account of the same provider can hold. */
+    private suspend fun shownRow(source:String,kind:String,id:String):VisibleCatalog?{
+        if(sources.any{it.enabled && it.id==source})dao.ownPlayableRow(source,kind,id)?.let{return it}
+        return dao.shownTwins(source,kind,id).firstOrNull{t->sources.any{it.enabled && it.id==t.source}}
+    }
+    /** What somebody watched, as the catalog shows it now: null when it is gone, or is no longer the same title. */
+    private suspend fun shownWatch(entry:WatchProgress):VisibleCatalog?{
+        if(entry.kind==MediaKind.EPISODE){
+            val series=shownRow(entry.source,MediaKind.SERIES.name,entry.seriesId)
+            // Episodes that came along in a playlist have rows of their own.
+            if(series!=null && dao.episodes(entry.source,entry.seriesId).isEmpty())return series
+            return shownRow(entry.source,entry.kind.name,entry.id)?.takeIf{unchanged(entry,it)}?.let{series ?: it}
+        }
+        return shownRow(entry.source,entry.kind.name,entry.id)?.takeIf{unchanged(entry,it)}
+    }
+    private suspend fun unchanged(entry:WatchProgress,shown:VisibleCatalog)=if(shown.source==entry.source)entry.matches(engine.crypto.media(shown)) else true
+    /** One line per stream: the newest place, whichever account it was watched through. */
     internal suspend fun visibleHistory(entries:List<WatchProgress>,includePartial:Boolean=false):List<WatchProgress> = withContext(Dispatchers.IO){
-        entries.filter{entry->
-            !entry.deleted && (entry.recorded || entry.seen || (includePartial && entry.resume()>0)) && sources.any{it.enabled && it.id==entry.source} &&
-                (if(entry.kind==MediaKind.EPISODE)dao.playableRow(entry.source,MediaKind.SERIES.name,entry.seriesId)!=null &&
-                    (dao.episodes(entry.source,entry.seriesId).isEmpty() || dao.playableRow(entry.source,entry.kind.name,entry.id)?.let{entry.matches(engine.crypto.media(it))}==true)
-                else dao.playableRow(entry.source,entry.kind.name,entry.id)?.let{entry.matches(engine.crypto.media(it))}==true)
+        entries.filter{entry->!entry.deleted && (entry.recorded || entry.seen || (includePartial && entry.resume()>0))}.mapNotNull{entry->
+            shownWatch(entry)?.let{row->entry to
+                if(entry.kind!=MediaKind.EPISODE)watchKey(row.source,row.id)
+                else if(watchPool[entry.source]==null)watchKey(entry.source,entry.id)
+                else listOf(row.source,row.id,entry.season,entry.episode,if(entry.season>0 && entry.episode>0)"" else entry.title).joinToString("|")}
+        }.let{found->
+            val newest=found.groupBy{it.second}.mapValues{(_,same)->same.maxBy{it.first.revision}.first}
+            found.filter{(entry,key)->newest[key]===entry}.map{it.first}
         }
     }
     internal suspend fun historyArtwork(entries:List<WatchProgress>):Map<String,Media> = withContext(Dispatchers.IO){
         entries.mapNotNull{entry->
-            if(sources.none{it.enabled && it.id==entry.source})null
-            else{
-                val media=if(entry.kind==MediaKind.EPISODE)
-                    dao.playableRow(entry.source,MediaKind.SERIES.name,entry.seriesId)?.let{engine.crypto.media(it)}
-                else dao.playableRow(entry.source,entry.kind.name,entry.id)?.let{engine.crypto.media(it)}?.takeIf{entry.matches(it)}
-                media?.let{watchKey(entry.source,entry.id) to it}
-            }
+            (if(entry.kind==MediaKind.EPISODE)shownRow(entry.source,MediaKind.SERIES.name,entry.seriesId) else shownWatch(entry))
+                ?.let{watchKey(entry.source,entry.id) to engine.crypto.media(it)}
         }.toMap()
     }
     internal suspend fun seenTokens(entries:List<WatchProgress>):String=withContext(Dispatchers.IO){
         entries.mapNotNull{entry->
-            if(entry.kind!=MediaKind.MOVIE || !entry.seen || entry.deleted || sources.none{it.enabled && it.id==entry.source})null
-            else dao.playableRow(entry.source,entry.kind.name,entry.id)?.takeIf{entry.matches(engine.crypto.media(it))}?.let(::watchFilterToken)
+            if(entry.kind!=MediaKind.MOVIE || !entry.seen || entry.deleted)null else shownWatch(entry)?.let(::watchFilterToken)
         }.joinToString(",",postfix=",")
     }
     private fun persistWatch(next:WatchProgress){
@@ -255,8 +269,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun editWatch(m:Media,action:WatchEdit){
         if(!historyEnabled || playing!=null || m.kind !in setOf(MediaKind.MOVIE,MediaKind.EPISODE))return
         val now=System.currentTimeMillis()
-        val old=watchProgress[watchKey(m)]?.takeIf{it.matches(m)} ?: watchCheckpoint(m,0,0,now)?.copy(recorded=false) ?: return
-        persistWatch(watchEdit(old,action,now))
+        val old=watched(m) ?: watchCheckpoint(m,0,0,now)?.copy(recorded=false) ?: return
+        // A place that another account at the provider left would otherwise come back.
+        for(entry in (listOf(old)+watchedElsewhere(m)).distinctBy{watchKey(it.source,it.id)})persistWatch(watchEdit(entry,action,now))
     }
     internal fun editHistory(entry:WatchProgress,action:WatchEdit){
         if(!historyEnabled || playing!=null || watchProgress[watchKey(entry.source,entry.id)]!=entry)return
@@ -353,7 +368,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         playing=null
     }
     internal fun playbackReleased(current:Media){
-        releasedAccounts[current.source]=android.os.SystemClock.elapsedRealtime()
+        OwnConnections.used(current.source)
         accountSwitch?.takeIf{it.from==current}?.let{finishAccountSwitch(it);return}
         val pending=pendingFailover ?: return
         if(pending.original==current)pendingFailover=pending.copy(released=true)
@@ -394,16 +409,47 @@ class MainModel(app:Application):AndroidViewModel(app) {
     /** Other accounts at the same provider, per source. Empty for everybody with one account, and then nothing below runs. */
     private val accounts by derivedStateOf{accountPool(sources)}
     private val accountSeen=java.util.concurrent.ConcurrentHashMap<String,Account>()
-    private val releasedAccounts=mutableMapOf<String,Long>()
-    private fun recentlyReleased(source:String)=releasedAccounts[source]?.let{android.os.SystemClock.elapsedRealtime()-it<60_000L}==true
+    private val watchPool by derivedStateOf{accountPool(sources.map{it.copy(enabled=true)})}
     internal var accountSwitch by mutableStateOf<AccountSwitch?>(null); private set
     internal var accountNotice by mutableStateOf(""); private set
     internal fun otherAccounts(m:Media):List<Source> =if(streamFile(m.url)==null)emptyList() else accounts[m.source].orEmpty()
-    private fun watched(m:Media):WatchProgress?{
-        val own=watchProgress[watchKey(m)]?.takeIf{it.matches(m)}
+    private fun watched(m:Media):WatchProgress?=newestWatch(watchProgress[watchKey(m)]?.takeIf{it.matches(m)},watchedElsewhere(m))
+    /** What was watched of this stream through the other accounts at its provider, also one that is switched off now. */
+    private fun watchedElsewhere(m:Media):List<WatchProgress>{
+        val others=watchPool[m.source] ?: return emptyList()
+        val from=sources.find{it.id==m.source} ?: return emptyList()
+        return others.flatMap{o->accountIds(m,from,o).mapNotNull{watchProgress[watchKey(o.id,it)]}}.filter{it.kind==m.kind}
+    }
+    /** What is known of an account now, without the connection that this device itself just closed: a provider goes on counting it. */
+    internal fun accountStatus(source:String):Account?{
+        val a=listOfNotNull(accountSeen[source],snapshots[source]?.account).maxByOrNull{it.checked} ?: return null
+        return if(OwnConnections.recent(source) && (a.active ?: 0)>0)a.copy(active=a.active!!-1) else a
+    }
+    /** Per source what counts for a stream there: with more accounts at the provider, the one that has room. */
+    internal fun poolStatus():Map<String,Snapshot>{
+        val now=System.currentTimeMillis()
+        return snapshots.mapValues{(id,snap)->
+            val own=accountStatus(id)
+            snap.copy(account=if(accountBlock(own,now)==null)own else accounts[id].orEmpty().map{accountStatus(it.id)}.firstOrNull{accountBlock(it,now)==null}
+                ?: own.takeIf{accounts[id].orEmpty().all{accountStatus(it.id)!=null}})
+        }
+    }
+    /** The accounts that give access to a stream; the one that shows it first. */
+    internal suspend fun accountsWith(m:Media):List<Source>{
+        val own=sources.filter{it.id==m.source}
         val others=accounts[m.source] ?: return own
-        val from=sources.find{it.id==m.source} ?: return own
-        return newestWatch(own,others.flatMap{o->accountIds(m,from,o).mapNotNull{watchProgress[watchKey(o.id,it)]}}.filter{it.kind==m.kind})
+        return own+withContext(Dispatchers.IO){others.filter{dao.twinAt(m.source,m.kind.name,m.id,it.id)!=null}}
+    }
+    /** Reading what is in a stream takes a connection too, so it goes through an account that has room, or waits. */
+    internal suspend fun roomToRead(m:Media):Pair<Media,Source>?{
+        val own=sources.find{it.id==m.source && it.enabled} ?: return null
+        if(accounts[m.source]==null)return if(accountBlock(accountStatus(m.source),System.currentTimeMillis())==null)m to own else null
+        for(s in listOf(own)+accounts[m.source].orEmpty()){
+            if(accountNow(s)?.let{accountUsable(it,System.currentTimeMillis())}==false)continue
+            if(s==own)return m to s
+            safeCopy(m,s)?.let{return it.media to s}
+        }
+        return null
     }
     /** The provider is asked at most once in 20 seconds per account, so switching channels stays quick. */
     private suspend fun accountNow(source:Source):Account?{
@@ -418,12 +464,12 @@ class MainModel(app:Application):AndroidViewModel(app) {
         val from=sources.find{it.id==m.source} ?: return null
         if(m.kind==MediaKind.EPISODE){
             val parent=selectedSeries?.takeIf{it.source==m.source && it.id==m.seriesId} ?: return null
-            val there=(parent.seriesId.takeIf{it.isNotBlank()}?.let{dao.playableRow(other.id,"SERIES",stableId(other.id,"SERIES",it))}
+            val there=(dao.twinAt(parent.source,"SERIES",parent.id,other.id) ?: parent.seriesId.takeIf{it.isNotBlank()}?.let{dao.playableRow(other.id,"SERIES",stableId(other.id,"SERIES",it))}
                 ?: dao.detailCandidates(listOf(other.id),"SERIES",parent.identity().key).singleOrNull{it.title==parent.title})?.let{engine.crypto.media(it)} ?: return null
             val list=loadPlayableEpisodes(other,there)
             return list.firstOrNull{sameStream(m,it)}?.let{AccountCopy(it,there,list)}
         }
-        val rows=accountIds(m,from,other).mapNotNull{dao.playableRow(other.id,m.kind.name,it)}.ifEmpty{dao.detailCandidates(listOf(other.id),m.kind.name,m.identity().key)}
+        val rows=listOfNotNull(dao.twinAt(m.source,m.kind.name,m.id,other.id)).ifEmpty{accountIds(m,from,other).mapNotNull{dao.playableRow(other.id,m.kind.name,it)}}.ifEmpty{dao.detailCandidates(listOf(other.id),m.kind.name,m.identity().key)}
         return rows.asSequence().map{engine.crypto.media(it)}.firstOrNull{sameStream(m,it) && corePlaybackBlock(it,other,null,System.currentTimeMillis())==null}?.let{AccountCopy(it)}
     }
     private suspend fun safeCopy(m:Media,other:Source)=try{withContext(Dispatchers.IO){accountCopy(m,other)}}catch(e:CancellationException){throw e}catch(_:Exception){null}
@@ -432,9 +478,13 @@ class MainModel(app:Application):AndroidViewModel(app) {
         val from=sources.find{it.id==m.source} ?: return null
         val own=accountNow(from) ?: return null
         val now=System.currentTimeMillis()
-        if(accountUsable(own,now,recentlyReleased(m.source)))return null
-        for(other in otherAccounts(m)){
-            if(accountNow(other)?.let{accountUsable(it,now,recentlyReleased(other.id))}!=true)continue
+        if(accountUsable(own,now))return null
+        val others=otherAccounts(m).map{it to accountNow(it)}
+        // First an account that certainly has room. Only then one that may still count what this device just closed, this one first.
+        val certain=others.filter{(_,a)->a!=null && accountUsable(a,now)}
+        val likely=if(accountUsable(own,now,OwnConnections.recent(m.source)))emptyList()
+            else others.filter{(s,a)->a!=null && !accountUsable(a,now) && accountUsable(a,now,OwnConnections.recent(s.id))}
+        for((other,_) in certain+likely){
             val copy=safeCopy(m,other) ?: continue
             if(copy.parent!=null){selectedSeries=copy.parent;episodes=copy.episodes}
             return copy.media
@@ -449,10 +499,10 @@ class MainModel(app:Application):AndroidViewModel(app) {
     }
     private suspend fun readAccountOptions(m:Media):List<AccountOption> = kotlinx.coroutines.coroutineScope{
         accountChoices.clear()
-        val own=sources.filter{it.id==m.source}.map{AccountOption(it,m,snapshots[it.id]?.account,true)}
+        val own=sources.filter{it.id==m.source}.map{AccountOption(it,m,accountStatus(it.id),true)}
         own+otherAccounts(m).map{o->async{
             val copy=safeCopy(m,o)?.also{accountChoices[it.media]=it}
-            AccountOption(o,copy?.media,if(copy==null)null else accountNow(o),false)
+            AccountOption(o,copy?.media,if(copy==null)null else accountNow(o)?.let{accountStatus(o.id) ?: it},false)
         }}.map{it.await()}
     }
     /** The player closes first and lets go of its connection; only then the same place opens through the other account. */
@@ -504,16 +554,15 @@ class MainModel(app:Application):AndroidViewModel(app) {
         OfflineShelf.state.value.ready.firstOrNull{offlineMedia(it)?.let{m->m.source==entry.source && m.id==entry.id && m.kind==entry.kind}==true}?.let{item->if(tv==null)playStored(item,restart) else withStored(item){openStored(item,restart,it)};return}
         task {
             val current=withContext(Dispatchers.IO){
-                val source=sources.find{it.id==entry.source && it.enabled} ?: return@withContext null
                 if(entry.kind==MediaKind.EPISODE){
-                    val parent=dao.playableRow(entry.source,MediaKind.SERIES.name,entry.seriesId)?.let{engine.crypto.media(it)} ?: return@withContext null
+                    val parent=shownRow(entry.source,MediaKind.SERIES.name,entry.seriesId)?.let{engine.crypto.media(it)} ?: return@withContext null
+                    val source=sources.find{it.id==parent.source && it.enabled} ?: return@withContext null
                     val list=loadPlayableEpisodes(source,parent)
-                    val match=list.firstOrNull{entry.matches(it)} ?: return@withContext null
+                    // The place can have been left through another account at the provider.
+                    val from=sources.find{it.id==entry.source}
+                    val match=list.firstOrNull{if(parent.source==entry.source)entry.matches(it) else from!=null && entry.id in accountIds(it,source,from)} ?: return@withContext null
                     Triple(match,parent,list)
-                }else{
-                    val m=dao.playableRow(entry.source,entry.kind.name,entry.id)?.let{engine.crypto.media(it)}?.takeIf{entry.matches(it)} ?: return@withContext null
-                    Triple(m,null,emptyList())
-                }
+                }else Triple(shownWatch(entry)?.let{engine.crypto.media(it)} ?: return@withContext null,null,emptyList())
             }
             if(!stillHere())return@task
             if(current==null){problem=tr("Deze versie is niet meer beschikbaar. Je voortgang blijft bewaard.");return@task}
@@ -562,6 +611,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     private var lastPosition:Pair<Media,Long>?=null
     var initialized by mutableStateOf(false); private set
     var counts by mutableStateOf<List<CatalogCount>>(emptyList()); private set
+    internal var copyCounts by mutableStateOf<List<CatalogCount>>(emptyList()); private set
     var guideCounts by mutableStateOf<List<GuideCount>>(emptyList()); private set
     var progress by mutableStateOf<List<ImportProgress>>(emptyList()); private set
     var workInfos by mutableStateOf<List<WorkInfo>>(emptyList()); private set
@@ -594,7 +644,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         viewModelScope.launch { IdentityPublication.scopedChanges.collect{identityRunner.wake()} }
         viewModelScope.launch { library.observe(LibraryCollection.FAVORITE).collect{rows->favorites=rows.map{it.ref()}.toSet()} }
         viewModelScope.launch { library.observe(LibraryCollection.WATCHLIST).collect{rows->watchlist=rows.map{it.ref()}.toSet()} }
-        viewModelScope.launch { dao.identityGenerations().distinctUntilChanged().collectLatest{counts=dao.counts().first()} }
+        viewModelScope.launch { dao.identityGenerations().distinctUntilChanged().collectLatest{val shown=dao.counts().first();copyCounts=dao.copyCounts();counts=shown} }
         viewModelScope.launch { dao.guideCounts().collect{guideCounts=it} }
         viewModelScope.launch { dao.observeProgress().collect{progress=it} }
         viewModelScope.launch {
@@ -637,6 +687,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             catch(e:Exception) { problem=syncError(tr("Lokale migratie"),e)+tr("; oude gegevens zijn behouden.") }
             finally { busy=false }
             if(initialized && !importing && sources.any{it.enabled}) refreshAccounts()
+            if(initialized)try{alignAccounts()}catch(e:CancellationException){throw e}catch(_:Exception){/* The catalog works on as it was; the next start tries again. */}
             if(initialized)try{
                 val now=System.currentTimeMillis()
                 val due=withContext(Dispatchers.IO){
@@ -673,6 +724,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
         withContext(Dispatchers.IO){store.saveSources(list)}
         sources=list
     }
+    /** The first account of a provider shows its streams, so a changed source keeps its place. */
+    private fun List<Source>.with(s:Source)=if(any{it.id==s.id})map{if(it.id==s.id)s else it} else this+s
+    private suspend fun alignAccounts(){withContext(Dispatchers.IO){CatalogEngine.gate.withLock{engine.alignAccounts()}}}
     fun saveSource(s:Source,portion:Boolean=false)=task {
         if(!canManageSources)return@task
         if(syncing(s.id)) { problem=tr("Annuleer eerst de actieve synchronisatie."); return@task }
@@ -680,10 +734,11 @@ class MainModel(app:Application):AndroidViewModel(app) {
         withContext(Dispatchers.IO) {
             CatalogEngine.gate.withLock {
                 if(existing!=null && existing.copy(name=s.name,enabled=s.enabled)!=s) engine.clear(s.id)
-                store.saveSources(sources.filterNot{it.id==s.id}+s)
+                store.saveSources(sources.with(s))
             }
         }
-        sources=sources.filterNot{it.id==s.id}+s
+        sources=sources.with(s)
+        alignAccounts()
         reloadMetadata()
         val daily=timelinePrefs.newSourceMask()
         if(existing==null && daily!=0 && !DemoProvider.matches(s))timelinePrefs.setStartupMask(s.id,daily)
@@ -696,7 +751,12 @@ class MainModel(app:Application):AndroidViewModel(app) {
     fun delete(s:Source)=task {
         if(!canManageSources)return@task
         if(syncing(s.id)) { problem=tr("Annuleer eerst de actieve synchronisatie."); return@task }
-        withContext(Dispatchers.IO) { CatalogEngine.gate.withLock { store.saveSources(sources.filterNot{it.id==s.id}); engine.clear(s.id) } }
+        withContext(Dispatchers.IO) { CatalogEngine.gate.withLock {
+            val rest=sources.filterNot{it.id==s.id}
+            store.saveSources(rest)
+            // What only this account showed goes to the other one first, with the favorites on it.
+            engine.alignAccounts(rest+s.copy(enabled=false));engine.clear(s.id);engine.alignAccounts(rest)
+        } }
         if(DemoProvider.matches(s))DemoVideo.clear()
         timelinePrefs.setStartupMask(s.id,0)
         sources=sources.filterNot{it.id==s.id}; snapshots=snapshots-s.id
@@ -706,6 +766,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         if(syncing(s.id)) { problem=tr("Annuleer eerst de actieve synchronisatie."); return@task }
         val next=s.copy(enabled=!s.enabled)
         saveList(sources.map{if(it.id==s.id) next else it})
+        alignAccounts()
         if(next.enabled && counts.none{it.source==s.id}) CatalogWorker.enqueue(getApplication(),next,false)
     }
     fun sync(s:Source?=null) {
@@ -843,9 +904,11 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
         startThrough(m,restart,scope,false)
     }
+    /** With more accounts the provider was just asked and the best one chosen: that one is tried, whatever it still counts. */
+    private fun startStatus(source:String,moved:Boolean)=accountStatus(source).let{if(moved || accounts[source]!=null)it?.copy(active=null) else it}
     private fun startThrough(m:Media,restart:Boolean,scope:CatalogBrowseScope?,moved:Boolean){
-        corePlaybackBlock(m,sources.find{it.id==m.source},if(moved)accountSeen[m.source]?.copy(active=null) else snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
-        accountNotice=if(moved)tr("Je kijkt via {0}, op het andere account is geen plek",sources.find{it.id==m.source}?.name.orEmpty()) else ""
+        corePlaybackBlock(m,sources.find{it.id==m.source},startStatus(m.source,moved),System.currentTimeMillis())?.let{problem=it;return}
+        accountNotice=if(moved)tr("Je kijkt via {0}",sources.find{it.id==m.source}?.name.orEmpty()) else ""
         if(demoVideoFirst(m){startPlayback(m,restart,scope)})return
         tv?.let{s->
             tvChoice=TvRequest(m,restart,scope,device=s.device.name,sameSource=s.item.kept==null && s.item.media.source==m.source)
@@ -1110,7 +1173,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         if(storedItem(m)!=null || accounts[m.source]==null){openOnTv(device,m,at,false){sendToTv(device,m,restart)};return}
         // What this TV plays now ends when the next one starts, so it does not count as somebody else.
         val before=tv
-        if(before!=null && before.device.id==device.id && before.item.kept==null)releasedAccounts[before.item.media.source]=android.os.SystemClock.elapsedRealtime()
+        if(before!=null && before.device.id==device.id && before.item.kept==null)OwnConnections.used(before.item.media.source)
         viewModelScope.launch{
             val other=roomyCopy(m)
             // Chosen again meanwhile, or the TV was stopped.
@@ -1121,7 +1184,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     private fun openOnTv(device:StreamToDevice,m:Media,at:Long,moved:Boolean,again:()->Unit){
         val stored=storedItem(m);val app=getApplication<Application>()
         if(stored==null){
-            corePlaybackBlock(m,sources.find{it.id==m.source},if(moved)accountSeen[m.source]?.copy(active=null) else snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
+            corePlaybackBlock(m,sources.find{it.id==m.source},startStatus(m.source,moved),System.currentTimeMillis())?.let{problem=it;return}
             if(demoVideoFirst(m,again))return
         }
         val parent=selectedSeries
@@ -1457,34 +1520,64 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
 @Composable fun Connections(vm: MainModel,edit:(Source)->Unit) {
     val active=vm.sources.filter { it.enabled }; val unique=active.distinctBy { runCatching { xtream(it)?.accountKey() }.getOrNull() ?: it.id }; val accounts=unique.mapNotNull { vm.snapshots[it.id]?.account }
     val full=accounts.size==unique.size && accounts.isNotEmpty() && accounts.all { it.active!=null && it.maximum!=null && it.maximum>0 }
+    val groups=providerGroups(vm.sources)
     LazyColumn(contentPadding=PaddingValues(start=16.dp,end=16.dp,top=12.dp,bottom=100.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item { Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) { Metric(tr("Bronnen"),vm.sources.size.toString(),Modifier.weight(1f)); Metric(tr("Ingeschakeld"),active.size.toString(),Modifier.weight(1f)); Metric(tr("Connecties"),if(full) "${accounts.sumOf { it.active ?: 0 }} / ${accounts.sumOf { it.maximum ?: 0 }}" else "—",Modifier.weight(1f)) } }
+        item { Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) { Metric(tr("Bronnen"),groups.size.toString(),Modifier.weight(1f)); Metric(if(groups.size<vm.sources.size)tr("Accounts") else tr("Ingeschakeld"),active.size.toString(),Modifier.weight(1f)); Metric(tr("Connecties"),if(full) "${accounts.sumOf { it.active ?: 0 }} / ${accounts.sumOf { it.maximum ?: 0 }}" else "—",Modifier.weight(1f)) } }
         item { Row(verticalAlignment=Alignment.CenterVertically) { Text(tr("Mijn bronnen"),style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f)); TextButton(onClick=vm::refreshAccounts,enabled=!vm.busy && !vm.importing){Text(tr("Status vernieuwen"))} } }
         if(vm.sources.isEmpty()) item { Empty(tr("Geen bronnen ingesteld"),tr("Voeg een M3U-, Xtream- of directe stream-URL toe.")) }
         if(vm.ownsDevice)item(key="addon-arrival"){AddonArrivalCard(vm.sources.isNotEmpty() && vm.sources.all(DemoProvider::matches))}
         if(vm.canManageSources && vm.sources.any{it.enabled && DemoProvider.matches(it)})item(key="demo-video"){DemoVideoCard()}
-        items(vm.sources,key={it.id}) { s -> SourceCard(s,vm.snapshots[s.id],vm,edit) }
+        items(groups,key={it.first().id}) { g -> if(g.size>1)ProviderCard(g,vm,edit) else SourceCard(g.first(),vm.snapshots[g.first().id],vm,edit) }
         if(vm.canManageSources && vm.sources.none(DemoProvider::matches))item(key="demo-provider"){DemoProviderCard(!vm.busy,vm::startDemo)}
     }
 }
 @Composable fun Metric(label:String,value:String,modifier:Modifier=Modifier) { Card(modifier) { Column(Modifier.padding(12.dp)) { Text(value,style=MaterialTheme.typography.headlineSmall); Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1) } } }
-@Composable fun SourceCard(s:Source,snap:Snapshot?,vm:MainModel,edit:(Source)->Unit) {
+/** One provider with the accounts in it. What it offers is counted once; each account below keeps its own status and menu. */
+@Composable internal fun ProviderCard(accounts:List<Source>,vm:MainModel,edit:(Source)->Unit) {
+    val on=accounts.filter{it.enabled}
+    val status=on.map{vm.accountStatus(it.id)}
+    Card(Modifier.fillMaxWidth().testTag("provider-"+accounts.first().id),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Icon(Icons.Default.Storage,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(providerHost(accounts.first()).orEmpty(),style=MaterialTheme.typography.titleMedium)
+                Text(tr("Eén provider, {0} accounts",accounts.size),style=MaterialTheme.typography.bodySmall)
+            }
+        }
+        if(on.isNotEmpty() && status.all{it?.active!=null && (it.maximum ?: 0)>0}){
+            val used=status.sumOf{it?.active ?: 0};val room=status.sumOf{it?.maximum ?: 0}
+            Info(tr("Tegelijk kijken"),"$used / $room")
+            LinearProgressIndicator(progress={(used.toFloat()/room).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth())
+        }
+        for(kind in listOf("TV","MOVIE","SERIES")){
+            val count=vm.counts.filter{c->c.kind==kind && on.any{it.id==c.source}}.sumOf{it.count}
+            Info(when(kind){"MOVIE"->tr("Films");"SERIES"->tr("Series");else->kind},"$count")
+        }
+        Text(tr("Elke stream staat één keer in je catalogus. Bij het afspelen kiest StreamCore een account met plek."),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        for(s in accounts)SourceCard(s,vm.snapshots[s.id],vm,edit,inside=true)
+    } }
+}
+@Composable fun SourceCard(s:Source,snap:Snapshot?,vm:MainModel,edit:(Source)->Unit,inside:Boolean=false) {
+    var open by rememberSaveable(s.id){mutableStateOf(!inside)}
     var menu by remember { mutableStateOf(false) }; var confirm by remember { mutableStateOf(false) }; var manage by rememberSaveable { mutableStateOf(false) }; var selectSync by rememberSaveable { mutableStateOf(false) }; val a=snap?.account
-    Card(Modifier.fillMaxWidth().helpTopic("connections.source"),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
-        Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Storage,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(s.name,style=MaterialTheme.typography.titleMedium); Text(runCatching { java.net.URI(s.url).host }.getOrNull().orEmpty(),style=MaterialTheme.typography.bodySmall) }; Box { IconButton(onClick={menu=true},enabled=!vm.busy && vm.canManageSources) { Icon(Icons.Default.MoreVert,null) }; DropdownMenu(expanded=menu,onDismissRequest={menu=false}) { DropdownMenuItem(text={Text(tr("Bewerken"))},enabled=!vm.syncing(s.id),onClick={menu=false;edit(s)}); DropdownMenuItem(text={Text(tr("Catalogus beheren"))},onClick={menu=false;manage=true}); DropdownMenuItem(text={Text(tr("Catalogus synchroniseren"))},onClick={menu=false;vm.sync(s)}); DropdownMenuItem(text={Text(tr("EPG synchroniseren"))},onClick={menu=false;vm.syncEpg(s)}); DropdownMenuItem(text={Text(tr("Selectief synchroniseren…"))},enabled=s.enabled&&vm.maySync(s.id),onClick={menu=false;selectSync=true}); DropdownMenuItem(text={Text(if(s.enabled) tr("Uitschakelen") else tr("Inschakelen"))},enabled=!vm.syncing(s.id),onClick={menu=false;vm.toggle(s)}); DropdownMenuItem(text={Text(tr("Verwijderen"))},enabled=!vm.syncing(s.id),onClick={menu=false;confirm=true}) } } }
+    Card(Modifier.fillMaxWidth().testTag("source-"+s.id).helpTopic("connections.source"),colors=CardDefaults.cardColors(containerColor=if(inside)MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainer)) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) { Icon(if(inside)Icons.Default.AccountCircle else Icons.Default.Storage,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(s.name,style=MaterialTheme.typography.titleMedium); if(!inside)Text(runCatching { java.net.URI(s.url).host }.getOrNull().orEmpty(),style=MaterialTheme.typography.bodySmall) }; Box { IconButton(onClick={menu=true},enabled=!vm.busy && vm.canManageSources) { Icon(Icons.Default.MoreVert,null) }; DropdownMenu(expanded=menu,onDismissRequest={menu=false}) { DropdownMenuItem(text={Text(tr("Bewerken"))},enabled=!vm.syncing(s.id),onClick={menu=false;edit(s)}); DropdownMenuItem(text={Text(tr("Catalogus beheren"))},onClick={menu=false;manage=true}); DropdownMenuItem(text={Text(tr("Catalogus synchroniseren"))},onClick={menu=false;vm.sync(s)}); DropdownMenuItem(text={Text(tr("EPG synchroniseren"))},onClick={menu=false;vm.syncEpg(s)}); DropdownMenuItem(text={Text(tr("Selectief synchroniseren…"))},enabled=s.enabled&&vm.maySync(s.id),onClick={menu=false;selectSync=true}); DropdownMenuItem(text={Text(if(s.enabled) tr("Uitschakelen") else tr("Inschakelen"))},enabled=!vm.syncing(s.id),onClick={menu=false;vm.toggle(s)}); DropdownMenuItem(text={Text(tr("Verwijderen"))},enabled=!vm.syncing(s.id),onClick={menu=false;confirm=true}) } } }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text(if(!s.enabled) tr("Uitgeschakeld") else a?.status?.let(::accountStatus) ?: if((snap?.synced ?: 0L) > 0) tr("Geconfigureerd") else tr("Niet gesynchroniseerd"),color=MaterialTheme.colorScheme.primary); Text(if(runCatching{xtream(s)}.getOrNull()!=null) tr("Xtream") else s.kind.name) }
         HorizontalDivider(); Info(tr("Actief / maximaal"),if(a?.active!=null && a.maximum!=null) "${a.active} / ${a.maximum}" else tr("Onbekend"))
         if(a?.active!=null && a.maximum!=null && a.maximum>0) LinearProgressIndicator(progress={ (a.active.toFloat()/a.maximum).coerceIn(0f,1f) },modifier=Modifier.fillMaxWidth())
         Info(tr("Verloopdatum"),displayExpiry(a?.expiry)); a?.expiry?.let { val days=(it-System.currentTimeMillis())/86400000L; Text(if(it<System.currentTimeMillis()) tr("Verlopen") else tr("{0} dagen resterend",days),style=MaterialTheme.typography.labelMedium,color=if(days<14) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
+        if(inside)TextButton(onClick={open=!open},contentPadding=PaddingValues(0.dp)){Text(if(open)tr("Minder tonen") else tr("Meer over dit account"))}
+        if(open){
         if(!a?.formats.isNullOrEmpty()) Info(tr("Streamformaten"),a!!.formats.joinToString(", ")); Info(tr("Accountstatus opgehaald"),a?.checked?.let(::dateTime) ?: tr("Onbekend"))
         for(kind in listOf("TV","MOVIE","SERIES","EPG")) {
-            val committed=if(kind=="EPG") vm.guideCounts.firstOrNull{it.source==s.id}?.count ?: 0 else vm.counts.firstOrNull{it.source==s.id && it.kind==kind}?.count ?: 0
+            val committed=if(kind=="EPG") vm.guideCounts.firstOrNull{it.source==s.id}?.count ?: 0 else (vm.counts+vm.copyCounts).filter{it.source==s.id && it.kind==kind}.sumOf{it.count}
             val state=vm.progress.firstOrNull{it.source==s.id && it.kind==kind}
             val label=when(kind){"MOVIE"->tr("Films");"SERIES"->tr("Series");else->kind}
             val importing=vm.running(s.id) && state?.phase=="running"
             Info(label,if(importing) tr("{0} inlezen · {1} beschikbaar",state?.count ?: 0,committed) else "$committed")
             if(importing) LinearProgressIndicator(Modifier.fillMaxWidth())
             if(state?.phase in listOf("failed","cancelled","interrupted")) Text(state?.message.orEmpty(),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.error)
+        }
         }
         val importError=vm.progress.firstOrNull{it.source==s.id && it.kind=="IMPORT" && it.phase=="failed"}
         if(importError!=null) Text(importError.message,color=MaterialTheme.colorScheme.error)
@@ -1495,7 +1588,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             Row(verticalAlignment=Alignment.CenterVertically){Text(if(vm.running(s.id)) tr("Synchroniseert op de achtergrond") else vm.waiting(s.id)?.waitingFor() ?: tr("In wachtrij"),Modifier.weight(1f),style=MaterialTheme.typography.labelMedium);TextButton(onClick={vm.cancel(s)},enabled=vm.canManageSources){Text(tr("Annuleren"))}}
             if(vm.waiting(s.id)?.waitsForMoment()==true)Text(tr("Je catalogus werkt gewoon door. Nu al synchroniseren kan met de knop bovenaan."),style=MaterialTheme.typography.bodySmall)
         }
-        Info(tr("Laatste poging"),snap?.synced?.takeIf{it>0}?.let(::dateTime) ?: tr("Nog niet"))
+        if(open)Info(tr("Laatste poging"),snap?.synced?.takeIf{it>0}?.let(::dateTime) ?: tr("Nog niet"))
         snap?.warning?.let { Text(it,color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall) }
     } }
     if(manage) ProviderCatalogManager(s,vm){manage=false}
@@ -1542,9 +1635,12 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     // A search that was opened for one title closes as a whole.
     SearchBack(searchInput,active && initialSearch.isBlank()){clearSearch()}
     var source by remember(kind){mutableStateOf(vm.browsePreferences.source(kind))}
-    val sources=vm.sources.filter{it.enabled}
-    val effectiveSource=source.takeIf{candidate->sources.any{it.id==candidate}}.orEmpty()
-    val ids=sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.map{it.id}
+    // Accounts at one provider are one choice, under the name of the first one.
+    val enabledSources=vm.sources.filter{it.enabled}
+    val providers=providerGroups(enabledSources)
+    val sources=providers.map{g->g.first().copy(name=g.accountNames())}
+    val effectiveSource=source.takeIf{it.isNotBlank()}?.let{candidate->providers.firstOrNull{g->g.any{it.id==candidate}}?.first()?.id}.orEmpty()
+    val ids=sourceChoice(enabledSources,effectiveSource).map{it.id}
     var choice by remember(kind,effectiveSource){mutableStateOf(vm.browsePreferences.read(kind,effectiveSource))}
     fun update(next:BrowseChoice) {
         choice=next

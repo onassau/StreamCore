@@ -188,13 +188,26 @@ class FilmSeriesDeviceTest{
         val name="series-migration-test.db";context.deleteDatabase(name)
         val first=Room.databaseBuilder(context,CatalogDb::class.java,name).build()
         first.catalog().insert(listOf(crypto.row(film("a","Voorbeeldfilm (2000)"),"g1")));first.catalog().activate(ActiveCatalog("s","MOVIE","g1"));first.close()
-        FrameworkSQLiteOpenHelperFactory().create(SupportSQLiteOpenHelper.Configuration.builder(context).name(name).callback(object:SupportSQLiteOpenHelper.Callback(21){
+        FrameworkSQLiteOpenHelperFactory().create(SupportSQLiteOpenHelper.Configuration.builder(context).name(name).callback(object:SupportSQLiteOpenHelper.Callback(22){
             override fun onCreate(db:androidx.sqlite.db.SupportSQLiteDatabase){}
             override fun onUpgrade(db:androidx.sqlite.db.SupportSQLiteDatabase,oldVersion:Int,newVersion:Int){}
-        }).build()).use{h->for(t in listOf("external_series","external_series_item","external_series_check","external_series_edit"))h.writableDatabase.execSQL("DROP TABLE $t");h.writableDatabase.version=18}
-        val next=Room.databaseBuilder(context,CatalogDb::class.java,name).addMigrations(CatalogDb.MIGRATION_18_19,CatalogDb.MIGRATION_19_20,CatalogDb.MIGRATION_20_21).build()
+        }).build()).use{h->for(t in listOf("external_series","external_series_item","external_series_check","external_series_edit"))h.writableDatabase.execSQL("DROP TABLE $t")
+            withoutColumns(h.writableDatabase,"catalog",setOf("streamKey"));withoutColumns(h.writableDatabase,"active_catalog",setOf("copies","revision"))
+            h.writableDatabase.version=18}
+        val next=Room.databaseBuilder(context,CatalogDb::class.java,name).addMigrations(CatalogDb.MIGRATION_18_19,CatalogDb.MIGRATION_19_20,CatalogDb.MIGRATION_20_21,CatalogDb.MIGRATION_21_22).build()
         try{
             assertEquals("a",next.catalog().playableRow("s","MOVIE","a")!!.id);assertTrue(next.filmSeries().all().isEmpty())
         }finally{next.close();context.deleteDatabase(name)}
+    }
+    /** The table as it was before these columns came, with its rows and its other indexes. SQLite on Android 10 cannot drop a column. */
+    private fun withoutColumns(db:androidx.sqlite.db.SupportSQLiteDatabase,table:String,gone:Set<String>){
+        fun strings(sql:String)=db.query(sql).use{c->buildList{while(c.moveToNext())add(c.getString(0))}}
+        val create=strings("SELECT sql FROM sqlite_master WHERE type='table' AND name='$table'").single()
+        val indexes=strings("SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name='$table' AND sql IS NOT NULL").filter{sql->gone.none{"`$it`" in sql}}
+        val kept=db.query("PRAGMA table_info($table)").use{c->buildList{while(c.moveToNext())add(c.getString(1))}}.filter{it !in gone}.joinToString{"`$it`"}
+        val before=gone.fold(create){sql,column->sql.replace(Regex("`$column` [^,]*, "),"")}
+        assertTrue(gone.none{"`$it`" in before})
+        db.execSQL("CREATE TEMP TABLE kept_rows AS SELECT $kept FROM $table");db.execSQL("DROP TABLE $table");db.execSQL(before)
+        db.execSQL("INSERT INTO $table($kept) SELECT $kept FROM kept_rows");db.execSQL("DROP TABLE kept_rows");indexes.forEach(db::execSQL)
     }
 }

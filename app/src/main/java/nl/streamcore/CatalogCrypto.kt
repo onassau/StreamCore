@@ -36,11 +36,13 @@ class CatalogCrypto(private val key:SecretKey) {
         c.updateAAD(aad.toByteArray(Charsets.UTF_8))
         return c.doFinal(bytes.copyOfRange(12,bytes.size)).toString(Charsets.UTF_8)
     }
-    fun row(m:Media,gen:String):CatalogRow {
+    internal fun streamToken(key:String)=if(key.isEmpty())"" else identityToken("stream-v1",key).take(32)
+    fun url(source:String,id:String,sealed:ByteArray)=JSONObject(open("media:$source:$id",sealed)).optString("url")
+    fun row(m:Media,gen:String,streamKey:String?=null):CatalogRow {
         val payload=JSONObject().put("url",m.url).put("logo",m.logo).put("description",m.description)
             .apply{if(m.artworkAlternatives.isNotEmpty())put("artwork",JSONArray(m.artworkAlternatives.take(2)));m.providerYear?.let{put("providerYear",it)}}.toString()
         val identity=m.identity()
-        return CatalogRow(m.source,gen,m.id,m.kind.name,m.title,m.group,m.epgId,m.seriesId,m.season,m.episode,m.hls,seal("media:"+m.source+":"+m.id,payload),m.providerOrder,m.providerAdded,m.releaseDate,releaseYear=identity.year,identityTitle=identity.key,changeToken=identityToken("timeline-payload-v1",m.source,m.kind.name,m.id,payload))
+        return CatalogRow(m.source,gen,m.id,m.kind.name,m.title,m.group,m.epgId,m.seriesId,m.season,m.episode,m.hls,seal("media:"+m.source+":"+m.id,payload),m.providerOrder,m.providerAdded,m.releaseDate,releaseYear=identity.year,identityTitle=identity.key,changeToken=identityToken("timeline-payload-v1",m.source,m.kind.name,m.id,payload),streamKey=streamKey?.let(::streamToken))
     }
     fun media(row:VisibleCatalog):Media {
         val j=JSONObject(open("media:"+row.source+":"+row.id,row.sealed))

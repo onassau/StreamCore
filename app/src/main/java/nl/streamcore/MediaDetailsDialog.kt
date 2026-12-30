@@ -44,6 +44,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -138,7 +139,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
     }
 }
 @Composable internal fun StreamVersionCard(version:LocalStreamVersion,sourceName:String,
-    tracks:StreamTrackSnapshot?,position:Long=0L,play:()->Unit,review:(()->Unit)?=null,rank:StreamRank?=null,progress:WatchProgress?=null,reference:Media?=null,watchActions:(@Composable (()->Unit)->Unit)?=null,expandedDetails:Boolean=false,source:Source?=null,preferences:PlaybackPreferences?=null,original:String?=null,choosePoster:(()->Unit)?=null){
+    tracks:StreamTrackSnapshot?,position:Long=0L,play:()->Unit,review:(()->Unit)?=null,rank:StreamRank?=null,progress:WatchProgress?=null,reference:Media?=null,watchActions:(@Composable (()->Unit)->Unit)?=null,expandedDetails:Boolean=false,accounts:List<Source> = emptyList(),source:Source?=null,preferences:PlaybackPreferences?=null,original:String?=null,choosePoster:(()->Unit)?=null){
     val m=version.media
     Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=
         if(rank?.recommended==true)MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant)){
@@ -182,6 +183,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     TrackLanguageBadges(tr("Audio"),audio,preferences?.let{preferredLanguageOrder(it.audio,it.audio2,original)}.orEmpty(),original,observed==null,expandedDetails)
                     TrackLanguageBadges(tr("Ondertiteling"),subs,preferences?.let{preferredLanguageOrder(it.subtitles,it.subtitles2,null)}.orEmpty(),null,observed==null,expandedDetails)
                 }else Text(tr("Talen verschillen per aflevering."),style=MaterialTheme.typography.labelSmall)
+                if(accounts.size>1)Text(tr("Te bekijken via {0}",accounts.accountNames()),Modifier.testTag("stream-accounts"),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 if(m.kind==MediaKind.MOVIE)DetailWatchProgress(progress?.position ?: position,progress?.fraction(),progress?.duration,showBar=false)
             }
             Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
@@ -206,7 +208,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
         }
         if(expandedDetails){
             HorizontalDivider()
-            Text(sourceName,style=MaterialTheme.typography.labelSmall)
+            if(accounts.size<2)Text(sourceName,style=MaterialTheme.typography.labelSmall)
             Text(m.title,style=MaterialTheme.typography.labelSmall)
             val origin=remember(m){streamOrigin(m,null)}
             Text(origin.providerId?.let{tr("Provider-ID: ")+it} ?: "Ref: "+origin.localRef,style=MaterialTheme.typography.labelSmall)
@@ -401,9 +403,11 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
     var showProfiles by remember{mutableStateOf(false)}
     val smartEnabled=vm.smartEnabled
     val ranks=remember(versions,enabled,vm.snapshots,vm.positions,local,preferences,smartEnabled,record){
-        if(!smartEnabled) emptyList() else rankStreams(versions,enabled,vm.snapshots,vm.positionsFor(versions.map{it.media}),preferences.copy(original=record?.details?.originalLanguage),
+        if(!smartEnabled) emptyList() else rankStreams(versions,enabled,vm.poolStatus(),vm.positionsFor(versions.map{it.media}),preferences.copy(original=record?.details?.originalLanguage),
             local?.evidence ?: PlaybackEvidence(),System.currentTimeMillis())
     }
+    var viaAccounts by remember{mutableStateOf(emptyMap<String,List<Source>>())}
+    LaunchedEffect(versions,vm.sources){viaAccounts=versions.associate{detailVersionKey(it.media) to vm.accountsWith(it.media)}}
     val byMedia=remember(ranks){ranks.associateBy{it.media}}
     val ordered=remember(versions,ranks){
         val order=ranks.mapIndexed{i,r->r.media to i}.toMap()
@@ -524,7 +528,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     ordered.forEach{v->
                         val m=v.media
                         StreamVersionCard(v,sourceName(m),local?.evidence?.tracks?.get(streamTrackKey(m)),vm.resumePosition(m),
-                            play={play(m,false)},progress=vm.progressEntry(m),reference=media,rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(v.confidence==LocalVersionConfidence.CURRENT || v.media.identity().key!=media.identity().key)null else ({reviewError=null;review=v}),watchActions={close->WatchMenuItems(vm,m,close=close)},expandedDetails=streamDetails,source=enabled.find{it.id==m.source},preferences=preferences,original=record?.details?.originalLanguage,choosePoster=if(v.confidence in setOf(LocalVersionConfidence.CURRENT,LocalVersionConfidence.CONFIRMED,LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED)) ({posterChoice=m;posterChoiceError=false}) else null)
+                            play={play(m,false)},progress=vm.progressEntry(m),reference=media,rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(v.confidence==LocalVersionConfidence.CURRENT || v.media.identity().key!=media.identity().key)null else ({reviewError=null;review=v}),watchActions={close->WatchMenuItems(vm,m,close=close)},expandedDetails=streamDetails,accounts=viaAccounts[detailVersionKey(m)].orEmpty(),source=enabled.find{it.id==m.source},preferences=preferences,original=record?.details?.originalLanguage,choosePoster=if(v.confidence in setOf(LocalVersionConfidence.CURRENT,LocalVersionConfidence.CONFIRMED,LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED)) ({posterChoice=m;posterChoiceError=false}) else null)
                     }
                     if(rejected.isNotEmpty())DetailSection(tr("Afgewezen / te beoordelen relaties · ")+rejected.size){
                         rejected.forEach{v->

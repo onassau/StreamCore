@@ -64,7 +64,9 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
                 if(askLongRun{setForeground(getForegroundInfo())}==LongRun.REFUSED && runAttemptCount>=SHORT_RUNS)
                     throw GuideImportException(tr("Android gaf op de achtergrond te weinig tijd. Je catalogus is behouden; met StreamCore open lukt het wel."))
                 val engine=CatalogEngine(applicationContext,metrics)
-                if(engine.sync(s,selection)){outcome=tr("Geslaagd");if(!DemoProvider.matches(s) && selection.mediaKinds.isNotEmpty())DemoProvider.replace(applicationContext,engine);Result.success()} else {outcome=tr("Onvolledig");Result.failure()}
+                val complete=engine.sync(s,selection)
+                if(selection.mediaKinds.isNotEmpty())engine.alignAccounts()
+                if(complete){outcome=tr("Geslaagd");if(!DemoProvider.matches(s) && selection.mediaKinds.isNotEmpty())DemoProvider.replace(applicationContext,engine);Result.success()} else {outcome=tr("Onvolledig");Result.failure()}
             } catch(e:CancellationException) {
                 withContext(NonCancellable){CatalogDb.open(applicationContext).catalog().cancelRunning(id)}
                 throw e

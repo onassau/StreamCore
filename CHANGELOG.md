@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.3 — A faster app (development · code 159)
+## v0.9.3 — A faster app (development · code 160)
 
 ![Before and after, per action](docs/diagrams/speed-v093.svg)
 
@@ -29,7 +29,17 @@ Measured on a computer with a made-up catalog of 58,710 films, 21,467 series and
 - **Switch while you watch**, with the account button in the player. You go on at the same place, and both accounts remember it.
 - **The full stream address no longer shows your user name and password**, but `*U*` and `*P*`.
 
-With one account per provider nothing changes. Not tried yet with real accounts. [How it works](docs/stream-accounts.md).
+With one account per provider nothing changes. [How it works](docs/stream-accounts.md).
+
+**One provider, one stream** (code 160)
+
+- **Two accounts at one provider no longer show everything twice.** Films, series, channels, the guide, bundles, search, the Time Machine, Favorites, the watchlist, Continue watching and all counts have each stream once. The details name the accounts that give access to it.
+- **Sources shows one provider with its accounts in it**, and the filter on a source has one choice per provider.
+- **Which stream it is, is worked out once**, when it is read, and kept in the catalog. Bundling, posters and metadata have half the work for such a provider.
+- **"All connections are in use" no longer comes from StreamCore itself.** A provider goes on counting a closed connection for a while, also the short one that reads the languages of a stream. StreamCore now knows its own, and calls a stream busy only when that holds for every account.
+- **Favorites, the watchlist and places stay**, also when one of the accounts is switched off. The first start brings an existing catalog in line in the background; nothing has to be imported again.
+
+Tested with made-up accounts, not yet with real ones.
 
 ## v0.9.2 — Watch on another device, and every list stays put (development · code 156)
 

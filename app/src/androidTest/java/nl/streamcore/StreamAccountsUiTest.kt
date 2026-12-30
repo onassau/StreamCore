@@ -13,6 +13,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.*
@@ -35,23 +37,26 @@ class StreamAccountsUiTest{
     private val server=ServerSocket(0,20,InetAddress.getByName("127.0.0.1"))
     /** How many watch through each account, by user name. */
     private val watching=ConcurrentHashMap<String,Int>()
+    private val offered=mapOf("u" to 1..40,"v" to 21..50)
     private val sources=listOf("one" to "u","two" to "v").map{(id,user)->Source("accounts-$id","iptv $id","http://127.0.0.1:${server.localPort}",SourceKind.XTREAM,user,"p",allowHttp=true)}
     /** Without a year, so only the address says that both are the same film. */
     private val films=sources.map{s->Media(stableId(s.id,"MOVIE","8352910"),s.id,"Harbor Lights",MediaKind.MOVIE,xtream(s)!!.stream("movie","8352910","mkv"))}
     private val series=sources.map{s->Media(stableId(s.id,"SERIES","77"),s.id,"Tides",MediaKind.SERIES,seriesId="77")}
     private var before=emptyList<Source>()
+    private val generation=java.util.UUID.randomUUID().toString()
 
     @Before fun fill()=runBlocking{
         thread(isDaemon=true){while(!server.isClosed)runCatching{server.accept().use{socket->
             val line=socket.getInputStream().bufferedReader().readLine().orEmpty()
             val user=Regex("username=([a-z]+)").find(line)?.groupValues?.get(1)
-            val body=if(user==null)"" else if("get_series_info" in line)"""{"episodes":{"1":[{"id":"501","title":"Tides S01E01","episode_num":"1","container_extension":"mkv"},{"id":"502","title":"Tides S01E02","episode_num":"2","container_extension":"mkv"}]}}""" else """{"user_info":{"auth":1,"status":"Active","active_cons":"${watching[user] ?: 0}","max_connections":"1"}}"""
+            val body=if(user==null)"" else if("_categories" in line)"[]" else if("get_vod_streams" in line)(offered[user] ?: IntRange.EMPTY).joinToString(",","[","]"){"""{"stream_id":"$it","name":"Import $it","container_extension":"mkv"}"""} else if("get_series_info" in line)"""{"episodes":{"1":[{"id":"501","title":"Tides S01E01","episode_num":"1","container_extension":"mkv"},{"id":"502","title":"Tides S01E02","episode_num":"2","container_extension":"mkv"}]}}""" else """{"user_info":{"auth":1,"status":"Active","active_cons":"${watching[user] ?: 0}","max_connections":"1"}}"""
             socket.getOutputStream().write("HTTP/1.1 ${if(user==null)"404 Not Found" else "200 OK"}\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body".toByteArray())
         }}}
         val store=Store(context);before=store.sources();store.saveSources(sources)
         val dao=CatalogDb.open(context).catalog()
-        for(m in films){dao.insert(listOf(store.catalogCrypto().row(m,"accounts")));dao.activate(ActiveCatalog(m.source,"MOVIE","accounts"));dao.migrated(MigratedSource(m.source))}
-        for(m in series){dao.insert(listOf(store.catalogCrypto().row(m,"accounts")));dao.activate(ActiveCatalog(m.source,"SERIES","accounts"))}
+        OwnConnections.forget()
+        for(m in films){dao.insert(listOf(store.catalogCrypto().row(m,generation)));dao.activate(ActiveCatalog(m.source,"MOVIE",generation));dao.migrated(MigratedSource(m.source))}
+        for(m in series){dao.insert(listOf(store.catalogCrypto().row(m,generation)));dao.activate(ActiveCatalog(m.source,"SERIES",generation))}
     }
     @After fun restore()=runBlocking{
         CatalogDb.open(context).catalog().run{for(s in sources){deleteCatalog(s.id);deleteActive(s.id)}};Store(context).saveSources(before);server.close()
@@ -122,6 +127,66 @@ class StreamAccountsUiTest{
         assertEquals(series[1].id,vm.selectedSeries?.id)
         assertEquals("accounts-two" to 2,vm.nextEpisode(vm.playing!!)?.let{it.source to it.episode})
         scenario.onActivity{vm.stop()}
+    }
+    private fun MainModel.total(kind:String)=counts.filter{it.kind==kind && it.source.startsWith("accounts-")}.sumOf{it.count}
+    /** These rows were stored without a key, like those of a version before this one. */
+    @Test fun theCatalogShowsEachStreamOnceAndWhatWasKeptMovesAlong(){
+        val db=CatalogDb.open(context);val entry=LibraryMediaRef.from(films[1])
+        runBlocking{db.personalLibrary().put(LibraryEntryRow(ProfileContext.LOCAL.id,"FAVORITE",entry.source,entry.kind,entry.id))}
+        app{scenario,vm->
+            until("one film and one series"){vm.total("MOVIE")==1 && vm.total("SERIES")==1}
+            assertEquals(setOf("accounts-two"),vm.copyCounts.filter{it.source.startsWith("accounts-")}.map{it.source}.toSet())
+            until("the favorite on the film that is shown"){vm.isFavorite(films[0]) && !vm.isFavorite(films[1])}
+            assertEquals(sources.map{it.id},runBlocking{vm.accountsWith(films[0])}.map{it.id})
+            // Watched through the second account: one line, and it opens the stream that the catalog shows.
+            scenario.onActivity{vm.position(films[0],10*60_000L,7_200_000L);vm.position(films[1],43*60_000L,7_200_000L)}
+            val history=runBlocking{vm.visibleHistory(vm.watchProgress.values.filter{it.source.startsWith("accounts-")},true)}
+            assertEquals(listOf("accounts-two"),history.map{it.source})
+            assertEquals(films[0].id,runBlocking{vm.historyArtwork(history)}.values.single().id)
+            // Without the first account the second one shows everything, with the favorite.
+            scenario.onActivity{vm.toggle(vm.sources[0])}
+            until("the second account alone"){!vm.busy && vm.counts.any{it.source=="accounts-two" && it.kind=="MOVIE"}}
+            until("the favorite there"){vm.isFavorite(films[1])}
+            assertEquals(43*60_000L,vm.resumePosition(films[1]))
+            scenario.onActivity{vm.toggle(vm.sources[0])}
+            until("one film again"){!vm.busy && vm.counts.none{it.source=="accounts-two" && it.kind=="MOVIE"} && vm.total("MOVIE")==1}
+        }
+        runBlocking{for(m in films)db.personalLibrary().remove(ProfileContext.LOCAL.id,"FAVORITE",m.source,m.kind.name,m.id)}
+    }
+    /** An import puts what the first account has straight away where nobody sees it twice. */
+    @Test fun anImportOfTheSecondAccountOnlyAddsWhatIsNew()=runBlocking{
+        val engine=CatalogEngine(context);val dao=engine.dao
+        suspend fun shown()=dao.counts().first().filter{it.kind=="MOVIE" && it.source.startsWith("accounts-")}.associate{it.source to it.count}
+        CatalogEngine.gate.withLock{
+            for(s in sources)assertTrue(engine.sync(s,SyncSelection(SyncSelection.MOVIES)))
+            assertEquals(mapOf("accounts-one" to 40,"accounts-two" to 10),shown())
+            // The same again, and in portions: nothing comes twice and nothing gets lost.
+            assertTrue(engine.sync(sources[1],SyncSelection(SyncSelection.MOVIES)));assertTrue(engine.sync(sources[1],SyncSelection(SyncSelection.MOVIES,true)))
+            engine.alignAccounts(sources)
+            assertEquals(mapOf("accounts-one" to 40,"accounts-two" to 10),shown())
+            assertEquals(20,dao.copyCounts().single{it.source=="accounts-two" && it.kind=="MOVIE"}.count)
+        }
+    }
+    @Test fun theSourcesScreenShowsOneProviderWithItsAccounts()=app{_,vm->
+        until("one film"){vm.total("MOVIE")==1}
+        compose.onAllNodesWithText("Bronnen").onFirst().performClick()
+        until("the provider"){shown(hasTestTag("provider-accounts-one"))}
+        assertTrue(shown(hasText("Eén provider, 2 accounts")))
+        compose.onNodeWithTag("provider-accounts-one").onChildren().assertAny(hasText("127.0.0.1"))
+        assertTrue(shown(hasTestTag("source-accounts-one")))
+    }
+    @Test fun whatThisDeviceJustClosedDoesNotCountAsSomebodyElse()=app{scenario,vm->
+        // The start brings the two accounts together first, and reads their status before that.
+        until("one film"){vm.total("MOVIE")==1 && !CatalogEngine.gate.isLocked}
+        // The provider still counts the stream that was read a moment ago on the first account; the second one is certainly free.
+        watching["u"]=1;OwnConnections.used("accounts-one")
+        assertEquals("accounts-two",runBlocking{vm.roomToRead(films[0])}?.second?.id)
+        watching["v"]=1;OwnConnections.used("accounts-two")
+        scenario.onActivity{vm.refreshAccounts()}
+        until("the status"){!vm.busy && vm.snapshots["accounts-one"]?.account?.active==1}
+        assertNull("Nobody else is watching",accountBlock(vm.poolStatus()["accounts-one"]?.account,System.currentTimeMillis()))
+        OwnConnections.forget()
+        assertNotNull(accountBlock(vm.poolStatus()["accounts-one"]?.account,System.currentTimeMillis()))
     }
     @Test fun theMatchingBundlesThemWithoutAYear()=runBlocking{
         val store=Store(context);val db=CatalogDb.open(context)
