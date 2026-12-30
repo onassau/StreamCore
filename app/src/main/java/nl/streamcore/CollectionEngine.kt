@@ -380,7 +380,7 @@ internal object Collections{
         val sources=Store(context).sources().filter{it.enabled}.map{it.id}.sorted()
         val matches=md.openHelper.readableDatabase.query("SELECT COUNT(*),COALESCE(MAX(savedAt),0) FROM metadata_match").use{it.moveToFirst();"${it.getLong(0)}:${it.getLong(1)}"}
         val rules=db.openHelper.readableDatabase.query("SELECT (SELECT COUNT(*) FROM visibility_rules),(SELECT COUNT(*) FROM logical_review)").use{it.moveToFirst();"${it.getLong(0)}:${it.getLong(1)}"}
-        return stableId(*(sources+db.catalog().identityGenerations().first().map{"${it.source}/${it.kind}/${it.generation}"}+matches+rules+(System.currentTimeMillis()/86_400_000L).toString()).toTypedArray())
+        return stableId(*(sources+db.catalog().identityGenerations().first().map{"${it.source}/${it.kind}/${it.generation}/${it.revision}"}+matches+rules+(System.currentTimeMillis()/86_400_000L).toString()).toTypedArray())
     }
     /** While StreamCore is on screen: local changes first, then at most one list that is due. */
     suspend fun run(context:Context)=coroutineScope{

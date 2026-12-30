@@ -82,6 +82,9 @@ interface ProgressiveIdentityDao{
         "UNION SELECT o.identityTitle FROM catalog o LEFT JOIN catalog n ON n.source=o.source AND n.kind=o.kind AND n.id=o.id AND n.generation=:newGen "+
         "WHERE o.source=:source AND o.kind=:kind AND o.generation=:oldGen AND (n.id IS NULL OR n.changeToken IS NULL OR o.changeToken IS NULL OR n.changeToken!=o.changeToken OR n.title IS NOT o.title OR n.releaseDate IS NOT o.releaseDate OR n.releaseYear IS NOT o.releaseYear OR n.identityTitle IS NOT o.identityTitle OR n.category IS NOT o.category))")
     suspend fun invalidateChangedPublications(source:String,kind:String,oldGen:String,newGen:String)
+    /** Streams that come back because the account that showed them is gone: their titles are looked at again. */
+    @Query("DELETE FROM logical_publication WHERE kind=:kind AND identityTitle IN (SELECT identityTitle FROM catalog WHERE source=:source AND kind=:kind AND generation=:label AND (streamKey IS NULL OR streamKey NOT IN ("+EARLIER_KEYS+")))")
+    suspend fun unpublishReturning(source:String,kind:String,label:String,earlier:List<String>)
     @Query("UPDATE logical_publication SET catalogStamp=:newStamp WHERE catalogStamp=:oldStamp")
     suspend fun rebindUnchangedPublications(oldStamp:String,newStamp:String)
     @Query("SELECT * FROM logical_publication WHERE kind=:kind AND identityTitle=:title") suspend fun publication(kind:String,title:String):LogicalPublication?

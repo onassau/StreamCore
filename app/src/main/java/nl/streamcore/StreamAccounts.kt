@@ -65,6 +65,16 @@ internal fun maskedStreamUrl(url:String):String?{
     return if(found)path.substring(0,slash)+parts.joinToString("/")+rest else null
 }
 
+/**
+ * One stream, one key: the provider, the kind and the number, without the account. Worked out once per row, when it is read.
+ * The catalog holds it only as a keyed token. Empty when the address does not say which stream it is; such a stream is never the same as another one.
+ */
+internal fun streamKey(kind:MediaKind,url:String,seriesId:String,source:Source):String{
+    if(kind==MediaKind.SERIES)return if(seriesId.isBlank() || url.isNotBlank())"" else providerHost(source)?.let{listOf(it,"",kind.name,seriesId).joinToString("\n")}.orEmpty()
+    val file=streamFile(url) ?: return ""
+    return listOf(file.host,file.prefix,kind.name,if(kind==MediaKind.TV)file.number else file.name).joinToString("\n")
+}
+internal fun providerHost(s:Source):String?=providerAccount(s)?.let(::hostOf)
 private fun providerAccount(s:Source)=if(s.kind==SourceKind.DIRECT)null else runCatching{xtream(s)}.getOrNull()
 private fun hostOf(x:Xtream)=runCatching{URI(x.base).host}.getOrNull()?.lowercase(Locale.ROOT)?.removeSuffix(".")
 /** The other accounts at the provider of each source; sources without any are left out. */

@@ -15,6 +15,12 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
     private val store=Store(context)
     private val timelinePrefs=TimelinePreferences(context)
     val crypto by lazy { store.catalogCrypto() }
+    private val accounts=AccountCatalog(context,db){crypto}
+    /** Every stream once, whichever accounts are on. Call while holding gate. */
+    suspend fun alignAccounts(sources:List<Source> =store.sources()):Boolean{
+        // The second round only writes down that everything is in line.
+        return accounts.align(sources) && (accounts.align(sources) || true)
+    }
     private val provider=Provider()
     companion object {
         val gate=Mutex()
@@ -37,7 +43,9 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
     private suspend fun status(source:String,kind:String,count:Int,phase:String,message:String="") =
         dao.progress(ImportProgress(source,kind,count,phase,message))
 
-    private suspend fun insertMedia(source:String,gen:String,flow:Flow<Media>,kinds:List<String>,report:Boolean=true,portion:Boolean=false,stopEarly:Boolean=false) {
+    private suspend fun insertMedia(from:Source,gen:String,flow:Flow<Media>,kinds:List<String>,report:Boolean=true,portion:Boolean=false,stopEarly:Boolean=false) {
+        val source=from.id
+        val earlier=earlierAccounts(store.sources(),source)
         val limiter=if(portion)PortionMediaLimiter(kinds.associateWith{dao.activeIds(source,it).toMutableSet()}) else null
         val integrity=if(MediaKind.MOVIE.name in kinds && report)MovieImportIntegrity() else null
         fun movieKey(m:Media)=movieImportKey(m){values->crypto.identityToken(*values)}
@@ -88,8 +96,13 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
             val position=order.getOrDefault(m.kind.name,0L)
             order[m.kind.name]=position+1
             if(stopEarly || admit(m))emit(if(report)m.copy(providerOrder=position) else m)
-        }.inBatches(BATCH,prepare={rows->metrics.measure(tr("Normalisatie en versleuteling")){rows.map{crypto.row(it,gen)}}},write=::write)
+        }.inBatches(BATCH,prepare={rows->metrics.measure(tr("Normalisatie en versleuteling")){rows.map{crypto.row(it,gen,streamKey(it.kind,it.url,it.seriesId,from))}}},write={rows->write(if(earlier.isEmpty())rows else rows.markCopies(gen,earlier))})
         integrity?.let{metrics?.movieIntegrity(it)}
+    }
+    /** What an earlier account at this provider has goes in as a copy at once, so it is never shown twice. */
+    private suspend fun List<CatalogRow>.markCopies(gen:String,earlier:List<String>):List<CatalogRow>{
+        val known=groupBy{it.kind}.flatMap{(kind,rows)->rows.mapNotNull{it.streamKey?.takeIf(String::isNotEmpty)}.distinct().chunked(400).flatMap{dao.knownKeys(kind,earlier,it).map{key->kind to key}}}.toSet()
+        return if(known.isEmpty())this else map{if((it.kind to it.streamKey.orEmpty()) in known)it.copy(generation=gen+COPY_LABEL) else it}
     }
     private suspend fun insertProgrammes(source:String,gen:String,flow:Flow<Programme>,report:Boolean=true,portion:Boolean=false) {
         val seen=if(portion)dao.activeGuideIds(source).toHashSet() else null
@@ -128,7 +141,7 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
                 if(hasPublications && kind in setOf("MOVIE","SERIES")){
                     identity.invalidateChangedPublications(source,kind,identity.activeGeneration(source,kind).orEmpty(),gen)
                 }
-                dao.activate(ActiveCatalog(source,kind,gen))
+                dao.activate(ActiveCatalog(source,kind,gen,(gen+COPY_LABEL).takeIf{dao.stagedRows(source,it,kind)>0}))
                 if(hasPublications)identity.rebindUnchangedPublications(oldStamp,identity.activeStamp())
                 status(source,kind,count,"done")
                 metrics.measure(tr("Oude generatie opruimen")){dao.prune(source,kind,gen)}
@@ -171,7 +184,7 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
         dao.purgeAbandoned(source.id); dao.purgeAbandonedGuide(source.id)
         try {
             // Visit legacy data twice to keep media and EPG streaming independently.
-            insertMedia(source.id,gen,records { emit -> store.visitLegacy(source.id,emit,{}) },kinds,false)
+            insertMedia(source,gen,records { emit -> store.visitLegacy(source.id,emit,{}) },kinds,false)
             insertProgrammes(source.id,gen,records { emit -> store.visitLegacy(source.id,{},emit) },false)
             store.saveMetadata(source.id,store.metadata(source.id))
             db.withTransaction {
@@ -244,18 +257,18 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
         }
         suspend fun playlist():Boolean=import(selectedKinds) { gen ->
             var result:Playlist?=null
-            insertMedia(s.id,gen,records { emit -> result=provider.streamPlaylist(s,emit) }.filter{it.kind.name in selectedKinds},selectedKinds,portion=selection.portion)
+            insertMedia(s,gen,records { emit -> result=provider.streamPlaylist(s,emit) }.filter{it.kind.name in selectedKinds},selectedKinds,portion=selection.portion)
             val parsed=checkNotNull(result)
             if(parsed.isHls) {
                 dao.discard(s.id,gen)
-                insertMedia(s.id,gen,parsed.media.asFlow().filter{it.kind.name in selectedKinds},selectedKinds,portion=selection.portion)
+                insertMedia(s,gen,parsed.media.asFlow().filter{it.kind.name in selectedKinds},selectedKinds,portion=selection.portion)
             }
             if(s.epg.isBlank()) guideUrl=parsed.epgUrl ?: guideUrl
         }
         if(direct) {
             import(selectedKinds) { gen ->
                 val m=Media(stableId(s.id,s.url),s.id,s.name,if(path.substringAfterLast('.') in setOf("mp4","mkv")) MediaKind.MOVIE else MediaKind.TV,s.url,hls=path.endsWith(".m3u8"))
-                insertMedia(s.id,gen,flowOf(m).filter{it.kind.name in selectedKinds},selectedKinds,portion=selection.portion)
+                insertMedia(s,gen,flowOf(m).filter{it.kind.name in selectedKinds},selectedKinds,portion=selection.portion)
             }
         } else if(x!=null && s.kind!=SourceKind.M3U) {
             var successes=0
@@ -263,7 +276,7 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
             val format=if("ts" !in formats && "m3u8" in formats) "m3u8" else "ts"
             for(kind in selection.mediaKinds) {
                 val group=if(kind==MediaKind.SERIES) listOf(kind.name,MediaKind.EPISODE.name) else listOf(kind.name)
-                if(import(group) { gen -> insertMedia(s.id,gen,records { emit -> provider.streamCatalog(x,s,kind,format,emit) },group,portion=selection.portion,stopEarly=selection.portion) }) successes++
+                if(import(group) { gen -> insertMedia(s,gen,records { emit -> provider.streamCatalog(x,s,kind,format,emit) },group,portion=selection.portion,stopEarly=selection.portion) }) successes++
             }
             if(successes==0 && path.endsWith("get.php")) { if(playlist()) warnings.clear() }
         } else playlist()

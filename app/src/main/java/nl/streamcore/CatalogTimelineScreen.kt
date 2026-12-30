@@ -48,7 +48,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->tr("Films");"SERIES"->tr(
     var filters by rememberSaveable{mutableStateOf(false)}
     var diagnostics by rememberSaveable{mutableStateOf(false)}
     var choice by remember{mutableStateOf(vm.browsePreferences.readDisplay("timeline"))}
-    val ids=vm.sources.filter{it.enabled && (source.isEmpty() || it.id==source)}.map{it.id}.sorted()
+    val ids=sourceChoice(vm.sources.filter{it.enabled},source).map{it.id}.sorted()
     val commits by remember(dao,ids,kind){dao.observeCommits(ids,kind)}.collectAsState(initial=emptyList())
     val cursors by remember(dao,ids){dao.observeCursors(ids)}.collectAsState(initial=emptyList())
     val zone=ZoneId.systemDefault()
@@ -101,7 +101,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->tr("Films");"SERIES"->tr(
         if(filters){
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                 FilterChip(source.isEmpty(),{source="";selectedDay="";session=""},label={Text(tr("Alle bronnen"))})
-                for(s in vm.sources.filter{it.enabled})FilterChip(source==s.id,{source=s.id;selectedDay="";session=""},label={Text(s.name)})
+                for(g in providerGroups(vm.sources.filter{it.enabled}))FilterChip(g.any{it.id==source},{source=g.first().id;selectedDay="";session=""},label={Text(g.accountNames())})
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                 for(k in listOf("","MOVIE","SERIES","TV"))FilterChip(kind==k,{kind=k;selectedDay="";session=""},label={Text(kindLabel(k))})

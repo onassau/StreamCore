@@ -29,6 +29,29 @@ class StreamAccountsTest{
         assertTrue(sameStream(tv(one,"77.ts"),tv(two,"77.m3u8")));assertTrue(sameStream(tv(one,"77"),tv(two,"77.ts")))
         assertFalse(sameStream(tv(one,"77.ts"),tv(two,"78.ts")))
     }
+    @Test fun oneStreamHasOneKeyThroughEveryAccount(){
+        fun key(s:Source,m:Media)=streamKey(m.kind,m.url,m.seriesId,s)
+        assertEquals(key(one,film(one)),key(two,film(two)));assertTrue(key(one,film(one)).isNotEmpty())
+        assertNotEquals(key(one,film(one)),key(two,film(two,"8352911.mkv")))
+        assertNotEquals("A film and an episode can carry the same number",key(one,film(one)),key(one,film(one,type="series",kind=MediaKind.EPISODE)))
+        val series=Media("a",one.id,"Tides",MediaKind.SERIES,seriesId="77")
+        assertEquals(key(one,series),key(two,series.copy(id="b",source=two.id)))
+        assertNotEquals(key(one,series),key(source("far","u","p","http://images.example.test"),series))
+        assertEquals("",key(one,film(one).copy(url="$host/films/film.mkv")))
+        for(secret in listOf(two.user,two.password))assertFalse(key(two,film(two)).split("\n").contains(secret))
+    }
+    @Test fun accountsAtOneProviderAreOneChoice(){
+        val far=source("far","u","p","http://images.example.test");val all=listOf(one,far,two)
+        assertEquals(listOf(listOf("iptv1","iptv2"),listOf("far")),providerGroups(all).map{g->g.map{it.id}})
+        assertEquals(listOf("iptv1"),earlierAccounts(all,"iptv2"));assertTrue(earlierAccounts(all,"iptv1").isEmpty());assertTrue(earlierAccounts(all,"far").isEmpty())
+        assertTrue("An account that is off shows nothing",earlierAccounts(listOf(one.copy(enabled=false),two),"iptv2").isEmpty())
+        assertEquals(listOf("iptv1","iptv2"),sourceChoice(all,"iptv2").map{it.id});assertEquals(all,sourceChoice(all,""));assertEquals("iptv1 + iptv2",listOf(one,two).accountNames())
+    }
+    @Test fun aClosedConnectionCountsAsOursForAShortTime(){
+        OwnConnections.forget();assertFalse(OwnConnections.recent("a",1_000L))
+        OwnConnections.used("a",1_000L);assertTrue(OwnConnections.recent("a",100_000L));assertFalse(OwnConnections.recent("a",200_000L));assertFalse(OwnConnections.recent("b",1_000L))
+        OwnConnections.forget()
+    }
     @Test fun aNameThatEveryStreamHasIsNoProof(){
         assertNull(streamFile("$host/a/b/index.m3u8"));assertNull(streamFile("$host/channels/a/b/1.ts"))
         assertNull(streamFile("$host/movie/a/1.mkv"));assertNull(streamFile("$host/a/b/1.ts?part=2"));assertNull(streamFile("file:///a/b/1.mkv"));assertNull(streamFile(""))

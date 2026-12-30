@@ -9,14 +9,18 @@ import kotlinx.coroutines.flow.Flow
 
 // The order of the first two matters: SQLite takes the one that was made last when both fit. Reading a whole source must go
 // along (source,kind,generation), which follows the rows as they are stored; along the titles it jumps through the file.
-@Entity(tableName="catalog",primaryKeys=["source","generation","id"],indices=[Index(value=["source","kind","generation","identityTitle"]),Index(value=["source","kind","generation"]),Index(value=["kind","identityTitle"]),Index(value=["source","epgId"]),Index(value=["source","seriesId"])])
-data class CatalogRow(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray,val providerOrder:Long?=null,val providerAdded:Long?=null,val releaseDate:Long?=null,@ColumnInfo(defaultValue="''") val normalizedTitle:String=SearchNormalizer.normalize(title),val releaseYear:Int?=catalogReleaseYear(kind,title,releaseDate),@ColumnInfo(defaultValue="''") val identityTitle:String=mediaIdentity(kind,title,releaseDate).key,val changeToken:String?=null)
+@Entity(tableName="catalog",primaryKeys=["source","generation","id"],indices=[Index(value=["source","kind","generation","identityTitle"]),Index(value=["source","kind","generation"]),Index(value=["kind","identityTitle"]),Index(value=["source","epgId"]),Index(value=["source","seriesId"]),Index(value=["streamKey"])])
+data class CatalogRow(val source:String,val generation:String,val id:String,val kind:String,val title:String,val category:String,val epgId:String,val seriesId:String,val season:Int,val episode:Int,val hls:Boolean,val sealed:ByteArray,val providerOrder:Long?=null,val providerAdded:Long?=null,val releaseDate:Long?=null,@ColumnInfo(defaultValue="''") val normalizedTitle:String=SearchNormalizer.normalize(title),val releaseYear:Int?=catalogReleaseYear(kind,title,releaseDate),@ColumnInfo(defaultValue="''") val identityTitle:String=mediaIdentity(kind,title,releaseDate).key,val changeToken:String?=null,
+    /** Which stream this is, whatever the account; empty when that cannot be told, null when nobody looked yet. See streamKey. */
+    val streamKey:String?=null)
 
 @Entity(tableName="catalog_seen",primaryKeys=["source","id"])
 data class CatalogSeen(val source:String,val id:String,val firstSeen:Long?)
 
 @Entity(tableName="active_catalog",primaryKeys=["source","kind"])
-data class ActiveCatalog(val source:String,val kind:String,val generation:String)
+data class ActiveCatalog(val source:String,val kind:String,val generation:String,
+    /** The label of the rows that an earlier account at the same provider already shows; see AccountCatalog. */
+    val copies:String?=null,@ColumnInfo(defaultValue="0") val revision:Long=0)
 
 @Entity(tableName="programmes",primaryKeys=["source","generation","id"],indices=[Index(value=["source","generation","channel","start"]),Index(value=["source","generation","end"])])
 data class ProgrammeRow(val source:String,val generation:String,val id:String,val channel:String,val title:String,val start:Long,val end:Long,val sealed:ByteArray,@ColumnInfo(defaultValue="''") val normalizedTitle:String=SearchNormalizer.normalize(title))
@@ -62,6 +66,10 @@ private const val METADATA_WHERE=" AND (:metadataKeys IS NULL OR (hex(source)||'
 private const val WATCH_WHERE=" AND (:watchMode=0 OR (:watchMode=1 AND (hex(source)||':'||hex(id)||':'||hex(generation)) IN (SELECT token FROM watch_tokens WHERE token!='')) OR (:watchMode=2 AND (hex(source)||':'||hex(id)||':'||hex(generation)) NOT IN (SELECT token FROM watch_tokens WHERE token!='')))"
 private const val MEDIA_COLUMNS="source,generation,id,kind,title,category,epgId,seriesId,season,episode,hls,sealed,providerOrder,providerAdded,releaseDate,firstSeen,normalizedTitle,releaseYear,identityTitle,changeToken"
 
+private const val KEY_OF_ROW="(SELECT k.streamKey FROM active_catalog l JOIN catalog k ON k.source=l.source AND k.generation IN (l.generation,l.copies) AND k.kind=l.kind WHERE l.source=:source AND l.kind=:kind AND k.id=:id AND k.streamKey!='')"
+/** The streams of the accounts that go first. */
+internal const val EARLIER_KEYS="SELECT e.streamKey FROM active_catalog x JOIN catalog e ON e.source=x.source AND e.kind=x.kind AND e.generation IN (x.generation,x.copies) WHERE x.kind=:kind AND x.source IN (:earlier) AND e.streamKey!=''"
+private const val LABELLED="source=:source AND kind=:kind AND generation=:label"
 private const val VISIBLE_CATALOG_SQL="SELECT c.*,s.firstSeen AS firstSeen FROM catalog c INNER JOIN active_catalog a ON c.source=a.source AND c.kind=a.kind AND c.generation=a.generation LEFT JOIN catalog_seen s ON c.source=s.source AND c.id=s.id"
 private const val CATALOG_ORDER = "CASE WHEN :sort IN ('PROVIDER_ORDER','MANUAL') THEN source END ASC, " +
     "CASE WHEN :sort='MANUAL' AND countryRank IS NULL THEN 1 ELSE 0 END, CASE WHEN :sort='MANUAL' THEN countryRank END, CASE WHEN :sort='MANUAL' THEN country END, " +
@@ -179,7 +187,32 @@ interface CatalogDao {
     @Query("SELECT source,id,kind,title,releaseYear,releaseDate FROM visible_catalog WHERE source=:source AND kind=:kind AND id>:after ORDER BY id LIMIT :limit")
     suspend fun knowledgeRows(source:String,kind:String,after:String,limit:Int):List<KnowledgeCatalogRow>
     @Query("SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND source=:source AND kind=:kind AND id=:id LIMIT 1")
-    suspend fun playableRow(source:String,kind:String,id:String):VisibleCatalog?
+    suspend fun ownPlayableRow(source:String,kind:String,id:String):VisibleCatalog?
+    /** A row that may be played: one that is shown, or its copy at another account of the provider while the shown one is not hidden. */
+    suspend fun playableRow(source:String,kind:String,id:String):VisibleCatalog?=
+        ownPlayableRow(source,kind,id) ?: copyRow(source,kind,id)?.takeIf{shownTwins(source,kind,id).isNotEmpty()}
+    @Query("SELECT "+MEDIA_COLUMNS+" FROM (SELECT c.*,NULL AS firstSeen FROM active_catalog a JOIN catalog c ON c.source=a.source AND c.generation=a.copies AND c.kind=a.kind WHERE a.source=:source AND a.kind=:kind AND c.id=:id)")
+    suspend fun copyRow(source:String,kind:String,id:String):VisibleCatalog?
+    /** The same stream where the catalog shows it, seen from the row of another account. */
+    @Query("SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND kind=:kind AND +source!=:source AND streamKey="+KEY_OF_ROW+" ORDER BY +source")
+    suspend fun shownTwins(source:String,kind:String,id:String):List<VisibleCatalog>
+    /** The same stream as the account [other] has it, shown or not. */
+    @Query("SELECT "+MEDIA_COLUMNS+" FROM (SELECT t.*,NULL AS firstSeen FROM catalog t JOIN active_catalog o ON o.source=t.source AND o.kind=t.kind AND t.generation IN (o.generation,o.copies) WHERE t.streamKey="+KEY_OF_ROW+" AND t.kind=:kind AND +t.source=:other) LIMIT 1")
+    suspend fun twinAt(source:String,kind:String,id:String,other:String):VisibleCatalog?
+    @Query("SELECT * FROM active_catalog") suspend fun activeCatalogs():List<ActiveCatalog>
+    @Query("SELECT * FROM active_catalog WHERE source=:source AND kind=:kind") suspend fun activeCatalog(source:String,kind:String):ActiveCatalog?
+    @Query("SELECT DISTINCT e.streamKey FROM catalog e JOIN active_catalog x ON x.source=e.source AND x.kind=e.kind AND e.generation IN (x.generation,x.copies) WHERE e.streamKey IN (:keys) AND e.kind=:kind AND +e.source IN (:earlier)")
+    suspend fun knownKeys(kind:String,earlier:List<String>,keys:List<String>):List<String>
+    @Query("SELECT COUNT(*) FROM catalog WHERE "+LABELLED+" AND streamKey IN ("+EARLIER_KEYS+")") suspend fun known(source:String,kind:String,label:String,earlier:List<String>):Int
+    @Query("UPDATE catalog SET generation=:next WHERE "+LABELLED+" AND streamKey IN ("+EARLIER_KEYS+")") suspend fun moveKnown(source:String,kind:String,label:String,next:String,earlier:List<String>)
+    @Query("UPDATE catalog SET generation=:next WHERE "+LABELLED+" AND (streamKey IS NULL OR streamKey NOT IN ("+EARLIER_KEYS+"))") suspend fun moveUnknown(source:String,kind:String,label:String,next:String,earlier:List<String>)
+    @Query("UPDATE catalog SET generation=:next WHERE "+LABELLED) suspend fun relabel(source:String,kind:String,label:String,next:String)
+    @Query("INSERT OR IGNORE INTO personal_library_entries(profile,collection,source,kind,id) SELECT p.profile,p.collection,v.source,v.kind,v.id FROM personal_library_entries p JOIN active_catalog a ON a.source=p.source AND a.kind=p.kind JOIN catalog c ON c.source=p.source AND c.generation IN (a.generation,a.copies) AND c.id=p.id AND c.kind=p.kind JOIN catalog v ON v.streamKey=c.streamKey AND v.kind=c.kind JOIN active_catalog w ON w.source=v.source AND w.kind=v.kind AND w.generation=v.generation WHERE c.streamKey!='' AND +v.source IN (:enabled) AND v.source!=p.source")
+    suspend fun libraryToShown(enabled:List<String>)
+    @Query("DELETE FROM personal_library_entries WHERE source IN (:enabled) AND EXISTS (SELECT 1 FROM active_catalog a JOIN catalog c ON c.source=a.source AND c.generation=a.copies AND c.kind=a.kind WHERE a.source=personal_library_entries.source AND a.kind=personal_library_entries.kind AND c.id=personal_library_entries.id)")
+    suspend fun dropCopiedLibrary(enabled:List<String>)
+    /** How much each account offers of what another account at the provider already shows. */
+    @Query("SELECT source,kind,count FROM (SELECT a.source,a.kind,(SELECT COUNT(*) FROM catalog c WHERE c.source=a.source AND c.kind=a.kind AND c.generation=a.copies) AS count FROM active_catalog a WHERE a.copies IS NOT NULL) WHERE count>0") suspend fun copyCounts():List<CatalogCount>
     @Query("SELECT source,id FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND identityTitle=:title ORDER BY +source,+id")
     fun observeDetailVisibleKeys(kind:String,title:String,sources:List<String>):Flow<List<PhysicalCatalogKey>>
 
@@ -209,26 +242,31 @@ interface CatalogDao {
     suspend fun auditMovieGeneration(source:String):String?
     @Query("SELECT "+MEDIA_COLUMNS+" FROM visible_catalog WHERE source=:source AND kind='MOVIE' AND id=:id LIMIT 1")
     suspend fun auditMovieRow(source:String,id:String):VisibleCatalog?
-    @Query("SELECT id FROM visible_catalog WHERE source=:source AND kind=:kind") suspend fun activeIds(source:String,kind:String):List<String>
+    @Query("SELECT c.id FROM active_catalog a JOIN catalog c ON c.source=a.source AND c.kind=a.kind AND c.generation IN (a.generation,a.copies) WHERE a.source=:source AND a.kind=:kind") suspend fun activeIds(source:String,kind:String):List<String>
     @Query("SELECT id FROM visible_programmes WHERE source=:source") suspend fun activeGuideIds(source:String):List<String>
-    @Query("INSERT OR IGNORE INTO catalog(source,generation,id,kind,title,category,epgId,seriesId,season,episode,hls,sealed,providerOrder,providerAdded,releaseDate,normalizedTitle,releaseYear,identityTitle,changeToken) SELECT c.source,:gen,c.id,c.kind,c.title,c.category,c.epgId,c.seriesId,c.season,c.episode,c.hls,c.sealed,c.providerOrder,c.providerAdded,c.releaseDate,c.normalizedTitle,c.releaseYear,c.identityTitle,c.changeToken FROM catalog c INNER JOIN active_catalog a ON c.source=a.source AND c.kind=a.kind AND c.generation=a.generation WHERE c.source=:source AND c.kind=:kind")
-    suspend fun retainActive(source:String,gen:String,kind:String)
+    @Query("INSERT OR IGNORE INTO catalog(source,generation,id,kind,title,category,epgId,seriesId,season,episode,hls,sealed,providerOrder,providerAdded,releaseDate,normalizedTitle,releaseYear,identityTitle,changeToken,streamKey) SELECT c.source,:gen,c.id,c.kind,c.title,c.category,c.epgId,c.seriesId,c.season,c.episode,c.hls,c.sealed,c.providerOrder,c.providerAdded,c.releaseDate,c.normalizedTitle,c.releaseYear,c.identityTitle,c.changeToken,c.streamKey FROM catalog c INNER JOIN active_catalog a ON c.source=a.source AND c.kind=a.kind AND c.generation=a.generation WHERE c.source=:source AND c.kind=:kind AND NOT EXISTS(SELECT 1 FROM catalog n WHERE n.source=c.source AND n.generation=:gen||'|copy' AND n.id=c.id)")
+    suspend fun retainShown(source:String,gen:String,kind:String)
+    @Query("INSERT OR IGNORE INTO catalog(source,generation,id,kind,title,category,epgId,seriesId,season,episode,hls,sealed,providerOrder,providerAdded,releaseDate,normalizedTitle,releaseYear,identityTitle,changeToken,streamKey) SELECT c.source,:gen||'|copy',c.id,c.kind,c.title,c.category,c.epgId,c.seriesId,c.season,c.episode,c.hls,c.sealed,c.providerOrder,c.providerAdded,c.releaseDate,c.normalizedTitle,c.releaseYear,c.identityTitle,c.changeToken,c.streamKey FROM catalog c INNER JOIN active_catalog a ON c.source=a.source AND c.kind=a.kind AND c.generation=a.copies WHERE c.source=:source AND c.kind=:kind AND NOT EXISTS(SELECT 1 FROM catalog n WHERE n.source=c.source AND n.generation=:gen AND n.id=c.id)")
+    suspend fun retainCopies(source:String,gen:String,kind:String)
+    @Transaction
+    suspend fun retainActive(source:String,gen:String,kind:String){retainShown(source,gen,kind);retainCopies(source,gen,kind)}
     @Query("INSERT OR IGNORE INTO programmes(source,generation,id,channel,title,start,end,sealed,normalizedTitle) SELECT p.source,:gen,p.id,p.channel,p.title,p.start,p.end,p.sealed,p.normalizedTitle FROM programmes p INNER JOIN active_guide a ON p.source=a.source AND p.generation=a.generation WHERE p.source=:source")
     suspend fun retainActiveGuide(source:String,gen:String)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun activate(row:ActiveCatalog)
-    @Query("INSERT OR IGNORE INTO catalog_seen(source,id,firstSeen) SELECT source,id,:at FROM catalog WHERE source=:source AND generation=:gen AND kind=:kind") suspend fun recordSeen(source:String,gen:String,kind:String,at:Long?)
+    @Query("INSERT OR IGNORE INTO catalog_seen(source,id,firstSeen) SELECT source,id,:at FROM catalog WHERE source=:source AND generation IN (:gen,:gen||'|copy') AND kind=:kind") suspend fun recordSeen(source:String,gen:String,kind:String,at:Long?)
     @Query("DELETE FROM catalog_seen WHERE source=:source") suspend fun deleteSeen(source:String)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun activateGuide(row:ActiveGuide)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun progress(row:ImportProgress)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun migrated(row:MigratedSource)
     @Query("SELECT EXISTS(SELECT 1 FROM migrated_sources WHERE source=:source)") suspend fun migrated(source:String):Boolean
-    @Query("SELECT COUNT(*) FROM catalog WHERE source=:source AND generation=:gen AND kind=:kind") suspend fun stagedCount(source:String,gen:String,kind:String):Int
+    @Query("SELECT COUNT(*) FROM catalog WHERE source=:source AND generation IN (:gen,:gen||'|copy') AND kind=:kind") suspend fun stagedCount(source:String,gen:String,kind:String):Int
+    @Query("SELECT COUNT(*) FROM catalog WHERE source=:source AND kind=:kind AND generation=:gen") suspend fun stagedRows(source:String,gen:String,kind:String):Int
     @Query("SELECT COUNT(*) FROM programmes WHERE source=:source AND generation=:gen") suspend fun stagedGuideCount(source:String,gen:String):Int
-    @Query("DELETE FROM catalog WHERE source=:source AND kind=:kind AND generation!=:gen") suspend fun prune(source:String,kind:String,gen:String)
+    @Query("DELETE FROM catalog WHERE source=:source AND kind=:kind AND generation NOT IN (:gen,:gen||'|copy')") suspend fun prune(source:String,kind:String,gen:String)
     @Query("DELETE FROM programmes WHERE source=:source AND generation!=:gen") suspend fun pruneGuide(source:String,gen:String)
-    @Query("DELETE FROM catalog WHERE source=:source AND generation=:gen AND NOT EXISTS(SELECT 1 FROM active_catalog a WHERE a.source=catalog.source AND a.kind=catalog.kind AND a.generation=catalog.generation)") suspend fun discard(source:String,gen:String)
+    @Query("DELETE FROM catalog WHERE source=:source AND generation IN (:gen,:gen||'|copy') AND NOT EXISTS(SELECT 1 FROM active_catalog a WHERE a.source=catalog.source AND a.kind=catalog.kind AND catalog.generation IN (a.generation,a.copies))") suspend fun discard(source:String,gen:String)
     @Query("DELETE FROM programmes WHERE source=:source AND generation=:gen AND NOT EXISTS(SELECT 1 FROM active_guide a WHERE a.source=programmes.source AND a.generation=programmes.generation)") suspend fun discardGuide(source:String,gen:String)
-    @Query("DELETE FROM catalog WHERE source=:source AND NOT EXISTS(SELECT 1 FROM active_catalog a WHERE a.source=catalog.source AND a.kind=catalog.kind AND a.generation=catalog.generation)") suspend fun purgeAbandoned(source:String)
+    @Query("DELETE FROM catalog WHERE source=:source AND NOT EXISTS(SELECT 1 FROM active_catalog a WHERE a.source=catalog.source AND a.kind=catalog.kind AND catalog.generation IN (a.generation,a.copies))") suspend fun purgeAbandoned(source:String)
     @Query("DELETE FROM programmes WHERE source=:source AND NOT EXISTS(SELECT 1 FROM active_guide a WHERE a.source=programmes.source AND a.generation=programmes.generation)") suspend fun purgeAbandonedGuide(source:String)
     /** One count per active generation, from the index alone. */
     @Query("SELECT source,kind,count FROM (SELECT a.source,a.kind,(SELECT COUNT(*) FROM catalog c WHERE c.source=a.source AND c.kind=a.kind AND c.generation=a.generation) AS count FROM active_catalog a) WHERE count>0 ORDER BY source,kind") fun counts():Flow<List<CatalogCount>>
@@ -251,7 +289,7 @@ interface CatalogDao {
     @Query("SELECT * FROM visible_catalog WHERE source=:source AND kind='EPISODE' AND seriesId=:id ORDER BY season,episode,title") suspend fun episodes(source:String,id:String):List<VisibleCatalog>
     @Query("SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND source=:source AND kind='EPISODE' AND seriesId=:id ORDER BY season,episode,title")
     suspend fun playableEpisodes(source:String,id:String):List<VisibleCatalog>
-    @Query("SELECT DISTINCT epgId FROM visible_catalog WHERE source=:source AND kind='TV' AND epgId!=''") suspend fun channelIds(source:String):List<String>
+    @Query("SELECT DISTINCT c.epgId FROM active_catalog a JOIN catalog c ON c.source=a.source AND c.kind=a.kind AND c.generation IN (a.generation,a.copies) WHERE a.source=:source AND a.kind='TV' AND c.epgId!=''") suspend fun channelIds(source:String):List<String>
     @Query(GUIDE_HEAD+"managed_catalog c"+GUIDE_WHERE+PHYSICAL_ORDER) fun guidePage(sources:List<String>,search:String,start:Long,end:Long,excludedRegions:List<String> = emptyList(),groupName:String="",groupRegion:String="",onlyFavorites:Boolean=false,sort:String="TITLE_ASC",navCountry:String?=null,navCategory:String?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,profile:String=DEFAULT_WATCH_PROFILE,normalizedSearch:String=SearchNormalizer.normalize(search),queryTerms:String=SearchNormalizer.encodedTerms(search)):PagingSource<Int,VisibleCatalog>
     /** The ranks cost a join for every channel, so only the manual order reads them. */
     @Query(GUIDE_HEAD+"ordered_catalog c"+GUIDE_WHERE+CATALOG_ORDER) fun guidePageManual(sources:List<String>,search:String,start:Long,end:Long,excludedRegions:List<String> = emptyList(),groupName:String="",groupRegion:String="",onlyFavorites:Boolean=false,sort:String="TITLE_ASC",navCountry:String?=null,navCategory:String?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,profile:String=DEFAULT_WATCH_PROFILE,normalizedSearch:String=SearchNormalizer.normalize(search),queryTerms:String=SearchNormalizer.encodedTerms(search)):PagingSource<Int,VisibleCatalog>
@@ -298,7 +336,7 @@ interface CatalogDao {
     @Query("DELETE FROM migrated_sources WHERE source=:source") suspend fun deleteMigration(source:String)
 }
 
-@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class,LogicalMediaCheckpoint::class,LogicalMember::class,PendingIdentity::class,LogicalPublication::class,LogicalReview::class,PosterEvidenceRow::class,WatchProgressRow::class,LibraryEntryRow::class,LibraryMigrationRow::class,TimelineCommit::class,TimelineEvent::class,TimelineCursor::class,BundleRevisionRow::class,MediaCollectionRow::class,MediaCollectionSourceRow::class,ExternalListRow::class,ExternalItemRow::class,ExternalTitleRow::class,ExternalLinkRow::class,ExternalDecisionRow::class,ExternalWatchRow::class,SwipeSessionRow::class,SwipeCandidateRow::class,SwipeVoteRow::class,ExternalScheduleRow::class,ExternalEpisodeRow::class,ExternalSeriesRow::class,ExternalSeriesItemRow::class,ExternalSeriesCheckRow::class,SeriesEditRow::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=21,exportSchema=false)
+@Database(entities=[CatalogRow::class,ActiveCatalog::class,ProgrammeRow::class,ActiveGuide::class,ImportProgress::class,MigratedSource::class,FavoriteRow::class,CatalogSeen::class,VisibilityRule::class,CountryOverride::class,ManualRank::class,GroupRegion::class,LogicalMediaCheckpoint::class,LogicalMember::class,PendingIdentity::class,LogicalPublication::class,LogicalReview::class,PosterEvidenceRow::class,WatchProgressRow::class,LibraryEntryRow::class,LibraryMigrationRow::class,TimelineCommit::class,TimelineEvent::class,TimelineCursor::class,BundleRevisionRow::class,MediaCollectionRow::class,MediaCollectionSourceRow::class,ExternalListRow::class,ExternalItemRow::class,ExternalTitleRow::class,ExternalLinkRow::class,ExternalDecisionRow::class,ExternalWatchRow::class,SwipeSessionRow::class,SwipeCandidateRow::class,SwipeVoteRow::class,ExternalScheduleRow::class,ExternalEpisodeRow::class,ExternalSeriesRow::class,ExternalSeriesItemRow::class,ExternalSeriesCheckRow::class,SeriesEditRow::class],views=[VisibleCatalog::class,VisibleProgramme::class,ClassifiedCatalog::class,ManagedCatalog::class,OrderedCatalog::class],version=22,exportSchema=false)
 abstract class CatalogDb:RoomDatabase() {
     internal val readers=CatalogReaders()
     internal val changes=ListWatch(this)
@@ -501,9 +539,18 @@ abstract class CatalogDb:RoomDatabase() {
                 db.execSQL("DROP INDEX IF EXISTS index_catalog_kind_title")
             }
         }
+        /** Columns that stay empty until a row is read again or AccountCatalog needs them. */
+        val MIGRATION_21_22=object:Migration(21,22){
+            override fun migrate(db:SupportSQLiteDatabase){
+                db.execSQL("ALTER TABLE catalog ADD COLUMN streamKey TEXT")
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_catalog_streamKey ON catalog(streamKey)")
+                db.execSQL("ALTER TABLE active_catalog ADD COLUMN copies TEXT")
+                db.execSQL("ALTER TABLE active_catalog ADD COLUMN revision INTEGER NOT NULL DEFAULT 0")
+            }
+        }
         @Volatile private var instance:CatalogDb?=null
         fun open(context:Context):CatalogDb=instance ?: synchronized(this) {
-            instance ?: run { IdentityPublication.initialize(context); Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9,MIGRATION_9_10,MIGRATION_10_11,MIGRATION_11_12,MIGRATION_12_13,MIGRATION_13_14,MIGRATION_14_15,MIGRATION_15_16,MIGRATION_16_17,MIGRATION_17_18,MIGRATION_18_19,MIGRATION_19_20,MIGRATION_20_21).build().also{instance=it} }
+            instance ?: run { IdentityPublication.initialize(context); Room.databaseBuilder(context.applicationContext,CatalogDb::class.java,"streamcore-catalog.db").setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING).addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9,MIGRATION_9_10,MIGRATION_10_11,MIGRATION_11_12,MIGRATION_12_13,MIGRATION_13_14,MIGRATION_14_15,MIGRATION_15_16,MIGRATION_16_17,MIGRATION_17_18,MIGRATION_18_19,MIGRATION_19_20,MIGRATION_20_21,MIGRATION_21_22).build().also{instance=it} }
         }
     }
 }
