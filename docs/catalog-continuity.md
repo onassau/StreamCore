@@ -67,3 +67,13 @@ The page of a person puts titles in groups: in your catalog, maybe, not, and sti
 `GroupsThatMoveTest` shows the page, lets titles be recognised and measures frame by frame where the cards are drawn. Without the step in between, the page follows the card and the test fails. `CatalogViewRulesTest` fails for a new list of titles without the shared animation.
 
 Verified on 29 December 2026 in a simulated Android. Not measured on a physical phone.
+
+## v0.9.3 — Bundles that join right away
+
+Build 158. Two cards of the same film got the same score and stayed two cards, on a page of Discover: a collection, an opened category or For you. Three causes, all older than v0.9.3:
+
+- **The page did not read again.** It starts from the rows of the catalog under it, and only a finished import, another filter or a hidden title made it read. Now a new bundle does too.
+- **The page did not have its titles compared.** Only the catalog offered what is on screen to the index. A match does queue its own title; a stream that was matched earlier waited for the phone to be idle.
+- **A complete read takes its time.** On purpose a large catalog is read again after 15 seconds at the earliest, and after minutes when a read is slow. `withNewBundles` now puts the bundles that were made since the last read into the rows on screen, from one small query (`membersSince`). The complete read still follows and has the last word, also about bundles that fall apart.
+
+`CatalogContinuityUiTest` opens a page with the rows of another and makes a bundle, and has a collection compared by the real index. Both fail without the change. Verified in a simulated Android on 30 December 2026; not measured on a physical phone.

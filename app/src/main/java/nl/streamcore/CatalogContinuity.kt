@@ -68,6 +68,31 @@ internal class BundleHold(private val keep:Long=20_000L){
 }
 internal const val BUNDLE_RECHECK_MS=4_000L
 
+/**
+ * The rows of a list with the bundles that were made since it was read. Reading a large catalog again can take minutes to come
+ * round; what the user just saw being matched belongs together right away. Returns [rows] itself when nothing changed.
+ */
+internal fun withNewBundles(rows:List<CatalogRailRow>,members:List<PublishedMember>):List<CatalogRailRow>{
+    if(members.isEmpty())return rows
+    val bundles=members.associate{PhysicalCatalogKey(it.source,it.id) to "g:"+it.logicalId}
+    // A count can include versions that are not in this list, so it is changed and not counted again.
+    val counts=HashMap<String,Int>();val moved=HashMap<PhysicalCatalogKey,String>()
+    for(row in rows){
+        val next=bundles[row.physicalKey]
+        if(next!=null && next!=row.presentationKey)moved[row.physicalKey]=next
+        else counts[row.presentationKey]=row.variantCount
+    }
+    if(moved.isEmpty())return rows
+    val left=rows.filter{it.physicalKey in moved}.groupingBy{it.presentationKey}.eachCount()
+    val joined=moved.values.groupingBy{it}.eachCount()
+    return rows.map{row->
+        val key=moved[row.physicalKey] ?: row.presentationKey
+        if(key!=row.presentationKey || key in left || key in joined)
+            row.copy(presentationKey=key,variantCount=((counts[key] ?: 0)-(left[key] ?: 0)+(joined[key] ?: 0)).coerceAtLeast(1))
+        else row
+    }
+}
+
 internal val CatalogRailRow.physicalKey get()=PhysicalCatalogKey(source,id)
 /** The place of a card in a list: the stream that it shows, so a card stays the same card when it becomes a bundle. */
 internal val CollectionEntry.place:String get()=row?.let{seamlessPlace(it.source,it.id)} ?: key

@@ -129,6 +129,8 @@ private const val RAIL_READ_MS=45_000L
 private const val RAIL_WATCHDOG_MS=60_000L
 /** A refresh may use only a small share of the time; the read itself can take seconds. */
 internal fun railRefreshDelay(readMillis:Long):Long=(readMillis*20).coerceIn(15_000L,300_000L)
+/** A bundle gets its time just before it is stored; a read that began in between did not see it. */
+private const val BUNDLE_COMMIT_NANOS=5_000_000_000L
 internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean=false)
 
 @Composable internal fun rememberCatalogRails(vm:MainModel,scope:CatalogBrowseScope,session:String,sourceScope:String,
@@ -147,6 +149,9 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
     var ranking by remember(request,bundled){mutableStateOf(initial?.ranking)}
     var eligibilityRevision by remember(request){mutableLongStateOf(0L)}
     var changes by remember(request){mutableLongStateOf(0L)}
+    // When the read of [rows] began; an index of another screen may be older than any bundle of this session.
+    var readAt by remember(request,bundled){mutableLongStateOf(if(initial!=null)1L else 0L)}
+    var genresRead by remember(scope.sources,scope.kind,language){mutableStateOf(false)}
     val inputs by rememberUpdatedState(RailInputs(scope,session,sourceScope,changes))
     val firstInputs=remember(request,bundled){inputs}
     var observed by remember{mutableStateOf(false)}
@@ -172,12 +177,16 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
         if(!enabled)return@LaunchedEffect
         val requestedRevision=eligibilityRevision
         // An index handed over by another screen is current until the catalog or the identities change.
-        if(initial!=null && index===initial && requestedRevision==0L)snapshotFlow{inputs}.first{it!=firstInputs}
+        if(initial!=null && index===initial && requestedRevision==0L){
+            val seen=vm.engine.db.changes.mark()
+            merge(snapshotFlow{inputs}.filter{it!=firstInputs}.map{},vm.engine.db.changes.after(seen).map{}).first()
+        }
         if(scope.sources.isEmpty()){rows=emptyList();return@LaunchedEffect}
         val hold=BundleHold()
         while(isActive){
             // This is a foreground browse, not optional work. No shared gate/mutex.
             val started=android.os.SystemClock.elapsedRealtime()
+            val startedNanos=android.os.SystemClock.elapsedRealtimeNanos()
             val wanted=inputs
             var waiting=false
             var mark:Long?=null
@@ -192,7 +201,7 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
                     }
                 }
                 if(requestedRevision==eligibilityRevision){
-                    if(next!=null){rows=next;error=false;mark=before}
+                    if(next!=null){rows=next;readAt=startedNanos;error=false;mark=before}
                     else if(rows==null)error=true
                 }
             }catch(e:CancellationException){throw e}
@@ -204,6 +213,24 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
             withTimeoutOrNull(if(waiting)BUNDLE_RECHECK_MS else (railRefreshDelay(elapsed)-settle).coerceAtLeast(1L)){snapshotFlow{inputs}.first{it!=wanted}}
             // As long as nothing was bundled, hidden or replaced, another read would give the same rails.
             if(!waiting)mark?.let{seen->merge(snapshotFlow{inputs}.filter{it!=wanted}.map{},vm.engine.db.changes.after(seen).map{}).first()}
+        }
+    }
+    // Between two reads of the whole list, bundles that were just made join in place.
+    LaunchedEffect(request,bundled,enabled,eligibilityRevision){
+        if(!enabled || !bundled)return@LaunchedEffect
+        while(isActive){
+            snapshotFlow{readAt}.first{it>0L}
+            val seen=vm.engine.db.changes.mark();val from=readAt;val wanted=inputs
+            val shown=rows ?: initial?.rows?.takeIf{index===initial}
+            if(shown!=null)try{
+                val next=withContext(Dispatchers.IO){
+                    withNewBundles(shown,vm.engine.db.identityIndex().membersSince(scope.kind.name,wanted.scope.sources,wanted.session,wanted.sourceScope,(from-BUNDLE_COMMIT_NANOS).coerceAtLeast(0L)))
+                }
+                // A complete read that finished meanwhile is newer than what this one started from.
+                if(next!==shown && readAt==from)rows=next
+            }catch(e:CancellationException){throw e}catch(_:Exception){/* The next read of the whole list has them too. */}
+            merge(snapshotFlow{readAt}.filter{it!=from}.map{},vm.engine.db.changes.after(seen).map{}).first()
+            delay(800)
         }
     }
     // A native reader waiting for a saturated IO lane must not leave the UI spinning forever.
@@ -233,12 +260,15 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
                         }
                     }.also{CatalogPopularity.publish(scope.kind,popularity(votes))}
                 }
+                genresRead=true
                 delay(30000L)
             }
-        }catch(e:CancellationException){throw e}catch(_:Exception){metadata=emptyMap()}
+        }catch(e:CancellationException){throw e}catch(_:Exception){metadata=emptyMap();genresRead=true}
     }
-    LaunchedEffect(rows,rules,channelRules,metadata,scope.kind,scope.search.isNotBlank(),enabled,eligibilityRevision){
+    LaunchedEffect(rows,rules,channelRules,metadata,genresRead,scope.kind,scope.search.isNotBlank(),enabled,eligibilityRevision){
         if(!enabled)return@LaunchedEffect
+        // The index of another screen already has its genres; without them those rows would leave and come back.
+        if(initial!=null && index===initial && !genresRead)return@LaunchedEffect
         val snapshot=rows ?: return@LaunchedEffect
         val requestedRevision=eligibilityRevision
         if(c.sort==BrowseSort.ADDED_NEW && ranking==null)ranking=CatalogRanking(System.currentTimeMillis(),CatalogPopularity.of(scope.kind))

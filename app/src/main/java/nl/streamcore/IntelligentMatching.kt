@@ -12,10 +12,31 @@ internal fun rankMetadataMatches(query:MetadataQuery,candidates:List<HeadlessCan
     val sorted=plausible.sortedWith(compareByDescending<HeadlessCandidate>{query.year!=null && it.year==query.year}
         .thenByDescending{it.year ?: 0}.thenByDescending{it.votes ?: 0}.thenBy{it.handle})
     val automatic=compatible.singleOrNull()?.takeIf{c->
-        if(query.year==null)matches.size==1 && c.year!=null else matches.none{it.handle!=c.handle && it.year==null}
-    }
+        // A namesake without a release year only counts when people know it at least as well.
+        if(query.year==null)matches.size==1 && c.year!=null else matches.none{it.handle!=c.handle && it.year==null && (it.votes ?: 0).let{n->n>0 && n>=(c.votes ?: 0)}}
+    } ?: if(matches.isEmpty())onlyLongerTitle(query,sameKind) else null
     return MatchRanking(sorted,automatic,automatic)
 }
+
+/**
+ * The one title of the same year that is the same but for a subtitle: "Harbor Light" and "Harbor Light: The Return". A number
+ * in the difference can mean another part, so that stays a choice.
+ */
+private fun onlyLongerTitle(query:MetadataQuery,sameKind:List<HeadlessCandidate>):HeadlessCandidate?{
+    if(query.year==null)return null
+    val wanted=words(query.title)
+    fun extends(other:List<String>):Boolean{
+        val (short,long)=if(wanted.size<other.size)wanted to other else other to wanted
+        return short.size>=2 && short.size<long.size && long.take(short.size)==short && long.drop(short.size).none{it in partNames || it.any(Char::isDigit)}
+    }
+    // Another title of that year, or one without a year, could be the right one as well.
+    return sameKind.filter{it.year==null || it.year==query.year}.singleOrNull()?.takeIf{c->
+        c.year==query.year && listOfNotNull(c.title,c.originalTitle).any{extends(words(it))}
+    }
+}
+private val partNames=setOf("i","ii","iii","iv","v","vi","vii","viii","ix","x","part","deel","chapter","hoofdstuk","volume","vol","season","seizoen")
+private fun words(title:String)=title.split(wordBreak).map(SearchNormalizer::normalize).filter{it.isNotBlank()}
+private val wordBreak=Regex("[^\\p{L}\\p{M}\\p{N}'’]+")
 
 internal data class PosterCandidateChoice(val recommended:HeadlessCandidate?,val automatic:HeadlessCandidate?,val reason:String="")
 internal fun rankPosterMatches(query:MetadataQuery,candidates:List<HeadlessCandidate>,reference:PosterFingerprint,
@@ -41,8 +62,9 @@ internal fun rankPosterMatches(query:MetadataQuery,candidates:List<HeadlessCandi
         tr("Concurrerende beeldmatches: ")+(strongCandidates.ifEmpty{possibleCandidates}).joinToString{label(it)}
         else tr("Geen bruikbare beeldmatch · ")+images.size+"/"+plausible.size+tr(" kandidaatposters"))
     val competitors=plausible.filter{it!=best}
-    val titleSafe=exact(best) || refs.any{ref->PosterMatching.distances(ref,images.getValue(best.handle)).let{it.size==6 && it[0]<=4 && it[1]<=4}}
     val strongBest=strong(best)>0
+    // The artwork of the stream itself on a title of the same year is enough, also with a language banner over it.
+    val titleSafe=exact(best) || strongBest && query.year!=null && best.year==query.year || refs.any{ref->PosterMatching.distances(ref,images.getValue(best.handle)).let{it.size==6 && it[0]<=4 && it[1]<=4}}
     // Distinct confirmed source artwork can corroborate a possible exact-title match.
     // Unknown/same-year unseen competitors and actual competing strong evidence still block.
     val corroborated=possible(best)>=2

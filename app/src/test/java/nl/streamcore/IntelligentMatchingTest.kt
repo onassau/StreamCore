@@ -41,6 +41,42 @@ class IntelligentMatchingTest{
         assertNull(rankMetadataMatches(q.copy(year=2025),listOf(c("new"),c("unknown",year=null))).automatic)
         assertEquals(c("only"),rankMetadataMatches(q,listOf(c("only"))).automatic)
     }
+    @Test fun aNamesakeWithoutAYearOnlyCountsWhenItIsKnown(){
+        val film=c("new").copy(votes=0)
+        for(votes in listOf(null,0))assertEquals(film,rankMetadataMatches(q.copy(year=2025),listOf(film,c("unknown",year=null).copy(votes=votes))).automatic)
+        assertNull(rankMetadataMatches(q.copy(year=2025),listOf(film,c("unknown",year=null).copy(votes=1))).automatic)
+    }
+    @Test fun theOnlyTitleOfTheYearMayHaveASubtitle(){
+        val query=q.copy(year=2025)
+        fun automatic(title:String,vararg others:HeadlessCandidate,asked:MetadataQuery=query)=rankMetadataMatches(asked,listOf(c("a",title),*others)).automatic?.handle
+        assertEquals("a",automatic("Safe House: The Return"))
+        assertEquals("a",automatic("Safe House",asked=q.copy(title="Safe House - The Return",year=2025)))
+        assertEquals("Another year does not compete","a",automatic("Safe House: The Return",c("old","Safe House Stories",2012)))
+        for(other in listOf("Safe House 2","Safe House II","Safe House Part Two","The Safe House","Safe Houses","House"))assertNull(other,automatic(other))
+        assertNull("One word says too little",automatic("Safe House",asked=q.copy(title="Safe",year=2025)))
+        assertNull(automatic("Safe House: The Return",c("b","Other",2025)));assertNull(automatic("Safe House: The Return",c("b","Other",null)))
+        assertNull("The same title from another year may be meant",automatic("Safe House: The Return",c("b",year=2024)))
+        assertNull("Without a year of the stream",automatic("Safe House: The Return",asked=q))
+    }
+    @Test fun aRuleOfTheUserLeadsToATitleOnlyWithTheYearOfTheStream(){
+        val rules=setOf("XYZ")
+        fun pick(media:Media,vararg found:HeadlessCandidate)=presentationMetadataQuery(media,learned=rules).let{automaticTextMetadataMatch(media,rules,it,rankMetadataMatches(it,found.toList()))}
+        val media=Media("a","s","[XYZ] Safe House",MediaKind.MOVIE,providerYear=2025)
+        assertTrue(requiresTitleReview(media,rules));assertFalse(allowsAutomaticVisualMetadata(media,rules))
+        assertEquals(c("a"),pick(media,c("a")))
+        assertNull("Two of them",pick(media,c("a"),c("b")));assertNull("Another year",pick(media,c("a",year=2024)))
+        assertNull("Only exact titles after a rule",pick(media,c("a","Safe House: The Return")))
+        assertNull("No year",pick(media.copy(providerYear=null),c("a")))
+    }
+    @Test fun strongArtworkOfTheSameYearConfirmsAnotherTitle(){
+        val query=q.copy(title="Veilig huis",year=2025);val a=PosterFingerprint(List(6){0x123456789abcdefL},67)
+        // The top of the picture is changed, as by a language banner: strong, but not nearly the same.
+        val banner=a.copy(hashes=a.hashes.mapIndexed{i,h->if(i==0)h xor 255L else h})
+        assertTrue(PosterMatching.strong(a,banner))
+        assertEquals(c("a"),rankPosterMatches(query,listOf(c("a")),a,mapOf("a" to banner)).automatic)
+        assertNull("Year unknown",rankPosterMatches(query.copy(year=null),listOf(c("a")),a,mapOf("a" to banner)).automatic)
+        assertNull("Two with that artwork",rankPosterMatches(query,listOf(c("a"),c("b")),a,mapOf("a" to banner,"b" to a)).automatic)
+    }
     @Test fun sharedSearchFallbackKeepsOriginalYearSafety()=kotlinx.coroutines.runBlocking{
         val asked=mutableListOf<MetadataQuery>()
         val query=q.copy(year=2012)

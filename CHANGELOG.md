@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.3 — A faster app (development · code 157)
+## v0.9.3 — A faster app (development · code 158)
 
 ![Before and after, per action](docs/diagrams/speed-v093.svg)
 
@@ -14,6 +14,13 @@
 What you see stays the same: every list is compared with the previous version for each filter and order, with hidden titles and after a new import. The first start after the update prepares the catalog and the metadata once; nothing has to be imported again. The add-ons need no update.
 
 Measured on a computer with a made-up catalog of 58,710 films, 21,467 series and 10,374 channels, not on a phone. [What was measured and how it works](docs/speed.md).
+
+**Collections and categories that keep up** (code 158)
+
+- **Versions join while you look.** An opened category or collection kept the rows it started with, so two cards with the same match stayed apart. They now come together a moment after they are matched, and the page has its titles compared like the catalog does. [How it works](docs/catalog-continuity.md#v093--bundles-that-join-right-away).
+- **Fewer titles wait for you.** The first suggestion is taken when it clearly fits: also after a title rule of your own, with a subtitle that your provider leaves out, or when the poster of the stream is on it. Two films with the same name and year, another year, and everything you chose or refused yourself stay as they were. [The rules](docs/automatic-poster-matching.md#v093--more-clear-suggestions-are-taken).
+- **"Ahead" works here too.** The next 50 titles below the screen are looked up as soon as the ones on screen are done.
+- **Slow scrolling no longer starts a lookup over.** It is finished as long as its title is still on screen, and comparing one title no longer stops the lookup of the next.
 
 ## v0.9.2 — Watch on another device, and every list stays put (development · code 156)
 

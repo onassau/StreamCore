@@ -12,7 +12,7 @@ internal data class MetadataSubject(val media:Media,val language:String,val choi
     val query=presentationMetadataQuery(media,language,learned)
     /** Whether a card may be looked up without asking: nothing usable is stored, and the title is clear enough. */
     fun wantsLookup()=state?.stale!=false && (state==null || match!=null) &&
-        (match!=null || !requiresTitleReview(media,learned) || allowsAutomaticVisualMetadata(media,learned)) &&
+        (match!=null || !requiresTitleReview(media,learned) || allowsAutomaticTextMetadata(media,learned)) &&
         match?.let{!it.trusted(choice) || it.sourceYear!=media.identity().year}!=true
     companion object{fun gateKey(key:String,choice:ExtensionChoice)=key+":"+choice.component.flattenToString()+":"+choice.fingerprint}
 }

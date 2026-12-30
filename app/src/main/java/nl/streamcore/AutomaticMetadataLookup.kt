@@ -58,11 +58,18 @@ internal fun allowsAutomaticVisualMetadata(m:Media,learned:Set<String>):Boolean{
         (raw.year==null || raw.year==clean.year)
 }
 
-/** Allow a unique exact title + known year after built-in cleanup, never a learned rewrite or conflict. */
+/** A rule that the user made can lead to a title too, when the year of the stream itself is known and stays the same. */
+internal fun allowsAutomaticTextMetadata(m:Media,learned:Set<String>):Boolean{
+    if(allowsAutomaticVisualMetadata(m,learned))return true
+    val raw=m.identity();val clean=m.presentationIdentity(learned)
+    return !raw.conflict && !clean.conflict && clean.year!=null && (raw.year==null || raw.year==clean.year)
+}
+
+/** Allow a unique exact title + known year after built-in cleanup or a rule of the user, never a conflict. */
 internal fun automaticTextMetadataMatch(m:Media,learned:Set<String>,query:MetadataQuery,ranking:MatchRanking):HeadlessCandidate?{
     if(m.identity().conflict || m.presentationIdentity(learned).conflict)return null
     val candidate=ranking.automatic ?: return null
     if(!requiresTitleReview(m,learned))return candidate
-    return candidate.takeIf{allowsAutomaticVisualMetadata(m,learned) && (query.year==null || candidate.year==query.year) && candidate.year!=null && candidate.kind==query.kind &&
+    return candidate.takeIf{allowsAutomaticTextMetadata(m,learned) && (query.year==null || candidate.year==query.year) && candidate.year!=null && candidate.kind==query.kind &&
         listOfNotNull(candidate.title,candidate.originalTitle).any{SearchNormalizer.normalize(it)==SearchNormalizer.normalize(query.title)}}
 }
