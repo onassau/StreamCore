@@ -244,22 +244,22 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
         if(!enabled)return@LaunchedEffect
         try{
             val cache=withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),vm.engine.crypto)}
+            var seen:Pair<Long,RatingState>?=null
             while(isActive){
-                val stamps=cache.stamps().first()
-                metadata=withContext(Dispatchers.IO){
-                    val entries=cache.digests(stamps);val votes=mutableListOf<VoteCount>();val scores=TitleRatings.state.value
+                val scores=TitleRatings.state.value;val known=withContext(Dispatchers.IO){cache.known()}
+                if(seen!=known.revision to scores)metadata=withContext(Dispatchers.IO){
+                    val votes=mutableListOf<VoteCount>()
                     buildMap<MetadataFilterIdentity,List<String>>{
-                        for(stamp in stamps){
-                            val entry=entries[stamp.key] ?: continue
-                            val id=entry.identity ?: continue
-                            if(id.kind==scope.kind.name && entry.language==language){
-                                scores.apply(stamp.key,entry.record).let{r->r.votes?.takeIf{it>0}?.let{votes+=VoteCount(PhysicalCatalogKey(id.source,id.id),r.scoreSource ?: r.provider,it)}}
-                                val genres=entry.record.details?.genres.orEmpty()
-                                if(id.source in scope.sources && genres.isNotEmpty())put(id,genres)
+                        for(t in known.rows.values){
+                            val id=t.identity ?: continue
+                            if(id.kind==scope.kind.name && t.language==language){
+                                scores.score(t.key,t.rating,t.votes).let{s->s.votes?.takeIf{it>0}?.let{votes+=VoteCount(PhysicalCatalogKey(id.source,id.id),s.source ?: t.provider,it)}}
+                                if(id.source in scope.sources && t.genres.isNotEmpty())put(id,t.genres)
                             }
                         }
                     }.also{CatalogPopularity.publish(scope.kind,popularity(votes))}
                 }
+                seen=known.revision to scores
                 genresRead=true
                 delay(30000L)
             }

@@ -58,10 +58,10 @@ class CatalogSelectionTest{
     private fun hex(v:String)=sqlHex(v)
     private fun scopes():List<Triple<CatalogBrowseScope,String?,String?>>{
         val movie=MediaKind.MOVIE
-        fun s(choice:BrowseChoice=BrowseChoice(sort=BrowseSort.TITLE_ASC),search:String="",sources:List<String> =ids,kind:MediaKind=movie,after:Long?=null,before:Long=Long.MAX_VALUE,keys:String?=null,mode:Int=0,watch:String="",alias:String="")=
+        fun s(choice:BrowseChoice=BrowseChoice(sort=BrowseSort.TITLE_ASC),search:String="",sources:List<String> =ids,kind:MediaKind=movie,after:Long?=null,before:Long=Long.MAX_VALUE,keys:KeyList?=null,mode:Int=0,watch:String="",alias:KeyList=KeyList.NONE)=
             CatalogBrowseScope(sources,kind,choice,search,after,before,keys,mode,watch,ProfileContext.LOCAL,alias)
         val m=media("one",movie,9)
-        val key=hex("one")+":"+hex("MO9")+":"+hex(m.title)+":"+(m.releaseDate?.toString() ?: "null")
+        val key=MetadataFilterIdentity.from(m).token()
         val watched=hex("one")+":"+hex("MO9")+":"+hex("new")+","+hex("two")+":"+hex("MO10")+":"+hex("new")+","
         return buildList{
             for(sort in BrowseSort.entries)for(sources in listOf(ids,listOf("one")))for(search in listOf("","zee 3"))add(Triple(s(BrowseChoice(sort=sort),search,sources),null,null))
@@ -74,11 +74,11 @@ class CatalogSelectionTest{
                 add(Triple(s(c{copy(favorites=true)}),null,null))
                 add(Triple(s(c{copy(yearFrom=2012,yearTo=2015)}),null,null))
                 add(Triple(s(c{this},after=3000L,before=9000L),null,null))
-                add(Triple(s(c{this},keys="$key,"),null,null))
-                add(Triple(s(c{this},keys=""),null,null))
+                add(Triple(s(c{this},keys=KeyList.of(key,MetadataFilterIdentity.from(media("two",movie,12)).token())),null,null))
+                add(Triple(s(c{this},keys=KeyList.NONE),null,null))
                 add(Triple(s(c{this},mode=1,watch=watched),null,null))
                 add(Triple(s(c{this},mode=2,watch=watched),null,null))
-                add(Triple(s(c{this},search="niets",alias="MOVIE:$key:"+hex("new")+","),null,null))
+                add(Triple(s(c{this},search="niets",alias=KeyList.of(MetadataFilterIdentity.from(m).searchAliasToken(m.identity().year))),null,null))
                 add(Triple(s(c{this},search="Bär & Co"),null,null))
                 add(Triple(s(c{this},search="!!"),null,null))
                 add(Triple(s(c{this},search="a".repeat(300)),null,null))

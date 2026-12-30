@@ -5,6 +5,7 @@ Measures importing, browsing, searching, rails, bundling, the TV guide and store
 ```sh
 tools/speed/run.sh        # the full catalog, about three minutes
 tools/speed/run.sh 0.02   # a quick try
+tools/speed/run.sh known  # filters, other titles and recommendations over 50,000 stored descriptions, about two minutes
 ```
 
 It needs Gradle, JDK 17 and an Android SDK, as a normal build does. Each line is the middle one of several runs in milliseconds, then the first run.

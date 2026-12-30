@@ -123,7 +123,7 @@ class KeptOnDeviceTest{
     @Test fun moreThanAThousandDescriptionsStayAndTheOldestGoesFirst()=runBlocking{metadata{db,cache->
         for(i in 1..1200)cache.save("k$i",film(i),1000L+i)
         assertEquals(film(1),cache.read("k1"));assertEquals(film(1200),cache.read("k1200"))
-        assertEquals(METADATA_SCAN,db.cache().stamps().first().size)
+        assertEquals("Everything that is stored is looked through",1200,cache.known().rows.size)
         cache.save("k1",film(1),9000L)
         val beyond=db.cache().beyond(1000).toSet()
         assertEquals(200,beyond.size);assertFalse("k1" in beyond);assertTrue("k2" in beyond)

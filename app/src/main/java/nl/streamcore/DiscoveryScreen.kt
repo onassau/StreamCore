@@ -48,7 +48,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     BackHandler{nav.back()}
     val shelf=vm.shelves[kind]
     val sources=vm.sources.filter{it.enabled}.map{it.id}
-    val plain=remember(kind,sources,vm.profile){CatalogBrowseScope(sources,kind,BrowseChoice(excludedRegions=vm.browsePreferences.read(kind,"").excludedRegions),"",null,Long.MAX_VALUE,null,0,"",vm.profile,"")}
+    val plain=remember(kind,sources,vm.profile){CatalogBrowseScope(sources,kind,BrowseChoice(excludedRegions=vm.browsePreferences.read(kind,"").excludedRegions),"",null,Long.MAX_VALUE,null,0,"",vm.profile)}
     val scope=if(nav.filtered && shelf!=null)shelf.scope else plain
     val session by IdentityPublication.session.collectAsState()
     val load=rememberCatalogRails(vm,scope,session,remember(sources){identitySourceScope(sources)},vm.bundleEnabled,remember{vm.browsePreferences.genreRules()},remember{vm.browsePreferences.channelRules()},

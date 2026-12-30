@@ -90,7 +90,7 @@ class CatalogContinuityUiTest{
     @Test fun metadataThatFindsMoreTitlesAddsThemInPlace(){
         show()
         assertFalse(there("Other Name"))
-        ui.runOnUiThread{scope=scope.copy(searchAliasKeys=MetadataFilterIdentity.from(media("c","Other Name")).searchAliasToken("gen")+",")}
+        ui.runOnUiThread{scope=scope.copy(searchAliasKeys=KeyList.of(media("c","Other Name").let{MetadataFilterIdentity.from(it).searchAliasToken(it.identity().year)}))}
         ui.waitUntil(20_000){there("Other Name")}
         assertTrue(there("Harbor One"));assertEquals("The placeholder never came back",emptyList<String>(),empty)
     }
