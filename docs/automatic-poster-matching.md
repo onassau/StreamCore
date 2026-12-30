@@ -62,3 +62,18 @@ The owner verified three variants of the same film on one card, but the recommen
 The raw normalized provider title remains a discovery bucket, not the global work ID. An independently verified namespace/ID and known compatible metadata year can publish an opaque stable identity across distinct buckets, including independently matched singleton rows. Confirmed local units can extend the identity but provisional groups, unknown years, competing same-year identities and negative reviews cannot. Publication remains scoped to current generation/session and enabled providers. Detail candidates revalidate every participating bucket, and normal playback filters and source visibility still apply; automatic failover retains its stricter same-title timeline checks. Cross-title grouping can be changed through metadata correction; pair review/reset remains local to the original bucket. No unverified display-title equivalence or watch-state transfer.
 
 Search matches at least one eligible member of a canonical group, then includes other eligible members in the count and language summary. Known explicitly delimited provider language prefixes may be removed from metadata queries without changing raw identity, but arbitrary learned or technical cleanup still requires review. Background acquisition remains bounded: duplicate/checkpointed catalog buckets and offered singleton rows, not a bulk metadata request for every unlinked title. Physical tests: both translated queries yield one card with equal eligible stream counts; manual correction, hidden providers, distinct remakes, and compact/expanded Time Machine actions remain safe.
+
+## v0.9.3 — More clear suggestions are taken
+
+Build 158, at the request of the owner: a first suggestion that clearly fits should not wait for a person. The rules are the same for cards, details, film series and background work.
+
+| Situation | Before | Now |
+| --- | --- | --- |
+| A title rule of the user leads to exactly this title, and the year of the stream is known and the same | Not looked up from a list, and a choice in the details | Taken |
+| Another film with this title has no release year | Always a choice | Only a choice when that one has votes, and at least as many |
+| The only film of that year has the same title with a subtitle more or less, of two words or longer | Poster needed | Taken, unless the difference holds a number or a word such as "part" |
+| The same year, another title, and only this candidate has the poster of the stream, also under a language banner | Nearly identical poster needed | A strong match is enough |
+
+Still a choice: two films with the same title and year, another or an unknown year, and a stream whose title and date disagree. What somebody confirmed or refused is never replaced. A title rule does not count as proof for posters, only for an exact title. `IntelligentMatchingTest` holds each row of the table and its opposite.
+
+Not measured on a real catalog: how many titles this settles, and whether a wrong one gets through.

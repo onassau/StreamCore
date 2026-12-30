@@ -169,7 +169,7 @@ internal fun Availability.icon()=when(this){
         CardLines()
     }
     else{
-        if(compare)LaunchedEffect(m,vm.identityEnabled){if(vm.identityEnabled)vm.identityRunner.offer(listOf(m))}
+        if(compare)LaunchedEffect(m,vm.identityEnabled,vm.identityEpoch){if(vm.identityEnabled)vm.identityRunner.offer(listOf(m))}
         Box(Modifier.joined(row.source+":"+row.id,row.variantCount)){
             MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails,poster=true)
         }

@@ -65,3 +65,9 @@ Since build 147 the numbers are only in the terminal. The five levels and their 
 - Verify opening detail, scroll, poster rules, explicit matches, background opt-ins and import/playback independently.
 
 Exact Android CI and physical owner UAT pending.
+
+## v0.9.3 — Looking ahead in collections
+
+- **A page of Discover looks ahead.** `LookAhead` gives the 50 titles after the last one on screen to the list around it, once scrolling stops. They are P2 and only start when everything on screen (P1) is done. The rows on the start pages do not look ahead yet; the catalog grid already did.
+- **A lookup survives scrolling** while its title is still on screen. Each new row used to cancel it, so slow scrolling never finished one.
+- **A match no longer interrupts the next lookup.** The title that was just matched was compared as P0 and cancelled what ran. It is P1 now, in front of the other titles that wait to be compared. "Details" in the bar therefore no longer counts it.

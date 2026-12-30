@@ -8,7 +8,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.*
 import kotlinx.coroutines.test.StandardTestDispatcher
 import org.junit.After
 import org.junit.Assert.*
@@ -37,15 +37,52 @@ class CatalogContinuityUiTest{
         vm.engine.dao.activate(ActiveCatalog(source,"MOVIE","gen"))
     }
     @After fun empty()=runBlocking{vm.engine.dao.deleteVisibility(source);vm.engine.dao.deleteActive(source);vm.engine.dao.purgeAbandoned(source)}
-    private fun show(){
+    private fun show(initial:CatalogRailIndex?=null){
         ui.setContent{StreamTheme{
-            val load=rememberCatalogRails(vm,scope,session,"scope",true,emptyList(),emptyList(),true)
+            val load=rememberCatalogRails(vm,scope,session,"scope",true,emptyList(),emptyList(),true,initial)
             var shown by remember{mutableStateOf(false)}
             // Every value that is drawn, also one that lasts a single frame.
             SideEffect{if(load.index!=null){shown=true} else if(shown)empty+=scope.toString()}
             CatalogRailContent(load,CatalogRailMode.CHANNEL,vm,scope,{_,_->},{},rememberSaveableStateHolder(),active=false)
         }}
         ui.waitUntil(20_000){there("Harbor One") && there("Harbor Two")}
+    }
+    private fun bundle(title:String,vararg ids:String)=runBlocking{
+        val dao=vm.engine.db.identityIndex()
+        dao.putMembers(ids.map{LogicalMember(source,it,"MOVIE",title,"canonical:harbor","CONFIRMED","seen")})
+        dao.publish(LogicalPublication("MOVIE",title,"seen",session,dao.activeStamp(),"scope",android.os.SystemClock.elapsedRealtimeNanos()))
+    }
+    private fun cards()=ui.onAllNodesWithText("Harbor",substring=true).fetchSemanticsNodes().size
+    /** A page of Discover starts with the rails of the catalog under it, and used to keep them as they were. */
+    @Test fun aNewBundleJoinsOnAPageThatStartedFromTheRailsOfAnother(){
+        val index=runBlocking{buildCatalogRails(collapseRailProjection(vm.engine.db.readRailProjection(scope,session,"scope",true)),emptyList(),emptyMap(),"MOVIE",emptyList())}
+        show(index)
+        assertEquals(2,cards())
+        // Two titles with the same metadata, each compared by itself.
+        bundle(media("a","Harbor One").identity().key,"a");bundle(media("b","Harbor Two").identity().key,"b")
+        ui.waitUntil(20_000){cards()==1}
+        assertEquals("The placeholder never came back",emptyList<String>(),empty)
+    }
+    @Test fun aNewBundleJoinsInTheRowsOnScreen(){
+        show()
+        bundle(media("a","Harbor One").identity().key,"a");bundle(media("b","Harbor Two").identity().key,"b")
+        ui.waitUntil(20_000){cards()==1}
+        assertEquals("The placeholder never came back",emptyList<String>(),empty)
+    }
+    /** Nothing else offers these titles: the sweep over the whole catalog waits until the phone has been idle. */
+    @Test fun aCollectionHasTheTitlesOnScreenCompared()=runBlocking{
+        vm.engine.dao.insert(listOf("e","f").map{vm.engine.crypto.row(media(it,"Lantern Bay").copy(providerYear=2024),"gen")})
+        val rows=collapseRailProjection(vm.engine.db.readRailProjection(scope.copy(search="lantern"),session,"scope",true))
+        assertEquals("Apart at first",listOf(1,1),rows.map{it.variantCount})
+        val page=DiscoveryContext(vm,DiscoveryNavigator(),MediaKind.MOVIE,scope,null,false,emptyList(),RailCards(),{_,_->},{})
+        ui.setContent{StreamTheme{EntryGrid(rows.map{CollectionEntry(it,null)},page,false,CollectionSort.SOURCE,AvailabilityFilter.ALL){}}}
+        ui.waitUntil(20_000){there("Lantern Bay")}
+        val work=launch(Dispatchers.IO){vm.identityRunner.run(listOf(source))}
+        try{
+            suspend fun together()=vm.engine.db.identityIndex().membersSince("MOVIE",listOf(source),IdentityPublication.session.value,identitySourceScope(listOf(source)),0L).filter{it.id in setOf("e","f")}
+            withTimeout(20_000){while(together().size<2)delay(200)}
+            assertEquals(1,together().map{it.logicalId}.distinct().size)
+        }finally{work.cancelAndJoin()}
     }
     private fun there(title:String)=ui.onAllNodesWithText(title,substring=true).fetchSemanticsNodes().isNotEmpty()
 

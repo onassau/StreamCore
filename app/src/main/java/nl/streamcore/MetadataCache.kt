@@ -113,7 +113,8 @@ internal class MetadataCache(internal val db:MetadataCacheDb,internal val crypto
             else{
                 val dao=cat.identityIndex()
                 dao.unpublish(identity.kind,title)
-                dao.putPending(listOf(PendingIdentity(identity.kind,title,2,System.currentTimeMillis())))
+                // In front of what else is on screen, but not before it: the lookups of the other cards go on meanwhile.
+                dao.putPending(listOf(PendingIdentity(identity.kind,title,1,0L)))
                 dao.trimQueue()
             }
         }

@@ -22,6 +22,16 @@ class OnScreenPostersTest{
         shelf.moved(3,film("d"),at(0f,400f))
         assertEquals("The same place shows another title",listOf("d"),shelf.visible().map{it.id})
     }
+    @Test fun whatComesAfterTheScreenIsAskedNext(){
+        val films=(0..99).map{film("$it")};val plan=posterPlan(films.subList(4,8),films.subList(6,60),Media::id)
+        assertEquals("On screen first, and nothing twice",films.subList(4,60).mapIndexed{i,m->(if(i<4)1 else 2) to m},plan)
+        assertTrue("Nothing on screen: a page under another one, or an empty list",posterPlan(emptyList(),films,Media::id).isEmpty())
+        // One place of the grid belongs to its header.
+        assertEquals((8..57).toList(),afterScreen((0..99).toList(),8,1))
+        assertEquals("Only the header is on screen",(0..49).toList(),afterScreen((0..99).toList(),0,1))
+        assertEquals("At the end",emptyList<Int>(),afterScreen((0..9).toList(),10,1))
+        assertEquals("Not drawn yet",emptyList<Int>(),afterScreen((0..9).toList(),-1,1))
+    }
     @Test fun theScreenDecidesWhatIsNextInAList(){
         val left=mutableListOf("a","b","c","d")
         assertEquals("c",takeOnScreenFirst(left,setOf("c","d")))

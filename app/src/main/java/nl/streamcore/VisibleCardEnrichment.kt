@@ -13,9 +13,12 @@ import kotlinx.coroutines.flow.*
 
 /** Every card that a screen full of rails can show, also on a tablet. */
 private const val RAIL_WINDOW=40
+/** What is on screen first, then what comes after it. Nothing on screen means that there is no list to run ahead of. */
+internal fun posterPlan(visible:List<Media>,ahead:List<Media>,key:(Media)->String):List<Pair<Int,Media>> =
+    visible.distinctBy(key).take(RAIL_WINDOW).map{1 to it}.let{shown->if(shown.isEmpty())shown else (shown+ahead.map{2 to it}).distinctBy{key(it.second)}.take(RAIL_WINDOW+LOOK_AHEAD)}
 /** A bounded opt-in, foreground-only visible-card worker. Never scans the catalog or prompts for ambiguous matches. */
 @Composable internal fun VisibleCardEnrichment(active:Boolean,media:LazyPagingItems<Media>?,projection:List<PresentedCard>?,
-    grid:LazyGridState,sources:List<String>,list:LazyListState?=null,paused:Boolean=false,railCandidates:(()->List<Media>)?=null){
+    grid:LazyGridState,sources:List<String>,list:LazyListState?=null,paused:Boolean=false,railCandidates:(()->List<Media>)?=null,railAhead:()->List<Media> = {emptyList()}){
     val context=LocalContext.current.applicationContext
     val revision by MetadataPreferences.changes.collectAsState()
     val prefs=remember(context){MetadataPreferences(context)}
@@ -24,6 +27,7 @@ private const val RAIL_WINDOW=40
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val latestProjection by rememberUpdatedState(projection)
     val latestRails by rememberUpdatedState(railCandidates)
+    val latestAhead by rememberUpdatedState(railAhead)
     DisposableEffect(media){onDispose{ProcessQueueState.viewport(0,0);ProcessQueueState.viewportActive(null)}}
     val pausedLevels by PriorityExecution.paused.collectAsState()
     val executionPaused by ProcessTrace.executionPaused.collectAsState()
@@ -42,9 +46,12 @@ private const val RAIL_WINDOW=40
         }
         var pausedUntil=0L
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){
+            // A lookup takes seconds. It goes on while its title is still on screen, or slow scrolling would never finish one.
+            val lookups:CoroutineScope=this
+            var running:Pair<String,Job>?=null
             snapshotFlow{
                 val rails=latestRails
-                if(rails!=null)rails().filter{it.source in sources}.distinctBy{metadataCacheKey(it,language)}.take(RAIL_WINDOW).map{1 to it}
+                if(rails!=null)posterPlan(rails().filter{it.source in sources},latestAhead().filter{it.source in sources}){metadataCacheKey(it,language)}
                 else if(list?.isScrollInProgress ?: grid.isScrollInProgress)emptyList<Pair<Int,Media>>()
                 else if(media==null)emptyList()
                 else (list?.layoutInfo?.visibleItemsInfo?.map{it.index to it.key}
@@ -60,8 +67,10 @@ private const val RAIL_WINDOW=40
                 }.distinctBy{metadataCacheKey(it.second,language)}.take(62)
             }.distinctUntilChangedBy{items->items.map{it.first to metadataCacheKey(it.second,language)}}.collectLatest{viewport->
                 val visible=viewport
+                running?.let{(key,job)->if(visible.isNotEmpty() && visible.none{it.first==1 && metadataCacheKey(it.second,language)==key}){job.cancelAndJoin();running=null}}
                 if(visible.isEmpty()){ProcessQueueState.viewport(0,0);ProcessTrace.plan("viewport",emptyList());return@collectLatest}
                 delay(450)
+                running?.second?.join();running=null
                 var passes=0
                 while(isActive && passes++<2){
                 try{
@@ -90,7 +99,7 @@ private const val RAIL_WINDOW=40
                     val subject=try{engine.subject(m,language,choice,learned,sources)}catch(e:CancellationException){throw e}catch(_:Exception){continue}
                     if(!subject.wantsLookup())continue
                     if(engine.recent(subject) || DetailLookupGate.blocked(subject.gate))continue
-                    while(PriorityExecution.enabled(priority)){
+                    val job=lookups.launch{while(PriorityExecution.enabled(priority)){
                     val completed=PriorityExecution.run(priority) execution@{
                         try{
                             MetadataEngine.session(context,choice,ProcessTrace.media(m,"P"+priority,language),priority){
@@ -123,7 +132,9 @@ private const val RAIL_WINDOW=40
                     }
                     if(completed==true)break
                     delay(100)
-                    }
+                    }}
+                    running=key to job
+                    job.join();running=null
                     // No pause of our own: every request already keeps the interval of MetadataRateControl.
                     }finally{
                         planned.remove(priority to m)

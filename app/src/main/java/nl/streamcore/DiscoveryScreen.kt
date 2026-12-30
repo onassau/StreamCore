@@ -179,7 +179,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
 @Composable internal fun EntryCard(entry:CollectionEntry,c:DiscoveryContext,watched:Boolean=false,reason:String?=null){
     val row=entry.row
     if(row!=null)Column{
-        CatalogRowCard(row,c.kind,c.vm,c.scope,c.known,c.openMedia)
+        CatalogRowCard(row,c.kind,c.vm,c.scope,c.known,c.openMedia,compare=true)
         if(reason!=null)Text(reason,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary,maxLines=3,overflow=TextOverflow.Ellipsis)
     }
     else ExternalTitleCard(entry.title!!,watched){c.openExternal(entry.title.ref)}
@@ -201,7 +201,10 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
             if(order==sort)kept else sortEntries(kept,order)
         }
     }
-    LazyVerticalGrid(GridCells.Adaptive(108.dp),Modifier.fillMaxSize().testTag("collection-grid"),state=rememberGridFrom(top),contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
+    val grid=rememberGridFrom(top)
+    // The header is the first place of the grid.
+    LookAhead(grid,shown,1){entry->entry.row?.let{row->c.known.get(row) ?: c.vm.railMedia(row,c.kind)?.also{c.known.put(row,it)}}}
+    LazyVerticalGrid(GridCells.Adaptive(108.dp),Modifier.fillMaxSize().testTag("collection-grid"),state=grid,contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
         horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
         item(span={GridItemSpan(maxLineSpan)}){
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
