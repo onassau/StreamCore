@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.3 — A faster app (development · code 162)
+## v0.9.3 — A faster app (development · code 163)
 
 ![Before and after, per action](docs/diagrams/speed-v093.svg)
 
@@ -58,6 +58,14 @@ Tested with made-up accounts, not yet with real ones.
 - **A title you can read.** A film without a title in your language could turn into its original one, in another script. You now see the title of your source. With Companion v0.8.6 (build 27) the title and poster come in English instead.
 
 [How it works](docs/catalog-continuity.md#v093--a-match-is-compared-at-once).
+
+**Everything that is stored counts** (code 163)
+
+- **Filters on genre, score, age and running time use every stored title.** They only looked at the 1,000 that were stored last. The same goes for recommendations and for the row "Genres".
+- **Search on another title finds every stored film.** For example the translated name of a film that your provider lists in English. Search on the provider's own title already used the whole catalog.
+- **It stays fast**: with 50,000 stored titles, choosing a filter and opening the list takes less than a quarter of a second on a computer. A phone is slower and was not measured.
+
+The first start after the update reads the stored descriptions once more. [What was measured and how it works](docs/data-and-battery.md#v093--everything-that-is-stored-counts-build-163).
 
 ## v0.9.2 — Watch on another device, and every list stays put (development · code 156)
 

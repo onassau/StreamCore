@@ -24,7 +24,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * Everything that the app works out itself while metadata arrives (titles found under another name, resolved filters, the
  * current minute) stays out, so none of it is a reason to start the list over.
  */
-internal fun CatalogBrowseScope.request()=copy(after=null,before=Long.MAX_VALUE,metadataKeys=null,watchTokens="",searchAliasKeys="")
+internal fun CatalogBrowseScope.request()=copy(after=null,before=Long.MAX_VALUE,metadataKeys=null,watchTokens="",searchAliasKeys=KeyList.NONE)
 
 /** What a read of the rails depends on besides the request. A change leads to a new read behind the rails that are shown. */
 internal data class RailInputs(val scope:CatalogBrowseScope,val session:String,val sourceScope:String,val changes:Long)

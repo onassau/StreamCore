@@ -23,15 +23,18 @@ class SearchAndSeasonTest {
         assertTrue(SearchNormalizer.matches("","anything"))
     }
     @Test fun aliasSearchFailsClosedOnConflictingEvidence(){
-        val base=SearchAliasEvidence("row","component","fingerprint","generic","work-1",2005,
-            listOf("Harry Potter and the Goblet of Fire"))
-        val other=base.copy(titles=listOf("Harry Potter en de Vuurbeker"))
-        val documents=searchAliasDocuments(listOf(base,other))
-        assertEquals("row,",searchAliasKeys("goblet vuurbeker",documents))
-        assertEquals("",searchAliasKeys("goblet phoenix",documents))
-        assertTrue(searchAliasDocuments(listOf(base,other.copy(externalId="work-2"))).isEmpty())
-        assertTrue(searchAliasDocuments(listOf(base,other.copy(year=2002))).isEmpty())
-        assertTrue(searchAliasDocuments(listOf(base,other.copy(fingerprint="different"))).isEmpty())
+        val row=SearchAliasRow(MetadataFilterIdentity("s","1","Harry Potter and the Goblet of Fire","MOVIE",null),2005)
+        fun evidence(title:String,external:String="work-1",year:Int=2005,fingerprint:String="fingerprint",of:SearchAliasRow=row)=
+            SearchAliasEvidence(of,"component",fingerprint,"generic",external,year,listOf(of.identity.title,title))
+        val base=evidence("Harry Potter and the Goblet of Fire");val dutch="Harry Potter en de Vuurbeker"
+        val documents=searchAliasDocuments(listOf(base,evidence(dutch)))
+        assertEquals(KeyList.of(row.token()),searchAliasKeys("goblet vuurbeker",documents))
+        assertEquals(KeyList.NONE,searchAliasKeys("goblet phoenix",documents))
+        assertTrue(searchAliasDocuments(listOf(base,evidence(dutch,external="work-2"))).isEmpty())
+        assertTrue(searchAliasDocuments(listOf(base,evidence(dutch,year=2002))).isEmpty())
+        assertTrue(searchAliasDocuments(listOf(base,evidence(dutch,fingerprint="different"))).isEmpty())
+        // Without another title there is nothing to add to a search in the catalog itself.
+        assertTrue(searchAliasDocuments(listOf(base)).isEmpty())
     }
     @Test fun seasonMetadataAndCommonTitlePatterns(){
         fun episode(title:String,season:Int=0,number:Int=0)=Media(title,"source",title,MediaKind.EPISODE,seriesId="s",season=season,episode=number)

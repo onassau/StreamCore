@@ -86,7 +86,7 @@ internal class CatalogPagerCache(private val parent:CoroutineScope){
     @OptIn(ExperimentalCoroutinesApi::class)
     fun get(scope:CatalogBrowseScope,country:String?,category:String?,create:(CatalogBrowseScope)->Flow<PagingData<Media>>):Flow<PagingData<Media>>{
         val slot=scope.kind to scope.search.isNotBlank()
-        val key=Key(scope.copy(after=null,before=Long.MAX_VALUE,metadataKeys=null,watchTokens="",searchAliasKeys=""),country,category)
+        val key=Key(scope.copy(after=null,before=Long.MAX_VALUE,metadataKeys=null,watchTokens="",searchAliasKeys=KeyList.NONE),country,category)
         val old=entries[slot]
         if(old?.key==key){old.inputs.value=scope;return old.flow}
         old?.job?.cancel()
@@ -214,7 +214,7 @@ internal class CatalogReader(private val db:CatalogDb,internal val direct:SQLite
                 if(value.isEmpty())"SELECT NULL WHERE 0" else{
                     bind.addAll(value);value.joinToString(","){"?"}
                 }
-            }else{bind.add(value);"?"}
+            }else{bind.add(if(value is KeyList)value.bytes else value);"?"}
         }
         if(direct==null){
             val query=SimpleSQLiteQuery(sql,bind.toTypedArray())
@@ -226,6 +226,7 @@ internal class CatalogReader(private val db:CatalogDb,internal val direct:SQLite
                 null->query.bindNull(i+1)
                 is Number->query.bindLong(i+1,v.toLong())
                 is String->query.bindString(i+1,v)
+                is ByteArray->query.bindBlob(i+1,v)
                 else->error("Unsupported catalog query parameter")
             }}
             SQLiteCursor(driver,table,query).apply{if(windowBytes>0)window=CursorWindow("catalog",windowBytes)}

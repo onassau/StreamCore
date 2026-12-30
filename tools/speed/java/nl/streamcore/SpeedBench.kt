@@ -183,8 +183,8 @@ class SpeedBench{
         times("metadata: save one more"){cache.save(metadataCacheKey(list[3],lang),record(3),identity=MetadataFilterIdentity.from(list[3]),language=lang)}
         times("metadata: one card (record)"){cache.readState(metadataCacheKey(list[5],lang))?.record?.title}
         times("metadata: 62 cards, is it there"){list.take(62).count{cache.readState(metadataCacheKey(it,lang))?.stale==false}}
-        times("metadata: genres of all, every 30 s",3,1){cache.digests(cache.stamps().first()).size}
-        times("metadata: genres of all, after a start",3,1){db.digestMemory.clear();cache.digests(cache.stamps().first()).size}
+        times("metadata: genres of all, every 30 s",3,1){cache.known().rows.size}
+        times("metadata: genres of all, after a start",3,1){db.known.clear();cache.known().rows.size}
         times("metadata: 1000 cache keys"){list.map{metadataCacheKey(it,lang)}.size}
         times("text: 1000 card texts"){list.map{metadataCardText(it,null)}.size}
     }

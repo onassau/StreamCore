@@ -1,5 +1,7 @@
 # Intelligent catalog search · v0.6.6 code 54
 
+*Changed since, in build 163: other titles come from every stored description, not from the last 1,000, and the year of the evidence is compared inside the query. [How it works now](data-and-battery.md#v093--everything-that-is-stored-counts-build-163).*
+
 Planned for v0.9.5: [one search for films, series, cast and crew](search-suggestions.md), with suggestions while you type.
 
 ![Local query and filter pipeline](diagrams/intelligent-search.svg)
