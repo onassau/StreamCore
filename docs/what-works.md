@@ -148,13 +148,13 @@ Phone tests of v0.6.17 and later versions found faults that were then corrected;
 
 | Subject | Now | Plan |
 | --- | --- | --- |
-| "Is this title in my catalog?" | Lists, related titles and the TV guide each have rules of their own, so one screen can be sure where another is not | [v0.9.3](roadmap.md#planned-one-answer-and-one-form-of-storage) |
-| Favorites, watchlist, the watched filter and the Time Machine | Belong to one stream, not to the film | [v0.9.3](roadmap.md#planned-one-answer-and-one-form-of-storage) |
-| Your own title rules | Change names and lookups, but do not bring streams together in a bundle | [v0.9.3](roadmap.md#planned-the-order-until-v10) |
+| "Is this title in my catalog?" | Lists, related titles and the TV guide each have rules of their own, so one screen can be sure where another is not | [v0.9.4](roadmap.md#planned-one-answer-and-one-form-of-storage) |
+| Favorites, watchlist, the watched filter and the Time Machine | Belong to one stream, not to the film | [v0.9.4](roadmap.md#planned-one-answer-and-one-form-of-storage) |
+| Your own title rules | Change names and lookups, but do not bring streams together in a bundle | [v0.9.4](roadmap.md#planned-the-order-until-v10) |
 | Posters across different titles | Compared only within one title; other titles need a proven identity | [Roadmap](roadmap.md#1-immediate-priorities) |
 | The index | At most 100,000 titles, 256 copies per title | Measured on a large real catalog in v0.10.x |
-| Favorites and watched titles on other devices | Positions only, per profile | [v0.9.4](roadmap.md#planned-profiles-that-travel) |
-| Encrypted backup | Not built; there is an export of settings | [v0.9.5](roadmap.md#planned-the-order-until-v10) |
+| Favorites and watched titles on other devices | Positions only, per profile | [v0.9.5](roadmap.md#planned-profiles-that-travel) |
+| Encrypted backup | Not built; there is an export of settings | [v0.9.6](roadmap.md#planned-the-order-until-v10) |
 | Series between devices | Built, never proven on two devices | [v0.10.x](roadmap.md#planned-the-order-until-v10) |
 | Dividing lookups between devices | A trial only | [v1.2.x](distributed-stream-intelligence-roadmap.md) |
 
