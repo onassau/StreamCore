@@ -81,7 +81,7 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
 
 @Composable internal fun rememberSeamlessProjection(media:LazyPagingItems<Media>,dao:CatalogDao,
     scope:CatalogBrowseScope,session:String,sourceScope:String,
-    list:LazyListState,grid:LazyGridState,layout:CatalogLayout,large:Boolean=false,enabled:Boolean=true,changes:ListWatch?=null):List<PresentedCard>{
+    list:LazyListState,grid:LazyGridState,layout:CatalogLayout,large:Boolean=false,enabled:Boolean=true,changes:ListWatch?=null,identity:ProgressiveIdentityDao?=null):List<PresentedCard>{
     val rows=media.itemSnapshotList.items
     if(!enabled)return remember(rows){projectSeamless(rows,emptyList())}
     val ids=remember(rows){rows.map{it.id}.distinct()}
@@ -109,6 +109,20 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
                     delay(BUNDLE_RECHECK_MS)
                 }
             }}
+    }
+    // The read above takes a while and comes round every few seconds. What was just matched slides together at once.
+    LaunchedEffect(request,ids,session,sourceScope,lifecycle,identity,changes){
+        if(identity==null || changes==null || ids.isEmpty() || scope.sources.isEmpty() || ids.size+scope.sources.size>950)return@LaunchedEffect
+        val loaded=rows.map{PhysicalCatalogKey(it.source,it.id)}
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){
+            while(true){
+                val seen=changes.mark()
+                try{links=withNewMembers(links,loaded,identity.loadedMembers(scope.kind.name,scope.sources,ids,session,sourceScope))}
+                catch(e:CancellationException){throw e}catch(_:Exception){/* The next read of the whole list has them too. */}
+                changes.awaitAfter(seen)
+                delay(BUNDLE_PATCH_MS)
+            }
+        }
     }
     LaunchedEffect(scope,ids,titles,session,sourceScope,large,lifecycle){
         if(!large || ids.isEmpty() || titles.isEmpty() || scope.sources.isEmpty() ||

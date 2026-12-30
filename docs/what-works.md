@@ -1,6 +1,6 @@
 # What works, and how we know
 
-*Updated 30 December 2026, for the development version v0.9.3 (build 160).* [Documentation home](README.md) · [Roadmap](roadmap.md)
+*Updated 30 December 2026, for the development version v0.9.3 (build 162).* [Documentation home](README.md) · [Roadmap](roadmap.md)
 
 This page is the one place that says what StreamCore can do today, what proves it, and which decisions hold. Older design pages describe the moment they were written. **Where a page disagrees with this one, this one counts**; where this page disagrees with the code or a test, the code counts and this page needs a correction.
 
@@ -42,6 +42,8 @@ Everything in these tables is built and on `develop`. **Released** means that it
 | Lists that stay in place while posters and bundles arrive | v0.9.1, every list since v0.9.2 | Develop | [Every view](../app/src/androidTest/java/nl/streamcore/CatalogViewsContinuityTest.kt), [on screen](../app/src/androidTest/java/nl/streamcore/CatalogContinuityUiTest.kt), [titles that change group](../app/src/androidTest/java/nl/streamcore/GroupsThatMoveTest.kt), [long lists](../app/src/androidTest/java/nl/streamcore/LargeCatalogRailTest.kt) |
 | Importing, opening, scrolling, searching and bundling a large catalog with far less reading, with the same titles in the same order | v0.9.3 | Develop | [Every filter and order](../app/src/androidTest/java/nl/streamcore/CatalogSelectionTest.kt), [import](../app/src/test/java/nl/streamcore/ImportPipelineTest.kt), [digest](../app/src/androidTest/java/nl/streamcore/MetadataDigestDeviceTest.kt), [measured](speed.md) |
 | Versions that join on the page of a collection or category moments after their match, with the next 50 titles looked up ahead | v0.9.3 | Develop | [On screen](../app/src/androidTest/java/nl/streamcore/CatalogContinuityUiTest.kt), [the rows](../app/src/test/java/nl/streamcore/CatalogContinuityTest.kt), [looking ahead](../app/src/test/java/nl/streamcore/OnScreenPostersTest.kt) |
+| Films with the same match slide together in every list within moments, also in the flat list of Films and while other posters are still loading | v0.9.3 | Develop | [The queue](../app/src/androidTest/java/nl/streamcore/ProgressiveIdentityRunnerTest.kt), [on screen](../app/src/androidTest/java/nl/streamcore/CatalogContinuityUiTest.kt) |
+| A title you can read: in your language, else in English, else the one of your source | v0.9.3 | Develop | [Titles](../app/src/test/java/nl/streamcore/MediaIdentityTest.kt) |
 | The first suggestion taken by itself when it clearly fits; real doubt stays a choice | v0.9.3 | Develop | [Matching rules](../app/src/test/java/nl/streamcore/IntelligentMatchingTest.kt) |
 
 How it is built: [the index](progressive-identity-index.md), [posters and matching](automatic-poster-matching.md), [title rules](title-rules-detail.md), [lists that stay](catalog-continuity.md), [speed](speed.md).

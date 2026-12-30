@@ -67,6 +67,8 @@ internal class BundleHold(private val keep:Long=20_000L){
     }
 }
 internal const val BUNDLE_RECHECK_MS=4_000L
+/** Between two small reads for new bundles, so a burst of matches costs a few of them. */
+internal const val BUNDLE_PATCH_MS=800L
 
 /**
  * The rows of a list with the bundles that were made since it was read. Reading a large catalog again can take minutes to come
@@ -91,6 +93,18 @@ internal fun withNewBundles(rows:List<CatalogRailRow>,members:List<PublishedMemb
             row.copy(presentationKey=key,variantCount=((counts[key] ?: 0)-(left[key] ?: 0)+(joined[key] ?: 0)).coerceAtLeast(1))
         else row
     }
+}
+
+/** The same for a flat list that has [loaded] these streams; [members] is the current bundle of each of them that has one. */
+internal fun withNewMembers(links:List<SeamlessMember>,loaded:List<PhysicalCatalogKey>,members:List<PublishedMember>):List<SeamlessMember>{
+    val known=links.associateBy{PhysicalCatalogKey(it.source,it.id)}
+    val rows=loaded.distinct().map{key->known[key].let{link->
+        CatalogRailRow(key.source,"",key.id,"","",null,link?.presentationKey ?: "s:",link?.variantCount ?: 1)}}
+    val next=withNewBundles(rows,members)
+    if(next===rows)return links
+    // A bundle of one is a title by itself.
+    val result=next.filter{it.presentationKey!="s:" && it.variantCount>1}.map{SeamlessMember(it.source,it.id,it.presentationKey,it.variantCount)}
+    return if(result.toSet()==links.toSet())links else result
 }
 
 internal val CatalogRailRow.physicalKey get()=PhysicalCatalogKey(source,id)

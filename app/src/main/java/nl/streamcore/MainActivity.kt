@@ -1763,7 +1763,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         IdentityBackground.setBrowseGate(browseGate,firstPageLoading)
         onDispose{IdentityBackground.clearBrowseGate(browseGate)}
     }
-    val projection=if(seamless && !showRails)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout,choice.density==CardDensity.LARGE,enabled=true,changes=vm.engine.db.changes).takeIf{it.isNotEmpty()} else null
+    val projection=if(seamless && !showRails)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout,choice.density==CardDensity.LARGE,enabled=true,changes=vm.engine.db.changes,identity=vm.engine.db.identityIndex()).takeIf{it.isNotEmpty()} else null
     val seamlessCount=rememberSeamlessCount(vm.dao,browseScope,session,sourceScope,active && !showRails && seamless && physicalReady && media.itemCount>0 && !firstPageLoading && !watchLoading && !filterState.loading && !filterState.failed,{listState.isScrollInProgress || gridState.isScrollInProgress},vm.engine.db.changes)
     fun openDetails(item:Media,compact:Boolean){
         if(seamless && !showRails){

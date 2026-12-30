@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.3 — A faster app (development · code 160)
+## v0.9.3 — A faster app (development · code 162)
 
 ![Before and after, per action](docs/diagrams/speed-v093.svg)
 
@@ -40,6 +40,14 @@ With one account per provider nothing changes. [How it works](docs/stream-accoun
 - **Favorites, the watchlist and places stay**, also when one of the accounts is switched off. The first start brings an existing catalog in line in the background; nothing has to be imported again.
 
 Tested with made-up accounts, not yet with real ones.
+
+**Matched films slide together right away** (code 162)
+
+- **The same match, one card, everywhere.** After a match a title waited its turn behind the posters of other titles; in a test that took 23.6 seconds, and longer while the titles on screen were still being looked up. Now a title that was just matched is compared at once. This happens in the shared index, so every list has it.
+- **The flat lists of Films and Series change in place too.** Only the cards that belong together move; the rest of the screen stays as it is.
+- **A title you can read.** A film without a title in your language could turn into its original one, in another script. You now see the title of your source. With Companion v0.8.6 (build 27) the title and poster come in English instead.
+
+[How it works](docs/catalog-continuity.md#v093--a-match-is-compared-at-once).
 
 ## v0.9.2 — Watch on another device, and every list stays put (development · code 156)
 

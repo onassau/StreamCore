@@ -53,6 +53,18 @@ class CatalogContinuityTest{
         assertEquals("From one bundle to a new one",
             listOf(row("a"),row("b","g:x",3),row("c","g:y",2),row("d","g:y",2),row("e","g:old",1)),withNewBundles(rows,listOf(member("c","y"),member("d","y"))))
     }
+    @Test fun newBundlesJoinInAFlatList(){
+        fun key(id:String)=PhysicalCatalogKey("one",id)
+        fun member(id:String,bundle:String)=PublishedMember("one",id,bundle)
+        fun link(id:String,bundle:String,count:Int)=SeamlessMember("one",id,"g:$bundle",count)
+        val loaded=listOf("a","b","c","d").map(::key)
+        assertTrue("Matched, but alone",withNewMembers(emptyList(),loaded,listOf(member("a","x"))).isEmpty())
+        assertEquals(listOf(link("a","x",2),link("c","x",2)),withNewMembers(emptyList(),loaded,listOf(member("a","x"),member("c","x"))))
+        val links=listOf(link("a","x",3))
+        assertEquals("Two versions of x are not loaded and still count",listOf(link("a","x",4),link("b","x",4)),withNewMembers(links,loaded,listOf(member("a","x"),member("b","x"))))
+        assertSame("Nothing new",links,withNewMembers(links,loaded,listOf(member("a","x"),member("d","y"),member("gone","x"))))
+        assertSame("While it is compared again",links,withNewMembers(links,loaded,emptyList()))
+    }
     @Test fun aFlatListKeepsOnlyTheBundlesOfTitlesItStillHolds(){
         val hold=BundleHold(100);val x=listOf(SeamlessMember("one","a","g:x",2),SeamlessMember("one","b","g:x",2))
         val loaded=setOf(PhysicalCatalogKey("one","a"),PhysicalCatalogKey("one","b"))

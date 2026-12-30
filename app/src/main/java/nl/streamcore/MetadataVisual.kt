@@ -64,6 +64,10 @@ internal fun compactVotes(votes:Int,locale:Locale=Locale.getDefault()):String{
     return format.format(number)+if(millions)"m" else "k"
 }
 internal data class MetadataCardText(val title:String,val detail:String,val accessibleDetail:String=detail)
+private fun latin(text:String):Boolean?=text.codePoints().filter(Character::isLetter).toArray().takeIf{it.isNotEmpty()}
+    ?.any{Character.UnicodeScript.of(it)==Character.UnicodeScript.LATIN}
+/** Every language of the app is written in Latin script. A title that has only its original script says less than the one of the [own] source. */
+internal fun readableTitle(title:String,own:String):String=if(latin(title)==false && latin(own)==true)own else title
 internal fun metadataCardText(media:Media,record:MetadataRecord?,full:Boolean=false,learned:Set<String> = emptySet()):MetadataCardText {
     val accepted=record?.takeIf{it.kind==media.kind.name && it.valid()}
     val identity=media.presentationIdentity(learned)
@@ -75,7 +79,8 @@ internal fun metadataCardText(media:Media,record:MetadataRecord?,full:Boolean=fa
         if(expanded || !media.hasDetails())accepted?.votes?.let{add(if(expanded)NumberFormat.getIntegerInstance().format(it)+tr(" stemmen") else compactVotes(it))}
         if(expanded && accepted?.rating!=null)accepted.scoreSource?.let{add(it)}
     }.joinToString(" · ")
-    return MetadataCardText(accepted?.title ?: if(media.kind==MediaKind.MOVIE || media.kind==MediaKind.SERIES)identity.title else media.displayTitle(),label(full),label(true,true))
+    val own=if(media.kind==MediaKind.MOVIE || media.kind==MediaKind.SERIES)identity.title else media.displayTitle()
+    return MetadataCardText(accepted?.title?.let{readableTitle(it,own)} ?: own,label(full),label(true,true))
 }
 internal data class MetadataVisual(val record:MetadataRecord,val poster:ImageBitmap?,val stale:Boolean=false)
 internal object VisibleMetadataCache {
