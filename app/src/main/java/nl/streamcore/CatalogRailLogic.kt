@@ -151,6 +151,8 @@ internal fun buildCatalogRails(rows:List<CatalogRailRow>,rules:List<GenreRailRul
     val names=if(mainGenreOnly)GenreNames(rules) else null
     val nameCache=mutableMapOf<String,List<String>>()
     val grouped=rows.groupBy{it.presentationKey}
+    // Few of all titles have a description; only those are worth a comparison of everything that identifies a title.
+    val describedIds=genres.keys.mapTo(HashSet()){it.id}
     for(variants in grouped.values){
         val genresForBundle=linkedSetOf<String>()
         val representative=variants.first()
@@ -160,7 +162,7 @@ internal fun buildCatalogRails(rows:List<CatalogRailRow>,rules:List<GenreRailRul
             val channel=channelCache.getOrPut(row.category){channelRail(row.category,channelRules)}
             channels.getOrPut(channel){linkedMapOf()}.putIfAbsent(row.presentationKey,row)
             inChannel[channel]=(inChannel[channel] ?: 0)+1
-            val known=genres[MetadataFilterIdentity(row.source,row.id,row.title,kind,row.releaseDate)].orEmpty().map(::railWords)
+            val known=if(row.id !in describedIds)emptyList() else genres[MetadataFilterIdentity(row.source,row.id,row.title,kind,row.releaseDate)].orEmpty().map(::railWords)
             names?.let{n->known.forEach{described+=nameCache.getOrPut(it){n.of(it)}}}
             val fromCategory=categoryGenres.getOrPut(row.category){
                 val category=" "+railWords(row.category)+" "
@@ -193,7 +195,7 @@ internal fun buildCatalogRails(rows:List<CatalogRailRow>,rules:List<GenreRailRul
     val channelScores=best(channels){listOf(channelCache.getValue(it.category))}
     val genreScores=best(genreRows){inGenres[it.presentationKey].orEmpty()}
     fun rail(label:String,values:Map<String,CatalogRailRow>,prefix:String,scores:Map<String,Double>?)=
-        CatalogRail(label,if(scores==null)values.values.toList() else values.values.sortedByDescending{scores[it.presentationKey] ?: 0.0},prefix+label)
+        CatalogRail(label,if(scores==null)values.values.toList() else values.values.map{it to (scores[it.presentationKey] ?: 0.0)}.sortedByDescending{it.second}.map{it.first},prefix+label)
     fun ranked(rails:List<CatalogRail>,scores:Map<String,Map<String,Double>>,movable:(CatalogRail)->Boolean):List<CatalogRail>{
         if(ranking==null)return rails
         val moving=rails.filter(movable).sortedByDescending{r->ranking.rail(r.key,r.cards.take(10).map{scores[r.label]?.get(it.presentationKey) ?: 0.0})}.iterator()

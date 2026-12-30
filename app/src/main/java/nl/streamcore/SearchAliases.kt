@@ -42,11 +42,10 @@ internal fun searchAliasKeys(query:String,documents:List<SearchAliasDocument>):S
     return if(tokens.isEmpty())"" else tokens.joinToString(",",postfix=",")
 }
 
-private suspend fun resolveSearchAlias(cache:MetadataCache,dao:CatalogDao,key:String,
+private suspend fun resolveSearchAlias(cache:MetadataCache,dao:CatalogDao,key:String,entry:MetadataFilterEntry?,
     sources:Set<String>,kind:String):SearchAliasEvidence?{
     currentCoroutineContext().ensureActive()
-    val entry=cache.filterEntry(key,System.currentTimeMillis()) ?: return null
-    val identity=entry.identity ?: return null
+    val identity=entry?.identity ?: return null
     val record=entry.record
     if(identity.source !in sources || (kind.isNotBlank() && identity.kind!=kind) ||
         identity.kind !in setOf("MOVIE","SERIES"))return null
@@ -61,7 +60,7 @@ private suspend fun resolveSearchAlias(cache:MetadataCache,dao:CatalogDao,key:St
 
 internal suspend fun resolveSearchAliases(cache:MetadataCache,dao:CatalogDao,stamps:List<MetadataCacheStamp>,
     sources:Set<String>,kind:String):List<SearchAliasDocument> =
-    searchAliasDocuments(stamps.take(1000).mapNotNull{resolveSearchAlias(cache,dao,it.key,sources,kind)})
+    stamps.take(1000).let{rows->val entries=cache.digests(rows);searchAliasDocuments(rows.mapNotNull{resolveSearchAlias(cache,dao,it.key,entries[it.key],sources,kind)})}
 
 /** Rebuild only when cache or committed generations change, not for each keystroke. */
 @Composable internal fun rememberSearchAliasKeys(vm:MainModel,ids:List<String>,kind:String,query:String):String{
@@ -81,9 +80,10 @@ internal suspend fun resolveSearchAliases(cache:MetadataCache,dao:CatalogDao,sta
                     // Reuse only unchanged cache+match stamps in the exact committed generation.
                     val retained=if(generations==priorGenerations)prior else emptyMap()
                     val next=withContext(Dispatchers.IO){
+                        val entries=cache.digests(stamps.filter{it !in retained}.map{MetadataCacheStamp(it.key,it.expiresAt,it.savedAt)})
                         stamps.associateWith{stamp->
                             if(retained.containsKey(stamp))retained[stamp]
-                            else resolveSearchAlias(cache,vm.dao,stamp.key,ids.toSet(),kind)
+                            else resolveSearchAlias(cache,vm.dao,stamp.key,entries[stamp.key],ids.toSet(),kind)
                         }
                     }
                     val result=searchAliasDocuments(next.values.filterNotNull())

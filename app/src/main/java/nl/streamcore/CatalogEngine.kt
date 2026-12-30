@@ -18,7 +18,7 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
     private val provider=Provider()
     companion object {
         val gate=Mutex()
-        const val BATCH=256
+        const val BATCH=512
         val kinds=MediaKind.entries.map{it.name}
         const val EPG="EPG"
     }
@@ -32,7 +32,7 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
 
     private fun <T> records(produce:((T)->Unit)->Unit):Flow<T> = channelFlow {
         metrics.measure(tr("Provider/producer (incl. backpressure)")){providerCall{produce { item -> trySendBlocking(item).getOrThrow() }}}
-    }.buffer(64).flowOn(Dispatchers.IO)
+    }.buffer(256).flowOn(Dispatchers.IO)
 
     private suspend fun status(source:String,kind:String,count:Int,phase:String,message:String="") =
         dao.progress(ImportProgress(source,kind,count,phase,message))
@@ -61,17 +61,16 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
             if(key!=null)integrity!!.admitted(key)
             return true
         }
-        val batch=ArrayList<CatalogRow>(BATCH)
         val cadence=ImportProgressCadence()
         val order=HashMap<String,Long>()
         if(portion)for(kind in kinds)order[kind]=dao.nextProviderOrder(source,kind)
         val touched=HashSet<String>()
-        suspend fun flush() {
-            if(batch.isEmpty()) return
+        suspend fun write(batch:List<CatalogRow>) {
             val show=report && cadence.due(android.os.SystemClock.elapsedRealtime())
             metrics.measure(tr("Media-batchtransacties")){
                 db.withTransaction {
                     metrics.measure(tr("Media-insert")){dao.insert(batch)}
+                    batch.forEach{touched+=it.kind}
                     if(show){
                         for(kind in touched){
                             val count=metrics.measure(tr("Voortgangstelling")){dao.stagedCount(source,gen,kind)}
@@ -81,45 +80,35 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
                     }
                 }
             }
-            batch.clear()
         }
         val incoming=if(portion && stopEarly)flow.filter{admit(it)}.take(SyncSelection.PORTION_SIZE) else flow
-        incoming.collect { m ->
+        incoming.transform { m ->
             currentCoroutineContext().ensureActive()
             require(m.source==source && m.kind.name in kinds)
             val position=order.getOrDefault(m.kind.name,0L)
             order[m.kind.name]=position+1
-            if(!stopEarly && !admit(m))return@collect
-            batch+=metrics.measure(tr("Normalisatie en versleuteling")){crypto.row(if(report)m.copy(providerOrder=position) else m,gen)}
-            touched+=m.kind.name
-            if(batch.size>=BATCH) flush()
-        }
-        flush()
+            if(stopEarly || admit(m))emit(if(report)m.copy(providerOrder=position) else m)
+        }.inBatches(BATCH,prepare={rows->metrics.measure(tr("Normalisatie en versleuteling")){rows.map{crypto.row(it,gen)}}},write=::write)
         integrity?.let{metrics?.movieIntegrity(it)}
     }
     private suspend fun insertProgrammes(source:String,gen:String,flow:Flow<Programme>,report:Boolean=true,portion:Boolean=false) {
         val seen=if(portion)dao.activeGuideIds(source).toHashSet() else null
         var added=0
-        val batch=ArrayList<ProgrammeRow>(BATCH)
         val cadence=ImportProgressCadence()
-        suspend fun flush() {
-            if(batch.isEmpty()) return
+        suspend fun write(batch:List<ProgrammeRow>) {
             metrics.measure(tr("EPG-batchtransacties")){db.withTransaction {
                 dao.insertGuide(batch)
                 if(report && cadence.due(android.os.SystemClock.elapsedRealtime())) status(source,EPG,metrics.measure(tr("EPG-voortgangstelling")){dao.stagedGuideCount(source,gen)},"running")
             }}
-            batch.clear()
         }
-        flow.collect { p ->
+        flow.transform { p ->
             currentCoroutineContext().ensureActive()
             if(seen!=null){
-                if(added>=SyncSelection.PORTION_SIZE || !seen.add(stableId(source,p.channel,p.start.toString(),p.end.toString(),p.title)))return@collect
+                if(added>=SyncSelection.PORTION_SIZE || !seen.add(stableId(source,p.channel,p.start.toString(),p.end.toString(),p.title)))return@transform
                 added++
             }
-            batch+=metrics.measure(tr("EPG-versleuteling")){crypto.guide(source,gen,p)}
-            if(batch.size>=BATCH) flush()
-        }
-        flush()
+            emit(p)
+        }.inBatches(BATCH,prepare={rows->metrics.measure(tr("EPG-versleuteling")){rows.map{crypto.guide(source,gen,it)}}},write=::write)
     }
     private suspend fun activate(source:String,gen:String,kinds:List<String>,recordNew:Boolean=true,portion:Boolean=false) {
         val counts=linkedMapOf<String,Int>()

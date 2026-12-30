@@ -665,9 +665,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun catalogPage(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?):Flow<PagingData<Media>> =
         catalogPagers.get(scope,navCountry,navCategory){ requested ->
             Pager(PagingConfig(pageSize=40,initialLoadSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)){
+                val pages=PhysicalPages(engine.db,requested,navCountry,navCategory)
                 CatalogWindowPagingSource(engine.db,requested.choice.favorites,requested.choice.sort==BrowseSort.MANUAL) { offset,limit ->
-                    val rows=engine.db.readPhysicalWindow(requested,navCountry,navCategory,offset,limit)
-                    rows.map(engine.crypto::media)
+                    pages.read(offset,limit).map(engine.crypto::media)
                 }
             }.flow
         }
@@ -1516,16 +1516,17 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     var returnAnchor by remember(request){mutableStateOf<CatalogReturnAnchor?>(null)}
     var restorePending by remember(request){mutableStateOf(false)}
     var physicalReady by remember(request,navCountry,navCategory){mutableStateOf(false)}
-    val count by remember(browseScope,navCountry,navCategory,seamless,active,physicalReady){
-        if(seamless || !active || !physicalReady)flowOf(0) else vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=resolvedTokens,profile=vm.profile.id,searchAliasKeys=aliases).sampledCatalogSnapshot(15000L)
+    val count by remember(browseScope,navCountry,navCategory,seamless,active,physicalReady,showRails){
+        if(seamless || showRails || !active || !physicalReady)flowOf(0) else vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=resolvedTokens,profile=vm.profile.id,searchAliasKeys=aliases).sampledCatalogSnapshot(15000L)
     }.collectAsState(initial=0)
     // One retained, bounded baseline and search pager per category, scoped to exact filters/profile.
-    val page=remember(browseScope,navCountry,navCategory){vm.catalogPage(browseScope,navCountry,navCategory)}
+    // Rails read their own rows; a page that nobody sees would only keep them waiting.
+    val page=remember(browseScope,navCountry,navCategory,showRails){if(showRails)emptyFlow() else vm.catalogPage(browseScope,navCountry,navCategory)}
     val media=page.collectAsLazyPagingItems()
     // Paging initially exposes NotLoading before its first request starts.
     LaunchedEffect(media,active,ids){
         physicalReady=false
-        if(!active || ids.isEmpty()){physicalReady=true;return@LaunchedEffect}
+        if(!active || ids.isEmpty() || showRails){physicalReady=true;return@LaunchedEffect}
         snapshotFlow{media.itemCount to media.loadState.refresh}.collectLatest{(count,refresh)->
             if(count>0 || refresh is LoadState.Error){physicalReady=true}
             else if(refresh is LoadState.Loading){physicalReady=false}
@@ -1539,8 +1540,8 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         IdentityBackground.setBrowseGate(browseGate,firstPageLoading)
         onDispose{IdentityBackground.clearBrowseGate(browseGate)}
     }
-    val projection=if(seamless && !showRails)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout,choice.density==CardDensity.LARGE,enabled=true).takeIf{it.isNotEmpty()} else null
-    val seamlessCount=rememberSeamlessCount(vm.dao,browseScope,session,sourceScope,active && !showRails && seamless && physicalReady && media.itemCount>0 && !firstPageLoading && !watchLoading && !filterState.loading && !filterState.failed,{listState.isScrollInProgress || gridState.isScrollInProgress})
+    val projection=if(seamless && !showRails)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout,choice.density==CardDensity.LARGE,enabled=true,changes=vm.engine.db.changes).takeIf{it.isNotEmpty()} else null
+    val seamlessCount=rememberSeamlessCount(vm.dao,browseScope,session,sourceScope,active && !showRails && seamless && physicalReady && media.itemCount>0 && !firstPageLoading && !watchLoading && !filterState.loading && !filterState.failed,{listState.isScrollInProgress || gridState.isScrollInProgress},vm.engine.db.changes)
     fun openDetails(item:Media,compact:Boolean){
         if(seamless && !showRails){
             val grid=choice.layout==CatalogLayout.GRID

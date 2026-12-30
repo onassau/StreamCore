@@ -192,7 +192,7 @@ class FilmSeriesDeviceTest{
             override fun onCreate(db:androidx.sqlite.db.SupportSQLiteDatabase){}
             override fun onUpgrade(db:androidx.sqlite.db.SupportSQLiteDatabase,oldVersion:Int,newVersion:Int){}
         }).build()).use{h->for(t in listOf("external_series","external_series_item","external_series_check","external_series_edit"))h.writableDatabase.execSQL("DROP TABLE $t");h.writableDatabase.version=18}
-        val next=Room.databaseBuilder(context,CatalogDb::class.java,name).addMigrations(CatalogDb.MIGRATION_18_19,CatalogDb.MIGRATION_19_20).build()
+        val next=Room.databaseBuilder(context,CatalogDb::class.java,name).addMigrations(CatalogDb.MIGRATION_18_19,CatalogDb.MIGRATION_19_20,CatalogDb.MIGRATION_20_21).build()
         try{
             assertEquals("a",next.catalog().playableRow("s","MOVIE","a")!!.id);assertTrue(next.filmSeries().all().isEmpty())
         }finally{next.close();context.deleteDatabase(name)}

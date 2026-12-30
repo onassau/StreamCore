@@ -76,8 +76,9 @@ internal class RecommendationEngine(private val db:CatalogDb,private val md:Meta
         watched.filter{it.kind==MediaKind.EPISODE && it.seriesId.isNotBlank()}.groupBy{PhysicalCatalogKey(it.source,it.seriesId)}.forEach{(key,rows)->like(key,"SERIES",if(rows.size>=3)2.0 else .5)}
         if(weights.isEmpty())return@withLock emptyList<Recommendation>().also{last=Triple(mark,clock(),it)}
         val known=LinkedHashMap<PhysicalCatalogKey,TasteTitle>()
+        val entries=cache.digests(stamps)
         for(stamp in stamps){
-            val e=cache.filterEntry(stamp.key,clock()) ?: continue;val id=e.identity ?: continue
+            val e=entries[stamp.key] ?: continue;val id=e.identity ?: continue
             if(id.source !in enabled)continue
             val x=e.record.extended;val scored=TitleRatings.state.value.apply(stamp.key,e.record)
             known.putIfAbsent(PhysicalCatalogKey(id.source,id.id),TasteTitle(PhysicalCatalogKey(id.source,id.id),id.kind,e.record.title,tasteIdentity(id.kind,e.record.title,null,e.record.year),

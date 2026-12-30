@@ -7,7 +7,19 @@ import java.util.Locale
 object SearchNormalizer {
     private val marks=Regex("\\p{M}+")
     private val separators=Regex("[^\\p{L}\\p{N}]+")
-    fun normalize(text:String):String =
+    fun normalize(text:String):String=plain(text) ?: normalizeAny(text)
+    /** The same for a text of ordinary letters only, as most titles are, in one pass. */
+    private fun plain(text:String):String?{
+        val out=StringBuilder(text.length+4)
+        for(c in text)when(c){
+            in 'a'..'z',in '0'..'9'->out.append(c)
+            in 'A'..'Z'->out.append(c+32)
+            '&'->out.append("and")
+            else->if(c.code>=128)return null
+        }
+        return out.toString()
+    }
+    internal fun normalizeAny(text:String):String =
         separators.replace(marks.replace(Normalizer.normalize(text,Normalizer.Form.NFKD),"")
             .lowercase(Locale.ROOT).replace("&"," and "),"")
     /** Query terms are separate from immutable identity normalization. All must match. */

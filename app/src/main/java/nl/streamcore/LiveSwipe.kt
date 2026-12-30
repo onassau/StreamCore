@@ -121,7 +121,7 @@ internal class LiveCatalog(private val dao:CatalogDao,private val crypto:Catalog
             val app=context.applicationContext;val store=Store(app);val crypto=store.catalogCrypto()
             val cache=MetadataCache(MetadataCacheDb.get(app),crypto);val language=MetadataPreferences(app).language()
             return LiveCatalog(CatalogDb.open(app).catalog(),crypto,store::sources){r->
-                certificationAge(cache.filterEntry(MetadataFilterIdentity(r.source,r.id,r.title,r.kind,r.releaseDate).key(language),System.currentTimeMillis())?.record?.details?.certification)}
+                certificationAge(cache.digest(MetadataFilterIdentity(r.source,r.id,r.title,r.kind,r.releaseDate).key(language))?.record?.details?.certification)}
         }
     }
 }
