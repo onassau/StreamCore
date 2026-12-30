@@ -2,7 +2,7 @@
 
 ![TMDB gives text and image paths in one answer; images come separately; IMDb gives only ratings, as one file](diagrams/metadata-speed-and-people.svg)
 
-Status: advice, 27 December 2026. Built since then: IMDb ratings with the order of sources, and the limit of 150 days, both in v0.8.4 ([how they work](ratings-and-retention.md)), and cast and crew with photos, a page per person and counts, in v0.8.5 ([how it works](cast-and-crew.md)). Everything else here is not built. It is based on the source of v0.8.1 and on public documentation. Times are calculated, not measured on a phone.
+Status: advice, 27 December 2026. Built since then: IMDb ratings with the order of sources, and the limit of 150 days, both in v0.8.4 ([how they work](ratings-and-retention.md)), and cast and crew with photos, a page per person and counts, in v0.8.5 ([how it works](cast-and-crew.md)). In v0.9.3 (build 161) text and images are stored apart and the limit of 1,000 titles is gone ([how it works](data-and-battery.md)); text does not arrive before the images yet. Everything else here is not built. It is based on the source of v0.8.1 and on public documentation. Times are calculated, not measured on a phone.
 
 ## Outcome
 

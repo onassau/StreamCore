@@ -44,7 +44,7 @@ private object ArtworkLoader {
         instance ?: build(context.applicationContext).also{instance=it}
     }
     private fun build(context:Context):ImageLoader {
-        val dispatcher=Dispatcher().apply{maxRequests=6;maxRequestsPerHost=3}
+        val dispatcher=Dispatcher().apply{maxRequests=6;maxRequestsPerHost=6}
         val client=OkHttpClient.Builder()
             .dispatcher(dispatcher)
             .followRedirects(false).followSslRedirects(false)
@@ -86,8 +86,9 @@ private object ArtworkLoader {
             }.withDemoProvider().build()
         return ImageLoader.Builder(context)
             .okHttpClient(client)
+            .components{add(PosterFetcher.Factory(client){PictureStore.get(context)})}
             .memoryCache{MemoryCache.Builder(context).maxSizePercent(0.12).build()}
-            // Provider image URLs may contain credentials. Do not persist requests or artwork.
+            // Provider image URLs may contain credentials. Only PictureStore keeps pictures: sealed, and without their address.
             .diskCache(null)
             .respectCacheHeaders(true)
             .build()
@@ -95,7 +96,7 @@ private object ArtworkLoader {
 }
 
 @Composable
-fun ProviderArtwork(media:Media,source:Source?,modifier:Modifier=Modifier,scale:ContentScale=ContentScale.Fit) {
+fun ProviderArtwork(media:Media,source:Source?,modifier:Modifier=Modifier,scale:ContentScale=ContentScale.Fit,wanted:Boolean=true) {
     val context=LocalContext.current
     val fallback=rememberVectorPainter(when(media.kind){
         MediaKind.TV->Icons.Default.LiveTv
@@ -105,8 +106,12 @@ fun ProviderArtwork(media:Media,source:Source?,modifier:Modifier=Modifier,scale:
     val urls=remember(media.logo,media.artworkAlternatives,media.kind,media.source,source){artworkUrls(media,source)}
     var index by remember(media.id,media.source,urls){mutableIntStateOf(0)}
     val url=urls.getOrNull(index)
-    val request=remember(url,media.source,context,scale){
-        ImageRequest.Builder(context).data(url)
+    // The type icon stays small and quiet; only real artwork may fill or crop.
+    var loaded by remember(url){mutableStateOf(false)}
+    val ask=wanted || loaded
+    val request=remember(url,media.source,context,scale,ask){
+        ImageRequest.Builder(context).data(url.takeIf{ask})
+            .setParameter(POSTER_SETTLE,POSTER_SETTLE_MS,memoryCacheKey=null)
             .memoryCacheKey(url?.let{artworkCacheKey(media,it)})
             .diskCachePolicy(CachePolicy.DISABLED)
             // A cross-fade keeps the scale of the type icon it started from, so a picture that must fill goes without.
@@ -115,8 +120,6 @@ fun ProviderArtwork(media:Media,source:Source?,modifier:Modifier=Modifier,scale:
             .build()
     }
     val loader=remember(context){ArtworkLoader.get(context)}
-    // The type icon stays small and quiet; only real artwork may fill or crop.
-    var loaded by remember(url){mutableStateOf(false)}
     AsyncImage(model=request,imageLoader=loader,contentDescription=null,
         modifier=modifier.clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant),
         placeholder=fallback,error=fallback,fallback=fallback,
@@ -142,21 +145,27 @@ internal suspend fun loadProviderStage(context:Context,media:Media,source:Source
         (result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap?.asImageBitmap()
     }
 
+/** [settled]: every picture was opened or refused by the server, so trying again soon gives the same answer. */
+internal data class FingerprintReading(val fingerprint:PosterFingerprint?,val settled:Boolean)
 /** At most the first two authorized original artwork URLs, only from explicit detail work.
  * Generation-keyed RAM cache avoids accepting an old decoded poster after an import. */
-internal suspend fun loadProviderFingerprint(context:Context,media:Media,source:Source?,generation:String):PosterFingerprint? =
+internal suspend fun loadProviderFingerprint(context:Context,media:Media,source:Source?,generation:String):FingerprintReading =
     withTimeoutOrNull(8000L){
+        var settled=true
         for(url in artworkUrls(media,source).take(2)){
             val request=ImageRequest.Builder(context).data(url).size(192,288)
                 .memoryCacheKey(stableId("poster-detail",artworkCacheKey(media,url),generation))
                 .diskCachePolicy(CachePolicy.DISABLED).allowHardware(false).build()
-            val result=ArtworkLoader.get(context).execute(request) as? SuccessResult ?: continue
+            val result=ArtworkLoader.get(context).execute(request).let{r->
+                if(r is coil.request.ErrorResult && r.throwable is IOException && r.throwable !is ArtworkRefused)settled=false
+                r as? SuccessResult
+            } ?: continue
             val bitmap=(result.drawable as? android.graphics.drawable.BitmapDrawable)?.bitmap ?: continue
             val fp=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default){bitmapFingerprint(bitmap)}
-            if(fp!=null)return@withTimeoutOrNull fp
+            if(fp!=null)return@withTimeoutOrNull FingerprintReading(fp,true)
         }
-        null
-    }
+        FingerprintReading(null,settled)
+    } ?: FingerprintReading(null,false)
 
 /** The same picture as on the card, once, to keep with a title on this device. */
 internal suspend fun offlineArtwork(context:Context,media:Media,source:Source?):android.graphics.Bitmap?{

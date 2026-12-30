@@ -33,7 +33,7 @@ internal object PortableSettings{
         "metadata_preferences" to mapOf("automatic" to flag(false),"visible_automatic" to flag(false),"minimized_automatic" to flag(false),
             "stream_inspection" to flag(true),"manual_header_kib" to Field(0){it is Int && it in 0..MKV_MAX_KIB && it%MKV_STEP_KIB==0},"language" to choice("nl-NL",metadataLanguages.keys),
             "manual_interval_ms" to Field(0){it is Int && it in 0..10_000 && it%100==0}),
-        "logical_catalog" to mapOf("progressive_matching" to flag(true),"budget_mib" to selected(50,setOf(25,50,100)),
+        "logical_catalog" to mapOf("progressive_matching" to flag(true),"budget_mib" to selected(50,setOf(25,50,100)),"picture_mib" to selected(512,PICTURE_SIZES),
             "background" to flag(true),"charging_only" to flag(true),"poster_matching" to number(2,0..2),
             "bundle_enabled" to flag(true),"outside_browse" to flag(false)),
         "process_queue" to mapOf("priority_level" to number(3,0..5),"terminal_priorities" to set(emptySet(),processOrder.toSet()),

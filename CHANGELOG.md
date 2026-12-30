@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.3 — A faster app (development · code 160)
+## v0.9.3 — A faster app (development · code 161)
 
 ![Before and after, per action](docs/diagrams/speed-v093.svg)
 
@@ -14,6 +14,16 @@
 What you see stays the same: every list is compared with the previous version for each filter and order, with hidden titles and after a new import. The first start after the update prepares the catalog and the metadata once; nothing has to be imported again. The add-ons need no update.
 
 Measured on a computer with a made-up catalog of 58,710 films, 21,467 series and 10,374 channels, not on a phone. [What was measured and how it works](docs/speed.md).
+
+**Less data and battery** (code 161)
+
+- **Posters stay on the device.** Scrolling back, or starting the app again, downloads nothing. After a week StreamCore asks your provider whether a poster changed, and only then gets it again.
+- **50,000 descriptions stay instead of 1,000.** The text is compressed. Pictures have a limit of their own, 512 MB unless you choose otherwise.
+- **"No certain match" is not looked up again every five minutes**, but after a week, or as soon as the title gets another stream.
+- **Versions of a title are compared again only when something changed**, such as after an import, and no longer every day.
+- **A new description no longer wakes every card on the screen.**
+
+[What was measured and how it works](docs/data-and-battery.md). The effect on the battery of a phone still has to be tried.
 
 **Collections and categories that keep up** (code 158)
 

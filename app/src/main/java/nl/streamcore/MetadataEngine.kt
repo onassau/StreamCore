@@ -11,7 +11,7 @@ internal data class MetadataSubject(val media:Media,val language:String,val choi
     val gate=gateKey(key,choice)
     val query=presentationMetadataQuery(media,language,learned)
     /** Whether a card may be looked up without asking: nothing usable is stored, and the title is clear enough. */
-    fun wantsLookup()=state?.stale!=false && (state==null || match!=null) &&
+    fun wantsLookup()=state?.complete!=true && (state==null || match!=null) &&
         (match!=null || !requiresTitleReview(media,learned) || allowsAutomaticTextMetadata(media,learned)) &&
         match?.let{!it.trusted(choice) || it.sourceYear!=media.identity().year}!=true
     companion object{fun gateKey(key:String,choice:ExtensionChoice)=key+":"+choice.component.flattenToString()+":"+choice.fingerprint}
@@ -23,7 +23,7 @@ internal sealed interface MetadataAnswer{
     /** The extension knows no title like this. */
     data object Nothing:MetadataAnswer
     /** There are candidates, but none is certain enough. */
-    data object Unsure:MetadataAnswer
+    data class Unsure(val settled:Boolean):MetadataAnswer
 }
 
 /** What a failure means for the next request. [again]: the same title at once. [all]: every title waits. [title]: only this one. */
@@ -52,6 +52,7 @@ internal fun keepArtwork(fresh:MetadataRecord,known:MetadataRecord?,match:Rememb
 /** One conversation with the extension, while it holds the turn. */
 internal class MetadataSession(val client:MetadataServiceClient,val trace:String,private val priority:Int){
     private var held=false
+    private var settled=true
     var outcome=TraceResult.CANCELLED;private set
     var reason=tr("Geannuleerd of gewijzigd");private set
     fun phase(text:String)=ProcessTrace.phase(trace,text)
@@ -68,7 +69,7 @@ internal class MetadataSession(val client:MetadataServiceClient,val trace:String
         s.match?.let{return MetadataAnswer.Found(refresh(it,s.language,s.state?.record),it.origin)}
         val (search,ranking)=searchRankedMetadata(s.query,client::search)
         if(ranking.choices.isEmpty())return MetadataAnswer.Nothing
-        val pick=automaticTextMetadataMatch(s.media,s.learned,s.query,ranking)?.let{MetadataPick(it)} ?: choose(search,ranking) ?: return MetadataAnswer.Unsure
+        val pick=automaticTextMetadataMatch(s.media,s.learned,s.query,ranking)?.let{MetadataPick(it)} ?: choose(search,ranking) ?: return MetadataAnswer.Unsure(settled)
         phase(tr("Details ophalen"))
         val record=client.details(search,pick.candidate)
         return MetadataAnswer.Found(record.copy(posterBase64=record.posterBase64 ?: pick.poster),pick.origin,pick.proof)
@@ -82,13 +83,15 @@ internal class MetadataSession(val client:MetadataServiceClient,val trace:String
                 if(source!=null)withTimeoutOrNull(12_000L){PosterEvidence.ensure(context,s.media,source,1)}
             }
             engine.references(s)
-        })
+        }){engine.withoutPoster(s)}
     }
     /** Candidate posters against the artwork of the user's own streams. */
-    suspend fun byPoster(s:MetadataSubject,search:HeadlessSearch,ranking:MatchRanking,references:List<PosterFingerprint>):MetadataPick?{
-        if(references.isEmpty())return null
+    suspend fun byPoster(s:MetadataSubject,search:HeadlessSearch,ranking:MatchRanking,references:List<PosterFingerprint>,noPoster:suspend ()->Boolean={false}):MetadataPick?{
+        // Without a poster to compare with, time only helps when the poster can still arrive.
+        if(references.isEmpty()){settled=noPoster();return null}
         phase(tr("Kandidaatposters ophalen"))
         val posters=collectCandidatePosters(client,search,ranking.choices)
+        settled=posters.complete
         return rankPosterMatches(s.query,ranking.choices,references,posters.images,posters.complete,requireFullPoster=requiresTitleReview(s.media,s.learned))
             .automatic?.let{MetadataPick(it,"AUTO_VISUAL",references)}
     }
@@ -102,10 +105,22 @@ internal class MetadataEngine(private val context:Context,val db:MetadataCacheDb
     val cache=MetadataCache(db,crypto,catalog)
     suspend fun subject(media:Media,language:String,choice:ExtensionChoice,learned:Set<String>,sources:List<String>):MetadataSubject=withContext(Dispatchers.IO){
         val key=metadataCacheKey(media,language)
-        MetadataSubject(media,language,choice,learned,sources,cache.readState(key),cache.match(key),RecentMetadataChecks.keys(context,media,choice,language,sources,learned))
+        MetadataSubject(media,language,choice,learned,sources,cache.readState(key),cache.match(key),RecentMetadataChecks.keys(context,media,choice,language,learned))
     }
     suspend fun recent(s:MetadataSubject)=withContext(Dispatchers.IO){RecentMetadataChecks.recent(db,s.checks)}
     suspend fun checked(s:MetadataSubject)=withContext(Dispatchers.IO){RecentMetadataChecks.completed(db,s.checks)}
+    /** The provider has no poster for this stream that can be compared. */
+    suspend fun withoutPoster(s:MetadataSubject)=withContext(Dispatchers.IO){
+        artworkUrls(s.media,Store(context).sources().find{it.id==s.media.source}).isEmpty() || PosterEvidence.failed(context,crypto,s.media,settled=true)
+    }
+    /** For work that starts by itself: also what was undecided a while ago waits. */
+    suspend fun recentAutomatic(s:MetadataSubject)=withContext(Dispatchers.IO){RecentMetadataChecks.recentAutomatic(db,s.checks)}
+    /** Remembers an answer without a match, so that scrolling past it again asks nothing. */
+    suspend fun unanswered(s:MetadataSubject,answer:MetadataAnswer)=withContext(Dispatchers.IO){when(answer){
+        MetadataAnswer.Nothing->RecentMetadataChecks.completed(db,s.checks)
+        is MetadataAnswer.Unsure->RecentMetadataChecks.undecided(db,s.checks,answer.settled)
+        is MetadataAnswer.Found->Unit
+    }}
     /** Another lookup or a human may have finished while this one waited for its turn. */
     suspend fun unchanged(s:MetadataSubject)=withContext(Dispatchers.IO){cache.readState(s.key)==s.state && cache.match(s.key)==s.match}
     /** The item in the catalog as it is now, or null when it is gone or has become something else. */

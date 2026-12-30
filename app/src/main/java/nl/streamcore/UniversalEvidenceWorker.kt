@@ -49,12 +49,13 @@ internal suspend fun needsBucketEvidence(context:Context,engine:CatalogEngine,ta
     val choice=if(prefs.automatic())ExtensionPreference(context).read() else null
     val language=prefs.language();val db=MetadataCacheDb.get(context)
     val cache=MetadataCache(db,engine.crypto,engine.db);val learned=TitleRulePreferences(context).read()
+    val company=RecentMetadataChecks.company(context,task.kind,task.identityTitle)
     for(row in rows){
         val media=runCatching{engine.crypto.media(row)}.getOrNull() ?: continue
-        if(PosterEvidence.read(engine.db,engine.crypto,row)==null && artworkUrls(media,sourceMap[row.source]).isNotEmpty())return true
+        if(PosterEvidence.read(engine.db,engine.crypto,row)==null && artworkUrls(media,sourceMap[row.source]).isNotEmpty() && !PosterEvidence.failed(context,engine.crypto,media))return true
         if(choice!=null && allowsAutomaticVisualMetadata(media,learned) &&
             cache.match(metadataCacheKey(media,language))==null && cache.readState(metadataCacheKey(media,language))==null &&
-            !RecentMetadataChecks.recent(db,RecentMetadataChecks.keys(context,media,choice,language,sources,learned)))return true
+            !RecentMetadataChecks.recentAutomatic(db,RecentMetadataChecks.keys(context,media,choice,language,learned,company)))return true
     }
     return false
 }
@@ -77,7 +78,7 @@ internal suspend fun collectBucketEvidence(context:Context,engine:CatalogEngine,
             if(IdentityBackground.browseLoading || IdentityBackground.busy || IdentityBackground.playing || ResourcePreferences(context).posterMode()!=PosterMatching.AUTO)break
             if(PosterEvidence.read(engine.db,engine.crypto,row)!=null)continue
             val media=runCatching{engine.crypto.media(row)}.getOrNull() ?: continue
-            if(artworkUrls(media,sourceMap[row.source]).isEmpty())continue
+            if(artworkUrls(media,sourceMap[row.source]).isEmpty() || PosterEvidence.failed(context,engine.crypto,media))continue
             if(attempts>=8){more=true;break}
             attempts++
             if(PosterEvidence.ensure(context,media,sourceMap[row.source],task.priority))succeeded++
@@ -113,9 +114,10 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
     val candidates=rows.mapNotNull{row->runCatching{engine.crypto.media(row)}.getOrNull()?.let{row to it}}
     // Prefer a reference with original visual evidence. Do not query one stream per variant.
     val ranked=mutableListOf<Triple<VisibleCatalog,Media,PosterFingerprint?>>()
+    val company=RecentMetadataChecks.company(context,task.kind,task.identityTitle)
     for((row,media) in candidates){
         if(cache.match(metadataCacheKey(media,language))!=null || cache.readState(metadataCacheKey(media,language))!=null)continue
-        if(RecentMetadataChecks.recent(db,RecentMetadataChecks.keys(context,media,choice,language,sources,learned)))continue
+        if(RecentMetadataChecks.recentAutomatic(db,RecentMetadataChecks.keys(context,media,choice,language,learned,company)))continue
         if(allowsAutomaticVisualMetadata(media,learned))ranked+=Triple(row,media,PosterEvidence.read(engine.db,engine.crypto,row))
     }
     // First match the strongest compatible cluster; a divergent poster must not
@@ -137,11 +139,11 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
     val priority=ProcessTrace.identityPriority(task,IdentityBackground.activeKind)
     return try{
         MetadataEngine.session(context,choice,ProcessTrace.media(media,"P"+priority,language),priority,tr("Companion verbinden / status"),entered=true){
-            if(lookups.recent(subject))return@session false
+            if(lookups.recentAutomatic(subject))return@session false
             val answer=withTimeoutOrNull(150_000L){
                 open()
                 lookup(subject){search,ranking->
-                    if(ranking.choices.size>W.MAX_PREFETCH)null else byPoster(subject,search,ranking,lookups.references(subject))
+                    if(ranking.choices.size>W.MAX_PREFETCH)null else byPoster(subject,search,ranking,lookups.references(subject)){lookups.withoutPoster(subject)}
                 }.also{found->if(found is MetadataAnswer.Found){
                     phase(tr("Wacht op catalogusmutex / guarded save"))
                     CatalogEngine.gate.withLock{
@@ -153,7 +155,7 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
                 }}
             } ?: run{failed(MetadataServiceError(W.FAILED));return@session true}
             done(if(answer is MetadataAnswer.Found)tr("Metadata verwerkt") else tr("Geen zekere match"))
-            if(answer==MetadataAnswer.Nothing)lookups.checked(subject)
+            lookups.unanswered(subject,answer)
             DetailLookupGate.suppress(gateKey,LOOKUP_PAUSE)
             false
         }

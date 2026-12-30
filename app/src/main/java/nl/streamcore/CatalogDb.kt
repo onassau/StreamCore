@@ -186,6 +186,9 @@ interface CatalogDao {
     /** Keyset page over light identity columns; callers verify visibility for exact hits only. */
     @Query("SELECT source,id,kind,title,releaseYear,releaseDate FROM visible_catalog WHERE source=:source AND kind=:kind AND id>:after ORDER BY id LIMIT :limit")
     suspend fun knowledgeRows(source:String,kind:String,after:String,limit:Int):List<KnowledgeCatalogRow>
+    /** Which streams carry a title now, whatever is shown. */
+    @Query("SELECT c.source||'/'||c.id FROM catalog c JOIN active_catalog a ON a.source=c.source AND a.kind=c.kind AND a.generation=c.generation WHERE c.kind=:kind AND c.identityTitle=:title ORDER BY 1 LIMIT 257")
+    suspend fun titleStreams(kind:String,title:String):List<String>
     @Query("SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND source=:source AND kind=:kind AND id=:id LIMIT 1")
     suspend fun ownPlayableRow(source:String,kind:String,id:String):VisibleCatalog?
     /** A row that may be played: one that is shown, or its copy at another account of the provider while the shown one is not hidden. */
