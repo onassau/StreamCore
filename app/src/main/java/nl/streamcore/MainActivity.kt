@@ -67,6 +67,7 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
@@ -188,7 +189,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
                 problem=tr("Deze stream is gewijzigd of niet meer beschikbaar.");return
             }
             if(current.kind==MediaKind.SERIES && busy){problem=tr("Wacht tot de actieve bewerking is afgerond.");return}
-            corePlaybackBlock(current,sources.find{it.id==current.source},snapshots[current.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
+            // With a second account at this provider, being full or expired is no reason to stop yet: see startPlayback.
+            corePlaybackBlock(current,sources.find{it.id==current.source},snapshots[current.source]?.account.takeIf{otherAccounts(current).isEmpty()},System.currentTimeMillis())?.let{problem=it;return}
             onAccepted()
             startPlayback(current,restart,failoverScope)
         }catch(e:CancellationException){throw e}
@@ -216,7 +218,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun setMovieWatchFilter(value:Int){
         watchPreferences.edit().putInt("movie_watch_filter",value.coerceIn(0,2)).apply();movieWatchFilter=value.coerceIn(0,2)
     }
-    internal fun seen(m:Media):Boolean=historyEnabled && watchProgress[watchKey(m)]?.let{it.matches(m) && !it.deleted && it.seen}==true
+    internal fun seen(m:Media):Boolean=historyEnabled && watched(m)?.let{!it.deleted && it.seen}==true
     internal suspend fun visibleHistory(entries:List<WatchProgress>,includePartial:Boolean=false):List<WatchProgress> = withContext(Dispatchers.IO){
         entries.filter{entry->
             !entry.deleted && (entry.recorded || entry.seen || (includePartial && entry.resume()>0)) && sources.any{it.enabled && it.id==entry.source} &&
@@ -339,7 +341,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
                         val source=enabled.find{it.id==m.source} ?: return@mapNotNull null
                         if(!playableDetailSource(m,source) || accountBlock(snapshots[source.id]?.account?.copy(active=null),System.currentTimeMillis())!=null)return@mapNotNull null
                         FailoverOffer(m,position,duration,candidateAutomatic(reference,version,position,duration,progressEntry(m)),source.name)
-                    }.sortedWith(compareByDescending<FailoverOffer>{it.automatic}.thenBy{it.media.source}.thenBy{it.media.id})
+                    }.sortedWith(compareBy<FailoverOffer>{sameStream(it.media,current)}.thenByDescending{it.automatic}.thenBy{it.media.source}.thenBy{it.media.id})
                     .firstOrNull()
             }
         }catch(e:CancellationException){throw e}catch(_:Exception){null}
@@ -351,6 +353,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
         playing=null
     }
     internal fun playbackReleased(current:Media){
+        releasedAccounts[current.source]=android.os.SystemClock.elapsedRealtime()
+        accountSwitch?.takeIf{it.from==current}?.let{finishAccountSwitch(it);return}
         val pending=pendingFailover ?: return
         if(pending.original==current)pendingFailover=pending.copy(released=true)
     }
@@ -387,13 +391,98 @@ class MainModel(app:Application):AndroidViewModel(app) {
         pendingFailover=null
         playing=validated.media
     }
+    /** Other accounts at the same provider, per source. Empty for everybody with one account, and then nothing below runs. */
+    private val accounts by derivedStateOf{accountPool(sources)}
+    private val accountSeen=java.util.concurrent.ConcurrentHashMap<String,Account>()
+    private val releasedAccounts=mutableMapOf<String,Long>()
+    private fun recentlyReleased(source:String)=releasedAccounts[source]?.let{android.os.SystemClock.elapsedRealtime()-it<60_000L}==true
+    internal var accountSwitch by mutableStateOf<AccountSwitch?>(null); private set
+    internal var accountNotice by mutableStateOf(""); private set
+    internal fun otherAccounts(m:Media):List<Source> =if(streamFile(m.url)==null)emptyList() else accounts[m.source].orEmpty()
+    private fun watched(m:Media):WatchProgress?{
+        val own=watchProgress[watchKey(m)]?.takeIf{it.matches(m)}
+        val others=accounts[m.source] ?: return own
+        val from=sources.find{it.id==m.source} ?: return own
+        return newestWatch(own,others.flatMap{o->accountIds(m,from,o).mapNotNull{watchProgress[watchKey(o.id,it)]}}.filter{it.kind==m.kind})
+    }
+    /** The provider is asked at most once in 20 seconds per account, so switching channels stays quick. */
+    private suspend fun accountNow(source:Source):Account?{
+        val now=System.currentTimeMillis()
+        accountSeen[source.id]?.takeIf{now-it.checked in 0L until 20_000L}?.let{return it}
+        return try{kotlinx.coroutines.withTimeoutOrNull(4_000L){checkedFailoverAccount(source)}}catch(e:CancellationException){throw e}catch(_:Exception){null}
+            ?.also{accountSeen[source.id]=it}
+    }
+    private data class AccountCopy(val media:Media,val parent:Media?=null,val episodes:List<Media> = emptyList())
+    /** The same stream in the catalog of another account; it has to be visible and playable there, like any other choice. */
+    private suspend fun accountCopy(m:Media,other:Source):AccountCopy?{
+        val from=sources.find{it.id==m.source} ?: return null
+        if(m.kind==MediaKind.EPISODE){
+            val parent=selectedSeries?.takeIf{it.source==m.source && it.id==m.seriesId} ?: return null
+            val there=(parent.seriesId.takeIf{it.isNotBlank()}?.let{dao.playableRow(other.id,"SERIES",stableId(other.id,"SERIES",it))}
+                ?: dao.detailCandidates(listOf(other.id),"SERIES",parent.identity().key).singleOrNull{it.title==parent.title})?.let{engine.crypto.media(it)} ?: return null
+            val list=loadPlayableEpisodes(other,there)
+            return list.firstOrNull{sameStream(m,it)}?.let{AccountCopy(it,there,list)}
+        }
+        val rows=accountIds(m,from,other).mapNotNull{dao.playableRow(other.id,m.kind.name,it)}.ifEmpty{dao.detailCandidates(listOf(other.id),m.kind.name,m.identity().key)}
+        return rows.asSequence().map{engine.crypto.media(it)}.firstOrNull{sameStream(m,it) && corePlaybackBlock(it,other,null,System.currentTimeMillis())==null}?.let{AccountCopy(it)}
+    }
+    private suspend fun safeCopy(m:Media,other:Source)=try{withContext(Dispatchers.IO){accountCopy(m,other)}}catch(e:CancellationException){throw e}catch(_:Exception){null}
+    /** Another account for a stream whose own account is taken; null to keep the choice as it is. */
+    private suspend fun roomyCopy(m:Media):Media?{
+        val from=sources.find{it.id==m.source} ?: return null
+        val own=accountNow(from) ?: return null
+        val now=System.currentTimeMillis()
+        if(accountUsable(own,now,recentlyReleased(m.source)))return null
+        for(other in otherAccounts(m)){
+            if(accountNow(other)?.let{accountUsable(it,now,recentlyReleased(other.id))}!=true)continue
+            val copy=safeCopy(m,other) ?: continue
+            if(copy.parent!=null){selectedSeries=copy.parent;episodes=copy.episodes}
+            return copy.media
+        }
+        return null
+    }
+    private val accountChoices=mutableMapOf<Media,AccountCopy>()
+    internal suspend fun accountOptions(m:Media):List<AccountOption> = kotlinx.coroutines.coroutineScope{
+        accountChoices.clear()
+        val own=sources.filter{it.id==m.source}.map{AccountOption(it,m,snapshots[it.id]?.account,true)}
+        own+otherAccounts(m).map{o->async{
+            val copy=safeCopy(m,o)?.also{accountChoices[it.media]=it}
+            AccountOption(o,copy?.media,if(copy==null)null else accountNow(o),false)
+        }}.map{it.await()}
+    }
+    /** The player closes first and lets go of its connection; only then the same place opens through the other account. */
+    internal fun switchAccount(current:Media,target:Media){
+        val copy=accountChoices[target] ?: return
+        if(playing!=current || accountSwitch!=null || !sameStream(current,target))return
+        playbackRequest++;cancelFailover()
+        accountSwitch=AccountSwitch(current,target,copy.parent,copy.episodes,0L)
+        playing=null
+    }
+    private fun finishAccountSwitch(s:AccountSwitch){
+        val position=lastPosition?.takeIf{it.first==s.from}?.second ?: playerResume(s.from)
+        val request=++playbackRequest
+        viewModelScope.launch{
+            val source=sources.find{it.id==s.target.source && it.enabled}
+            if(source!=null && OfflineShelf.state.value.active)OfflineShelf.watching(getApplication(),listOf(source))
+            if(accountSwitch!=s)return@launch
+            accountSwitch=null
+            if(request!=playbackRequest)return@launch
+            if(source==null || !withinCatalog(s)){problem=tr("Deze stream is gewijzigd of niet meer beschikbaar.");return@launch}
+            if(s.parent!=null){selectedSeries=s.parent;episodes=s.episodes}
+            failoverUsed=false;startAtZero=false
+            startAt=if(s.target.kind==MediaKind.TV)null else watchKey(s.target) to position
+            accountNotice=tr("Je kijkt nu via {0}",source.name)
+            playing=s.target
+        }
+    }
+    private suspend fun withinCatalog(s:AccountSwitch)=s.parent!=null || try{withContext(Dispatchers.IO){checkedRow(s.target)}!=null}catch(e:CancellationException){throw e}catch(_:Exception){false}
     private var startAtZero by mutableStateOf(false)
     internal fun resumePosition(m:Media):Long {
         if(!continuityEnabled)return 0L
-        val row=watchProgress[watchKey(m)]
-        return if(row!=null)row.takeIf{it.matches(m)}?.resume() ?: 0L else legacyPositions[m.id]?.coerceAtLeast(0) ?: 0L
+        val row=watched(m)
+        return if(row!=null)row.resume() else if(watchProgress[watchKey(m)]!=null)0L else legacyPositions[m.id]?.coerceAtLeast(0) ?: 0L
     }
-    internal fun progressEntry(m:Media):WatchProgress?=if(continuityEnabled)watchProgress[watchKey(m)]?.takeIf{it.matches(m)} else null
+    internal fun progressEntry(m:Media):WatchProgress?=if(continuityEnabled)watched(m) else null
     internal fun progressFraction(m:Media):Float?=progressEntry(m)?.fraction()
     internal fun positionsFor(media:List<Media>):Map<String,Long> = media.associate{it.id to resumePosition(it)}
     // Kept for existing observers of position changes; selection uses validated physical locators.
@@ -738,7 +827,20 @@ class MainModel(app:Application):AndroidViewModel(app) {
     private fun startPlayback(m:Media,restart:Boolean,scope:CatalogBrowseScope?){
         if(m.kind==MediaKind.SERIES){openSeries(m);return}
         storedItem(m)?.let{openStored(it,restart,m);return}
-        corePlaybackBlock(m,sources.find{it.id==m.source},snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
+        if(tv==null && accounts[m.source]!=null){
+            // Asks the provider which account has room. Until then nothing plays, and another choice goes first.
+            val request=++playbackRequest
+            viewModelScope.launch{
+                val other=roomyCopy(m)
+                if(request==playbackRequest)startThrough(other ?: m,restart,scope,other!=null)
+            }
+            return
+        }
+        startThrough(m,restart,scope,false)
+    }
+    private fun startThrough(m:Media,restart:Boolean,scope:CatalogBrowseScope?,moved:Boolean){
+        corePlaybackBlock(m,sources.find{it.id==m.source},if(moved)accountSeen[m.source]?.copy(active=null) else snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
+        accountNotice=if(moved)tr("Je kijkt via {0}, op het andere account is geen plek",sources.find{it.id==m.source}?.name.orEmpty()) else ""
         if(demoVideoFirst(m){startPlayback(m,restart,scope)})return
         tv?.let{s->
             tvChoice=TvRequest(m,restart,scope,device=s.device.name,sameSource=s.item.kept==null && s.item.media.source==m.source)
@@ -1049,7 +1151,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             }
         }
     }
-    fun stop(){if(playing!=null)watchStarted(WatchReply.UNABLE);playbackRequest++;playing=null;stored=null;startAt=null;cancelFailover();WatchOn.flushSoon(getApplication())}
+    fun stop(){if(playing!=null)watchStarted(WatchReply.UNABLE);playbackRequest++;playing=null;stored=null;startAt=null;accountSwitch=null;accountNotice="";cancelFailover();WatchOn.flushSoon(getApplication())}
     fun nextEpisode(current:Media):Media? {
         if(current.kind!=MediaKind.EPISODE) return null
         if(stored!=null)nextStored(current,OfflineShelf.state.value.items)?.let(::offlineMedia)?.let{return it}
@@ -1124,7 +1226,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         tab=index
     }
     val pending=vm.pendingFailover
-    val playbackActive=playing!=null || pending!=null
+    val playbackActive=playing!=null || pending!=null || vm.accountSwitch!=null
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(pending,lifecycle){
         if(pending?.released==true){
@@ -1304,6 +1406,10 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         if(tab in 1..3){val kind=listOf(MediaKind.MOVIE,MediaKind.SERIES,MediaKind.TV)[tab-1];val source=vm.browsePreferences.source(kind).takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.write(kind,source,vm.browsePreferences.read(kind,source).resetFilters())}
         refreshTab(tab);confirmBrowseReset=false
     }){Text(tr("Herstellen"))}},dismissButton={TextButton(onClick={confirmBrowseReset=false}){Text(tr("Annuleren"))}})
+    if(vm.accountSwitch!=null){
+        BackHandler{vm.stop()}
+        Surface(Modifier.fillMaxSize(),color=androidx.compose.ui.graphics.Color.Black){Box(contentAlignment=Alignment.Center){CircularProgressIndicator()}}
+    }
     if(pending!=null){
         BackHandler{vm.cancelFailover()}
         Surface(Modifier.fillMaxSize()){Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
@@ -1315,7 +1421,8 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             Playback(playing,vm.sources.find { it.id==playing.source }?.allowHttp ?: false,vm.playerResume(playing),{ pos,dur -> vm.position(playing,pos,dur) },{ vm.stop() },vm.nextEpisode(playing)?.displayTitle(), { vm.playNext(playing) },series ?: playing,
                 failoverEnabled=vm.failoverEnabled && vm.stored==null,stored=vm.stored,handoff=vm.activeHandoff,
                 findAlternative={pos,dur->vm.findFailover(playing,pos,dur)},
-                switchAlternative={offer->vm.beginFailover(playing,offer)},onReleased={vm.playbackReleased(playing)},onCompleted={vm.completed(playing)},originSource=vm.sources.find{it.id==playing.source},profile=vm.profile,streamTo={vm.pickTvFromPlayer(playing)}.takeUnless{KidsMode.on})
+                switchAlternative={offer->vm.beginFailover(playing,offer)},onReleased={vm.playbackReleased(playing)},onCompleted={vm.completed(playing)},originSource=vm.sources.find{it.id==playing.source},profile=vm.profile,streamTo={vm.pickTvFromPlayer(playing)}.takeUnless{KidsMode.on},
+                accounts=if(vm.stored!=null || KidsMode.on)null else vm.otherAccounts(playing).takeIf{it.isNotEmpty()}?.let{{vm.accountOptions(playing)}},switchAccount={vm.switchAccount(playing,it)},notice=vm.accountNotice)
         }
     }
     if(KidsMode.on && !playbackActive)KidsScreen(vm)

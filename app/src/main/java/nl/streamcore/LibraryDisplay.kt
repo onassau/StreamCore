@@ -33,12 +33,13 @@ internal fun libraryGridCells(choice:BrowseChoice):GridCells =
 @Composable internal fun PrivateStreamUrl(media:Media){
     var reveal by remember(media.source,media.id,media.url){mutableStateOf(false)}
     val safe=safeStreamOrigin(media.url)
+    val masked=remember(media.url){maskedStreamUrl(media.url)}
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())){
-        Text(if(reveal)media.url else safe,softWrap=false,style=MaterialTheme.typography.bodySmall)
+        Text(if(reveal)masked ?: media.url else safe,softWrap=false,style=MaterialTheme.typography.bodySmall)
     }
     if(safe!=tr("Onbekend")){
         TextButton(onClick={reveal=!reveal}){Text(if(reveal)tr("Stream-URL verbergen") else tr("Volledige stream-URL tonen"))}
-        if(reveal)Text(tr("Bevat mogelijk inloggegevens. Alleen lokaal zichtbaar."),style=MaterialTheme.typography.labelSmall)
+        if(reveal)Text(if(masked!=null)tr("*U* en *P* staan op de plek van je gebruikersnaam en wachtwoord.") else tr("Bevat mogelijk inloggegevens. Alleen lokaal zichtbaar."),style=MaterialTheme.typography.labelSmall)
     }
 }
 

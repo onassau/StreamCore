@@ -6,6 +6,8 @@ In Settings → Profiel en privacy → Verder kijken en geschiedenis, turn on **
 
 ![Sequential failover](diagrams/seamless-failover.svg)
 
+> **Since v0.9.3 (build 159):** the same stream through another account of the provider counts as a confirmed alternative, and comes after every other version. Its place is shared; see [one stream, several accounts](stream-accounts.md).
+
 ## Recovery behavior
 
 1. Preserve the last position observed during actual playback. Retry a transient connection failure at 1, 2 and 4 seconds, at most three times in a playback session; an opt-in mid-playback buffering stall lasting 25 seconds enters the same budget. Explicit manual retry is available, not an automatic loop. HTTP 408/500/502/503/504 are transient candidates; HTTP 401/403/429, certificate/cleartext policy, decoder and unknown errors do not trigger recovery. One decoder error does since v0.9.2 (build 155): when Android takes the decoder back for something else (Media3 code 4006), the same stream is asked again in the same three attempts. It never leads to another stream and is not counted against this one. Opt-in movie/episode loading has no additional Media3 load retries.

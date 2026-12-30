@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.3 — A faster app (development · code 158)
+## v0.9.3 — A faster app (development · code 159)
 
 ![Before and after, per action](docs/diagrams/speed-v093.svg)
 
@@ -21,6 +21,15 @@ Measured on a computer with a made-up catalog of 58,710 films, 21,467 series and
 - **Fewer titles wait for you.** The first suggestion is taken when it clearly fits: also after a title rule of your own, with a subtitle that your provider leaves out, or when the poster of the stream is on it. Two films with the same name and year, another year, and everything you chose or refused yourself stay as they were. [The rules](docs/automatic-poster-matching.md#v093--more-clear-suggestions-are-taken).
 - **"Ahead" works here too.** The next 50 titles below the screen are looked up as soon as the ones on screen are done.
 - **Slow scrolling no longer starts a lookup over.** It is finished as long as its title is still on screen, and comparing one title no longer stops the lookup of the next.
+
+**Two accounts at one provider** (code 159)
+
+- **The same stream through another account is recognised.** The domain and the file name say so; the user name and password do not count. Such films are one title in the matching, also without a year.
+- **Starting picks an account with room.** Is the chosen one in use, then the title plays through the other one, and the player says so.
+- **Switch while you watch**, with the account button in the player. You go on at the same place, and both accounts remember it.
+- **The full stream address no longer shows your user name and password**, but `*U*` and `*P*`.
+
+With one account per provider nothing changes. Not tried yet with real accounts. [How it works](docs/stream-accounts.md).
 
 ## v0.9.2 — Watch on another device, and every list stays put (development · code 156)
 
