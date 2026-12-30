@@ -96,7 +96,7 @@ class KnownTitlesDeviceTest{
         // Both ways of asking the catalog agree on a long list.
         val drama=keys(MetadataFilterChoice(genre="Drama"))
         val scope=CatalogBrowseScope(ids,MediaKind.MOVIE,BrowseChoice(sort=BrowseSort.TITLE_ASC),"",null,Long.MAX_VALUE,drama)
-        assertEquals(n-2,db.readPhysicalWindow(scope,null,null,0,n).size)
+        assertEquals(n-2,(0 until n step 160).flatMap{db.readPhysicalWindow(scope,null,null,it,160)}.map{it.id}.toSet().size)
         val documents=resolveSearchAliases(cache,ids.toSet(),"MOVIE")
         assertEquals(0,count(search="vertaling 1x"))
         assertEquals("1, 11, 21 and so on",n/10,count(search="vertaling 1x",aliases=searchAliasKeys("vertaling 1x",documents)))
