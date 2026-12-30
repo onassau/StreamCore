@@ -77,3 +77,13 @@ Build 158. Two cards of the same film got the same score and stayed two cards, o
 - **A complete read takes its time.** On purpose a large catalog is read again after 15 seconds at the earliest, and after minutes when a read is slow. `withNewBundles` now puts the bundles that were made since the last read into the rows on screen, from one small query (`membersSince`). The complete read still follows and has the last word, also about bundles that fall apart.
 
 `CatalogContinuityUiTest` opens a page with the rows of another and makes a bundle, and has a collection compared by the real index. Both fail without the change. Verified in a simulated Android on 30 December 2026; not measured on a physical phone.
+
+## v0.9.3 — A match is compared at once
+
+Build 162. In the flat list of Films two cards with the same match stayed apart, while the details of both already showed all their streams.
+
+- **A match waited for posters of other titles.** One loop, `ProgressiveIdentityRunner`, compares titles. For every title it first collects the posters of the provider, up to 24 seconds, and it stops while titles on screen are looked up. A match now has its own lane, `compareJustMatched`: it takes the titles that `MetadataCache` queued with `queuedAt = 0` and compares them without any request to a server. Posters that are missing are collected afterwards, in the ordinary queue. Two titles of which the posters never arrive were together after 23.6 seconds; `ProgressiveIdentityRunnerTest` now fails above 5 seconds.
+- **The flat list only read again every five seconds or more**, with a query over all its titles. `withNewMembers` puts new bundles into the cards on screen from a small query about the loaded streams (`loadedMembers`), only after a change and at most every 800 ms. The complete read has the last word. The rails of Discover and the catalog did this already.
+
+Measured in a simulated Android on 30 December 2026, not on a physical phone.
+
