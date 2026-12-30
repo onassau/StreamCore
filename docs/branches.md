@@ -20,6 +20,31 @@ These names apply in all four repositories: StreamCore, Metadata Companion, Sync
 - A release branch is the one exception: it carries the version only, without a topic. The signing workflow compares its name with `versionName` and stops on anything else.
 - An automatically assigned name such as `claude/project-thread-xxxx` is not a name for our branches. A tool or AI session that starts on one makes a branch from `develop` with a name from the table before its first push, and opens the pull request from there.
 
+## Updates of building blocks — owner decision, 30 December 2026
+
+The same in all four repositories. The aim is safety without a pile of branches.
+
+| What | How |
+| --- | --- |
+| A leak in a library that ships in the app | GitHub warns, and Dependabot opens one pull request. The [dependency graph workflow](../.github/workflows/dependency-graph.yml) sends GitHub the list of libraries, because GitHub cannot read that from a Gradle project by itself. |
+| Ordinary updates of libraries, Gradle, Kotlin and Actions | By hand, once per version, together on one branch such as `chore/v0.9.4-updates`, tested with all four apps in the [Ecosystem Integration Gate](ecosystem-gate.md). |
+| Branches after a merge | GitHub deletes them by itself. `main`, `develop` and `release/*` stay, because their ruleset forbids deletion. |
+
+- Dependabot opens its pull request against `main`. Make the same change on a `fix/vX.Y.Z-topic` branch from `develop`, and close the pull request of Dependabot; `main` gets it with the release.
+- GitHub gives no warning for Actions that are pinned to a full commit, as ours are. Check those in the round of ordinary updates, and add a new commit to the [allowlist](continuous-security.md) first.
+- Dependabot makes no pull request for a library that only comes along with another one. The warning is still there, under Security.
+
+## For your own fork
+
+A fork gets the files, not the switches on GitHub. Set these yourself, in each repository that you fork:
+
+1. **Actions**: turn workflows on in the Actions tab; in a fork they are off. Under Settings → Actions → General, allow the Actions in the [allowlist](continuous-security.md).
+2. **Rulesets**: import the files from [StreamCore](governance/rulesets/README.md), or from `.github/rulesets/` in an add-on, under Settings → Rules → Rulesets. Do this before step 3: without it, a merge of `develop` into `main` can delete `develop`.
+3. **Automatic deletion**: Settings → General → Pull Requests → Automatically delete head branches.
+4. **Warnings**: Settings → Advanced Security → Dependency graph, Dependabot alerts and Dependabot security updates. Turn on secret scanning with push protection there too.
+5. **Signing**: use your own keys. The names of the environment, its two secrets and the variable with the certificate stand in `.github/workflows/release.yml`. The certificate fingerprints in this repository belong to the owner; replace them where they are pinned. `TEST_SIGNING_KEYSTORE_B64` is optional: without it a test build has a temporary signature.
+6. **App ID and name**: choose your own `applicationId`, otherwise your app cannot be installed next to ours.
+
 ## Transition · 22 December 2026
 
 Owner GO for consolidation: verified develop at `4f4f063` (v0.6.6 code 80), retained `feature/v067-trailer-intelligence` (PR #23 integrates the trailer foundation and roadmap). Physical UAT is not inferred. Preserve main and the latest signed release branch.
