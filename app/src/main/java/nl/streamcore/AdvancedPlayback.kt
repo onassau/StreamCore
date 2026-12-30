@@ -83,7 +83,8 @@ private val playerAccent=Color(0xFFA6D8B5)
 @Composable
 internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Unit,close:()->Unit,nextTitle:String?=null,next:()->Unit={},languageMedia:Media=m,
     failoverEnabled:Boolean=false,handoff:FailoverOffer?=null,findAlternative:suspend (Long,Long)->FailoverOffer?={_,_->null},
-    switchAlternative:(FailoverOffer)->Unit={},onReleased:()->Unit={},onCompleted:()->Unit={},originSource:Source?=null,profile:ProfileContext=ProfileContext.LOCAL,streamTo:(()->Unit)?=null,stored:OfflineFile?=null) {
+    switchAlternative:(FailoverOffer)->Unit={},onReleased:()->Unit={},onCompleted:()->Unit={},originSource:Source?=null,profile:ProfileContext=ProfileContext.LOCAL,streamTo:(()->Unit)?=null,stored:OfflineFile?=null,
+    accounts:(suspend ()->List<AccountOption>)?=null,switchAccount:(Media)->Unit={},notice:String="") {
     val context=LocalContext.current
     val activity=context.activity()
     val window=activity?.window
@@ -110,7 +111,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
     var touch by remember{mutableIntStateOf(0)}
     var locked by remember{mutableStateOf(false)}
     var dialog by remember{mutableStateOf("")}
-    var message by remember{mutableStateOf("")}
+    var message by remember{mutableStateOf(notice)}
     var gestureActive by remember{mutableStateOf(false)}
     var countdown by remember{mutableIntStateOf(-1)}
     var nextCancelled by remember{mutableStateOf(false)}
@@ -379,7 +380,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
     LaunchedEffect(controls,touch,playing,dialog,locked,scrub) {
         if(controls && playing && dialog.isBlank() && !locked && scrub==null){delay(4000);controls=false}
     }
-    LaunchedEffect(message,gestureActive){if(message.isNotBlank()&&!gestureActive){delay(if(message.startsWith(tr("Overgeschakeld")))3000L else 1000L);message=""}}
+    LaunchedEffect(message,gestureActive){if(message.isNotBlank()&&!gestureActive){delay(if(message==notice || message.startsWith(tr("Overgeschakeld")))3000L else 1000L);message=""}}
     // Bounded same-stream recovery; a switch consumes the session's one alternative.
     LaunchedEffect(error,foreground,recoveryCancelled) {
         val failure=error ?: return@LaunchedEffect
@@ -496,6 +497,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
                 if(!locked) {
                     IconButton(onClick=close){Icon(Icons.Default.ArrowBack,tr("Terug"),tint=Color.White)}
                     Text(m.displayTitle(),Modifier.weight(1f),color=Color.White,maxLines=1,overflow=TextOverflow.Ellipsis)
+                    if(accounts!=null)IconButton(onClick={dialog="account";showControls()}){Icon(Icons.Default.SwitchAccount,tr("Kijken via een ander account"),tint=Color.White)}
                     if(streamTo!=null)IconButton(onClick=streamTo){Icon(Icons.Default.Cast,tr("Streamen naar TV"),tint=Color.White)}
                     IconButton(onClick={dialog="settings";showControls()}){Icon(Icons.Default.Settings,tr("Playerinstellingen"),tint=Color.White)}
                 }else Spacer(Modifier.weight(1f))
@@ -538,6 +540,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
                     Text(if(candidate.automatic && !recoveryCancelled)tr("Schakelt over rond {0}…",playbackClock(candidate.position)) else tr("Controleer de tijdlijn vóór hervatten."),style=MaterialTheme.typography.bodySmall)
                     TextButton(onClick={if(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))switchAlternative(candidate)}){Text(tr("Alternatieve stream proberen"))}
                 }
+                if(accounts!=null)TextButton(onClick={recoveryCancelled=true;dialog="account"}){Text(tr("Kijken via een ander account"))}
                 if(!recoveryCancelled && error?.let(::recoverable)==true && handoff==null)
                     TextButton(onClick={recoveryCancelled=true}){Text(tr("Automatisch herstel annuleren"))}
                 Row{TextButton(onClick={recoveryCancelled=true;offer=null;error=null;player.prepare();if(!handoffPending)player.play()}){Text(tr("Opnieuw proberen"))};TextButton(onClick=close){Text(tr("Sluiten"))}}
@@ -596,6 +599,7 @@ internal fun Playback(m:Media,allowHttp:Boolean,resume:Long,save:(Long,Long)->Un
         },confirmButton={TextButton(onClick={dialog="";showControls()}){Text(tr("Sluiten"))}})
     }
     if(dialog=="extra")SubtitleFinder(m,profile,extra,{found->showExtra(found);if(found==null)applyPreference(C.TRACK_TYPE_TEXT,preferredText);dialog="";showControls()}){dialog="";showControls()}
+    if(dialog=="account" && accounts!=null)AccountDialog(accounts,{target->dialog="";switchAccount(target)}){dialog="";showControls()}
     if(dialog=="settings")AlertDialog(onDismissRequest={dialog="";showControls()},title={Text(tr("Playerinstellingen"))},text={
         Column(Modifier.heightIn(max=480.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
             Text(tr("Beeldverhouding"),style=MaterialTheme.typography.labelLarge)

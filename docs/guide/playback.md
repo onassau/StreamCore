@@ -5,6 +5,9 @@
 ## Choose a stream
 Open a movie or episode; use the play button on the version you want. The player remembers the last position where applicable. Switch audio or subtitles from the player controls. Swipe vertically on the left for brightness and on the right for volume; rotate or use fullscreen as appropriate. Series offer season and episode navigation, including next-episode playback.
 
+## Two accounts at one provider
+Add both as a source. StreamCore starts a title through the account that has room, and the account button in the player switches while you watch. [How it works](../stream-accounts.md).
+
 ## Smart playback
 ![Selection and playback flow](../diagrams/smart-playback-v0515.svg)
 

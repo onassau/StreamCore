@@ -13,7 +13,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
     private fun locator(r:VisibleCatalog)=MetadataFilterIdentity(r.source,r.id,r.title,r.kind,r.releaseDate)
     private data class Approved(val token:String,val verified:String?,val year:Int?,val soft:Boolean=false,val neutral:Boolean=false)
     private data class Snapshot(val evidence:String,val rows:List<VisibleCatalog>,
-        val items:List<IdentityEvidence>,val oversized:Boolean,val reviews:List<LogicalReview> = emptyList(),val edges:List<ReviewEdge> = emptyList(),val posters:Map<String,PosterFingerprint> = emptyMap(),val mode:Int=0,val hardItems:List<IdentityEvidence> = items)
+        val items:List<IdentityEvidence>,val oversized:Boolean,val reviews:List<LogicalReview> = emptyList(),val edges:List<ReviewEdge> = emptyList(),val posters:Map<String,PosterFingerprint> = emptyMap(),val mode:Int=0,val hardItems:List<IdentityEvidence> = items,val copies:List<List<String>> = emptyList())
     private fun remember(r:MetadataMatchRow,kind:String,year:Int?):Approved{
         val value= requireNotNull(RememberedMetadataMatch.decode(crypto.open("metadata-match:"+r.key,r.sealed)))
         require(value.kind==kind && value.sourceYear==year)
@@ -95,15 +95,23 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         val posters=if(mode==0)emptyMap() else rows.mapNotNull{r->
             PosterEvidence.read(db,crypto,r)?.let{rowKey(r) to it}
         }.toMap()
+        val copies=accountCopies(kind,rows)
         val signature=stableId("pmii",ALGORITHM.toString(),kind,title,mode.toString(),*rows.zip(items).map{(r,e)->
             stableId(e.key,r.title,r.releaseDate.toString(),e.year.toString(),e.approved.orEmpty(),
                 e.verified.orEmpty(),e.approvedYear.toString(),e.uncertain.toString())
-        }.plus(edges.map{stableId(it.left,it.right,it.decision)}).plus(posters.map{(k,v)->crypto.identityToken("visual",k,v.encode())}).toTypedArray())
-        return Snapshot(signature,rows,items,false,reviews,edges,posters,mode,hardItems)
+        }.plus(edges.map{stableId(it.left,it.right,it.decision)}).plus(posters.map{(k,v)->crypto.identityToken("visual",k,v.encode())})
+            .plus(copies.map{stableId("account",*it.toTypedArray())}).toTypedArray())
+        return Snapshot(signature,rows,items,false,reviews,edges,posters,mode,hardItems,copies)
+    }
+    /** Addresses are opened only when a title comes from more than one source, and only their comparison leaves this function. */
+    private fun accountCopies(kind:String,rows:List<VisibleCatalog>):List<List<String>>{
+        if(kind!=MediaKind.MOVIE.name || rows.distinctBy{it.source}.size<2)return emptyList()
+        return rows.mapNotNull{r->streamFile(runCatching{crypto.media(r).url}.getOrDefault(""))?.let{Triple(it.host,it.prefix,it.name) to r}}
+            .groupBy({it.first},{it.second}).values.filter{same->same.distinctBy{it.source}.size>1}.map{same->same.map(::rowKey).sorted()}.sortedBy{it.first()}
     }
     private fun groups(s:Snapshot):List<IdentityGroup>{
         val base=reviewedGroups(s.items,s.edges)
-        return if(s.mode==PosterMatching.AUTO)posterGroups(s.items,s.edges,s.posters,base) else base
+        return accountGroups(s.items,s.edges,s.copies,if(s.mode==PosterMatching.AUTO)posterGroups(s.items,s.edges,s.posters,base) else base)
     }
     private fun canonicalUnits(s:Snapshot):List<Pair<IdentityGroup,String?>>{
         if(s.oversized)return emptyList()
@@ -351,6 +359,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                 !pairCompatible(first,evidence)->return@mapNotNull null
                 anchoredGroup?.keys?.contains(other)==true && anchoredGroup.confidence=="USER_CONFIRMED"->LocalVersionConfidence.USER_CONFIRMED
                 anchoredGroup?.keys?.contains(other)==true && anchoredGroup.confidence=="CONFIRMED"->LocalVersionConfidence.CONFIRMED
+                s.copies.any{key in it && other in it}->LocalVersionConfidence.CONFIRMED
                 sameGroup?.keys?.contains(other)==true && sameGroup.confidence=="POSTER_CONFIRMED"->LocalVersionConfidence.POSTER_CONFIRMED
                 decision=="CONFIRM"->LocalVersionConfidence.REVIEW_REQUIRED
                 else->LocalVersionConfidence.POSSIBLE
