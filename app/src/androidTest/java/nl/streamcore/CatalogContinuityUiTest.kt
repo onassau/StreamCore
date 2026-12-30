@@ -36,7 +36,8 @@ class CatalogContinuityUiTest{
         vm.engine.dao.insert(listOf(media("a","Harbor One"),media("b","Harbor Two"),media("c","Other Name")).map{vm.engine.crypto.row(it,"gen")})
         vm.engine.dao.activate(ActiveCatalog(source,"MOVIE","gen"))
     }
-    @After fun empty()=runBlocking{vm.engine.dao.deleteVisibility(source);vm.engine.dao.deleteActive(source);vm.engine.dao.purgeAbandoned(source)}
+    // Bundles outlive the catalog that they were made from: every test uses the same titles and would start with them joined.
+    @After fun empty()=runBlocking{vm.engine.db.identityIndex().run{clearPublications();deleteSourceMembers(source)};vm.engine.dao.deleteVisibility(source);vm.engine.dao.deleteActive(source);vm.engine.dao.purgeAbandoned(source)}
     private fun show(initial:CatalogRailIndex?=null){
         ui.setContent{StreamTheme{
             val load=rememberCatalogRails(vm,scope,session,"scope",true,emptyList(),emptyList(),true,initial)
