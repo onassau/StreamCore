@@ -59,7 +59,7 @@ class IdentityBackgroundWorker(context:Context,params:WorkerParameters):Coroutin
         if(importing)return@withContext Result.success()
         try{
             val engine=CatalogEngine(applicationContext)
-            val sources=Store(applicationContext).sources().filter{it.enabled}.map{it.id}
+            val sources=bundleSources(Store(applicationContext).sources())
             if(sources.isEmpty()||sources.size>900)return@withContext Result.success()
             val dao=engine.db.identityIndex()
             val index=ProgressiveIdentityIndex(engine.db,MetadataCacheDb.get(applicationContext),engine.crypto,{if(MetadataPreferences(applicationContext).automatic())ExtensionPreference(applicationContext).read() else null}){ResourcePreferences(applicationContext).posterMode()}

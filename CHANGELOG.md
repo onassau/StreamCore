@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.3 — A faster app (development · code 163)
+## v0.9.3 — A faster app (development · code 164)
 
 ![Before and after, per action](docs/diagrams/speed-v093.svg)
 
@@ -58,6 +58,10 @@ Tested with made-up accounts, not yet with real ones.
 - **A title you can read.** A film without a title in your language could turn into its original one, in another script. You now see the title of your source. With Companion v0.8.6 (build 27) the title and poster come in English instead.
 
 [How it works](docs/catalog-continuity.md#v093--a-match-is-compared-at-once).
+
+**One card per title, also with two accounts** (code 164)
+
+- With two accounts at one provider, lists and rows showed every version of a title as a card of its own, while the details did show them together. Since code 160 the screen Films or Series counted the two accounts as one source, and bundling counted both. Which sources a bundle is made over is now decided in one place, for bundling and for every screen.
 
 **Everything that is stored counts** (code 163)
 

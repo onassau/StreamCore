@@ -142,10 +142,9 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
                 SearchNormalizer.matches(search,it.displayTitle())
         }else emptyList()
         val artwork=vm.historyArtwork(entries)
-        val sources=vm.sources.filter{it.enabled}.map{it.id}
         val found=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
             entries.associate{entry->PhysicalCatalogKey(entry.source,entry.id) to
-                if(entry.kind==MediaKind.MOVIE)vm.engine.db.identityIndex().confirmedLogicalId(entry.source,entry.id,entry.kind.name,publication,identitySourceScope(sources)) else null
+                if(entry.kind==MediaKind.MOVIE)vm.engine.db.identityIndex().confirmedLogicalId(entry.source,entry.id,entry.kind.name,publication,bundleScope(vm.sources)) else null
             }
         }
         val bundles=hold.bundles(shown?.bundles.orEmpty(),found,android.os.SystemClock.elapsedRealtime())
