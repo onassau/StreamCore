@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="306" viewBox="0 0 720 306" role="img" aria-labelledby="title description">
+<title id="title">Tap it and read what it does</title>
+<desc id="description">Switch on Explanation in the settings, tap anything on the screen, and a short text tells what it does.</desc>
+<rect width="720" height="306" rx="22" fill="#0c1917"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<rect x="18" y="68" width="202.667" height="218" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<text x="119.333" y="46" font-size="24" fill="#c0d3ca" font-weight="700" text-anchor="middle">1. Tap anything</text>
+<rect x="81.3333" y="86" width="76" height="126" rx="16" fill="#0a1311" stroke="#a1e8c1" stroke-width="3"/>
+<rect x="107.333" y="93" width="24" height="4" rx="2" fill="#a1e8c1" stroke="none" stroke-width="0"/>
+<rect x="93.3333" y="110" width="52" height="22" rx="6" fill="#23463b" stroke="#36584f" stroke-width="1"/>
+<rect x="93.3333" y="140" width="52" height="22" rx="6" fill="#23463b" stroke="#36584f" stroke-width="1"/>
+<circle cx="131.333" cy="152" r="17" fill="none" stroke="#ffde99" stroke-width="4"/>
+<text x="119.333" y="247" font-size="19" fill="#f2faf6" text-anchor="middle">A button, a card,</text>
+<text x="119.333" y="272" font-size="19" fill="#f2faf6" text-anchor="middle">a bar</text>
+<path d="M231.667 166l12 11l-12 11" fill="none" stroke="#a1e8c1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="258.667" y="68" width="202.667" height="218" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<text x="360" y="46" font-size="24" fill="#c0d3ca" font-weight="700" text-anchor="middle">2. It lights up</text>
+<rect x="322" y="86" width="76" height="126" rx="16" fill="#0a1311" stroke="#36584f" stroke-width="3"/>
+<rect x="348" y="93" width="24" height="4" rx="2" fill="#36584f" stroke="none" stroke-width="0"/>
+<rect x="334" y="110" width="52" height="22" rx="6" fill="#0c1917" stroke="#36584f" stroke-width="1"/>
+<rect x="332" y="138" width="56" height="26" rx="6" fill="#23463b" stroke="#a1e8c1" stroke-width="3"/>
+<text x="360" y="247" font-size="19" fill="#f2faf6" text-anchor="middle">The rest</text>
+<text x="360" y="272" font-size="19" fill="#f2faf6" text-anchor="middle">goes dim</text>
+<path d="M472.333 166l12 11l-12 11" fill="none" stroke="#a1e8c1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="499.333" y="68" width="202.667" height="218" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<text x="600.667" y="46" font-size="24" fill="#a1e8c1" font-weight="700" text-anchor="middle">3. In plain words</text>
+<rect x="516.667" y="96" width="168" height="104" rx="14" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<path d="M532.667 122h90" fill="none" stroke="#a1e8c1" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M532.667 146h132m-132 20h120m-120 20h76" fill="none" stroke="#c0d3ca" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="600.667" y="247" font-size="19" fill="#f2faf6" text-anchor="middle">What it does and</text>
+<text x="600.667" y="272" font-size="19" fill="#f2faf6" text-anchor="middle">what is not there</text>
+</g>
+</svg>

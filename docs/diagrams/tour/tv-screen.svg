@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="306" viewBox="0 0 720 306" role="img" aria-labelledby="title description">
+<title id="title">From your phone to the TV</title>
+<desc id="description">Choose the TV on your own network, the film plays there, and your phone is the remote.</desc>
+<rect width="720" height="306" rx="22" fill="#0c1917"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<rect x="18" y="68" width="202.667" height="218" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<text x="119.333" y="46" font-size="24" fill="#c0d3ca" font-weight="700" text-anchor="middle">1. Choose the TV</text>
+<rect x="81.3333" y="86" width="76" height="126" rx="16" fill="#0a1311" stroke="#a1e8c1" stroke-width="3"/>
+<rect x="107.333" y="93" width="24" height="4" rx="2" fill="#a1e8c1" stroke="none" stroke-width="0"/>
+<path d="M101.333 160a26 26 0 0 1 36 0m-27 11a12 12 0 0 1 18 0" fill="none" stroke="#a1e8c1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="119.333" cy="181" r="4" fill="#a1e8c1"/>
+<text x="119.333" y="247" font-size="19" fill="#f2faf6" text-anchor="middle">On your own</text>
+<text x="119.333" y="272" font-size="19" fill="#f2faf6" text-anchor="middle">Wi-Fi</text>
+<path d="M231.667 166l12 11l-12 11" fill="none" stroke="#a1e8c1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="258.667" y="68" width="202.667" height="218" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<text x="360" y="46" font-size="24" fill="#c0d3ca" font-weight="700" text-anchor="middle">2. It plays there</text>
+<rect x="274" y="92" width="172" height="98" rx="8" fill="#0a1311" stroke="#a1e8c1" stroke-width="3"/>
+<svg x="284" y="101" width="152" height="80" viewBox="0 0 100 140" preserveAspectRatio="none"><rect width="100" height="140" rx="9" fill="#295170"/><circle cx="68" cy="38" r="19" fill="#ffde99"/><path d="M0 81L37 28L69 80L88 58L100 82V126H0Z" fill="#8fd2dd"/><path d="M0 68L29 90L68 62L100 99V132Q100 140 92 140H8Q0 140 0 132Z" fill="#11384c"/></svg>
+<path d="M332 202h56" fill="none" stroke="#a1e8c1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="360" y="247" font-size="19" fill="#f2faf6" text-anchor="middle">Repacked when</text>
+<text x="360" y="272" font-size="19" fill="#f2faf6" text-anchor="middle">the TV needs it</text>
+<path d="M472.333 166l12 11l-12 11" fill="none" stroke="#a1e8c1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="499.333" y="68" width="202.667" height="218" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<text x="600.667" y="46" font-size="24" fill="#a1e8c1" font-weight="700" text-anchor="middle">3. Your remote</text>
+<rect x="562.667" y="86" width="76" height="126" rx="16" fill="#0a1311" stroke="#a1e8c1" stroke-width="3"/>
+<rect x="588.667" y="93" width="24" height="4" rx="2" fill="#a1e8c1" stroke="none" stroke-width="0"/>
+<path d="M591.667 124v28l24 -14z" fill="#a1e8c1" stroke="#a1e8c1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="576.667" y="170" width="48" height="7" rx="3" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<rect x="576.667" y="170" width="28" height="7" rx="3" fill="#a1e8c1" stroke="none" stroke-width="0"/>
+<text x="600.667" y="247" font-size="19" fill="#f2faf6" text-anchor="middle">Pause, sound</text>
+<text x="600.667" y="272" font-size="19" fill="#f2faf6" text-anchor="middle">and subtitles</text>
+</g>
+</svg>

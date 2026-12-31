@@ -1,8 +1,8 @@
 # What works, and how we know
 
-*Updated 31 December 2026, for the development version v0.9.3 (build 165).* [Documentation home](README.md) · [Roadmap](roadmap.md)
+*Updated 31 December 2026, for the development version v0.9.3 (build 165).* [Handbook](README.md) · [Roadmap](development/roadmap.md)
 
-This page is the one place that says what StreamCore can do today, what proves it, and which decisions hold. Older design pages describe the moment they were written. **Where a page disagrees with this one, this one counts**; where this page disagrees with the code or a test, the code counts and this page needs a correction.
+This page is the one place that says what StreamCore can do today, what proves it, and which decisions hold. Older design pages stand in the [archive](history/README.md) and describe the moment they were written. **Where a page disagrees with this one, this one counts**; where this page disagrees with the code or a test, the code counts and this page needs a correction.
 
 ![Five steps, each recorded on its own: built, checked, on develop, released, tried for real](diagrams/proven.svg)
 
@@ -16,7 +16,7 @@ This page is the one place that says what StreamCore can do today, what proves i
 
 ![Your sources go into StreamCore, which recognises, plays and decides. Three optional add-ons connect to services, to your own devices and to sealed storage](diagrams/system-map-v092.svg)
 
-What each app owns, and what it never sees, is in the [architecture](architecture.md). Which builds fit together is in the [compatibility overview](compatibility.md).
+What each app owns, and what it never sees, is in the [architecture](technical/architecture.md). Which builds fit together is in the [compatibility overview](compatibility.md).
 
 ## What works today
 
@@ -40,23 +40,21 @@ Everything in these tables is built and on `develop`. **Released** means that it
 | Catalog Time Machine: what was added, changed, removed or came back | v0.6.5 | Released | [Time Machine](../app/src/androidTest/java/nl/streamcore/CatalogTimelineDeviceTest.kt) |
 | New and popular films and series first, in the featured titles, in every row and for the rows; your own order stays | v0.9.2 | Develop | [Ranking](../app/src/test/java/nl/streamcore/CatalogRankingTest.kt), [dates and years](../app/src/androidTest/java/nl/streamcore/CatalogIntegrationTest.kt) |
 | Lists that stay in place while posters and bundles arrive | v0.9.1, every list since v0.9.2 | Develop | [Every view](../app/src/androidTest/java/nl/streamcore/CatalogViewsContinuityTest.kt), [on screen](../app/src/androidTest/java/nl/streamcore/CatalogContinuityUiTest.kt), [titles that change group](../app/src/androidTest/java/nl/streamcore/GroupsThatMoveTest.kt), [long lists](../app/src/androidTest/java/nl/streamcore/LargeCatalogRailTest.kt) |
-| Importing, opening, scrolling, searching and bundling a large catalog with far less reading, with the same titles in the same order | v0.9.3 | Develop | [Every filter and order](../app/src/androidTest/java/nl/streamcore/CatalogSelectionTest.kt), [import](../app/src/test/java/nl/streamcore/ImportPipelineTest.kt), [what is known of all titles](../app/src/androidTest/java/nl/streamcore/KnownTitlesDeviceTest.kt), [measured](speed.md) |
-| Posters and descriptions that stay on the device: nothing is downloaded twice in a week, and no answer is asked for again without a reason | v0.9.3 | Develop | [Pictures, descriptions, answers and bundles](../app/src/androidTest/java/nl/streamcore/KeptOnDeviceTest.kt); [measured](data-and-battery.md) with a made-up provider. The battery of a phone is not measured |
-| Filters, recommendations and search on another title that use every stored description, up to 50,000 | v0.9.3 | Develop | [All of them](../app/src/androidTest/java/nl/streamcore/KnownTitlesDeviceTest.kt); [measured](data-and-battery.md#v093--everything-that-is-stored-counts-build-163) on a computer, not on a phone |
+| Importing, opening, scrolling, searching and bundling a large catalog with far less reading, with the same titles in the same order | v0.9.3 | Develop | [Every filter and order](../app/src/androidTest/java/nl/streamcore/CatalogSelectionTest.kt), [import](../app/src/test/java/nl/streamcore/ImportPipelineTest.kt), [what is known of all titles](../app/src/androidTest/java/nl/streamcore/KnownTitlesDeviceTest.kt), [measured](technical/speed.md) |
+| Posters and descriptions that stay on the device: nothing is downloaded twice in a week, and no answer is asked for again without a reason | v0.9.3 | Develop | [Pictures, descriptions, answers and bundles](../app/src/androidTest/java/nl/streamcore/KeptOnDeviceTest.kt); [measured](technical/data-and-battery.md) with a made-up provider. The battery of a phone is not measured |
+| Filters, recommendations and search on another title that use every stored description, up to 50,000 | v0.9.3 | Develop | [All of them](../app/src/androidTest/java/nl/streamcore/KnownTitlesDeviceTest.kt); [measured](technical/data-and-battery.md#v093--everything-that-is-stored-counts-build-163) on a computer, not on a phone |
 | Versions that join on the page of a collection or category moments after their match, with the next 50 titles looked up ahead | v0.9.3 | Develop | [On screen](../app/src/androidTest/java/nl/streamcore/CatalogContinuityUiTest.kt), [the rows](../app/src/test/java/nl/streamcore/CatalogContinuityTest.kt), [looking ahead](../app/src/test/java/nl/streamcore/OnScreenPostersTest.kt) |
 | Films with the same match slide together in every list within moments, also in the flat list of Films and while other posters are still loading | v0.9.3 | Develop | [The queue](../app/src/androidTest/java/nl/streamcore/ProgressiveIdentityRunnerTest.kt), [on screen](../app/src/androidTest/java/nl/streamcore/FlatListContinuityTest.kt) |
 | A title you can read: in your language, else in English, else the one of your source | v0.9.3 | Develop | [Titles](../app/src/test/java/nl/streamcore/MediaIdentityTest.kt) |
 | The first suggestion taken by itself when it clearly fits; real doubt stays a choice | v0.9.3 | Develop | [Matching rules](../app/src/test/java/nl/streamcore/IntelligentMatchingTest.kt) |
 
-How it is built: [the index](progressive-identity-index.md), [posters and matching](automatic-poster-matching.md), [title rules](title-rules-detail.md), [lists that stay](catalog-continuity.md), [speed](speed.md).
+How it is built: [the index](technical/progressive-identity-index.md), [posters and matching](technical/automatic-poster-matching.md), [title rules](technical/title-rules-detail.md), [lists that stay](technical/catalog-continuity.md), [speed](technical/speed.md).
 
 ![Search in two languages finds the same card, because both titles are linked to the same work](diagrams/canonical-cross-title.svg)
 
 ### Knowing more about a title
 
-| Cast and crew | A person | Subtitles |
-| --- | --- | --- |
-| <img src="images/cast.webp" alt="Cast with photos in the details of a film" width="230"> | <img src="images/person.webp" alt="The films of a person, with what is in the catalog" width="230"> | <img src="images/subtitles-finder.webp" alt="Subtitles to choose from, with flags" width="230"> |
+What it looks like is shown at the [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop#readme), because these functions belong to that add-on.
 
 | What works | Since | State | Guarded by |
 | --- | --- | --- | --- |
@@ -72,7 +70,7 @@ How it is built: [the index](progressive-identity-index.md), [posters and matchi
 | Lists, calendar and suggestions, compared with your own catalog | v0.7.0 | Released | [Collections](../app/src/androidTest/java/nl/streamcore/CollectionDeviceTest.kt), [suggestions](../app/src/test/java/nl/streamcore/RecommendationTest.kt) |
 | Trailers through an add-on | v0.6.15 | Released | [Trailers](../app/src/androidTest/java/nl/streamcore/TrailerPlaybackDeviceTest.kt) |
 
-How it is built: [priority](priority-execution.md), [ratings and storage](ratings-and-retention.md), [cast and crew](cast-and-crew.md), [film series](film-series.md), [lists](external-discovery-collections.md), [trailers](companion-trailers.md).
+How it is built: [priority](technical/priority-execution.md), [ratings and storage](technical/ratings-and-retention.md), [cast and crew](technical/cast-and-crew.md), [film series](technical/film-series.md), [lists](technical/external-discovery-collections.md), [trailers](technical/companion-trailers.md).
 
 ### Watching
 
@@ -91,11 +89,11 @@ How it is built: [priority](priority-execution.md), [ratings and storage](rating
 | Extra subtitles through the Companion, in the player and on the TV | v0.8.17 | Develop | [Subtitles](../app/src/test/java/nl/streamcore/ExtraSubtitlesTest.kt) |
 | Stream to a TV with this device as the remote; MKV offered as MPEG-TS where the TV needs it | v0.7.5, v0.8.14 | Released, MPEG-TS on develop | [Streaming](../app/src/test/java/nl/streamcore/StreamToTest.kt), [MPEG-TS](../app/src/test/java/nl/streamcore/MkvToTsTest.kt) |
 
-How it is built: [Smart Play](smart-playback.md), [library](my-library.md), [profiles](local-profiles.md), [TV and guide](tv-guide.md), [subtitles](extra-subtitles.md), [streaming to a TV](stream-to-device.md).
+How it is built: [Smart Play](technical/smart-playback.md), [library](technical/my-library.md), [profiles](technical/local-profiles.md), [TV and guide](technical/tv-guide.md), [subtitles](technical/extra-subtitles.md), [streaming to a TV](technical/stream-to-device.md).
 
 ### More devices, and without internet
 
-![A film sent to another device, the question there, and where the other devices are](images/watch-on.webp)
+What it looks like is shown at [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop#readme) and [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema/tree/develop#readme).
 
 | What works | Since | State | Guarded by |
 | --- | --- | --- | --- |
@@ -104,17 +102,13 @@ How it is built: [Smart Play](smart-playback.md), [library](my-library.md), [pro
 | Swipe together, on one device or on several | v0.7.0, v0.7.4 | Released | [Rules](../app/src/test/java/nl/streamcore/LiveSwipeEngineTest.kt), [catalog](../app/src/androidTest/java/nl/streamcore/LiveCatalogDeviceTest.kt) |
 | Send a film to another device, and continue per profile | v0.9.2 | Develop | [Messages](../app/src/test/java/nl/streamcore/WatchOnTest.kt), [both sides on screen](../app/src/androidTest/java/nl/streamcore/WatchOnUiTest.kt), [two emulators](https://github.com/onassau/StreamCore/actions/workflows/knowledge-mesh-e2e.yml) |
 | Your own films and order in a series, shared with other profiles and devices when you switch it on | v0.9.2 | Develop | [Message](../app/src/test/java/nl/streamcore/SeriesShareTest.kt), [profiles and devices](../app/src/androidTest/java/nl/streamcore/SeriesShareDeviceTest.kt), [two emulators](https://github.com/onassau/StreamCore/actions/workflows/knowledge-mesh-e2e.yml) |
-| A question to another device goes before a running synchronization | v0.9.2 with Mesh v0.8.2 | Develop | [Order in StreamCore](../app/src/test/java/nl/streamcore/WatchOnTest.kt), [measured in Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/bundle-sync.md#what-goes-first), [two emulators](https://github.com/onassau/StreamCore/actions/workflows/knowledge-mesh-e2e.yml) |
+| A question to another device goes before a running synchronization | v0.9.2 with Mesh v0.8.2 | Develop | [Order in StreamCore](../app/src/test/java/nl/streamcore/WatchOnTest.kt), [measured in Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/technical/bundle-sync.md#what-goes-first), [two emulators](https://github.com/onassau/StreamCore/actions/workflows/knowledge-mesh-e2e.yml) |
 | Films and episodes on the device, trips, a kids screen | v0.8.6, v0.8.7, v0.8.10 | Develop | [Contract](../app/src/test/java/nl/streamcore/OfflineTest.kt), [trips](../app/src/test/java/nl/streamcore/OfflineTripTest.kt), [departure check](../app/src/androidTest/java/nl/streamcore/OfflineCheckDeviceTest.kt) |
 | Titles made ready on another device | v0.8.8 | Develop | [Messages](../app/src/test/java/nl/streamcore/OfflineAwayTest.kt) |
 
-| Offline library | A trip | A trip that fills itself |
-| --- | --- | --- |
-| <img src="images/offline.webp" alt="The offline library" width="230"> | <img src="images/travel.webp" alt="A trip with the departure check" width="230"> | <img src="images/fill.webp" alt="A suggestion for a trip" width="230"> |
-
 The two emulators are linked by a debug bridge. That proves the messages and the rules, not Wi-Fi or Bluetooth between two phones.
 
-How it is built: [sync between devices](bundle-knowledge-sync.md), [swiping together](live-swipe.md), [watch on another device](watch-on.md), [offline](offline.md).
+How it is built: [sync between devices](technical/bundle-knowledge-sync.md), [swiping together](technical/live-swipe.md), [watch on another device](technical/watch-on.md), [offline](technical/offline.md).
 
 ## Tried on a real device
 
@@ -122,53 +116,53 @@ This is the complete record. A feature that is not in it has only been tested au
 
 | Date | What | Result |
 | --- | --- | --- |
-| 18 December 2026 | v0.5.12: browsing, grouping, metadata, playback and favorites | [9 of 9 passed](uat-v0512-2026-12-18.md) |
-| December 2026 | Trial apps for offline films, on a phone | [A transfer of seven hours at night, and playback from sealed storage](offline.md#tested) |
-| 28 December 2026 | v0.8.5: cast and crew, with real titles and the owner's own catalog | [Photos, counts and the page of a person worked](cast-and-crew.md#tested) |
-| 28 December 2026 | A film with a subtitle to an LG TV over DLNA | [It played](stream-to-device.md#checks). Live TV, episodes and MKV as MPEG-TS are open |
+| 18 December 2026 | v0.5.12: browsing, grouping, metadata, playback and favorites | [9 of 9 passed](history/uat-v0512-2026-12-18.md) |
+| December 2026 | Trial apps for offline films, on a phone | [A transfer of seven hours at night, and playback from sealed storage](technical/offline.md#tested) |
+| 28 December 2026 | v0.8.5: cast and crew, with real titles and the owner's own catalog | [Photos, counts and the page of a person worked](technical/cast-and-crew.md#tested) |
+| 28 December 2026 | A film with a subtitle to an LG TV over DLNA | [It played](technical/stream-to-device.md#checks). Live TV, episodes and MKV as MPEG-TS are open |
 
-Phone tests of v0.6.17 and later versions found faults that were then corrected; the [changelog](../CHANGELOG.md) has them. A correction counts as tried only after a new test. The next round is on the [roadmap](roadmap.md#planned-the-order-until-v10).
+Phone tests of v0.6.17 and later versions found faults that were then corrected; the [changelog](../CHANGELOG.md) has them. A correction counts as tried only after a new test. The next round is on the [roadmap](development/roadmap.md#planned-the-order-until-v10).
 
 ## Decisions that hold
 
 | Decision | Since | Where |
 | --- | --- | --- |
-| **Core is complete by itself and generic.** It names no external service; services live in add-ons | 25 December 2026 | [Neutrality](core-neutrality-and-support.md), checked in [CI](../tools/check-core-neutrality.py) |
-| **Core takes every decision.** An add-on delivers facts. Consent is off until you switch it on | 20 December 2026 | [Core foundation](core-foundation.md) |
-| **Add-ons are pinned to their signature**, checked on every call | v0.5.x | [Architecture](architecture.md) |
-| **Your confirmation or refusal always wins** over an automatic match | v0.5.x | [Matching](automatic-poster-matching.md#identity-rules) |
-| **Every stream keeps its own identity and history.** A bundle is a view on top of it | v0.5.6 | [The index](progressive-identity-index.md) |
-| **Different titles are only joined by a proven identity**, never because they look alike | v0.6.6 | [Cross-title identities](automatic-poster-matching.md#code-61--cross-title-canonical-identities) |
-| **Devices only share knowledge about a source they both have** | 23 December 2026 | [Provider scope](provider-scope-revision.md) |
-| **Paired devices are trusted** and may share all metadata they fetched | 24 and 27 December 2026 | [Sync](bundle-knowledge-sync.md), [owner decision](metadata-speed-and-people.md#owner-decision-27-december-2026) |
-| **No address, account or password travels** to an add-on or another device | v0.5.x | [Watch on another device](watch-on.md#what-travels), [offline](offline.md) |
-| **What is on screen goes first**, after the title you opened | 27 and 28 December 2026 | [Priority](priority-execution.md#v0819--every-list-with-posters) |
-| **One engine for all automatic metadata**; a score is never an average of sources | v0.8.4 | [Ratings](ratings-and-retention.md) |
-| **Lists change in place**, through shared parts that every new screen uses | v0.9.1 and v0.9.2 | [Lists that stay](catalog-continuity.md#v092--one-solution-for-every-list) |
-| **Speed is solved in the shared parts and compared with the slower, plain query**, not per screen | v0.9.3 | [Speed](speed.md) |
-| **A poster or answer holds for 7 days**, sooner when the title gets other streams; versions are compared again only after a change; 50,000 descriptions stay (owner decisions, 30 December 2026) | v0.9.3 | [Less data and battery](data-and-battery.md) |
+| **Core is complete by itself and generic.** It names no external service; services live in add-ons | 25 December 2026 | [Neutrality](technical/core-neutrality-and-support.md), checked in [CI](../tools/check-core-neutrality.py) |
+| **Core takes every decision.** An add-on delivers facts. Consent is off until you switch it on | 20 December 2026 | [Core foundation](technical/core-foundation.md) |
+| **Add-ons are pinned to their signature**, checked on every call | v0.5.x | [Architecture](technical/architecture.md) |
+| **Your confirmation or refusal always wins** over an automatic match | v0.5.x | [Matching](technical/automatic-poster-matching.md#identity-rules) |
+| **Every stream keeps its own identity and history.** A bundle is a view on top of it | v0.5.6 | [The index](technical/progressive-identity-index.md) |
+| **Different titles are only joined by a proven identity**, never because they look alike | v0.6.6 | [Cross-title identities](technical/automatic-poster-matching.md#code-61--cross-title-canonical-identities) |
+| **Devices only share knowledge about a source they both have** | 23 December 2026 | [Provider scope](technical/provider-scope-revision.md) |
+| **Paired devices are trusted** and may share all metadata they fetched | 24 and 27 December 2026 | [Sync](technical/bundle-knowledge-sync.md), [owner decision](technical/metadata-speed-and-people.md#owner-decision-27-december-2026) |
+| **No address, account or password travels** to an add-on or another device | v0.5.x | [Watch on another device](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/features/watch-on.md#what-travels), [offline](technical/offline.md) |
+| **What is on screen goes first**, after the title you opened | 27 and 28 December 2026 | [Priority](technical/priority-execution.md#v0819--every-list-with-posters) |
+| **One engine for all automatic metadata**; a score is never an average of sources | v0.8.4 | [Ratings](technical/ratings-and-retention.md) |
+| **Lists change in place**, through shared parts that every new screen uses | v0.9.1 and v0.9.2 | [Lists that stay](technical/catalog-continuity.md#v092--one-solution-for-every-list) |
+| **Speed is solved in the shared parts and compared with the slower, plain query**, not per screen | v0.9.3 | [Speed](technical/speed.md) |
+| **A poster or answer holds for 7 days**, sooner when the title gets other streams; versions are compared again only after a change; 50,000 descriptions stay (owner decisions, 30 December 2026) | v0.9.3 | [Less data and battery](technical/data-and-battery.md) |
 | **A placeholder shows what is loading or not available** | 27 December 2026 | [Maintainer guide](../AGENTS.md) |
-| **Downloads only in Offline Travel Cinema**, in sealed storage; Core stays a player | 28 December 2026 | [Offline](offline.md) |
-| **A profile is recognised by its name**; a TV gets no profile of its own | 28 December 2026 | [Watch on another device](watch-on.md#continue-watching-everywhere-per-profile), [roadmap](roadmap.md#planned-profiles-that-travel) |
-| **No own TV app** before playing from the phone and the guide are finished | 28 December 2026 | [Roadmap](roadmap.md#planned-watching-on-a-tv) |
-| **Android first, with contracts that other platforms can follow** | 20 December 2026 | [Platforms](platform-architecture.md) |
-| **No ads, no tracking, no paid parts** | From the start | [Support](core-neutrality-and-support.md) |
-| **The order until v1.0**: publish, tidy up, profiles, backup | 29 December 2026 | [Roadmap](roadmap.md#planned-the-order-until-v10) |
+| **Downloads only in Offline Travel Cinema**, in sealed storage; Core stays a player | 28 December 2026 | [Offline](technical/offline.md) |
+| **A profile is recognised by its name**; a TV gets no profile of its own | 28 December 2026 | [Watch on another device](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/features/watch-on.md#continue-watching-everywhere-per-profile), [roadmap](development/roadmap.md#planned-profiles-that-travel) |
+| **No own TV app** before playing from the phone and the guide are finished | 28 December 2026 | [Roadmap](development/roadmap.md#planned-watching-on-a-tv) |
+| **Android first, with contracts that other platforms can follow** | 20 December 2026 | [Platforms](technical/platform-architecture.md) |
+| **No ads, no tracking, no paid parts** | From the start | [Support](technical/core-neutrality-and-support.md) |
+| **The order until v1.0**: publish, tidy up, profiles, backup | 29 December 2026 | [Roadmap](development/roadmap.md#planned-the-order-until-v10) |
 
 ## Not built, and known limits
 
 | Subject | Now | Plan |
 | --- | --- | --- |
-| "Is this title in my catalog?" | Lists, related titles, the TV guide and recommendations each have rules of their own, so one screen can be sure where another is not | [v0.9.4](roadmap.md#planned-one-answer-and-one-form-of-storage) |
-| Poster cards and bundles | One part decides which streams belong together, but screens fetch a bundle in four ways, so details can show one that a list misses | [v0.9.4](roadmap.md#planned-one-engine-for-every-poster-card) |
-| Favorites, watchlist, the watched filter and the Time Machine | Belong to one stream, not to the film | [v0.9.4](roadmap.md#planned-one-answer-and-one-form-of-storage) |
-| Your own title rules | Change names and lookups, but do not bring streams together in a bundle | [v0.9.4](roadmap.md#planned-the-order-until-v10) |
-| Posters across different titles | Compared only within one title; other titles need a proven identity | [Roadmap](roadmap.md#1-immediate-priorities) |
+| "Is this title in my catalog?" | Lists, related titles, the TV guide and recommendations each have rules of their own, so one screen can be sure where another is not | [v0.9.4](development/roadmap.md#planned-one-answer-and-one-form-of-storage) |
+| Poster cards and bundles | One part decides which streams belong together, but screens fetch a bundle in four ways, so details can show one that a list misses | [v0.9.4](development/roadmap.md#planned-one-engine-for-every-poster-card) |
+| Favorites, watchlist, the watched filter and the Time Machine | Belong to one stream, not to the film | [v0.9.4](development/roadmap.md#planned-one-answer-and-one-form-of-storage) |
+| Your own title rules | Change names and lookups, but do not bring streams together in a bundle | [v0.9.4](development/roadmap.md#planned-the-order-until-v10) |
+| Posters across different titles | Compared only within one title; other titles need a proven identity | [Roadmap](development/roadmap.md#1-immediate-priorities) |
 | The index | At most 100,000 titles, 256 copies per title | Measured on a large real catalog in v0.10.x |
-| Favorites and watched titles on other devices | Positions only, per profile | [v0.9.6](roadmap.md#planned-profiles-that-travel) |
-| Encrypted backup | Not built; there is an export of settings | [v0.9.7](roadmap.md#planned-the-order-until-v10) |
-| Series between devices | Built, never proven on two devices | [v0.10.x](roadmap.md#planned-the-order-until-v10) |
-| Dividing lookups between devices | A trial only | [v1.2.x](distributed-stream-intelligence-roadmap.md) |
+| Favorites and watched titles on other devices | Positions only, per profile | [v0.9.6](development/roadmap.md#planned-profiles-that-travel) |
+| Encrypted backup | Not built; there is an export of settings | [v0.9.7](development/roadmap.md#planned-the-order-until-v10) |
+| Series between devices | Built, never proven on two devices | [v0.10.x](development/roadmap.md#planned-the-order-until-v10) |
+| Dividing lookups between devices | A trial only | [v1.2.x](development/distributed-stream-intelligence-roadmap.md) |
 
 ## Older pages, and what to read instead
 
@@ -176,14 +170,14 @@ These pages stay, because they explain why something was made. Their statements 
 
 | Page | Written for | What changed since |
 | --- | --- | --- |
-| [Progressive identity index](progressive-identity-index.md) | v0.5.6 | Whole catalog, posters and cross-title identities: [codes 57 to 61](automatic-poster-matching.md) |
-| [Integration and acceptance](integration-acceptance.md) | v0.5.10 | The tests that it proposes run in CI; times on a real device were never recorded |
-| [Seamless metadata](seamless-metadata-plan.md) | v0.5.5 | Built; now one engine, see [priority](priority-execution.md) |
-| [Generic extension foundation](extension-foundation-implementation.md) | v0.6.9 | Sending and receiving are built since v0.6.14: [sync between devices](bundle-knowledge-sync.md) |
-| [Stream import integrity](stream-import-integrity.md) | 20 December 2026 | The owner confirmed the check on 23 December 2026 and let the work go on: [record](real-knowledge-pilot.md) |
-| [Knowledge pilot](knowledge-capability-ipc.md) and [single-item pilot](real-knowledge-pilot.md) | v0.6.11, v0.6.13 | Replaced for daily use by [sync between devices](bundle-knowledge-sync.md) |
-| [Project plan](project-plan.md) and [product backlog](product-backlog.md) | v0.8.1 and earlier | The [roadmap](roadmap.md) has the current order |
-| [Personal Library roadmap](personal-library-roadmap.md) | 19 December 2026 | Version numbers moved; the [roadmap](roadmap.md) counts |
+| [Progressive identity index](technical/progressive-identity-index.md) | v0.5.6 | Whole catalog, posters and cross-title identities: [codes 57 to 61](technical/automatic-poster-matching.md) |
+| [Integration and acceptance](history/integration-acceptance.md) | v0.5.10 | The tests that it proposes run in CI; times on a real device were never recorded |
+| [Seamless metadata](history/seamless-metadata-plan.md) | v0.5.5 | Built; now one engine, see [priority](technical/priority-execution.md) |
+| [Generic extension foundation](history/extension-foundation-implementation.md) | v0.6.9 | Sending and receiving are built since v0.6.14: [sync between devices](technical/bundle-knowledge-sync.md) |
+| [Stream import integrity](technical/stream-import-integrity.md) | 20 December 2026 | The owner confirmed the check on 23 December 2026 and let the work go on: [record](history/real-knowledge-pilot.md) |
+| [Knowledge pilot](history/knowledge-capability-ipc.md) and [single-item pilot](history/real-knowledge-pilot.md) | v0.6.11, v0.6.13 | Replaced for daily use by [sync between devices](technical/bundle-knowledge-sync.md) |
+| [Project plan](development/project-plan.md) and [product backlog](development/product-backlog.md) | v0.8.1 and earlier | The [roadmap](development/roadmap.md) has the current order |
+| [Personal Library roadmap](development/personal-library-roadmap.md) | 19 December 2026 | Version numbers moved; the [roadmap](development/roadmap.md) counts |
 
 ## Keeping this page true
 

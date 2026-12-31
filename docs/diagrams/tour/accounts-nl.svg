@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300" viewBox="0 0 720 300" role="img" aria-labelledby="title description">
+<title id="title">Eén provider, twee accounts, één film</title>
+<desc id="description">Eén film die twee accounts kunnen afspelen. De eerste is bezet, dus hij start via de tweede.</desc>
+<rect width="720" height="300" rx="22" fill="#0c1917"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<text x="204" y="48" font-size="28" fill="#c0d3ca" font-weight="700" text-anchor="middle">Eén provider</text>
+<text x="577" y="48" font-size="28" fill="#a1e8c1" font-weight="700" text-anchor="middle">Hij speelt gewoon</text>
+<rect x="18" y="68" width="372" height="212" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<rect x="452" y="68" width="250" height="212" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<path d="M401 174h40m-16 -16l16 16l-16 16" fill="none" stroke="#a1e8c1" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<svg x="38" y="98" width="92" height="128" viewBox="0 0 100 140" preserveAspectRatio="none"><rect width="100" height="140" rx="9" fill="#295170"/><circle cx="68" cy="38" r="19" fill="#ffde99"/><path d="M0 81L37 28L69 80L88 58L100 82V126H0Z" fill="#8fd2dd"/><path d="M0 68L29 90L68 62L100 99V132Q100 140 92 140H8Q0 140 0 132Z" fill="#11384c"/></svg>
+<text x="84" y="254" font-size="19" fill="#c0d3ca" font-weight="700" text-anchor="middle">Eén film</text>
+<rect x="150" y="98" width="222" height="62" rx="12" fill="#0c1917" stroke="#36584f" stroke-width="1"/>
+<text x="166" y="125" font-size="20" fill="#f2faf6" font-weight="700" text-anchor="start">Woonkamer</text>
+<text x="166" y="148" font-size="17" fill="#ffde99" text-anchor="start">in gebruik</text>
+<rect x="150" y="174" width="222" height="62" rx="12" fill="#23463b" stroke="#a1e8c1" stroke-width="3"/>
+<text x="166" y="201" font-size="20" fill="#f2faf6" font-weight="700" text-anchor="start">Slaapkamer</text>
+<text x="166" y="224" font-size="17" fill="#a1e8c1" text-anchor="start">vrij</text>
+<path d="M344 187l7 7l13 -15" fill="none" stroke="#a1e8c1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="480" y="92" width="194" height="98" rx="12" fill="#23463b" stroke="#a1e8c1" stroke-width="3"/>
+<path d="M560 120v42l36 -21z" fill="#a1e8c1" stroke="#a1e8c1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="577" y="222" font-size="21" fill="#f2faf6" font-weight="700" text-anchor="middle">Via Slaapkamer</text>
+<text x="577" y="250" font-size="19" fill="#c0d3ca" text-anchor="middle">voor je gekozen</text>
+</g>
+</svg>

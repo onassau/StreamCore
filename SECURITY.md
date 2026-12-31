@@ -4,7 +4,7 @@ StreamCore is under active development. Historical APKs and branches are not mai
 
 ## Distribution and signing
 
-Only verified official releases with their published SHA-256 checksums, pinned signing certificate and source commit are distribution candidates. Debug and unsigned builds are not production releases. Signing keys remain outside Git; never regenerate an existing key simply to fix an upgrade. Signing is a privileged operation and requires an owner-managed protected environment or local signing. See [publication checklist](docs/pre-publication-security.md).
+Only verified official releases with their published SHA-256 checksums, pinned signing certificate and source commit are distribution candidates. Debug and unsigned builds are not production releases. Signing keys remain outside Git; never regenerate an existing key simply to fix an upgrade. Signing is a privileged operation and requires an owner-managed protected environment or local signing. See [publication checklist](docs/history/pre-publication-security.md).
 
 ## Continuous security
 

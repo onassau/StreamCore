@@ -16,7 +16,7 @@ internal data class AppTongue(val code:String,val name:String,val flag:String)
 
 /**
  * The texts in the code are Dutch and are also the keys. Every other language is one file in assets/i18n, so a
- * language is added or corrected in GitHub without touching the code. See docs/app-language.md.
+ * language is added or corrected in GitHub without touching the code. See docs/technical/app-language.md.
  */
 internal object AppLanguage{
     const val SOURCE="nl"
