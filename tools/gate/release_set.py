@@ -234,8 +234,27 @@ def open_film(published=False):
     choose_film()
     if published:
         once_more("Beschikbare streams", FILM, part=True)
-    else:
-        wait("Beschikbare streams", part=True)
+        return
+    # StreamCore gives the Companion 1.2 seconds to answer a tap and otherwise plays the film (docs/technical/
+    # smart-playback.md). On this slow emulator a Companion that still has to start can miss that. Only when the film did
+    # start is there a second tap, with the Companion running; a tap that does nothing still fails.
+    if played_at_once():
+        print("The film played at once: the Companion did not answer within 1.2 seconds. Once more", flush=True)
+        choose_film()
+    wait("Beschikbare streams", part=True)
+
+
+def played_at_once(seconds=20):
+    """After a tap on a film: the player, or the question that comes before it, instead of the page of the film."""
+    end = time.time() + seconds
+    while time.time() < end:
+        nodes = screen()
+        if find(nodes, "Beschikbare streams", part=True):
+            return False
+        if find(nodes, "Video voor de demo") or any(re.fullmatch(r"[\d:]+ / [\d:]+", n.text) for n in nodes):
+            return True
+        time.sleep(0.7)
+    return False
 
 
 def play_button(nodes):
