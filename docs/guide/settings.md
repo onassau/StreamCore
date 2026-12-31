@@ -1,55 +1,86 @@
-# Settings reference
+# All settings
 
-[Documentation home](../README.md)
+<img src="../images/showcase/en/settings.webp" alt="Seven groups, no maze. The settings, and one group folded open." width="100%">
 
-Settings open as one full screen. At the top you start help or the tour and choose the [app language](../app-language.md); English shows the same groups in English. [Presets and defaults](../help-and-first-start.md#presets). From top to bottom: back, import/export and close; the installed version; and groups you can fold open. Tap a line to go one level deeper; back always returns to where you were. The released v0.6.7 has the same options in an older, ungrouped list.
+Everything stands in seven groups. Open one, select a subject, and use the arrow to go back.
+
+![Open a group, tap a subject, switch it on or off.](../diagrams/tour/settings.svg)
 
 <table><tr>
 <td align="center"><img src="../images/settings.webp" alt="Settings with seven closed groups" width="200"><br><sub>Groups</sub></td>
-<td align="center"><img src="../images/settings-groups.webp" alt="Two groups folded open with their pages" width="200"><br><sub>Folded open</sub></td>
-<td align="center"><img src="../images/settings-trailers.webp" alt="The trailers page with a back button" width="200"><br><sub>One level deeper</sub></td>
+<td align="center"><img src="../images/settings-groups.webp" alt="A group folded open with its pages" width="200"><br><sub>Folded open</sub></td>
+<td align="center"><img src="../images/settings-page.webp" alt="The page Extra subtitles with a back button" width="200"><br><sub>One level deeper</sub></td>
 <td align="center"><img src="../images/settings-addons.webp" alt="The add-ons group" width="200"><br><sub>Add-ons</sub></td>
 </tr></table>
 
-| Group | Pages |
-| --- | --- |
-| Profiel en privacy | Profiles · continue watching, history, series progress and connection recovery · screenshots |
-| Voorkeuren | Audio, subtitle and metadata language · Smart Play and scores |
-| Uiterlijk | Combine versions of a title · process bar · reset search filters (from a catalog tab) |
-| Metadata, trailers en processen | Automatic metadata and cache · stream information (MKV) · trailers · pace, and a switch for what is needed now, up next and in the background |
-| Catalogus en herkenning | Title and poster recognition (PMII) · title rules · import diagnostics |
-| Synchronisatie | Sources at startup · Catalog Time Machine · between devices |
-| Add-ons | Choose and pair an add-on for metadata, trailers or device sync, or search for one on GitHub |
+At the top you find **Explanation**, the **Tour** and the [language](language.md), next to the version and build you have. The menu there exports or imports your settings; an export holds no accounts, passwords or catalog data.
 
-A configured add-on shows a small "ingesteld ✅". Pages that change the whole device are visible to the owner profile only. The GitHub link opens your browser; StreamCore itself contacts nothing. Export contains no accounts, keys, provider addresses or catalog data.
+## Profile and privacy
 
-Changes are independent unless noted.
-
-| Setting | Enabled | Disabled / other choices |
+| Page | What you set | Default |
 | --- | --- | --- |
-| Smart film bundling | Confirmed movies/series are presented together in Seamless | Physical entries remain separate; stored evidence is not erased |
-| Local stream matching (PMII) | Uses and develops local identity evidence | Pauses automatic matching; existing stored decisions are not implicitly deleted |
-| Automatic Poster Matching | Automatic (default since v0.8.0) may confirm strong compatible groups | Off: no visual decisions; Observe: suggestions only. Requires PMII |
-| Smart playback | Ranks confirmed eligible versions; group play and recommendation | Manual stream selection; no scoring or recommendation |
-| Language & subtitle preferences | Two ordered audio and subtitle choices influence actual playback and, if enabled, smart ranking | Normal player selection, without preference scoring |
-| Metadata pairing/status | Choose and authorize compatible companion | Core still works without it |
-| Visible metadata lookup | Bounded foreground lookup when browsing | Off by default; no automatic visible lookups |
-| Detail metadata lookup | Optional enrichment when opening details | No automatic detail lookup |
+| Profiles | [Who watches here](../features/profiles.md) | One profile |
+| Continue watching and history | [Continue watching](../features/library.md), watch history, [series progress](../features/series.md) | On |
+| | [Seamless Failover](../features/failover.md) | Off |
+| Privacy and screen recordings | Allow or block screenshots | Your choice at the first start |
 
-## PMII advanced controls
-Open settings and statistics only when needed. The soft storage budget can be 25, 50 (default) or 100 MiB. At the estimated limit, derived-index growth pauses; it is not a guaranteed limit for the full app storage. Existing decisions remain. Processing outside the app is on since v0.8.0 and only runs while charging. Statistics show local processing/storage information, not external analytics.
+## Preferences
 
-**Stored pictures** sets how much space posters and backdrops may take: 256 MB, 512 MB (default), 1 GB or 2 GB. They are encrypted. When it is full, the pictures you have not seen for the longest time go first. See [less data and battery](../data-and-battery.md).
+| Page | What you set | Default |
+| --- | --- | --- |
+| Languages and subtitles | [First and second choice](playback.md#languages) for sound and subtitles | None |
+| Extra subtitles | [Subtitles from the Companion](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/extra-subtitles.md) | Needs the add-on |
+| Smart play and scores | [Balanced, picture quality or data saver](../features/bundles.md#smart-play) | Balanced |
+| Film series | [Order and sharing of film series](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/film-series.md) | By year |
+| Swipe | [What is in the pile](../features/discover.md#swiping) | 15 titles |
 
-## Reset and privacy
-Reset match decisions only when necessary. Clearing metadata removes cached enrichment according to the selected action; it is not the same as removing a source or resetting local identity decisions. Revoking companion authorization is separate from clearing its Core preference. Avoid clearing all app data for routine troubleshooting.
+## Appearance
 
-[Catalog](catalog.md) · [Metadata](metadata.md) · [Resource limits](../resource-management.md).
+| Page | What you set | Default |
+| --- | --- | --- |
+| Bundle films and series | [One card per title](../features/bundles.md) | On |
+| Process bar | Show what StreamCore is doing | On |
+| Restore search filters | Start over with the filters of the tab you came from | |
 
-## Catalog Time Machine
+## Metadata, trailers and processes
 
-Open Settings → Synchronisatie → Catalog Time Machine or the clock in Sources/Library to configure recording and retention. **Bronnen bij opstarten** in the same group sets startup types per provider, minimum interval, unmetered network and charging. Clear history independently of your catalog and watch state. [Details](../catalog-time-machine.md).
+| Page | What you set | Default |
+| --- | --- | --- |
+| Get metadata | [Film information](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/film-information.md) for what you open and what you see, and the order of ratings | Needs the add-on |
+| Stream information | Read languages and quality of Matroska films beforehand | On |
+| Trailers | [Trailers from the Companion](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/trailers.md) | Needs the add-on |
+| Processes and pace | Switch off what is needed now, up next or in the background. While **Needed now** is off, details and posters stay empty | On |
 
-## Local profiles
+## Catalog and recognition
 
-Select or manage profiles from Settings, Sources or Library. Profile settings survive restart. The owner can grant shared source administration; device-level resource, metadata and timeline policies remain global and owner-managed. Current profile selection is not PIN-protected. [Profile scope](../local-profiles.md).
+| Page | What you set | Default |
+| --- | --- | --- |
+| Recognize titles and posters | [Comparing versions](../features/bundles.md#how-versions-are-recognised), and the space for pictures: 256 MB, 512 MB, 1 GB or 2 GB | Automatic, 512 MB |
+| Title rules | Teach StreamCore how your provider writes a title | None |
+| Import diagnostics | Keep details of an import, to find a fault | On |
+
+## Synchronization
+
+| Page | What you set | Default |
+| --- | --- | --- |
+| Sources at startup | [What is refreshed](sources.md#keeping-it-up-to-date), how often, on Wi-Fi or while charging | Your choice at the first start |
+| Catalog Time Machine | [Record changes](../features/time-machine.md), for 7, 30 or 90 days | On, 30 days |
+| Synchronization between devices | [What your devices share](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/features/synchronize.md) | Needs the add-on |
+
+## Add-ons
+
+Metadata, Trailers, Synchronization between devices, and Watch without internet. [Connecting an add-on](add-ons.md)
+
+## Good to know
+
+- Pages that change the whole device are only there for the owner profile.
+- A change counts at once. Settings per profile stay with that profile.
+- Clearing metadata does not remove a source, and taking back the permission of an add-on does not clear what StreamCore already kept.
+
+## Resetting a decision
+
+Did StreamCore join two films that are not the same, or did you? Open the details, select the pencil and choose again. You never have to clear the whole app for that.
+
+## Related
+
+[Limits in the background](../technical/resource-management.md) · [How the settings are built](../technical/settings-navigation.md)
