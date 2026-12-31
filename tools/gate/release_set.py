@@ -69,7 +69,9 @@ def screen():
             assert not slow.startswith("StreamCore"), slow
             find(nodes, "Wait").tap()
         time.sleep(1)
-    raise RuntimeError("The screen cannot be read")
+    focus = re.search(r"mCurrentFocus=(.*)", shell("dumpsys", "window", check=False))
+    raise RuntimeError("The screen cannot be read: " + shell("uiautomator", "dump", "/dev/null", check=False).strip()[-300:] +
+                       f". Window: {focus[1].strip() if focus else '?'}")
 
 
 def find(nodes, words, package=None, part=False, enabled=True, last=False):
@@ -101,6 +103,19 @@ def wait(words, seconds=60, **kw):
             seen = " | ".join(dict.fromkeys(n.words.replace("\n", " ") for n in nodes if n.words))
             raise AssertionError(f"Not on the screen: {' / '.join(options)}. There is: {seen[:1500]}")
         time.sleep(0.7)
+
+
+def once_more(words, press, seconds=60, **kw):
+    """Only for a version that is already published and cannot change any more: v0.8.1 redraws its list while titles come
+    in, and a tap at that moment is lost. A person taps again. What is tested here is the update that follows; the new
+    versions get one tap."""
+    try:
+        return wait(words, 25, **kw)
+    except AssertionError:
+        if n := find(screen(), press, part=True):
+            print(f"The published version did not react to {press}: once more", flush=True)
+            n.tap()
+    return wait(words, seconds, **kw)
 
 
 def still(n, words, **kw):
@@ -185,22 +200,22 @@ def reopen():
     start()
 
 
-def welcome(addons):
+def welcome(addons, published=False):
     """The first start of StreamCore: language, demo catalogue, and every add-on that is installed."""
     start()
     tap("Nederlands"); tap("Verder"); tap("Laat me de app zien")
     tap("Rondleiding sluiten", 120)
     tap("Alles automatisch")
     tap("Vertrouwen en koppelen")
-    allow(addons)
+    allow(addons, published)
     tap("Naar StreamCore")
 
 
-def allow(addons):
+def allow(addons, published=False):
     """Every add-on asks for permission on its own screen, one after the other."""
     asked, end = [], time.time() + 60 * len(addons)
     while len(asked) < len(addons):
-        n = wait("Toestaan en terug", max(1, end - time.time()))
+        n = once_more("Toestaan en terug", "Vertrouwen en koppelen") if published else wait("Toestaan en terug", max(1, end - time.time()))
         assert n.package in addons, f"{n.package} asked for permission"
         if n.package not in asked:
             asked.append(n.package)
@@ -215,9 +230,31 @@ def choose_film(film=FILM):
     still(scroll_to(film, part=True), film, part=True).tap()
 
 
-def open_film():
+def open_film(published=False):
     choose_film()
+    if published:
+        once_more("Beschikbare streams", FILM, part=True)
+        return
+    # StreamCore gives the Companion 1.2 seconds to answer a tap and otherwise plays the film (docs/technical/
+    # smart-playback.md). On this slow emulator a Companion that still has to start can miss that. Only when the film did
+    # start is there a second tap, with the Companion running; a tap that does nothing still fails.
+    if played_at_once():
+        print("The film played at once: the Companion did not answer within 1.2 seconds. Once more", flush=True)
+        choose_film()
     wait("Beschikbare streams", part=True)
+
+
+def played_at_once(seconds=20):
+    """After a tap on a film: the player, or the question that comes before it, instead of the page of the film."""
+    end = time.time() + seconds
+    while time.time() < end:
+        nodes = screen()
+        if find(nodes, "Beschikbare streams", part=True):
+            return False
+        if find(nodes, "Video voor de demo") or any(re.fullmatch(r"[\d:]+ / [\d:]+", n.text) for n in nodes):
+            return True
+        time.sleep(0.7)
+    return False
 
 
 def play_button(nodes):
@@ -449,7 +486,7 @@ def main(note=""):
         finally:
             shell("cmd", "connectivity", "airplane-mode", "disable")
 
-    def after_restart():
+    def reboot():
         adb("reboot")
         adb("wait-for-device", timeout=600)
         end = time.time() + 600
@@ -457,6 +494,9 @@ def main(note=""):
             assert time.time() < end, "The device did not start"
             time.sleep(3)
         shell("input", "keyevent", "82")
+
+    def after_restart():
+        reboot()
         linked("metadata", "devices")
         open_film(); wait("Staat offline klaar", 60, part=True)
 
@@ -471,9 +511,11 @@ def main(note=""):
         wait("Films", last=True)
 
     def published():
-        remove(); install(old)
-        welcome([package[app] for app in old if app != "core"])
-        open_film(); watch()
+        # The apps before this played films for ten minutes and went away while one was on. Twice the emulator drew nothing
+        # any more after that. An update starts on a device that works.
+        remove(); reboot(); install(old)
+        welcome([package[app] for app in old if app != "core"], published=True)
+        open_film(published=True); watch()
         # Without this a place that the published version never kept would look like one that the update lost.
         place_kept(streams=True)
 
