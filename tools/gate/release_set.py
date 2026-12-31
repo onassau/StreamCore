@@ -392,7 +392,17 @@ def main(note=""):
         open_film()
         watch()
         tap("Afspeelopties"); tap("Offline klaarzetten")
-        wait("Staat offline klaar", 180, part=True)
+        try:
+            wait("Staat offline klaar", 180, part=True)
+        except Exception:
+            # "Waiting for Wi-Fi" can be the network of the device, or a transfer that does not go on: only this tells which.
+            network = [l.strip()[:300] for l in shell("dumpsys", "connectivity", check=False).splitlines()
+                       if "Active default network" in l or "NetworkAgentInfo" in l]
+            print("Network when keeping stopped:", *network, sep="\n  ")
+            jobs = shell("dumpsys", "jobscheduler", OFFLINE, check=False).splitlines()
+            print("Tasks:", *[l.strip()[:200] for l in jobs if "constraints" in l or "Ready" in l or "Backoff" in l], sep="\n  ")
+            print("Service:", OFFLINE in shell("dumpsys", "activity", "services", OFFLINE, check=False) and "running" or "none")
+            raise
 
     def without_internet():
         """The demo plays from the device itself, so its video goes first: only the sealed copy is left."""

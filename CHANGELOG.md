@@ -80,7 +80,7 @@ This is what the code does; the effect on the battery of a phone still has to be
 - A film could stand twice next to itself when one version got its description from the release of an add-on, and the other from its test version or from a paired device. The same title with the same identifier is now one card.
 - Versions of which one has no description yet now join the same film under a translated title as well. A version that is not certain stays marked as possible, and is never switched to by itself.
 
-After the update every title is compared once more, without downloads: at the latest when it comes on your screen.
+After the update every title is compared once more, without downloads: at the latest when it comes on your screen. A film that you open takes the versions under another title along, so your place in it stays in sight (build 169).
 
 [How it works](docs/technical/catalog-continuity.md#v093--one-identifier-one-card).
 

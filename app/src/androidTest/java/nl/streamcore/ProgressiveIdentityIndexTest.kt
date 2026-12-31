@@ -310,6 +310,38 @@ class ProgressiveIdentityIndexTest{
             assertEquals(before,ProgressiveIdentityIndex.earlierLogicalId(crypto,first))
         }finally{db.close();md.close()}
     }
+    /** An update that compares in another way: the title that opens takes the others on its card along, and not the rest of the catalog. */
+    @Test fun afterAnUpdateTheOtherTitlesOnACardComeAlong()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
+        val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
+        val open=Media("open","one","NL | Havenlicht (2005)",MediaKind.MOVIE,"https://example.test/a")
+        val subtitled=open.copy(id="subtitled",title="NL SUBS | Havenlicht (2005)",url="https://example.test/b")
+        val other=open.copy(id="other",title="Other Film (2005)",url="https://example.test/c")
+        val all=listOf(open,subtitled,other);val ids=listOf("one")
+        val cache=MetadataCache(md,crypto,db);val index=ProgressiveIdentityIndex(db,md,crypto);val dao=db.identityIndex()
+        try{
+            db.catalog().insert(all.map{crypto.row(it,"g")});db.catalog().activate(ActiveCatalog("one","MOVIE","g"))
+            for(m in all){
+                val id=if(m===other)"different" else "same"
+                cache.save(metadataCacheKey(m,"nl-NL"),MetadataRecord("Example",id,"Havenlicht","MOVIE",2005,"",8.0,100),identity=MetadataFilterIdentity.from(m),language="nl-NL",
+                    match=RememberedMetadataMatch("example/.Service","pin","Example",id,"Havenlicht","MOVIE",2005,2005,"AUTO_TITLE"))
+                assertTrue(index.process(PendingIdentity("MOVIE",m.identity().key,2,1L),ids))
+            }
+            assertEquals(listOf("subtitled"),index.candidatesFor(open,ids).map{it.media.id})
+            // As the version before stored it: another way of comparing, and other names for the cards.
+            for(m in all){
+                val title=m.identity().key
+                dao.saveCheckpoint(dao.checkpoint("MOVIE",title)!!.copy(algorithm=ProgressiveIdentityIndex.ALGORITHM-1))
+                dao.putMembers(dao.members("MOVIE",title).map{it.copy(logicalId="canonical:before-"+(if(m===other)"different" else "same"))})
+                dao.complete("MOVIE",title)
+            }
+            assertTrue(index.process(PendingIdentity("MOVIE",open.identity().key,2,1L),ids))
+            assertEquals(listOf(subtitled.identity().key to 2),dao.next(8).map{it.identityTitle to it.priority})
+            assertTrue(index.process(dao.next(1).single(),ids))
+            assertEquals("Each title once",0,dao.pendingCount())
+            assertEquals(listOf("subtitled"),index.candidatesFor(open,ids).map{it.media.id})
+        }finally{db.close();md.close()}
+    }
     @Test fun aLinkedTrailerMovesAlongOnce(){
         val prefs=profilePrefs(context,"extras_local",ProfileContext.LOCAL);val trailers=TrailerLocalPreferences(context,ProfileContext.LOCAL)
         try{

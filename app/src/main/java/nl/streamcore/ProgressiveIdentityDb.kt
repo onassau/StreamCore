@@ -115,6 +115,9 @@ interface ProgressiveIdentityDao{
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveCheckpoint(row:LogicalMediaCheckpoint)
     @Query("SELECT * FROM logical_member WHERE kind=:kind AND identityTitle=:title ORDER BY source,id")
     suspend fun members(kind:String,title:String):List<LogicalMember>
+    /** The titles that stand on these cards. */
+    @Query("SELECT DISTINCT identityTitle FROM logical_member WHERE logicalId IN (:ids) AND kind=:kind ORDER BY identityTitle LIMIT 64")
+    suspend fun titlesOf(kind:String,ids:List<String>):List<String>
     @Query("DELETE FROM logical_member WHERE kind=:kind AND identityTitle=:title")
     suspend fun removeBucketMembers(kind:String,title:String)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putMembers(rows:List<LogicalMember>)
