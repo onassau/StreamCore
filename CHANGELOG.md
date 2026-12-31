@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.3 — A faster app (development · code 164)
+## v0.9.3 — A faster app (development · code 166)
 
 ![Before and after, per action](docs/diagrams/speed-v093.svg)
 
@@ -62,6 +62,15 @@ Tested with made-up accounts, not yet with real ones.
 **One card per title, also with two accounts** (code 164)
 
 - With two accounts at one provider, lists and rows showed every version of a title as a card of its own, while the details did show them together. Since code 160 the screen Films or Series counted the two accounts as one source, and bundling counted both. Which sources a bundle is made over is now decided in one place, for bundling and for every screen.
+
+**A tab stays the way you left it, and a view for your hits** (code 166)
+
+- **Switching between Films, Series, TV and the library keeps everything as it was**: the view, your search, filters and place. A second tap on the same tab starts it over. After opening the app, the first tap starts over as before.
+- **Choose how you see your hits.** While you type, the search field is wide. Tap the filters, or the search key of the keyboard, and the field gets smaller: the button for one list, rows per channel or genres is back. On TV the same goes for channels and guide.
+- **Back brings you to the view you had before the search.**
+- **Starting over always begins at the top.** After switching from rows to one list, the rows could come back halfway down.
+
+[How it works](docs/cinematic-interface.md#starting-over).
 
 **Everything that is stored counts** (code 163)
 

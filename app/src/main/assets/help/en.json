@@ -6,7 +6,7 @@
       "steps": [
         {
           "title": "The five screens",
-          "text": "At the bottom you switch between your sources, movies, series, TV and your library. Every tap starts at the top, without a search or filters."
+          "text": "At the bottom you switch between your sources, movies, series, TV and your library. Every screen stays the way you left it. Another tap on the same button starts it over."
         }
       ]
     },
@@ -182,7 +182,7 @@
       "steps": [
         {
           "title": "Search",
-          "text": "Type part of the title. A typo or different spelling is usually fine. Back first closes the keyboard; back again clears the search and returns to the top."
+          "text": "Type part of the title. A typo or different spelling is usually fine. Back first closes the keyboard; back again clears the search and returns to the view you had before."
         }
       ]
     },
@@ -198,7 +198,7 @@
       "steps": [
         {
           "title": "View",
-          "text": "Switch between rows by channel, rows by genre and everything in one list. You also manage which rows you see here."
+          "text": "Switch between rows by channel, rows by genre and everything in one list. While you search, this button comes back once you tap the filters. You also manage which rows you see here."
         }
       ]
     },

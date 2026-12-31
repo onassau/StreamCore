@@ -51,7 +51,9 @@ Since v0.8.21 there are two ways back to the start.
 
 **Back in an active search** clears the text and starts the list at its top. While the keyboard is open, the first press only closes the keyboard and your words stay; the next one clears them. (From v0.8.21 to build 142 one press did both.) After that, back leaves the page or the app as before. A search that StreamCore opened for one title still closes as a whole.
 
-**A tap on a tab of the bottom bar** starts that tab over, whether you came from another tab or were already there:
+Since v0.9.3 (build 166) it also brings back the view from before the search, when you chose another one for the hits.
+
+**A tap on the tab that you are already in** starts it over. Coming from another tab, you find it the way you left it, with its view, search, filters and place in the list (owner request, 31 December 2026, build 166; from v0.8.21 to build 165 every tap started over). The first tap on a tab after opening the app starts it over too. What starts over:
 
 | Starts over | Stays |
 | --- | --- |
@@ -63,7 +65,7 @@ Since v0.8.21 there are two ways back to the start.
 
 On TV, the choice between channels and guide stays (v0.9.0), and the guide returns to today and now. The library opens at Continue watching, or at Offline when there is no internet and something is stored. Going back from the library to films or series is not a tap on a tab, so that list stays where it was.
 
-While there is text in the search field of films, series or TV, the field takes the room of the buttons for the view (v0.9.0). The filter button stays.
+While there is text in the search field of films, series or TV, the field takes the room of the buttons for the view while you type (v0.9.0). The filter button stays. Since build 166 a tap on it, or on the search key of the keyboard, ends the typing: the field gets smaller and the buttons for the view come back, so the hits can be shown as one list, per channel or per genre, and on TV as channels or guide. That choice lasts as long as the search.
 
 ## Rules
 

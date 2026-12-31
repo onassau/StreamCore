@@ -1,6 +1,6 @@
 # What works, and how we know
 
-*Updated 31 December 2026, for the development version v0.9.3 (build 164).* [Documentation home](README.md) · [Roadmap](roadmap.md)
+*Updated 31 December 2026, for the development version v0.9.3 (build 166).* [Documentation home](README.md) · [Roadmap](roadmap.md)
 
 This page is the one place that says what StreamCore can do today, what proves it, and which decisions hold. Older design pages describe the moment they were written. **Where a page disagrees with this one, this one counts**; where this page disagrees with the code or a test, the code counts and this page needs a correction.
 
@@ -39,6 +39,7 @@ Everything in these tables is built and on `develop`. **Released** means that it
 | Your own title rules for names, languages and lookups | v0.6.8 | Released | [Rules](../app/src/test/java/nl/streamcore/TitlePatternRulesTest.kt), [on a device](../app/src/androidTest/java/nl/streamcore/TitleRulesDeviceTest.kt) |
 | Catalog Time Machine: what was added, changed, removed or came back | v0.6.5 | Released | [Time Machine](../app/src/androidTest/java/nl/streamcore/CatalogTimelineDeviceTest.kt) |
 | New and popular films and series first, in the featured titles, in every row and for the rows; your own order stays | v0.9.2 | Develop | [Ranking](../app/src/test/java/nl/streamcore/CatalogRankingTest.kt), [dates and years](../app/src/androidTest/java/nl/streamcore/CatalogIntegrationTest.kt) |
+| A tab that comes back the way it was left and starts over at a second tap; a view for the hits of a search, that goes away with the search | v0.9.3 | Develop | [The whole app](../app/src/androidTest/java/nl/streamcore/TabViewUiTest.kt), [search field](../app/src/androidTest/java/nl/streamcore/SearchBackUiTest.kt) |
 | Lists that stay in place while posters and bundles arrive | v0.9.1, every list since v0.9.2 | Develop | [Every view](../app/src/androidTest/java/nl/streamcore/CatalogViewsContinuityTest.kt), [on screen](../app/src/androidTest/java/nl/streamcore/CatalogContinuityUiTest.kt), [titles that change group](../app/src/androidTest/java/nl/streamcore/GroupsThatMoveTest.kt), [long lists](../app/src/androidTest/java/nl/streamcore/LargeCatalogRailTest.kt) |
 | Importing, opening, scrolling, searching and bundling a large catalog with far less reading, with the same titles in the same order | v0.9.3 | Develop | [Every filter and order](../app/src/androidTest/java/nl/streamcore/CatalogSelectionTest.kt), [import](../app/src/test/java/nl/streamcore/ImportPipelineTest.kt), [what is known of all titles](../app/src/androidTest/java/nl/streamcore/KnownTitlesDeviceTest.kt), [measured](speed.md) |
 | Posters and descriptions that stay on the device: nothing is downloaded twice in a week, and no answer is asked for again without a reason | v0.9.3 | Develop | [Pictures, descriptions, answers and bundles](../app/src/androidTest/java/nl/streamcore/KeptOnDeviceTest.kt); [measured](data-and-battery.md) with a made-up provider. The battery of a phone is not measured |
