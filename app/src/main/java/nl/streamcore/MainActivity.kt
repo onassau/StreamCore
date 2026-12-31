@@ -68,6 +68,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
@@ -776,7 +777,10 @@ class MainModel(app:Application):AndroidViewModel(app) {
         if(importing) return@task
         val enabled=sources.filter{it.enabled}
         withContext(Dispatchers.IO){
-            if(CatalogEngine.gate.tryLock())try{for(s in enabled) engine.refreshAccount(s)}finally{CatalogEngine.gate.unlock()}
+            // Recognizing titles holds the catalog for a moment, again and again: wait for that, or a tap would do nothing without a word.
+            var waited=0
+            while(!CatalogEngine.gate.tryLock()){if(waited++==100)return@withContext;delay(50)}
+            try{for(s in enabled) engine.refreshAccount(s)}finally{CatalogEngine.gate.unlock()}
         }
         reloadMetadata()
     }

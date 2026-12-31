@@ -2,7 +2,7 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.3 — A faster app (development · build 168)
+## v0.9.3 — A faster app (development · build 169)
 
 ![Before and after, per action](docs/diagrams/speed-v093.svg)
 
@@ -71,12 +71,17 @@ Tested with made-up accounts, not yet with real ones.
 
 This is what the code does; the effect on the battery of a phone still has to be tried. [When your phone works, and when it rests](docs/features/speed-and-data.md#when-your-phone-works-and-when-it-rests).
 
+**Changes to your sources always stay** (build 169)
+
+- Switching an account on or off, or adding or removing a source, could now and then be undone without a sign when another part of the app read the list at the same moment. The two accounts of a provider then showed every title twice, or the switch was back after a restart. Reading and writing now wait for each other. This was in every earlier version.
+- **Refresh status** could do nothing, without a word, while the app was recognizing titles. It now waits a moment for that.
+
 **One card, whoever found the title** (build 168)
 
 - A film could stand twice next to itself when one version got its description from the release of an add-on, and the other from its test version or from a paired device. The same title with the same identifier is now one card.
 - Versions of which one has no description yet now join the same film under a translated title as well. A version that is not certain stays marked as possible, and is never switched to by itself.
 
-After the update every title is compared once more, without downloads: at the latest when it comes on your screen.
+After the update every title is compared once more, without downloads: at the latest when it comes on your screen. A film that you open takes the versions under another title along, so your place in it stays in sight (build 169).
 
 [How it works](docs/technical/catalog-continuity.md#v093--one-identifier-one-card).
 

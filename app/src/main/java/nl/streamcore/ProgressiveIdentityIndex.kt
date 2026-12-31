@@ -319,6 +319,9 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                 if(previous==null && dao.bucketCount()>=MAX_ROWS)return@withTransaction false
                 val old=dao.members(task.kind,task.identityTitle)
                 if(dao.memberCount()-old.size+members.size>MAX_ROWS)return@withTransaction false
+                // A new way of comparing can give a bundle another name. What stood on this card under another title comes along now,
+                // instead of when that title happens to be on screen: until then a version, and the place in it, would be missing here.
+                if(previous!=null && previous.algorithm!=ALGORITHM)comeAlong(task,old)
                 dao.removeBucketMembers(task.kind,task.identityTitle)
                 if(members.isNotEmpty())dao.putMembers(members)
                 dao.saveCheckpoint(LogicalMediaCheckpoint(task.kind,task.identityTitle,s.evidence,ALGORITHM,
@@ -333,6 +336,18 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             if(s.rows.isNotEmpty() && (previous==null || members.size>previous.related || (members.isNotEmpty() && priorPublication==null)))budget?.charge(growth)
             true
         }
+    }
+    private suspend fun comeAlong(task:PendingIdentity,old:List<LogicalMember>){
+        val names=old.map{it.logicalId}.filter{it.startsWith("canonical:")}.distinct()
+        if(names.isEmpty())return
+        val titles=dao.titlesOf(task.kind,names).filter{it!=task.identityTitle && dao.checkpoint(task.kind,it)?.algorithm!=ALGORITHM}
+        if(titles.isEmpty())return
+        val now=System.currentTimeMillis()
+        dao.putPending(titles.map{title->
+            val waiting=dao.pending(task.kind,title)
+            PendingIdentity(task.kind,title,maxOf(waiting?.priority ?: task.priority,task.priority),waiting?.queuedAt ?: now)
+        })
+        dao.trimQueue()
     }
     /** Consumers must call this or equivalent evidence validation before using persisted relations. */
     suspend fun validatedMembers(kind:String,title:String,sources:List<String>):List<LogicalMember>{
