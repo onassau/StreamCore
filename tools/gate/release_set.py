@@ -216,8 +216,8 @@ def play_button(nodes):
     return next((n for w in ("Slim verder kijken", "Verder kijken", "Slim afspelen", "Afspelen") if (n := find(nodes, w))), None)
 
 
-def place_kept():
-    """The place in the film is still known.
+def place_kept(streams=False):
+    """The place in the film is still known. streams: say which stream has it, also when the button knows it.
 
     The page opens before the place has been read. StreamCore keeps the place with the stream that played, and Smart
     selection may recommend another one after a stream that stuttered, as it does on a slow emulator. The button then
@@ -226,17 +226,22 @@ def place_kept():
     end = time.time() + 15
     while time.time() < end:
         if known():
-            return
+            print("The button goes on at the place", flush=True)
+            if not streams:
+                return
+            break
         time.sleep(1)
-    snap("place not on the button")
+    snap("place on the page")
     still(scroll_to("Streams uitklappen"), "Streams uitklappen").tap()
     time.sleep(1)
     seen, before = {}, None
     for _ in range(16):
         nodes = screen()
         seen.update(dict.fromkeys(n.words.replace("\n", " ") for n in nodes if n.words))
-        if any("verder kijken" in w.lower() for n in nodes for w in (n.text, n.label)):
-            print("The place is with a stream that Smart selection does not recommend now. The page: " + " | ".join(seen)[:1500], flush=True)
+        # The button at the top may say it too; the streams come below their own heading.
+        top = find(nodes, "Beschikbare streams", part=True)
+        if any("verder kijken" in w.lower() and (not top or n.box[1] > top.box[1]) for n in nodes for w in (n.text, n.label)):
+            print("A stream on the page has the place: " + " | ".join(seen)[:1500], flush=True)
             return
         now = [(n.words, n.box) for n in nodes]
         if now == before:
@@ -428,7 +433,7 @@ def main(note=""):
         welcome([package[app] for app in old if app != "core"])
         open_film(); watch()
         # Without this a place that the published version never kept would look like one that the update lost.
-        place_kept()
+        place_kept(streams=True)
 
     def update():
         install({app: apk[app] for app in old})
@@ -436,7 +441,7 @@ def main(note=""):
             assert installed(package[app]) == apps[app]["build"], app
         linked(*[role for app, role in (("companion", "metadata"), ("mesh", "devices")) if app in old])
         open_film()
-        place_kept()
+        place_kept(streams=True)
 
     def late_addon():
         """An add-on that comes later introduces itself; the others stay as they are."""
