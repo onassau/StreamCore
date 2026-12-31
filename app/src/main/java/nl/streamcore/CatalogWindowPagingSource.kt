@@ -141,6 +141,20 @@ internal class PhysicalPages(private val db:CatalogDb,scope:CatalogBrowseScope,n
     }
 }
 
+/**
+ * Reads the titles after what a list has loaded, for work in advance. Loading them into the list itself would keep
+ * hundreds of cards in memory and move the list. It uses the places that the list already has, so it only reads titles.
+ */
+internal class CatalogAhead{
+    private data class End(val pages:PhysicalPages,val title:String,val next:Int)
+    private val ends=ArrayDeque<End>()
+    /** A page of the list ends with [title]; the title after it has place [next]. */
+    @Synchronized fun loaded(pages:PhysicalPages,title:String,next:Int){ends.addLast(End(pages,title,next));while(ends.size>32)ends.removeFirst()}
+    fun after(title:String,count:Int):List<VisibleCatalog>{
+        val end=synchronized(this){ends.lastOrNull{it.title==title}} ?: return emptyList()
+        return try{end.pages.read(end.next,count)}catch(_:CatalogMovedException){emptyList()}
+    }
+}
 /** One page by itself, straight from the committed records. */
 internal fun CatalogDb.readPhysicalWindow(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,offset:Int,limit:Int):List<VisibleCatalog> =
     PhysicalPages(this,scope,navCountry,navCategory).read(offset,limit)

@@ -224,6 +224,8 @@ StreamCore speelt de bronnen die je zelf invult. Er zitten geen zenders, films o
 - Twee accounts bij één provider tonen elke stream één keer.
 - Versies van een film komen samen terwijl je kijkt, in elke lijst.
 - Een tabblad blijft zoals je het achterliet, en je kiest hoe je zoekresultaten ziet.
+- De volgende posters staan verder vooruit klaar, en waar je naar kijkt gaat altijd voor.
+- Je telefoon rust eerder, en werkt in de lader alles bij terwijl een bewaarde film op de tv speelt.
 
 Nieuwe functies worden automatisch getest met verzonnen titels. Wat op een echte telefoon of tv is geprobeerd, staat [eerlijk op een rij](../what-works.md#tried-on-a-real-device). [Alle wijzigingen, per versie](CHANGELOG.md)
 

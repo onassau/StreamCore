@@ -3,12 +3,14 @@ package nl.streamcore
 import android.content.Context
 import android.os.SystemClock
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.*
 
 /** Strict admission; paused queues are deliberately excluded to allow diagnostic isolation. */
-internal fun priorityAllowed(priority:Int,paused:Set<Int>,demand:Set<Int>,foreground:Boolean,idleMillis:Long):Boolean =
+internal fun priorityAllowed(priority:Int,paused:Set<Int>,demand:Set<Int>,foreground:Boolean,idleMillis:Long,
+    /** Nobody uses this device and it is on the charger, see [CatchUp]. */
+    catchUp:Boolean=false):Boolean =
     priority !in paused && demand.none{it<priority && it !in paused} &&
-        (priority<3 || (!foreground && idleMillis>=600_000L))
+        (priority<3 || catchUp || (!foreground && idleMillis>=600_000L))
 
 /** Which work steps back for a running task. An exchange with other devices ranks after P2, so only P3 and P4 wait for it. */
 internal fun demandLevel(id:String):Int?=if(id==PROCESS_MESH)2 else id.removePrefix("P").toIntOrNull()
@@ -74,18 +76,19 @@ internal object PriorityExecution {
         val now=SystemClock.elapsedRealtime()
         val pending=demand()
         if(IdentityBackground.foreground || pending.any{it<=2 && it !in paused.value})lastHigh=now
-        return enabled(priority) && priorityAllowed(priority,paused.value,pending,IdentityBackground.foreground,now-lastHigh)
+        return enabled(priority) && priorityAllowed(priority,paused.value,pending,IdentityBackground.foreground,now-lastHigh,CatchUp.now)
     }
     /** Each operation owns an isolated child. Cancellation unwinds resources, not the queue owner. */
-    suspend fun <T> run(priority:Int,block:suspend CoroutineScope.()->T):T?=coroutineScope{
+    @OptIn(ExperimentalCoroutinesApi::class) suspend fun <T> run(priority:Int,block:suspend CoroutineScope.()->T):T?=coroutineScope{
         if(!allowed(priority))return@coroutineScope null
         if(priority<=2)resetIdle()
         val task=async(start=CoroutineStart.LAZY,block=block)
         val watcher=launch{
-            while(!task.isCompleted){
-                if(!allowed(priority)){task.cancel();break}
-                delay(50)
-            }
+            // Looks again when something changed. What does not report itself, such as leaving the app, is seen within a quarter of a second.
+            merge(ProcessQueueState.state.map{},ProcessTrace.state.map{},paused.map{},ProcessTrace.executionPaused.map{}).conflate().transformLatest{
+                while(true){emit(allowed(priority));delay(250)}
+            }.first{!it}
+            task.cancel()
         }
         try{task.start();task.await()}
         catch(e:CancellationException){currentCoroutineContext().ensureActive();if(e is TimeoutCancellationException)throw e;null}

@@ -224,6 +224,8 @@ StreamCore plays the sources that you enter yourself. It does not come with chan
 - Two accounts at one provider show every stream once.
 - Versions of a film join while you look, in every list.
 - A tab stays the way you left it, and you choose how you see the hits of a search.
+- The next posters are ready further ahead, and what you look at always goes first.
+- Your phone rests sooner, and catches up on the charger while a stored film plays on the TV.
 
 New functions are tested automatically with invented titles. What was tried on a real phone or TV is [listed honestly](docs/what-works.md#tried-on-a-real-device). [All changes, version by version](CHANGELOG.md)
 

@@ -33,11 +33,35 @@ internal data class StreamToSession(val device:StreamToDevice,val item:StreamToI
     /** What a stored MKV holds; [text] and [sound] are the chosen numbers, [reading] is how far the subtitles are. */
     val texts:List<MkvTrack> =emptyList(),val pictureTexts:Boolean=false,val sounds:List<MkvTrack> =emptyList(),val text:Long=0,val sound:Long=0,val reading:Float?=null,
     /** Extra subtitles are looked for; [extra]: those are the ones on screen. */
-    val finding:Boolean=false,val extra:Boolean=false){
+    val finding:Boolean=false,val extra:Boolean=false,
+    /** Nothing has moved for a while: this device may sleep. See [tvCalm]. */
+    val resting:Boolean=false){
     /** What is known about this title; before the first report that is where it starts. */
     val position get()=receiver?.takeIf{it.phase!=ReceiverPhase.LOADING || it.position>0}?.position ?: item.at
     val duration get()=receiver?.duration ?: 0L
     val playing get()=receiver?.phase in setOf(ReceiverPhase.PLAYING,ReceiverPhase.BUFFERING,ReceiverPhase.LOADING)
+    /** The film itself passes through this device; otherwise the screen gets it from the provider and this is only the remote. */
+    val serving get()=item.kept!=null || stage!=StreamToStage.ACTIVE || route !in setOf(StreamToRoute.DLNA,StreamToRoute.FCAST)
+}
+
+/** How long a session without movement keeps this device awake, and when it is over. */
+internal enum class TvCalm{BUSY,RESTING,OVER}
+/** [still]: how long the screen has not played, or has not answered. A paused film may wait for the evening to go on. */
+internal fun tvCalm(phase:ReceiverPhase?,online:Boolean,still:Long):TvCalm{
+    val done=online && phase in setOf(ReceiverPhase.ENDED,ReceiverPhase.IDLE,ReceiverPhase.ERROR)
+    val paused=online && phase==ReceiverPhase.PAUSED
+    return when{
+        still>=(if(paused)3*3_600_000L else 1_800_000L)->TvCalm.OVER
+        still>=(if(done)120_000L else 600_000L)->TvCalm.RESTING
+        else->TvCalm.BUSY
+    }
+}
+/** How often the screen is asked. Looking at the remote needs every second; a dark phone only keeps the place, and is quick again near the end. */
+internal fun tvPause(watched:Boolean,resting:Boolean,left:Long?):Long=when{
+    watched->1_000L
+    resting->15_000L
+    left!=null && left<15_000L->1_000L
+    else->5_000L
 }
 
 /**
@@ -52,6 +76,11 @@ internal object StreamTo{
     private val trouble=MutableStateFlow<String?>(null)
     val problem:StateFlow<String?> =trouble
     val active get()=state.value!=null
+    /** The screen takes the one connection of an account. A title of this device needs none. */
+    val usesProvider get()=state.value?.let{it.item.kept==null}==true
+    /** Something changed here, so the next question to the screen does not wait. */
+    private val nudge=kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    fun look(){nudge.trySend(Unit)}
     /** Commands keep their order and never run on the main thread; the link handles one at a time. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class) private val orders=Dispatchers.IO.limitedParallelism(1)
     private val turn=Mutex()
@@ -179,12 +208,21 @@ internal object StreamTo{
         return false
     }
     private suspend fun follow(l:StreamToLink):Nothing{
-        var missed=0;var round=0
+        var missed=0;var round=0;var moved=android.os.SystemClock.elapsedRealtime();var taken=0L
         while(true){
             val now=try{turn.withLock{l.poll()}}catch(e:CancellationException){throw e}catch(_:Exception){null}
             if(now!=null){missed=0;show(now)}else if(++missed>=3)state.update{it?.copy(online=false)}
             if(now!=null && round++%5==0)volume(l)
-            delay(1_000)
+            val s=state.value;val clock=android.os.SystemClock.elapsedRealtime();val sent=server?.fetched ?: 0L
+            // A screen that no longer answers but still fetches the film is playing it.
+            if(s!=null && (s.online && s.playing || sent!=taken))moved=clock
+            taken=sent
+            val calm=tvCalm(s?.receiver?.phase,s?.online==true,clock-moved)
+            if(calm==TvCalm.OVER){currentCoroutineContext().ensureActive();finish();throw CancellationException()}
+            if(s?.resting!=(calm==TvCalm.RESTING))state.update{it?.copy(resting=calm==TvCalm.RESTING)}
+            val pause=if(now==null && missed<3)1_000L else tvPause(IdentityBackground.foreground,calm==TvCalm.RESTING,
+                s?.takeIf{it.playing && it.duration>0}?.let{it.duration-it.position})
+            withTimeoutOrNull(pause){nudge.receive()}
         }
     }
     private fun show(now:ReceiverState){state.update{it?.copy(receiver=now,online=true)}}
@@ -213,7 +251,7 @@ internal object StreamTo{
     fun play(context:Context,item:StreamToItem){
         if(!active)return
         cues=emptyList()
-        state.update{it?.copy(item=item,receiver=null,subtitle=null,extra=false,finding=false,delay=0L,texts=emptyList(),pictureTexts=false,sounds=emptyList(),text=0,sound=0,reading=null)}
+        state.update{it?.copy(item=item,receiver=null,resting=false,subtitle=null,extra=false,finding=false,delay=0L,texts=emptyList(),pictureTexts=false,sounds=emptyList(),text=0,sound=0,reading=null)}
         val app=context.applicationContext
         synchronized(this){
             textJob?.cancel()
@@ -307,7 +345,7 @@ internal object StreamTo{
     }
     private fun order(block:suspend (StreamToLink)->Unit){
         val l=link ?: return
-        scope.launch(orders){turn.withLock{if(link===l)try{block(l)}catch(e:CancellationException){throw e}catch(_:Exception){/* The next report shows what really happened. */}}}
+        scope.launch(orders){turn.withLock{if(link===l)try{block(l)}catch(e:CancellationException){throw e}catch(_:Exception){/* The next report shows what really happened. */}};look()}
     }
     fun toggle(){
         val s=state.value ?: return

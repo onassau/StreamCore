@@ -25,6 +25,33 @@ The 5 minutes were a pause after a *failure*, such as a lost connection. "No cer
 
 A poster that flies past while scrolling is not asked for: a card has to stay in view for 120 ms first. What is on the screen keeps priority.
 
+## Posters that are ready before you get there
+
+What is on the screen always goes first. Then StreamCore looks up what comes below it, and what you scrolled past makes way.
+
+| Your phone | Titles ahead |
+| --- | ---: |
+| On the charger and Wi-Fi | 300 |
+| On Wi-Fi | 150 |
+| On mobile data | 50 |
+| Battery at 20% or less, or battery saver on | 25 |
+
+On the start pages the rows in view get their next titles first, and then the rows below them, up to 120 titles.
+
+## When your phone works, and when it rests
+
+| Moment | What your phone does |
+| --- | --- |
+| You scroll | Only what stays on the screen is looked up |
+| You look at one page | What is on the screen, then what comes next. After that nothing until you go on |
+| The app is closed | The rest of the catalog, in small parts; only on the charger unless you choose otherwise |
+| A film of your provider plays on the TV | Your phone is the remote, and leaves the connection to the film |
+| A **stored** film plays on the TV | The provider is free, so looking up and comparing go on |
+| A stored film on the TV, **and your phone on the charger** | Everything that is due: your sources, lists, other devices and the rest of the catalog |
+| The TV has finished for 2 minutes, or is paused or gone for 10 | Your phone may sleep. The session ends after 30 minutes, a paused film after 3 hours; your place is kept |
+
+What you switched off stays off, also on the charger. A synchronization on Wi-Fi only waits for Wi-Fi.
+
 ## What it takes on the device
 
 | What | Per title | 50,000 titles |
@@ -44,7 +71,7 @@ In **Settings > Metadata, trailers and processes > Processes and pace** you swit
 
 ## Good to know
 
-New in the development version, from build 161. It was measured on a computer; the effect on the battery of a phone is not measured yet.
+New in the development version, from build 161; looking further ahead and the moments of rest from build 167. The data was measured on a computer; the effect on the battery of a phone is not measured yet.
 
 ## Related
 

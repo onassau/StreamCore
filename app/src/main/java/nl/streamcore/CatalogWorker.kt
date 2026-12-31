@@ -110,6 +110,19 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
                 .addTag(TAG).addTag(name(source.id)).build()
             WorkManager.getInstance(context).enqueueUniqueWork(name(source.id),if(replace)ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,request)
         }
+        /** What the user wants to be kept up to date, and has not been for long enough. Its own conditions stay in force. */
+        internal suspend fun enqueueDue(context:Context)=withContext(Dispatchers.IO){
+            val app=context.applicationContext;val prefs=TimelinePreferences(app);val now=System.currentTimeMillis()
+            val timeline=CatalogDb.open(app).timeline()
+            val due=CatalogEngine.gate.withLock{
+                pruneTimeline(timeline,now,prefs.days())
+                Store(app).sources().filter{it.enabled}.mapNotNull{source->
+                    val mask=dueTimelineMask(prefs.startupMask(source.id),timeline.cursors(source.id),now,prefs.interval())
+                    if(mask==0)null else source to SyncSelection(mask)
+                }
+            }
+            for((source,selection) in due)enqueue(app,source,selection,startup=true)
+        }
         fun cancel(context:Context,id:String) { WorkManager.getInstance(context).cancelUniqueWork(name(id)) }
     }
 }

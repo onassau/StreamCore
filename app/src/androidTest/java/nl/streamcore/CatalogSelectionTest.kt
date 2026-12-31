@@ -135,6 +135,21 @@ class CatalogSelectionTest{
         assertThrows(CatalogMovedException::class.java){pages.read(80,40)}
         assertEquals(40,PhysicalPages(db,CatalogBrowseScope(ids,MediaKind.MOVIE,BrowseChoice(sort=BrowseSort.TITLE_ASC),"",null,Long.MAX_VALUE,null),null,null).read(80,40).size)
     }
+    @Test fun workInAdvanceReadsOnWhereTheListStopped()=runBlocking{
+        val scope=CatalogBrowseScope(ids,MediaKind.MOVIE,BrowseChoice(sort=BrowseSort.TITLE_ASC),"",null,Long.MAX_VALUE,null)
+        val pages=PhysicalPages(db,scope,null,null);val ahead=CatalogAhead()
+        fun name(row:VisibleCatalog)=row.source+"/"+row.id
+        val list=pages.read(0,41)
+        // The list shows forty; the one after them only says that there is more.
+        ahead.loaded(pages,name(list[39]),40)
+        val next=ahead.after(name(list[39]),60)
+        assertEquals("The first one after the list",name(list[40]),name(next.first()))
+        assertEquals("In the same order as the list",pages.read(40,60).map(::name),next.map(::name))
+        assertTrue("Unknown to the list",ahead.after("one/other",60).isEmpty())
+        db.catalog().insert((1..90).map{crypto.row(media("one",MediaKind.MOVIE,it),"next")})
+        db.catalog().activate(ActiveCatalog("one","MOVIE","next"));db.catalog().prune("one","MOVIE","next")
+        assertTrue("The catalog was replaced meanwhile",ahead.after(name(list[39]),60).isEmpty())
+    }
     @Test fun aNewDatabaseUnderTheSameNameIsReadAfresh()=runBlocking{
         val scope=CatalogBrowseScope(ids,MediaKind.MOVIE,BrowseChoice(sort=BrowseSort.TITLE_ASC),"",null,Long.MAX_VALUE,null)
         assertEquals(40,db.readPhysicalWindow(scope,null,null,0,40).size)

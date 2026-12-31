@@ -312,6 +312,7 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
         val request=remember(scope){scope.request()}
         val known=remember(request){RailCards()}
         val light=remember{BillboardLight()}
+        LocalPosterShelf.current?.let{shelf->if(active && !paused)RailsAhead(shelf,list,rails){row->known.get(row) ?: vm.railMedia(row,scope.kind)?.also{known.put(row,it)}}}
         BillboardStage(heroes,pager,list,active && billboard,light)
         // The title of an earlier visit does not wait for the rails. A list that was scrolled down keeps its place instead.
         val ahead=rails==null && billboard && heroes.isNotEmpty() && list.firstVisibleItemIndex==0
