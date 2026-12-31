@@ -46,12 +46,10 @@ internal enum class ChooserSave{CONFIRMED,DESCRIPTION_ONLY,KEPT}
 internal suspend fun saveChooserResult(context:android.content.Context,cache:MetadataCache,media:Media,language:String,record:MetadataRecord,
     choice:ExtensionChoice?=ExtensionPreference(context).read(),
     verify:suspend (ExtensionChoice,RememberedMetadataMatch)->Boolean={c,m->
-        val client=MetadataServiceClient(context,c)
-        try{client.connect();client.status();client.refresh(m,language);true}
+        try{MetadataEngine.session(context,c,ProcessTrace.media(media,"P0",language),0){enter();open();refresh(m,language);done(tr("Handmatig bevestigd"));true}}
         catch(e:kotlinx.coroutines.TimeoutCancellationException){false}
         catch(e:kotlinx.coroutines.CancellationException){throw e}
         catch(_:Exception){false}
-        finally{client.close()}
     }):ChooserSave{
     val identity=MetadataFilterIdentity.from(media);val key=identity.key(language)
     val before=cache.readState(key);val prior=cache.match(key)
@@ -210,9 +208,10 @@ internal suspend fun saveChooserResult(context:android.content.Context,cache:Met
             }){Text(tr("Android app- en accu-instellingen"))}
         }
         Text(tr("Alleen met een gekoppelde app. Titel, type, jaar en taal worden dan automatisch gedeeld. Alle vier catalogusweergaven: verrijking van stilstaande zichtbare items. Achtergrondmatching verwerkt kleine groepen incrementeel wanneer automatische posterherkenning aan staat. Alleen zekere matches, maximaal één automatische aanvraag tegelijk."),style=MaterialTheme.typography.bodySmall)
+        RatingOrderSettings()
         SettingsLink(tr("Add-on instellen"),addon)
         Text(tr("Lokale metadatacache"),style=MaterialTheme.typography.titleSmall)
-        SettingsNote(tr("Na 7 dagen verouderd, maar behouden totdat de begrensde cache ruimte nodig heeft. Vernieuwing bij volledige details."))
+        SettingsNote(tr("Na 7 dagen verouderd, maar behouden totdat de begrensde cache ruimte nodig heeft. Vernieuwing bij volledige details. Wat 150 dagen niet is vernieuwd, wordt verwijderd; de match blijft, zodat het vanzelf terugkomt."))
         if(!confirm){
             TextButton(enabled=!clearing,onClick={confirm=true;message=null}){Text(tr("Alle opgeslagen metadata wissen"))}
         }else{

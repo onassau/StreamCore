@@ -8,8 +8,8 @@ import kotlin.math.ln
 import kotlin.math.pow
 
 /** What is known on this device about one title. [identity]: normalized title and year, so every copy counts as the same work. */
-internal data class TasteTitle(val key:PhysicalCatalogKey,val kind:String,val name:String,val identity:String,val genres:Set<String> = emptySet(),val makers:Set<String> = emptySet(),
-    val cast:Set<String> = emptySet(),val related:Set<String> = emptySet(),val rating:Double?=null,val votes:Int?=null)
+internal data class TasteTitle(val key:PhysicalCatalogKey,val kind:String,val name:String,val identity:String,val genres:Collection<String> = emptyList(),val makers:Collection<String> = emptyList(),
+    val cast:Collection<String> = emptyList(),val related:Set<String> = emptySet(),val rating:Double?=null,val votes:Int?=null)
 internal data class LikedTitle(val title:TasteTitle,val weight:Double)
 internal data class Recommendation(val key:PhysicalCatalogKey,val kind:String,val reason:String,val score:Double)
 internal fun tasteIdentity(kind:String,title:String,releaseDate:Long?,year:Int?=null)=mediaIdentity(kind,title,releaseDate,year).let{"$kind:${it.key}:${it.year ?: year ?: ""}"}
@@ -55,15 +55,15 @@ internal fun recommend(liked:List<LikedTitle>,candidates:List<TasteTitle>,exclud
 /** Reads what this device already knows: accepted metadata, watchlist, favorites and, if chosen, what was watched. No network. */
 internal class RecommendationEngine(private val db:CatalogDb,private val md:MetadataCacheDb,private val crypto:CatalogCrypto,private val sources:()->List<String>,private val clock:()->Long=System::currentTimeMillis){
     private val cache=MetadataCache(md,crypto)
-    private data class Mark(val profile:String,val own:Int,val metadata:Pair<Int,Long>)
+    private data class Mark(val profile:String,val own:Int,val metadata:Long)
     private var last:Triple<Mark,Long,List<Recommendation>>?=null
     private val lock=Mutex()
     suspend fun compute(profile:String,history:Boolean):List<Recommendation> =lock.withLock{
         val library=LibraryCollection.entries.flatMap{type->db.personalLibrary().observe(profile,type.name).first().map{Triple(PhysicalCatalogKey(it.source,it.id),it.kind,type)}}
         val watched=if(history)db.watchProgress().read(profile).mapNotNull{runCatching{it.decode(crypto)}.getOrNull()}.filter{!it.deleted && it.seen} else emptyList()
         val enabled=sources().toSet()
-        val stamps=cache.stamps().first()
-        val mark=Mark(profile,listOf(library,watched.map{it.source to it.id}.toSet(),enabled).hashCode(),stamps.size to (stamps.maxOfOrNull{it.savedAt} ?: 0L))
+        val titles=cache.known()
+        val mark=Mark(profile,listOf(library,watched.map{it.source to it.id}.toSet(),enabled).hashCode(),titles.revision)
         last?.let{(old,at,result)->
             // Automatic lookups add descriptions all the time; that alone is no reason to start over at once.
             if(old==mark || old.copy(metadata=mark.metadata)==mark && clock()-at in 0L..RECOMPUTE)return@withLock result
@@ -76,13 +76,14 @@ internal class RecommendationEngine(private val db:CatalogDb,private val md:Meta
         watched.filter{it.kind==MediaKind.EPISODE && it.seriesId.isNotBlank()}.groupBy{PhysicalCatalogKey(it.source,it.seriesId)}.forEach{(key,rows)->like(key,"SERIES",if(rows.size>=3)2.0 else .5)}
         if(weights.isEmpty())return@withLock emptyList<Recommendation>().also{last=Triple(mark,clock(),it)}
         val known=LinkedHashMap<PhysicalCatalogKey,TasteTitle>()
-        for(stamp in stamps){
-            val e=cache.filterEntry(stamp.key,clock()) ?: continue;val id=e.identity ?: continue
-            if(id.source !in enabled)continue
-            val x=e.record.extended
-            known.putIfAbsent(PhysicalCatalogKey(id.source,id.id),TasteTitle(PhysicalCatalogKey(id.source,id.id),id.kind,e.record.title,tasteIdentity(id.kind,e.record.title,null,e.record.year),
-                e.record.details?.genres.orEmpty().toSet(),x?.crew.orEmpty().filter{c->makerRoles.any{it in c.role.lowercase()}}.map{it.name}.toSet(),x?.cast.orEmpty().take(6).map{it.name}.toSet(),
-                x?.related.orEmpty().filter{it.year!=null}.map{tasteIdentity(it.kind,it.title,null,it.year)}.toSet(),e.record.rating,e.record.votes))
+        val ratings=TitleRatings.state.value
+        for(t in titles.rows.values){
+            val id=t.identity ?: continue;if(id.source !in enabled)continue
+            val key=PhysicalCatalogKey(id.source,id.id);if(key in known)continue
+            val score=ratings.score(t.key,t.rating,t.votes)
+            // What a source suggests with a title counts for the ones that the user likes; only those are read as a whole.
+            val related=if(key !in weights)emptySet() else cache.filterEntry(t.key,clock())?.record?.extended?.related.orEmpty().filter{it.year!=null}.map{tasteIdentity(it.kind,it.title,null,it.year)}.toSet()
+            known[key]=TasteTitle(key,id.kind,t.title,tasteIdentity(id.kind,t.title,null,t.year),t.genres,t.makers,t.cast.take(6),related,score.rating,score.votes)
         }
         val exclude=known.filterKeys{it in weights}.values.map{it.identity}.toMutableSet()
         for((key,kind) in kinds)if(key !in known)db.catalog().playableRow(key.source,kind,key.id)?.let{exclude+=tasteIdentity(kind,it.title,it.releaseDate)}
@@ -97,7 +98,6 @@ internal class RecommendationEngine(private val db:CatalogDb,private val md:Meta
     }
     companion object{
         private const val RECOMPUTE=10*60_000L
-        private val makerRoles=listOf("director","creator","regi","bedenker")
     }
 }
 internal object Recommendations{

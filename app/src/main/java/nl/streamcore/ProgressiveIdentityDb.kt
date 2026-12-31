@@ -34,6 +34,9 @@ internal const val ACTIVE_IDENTITY_STAMP="SELECT COALESCE(group_concat(token,','
 data class PublishedMember(val source:String,val id:String,val logicalId:String)
 data class PmiiConfidenceCount(val confidence:String,val count:Int)
 
+// The plus signs keep SQLite, which has no statistics here, from walking the whole source in primary-key order.
+internal const val TITLE_CANDIDATES_SQL="SELECT * FROM visible_catalog WHERE kind=:kind AND identityTitle=:title AND source IN (:sources) ORDER BY +source,+id LIMIT 257"
+
 @Dao
 interface ProgressiveIdentityDao{
     @Query("SELECT * FROM logical_poster WHERE source=:source AND kind=:kind AND id=:id") suspend fun poster(source:String,kind:String,id:String):PosterEvidenceRow?
@@ -46,6 +49,12 @@ interface ProgressiveIdentityDao{
 
     @Query("SELECT m.source,m.id,m.logicalId FROM logical_member m JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence JOIN managed_catalog v ON v.source=m.source AND v.id=m.id AND v.kind=m.kind AND v.identityTitle=m.identityTitle WHERE v.hidden=0 AND m.kind=:kind AND m.source IN (:sources) AND m.id IN (:ids) AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
     fun publishedMembers(kind:String,sources:List<String>,ids:List<String>,session:String,scope:String):kotlinx.coroutines.flow.Flow<List<PublishedMember>>
+    /** The bundle of each stream that a list has loaded, also of one that is alone in it so far. */
+    @Query("SELECT m.source,m.id,m.logicalId FROM logical_member m JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence WHERE m.kind=:kind AND m.source IN (:sources) AND m.id IN (:ids) AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
+    suspend fun loadedMembers(kind:String,sources:List<String>,ids:List<String>,session:String,scope:String):List<PublishedMember>
+    /** The bundles that were made after [since], a small read next to the one of a whole list. */
+    @Query("SELECT m.source,m.id,m.logicalId FROM logical_publication p JOIN logical_member m ON m.kind=p.kind AND m.identityTitle=p.identityTitle AND m.evidence=p.evidence WHERE p.kind=:kind AND p.publishedAt>:since AND m.source IN (:sources) AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
+    suspend fun membersSince(kind:String,sources:List<String>,session:String,scope:String,since:Long):List<PublishedMember>
     @Query("SELECT m.logicalId FROM logical_member m JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence WHERE m.source=:source AND m.id=:id AND m.kind=:kind AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
     suspend fun currentLogicalId(source:String,id:String,kind:String,session:String,scope:String):String?
     @Query("SELECT m.logicalId FROM logical_member m JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence WHERE m.source=:source AND m.id=:id AND m.kind=:kind AND m.confidence IN ('CONFIRMED','USER_CONFIRMED','POSTER_CONFIRMED') AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
@@ -76,6 +85,9 @@ interface ProgressiveIdentityDao{
         "UNION SELECT o.identityTitle FROM catalog o LEFT JOIN catalog n ON n.source=o.source AND n.kind=o.kind AND n.id=o.id AND n.generation=:newGen "+
         "WHERE o.source=:source AND o.kind=:kind AND o.generation=:oldGen AND (n.id IS NULL OR n.changeToken IS NULL OR o.changeToken IS NULL OR n.changeToken!=o.changeToken OR n.title IS NOT o.title OR n.releaseDate IS NOT o.releaseDate OR n.releaseYear IS NOT o.releaseYear OR n.identityTitle IS NOT o.identityTitle OR n.category IS NOT o.category))")
     suspend fun invalidateChangedPublications(source:String,kind:String,oldGen:String,newGen:String)
+    /** Streams that come back because the account that showed them is gone: their titles are looked at again. */
+    @Query("DELETE FROM logical_publication WHERE kind=:kind AND identityTitle IN (SELECT identityTitle FROM catalog WHERE source=:source AND kind=:kind AND generation=:label AND (streamKey IS NULL OR streamKey NOT IN ("+EARLIER_KEYS+")))")
+    suspend fun unpublishReturning(source:String,kind:String,label:String,earlier:List<String>)
     @Query("UPDATE logical_publication SET catalogStamp=:newStamp WHERE catalogStamp=:oldStamp")
     suspend fun rebindUnchangedPublications(oldStamp:String,newStamp:String)
     @Query("SELECT * FROM logical_publication WHERE kind=:kind AND identityTitle=:title") suspend fun publication(kind:String,title:String):LogicalPublication?
@@ -90,19 +102,22 @@ interface ProgressiveIdentityDao{
     @Query("SELECT source,id FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND identityTitle=:title")
     suspend fun visibleKeys(kind:String,title:String,sources:List<String>):List<PhysicalCatalogKey>
 
-    @Query("SELECT * FROM visible_catalog WHERE kind=:kind AND identityTitle=:title AND source IN (:sources) ORDER BY source,id LIMIT 257")
+    @Query(TITLE_CANDIDATES_SQL)
     suspend fun candidates(kind:String,title:String,sources:List<String>):List<VisibleCatalog>
     @Query("SELECT kind,identityTitle,0 AS priority,0 AS queuedAt FROM visible_catalog WHERE source IN (:sources) AND kind IN ('MOVIE','SERIES') AND identityTitle!='' AND (kind>:afterKind OR (kind=:afterKind AND identityTitle>:afterTitle)) GROUP BY kind,identityTitle HAVING COUNT(*)>1 OR EXISTS (SELECT 1 FROM logical_media l WHERE l.kind=visible_catalog.kind AND l.identityTitle=visible_catalog.identityTitle) ORDER BY kind,identityTitle LIMIT :limit")
     suspend fun catalogBuckets(sources:List<String>,afterKind:String,afterTitle:String,limit:Int):List<PendingIdentity>
     @Query("SELECT kind,identityTitle,0 AS priority,0 AS queuedAt FROM visible_catalog WHERE source IN (:sources) AND kind IN ('MOVIE','SERIES') AND identityTitle!='' AND ((:preferred!='' AND kind=:preferred AND :afterKind=:preferred AND identityTitle>:afterTitle) OR (:afterKind='' ) OR (:afterKind=:preferred AND kind!=:preferred) OR (:afterKind!=:preferred AND kind!=:preferred AND (kind>:afterKind OR (kind=:afterKind AND identityTitle>:afterTitle)))) GROUP BY kind,identityTitle HAVING :allTitles OR COUNT(*)>1 OR EXISTS (SELECT 1 FROM logical_media l WHERE l.kind=visible_catalog.kind AND l.identityTitle=visible_catalog.identityTitle) ORDER BY CASE WHEN kind=:preferred THEN 0 ELSE 1 END,kind,identityTitle LIMIT :limit")
     suspend fun prioritizedCatalogBuckets(sources:List<String>,preferred:String,afterKind:String,afterTitle:String,limit:Int,allTitles:Boolean):List<PendingIdentity>
-    @Query("SELECT kind,identityTitle,0 AS priority,0 AS queuedAt FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND identityTitle>:afterTitle GROUP BY kind,identityTitle HAVING :allTitles OR COUNT(*)>1 OR EXISTS (SELECT 1 FROM logical_media l WHERE l.kind=visible_catalog.kind AND l.identityTitle=visible_catalog.identityTitle) ORDER BY identityTitle LIMIT :limit")
+    @Query("SELECT kind,identityTitle,0 AS priority,0 AS queuedAt FROM visible_catalog WHERE source IN (:sources) AND kind=:kind AND identityTitle>:afterTitle GROUP BY identityTitle HAVING :allTitles OR COUNT(*)>1 OR EXISTS (SELECT 1 FROM logical_media l WHERE l.kind=visible_catalog.kind AND l.identityTitle=visible_catalog.identityTitle) ORDER BY identityTitle LIMIT :limit")
     suspend fun categoryBuckets(sources:List<String>,kind:String,afterTitle:String,limit:Int,allTitles:Boolean):List<PendingIdentity>
     @Query("SELECT * FROM logical_media WHERE kind=:kind AND identityTitle=:title")
     suspend fun checkpoint(kind:String,title:String):LogicalMediaCheckpoint?
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun saveCheckpoint(row:LogicalMediaCheckpoint)
     @Query("SELECT * FROM logical_member WHERE kind=:kind AND identityTitle=:title ORDER BY source,id")
     suspend fun members(kind:String,title:String):List<LogicalMember>
+    /** The titles that stand on these cards. */
+    @Query("SELECT DISTINCT identityTitle FROM logical_member WHERE logicalId IN (:ids) AND kind=:kind ORDER BY identityTitle LIMIT 64")
+    suspend fun titlesOf(kind:String,ids:List<String>):List<String>
     @Query("DELETE FROM logical_member WHERE kind=:kind AND identityTitle=:title")
     suspend fun removeBucketMembers(kind:String,title:String)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putMembers(rows:List<LogicalMember>)
@@ -111,12 +126,20 @@ interface ProgressiveIdentityDao{
     @Query("SELECT * FROM pending_identity WHERE kind=:kind AND identityTitle=:title")
     suspend fun pending(kind:String,title:String):PendingIdentity?
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putPending(rows:List<PendingIdentity>)
-    @Query("SELECT * FROM pending_identity ORDER BY priority DESC,CASE WHEN kind=:preferred THEN 0 ELSE 1 END,queuedAt ASC,kind,identityTitle LIMIT :limit")
+    @Query("SELECT * FROM pending_identity ORDER BY CASE WHEN priority<0 THEN 0.5 ELSE priority END DESC,CASE WHEN kind=:preferred THEN 0 ELSE 1 END,queuedAt ASC,kind,identityTitle LIMIT :limit")
     suspend fun next(limit:Int,preferred:String=""):List<PendingIdentity>
+    /** Titles that a match was just saved for, see MetadataCache.invalidateLocator. */
+    @Query("SELECT * FROM pending_identity WHERE queuedAt=0 ORDER BY priority DESC,kind,identityTitle LIMIT 8")
+    fun justMatched():kotlinx.coroutines.flow.Flow<List<PendingIdentity>>
     @Query("DELETE FROM pending_identity WHERE kind=:kind AND identityTitle=:title")
     suspend fun complete(kind:String,title:String)
-    @Query("DELETE FROM pending_identity WHERE rowid IN (SELECT rowid FROM pending_identity ORDER BY priority DESC,queuedAt ASC,kind,identityTitle LIMIT -1 OFFSET 512)")
+    @Query("DELETE FROM pending_identity WHERE rowid IN (SELECT rowid FROM pending_identity ORDER BY CASE WHEN priority<0 THEN 0.5 ELSE priority END DESC,queuedAt ASC,kind,identityTitle LIMIT -1 OFFSET 512)")
     suspend fun trimQueue()
+    @Query("UPDATE pending_identity SET priority=1 WHERE priority>1") suspend fun lowerPending()
+    /** No longer on screen: after what is, but before the rest of the catalog. A title that was just matched keeps its place. */
+    @Query("UPDATE pending_identity SET priority=-1 WHERE priority=1 AND queuedAt!=0 AND kind=:kind AND identityTitle=:title") suspend fun leftScreen(kind:String,title:String)
+    /** What an earlier visit left behind. The titles that are on screen now report themselves. */
+    @Query("UPDATE pending_identity SET priority=-1 WHERE priority=1 AND queuedAt!=0") suspend fun leftScreen()
     @Query("SELECT COUNT(*) FROM pending_identity") suspend fun pendingCount():Int
     @Query("SELECT kind,priority,COUNT(*) AS count FROM pending_identity GROUP BY kind,priority")
     suspend fun queueCounts():List<IdentityQueueCount>

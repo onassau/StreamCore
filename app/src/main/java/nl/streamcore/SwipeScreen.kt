@@ -69,7 +69,7 @@ import kotlinx.coroutines.*
                     val cache=MetadataCache(MetadataCacheDb.get(context),vm.engine.crypto);val language=MetadataPreferences(context).language()
                     val rated=if(options.hideRated)store.rated(vm.profile.id,raters,options.returnMonths) else emptySet()
                     return swipeCandidates(sources,c.kind.name,options,rows?.seenKeys.orEmpty(),rated,vm.engine.crypto){e->
-                        e.row?.let{r->certificationAge(cache.filterEntry(MetadataFilterIdentity(r.source,r.id,r.title,c.kind.name,r.releaseDate).key(language),System.currentTimeMillis())?.record?.details?.certification)}
+                        e.row?.let{r->certificationAge(cache.known(MetadataFilterIdentity(r.source,r.id,r.title,c.kind.name,r.releaseDate).key(language))?.certification)}
                     }
                 }
                 val name=selected.joinToString(" + "){it.label}.ifBlank{if(c.series)tr("Alle series") else tr("Alle films")}
@@ -278,7 +278,7 @@ private suspend fun resolveCandidate(vm:MainModel,context:android.content.Contex
     val coroutine=rememberCoroutineScope()
     val group=s.participants.size>1
     val matches=s.matches();val almost=if(group && !open)s.almost() else emptyList()
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+    OnScreenPosters(c.vm,!c.covered){Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         Icon(if(matches.isEmpty())Icons.Default.SentimentNeutral else Icons.Default.Favorite,null,Modifier.size(48.dp).align(Alignment.CenterHorizontally),tint=if(matches.isEmpty())MaterialTheme.colorScheme.onSurfaceVariant else AvailableGreen)
         Text(when{
             open && matches.isEmpty()->tr("Nog geen match")
@@ -309,7 +309,7 @@ private suspend fun resolveCandidate(vm:MainModel,context:android.content.Contex
         OutlinedButton(onClick={c.nav.replace(DiscoveryRoute.SwipeSetup(emptyList()))},modifier=Modifier.fillMaxWidth()){Text(tr("Nieuwe swipe"))}
         SettingsNote(if(s.live==null)tr("Beoordelingen horen bij deze swipe en blijven op dit toestel.") else tr("Beoordelingen horen bij deze swipe en staan alleen op de toestellen die meededen."))
         Spacer(Modifier.height(20.dp))
-    }
+    }}
 }
 private fun DiscoveryContext.openPick(candidate:SwipeCandidate,coroutine:CoroutineScope){
     vm.entryActions.cancel()

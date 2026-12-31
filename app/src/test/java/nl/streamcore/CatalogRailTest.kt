@@ -49,6 +49,34 @@ class CatalogRailTest{
         val rails=buildCatalogRails(rows,rules,info,"MOVIE").genres
         assertEquals(listOf("Actie" to listOf("r1","r2","r3"),"Komedie" to listOf("r2")),rails.map{r->r.label to r.cards.map{it.id}})
     }
+    @Test fun searchShowsATitleOnceUnderItsMainGenre(){
+        val rules=parseGenreRules(defaultGenreRulesText)!!
+        val a=row("a","EN | Adventure","film",3);val b=row("b","NL | Fantasy Films","film",3);val c=row("c","HBOMAX","film",3)
+        val other=row("d","EN | Adventure")
+        val info=mapOf(MetadataFilterIdentity("synthetic","c","Film c","MOVIE",null) to listOf("Fantasy","Avontuur"))
+        fun shown(rails:List<CatalogRail>)=rails.map{r->r.label to r.cards.map{it.presentationKey}}
+        val found=buildCatalogRails(listOf(a,b,c,other),rules,info,"MOVIE",mainGenreOnly=true)
+        assertEquals(listOf("Adventure" to listOf("d"),"Fantasy Films" to listOf("film"),"Hbomax" to listOf("film")),shown(found.channels))
+        assertEquals(listOf("Avontuur" to listOf("d"),"Fantasy" to listOf("film")),shown(found.genres))
+        // Browsing keeps every category.
+        val all=buildCatalogRails(listOf(a,b,c,other),rules,info,"MOVIE")
+        assertEquals(listOf("film","d"),all.channels.first().cards.map{it.presentationKey})
+        assertEquals(2,all.genres.count{r->r.cards.any{it.presentationKey=="film"}})
+    }
+    @Test fun withoutMetadataTheGenreWithMostVersionsWins(){
+        val rows=listOf(row("a","EN | Adventure","film"),row("b","NL | Fantasy","film"),row("c","FR | Fantasy","film"))
+        val rails=buildCatalogRails(rows,parseGenreRules(defaultGenreRulesText)!!,emptyMap(),"MOVIE",mainGenreOnly=true)
+        assertEquals(listOf("Fantasy"),rails.channels.map{it.label})
+        assertEquals(listOf("Fantasy"),rails.genres.map{it.label})
+    }
+    @Test fun onlyANameThatIsAGenreCountsAsOne(){
+        val names=GenreNames(emptyList())
+        assertEquals(listOf("Actie","Avontuur"),names.of("Action & Adventure"))
+        assertEquals(listOf("Sciencefiction","Fantasy"),names.of("NL | Sci-Fi & Fantasy Movies"))
+        assertEquals(emptyList<String>(),names.of("Studio Family"))
+        assertEquals(emptyList<String>(),names.of("HBOMAX"))
+        assertEquals(emptyList<String>(),names.of("Films"))
+    }
     @Test fun refreshStaysASmallShareOfTheReadTime(){
         assertEquals(15_000L,railRefreshDelay(200))
         assertEquals(80_000L,railRefreshDelay(4_000))

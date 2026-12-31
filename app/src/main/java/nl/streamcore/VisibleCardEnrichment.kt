@@ -10,11 +10,17 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.paging.compose.LazyPagingItems
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
-import nl.streamcore.ipc.MetadataWire as W
 
+/** Every card that a screen full of rails can show, also on a tablet. */
+private const val RAIL_WINDOW=40
+/** What is on screen first, then what comes after it. Nothing on screen means that there is no list to run ahead of. */
+internal fun posterPlan(visible:List<Media>,ahead:List<Media>,key:(Media)->String):List<Pair<Int,Media>> =
+    visible.distinctBy(key).take(RAIL_WINDOW).map{1 to it}.let{shown->if(shown.isEmpty())shown else (shown+ahead.map{2 to it}).distinctBy{key(it.second)}.take(RAIL_WINDOW+LOOK_AHEAD_MAX)}
 /** A bounded opt-in, foreground-only visible-card worker. Never scans the catalog or prompts for ambiguous matches. */
 @Composable internal fun VisibleCardEnrichment(active:Boolean,media:LazyPagingItems<Media>?,projection:List<PresentedCard>?,
-    grid:LazyGridState,sources:List<String>,list:LazyListState?=null,paused:Boolean=false,railCandidates:(()->List<Media>)?=null){
+    grid:LazyGridState,sources:List<String>,list:LazyListState?=null,paused:Boolean=false,railCandidates:(()->List<Media>)?=null,railAhead:()->List<Media> = {emptyList()},
+    /** Titles after what the list itself has loaded, see [CatalogAhead]. */
+    further:suspend (Media,Int)->List<Media> = {_,_->emptyList()}){
     val context=LocalContext.current.applicationContext
     val revision by MetadataPreferences.changes.collectAsState()
     val prefs=remember(context){MetadataPreferences(context)}
@@ -23,6 +29,8 @@ import nl.streamcore.ipc.MetadataWire as W
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val latestProjection by rememberUpdatedState(projection)
     val latestRails by rememberUpdatedState(railCandidates)
+    val latestAhead by rememberUpdatedState(railAhead)
+    val latestFurther by rememberUpdatedState(further)
     DisposableEffect(media){onDispose{ProcessQueueState.viewport(0,0);ProcessQueueState.viewportActive(null)}}
     val pausedLevels by PriorityExecution.paused.collectAsState()
     val executionPaused by ProcessTrace.executionPaused.collectAsState()
@@ -31,18 +39,24 @@ import nl.streamcore.ipc.MetadataWire as W
         if(paused || executionPaused)return@LaunchedEffect
         val choice=try{withContext(Dispatchers.IO){ExtensionPreference(context).read()}}
         catch(e:CancellationException){throw e}catch(_:Exception){return@LaunchedEffect} ?: return@LaunchedEffect
-        val cache=try{withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))}}
+        val engine=try{MetadataEngine.open(context)}
         catch(e:CancellationException){throw e}catch(_:Exception){return@LaunchedEffect}
+        val cache=engine.cache
         val attempts=linkedMapOf<String,Long>()
+        // Titles that need nothing any more. Without this every stop would ask the database about all of them again.
+        val settled=object:LinkedHashMap<String,Unit>(){override fun removeEldestEntry(e:MutableMap.MutableEntry<String,Unit>?)=size>2_000}
         fun rememberAttempt(key:String,now:Long){
             attempts[key]=now+300_000L
-            while(attempts.size>256)attempts.remove(attempts.keys.first())
+            while(attempts.size>512)attempts.remove(attempts.keys.first())
         }
         var pausedUntil=0L
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){
+            // A lookup takes seconds. It goes on while its title is still on screen, or slow scrolling would never finish one.
+            val lookups:CoroutineScope=this
+            var running:Pair<String,Job>?=null
             snapshotFlow{
                 val rails=latestRails
-                if(rails!=null)rails().filter{it.source in sources}.distinctBy{metadataCacheKey(it,language)}.take(12).map{1 to it}
+                if(rails!=null)posterPlan(rails().filter{it.source in sources},latestAhead().filter{it.source in sources}){metadataCacheKey(it,language)}
                 else if(list?.isScrollInProgress ?: grid.isScrollInProgress)emptyList<Pair<Int,Media>>()
                 else if(media==null)emptyList()
                 else (list?.layoutInfo?.visibleItemsInfo?.map{it.index to it.key}
@@ -52,22 +66,42 @@ import nl.streamcore.ipc.MetadataWire as W
                 }.let{current->
                     val last=(list?.layoutInfo?.visibleItemsInfo?.maxOfOrNull{it.index}
                         ?: grid.layoutInfo.visibleItemsInfo.maxOfOrNull{it.index}) ?: -1
-                    if(current.isEmpty())emptyList() else current.map{1 to it}+(last+1..last+50).mapNotNull{index->
+                    if(current.isEmpty())emptyList() else current.map{1 to it}+(last+1..last+LOOK_AHEAD_MAX).mapNotNull{index->
                         peekPresented(media,latestProjection,index)?.takeIf{it.source in sources}?.let{2 to it}
                     }
-                }.distinctBy{metadataCacheKey(it.second,language)}.take(62)
+                }.distinctBy{metadataCacheKey(it.second,language)}
             }.distinctUntilChangedBy{items->items.map{it.first to metadataCacheKey(it.second,language)}}.collectLatest{viewport->
                 val visible=viewport
+                running?.let{(key,job)->if(visible.isNotEmpty() && visible.none{it.first==1 && metadataCacheKey(it.second,language)==key}){job.cancelAndJoin();running=null}}
                 if(visible.isEmpty()){ProcessQueueState.viewport(0,0);ProcessTrace.plan("viewport",emptyList());return@collectLatest}
                 delay(450)
+                running?.second?.join();running=null
+                val far=lookAheadTitles(context);val shown=visible.filter{it.first==1}
+                var next=visible.filter{it.first==2}.take(far);var extended=false
+                /** Titles that the list has not loaded are read only when everything on screen is done. */
+                suspend fun extend(){
+                    if(extended || latestRails!=null || media==null || next.size>=far)return
+                    extended=true
+                    val last=media.itemSnapshotList.items.lastOrNull() ?: return
+                    val more=try{latestFurther(last,far-next.size)}catch(e:CancellationException){throw e}catch(_:Exception){emptyList()}
+                    val known=visible.mapTo(HashSet()){metadataCacheKey(it.second,language)}
+                    next=next+more.filter{it.source in sources && known.add(metadataCacheKey(it,language))}.map{2 to it}
+                }
                 var passes=0
                 while(isActive && passes++<2){
                 try{
+                for(ahead in listOf(false,true)){
+                if(ahead)extend()
+                for(part in (if(ahead)next.chunked(AHEAD_PART) else listOf(shown))){
+                val open=part.filter{metadataCacheKey(it.second,language) !in settled}
+                if(open.isEmpty())continue
+                // While this looks, the rest of the catalog keeps waiting.
+                if(ahead)ProcessQueueState.viewport(0,open.size)
                 val outstanding=withContext(Dispatchers.IO){
                     val learned=TitleRulePreferences(context).read();val checks=MetadataCacheDb.get(context)
-                    visible.filter{(_,m)->
-                        cache.readState(metadataCacheKey(m,language))?.stale!=false &&
-                            !RecentMetadataChecks.recent(checks,RecentMetadataChecks.keys(context,m,choice,language,sources,learned))
+                    open.filter{(_,m)->
+                        (!cache.complete(metadataCacheKey(m,language)) &&
+                            !RecentMetadataChecks.recentAutomatic(checks,RecentMetadataChecks.keys(context,m,choice,language,learned))).also{if(!it)settled[metadataCacheKey(m,language)]=Unit}
                     }
                 }
                 val remaining=outstanding.groupingBy{it.first}.eachCount().toMutableMap()
@@ -84,117 +118,57 @@ import nl.streamcore.ipc.MetadataWire as W
                     val key=metadataCacheKey(m,language)
                     if((attempts[key] ?: 0L)>now)continue
                     val learned=TitleRulePreferences(context).read()
-                    val query=presentationMetadataQuery(m,language,learned)
-                    if(!query.valid() || m.identity().conflict || m.presentationIdentity(learned).conflict)continue
-                    val cached=try{withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}}
-                    catch(e:CancellationException){throw e}catch(_:Exception){continue}
-                    if(cached.first?.stale==false || (cached.first!=null && cached.second==null))continue
-                    val remembered=cached.second
-                    if(remembered==null && requiresTitleReview(m,learned) && !allowsAutomaticVisualMetadata(m,learned))continue
-                    if(remembered!=null && (!remembered.trusted(choice) || remembered.sourceYear!=m.identity().year))continue
-                    val checkKeys=withContext(Dispatchers.IO){RecentMetadataChecks.keys(context,m,choice,language,sources,learned)}
-                    if(withContext(Dispatchers.IO){RecentMetadataChecks.recent(MetadataCacheDb.get(context),checkKeys)})continue
-                    val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
-                    if(DetailLookupGate.blocked(gateKey))continue
-                    while(PriorityExecution.enabled(priority)){
+                    if(!presentationMetadataQuery(m,language,learned).valid() || m.identity().conflict || m.presentationIdentity(learned).conflict)continue
+                    val subject=try{engine.subject(m,language,choice,learned,sources)}catch(e:CancellationException){throw e}catch(_:Exception){continue}
+                    if(!subject.wantsLookup())continue
+                    if(engine.recentAutomatic(subject) || DetailLookupGate.blocked(subject.gate))continue
+                    val job=lookups.launch{while(PriorityExecution.enabled(priority)){
                     val completed=PriorityExecution.run(priority) execution@{
-                    val trace=ProcessTrace.begin(ProcessTrace.media(m,"P"+priority,language),tr("Wacht op metadata-mutex"))
-                    var locked=false
-                    var outcome=TraceResult.CANCELLED
-                    var reason=tr("Geannuleerd of gewijzigd")
-                    val connection=MetadataServiceClient(context,choice,trace)
-                    try{
-                        IdentityBackground.visibleDemand=true
-                        DetailLookupGate.mutex.lock();locked=true
-                        if(DetailLookupGate.blocked(gateKey))return@execution true
-                        if(withContext(Dispatchers.IO){RecentMetadataChecks.recent(MetadataCacheDb.get(context),checkKeys)})return@execution true
-                        ProcessQueueState.viewportActive(priority)
-                        ProcessTrace.phase(trace,tr("Lokale cache controleren"))
-                        // Another lookup or a human may have completed while we waited.
-                        if(withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}!=cached)return@execution true
-                        val db=withContext(Dispatchers.IO){CatalogDb.open(context)}
-                        val crypto=withContext(Dispatchers.IO){Store(context).catalogCrypto()}
-                        val sourceRow=withContext(Dispatchers.IO){db.catalog().playableRow(m.source,m.kind.name,m.id)}
-                            ?: return@execution true
-                        if(withContext(Dispatchers.IO){posterLocator(crypto,crypto.media(sourceRow))!=posterLocator(crypto,m)})return@execution true
-                        ProcessTrace.phase(trace,tr("Companion verbinden / status"))
-                        connection.connect();connection.status()
-                        ProcessTrace.phase(trace,tr("Zoeken of vernieuwen"))
-                        var origin=remembered?.origin ?: "AUTO_TITLE"
-                        var proof:List<PosterFingerprint>?=null
-                        var noCandidates=false
-                        val record=if(remembered!=null){
-                            val refreshed=connection.refresh(remembered,language)
-                            val retained=cached.first?.record?.takeIf{it.externalId==remembered.externalId && it.provider==remembered.provider && it.kind==remembered.kind && (remembered.year==null || it.year==remembered.year)}
-                            refreshed.copy(posterBase64=refreshed.posterBase64 ?: retained?.posterBase64,
-                                details=refreshed.details?.let{it.copy(backdropBase64=it.backdropBase64 ?: retained?.details?.backdropBase64)} ?: retained?.details)
-                        }else{
-                            val (result,ranked)=searchRankedMetadata(query,connection::search)
-                            noCandidates=ranked.choices.isEmpty()
-                            val match=automaticTextMetadataMatch(m,learned,query,ranked) ?: run{
-                                if(ResourcePreferences(context).posterMode()!=PosterMatching.AUTO ||
-                                    !allowsAutomaticVisualMetadata(m,learned) || ranked.choices.isEmpty())null
-                                else {
-                                    val references=withContext(Dispatchers.IO){
-                                        var refs=confirmedPosterReferences(context,db,crypto,m,sources)
-                                        if(refs.isEmpty()){
-                                            val source=Store(context).sources().find{it.id==m.source && it.enabled}
-                                            if(source!=null)withTimeoutOrNull(12_000L){PosterEvidence.ensure(context,m,source,1)}
-                                            refs=confirmedPosterReferences(context,db,crypto,m,sources)
-                                        }
-                                        refs
-                                    }
-                                    if(references.isEmpty()){null} else {
-                                        val posters=collectCandidatePosters(connection,result,ranked.choices)
-                                        rankPosterMatches(query,ranked.choices,references,posters.images,posters.complete,
-                                            requireFullPoster=requiresTitleReview(m,learned)).automatic?.also{
-                                            origin="AUTO_VISUAL";proof=references
-                                        }
-                                    }
-                                }
+                        try{
+                            MetadataEngine.session(context,choice,ProcessTrace.media(m,"P"+priority,language),priority){
+                                IdentityBackground.visibleDemand=true
+                                enter()
+                                if(DetailLookupGate.blocked(subject.gate) || engine.recentAutomatic(subject))return@session
+                                ProcessQueueState.viewportActive(priority)
+                                phase(tr("Lokale cache controleren"))
+                                if(!engine.unchanged(subject))return@session
+                                val row=engine.row(subject) ?: return@session
+                                open()
+                                val answer=lookupCard(context,engine,subject)
+                                currentCoroutineContext().ensureActive()
+                                if(answer is MetadataAnswer.Found)engine.commit(subject,answer,row){prefs.visibleAutomatic() && prefs.language()==language}
+                                engine.unanswered(subject,answer)
+                                rememberAttempt(key,android.os.SystemClock.elapsedRealtime())
+                                done(if(answer is MetadataAnswer.Found)tr("Metadata verwerkt") else tr("Geen zekere match"))
                             }
-                            if(match==null)null else connection.details(result,match)
-                        }
-                        ensureActive()
-                        if(record!=null)withContext(Dispatchers.IO){
-                            val proofRevision=IdentityPublication.scopedChanges.value
-                            if(proof!=null && confirmedPosterReferences(context,db,crypto,m,sources)!=proof)return@withContext
-                            cache.save(key,record,identity=MetadataFilterIdentity.from(m),language=language,
-                                match=RememberedMetadataMatch.from(choice,record,m.identity().year,origin),
-                                refreshOf=cached.first,expectedMatch=cached.second,requireUnchanged=true,guard={
-                                    val current=db.catalog().playableRow(m.source,m.kind.name,m.id)
-                                    prefs.visibleAutomatic() && prefs.language()==language && choice==ExtensionPreference(context).read() &&
-                                        current!=null && current.generation==sourceRow.generation &&
-                                        posterLocator(crypto,crypto.media(current))==posterLocator(crypto,m) &&
-                                        (proof==null || (ResourcePreferences(context).posterMode()==PosterMatching.AUTO &&
-                                            IdentityPublication.scopedChanges.value==proofRevision))
-                                })
-                        }
-                        if(noCandidates && record==null)withContext(Dispatchers.IO){RecentMetadataChecks.completed(MetadataCacheDb.get(context),checkKeys)}
-                        rememberAttempt(key,android.os.SystemClock.elapsedRealtime())
-                        outcome=TraceResult.SUCCESS;reason=if(record==null)tr("Geen zekere match") else tr("Metadata verwerkt")
-                    }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);DetailLookupGate.suppress(gateKey,300_000L);rememberAttempt(key,android.os.SystemClock.elapsedRealtime())}
-                    catch(e:CancellationException){throw e}
-                    catch(e:Exception){
-                        outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e)
-                        if(e is MetadataServiceError && e.status==W.EXPIRED)return@execution false
-                        val wait=if(e is MetadataServiceError && e.status==W.RATE_LIMIT)e.retrySeconds.coerceIn(1L,3600L)*1000L else 30_000L
-                        DetailLookupGate.suppress(gateKey,maxOf(wait,300_000L));rememberAttempt(key,android.os.SystemClock.elapsedRealtime())
-                        if(e is MetadataServiceError && e.status==W.RATE_LIMIT)DetailLookupGate.suppress(DetailLookupGate.rateKey(choice),wait)
-                        pausedUntil=android.os.SystemClock.elapsedRealtime()+wait
-                    }finally{try{connection.close()}finally{if(locked)DetailLookupGate.mutex.unlock();IdentityBackground.visibleDemand=false;ProcessQueueState.viewportActive(null);ProcessTrace.finish(trace,outcome,reason)}}
-                    true
+                        }catch(e:Exception){
+                            if(e is CancellationException && e !is TimeoutCancellationException)throw e
+                            val pause=lookupPause(e)
+                            if(pause.again)return@execution false
+                            val at=android.os.SystemClock.elapsedRealtime()
+                            // After a busy extension the second pass takes this title again.
+                            if(pause.title>0){DetailLookupGate.suppress(subject.gate,pause.title);rememberAttempt(key,at)}
+                            if(pause.limited)DetailLookupGate.suppress(DetailLookupGate.rateKey(choice),pause.all)
+                            if(pause.all>0)pausedUntil=at+pause.all
+                        }finally{IdentityBackground.visibleDemand=false;ProcessQueueState.viewportActive(null)}
+                        true
                     }
                     if(completed==true)break
                     delay(100)
-                    }
-                    delay(1500)
+                    }}
+                    running=key to job
+                    job.join();running=null
+                    // No pause of our own: every request already keeps the interval of MetadataRateControl.
                     }finally{
                         planned.remove(priority to m)
                         ProcessTrace.plan("viewport",planned.map{ProcessTrace.media(it.second,"P"+it.first,language)})
                         if(currentCoroutineContext().isActive)remaining[priority]=(remaining[priority] ?: 1)-1
                         ProcessQueueState.viewport(remaining[1] ?: 0,remaining[2] ?: 0)
                     }
+                }
+                if(android.os.SystemClock.elapsedRealtime()<pausedUntil)break
+                }
+                if(android.os.SystemClock.elapsedRealtime()<pausedUntil)break
                 }
                 }finally{IdentityBackground.visibleDemand=false;ProcessQueueState.viewport(0,0);ProcessQueueState.viewportActive(null);ProcessTrace.plan("viewport",emptyList())}
                 // One bounded pass per stable viewport. Transient global backoff may resume once,

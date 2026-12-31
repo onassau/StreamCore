@@ -5,8 +5,8 @@
     "tabs": {
       "steps": [
         {
-          "title": "The six screens",
-          "text": "At the bottom you switch between your sources, movies, series, channels, the TV guide and your library."
+          "title": "The five screens",
+          "text": "At the bottom you switch between your sources, movies, series, TV and your library. Every screen stays the way you left it. Another tap on the same button starts it over."
         }
       ]
     },
@@ -38,15 +38,7 @@
       "steps": [
         {
           "title": "TV",
-          "text": "Live channels, by country and category."
-        }
-      ]
-    },
-    "tab.guide": {
-      "steps": [
-        {
-          "title": "TV guide",
-          "text": "What is on now and in the days ahead."
+          "text": "Your live channels and the TV guide in one place."
         }
       ]
     },
@@ -118,7 +110,7 @@
       "steps": [
         {
           "title": "TV",
-          "text": "Pick a country and category through Menu. Each channel shows what is on now."
+          "text": "Pick a country and category through Menu. Each channel shows what is on now. The button next to the filters switches between channels and TV guide."
         }
       ]
     },
@@ -126,7 +118,7 @@
       "steps": [
         {
           "title": "TV guide",
-          "text": "Search for a channel or program and browse by day."
+          "text": "All channels below each other on one timeline. Swipe sideways for earlier and later, or search for a channel or programme."
         }
       ]
     },
@@ -190,7 +182,7 @@
       "steps": [
         {
           "title": "Search",
-          "text": "Type part of the title. A typo or different spelling is usually fine."
+          "text": "Type part of the title. A typo or different spelling is usually fine. Back first closes the keyboard; back again clears the search and returns to the view you had before."
         }
       ]
     },
@@ -206,7 +198,23 @@
       "steps": [
         {
           "title": "View",
-          "text": "Switch between rows by channel, rows by genre and everything in one list. You also manage which rows you see here."
+          "text": "Switch between rows by channel, rows by genre and everything in one list. While you search, this button comes back once you tap the filters. You also manage which rows you see here."
+        }
+      ]
+    },
+    "tv.view": {
+      "steps": [
+        {
+          "title": "Channels or TV guide",
+          "text": "Channels on the left, the guide on the right. Your search, filters and menu apply to both."
+        }
+      ]
+    },
+    "tv.manage": {
+      "steps": [
+        {
+          "title": "Manage groups",
+          "text": "Choose which groups and channels you see, in the list and in the guide."
         }
       ]
     },
@@ -222,7 +230,7 @@
       "steps": [
         {
           "title": "Featured",
-          "text": "A pick from your own catalog. Swipe sideways for the next one."
+          "text": "A pick from your own catalog that moves on by itself. Swipe sideways for the next one, or hold to pause."
         }
       ]
     },
@@ -394,11 +402,107 @@
         }
       ]
     },
+    "library.offline": {
+      "steps": [
+        {
+          "title": "Offline",
+          "text": "Everything that is ready on this device and plays without internet."
+        }
+      ]
+    },
+    "library.trip": {
+      "steps": [
+        {
+          "title": "Plan a trip",
+          "text": "Choose when you leave and for how long. You see whether there is enough to watch and whether it fits."
+        }
+      ]
+    },
+    "library.fill": {
+      "steps": [
+        {
+          "title": "Fill the trip for me",
+          "text": "Picks from what you are watching, your watchlist and your favorites until the travel time is covered. You decide what comes along."
+        }
+      ]
+    },
+    "library.ahead": {
+      "steps": [
+        {
+          "title": "Three episodes ahead",
+          "text": "After every episode you watch, the next one is added as soon as there is Wi-Fi."
+        }
+      ]
+    },
+    "library.places": {
+      "steps": [
+        {
+          "title": "Continue here",
+          "text": "Takes over where the other device stopped. What you watched here later stays."
+        }
+      ]
+    },
+    "library.departure": {
+      "steps": [
+        {
+          "title": "Departure check",
+          "text": "Plays a piece of every title from this device, so the road holds no surprises."
+        }
+      ]
+    },
+    "library.kids": {
+      "steps": [
+        {
+          "title": "Kids screen",
+          "text": "Shows only the titles you choose. You leave it with your screen lock."
+        }
+      ]
+    },
     "guide.day": {
       "steps": [
         {
           "title": "Another day",
-          "text": "Browse up to a week ahead."
+          "text": "Choose a day, up to a week ahead. The time you are looking at stays the same."
+        }
+      ]
+    },
+    "guide.now": {
+      "steps": [
+        {
+          "title": "Back to now",
+          "text": "Jumps to today and to the line that marks the time."
+        }
+      ]
+    },
+    "guide.channel": {
+      "steps": [
+        {
+          "title": "Channel",
+          "text": "Tap to watch the channel right away."
+        }
+      ]
+    },
+    "guide.programme": {
+      "steps": [
+        {
+          "title": "Programme",
+          "text": "Blue is on now. An arrow means the movie or series is also in your catalog. Tap for the description, or to watch it from the beginning."
+        }
+      ]
+    },
+    "guide.hit": {
+      "steps": [
+        {
+          "title": "Search result out of sight",
+          "text": "This channel has a match earlier or later that day. Tap to go straight to it."
+        }
+      ]
+    },
+    "guide.fold": {
+      "steps": [
+        {
+          "title": "Time without a match",
+          "text": "The dots are hours in which no channel has a match. Tap them to see what is on then."
         }
       ]
     },
@@ -406,7 +510,7 @@
       "steps": [
         {
           "title": "What happens in the background",
-          "text": "The app adds metadata and recognizes titles. Tap for pace and display."
+          "text": "The app adds metadata, recognizes titles and exchanges with your other devices. A line means busy. Tap the dots for pause and pace."
         }
       ]
     },
@@ -422,7 +526,31 @@
       "steps": [
         {
           "title": "Play",
-          "text": "The app picks the best version for your preferences and continues where you left off."
+          "text": "The app picks the best version for your preferences and continues where you left off. The three dots hold the TV and, with the add-on for it, making available offline."
+        }
+      ]
+    },
+    "details.watchon": {
+      "steps": [
+        {
+          "title": "Watch on another device",
+          "text": "Here you see whether someone there said yes or not now. Tap the three dots of a film to send it to another device."
+        }
+      ]
+    },
+    "details.away": {
+      "steps": [
+        {
+          "title": "Make available on another device",
+          "text": "Choose your tablet and tap Make available. The tablet fetches the title itself and tells you here when it is ready."
+        }
+      ]
+    },
+    "details.offline": {
+      "steps": [
+        {
+          "title": "Offline on this device",
+          "text": "Here you see how far the film is. Once it is ready it also plays without internet. Tap to pause or remove it."
         }
       ]
     },
@@ -462,7 +590,7 @@
       "steps": [
         {
           "title": "Film series",
-          "text": "If this movie belongs to a series, the other parts and what you have seen appear here."
+          "text": "If this movie belongs to a series, the other parts appear here. Change films and order through the three dots."
         }
       ]
     },
@@ -471,6 +599,18 @@
         {
           "title": "Trailers",
           "text": "Trailers come from the sources you switched on in the add-on."
+        }
+      ]
+    },
+    "details.people": {
+      "steps": [
+        {
+          "title": "Cast and crew",
+          "text": "Tap somebody for all their films and series. 🎞️ 3/16 means: 3 of the 16 films are in your catalog. 🎬 is the same for series."
+        },
+        {
+          "title": "Possibly available",
+          "text": "Open such a title on the page of an actor and say at the top whether it is the same one."
         }
       ]
     },
@@ -507,8 +647,8 @@
     {
       "screen": "movies",
       "topic": "tabs",
-      "title": "Six screens",
-      "text": "Sources, movies, series, channels, the TV guide and your own library."
+      "title": "Five screens",
+      "text": "Sources, movies, series, TV with its guide, and your own library."
     },
     {
       "screen": "movies",

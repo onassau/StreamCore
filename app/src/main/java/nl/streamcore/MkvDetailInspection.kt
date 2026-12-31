@@ -32,13 +32,12 @@ import kotlinx.coroutines.*
                 ensureActive()
                 if(streamTrackKey(m) in cached)continue
                 if(vm.playing!=null || vm.busy || !PriorityExecution.enabled(0))break
-                val source=sources.find{it.id==m.source} ?: continue
-                if(accountBlock(vm.snapshots[source.id]?.account,System.currentTimeMillis())!=null){status=tr("Providerconnectie niet beschikbaar · {0}/{1}",done,eligible.size);continue}
                 if(withContext(Dispatchers.IO){store.readStreamTracks(listOf(m)).isNotEmpty()}){done++;continue}
+                val (through,source)=vm.roomToRead(m) ?: run{status=tr("Providerconnectie niet beschikbaar · {0}/{1}",done,eligible.size);null} ?: continue
                 status=tr("MKV-header uitlezen · {0}/{1}",done,eligible.size)
                 val result=PriorityExecution.run(0){ProcessTrace.run(ProcessTrace.media(m,"P0",prefs.language()).copy(key=streamTrackKey(m)),tr("MKV-header inspecteren"),
                     {r->(if(r.tracks!=null)TraceResult.SUCCESS else TraceResult.FAILED) to r.reason}){
-                    MkvInspection.inspect(m,source,manual,prefs.learnedHeaderKiB())
+                    MkvInspection.inspect(through,source,manual,prefs.learnedHeaderKiB())
                 }}
                 val tracks=result?.tracks
                 if(tracks!=null && result!=null){

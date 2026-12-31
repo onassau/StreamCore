@@ -62,6 +62,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
           gradle-version: '8.9'
+      - name: Test build signing regression test with throwaway keys
+        run: python3 tools/test_build_signing.py --self-test
       - name: Build, lint, unit tests and compile device tests
         run: gradle --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Core neutrality gate (source, listing, runtime dependencies and debug APK)
@@ -70,6 +72,10 @@ jobs:
           set -euo pipefail
           gradle --no-daemon :app:dependencies --configuration releaseRuntimeClasspath > core-runtime-dependencies.txt
           python3 tools/check-core-neutrality.py --root . --dependencies core-runtime-dependencies.txt --apk app/build/outputs/apk/debug/app-debug.apk
+      - name: Sign the test build with its fixed test key
+        env:
+          TEST_SIGNING_KEYSTORE_B64: ${{ secrets.TEST_SIGNING_KEYSTORE_B64 }}
+        run: python3 tools/test_build_signing.py app/build/outputs/apk/debug/app-debug.apk
       - name: Name debug APK from its manifest version
         shell: bash
         run: |

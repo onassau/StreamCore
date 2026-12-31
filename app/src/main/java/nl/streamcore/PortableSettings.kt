@@ -33,10 +33,10 @@ internal object PortableSettings{
         "metadata_preferences" to mapOf("automatic" to flag(false),"visible_automatic" to flag(false),"minimized_automatic" to flag(false),
             "stream_inspection" to flag(true),"manual_header_kib" to Field(0){it is Int && it in 0..MKV_MAX_KIB && it%MKV_STEP_KIB==0},"language" to choice("nl-NL",metadataLanguages.keys),
             "manual_interval_ms" to Field(0){it is Int && it in 0..10_000 && it%100==0}),
-        "logical_catalog" to mapOf("progressive_matching" to flag(true),"budget_mib" to selected(50,setOf(25,50,100)),
+        "logical_catalog" to mapOf("progressive_matching" to flag(true),"budget_mib" to selected(50,setOf(25,50,100)),"picture_mib" to selected(512,PICTURE_SIZES),
             "background" to flag(true),"charging_only" to flag(true),"poster_matching" to number(2,0..2),
             "bundle_enabled" to flag(true),"outside_browse" to flag(false)),
-        "process_queue" to mapOf("priority_level" to number(3,0..5),"terminal_priorities" to set(emptySet(),setOf("P0","P1","P2","P3","P4","sync")),
+        "process_queue" to mapOf("priority_level" to number(3,0..5),"terminal_priorities" to set(emptySet(),processOrder.toSet()),
             "execution_paused" to set(DEFAULT_PAUSED,queueLevels),"terminal_opacity" to Field(1f/3f){it is Float && it.isFinite() && it in 0f..1f}),
         "personal_library" to mapOf("continuity" to flag(true),"history" to flag(true),"series_intelligence" to flag(true),"failover" to flag(false),"movie_watch_filter" to number(0,0..2)),
         "player-preferences" to mapOf("smart-enabled" to flag(true),"language-enabled" to flag(true),"smart-profile" to choice("BALANCED",PlaybackProfile.entries.map{it.name}.toSet()),
@@ -49,6 +49,7 @@ internal object PortableSettings{
         "import-diagnostics" to mapOf("enabled" to flag(true)),
         "discovery" to mapOf("notify" to flag(true),"recommend_history" to flag(false),"follow" to flag(false),"series-order" to choice("RELEASE",setOf("RELEASE","STORY"))),
         "extras_preferences" to mapOf("enabled" to flag(false)),
+        SubtitlePreferences.NAME to mapOf("automatic" to flag(true),"hearing" to flag(false),"machine" to flag(false),"size" to Field(1f){it is Float && it in SubtitlePreferences.SIZES}),
         "knowledge_auto_v1" to mapOf("enabled" to flag(false)),
         "device-policy" to mapOf("allow-protected-capture" to flag(false))
     )

@@ -10,6 +10,32 @@ import androidx.work.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.withLock
 
+/** A synchronization that waits for Wi-Fi or the charger does nothing yet, so nothing else has to wait for it. */
+internal fun List<WorkInfo>.synchronizing()=any{it.state==WorkInfo.State.RUNNING}
+/** Planned at the start of the app under the user's own conditions. What somebody asks for by hand never has these. */
+internal fun WorkInfo.waitsForMoment()=!state.isFinished && state!=WorkInfo.State.RUNNING &&
+    (constraints.requiredNetworkType==NetworkType.UNMETERED || constraints.requiresCharging())
+/** What a synchronization in the queue is waiting for. */
+internal fun WorkInfo.waitingFor():String{
+    val wifi=constraints.requiredNetworkType==NetworkType.UNMETERED
+    return when{
+        wifi && constraints.requiresCharging()->tr("Wacht op wifi en de oplader")
+        wifi->tr("Wacht op wifi")
+        constraints.requiresCharging()->tr("Wacht op de oplader")
+        constraints.requiredNetworkType==NetworkType.CONNECTED->tr("Wacht op internet")
+        else->tr("In wachtrij")
+    }
+}
+
+/** What Android said about going on with a notification. [REFUSED]: from the background it may say no, or after six hours a day. */
+internal enum class LongRun{ALLOWED,REFUSED}
+internal suspend fun askLongRun(ask:suspend ()->Unit):LongRun=try{ask();LongRun.ALLOWED}
+    catch(e:CancellationException){throw e}
+    // ForegroundServiceStartNotAllowedException, which exists since Android 12 only.
+    catch(_:IllegalStateException){currentCoroutineContext().ensureActive();LongRun.REFUSED}
+/** Without the notification Android gives a short time only. An import that never fits in must not start all over for ever. */
+internal const val SHORT_RUNS=3
+
 class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(context,params) {
     override suspend fun doWork():Result = withContext(Dispatchers.IO) {
         val id=inputData.getString("source") ?: return@withContext Result.failure()
@@ -34,9 +60,13 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
                     selection=SyncSelection(due)
                 }
                 ProcessTrace.phase(trace,tr("Catalogus / EPG importeren"))
-                setForeground(getForegroundInfo())
+                // The import itself does not need the permission; the previous catalog stays in use until the new one is complete.
+                if(askLongRun{setForeground(getForegroundInfo())}==LongRun.REFUSED && runAttemptCount>=SHORT_RUNS)
+                    throw GuideImportException(tr("Android gaf op de achtergrond te weinig tijd. Je catalogus is behouden; met StreamCore open lukt het wel."))
                 val engine=CatalogEngine(applicationContext,metrics)
-                if(engine.sync(s,selection)){outcome=tr("Geslaagd");if(!DemoProvider.matches(s) && selection.mediaKinds.isNotEmpty())DemoProvider.replace(applicationContext,engine);Result.success()} else {outcome=tr("Onvolledig");Result.failure()}
+                val complete=engine.sync(s,selection)
+                if(selection.mediaKinds.isNotEmpty())engine.alignAccounts()
+                if(complete){outcome=tr("Geslaagd");if(!DemoProvider.matches(s) && selection.mediaKinds.isNotEmpty())DemoProvider.replace(applicationContext,engine);Result.success()} else {outcome=tr("Onvolledig");Result.failure()}
             } catch(e:CancellationException) {
                 withContext(NonCancellable){CatalogDb.open(applicationContext).catalog().cancelRunning(id)}
                 throw e
@@ -71,13 +101,27 @@ class CatalogWorker(context:Context,params:WorkerParameters):CoroutineWorker(con
         const val TAG="streamcore-catalog"
         fun name(id:String)="catalog-$id"
         fun enqueue(context:Context,source:Source,guide:Boolean)=enqueue(context,source,SyncSelection.legacy(guide))
-        fun enqueue(context:Context,source:Source,selection:SyncSelection,startup:Boolean=false) {
+        /** [replace]: what waits for its moment makes way, because somebody asked for a synchronization now. */
+        fun enqueue(context:Context,source:Source,selection:SyncSelection,startup:Boolean=false,replace:Boolean=false) {
             val prefs=TimelinePreferences(context)
             val request=OneTimeWorkRequestBuilder<CatalogWorker>()
                 .setInputData(workDataOf("source" to source.id,"selection" to selection.mask,"portion" to selection.portion,"startup" to startup,"enqueueElapsed" to android.os.SystemClock.elapsedRealtimeNanos()))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(if(DemoProvider.matches(source))NetworkType.NOT_REQUIRED else if(startup && prefs.unmetered())NetworkType.UNMETERED else NetworkType.CONNECTED).setRequiresCharging(startup && prefs.charging()).build())
                 .addTag(TAG).addTag(name(source.id)).build()
-            WorkManager.getInstance(context).enqueueUniqueWork(name(source.id),ExistingWorkPolicy.KEEP,request)
+            WorkManager.getInstance(context).enqueueUniqueWork(name(source.id),if(replace)ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,request)
+        }
+        /** What the user wants to be kept up to date, and has not been for long enough. Its own conditions stay in force. */
+        internal suspend fun enqueueDue(context:Context)=withContext(Dispatchers.IO){
+            val app=context.applicationContext;val prefs=TimelinePreferences(app);val now=System.currentTimeMillis()
+            val timeline=CatalogDb.open(app).timeline()
+            val due=CatalogEngine.gate.withLock{
+                pruneTimeline(timeline,now,prefs.days())
+                Store(app).sources().filter{it.enabled}.mapNotNull{source->
+                    val mask=dueTimelineMask(prefs.startupMask(source.id),timeline.cursors(source.id),now,prefs.interval())
+                    if(mask==0)null else source to SyncSelection(mask)
+                }
+            }
+            for((source,selection) in due)enqueue(app,source,selection,startup=true)
         }
         fun cancel(context:Context,id:String) { WorkManager.getInstance(context).cancelUniqueWork(name(id)) }
     }

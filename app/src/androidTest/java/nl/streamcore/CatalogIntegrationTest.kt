@@ -61,10 +61,10 @@ class CatalogIntegrationTest {
             cache.save(locator.key("nl-NL"),record,identity=locator,language="nl-NL",match=remembered)
             val unrelated=MetadataFilterIdentity.from(untrusted)
             cache.save(unrelated.key("nl-NL"),record,identity=unrelated,language="nl-NL")
-            suspend fun keys(query:String)=searchAliasKeys(query,resolveSearchAliases(cache,dao,cache.stamps().first(),ids.toSet(),"MOVIE"))
+            suspend fun keys(query:String)=searchAliasKeys(query,resolveSearchAliases(cache,ids.toSet(),"MOVIE"))
             val query="goblet vuurbeker"
             val aliases=keys(query)
-            assertEquals(locator.searchAliasToken(gen)+",",aliases)
+            assertEquals(KeyList.of(locator.searchAliasToken(2005)),aliases)
             assertEquals(1,dao.resultCount(ids,"MOVIE","",query,false,searchAliasKeys=aliases).first())
             val page=dao.page(ids,"MOVIE","",query,false,searchAliasKeys=aliases)
                 .load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,VisibleCatalog>
@@ -81,7 +81,13 @@ class CatalogIntegrationTest {
             dao.insert(listOf(crypto.row(first.copy(title="Changed Movie (2005)"),"next")))
             dao.activate(ActiveCatalog("demo","MOVIE","next"))
             assertEquals(0,dao.resultCount(ids,"MOVIE","",query,false,searchAliasKeys=aliases).first())
-            assertEquals("",keys(query))
+            // The same title with another year of the provider is not what was matched.
+            dao.insert(listOf(crypto.row(first.copy(providerYear=null),"year").copy(releaseYear=2006)))
+            dao.activate(ActiveCatalog("demo","MOVIE","year"))
+            assertEquals(0,dao.resultCount(ids,"MOVIE","",query,false,searchAliasKeys=keys(query)).first())
+            // A match that is taken back takes its other title along.
+            cache.remove(locator.key("nl-NL"),locator,"nl-NL")
+            assertEquals(KeyList.NONE,keys(query))
         }finally{cacheDb.close()}
     }
     @Test fun portionActivationRetainsPreviousRowsAndFirstSeen()=runBlocking {
@@ -321,21 +327,21 @@ class CatalogIntegrationTest {
         dao.insert(rows.map{crypto.row(it,"a")}+crypto.row(other,"a"))
         dao.activate(ActiveCatalog("demo","MOVIE","a"))
         dao.activate(ActiveCatalog("other","MOVIE","a"))
-        val selected=rows.drop(50).map{MetadataFilterIdentity.from(it).token()}.joinToString(",",postfix=",")
+        val selected=KeyList.of(rows.drop(50).map{MetadataFilterIdentity.from(it).token()})
         assertEquals(1000,dao.resultCount(listOf("demo","other"),"MOVIE","", "",false,metadataKeys=selected).first())
         val page=dao.page(listOf("demo","other"),"MOVIE","","",false,metadataKeys=selected)
             .load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page
         assertEquals(40,page.data.size)
         assertEquals("id-50",page.data.first().id)
-        assertEquals(0,dao.resultCount(listOf("demo"),"MOVIE","","",false,metadataKeys="").first())
+        assertEquals(0,dao.resultCount(listOf("demo"),"MOVIE","","",false,metadataKeys=KeyList.NONE).first())
         assertEquals(1050,dao.resultCount(listOf("demo"),"MOVIE","","",false).first())
         assertEquals(1,dao.resultCount(listOf("other"),"MOVIE","","",false,
-            metadataKeys=MetadataFilterIdentity.from(other).token()+",").first())
+            metadataKeys=KeyList.of(MetadataFilterIdentity.from(other).token())).first())
         val changed=other.copy(title="Changed")
         dao.insert(listOf(crypto.row(changed,"b")))
         dao.activate(ActiveCatalog("other","MOVIE","b"))
         assertEquals(0,dao.resultCount(listOf("other"),"MOVIE","","",false,
-            metadataKeys=MetadataFilterIdentity.from(other).token()+",").first())
+            metadataKeys=KeyList.of(MetadataFilterIdentity.from(other).token())).first())
     }
     @Test fun failedGenerationDoesNotReplaceVisibleCatalog()=runBlocking {
         dao.insert(listOf(crypto.row(media(1),"old")))
@@ -383,6 +389,22 @@ class CatalogIntegrationTest {
         dao.insert(listOf(crypto.row(late,"c")))
         db.withTransaction {dao.recordSeen("demo","c","MOVIE",9000L);dao.activate(ActiveCatalog("demo","MOVIE","c"));dao.prune("demo","MOVIE","c")}
         assertEquals(5000L,sorted("SEEN_NEW").single().firstSeen)
+    }
+    @Test fun withoutADateTheNewestYearComesFirst()=runBlocking {
+        val rows=listOf(media(1).copy(title="Aaa (1999)"),media(2).copy(title="Bbb (2025)"),media(3).copy(title="Ccc"),media(4).copy(title="Ddd (1980)",providerAdded=1000))
+        dao.insert(rows.map{crypto.row(it,"a")});dao.activate(ActiveCatalog("demo","MOVIE","a"))
+        for(sort in listOf(BrowseSort.ADDED_NEW,BrowseSort.ADDED_LATEST)){
+            val scope=CatalogBrowseScope(listOf("demo"),MediaKind.MOVIE,BrowseChoice(sort=sort),"",null,Long.MAX_VALUE,null)
+            assertEquals(listOf(4,2,1,3).map{media(it).id},db.readPhysicalWindow(scope,null,null,0,40).map{it.id})
+            val rails=db.readRailProjection(scope,IdentityPublication.session.value,identitySourceScope(listOf("demo")),true)
+            assertEquals(listOf(4,2,1,3).map{media(it).id},rails.map{it.id})
+            assertEquals(listOf(1980,2025,1999,null),rails.map{it.year});assertEquals(listOf(1000L,null,null,null),rails.map{it.added})
+        }
+    }
+    @Test fun seriesGetTheirDateFromTheFieldThatProvidersSend() {
+        val source=DemoProvider.source();val found=mutableListOf<Media>()
+        Provider().streamCatalog(xtream(source)!!,source,MediaKind.SERIES){found+=it}
+        assertTrue(found.isNotEmpty() && found.all{it.providerAdded!=null})
     }
     @Test fun browsePreferencesAreScopedAndRestored() {
         val context=InstrumentationRegistry.getInstrumentation().targetContext
@@ -467,16 +489,22 @@ class CatalogIntegrationTest {
         dao.insertGuide(listOf(Programme("rtl","Mr. Bean",100L,200L),Programme("de","Mr Bean",120L,220L),
             Programme("later","Mr. Bean",400L,500L)).map{crypto.guide("demo","guide",it)})
         dao.activateGuide(ActiveGuide("demo","guide"))
-        suspend fun matches(search:String,excluded:List<String> = emptyList(),group:String="",region:String=""):Set<String>{
-            val page=dao.guidePage(listOf("demo"),search,0L,300L,excluded,group,region).load(PagingSource.LoadParams.Refresh(null,40,false))
+        suspend fun matches(search:String,excluded:List<String> = emptyList(),group:String="",region:String="",favorites:Boolean=false,menu:Pair<String,String?>?=null):Set<String>{
+            val page=dao.guidePage(listOf("demo"),search,0L,300L,excluded,group,region,favorites,navCountry=menu?.first,navCategory=menu?.second).load(PagingSource.LoadParams.Refresh(null,40,false))
             return (page as PagingSource.LoadResult.Page).data.map{it.id}.toSet()
         }
         assertEquals(setOf("nl","de"),matches("Mr Bean"))
         assertEquals(setOf("nl","de"),matches("bean"))
         assertEquals(setOf("nl"),matches("RTL7"))
         assertEquals(setOf("nl"),matches("Mr. Bean",listOf("DE")))
+        suspend fun times(search:String,excluded:List<String> = emptyList())=dao.guideHitTimes(listOf("demo"),search,0L,300L,excluded).first().toSet()
+        assertEquals("Every hit of the day, whatever the channel",setOf(GuideSpan(100,200),GuideSpan(120,220)),times("Mr Bean"))
+        assertEquals(setOf(GuideSpan(100,200)),times("bean",listOf("DE")));assertEquals("Found by its name",setOf(GuideSpan(0,300)),times("RTL7"));assertTrue(times("niets").isEmpty())
         assertEquals(setOf("de"),matches("bean",group="DE | TV",region="DE"))
-        assertEquals(setOf("NL","DE"),dao.guideGroups(listOf("demo"),0L,300L).first().map{it.country}.toSet())
+        assertEquals(setOf("de"),matches("",menu="DE" to null));assertEquals(emptySet<String>(),matches("",menu="DE" to "NL | TV"))
+        assertEquals(emptySet<String>(),matches("",favorites=true))
+        PersonalLibraryRepository(db,ProfileContext.LOCAL).toggle(LibraryCollection.FAVORITE,LibraryMediaRef.from(nl))
+        assertEquals(setOf("nl"),matches("",favorites=true))
         dao.setVisibility(VisibilityRule("demo","TV","COUNTRY","DE",true))
         assertEquals(setOf("nl"),matches("bean"))
         dao.insertGuide(listOf(crypto.guide("demo","pending",Programme("rtl","Hidden pending",100L,200L))))

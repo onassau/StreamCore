@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.asAndroidBitmap
+import nl.streamcore.ipc.OfflineItem
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -36,7 +39,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -61,6 +67,8 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
@@ -92,13 +100,14 @@ class MainActivity : ComponentActivity() {
     private val knowledgePresence by lazy{KnowledgePresence(this)}
     private var collections:kotlinx.coroutines.Job?=null
     override fun onStart(){super.onStart();knowledgePresence.start(lifecycleScope);collections=lifecycleScope.launch{Collections.run(applicationContext)}}
-    override fun onNewIntent(intent:android.content.Intent){super.onNewIntent(intent);WatchlistNews.opened(intent)}
+    override fun onNewIntent(intent:android.content.Intent){super.onNewIntent(intent);WatchlistNews.opened(intent);WatchOnNews.opened(intent)}
     override fun onStop(){collections?.cancel();knowledgePresence.stop();super.onStop()}
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val bars=androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(bars,bars)
-        if(savedInstanceState==null)WatchlistNews.opened(intent)
+        if(savedInstanceState==null){WatchlistNews.opened(intent);WatchOnNews.opened(intent)}
+        KidsMode.load(this)
         val directoryReadable=runCatching{LocalProfiles(application).read()}.isSuccess
         setContent {
             StreamTheme {
@@ -164,13 +173,15 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal val entryActions=CatalogActions()
     /** Searches for films that are missing from the catalog, the last one on top. */
     internal var titleSearches by mutableStateOf<List<TitleSearch>>(emptyList()); private set
-    internal fun searchTitle(title:String,ref:String){entryActions.cancel();titleSearches=titleSearches.take(MAX_TITLE_SEARCHES-1)+TitleSearch(title,ref)}
+    internal fun searchTitle(title:String,ref:String?=null,kind:MediaKind=MediaKind.MOVIE,details:Boolean=false){entryActions.cancel();titleSearches=titleSearches.take(MAX_TITLE_SEARCHES-1)+TitleSearch(title,ref,kind,details && ref!=null)}
+    internal fun detailClosed(){viewModelScope.launch{try{identityRunner.closed()}catch(e:CancellationException){throw e}catch(_:Exception){/* Only the order of waiting work. */}}}
     internal fun closeTitleSearch(){titleSearches=titleSearches.dropLast(1)}
     internal val shelves=mutableStateMapOf<MediaKind,CatalogShelf>()
     private var playbackRequest=0L
     internal suspend fun playChecked(m:Media,scope:CatalogBrowseScope?=null,smart:Boolean=false,
-        stillHere:()->Boolean={true},onAccepted:()->Unit={},failoverScope:CatalogBrowseScope?=scope){
+        stillHere:()->Boolean={true},onAccepted:()->Unit={},failoverScope:CatalogBrowseScope?=scope,restart:Boolean=false){
         if(switchingProfile)return
+        if(m.kind==MediaKind.MOVIE)storedItem(m)?.let{onAccepted();playStored(it,restart,m);return}
         val request=++playbackRequest
         try{
             val current=withContext(Dispatchers.IO){resolveMovie(m,scope,smart)}
@@ -179,9 +190,10 @@ class MainModel(app:Application):AndroidViewModel(app) {
                 problem=tr("Deze stream is gewijzigd of niet meer beschikbaar.");return
             }
             if(current.kind==MediaKind.SERIES && busy){problem=tr("Wacht tot de actieve bewerking is afgerond.");return}
-            corePlaybackBlock(current,sources.find{it.id==current.source},snapshots[current.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
+            // With a second account at this provider, being full or expired is no reason to stop yet: see startPlayback.
+            corePlaybackBlock(current,sources.find{it.id==current.source},accountStatus(current.source).takeIf{otherAccounts(current).isEmpty()},System.currentTimeMillis())?.let{problem=it;return}
             onAccepted()
-            startPlayback(current,false,failoverScope)
+            startPlayback(current,restart,failoverScope)
         }catch(e:CancellationException){throw e}
         catch(_:Exception){problem=tr("Deze stream kon niet worden gecontroleerd.")}
     }
@@ -207,30 +219,44 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun setMovieWatchFilter(value:Int){
         watchPreferences.edit().putInt("movie_watch_filter",value.coerceIn(0,2)).apply();movieWatchFilter=value.coerceIn(0,2)
     }
-    internal fun seen(m:Media):Boolean=historyEnabled && watchProgress[watchKey(m)]?.let{it.matches(m) && !it.deleted && it.seen}==true
+    internal fun seen(m:Media):Boolean=historyEnabled && watched(m)?.let{!it.deleted && it.seen}==true
+    /** The row that the catalog shows for a stream, which another account of the same provider can hold. */
+    private suspend fun shownRow(source:String,kind:String,id:String):VisibleCatalog?{
+        if(sources.any{it.enabled && it.id==source})dao.ownPlayableRow(source,kind,id)?.let{return it}
+        return dao.shownTwins(source,kind,id).firstOrNull{t->sources.any{it.enabled && it.id==t.source}}
+    }
+    /** What somebody watched, as the catalog shows it now: null when it is gone, or is no longer the same title. */
+    private suspend fun shownWatch(entry:WatchProgress):VisibleCatalog?{
+        if(entry.kind==MediaKind.EPISODE){
+            val series=shownRow(entry.source,MediaKind.SERIES.name,entry.seriesId)
+            // Episodes that came along in a playlist have rows of their own.
+            if(series!=null && dao.episodes(entry.source,entry.seriesId).isEmpty())return series
+            return shownRow(entry.source,entry.kind.name,entry.id)?.takeIf{unchanged(entry,it)}?.let{series ?: it}
+        }
+        return shownRow(entry.source,entry.kind.name,entry.id)?.takeIf{unchanged(entry,it)}
+    }
+    private suspend fun unchanged(entry:WatchProgress,shown:VisibleCatalog)=if(shown.source==entry.source)entry.matches(engine.crypto.media(shown)) else true
+    /** One line per stream: the newest place, whichever account it was watched through. */
     internal suspend fun visibleHistory(entries:List<WatchProgress>,includePartial:Boolean=false):List<WatchProgress> = withContext(Dispatchers.IO){
-        entries.filter{entry->
-            !entry.deleted && (entry.recorded || entry.seen || (includePartial && entry.resume()>0)) && sources.any{it.enabled && it.id==entry.source} &&
-                (if(entry.kind==MediaKind.EPISODE)dao.playableRow(entry.source,MediaKind.SERIES.name,entry.seriesId)!=null &&
-                    (dao.episodes(entry.source,entry.seriesId).isEmpty() || dao.playableRow(entry.source,entry.kind.name,entry.id)?.let{entry.matches(engine.crypto.media(it))}==true)
-                else dao.playableRow(entry.source,entry.kind.name,entry.id)?.let{entry.matches(engine.crypto.media(it))}==true)
+        entries.filter{entry->!entry.deleted && (entry.recorded || entry.seen || (includePartial && entry.resume()>0))}.mapNotNull{entry->
+            shownWatch(entry)?.let{row->entry to
+                if(entry.kind!=MediaKind.EPISODE)watchKey(row.source,row.id)
+                else if(watchPool[entry.source]==null)watchKey(entry.source,entry.id)
+                else listOf(row.source,row.id,entry.season,entry.episode,if(entry.season>0 && entry.episode>0)"" else entry.title).joinToString("|")}
+        }.let{found->
+            val newest=found.groupBy{it.second}.mapValues{(_,same)->same.maxBy{it.first.revision}.first}
+            found.filter{(entry,key)->newest[key]===entry}.map{it.first}
         }
     }
     internal suspend fun historyArtwork(entries:List<WatchProgress>):Map<String,Media> = withContext(Dispatchers.IO){
         entries.mapNotNull{entry->
-            if(sources.none{it.enabled && it.id==entry.source})null
-            else{
-                val media=if(entry.kind==MediaKind.EPISODE)
-                    dao.playableRow(entry.source,MediaKind.SERIES.name,entry.seriesId)?.let{engine.crypto.media(it)}
-                else dao.playableRow(entry.source,entry.kind.name,entry.id)?.let{engine.crypto.media(it)}?.takeIf{entry.matches(it)}
-                media?.let{watchKey(entry.source,entry.id) to it}
-            }
+            (if(entry.kind==MediaKind.EPISODE)shownRow(entry.source,MediaKind.SERIES.name,entry.seriesId) else shownWatch(entry))
+                ?.let{watchKey(entry.source,entry.id) to engine.crypto.media(it)}
         }.toMap()
     }
     internal suspend fun seenTokens(entries:List<WatchProgress>):String=withContext(Dispatchers.IO){
         entries.mapNotNull{entry->
-            if(entry.kind!=MediaKind.MOVIE || !entry.seen || entry.deleted || sources.none{it.enabled && it.id==entry.source})null
-            else dao.playableRow(entry.source,entry.kind.name,entry.id)?.takeIf{entry.matches(engine.crypto.media(it))}?.let(::watchFilterToken)
+            if(entry.kind!=MediaKind.MOVIE || !entry.seen || entry.deleted)null else shownWatch(entry)?.let(::watchFilterToken)
         }.joinToString(",",postfix=",")
     }
     private fun persistWatch(next:WatchProgress){
@@ -244,8 +270,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun editWatch(m:Media,action:WatchEdit){
         if(!historyEnabled || playing!=null || m.kind !in setOf(MediaKind.MOVIE,MediaKind.EPISODE))return
         val now=System.currentTimeMillis()
-        val old=watchProgress[watchKey(m)]?.takeIf{it.matches(m)} ?: watchCheckpoint(m,0,0,now)?.copy(recorded=false) ?: return
-        persistWatch(watchEdit(old,action,now))
+        val old=watched(m) ?: watchCheckpoint(m,0,0,now)?.copy(recorded=false) ?: return
+        // A place that another account at the provider left would otherwise come back.
+        for(entry in (listOf(old)+watchedElsewhere(m)).distinctBy{watchKey(it.source,it.id)})persistWatch(watchEdit(entry,action,now))
     }
     internal fun editHistory(entry:WatchProgress,action:WatchEdit){
         if(!historyEnabled || playing!=null || watchProgress[watchKey(entry.source,entry.id)]!=entry)return
@@ -254,7 +281,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun completed(m:Media){
         if(!historyEnabled)return
         val old=watchProgress[watchKey(m)]?.takeIf{it.matches(m) && !it.deleted} ?: return
-        if(!old.seen)persistWatch(old.copy(seen=true,revision=maxOf(System.currentTimeMillis(),old.revision+1)))
+        if(!old.seen)old.copy(seen=true,revision=maxOf(System.currentTimeMillis(),old.revision+1)).let{persistWatch(it);WatchOn.moved(m,it,profile)}
     }
     internal var seriesIntelligenceEnabled by mutableStateOf(watchPreferences.getBoolean("series_intelligence",true)); private set
     internal fun setSeriesIntelligenceEnabled(value:Boolean){
@@ -292,10 +319,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
     }
     private suspend fun loadPlayableEpisodes(source:Source,parent:Media):List<Media>{
-        val raw=dao.episodes(source.id,parent.id)
-        val entries=if(raw.isNotEmpty())dao.playableEpisodes(source.id,parent.id).map{engine.crypto.media(it)}
-            else provider.episodes(source,parent,Snapshot())
-        return physicalEpisodes(parent,entries).also{readEpisodes[watchKey(parent)]=watchLocator(parent) to numberedEpisodes(it)}
+        return sourceEpisodes(dao,engine.crypto,provider,source,parent).also{readEpisodes[watchKey(parent)]=watchLocator(parent) to numberedEpisodes(it)}
     }
     /** Episode numbers per series as last read from its source: in this session, or remembered with the series. */
     private val readEpisodes=androidx.compose.runtime.mutableStateMapOf<String,Pair<String,Set<EpisodeKey>>>()
@@ -333,7 +357,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
                         val source=enabled.find{it.id==m.source} ?: return@mapNotNull null
                         if(!playableDetailSource(m,source) || accountBlock(snapshots[source.id]?.account?.copy(active=null),System.currentTimeMillis())!=null)return@mapNotNull null
                         FailoverOffer(m,position,duration,candidateAutomatic(reference,version,position,duration,progressEntry(m)),source.name)
-                    }.sortedWith(compareByDescending<FailoverOffer>{it.automatic}.thenBy{it.media.source}.thenBy{it.media.id})
+                    }.sortedWith(compareBy<FailoverOffer>{sameStream(it.media,current)}.thenByDescending{it.automatic}.thenBy{it.media.source}.thenBy{it.media.id})
                     .firstOrNull()
             }
         }catch(e:CancellationException){throw e}catch(_:Exception){null}
@@ -345,6 +369,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
         playing=null
     }
     internal fun playbackReleased(current:Media){
+        OwnConnections.used(current.source)
+        accountSwitch?.takeIf{it.from==current}?.let{finishAccountSwitch(it);return}
         val pending=pendingFailover ?: return
         if(pending.original==current)pendingFailover=pending.copy(released=true)
     }
@@ -381,36 +407,163 @@ class MainModel(app:Application):AndroidViewModel(app) {
         pendingFailover=null
         playing=validated.media
     }
+    /** Other accounts at the same provider, per source. Empty for everybody with one account, and then nothing below runs. */
+    private val accounts by derivedStateOf{accountPool(sources)}
+    private val accountSeen=java.util.concurrent.ConcurrentHashMap<String,Account>()
+    private val watchPool by derivedStateOf{accountPool(sources.map{it.copy(enabled=true)})}
+    internal var accountSwitch by mutableStateOf<AccountSwitch?>(null); private set
+    internal var accountNotice by mutableStateOf(""); private set
+    internal fun otherAccounts(m:Media):List<Source> =if(streamFile(m.url)==null)emptyList() else accounts[m.source].orEmpty()
+    private fun watched(m:Media):WatchProgress?=newestWatch(watchProgress[watchKey(m)]?.takeIf{it.matches(m)},watchedElsewhere(m))
+    /** What was watched of this stream through the other accounts at its provider, also one that is switched off now. */
+    private fun watchedElsewhere(m:Media):List<WatchProgress>{
+        val others=watchPool[m.source] ?: return emptyList()
+        val from=sources.find{it.id==m.source} ?: return emptyList()
+        return others.flatMap{o->accountIds(m,from,o).mapNotNull{watchProgress[watchKey(o.id,it)]}}.filter{it.kind==m.kind}
+    }
+    /** What is known of an account now, without the connection that this device itself just closed: a provider goes on counting it. */
+    internal fun accountStatus(source:String):Account?{
+        val a=listOfNotNull(accountSeen[source],snapshots[source]?.account).maxByOrNull{it.checked} ?: return null
+        return if(OwnConnections.recent(source) && (a.active ?: 0)>0)a.copy(active=a.active!!-1) else a
+    }
+    /** Per source what counts for a stream there: with more accounts at the provider, the one that has room. */
+    internal fun poolStatus():Map<String,Snapshot>{
+        val now=System.currentTimeMillis()
+        return snapshots.mapValues{(id,snap)->
+            val own=accountStatus(id)
+            snap.copy(account=if(accountBlock(own,now)==null)own else accounts[id].orEmpty().map{accountStatus(it.id)}.firstOrNull{accountBlock(it,now)==null}
+                ?: own.takeIf{accounts[id].orEmpty().all{accountStatus(it.id)!=null}})
+        }
+    }
+    /** The accounts that give access to a stream; the one that shows it first. */
+    internal suspend fun accountsWith(m:Media):List<Source>{
+        val own=sources.filter{it.id==m.source}
+        val others=accounts[m.source] ?: return own
+        return own+withContext(Dispatchers.IO){others.filter{dao.twinAt(m.source,m.kind.name,m.id,it.id)!=null}}
+    }
+    /** Reading what is in a stream takes a connection too, so it goes through an account that has room, or waits. */
+    internal suspend fun roomToRead(m:Media):Pair<Media,Source>?{
+        val own=sources.find{it.id==m.source && it.enabled} ?: return null
+        if(accounts[m.source]==null)return if(accountBlock(accountStatus(m.source),System.currentTimeMillis())==null)m to own else null
+        for(s in listOf(own)+accounts[m.source].orEmpty()){
+            if(accountNow(s)?.let{accountUsable(it,System.currentTimeMillis())}==false)continue
+            if(s==own)return m to s
+            safeCopy(m,s)?.let{return it.media to s}
+        }
+        return null
+    }
+    /** The provider is asked at most once in 20 seconds per account, so switching channels stays quick. */
+    private suspend fun accountNow(source:Source):Account?{
+        val now=System.currentTimeMillis()
+        accountSeen[source.id]?.takeIf{now-it.checked in 0L until 20_000L}?.let{return it}
+        return try{kotlinx.coroutines.withTimeoutOrNull(4_000L){checkedFailoverAccount(source)}}catch(e:CancellationException){throw e}catch(_:Exception){null}
+            ?.also{accountSeen[source.id]=it}
+    }
+    private data class AccountCopy(val media:Media,val parent:Media?=null,val episodes:List<Media> = emptyList())
+    /** The same stream in the catalog of another account; it has to be visible and playable there, like any other choice. */
+    private suspend fun accountCopy(m:Media,other:Source):AccountCopy?{
+        val from=sources.find{it.id==m.source} ?: return null
+        if(m.kind==MediaKind.EPISODE){
+            val parent=selectedSeries?.takeIf{it.source==m.source && it.id==m.seriesId} ?: return null
+            val there=(dao.twinAt(parent.source,"SERIES",parent.id,other.id) ?: parent.seriesId.takeIf{it.isNotBlank()}?.let{dao.playableRow(other.id,"SERIES",stableId(other.id,"SERIES",it))}
+                ?: dao.detailCandidates(listOf(other.id),"SERIES",parent.identity().key).singleOrNull{it.title==parent.title})?.let{engine.crypto.media(it)} ?: return null
+            val list=loadPlayableEpisodes(other,there)
+            return list.firstOrNull{sameStream(m,it)}?.let{AccountCopy(it,there,list)}
+        }
+        val rows=listOfNotNull(dao.twinAt(m.source,m.kind.name,m.id,other.id)).ifEmpty{accountIds(m,from,other).mapNotNull{dao.playableRow(other.id,m.kind.name,it)}}.ifEmpty{dao.detailCandidates(listOf(other.id),m.kind.name,m.identity().key)}
+        return rows.asSequence().map{engine.crypto.media(it)}.firstOrNull{sameStream(m,it) && corePlaybackBlock(it,other,null,System.currentTimeMillis())==null}?.let{AccountCopy(it)}
+    }
+    private suspend fun safeCopy(m:Media,other:Source)=try{withContext(Dispatchers.IO){accountCopy(m,other)}}catch(e:CancellationException){throw e}catch(_:Exception){null}
+    /** Another account for a stream whose own account is taken; null to keep the choice as it is. */
+    private suspend fun roomyCopy(m:Media):Media?{
+        val from=sources.find{it.id==m.source} ?: return null
+        val own=accountNow(from) ?: return null
+        val now=System.currentTimeMillis()
+        if(accountUsable(own,now))return null
+        val others=otherAccounts(m).map{it to accountNow(it)}
+        // First an account that certainly has room. Only then one that may still count what this device just closed, this one first.
+        val certain=others.filter{(_,a)->a!=null && accountUsable(a,now)}
+        val likely=if(accountUsable(own,now,OwnConnections.recent(m.source)))emptyList()
+            else others.filter{(s,a)->a!=null && !accountUsable(a,now) && accountUsable(a,now,OwnConnections.recent(s.id))}
+        for((other,_) in certain+likely){
+            val copy=safeCopy(m,other) ?: continue
+            if(copy.parent!=null){selectedSeries=copy.parent;episodes=copy.episodes}
+            return copy.media
+        }
+        return null
+    }
+    private val accountChoices=mutableMapOf<Media,AccountCopy>()
+    /** Runs here and not in the screen that asks, like the choice at the start; it ends when that screen closes. */
+    internal suspend fun accountOptions(m:Media):List<AccountOption>{
+        val work=viewModelScope.async{readAccountOptions(m)}
+        try{return work.await()}finally{work.cancel()}
+    }
+    private suspend fun readAccountOptions(m:Media):List<AccountOption> = kotlinx.coroutines.coroutineScope{
+        accountChoices.clear()
+        val own=sources.filter{it.id==m.source}.map{AccountOption(it,m,accountStatus(it.id),true)}
+        own+otherAccounts(m).map{o->async{
+            val copy=safeCopy(m,o)?.also{accountChoices[it.media]=it}
+            AccountOption(o,copy?.media,if(copy==null)null else accountNow(o)?.let{accountStatus(o.id) ?: it},false)
+        }}.map{it.await()}
+    }
+    /** The player closes first and lets go of its connection; only then the same place opens through the other account. */
+    internal fun switchAccount(current:Media,target:Media){
+        val copy=accountChoices[target] ?: return
+        if(playing!=current || accountSwitch!=null || !sameStream(current,target))return
+        playbackRequest++;cancelFailover()
+        accountSwitch=AccountSwitch(current,target,copy.parent,copy.episodes,0L)
+        playing=null
+    }
+    private fun finishAccountSwitch(s:AccountSwitch){
+        val position=lastPosition?.takeIf{it.first==s.from}?.second ?: playerResume(s.from)
+        val request=++playbackRequest
+        viewModelScope.launch{
+            val source=sources.find{it.id==s.target.source && it.enabled}
+            if(source!=null && OfflineShelf.state.value.active)OfflineShelf.watching(getApplication(),listOf(source))
+            if(accountSwitch!=s)return@launch
+            accountSwitch=null
+            if(request!=playbackRequest)return@launch
+            if(source==null || !withinCatalog(s)){problem=tr("Deze stream is gewijzigd of niet meer beschikbaar.");return@launch}
+            if(s.parent!=null){selectedSeries=s.parent;episodes=s.episodes}
+            failoverUsed=false;startAtZero=false
+            startAt=if(s.target.kind==MediaKind.TV)null else watchKey(s.target) to position
+            accountNotice=tr("Je kijkt nu via {0}",source.name)
+            playing=s.target
+        }
+    }
+    private suspend fun withinCatalog(s:AccountSwitch)=s.parent!=null || try{withContext(Dispatchers.IO){checkedRow(s.target)}!=null}catch(e:CancellationException){throw e}catch(_:Exception){false}
     private var startAtZero by mutableStateOf(false)
     internal fun resumePosition(m:Media):Long {
         if(!continuityEnabled)return 0L
-        val row=watchProgress[watchKey(m)]
-        return if(row!=null)row.takeIf{it.matches(m)}?.resume() ?: 0L else legacyPositions[m.id]?.coerceAtLeast(0) ?: 0L
+        val row=watched(m)
+        return if(row!=null)row.resume() else if(watchProgress[watchKey(m)]!=null)0L else legacyPositions[m.id]?.coerceAtLeast(0) ?: 0L
     }
-    internal fun progressEntry(m:Media):WatchProgress?=if(continuityEnabled)watchProgress[watchKey(m)]?.takeIf{it.matches(m)} else null
+    internal fun progressEntry(m:Media):WatchProgress?=if(continuityEnabled)watched(m) else null
     internal fun progressFraction(m:Media):Float?=progressEntry(m)?.fraction()
     internal fun positionsFor(media:List<Media>):Map<String,Long> = media.associate{it.id to resumePosition(it)}
     // Kept for existing observers of position changes; selection uses validated physical locators.
     val positions:Map<String,Long> get() = if(!continuityEnabled)emptyMap() else legacyPositions+watchProgress.values.associate{it.id to it.resume()}
-    internal fun playerResume(m:Media)=if(startAtZero)0L else resumePosition(m)
+    /** Where a title of another device starts. The own position stays as it was until it really plays. */
+    private var startAt by mutableStateOf<Pair<String,Long>?>(null)
+    internal fun playerResume(m:Media)=if(startAtZero)0L else startAt?.takeIf{it.first==watchKey(m)}?.second ?: resumePosition(m)
     internal suspend fun legacyContinueRows():List<Media> = withContext(Dispatchers.IO){
         val ids=legacyPositions.filterValues{it>0}.keys.take(300)
         if(ids.isEmpty())emptyList() else dao.legacyWatchRows(ids).map{engine.crypto.media(it)}
             .filter{m->sources.any{it.enabled && it.id==m.source} && watchProgress[watchKey(m)]==null}
     }
     internal fun openWatchProgress(entry:WatchProgress,restart:Boolean,stillHere:()->Boolean) {
+        OfflineShelf.state.value.ready.firstOrNull{offlineMedia(it)?.let{m->m.source==entry.source && m.id==entry.id && m.kind==entry.kind}==true}?.let{item->if(tv==null)playStored(item,restart) else withStored(item){openStored(item,restart,it)};return}
         task {
             val current=withContext(Dispatchers.IO){
-                val source=sources.find{it.id==entry.source && it.enabled} ?: return@withContext null
                 if(entry.kind==MediaKind.EPISODE){
-                    val parent=dao.playableRow(entry.source,MediaKind.SERIES.name,entry.seriesId)?.let{engine.crypto.media(it)} ?: return@withContext null
+                    val parent=shownRow(entry.source,MediaKind.SERIES.name,entry.seriesId)?.let{engine.crypto.media(it)} ?: return@withContext null
+                    val source=sources.find{it.id==parent.source && it.enabled} ?: return@withContext null
                     val list=loadPlayableEpisodes(source,parent)
-                    val match=list.firstOrNull{entry.matches(it)} ?: return@withContext null
+                    // The place can have been left through another account at the provider.
+                    val from=sources.find{it.id==entry.source}
+                    val match=list.firstOrNull{if(parent.source==entry.source)entry.matches(it) else from!=null && entry.id in accountIds(it,source,from)} ?: return@withContext null
                     Triple(match,parent,list)
-                }else{
-                    val m=dao.playableRow(entry.source,entry.kind.name,entry.id)?.let{engine.crypto.media(it)}?.takeIf{entry.matches(it)} ?: return@withContext null
-                    Triple(m,null,emptyList())
-                }
+                }else Triple(shownWatch(entry)?.let{engine.crypto.media(it)} ?: return@withContext null,null,emptyList())
             }
             if(!stillHere())return@task
             if(current==null){problem=tr("Deze versie is niet meer beschikbaar. Je voortgang blijft bewaard.");return@task}
@@ -441,10 +594,10 @@ class MainModel(app:Application):AndroidViewModel(app) {
     fun isFavorite(media:Media)=LibraryMediaRef.from(media) in favorites
     private var watchlist by mutableStateOf<Set<LibraryMediaRef>>(emptySet())
     fun isWatchlisted(media:Media)=LibraryMediaRef.from(media) in watchlist
-    fun libraryPage(collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean,searchAliasKeys:String=""):Flow<PagingData<Media>> =
-        Pager(PagingConfig(pageSize=40,initialLoadSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)){
-            dao.libraryPage(profile.id,collection.name,ids,kind,search,recover && profile==ProfileContext.LOCAL,searchAliasKeys=searchAliasKeys)
-        }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
+    fun libraryPage(collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean,searchAliasKeys:StateFlow<KeyList>):Flow<PagingData<Media>> =
+        keptPager(PagingConfig(pageSize=40,initialLoadSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160),searchAliasKeys){aliases->
+            dao.libraryPage(profile.id,collection.name,ids,kind,search,recover && profile==ProfileContext.LOCAL,searchAliasKeys=aliases)
+        }.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
     var busy by mutableStateOf(true); private set
     var syncStage by mutableStateOf<String?>(null); private set
     var problem by mutableStateOf<String?>(null); private set
@@ -459,12 +612,18 @@ class MainModel(app:Application):AndroidViewModel(app) {
     private var lastPosition:Pair<Media,Long>?=null
     var initialized by mutableStateOf(false); private set
     var counts by mutableStateOf<List<CatalogCount>>(emptyList()); private set
+    internal var copyCounts by mutableStateOf<List<CatalogCount>>(emptyList()); private set
     var guideCounts by mutableStateOf<List<GuideCount>>(emptyList()); private set
     var progress by mutableStateOf<List<ImportProgress>>(emptyList()); private set
     var workInfos by mutableStateOf<List<WorkInfo>>(emptyList()); private set
     fun syncing(id:String):Boolean = workInfos.any{CatalogWorker.name(id) in it.tags && !it.state.isFinished}
     fun running(id:String):Boolean = workInfos.any{CatalogWorker.name(id) in it.tags && it.state==WorkInfo.State.RUNNING}
-    val importing:Boolean get()=workInfos.any{!it.state.isFinished}
+    /** Only while a synchronization really runs: metadata, bundling and switching profiles pause for it. */
+    val importing:Boolean get()=workInfos.synchronizing()
+    internal fun waiting(id:String):WorkInfo?=workInfos.firstOrNull{CatalogWorker.name(id) in it.tags && !it.state.isFinished && it.state!=WorkInfo.State.RUNNING}
+    private fun waitsForMoment(id:String)=waiting(id)?.waitsForMoment()==true
+    /** Nothing in the way of a synchronization by hand: one that waits for Wi-Fi or the charger makes way. */
+    fun maySync(id:String)=!syncing(id) || waitsForMoment(id)
 
     init {
         viewModelScope.launch {
@@ -486,7 +645,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         viewModelScope.launch { IdentityPublication.scopedChanges.collect{identityRunner.wake()} }
         viewModelScope.launch { library.observe(LibraryCollection.FAVORITE).collect{rows->favorites=rows.map{it.ref()}.toSet()} }
         viewModelScope.launch { library.observe(LibraryCollection.WATCHLIST).collect{rows->watchlist=rows.map{it.ref()}.toSet()} }
-        viewModelScope.launch { dao.identityGenerations().distinctUntilChanged().collectLatest{counts=dao.counts().first()} }
+        viewModelScope.launch { dao.identityGenerations().distinctUntilChanged().collectLatest{val shown=dao.counts().first();copyCounts=dao.copyCounts();counts=shown} }
         viewModelScope.launch { dao.guideCounts().collect{guideCounts=it} }
         viewModelScope.launch { dao.observeProgress().collect{progress=it} }
         viewModelScope.launch {
@@ -529,18 +688,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
             catch(e:Exception) { problem=syncError(tr("Lokale migratie"),e)+tr("; oude gegevens zijn behouden.") }
             finally { busy=false }
             if(initialized && !importing && sources.any{it.enabled}) refreshAccounts()
+            if(initialized)try{alignAccounts()}catch(e:CancellationException){throw e}catch(_:Exception){/* The catalog works on as it was; the next start tries again. */}
             if(initialized)try{
-                val now=System.currentTimeMillis()
-                val due=withContext(Dispatchers.IO){
-                    CatalogEngine.gate.withLock{
-                        pruneTimeline(engine.db.timeline(),now,timelinePrefs.days())
-                        sources.filter{it.enabled}.mapNotNull{source->
-                            val mask=dueTimelineMask(timelinePrefs.startupMask(source.id),engine.db.timeline().cursors(source.id),now,timelinePrefs.interval())
-                            if(mask==0)null else source to SyncSelection(mask)
-                        }
-                    }
-                }
-                for((source,selection) in due)CatalogWorker.enqueue(getApplication(),source,selection,startup=true)
+                CatalogWorker.enqueueDue(getApplication())
             }catch(e:CancellationException){throw e}
             catch(_:Exception){/* Optional startup scheduling must not block local playback. */}
         }
@@ -565,6 +715,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
         withContext(Dispatchers.IO){store.saveSources(list)}
         sources=list
     }
+    /** The first account of a provider shows its streams, so a changed source keeps its place. */
+    private fun List<Source>.with(s:Source)=if(any{it.id==s.id})map{if(it.id==s.id)s else it} else this+s
+    private suspend fun alignAccounts(){withContext(Dispatchers.IO){CatalogEngine.gate.withLock{engine.alignAccounts()}}}
     fun saveSource(s:Source,portion:Boolean=false)=task {
         if(!canManageSources)return@task
         if(syncing(s.id)) { problem=tr("Annuleer eerst de actieve synchronisatie."); return@task }
@@ -572,10 +725,11 @@ class MainModel(app:Application):AndroidViewModel(app) {
         withContext(Dispatchers.IO) {
             CatalogEngine.gate.withLock {
                 if(existing!=null && existing.copy(name=s.name,enabled=s.enabled)!=s) engine.clear(s.id)
-                store.saveSources(sources.filterNot{it.id==s.id}+s)
+                store.saveSources(sources.with(s))
             }
         }
-        sources=sources.filterNot{it.id==s.id}+s
+        sources=sources.with(s)
+        alignAccounts()
         reloadMetadata()
         val daily=timelinePrefs.newSourceMask()
         if(existing==null && daily!=0 && !DemoProvider.matches(s))timelinePrefs.setStartupMask(s.id,daily)
@@ -588,7 +742,12 @@ class MainModel(app:Application):AndroidViewModel(app) {
     fun delete(s:Source)=task {
         if(!canManageSources)return@task
         if(syncing(s.id)) { problem=tr("Annuleer eerst de actieve synchronisatie."); return@task }
-        withContext(Dispatchers.IO) { CatalogEngine.gate.withLock { store.saveSources(sources.filterNot{it.id==s.id}); engine.clear(s.id) } }
+        withContext(Dispatchers.IO) { CatalogEngine.gate.withLock {
+            val rest=sources.filterNot{it.id==s.id}
+            store.saveSources(rest)
+            // What only this account showed goes to the other one first, with the favorites on it.
+            engine.alignAccounts(rest+s.copy(enabled=false));engine.clear(s.id);engine.alignAccounts(rest)
+        } }
         if(DemoProvider.matches(s))DemoVideo.clear()
         timelinePrefs.setStartupMask(s.id,0)
         sources=sources.filterNot{it.id==s.id}; snapshots=snapshots-s.id
@@ -598,26 +757,30 @@ class MainModel(app:Application):AndroidViewModel(app) {
         if(syncing(s.id)) { problem=tr("Annuleer eerst de actieve synchronisatie."); return@task }
         val next=s.copy(enabled=!s.enabled)
         saveList(sources.map{if(it.id==s.id) next else it})
+        alignAccounts()
         if(next.enabled && counts.none{it.source==s.id}) CatalogWorker.enqueue(getApplication(),next,false)
     }
     fun sync(s:Source?=null) {
         if(!canManageSources || !initialized || busy) return
-        for(source in (if(s==null) sources else listOf(s)).filter{it.enabled}) CatalogWorker.enqueue(getApplication(),source,false)
+        for(source in (if(s==null) sources else listOf(s)).filter{it.enabled}) CatalogWorker.enqueue(getApplication(),source,SyncSelection.legacy(false),replace=waitsForMoment(source.id))
     }
     fun syncEpg(s:Source?=null) {
         if(!canManageSources || !initialized || busy) return
-        for(source in (if(s==null) sources else listOf(s)).filter{it.enabled}) CatalogWorker.enqueue(getApplication(),source,true)
+        for(source in (if(s==null) sources else listOf(s)).filter{it.enabled}) CatalogWorker.enqueue(getApplication(),source,SyncSelection.legacy(true),replace=waitsForMoment(source.id))
     }
     fun syncSelected(s:Source,selection:SyncSelection) {
-        if(!canManageSources || !initialized || busy || !s.enabled || syncing(s.id))return
-        CatalogWorker.enqueue(getApplication(),s,selection)
+        if(!canManageSources || !initialized || busy || !s.enabled || !maySync(s.id))return
+        CatalogWorker.enqueue(getApplication(),s,selection,replace=waitsForMoment(s.id))
     }
     fun cancel(s:Source){if(!canManageSources)return;CatalogWorker.cancel(getApplication(),s.id)}
     fun refreshAccounts()=task {
         if(importing) return@task
         val enabled=sources.filter{it.enabled}
         withContext(Dispatchers.IO){
-            if(CatalogEngine.gate.tryLock())try{for(s in enabled) engine.refreshAccount(s)}finally{CatalogEngine.gate.unlock()}
+            // Recognizing titles holds the catalog for a moment, again and again: wait for that, or a tap would do nothing without a word.
+            var waited=0
+            while(!CatalogEngine.gate.tryLock()){if(waited++==100)return@withContext;delay(50)}
+            try{for(s in enabled) engine.refreshAccount(s)}finally{CatalogEngine.gate.unlock()}
         }
         reloadMetadata()
     }
@@ -648,18 +811,22 @@ class MainModel(app:Application):AndroidViewModel(app) {
         val requested=knowledgeSyncTarget==PhysicalCatalogKey(m.source,m.id);knowledgeSyncTarget=null
         return requested
     }
+    private val catalogAhead=CatalogAhead()
+    /** Titles after [last], the last one that the list has loaded; see [CatalogAhead]. */
+    internal suspend fun catalogAfter(last:Media,count:Int):List<Media> =withContext(Dispatchers.IO){catalogAhead.after(last.source+"\n"+last.id,count).map(engine.crypto::media)}
     internal fun catalogPage(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?):Flow<PagingData<Media>> =
         catalogPagers.get(scope,navCountry,navCategory){ requested ->
             Pager(PagingConfig(pageSize=40,initialLoadSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)){
+                val pages=PhysicalPages(engine.db,requested,navCountry,navCategory)
                 CatalogWindowPagingSource(engine.db,requested.choice.favorites,requested.choice.sort==BrowseSort.MANUAL) { offset,limit ->
-                    val rows=engine.db.readPhysicalWindow(requested,navCountry,navCategory,offset,limit)
-                    rows.map(engine.crypto::media)
+                    // One more than the page is asked for, to know whether there is another one.
+                    pages.read(offset,limit).also{rows->rows.getOrNull(limit-2)?.let{catalogAhead.loaded(pages,it.source+"\n"+it.id,offset+limit-1)}}.map(engine.crypto::media)
                 }
             }.flow
         }
     fun managedPage(source:String,kind:MediaKind,country:String,category:String?,search:String,hiddenOnly:Boolean):Flow<PagingData<ManagedCatalog>> =
         Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)) {
-            dao.managedPage(source,kind.name,country,category,search,hiddenOnly)
+            dao.managedPage(source,kind.name,country,category,search,hiddenOnly).inPlace()
         }.flow
     private fun visibilityTask(block:suspend ()->Unit) {
         if(!canManageSources)return
@@ -684,16 +851,26 @@ class MainModel(app:Application):AndroidViewModel(app) {
     fun resetVisibility(source:String,kind:MediaKind)=visibilityTask {
         engine.db.withTransaction { dao.resetVisibility(source,kind.name);dao.resetCountryOverrides(source,kind.name) }
     }
-    fun guidePage(ids:List<String>,search:String,start:Long,end:Long,choice:BrowseChoice=BrowseChoice()):Flow<PagingData<Media>> =
+    /** Channels or guide: read by the TV tab, by the refresh button and by the help. */
+    internal var tvView by mutableStateOf(browsePreferences.tvView());private set
+    internal fun showTvView(view:TvView){tvView=view;browsePreferences.setTvView(view)}
+    internal fun guidePage(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,start:Long,end:Long):Flow<PagingData<Media>> =
         Pager(PagingConfig(pageSize=25,prefetchDistance=5,enablePlaceholders=false,maxSize=100)) {
-            dao.guidePage(ids,search,start,end,choice.excludedRegions.sorted(),choice.group,choice.groupRegion)
+            val c=scope.choice
+            (if(c.sort==BrowseSort.MANUAL)dao.guidePageManual(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,c.sort.query,navCountry,navCategory,scope.after,scope.before,scope.profile.id)
+            else dao.guidePage(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,c.sort.query,navCountry,navCategory,scope.after,scope.before,scope.profile.id)).inPlace()
         }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
+    internal fun guideHitTimes(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,start:Long,end:Long):Flow<List<GuideSpan>> =scope.choice.let{c->
+        dao.guideHitTimes(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,navCountry,navCategory,scope.after,scope.before,scope.profile.id).distinctUntilChanged()
+    }
     fun play(m:Media,restart:Boolean=false,scope:CatalogBrowseScope?=null)=play(m,restart,scope,null)
     /** [ready] takes the checked title somewhere else than the player on this device. */
     private fun play(m:Media,restart:Boolean,scope:CatalogBrowseScope?,ready:((Media)->Unit)?) {
         if(switchingProfile)return
         val request=++playbackRequest
         if(m.kind==MediaKind.SERIES){openSeries(m);return}
+        // What stands here needs no provider, so nothing has to be checked there first.
+        storedItem(m)?.let{if(ready!=null)ready(m) else openStored(it,restart,m);return}
         val parent=selectedSeries
         if(m.kind==MediaKind.EPISODE && (parent?.let{it.source==m.source && it.id==m.seriesId}!=true || episodes.none{watchLocator(it)==watchLocator(m)}))return
         viewModelScope.launch {
@@ -713,10 +890,26 @@ class MainModel(app:Application):AndroidViewModel(app) {
     }
     private fun startPlayback(m:Media,restart:Boolean,scope:CatalogBrowseScope?){
         if(m.kind==MediaKind.SERIES){openSeries(m);return}
-        corePlaybackBlock(m,sources.find{it.id==m.source},snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
+        storedItem(m)?.let{openStored(it,restart,m);return}
+        if(tv==null && accounts[m.source]!=null){
+            // Asks the provider which account has room. Until then nothing plays, and another choice goes first.
+            val request=++playbackRequest
+            viewModelScope.launch{
+                val other=roomyCopy(m)
+                if(request==playbackRequest)startThrough(other ?: m,restart,scope,other!=null)
+            }
+            return
+        }
+        startThrough(m,restart,scope,false)
+    }
+    /** With more accounts the provider was just asked and the best one chosen: that one is tried, whatever it still counts. */
+    private fun startStatus(source:String,moved:Boolean)=accountStatus(source).let{if(moved || accounts[source]!=null)it?.copy(active=null) else it}
+    private fun startThrough(m:Media,restart:Boolean,scope:CatalogBrowseScope?,moved:Boolean){
+        corePlaybackBlock(m,sources.find{it.id==m.source},startStatus(m.source,moved),System.currentTimeMillis())?.let{problem=it;return}
+        accountNotice=if(moved)tr("Je kijkt via {0}",sources.find{it.id==m.source}?.name.orEmpty()) else ""
         if(demoVideoFirst(m){startPlayback(m,restart,scope)})return
         tv?.let{s->
-            tvChoice=TvRequest(m,restart,scope,device=s.device.name,sameSource=s.item.media.source==m.source)
+            tvChoice=TvRequest(m,restart,scope,device=s.device.name,sameSource=s.item.kept==null && s.item.media.source==m.source)
             return
         }
         playLocal(m,restart,scope)
@@ -727,11 +920,240 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun demoVideoDone(play:Boolean){val next=demoVideoWanted;demoVideoWanted=null;if(play)next?.invoke()}
     private fun playLocal(m:Media,restart:Boolean,scope:CatalogBrowseScope?){
         cancelFailover();failoverUsed=false;playingScope=scope
-        startAtZero=restart;playing=m
+        startAtZero=restart
+        val source=sources.find{it.id==m.source}
+        if(!OfflineShelf.state.value.active || source==null){stored=null;playing=m;return}
+        // One connection per account: a transfer that runs lets go before the player starts.
+        val request=++playbackRequest
+        viewModelScope.launch{OfflineShelf.watching(getApplication(),listOf(source));if(request==playbackRequest){stored=null;playing=m}}
     }
+    /** The film as it stands on this device; null while the player reads from a provider. */
+    internal var stored by mutableStateOf<OfflineFile?>(null); private set
+    private fun storedItem(m:Media)=OfflineShelf.state.value.item(m)?.takeIf{it.ready}
+    /** While a TV plays, the question is where; the account is never the reason to stop it for a stored title. */
+    private fun openStored(item:OfflineItem,restart:Boolean,m:Media){
+        val s=tv
+        if(s==null)playStored(item,restart,m) else tvChoice=TvRequest(m,restart,null,device=s.device.name)
+    }
+    /** A stored title with its present address, or none when the add-on describes something unknown. */
+    private fun withStored(item:OfflineItem,then:(Media)->Unit){viewModelScope.launch{OfflineShelf.media(getApplication(),item,sources)?.let(then)}}
+    internal fun pickTvStored(item:OfflineItem)=withStored(item){tvPick=TvRequest(it,false,null)}
+    internal fun keptHere(m:Media)=storedItem(m)!=null
+    /** Needs no provider, no account and no connection. [known] keeps the title as the catalogue has it. */
+    internal fun playStored(item:OfflineItem,restart:Boolean=false,known:Media?=null){
+        if(switchingProfile)return
+        val request=++playbackRequest
+        viewModelScope.launch{
+            val m=known ?: OfflineShelf.media(getApplication(),item,sources)
+            val file=if(m==null)null else OfflineShelf.open(getApplication(),item)
+            if(request!=playbackRequest){file?.close();return@launch}
+            if(m==null || file==null){problem=tr("Deze titel kon niet worden geopend. Probeer het opnieuw of zet hem opnieuw klaar.");return@launch}
+            cancelFailover();failoverUsed=false;playingScope=null
+            startAtZero=restart;stored=file;playing=m
+        }
+    }
+    /** By title and not by address: the progress of a stored title also shows when its source is gone. */
+    internal fun storedProgress(m:Media):WatchProgress?=if(continuityEnabled || historyEnabled)watchProgress[watchKey(m)]?.takeIf{it.kind==m.kind && !it.deleted} else null
+    internal fun makeOffline(list:List<Media>,series:Media?,picture:androidx.compose.ui.graphics.ImageBitmap?){
+        val first=list.firstOrNull() ?: return
+        if(!canManageSources || demoVideoFirst(first){makeOffline(list,series,picture)})return
+        offlineSound?.job?.cancel();offlineSound=null
+        val wish=offlineLanguage(getApplication(),profile,OfflineTrips.state.value.trip)
+        val ask=OfflineSound(list,series,picture,wish)
+        ask.job=viewModelScope.launch{
+            if(wish.isNotBlank()){
+                // Known at once for most titles; only a search that takes time shows itself.
+                val shown=launch{kotlinx.coroutines.delay(500);offlineSound=ask}
+                val better=kotlinx.coroutines.withTimeoutOrNull(30_000){soundOf(first,wish)}
+                shown.cancel()
+                if(better!=null){offlineSound=ask.copy(answered=true,better=better.media).also{it.job=null};return@launch}
+                offlineSound=null
+            }
+            putOffline(list,series,picture)
+        }
+    }
+    /** Null when the title speaks the language, or when nobody knows; otherwise the version that does, if there is one. */
+    private suspend fun soundOf(m:Media,wish:String):Better?{
+        val app=getApplication<Application>()
+        fun free(s:Source)=accountBlock(snapshots[s.id]?.account,System.currentTimeMillis())==null
+        val open=sources.filter{it.enabled && !DemoVideo.missing(it)};val source=open.find{it.id==m.source}?.takeIf(::free) ?: return null
+        if(offlineSpeaks(offlineAudio(app,m,source),wish)!=false)return null
+        return Better(if(m.kind==MediaKind.MOVIE)offlineSpeaking(app,engine,m,open.filter(::free),wish) else null)
+    }
+    private class Better(val media:Media?)
+    /** A title without the wished sound, while another version is looked for and after that. */
+    internal var offlineSound by mutableStateOf<OfflineSound?>(null)
+    internal fun offlineSoundDone(choice:Media?){
+        val ask=offlineSound ?: return
+        ask.job?.cancel();offlineSound=null
+        if(choice!=null)viewModelScope.launch{putOffline(if(choice==ask.list.first())ask.list else listOf(choice),ask.series,ask.picture)}
+    }
+    private suspend fun putOffline(list:List<Media>,series:Media?,picture:androidx.compose.ui.graphics.ImageBitmap?=null):Boolean{
+        val app=getApplication<Application>();val first=list.first()
+        val poster=withContext(Dispatchers.IO){runCatching{offlinePoster(picture?.asAndroidBitmap() ?: offlineArtwork(app,series ?: first,sources.find{it.id==first.source}))}.getOrNull()}
+        for(m in list){
+            val source=sources.firstOrNull{it.id==m.source && it.enabled} ?: continue
+            if(OfflineShelf.add(app,m,series,source,poster))OfflineTrips.join(app,listOf(offlineId(m))) else{problem=tr("De add-on antwoordt niet. Open hem een keer en probeer het opnieuw.");return false}
+        }
+        return true
+    }
+    /** The series whose three dots asked to keep it ahead. */
+    internal var offlineAhead by mutableStateOf<Media?>(null)
+    internal fun keepAhead(series:Media,clear:Boolean){
+        if(!canManageSources || demoVideoFirst(series){keepAhead(series,clear)})return
+        viewModelScope.launch{OfflineAhead.keep(getApplication(),profile,series,clear)}
+    }
+    internal fun fillOffline(list:List<FillTitle>){
+        val first=list.firstOrNull()?.media ?: return
+        if(!canManageSources || demoVideoFirst(first){fillOffline(list)})return
+        viewModelScope.launch{
+            OfflineTrips.join(getApplication(),list.filter{it.why==FillWhy.HERE}.map{it.id})
+            for(t in list.filter{it.why!=FillWhy.HERE})if(!putOffline(listOf(t.media),t.series))return@launch
+        }
+    }
+    /** What a journey can be filled with: already here, the next of what is being watched, the watchlist and the favourites. */
+    internal suspend fun fillLists(trip:OfflineTrip):List<List<FillTitle>> = withContext(Dispatchers.IO){
+        val app=getApplication<Application>();val view=OfflineShelf.state.value;val watch=watchProgress
+        fun usable(m:Media)=!m.hls && sources.any{it.id==m.source && it.enabled}
+        suspend fun title(m:Media,series:Media?,why:FillWhy):FillTitle{
+            val row=watch[watchKey(m)]?.takeIf{!it.deleted}
+            val exact=row?.duration?.let{((it-row.resume()+30_000)/60_000).toInt().coerceAtLeast(1)} ?: knownMinutes(app,m)
+            return FillTitle(m,series,why,exact ?: if(m.kind==MediaKind.MOVIE)USUAL_FILM else USUAL_EPISODE,exact!=null)
+        }
+        suspend fun row(source:String,kind:MediaKind,id:String)=dao.playableRow(source,kind.name,id)?.let(engine.crypto::media)?.takeIf(::usable)
+        suspend fun next(source:String,id:String,why:FillWhy):List<FillTitle>{
+            val parent=row(source,MediaKind.SERIES,id) ?: return emptyList()
+            val list=try{loadPlayableEpisodes(sources.first{it.id==source},parent)}catch(e:CancellationException){throw e}catch(_:Exception){return emptyList()}
+            return aheadWindow(parent,list,watch).map{it.first()}.filter{view.item(it)==null}.map{title(it,parent,why)}
+        }
+        val here=view.items.filter{it.id !in trip.titles && it.state!=nl.streamcore.ipc.OfflineState.FAILED}.mapNotNull{i->offlineMedia(i)?.takeIf{!aheadSeen(watch[watchKey(it)])}?.let{m->title(m,m.seriesId.takeIf{it.isNotBlank()}?.let{Media(it,m.source,i.card.series,MediaKind.SERIES,"")},FillWhy.HERE)}}
+        val recent=watch.values.filter{!it.deleted && it.recorded && sources.any{s->s.id==it.source && s.enabled}}.sortedByDescending{it.lastPlayed}
+        val series=recent.filter{it.kind==MediaKind.EPISODE && it.seriesId.isNotBlank()}.distinctBy{it.source to it.seriesId}.take(5).flatMap{next(it.source,it.seriesId,FillWhy.NEXT)}
+        val films=recent.filter{it.kind==MediaKind.MOVIE && it.resume()>0 && !aheadSeen(it)}.take(5).mapNotNull{row(it.source,MediaKind.MOVIE,it.id)}.filter{view.item(it)==null}.map{title(it,null,FillWhy.NEXT)}
+        suspend fun saved(refs:Set<LibraryMediaRef>,why:FillWhy):List<FillTitle>{
+            var read=0
+            return refs.sortedWith(compareBy({it.kind},{it.id})).take(60).flatMap{r->when(r.kind){
+                MediaKind.MOVIE.name->listOfNotNull(row(r.source,MediaKind.MOVIE,r.id)?.takeIf{view.item(it)==null && !aheadSeen(watch[watchKey(it)])}?.let{title(it,null,why)})
+                MediaKind.SERIES.name->if(read++<4)next(r.source,r.id,why) else emptyList()
+                else->emptyList()
+            }}
+        }
+        listOf(here,films+series,saved(watchlist,FillWhy.WATCHLIST),saved(favorites,FillWhy.FAVORITE))
+    }
+    /** The proposal with the wished sound where another version has it. */
+    internal suspend fun fillSound(t:FillTitle,wish:String):Pair<FillTitle,Boolean?>{
+        if(wish.isBlank() || t.why==FillWhy.HERE)return t to null
+        val better=soundOf(t.media,wish) ?: return t to offlineAudioKnown(t.media,wish)
+        return better.media?.let{t.copy(media=it) to true} ?: (t to false)
+    }
+    private suspend fun offlineAudioKnown(m:Media,wish:String)=offlineSpeaks(withContext(Dispatchers.IO){Store(getApplication()).readStreamTracks(listOf(m)).values.firstOrNull()?.audio},wish)
+    /** Where somebody was on another device counts here as well, unless this device knows something newer. */
+    internal fun takePlaces(wishes:List<AwayWish>){
+        if(!historyEnabled && !continuityEnabled || playing!=null)return
+        viewModelScope.launch{
+            var silent=false
+            for(w in wishes.filter{it.news.isNotEmpty()})try{
+                val found=withContext(Dispatchers.IO){
+                    val source=sources.firstOrNull{it.id==w.source && it.enabled} ?: return@withContext null
+                    val title=dao.playableRow(w.source,w.kind,w.media)?.let(engine.crypto::media) ?: return@withContext null
+                    if(title.kind==MediaKind.MOVIE)mapOf("" to title) else loadPlayableEpisodes(source,title).mapNotNull{m->episodeNumber(m).let{n->if(n.season!=null && n.episode!=null)AwayWire.code(EpisodeKey(n.season,n.episode)) to m else null}}.asReversed().toMap()
+                }
+                if(found==null){silent=true;continue}
+                for((code,p) in w.news)found[code]?.let{m->awayWatch(m,p,watchProgress[watchKey(m)]?.takeIf{it.matches(m)})?.let(::persistWatch)}
+            }catch(e:CancellationException){throw e}catch(_:Exception){silent=true}
+            if(silent)problem=tr("Niet alle kijkposities konden worden overgenomen. Probeer het later opnieuw.") else wishes.map{it.peer}.distinct().forEach{OfflineAway.taken(getApplication(),it)}
+        }
+    }
+    internal fun checkAgain(items:List<OfflineItem>)=viewModelScope.launch{OfflineTrips.forget(getApplication(),items.map{it.id})}
+    /** Chosen in a menu: titles to remove after one question, and a film to make ready on another device. */
+    internal var offlineRemove by mutableStateOf<List<OfflineItem>?>(null)
+    internal var offlineAway by mutableStateOf<Media?>(null)
+    internal fun offlineOrder(block:suspend ()->Unit){viewModelScope.launch{block()}}
+    internal fun removeStored(items:List<OfflineItem>){if(canManageSources)viewModelScope.launch{OfflineShelf.remove(getApplication(),items)}}
+    /** Extra subtitles are chosen for this title before it plays. */
+    internal var subtitlesFor by mutableStateOf<Media?>(null)
     /** Opens the list of TVs for a title that may be played now. */
     internal fun pickTv(m:Media)=play(m,false,null){tvPick=TvRequest(it,false,null)}
     internal fun pickTvFromPlayer(m:Media){tvPick=TvRequest(m,false,null,fromPlayer=true)}
+    // Watching on with another device of the household.
+    internal var watchOn by mutableStateOf<WatchOnRequest?>(null); private set
+    internal var watchOnBusy by mutableStateOf<String?>(null); private set
+    internal var watchOnNote by mutableStateOf<String?>(null); private set
+    internal fun closeWatchOn(){watchOn=null;watchOnNote=null}
+    private fun watchOnRequest(m:Media,fromPlayer:Boolean):WatchOnRequest{
+        val name=selectedSeries?.takeIf{m.kind==MediaKind.EPISODE && it.source==m.source && it.id==m.seriesId}?.let{it.displayTitle()+" · "+episodeCode(m)} ?: m.displayTitle()
+        val at=lastPosition?.takeIf{fromPlayer && watchKey(it.first)==watchKey(m)}?.second ?: resumePosition(m)
+        return WatchOnRequest(m,name,at,progressEntry(m)?.duration ?: 0L,fromPlayer)
+    }
+    internal fun pickWatchOn(m:Media){watchOnNote=null;watchOn=watchOnRequest(m,false)}
+    /** From the list of screens. One connection per account: the player here lets go first. */
+    internal fun watchOnFromPicker(device:SyncDevice){
+        val request=tvPick ?: return
+        tvPick=null
+        viewModelScope.launch{
+            val here=request.fromPlayer && playing!=null
+            if(here){stop();kotlinx.coroutines.delay(700)}
+            watchOnNote=null;watchOn=watchOnRequest(request.media,here);sendWatchOn(device)
+        }
+    }
+    internal fun sendWatchOn(device:SyncDevice){
+        val request=watchOn ?: return
+        if(watchOnBusy!=null)return
+        watchOnBusy=device.id;watchOnNote=null
+        viewModelScope.launch{
+            try{watchOnNote=when(WatchOn.send(getApplication(),device,request.media,request.title,request.position,request.duration,profile)){
+                SyncStart.PLANNED,SyncStart.DEFERRED->null
+                SyncStart.UNAVAILABLE->tr("Deze bron heeft geen naam die het andere toestel kan herkennen.")
+                else->tr("Kon niet worden gestuurd. Controleer de koppeling met je andere toestel.")
+            }}catch(e:CancellationException){throw e}catch(_:Exception){watchOnNote=tr("Kon niet worden gestuurd. Controleer de koppeling met je andere toestel.")}
+            finally{watchOnBusy=null}
+        }
+    }
+    /** The question or place that is being opened. */
+    internal var answering by mutableStateOf<String?>(null); private set
+    internal fun refuseWatch(call:WatchCall){WatchOnNews.tapped.value=null;answering=call.id;sendAnswer(call.id,WatchReply.LATER)}
+    private fun sendAnswer(id:String,reply:WatchReply)=WatchOn.answer(getApplication(),id,reply){failed->viewModelScope.launch{failed?.let{problem=syncError(tr("Verder kijken"),it)};answering=null}}
+    internal fun answerWatch(call:WatchCall,restart:Boolean=false){
+        if(answering!=null)return
+        WatchOnNews.tapped.value=null
+        // Taken back, answered or too old in the meantime: then nothing starts.
+        if(WatchOn.state.value.calls.none{it.id==call.id && it.ask.revision==call.ask.revision && it.open(System.currentTimeMillis())})return
+        answering=call.id
+        viewModelScope.launch{try{
+            // Without an answer the question stays, for instance while the account is still in use.
+            when(openAt(call.kind,call.source,call.media,call.ask.spot.let{if(restart)it.copy(position=0) else it})){
+                true->watchStarting=startAt?.first?.let{call.id to it}
+                false->WatchOn.reply(getApplication(),call.id,WatchReply.UNABLE)
+                null->Unit
+            }
+        }catch(e:CancellationException){throw e}catch(e:Exception){problem=syncError(tr("Verder kijken"),e)}finally{answering=null}}
+    }
+    /** Opened for another device, but not playing yet. That device only hears "watching" once there is a picture. */
+    internal var watchStarting by mutableStateOf<Pair<String,String>?>(null); private set
+    internal fun watchNotStarted(){watchStarting=null}
+    private fun watchStarted(reply:WatchReply){val id=watchStarting?.first ?: return;watchStarting=null;answering=id;sendAnswer(id,reply)}
+    internal fun watchPlace(k:WatchKnown){
+        if(answering!=null || playing!=null)return
+        answering="place";viewModelScope.launch{try{openAt(k.kind,k.source,k.media,k.place.spot)}catch(e:CancellationException){throw e}catch(e:Exception){problem=syncError(tr("Verder kijken"),e)}finally{answering=null}}
+    }
+    /** True: it opens. False: this title is not here. Null: not now, and the user knows why. */
+    private suspend fun openAt(kind:String,source:String,media:String,spot:WatchSpot):Boolean?{
+        kotlinx.coroutines.withTimeoutOrNull(60_000){androidx.compose.runtime.snapshotFlow{initialized && !busy}.first{it}} ?: return null
+        if(playing!=null){stop();kotlinx.coroutines.delay(700)}
+        val from=sources.find{it.id==source && it.enabled};var silent=false
+        val found=if(from==null)null else try{withContext(Dispatchers.IO){
+            val title=dao.playableRow(source,kind,media)?.let(engine.crypto::media) ?: return@withContext null
+            if(spot.episode==null)Triple(title,null,emptyList<Media>())
+            else loadPlayableEpisodes(from,title).let{list->list.firstOrNull{e->episodeNumber(e).let{it.season==spot.episode.season && it.episode==spot.episode.number}}?.let{Triple(it,title,list)}}
+        }}catch(e:CancellationException){throw e}catch(_:Exception){silent=true;null}
+        if(found==null){problem=if(silent)tr("Je bron antwoordt niet. Probeer het zo opnieuw.") else tr("Deze titel staat niet meer in de catalogus van dit toestel.");return if(silent)null else false}
+        val (m,parent,list)=found
+        if(parent!=null){selectedSeries=parent;episodes=list;saveObservedSeries(parent,list)} else closeSeries()
+        playbackRequest++;problem=null
+        startAt=watchKey(m) to spot.position
+        startPlayback(m,false,null)
+        return if(problem==null)true else null
+    }
     internal fun streamTo(device:StreamToDevice){
         val request=tvPick ?: return
         tvPick=null
@@ -741,16 +1163,35 @@ class MainModel(app:Application):AndroidViewModel(app) {
             sendToTv(device,request.media,request.restart)
         }
     }
+    private var tvRequest=0L
+    /** Like the player here: with more accounts at the provider, the TV gets one that has room. */
     private fun sendToTv(device:StreamToDevice,m:Media,restart:Boolean){
-        corePlaybackBlock(m,sources.find{it.id==m.source},snapshots[m.source]?.account,System.currentTimeMillis())?.let{problem=it;return}
-        if(demoVideoFirst(m){sendToTv(device,m,restart)})return
-        val at=if(restart || m.kind==MediaKind.TV)0L else lastPosition?.takeIf{it.first==m}?.second ?: resumePosition(m)
+        val request=++tvRequest
+        val at=if(restart || m.kind==MediaKind.TV)0L else lastPosition?.takeIf{it.first==m}?.second ?: playerResume(m)
+        if(storedItem(m)!=null || accounts[m.source]==null){openOnTv(device,m,at,false){sendToTv(device,m,restart)};return}
+        // What this TV plays now ends when the next one starts, so it does not count as somebody else.
+        val before=tv
+        if(before!=null && before.device.id==device.id && before.item.kept==null)OwnConnections.used(before.item.media.source)
+        viewModelScope.launch{
+            val other=roomyCopy(m)
+            // Chosen again meanwhile, or the TV was stopped.
+            if(request!=tvRequest || before!=null && tv==null)return@launch
+            openOnTv(device,other ?: m,at,other!=null){sendToTv(device,m,restart)}
+        }
+    }
+    private fun openOnTv(device:StreamToDevice,m:Media,at:Long,moved:Boolean,again:()->Unit){
+        val stored=storedItem(m);val app=getApplication<Application>()
+        if(stored==null){
+            corePlaybackBlock(m,sources.find{it.id==m.source},startStatus(m.source,moved),System.currentTimeMillis())?.let{problem=it;return}
+            if(demoVideoFirst(m,again))return
+        }
         val parent=selectedSeries
         if(m.kind!=MediaKind.EPISODE)tvSeries=null
         else if(parent!=null && parent.source==m.source && parent.id==m.seriesId)tvSeries=parent to episodes
-        val item=StreamToItem(m,m.displayTitle(),receiverUrls(m,snapshots[m.source]?.account?.formats.orEmpty()),at,profile,sources.find{it.id==m.source}?.allowHttp==true)
+        val item=StreamToItem(m,m.displayTitle(),receiverUrls(m,snapshots[m.source]?.account?.formats.orEmpty()),at,profile,sources.find{it.id==m.source}?.allowHttp==true,
+            stored?.let{KeptTitle(it.card.extension){OfflineShelf.open(app,it)}})
         val now=tv
-        if(now!=null && now.device.id==device.id && now.stage==StreamToStage.ACTIVE && now.online)StreamTo.play(item)
+        if(now!=null && now.device.id==device.id && now.stage==StreamToStage.ACTIVE && now.online)StreamTo.play(app,item)
         else StreamTo.start(getApplication(),device,item)
         tvRemoteOpen=true
     }
@@ -759,7 +1200,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         tvChoice=null
         viewModelScope.launch{
             if(choice.sameSource && tv!=null){StreamTo.stop();kotlinx.coroutines.delay(1_200)}
-            playLocal(choice.media,choice.restart,choice.scope)
+            storedItem(choice.media)?.let{playStored(it,choice.restart,choice.media)} ?: playLocal(choice.media,choice.restart,choice.scope)
         }
     }
     internal fun reopenOnTv(s:StreamToSession){
@@ -770,16 +1211,17 @@ class MainModel(app:Application):AndroidViewModel(app) {
         playHere(TvRequest(s.item.media,false,null,sameSource=true))
     }
     internal fun nextOnTv(current:Media):Media?{
+        if(tv?.item?.kept!=null)nextStored(current,OfflineShelf.state.value.items)?.let(::offlineMedia)?.let{return it}
         val (parent,items)=tvSeries?.takeIf{current.kind==MediaKind.EPISODE && it.first.id==current.seriesId && it.first.source==current.source} ?: return null
         return if(seriesIntelligenceEnabled && historyEnabled)nextUnseenEpisode(parent,items,watchProgress,current) else followingEpisode(current,items)
     }
-    internal fun playNextOnTv(current:Media){val s=tv ?: return;if(s.item.media==current)nextOnTv(current)?.let{sendToTv(s.device,it,false)}}
+    internal fun playNextOnTv(current:Media){val s=tv ?: return;if(s.item.media==current)nextOnTv(current)?.let{next->storedItem(next)?.let{item->withStored(item){sendToTv(s.device,it,false)}} ?: sendToTv(s.device,next,false)}}
     /** Watching on a TV counts as watching here: same checkpoints, same next episode. */
     private suspend fun followTv(){
         var saved=0L;var phase:ReceiverPhase?=null;var ended:StreamToItem?=null
         StreamTo.session.collect{s->
             tv=s
-            if(s==null){tvRemoteOpen=false;phase=null;return@collect}
+            if(s==null){if(phase!=null)WatchOn.flushSoon(getApplication());tvRemoteOpen=false;phase=null;return@collect}
             val r=s.receiver ?: return@collect
             if(s.item.live || s.item.profile!=profile || r.duration<=0 || r.phase in setOf(ReceiverPhase.LOADING,ReceiverPhase.IDLE,ReceiverPhase.ERROR))return@collect
             val now=android.os.SystemClock.elapsedRealtime()
@@ -790,19 +1232,22 @@ class MainModel(app:Application):AndroidViewModel(app) {
             }
         }
     }
-    fun stop(){playbackRequest++;playing=null;cancelFailover()}
+    fun stop(){if(playing!=null)watchStarted(WatchReply.UNABLE);playbackRequest++;playing=null;stored=null;startAt=null;accountSwitch=null;accountNotice="";cancelFailover();WatchOn.flushSoon(getApplication())}
     fun nextEpisode(current:Media):Media? {
         if(current.kind!=MediaKind.EPISODE) return null
+        if(stored!=null)nextStored(current,OfflineShelf.state.value.items)?.let(::offlineMedia)?.let{return it}
         val parent=selectedSeries ?: return null
         return if(seriesIntelligenceEnabled && historyEnabled)nextUnseenEpisode(parent,episodes,watchProgress,current) else followingEpisode(current,episodes)
     }
     fun playNext(current:Media) {
         val next=nextEpisode(current) ?: return
         if(playing?.id!=current.id) return
+        storedItem(next)?.let{playStored(it);return}
         if(selectedSeries?.let{it.source==current.source && it.id==current.seriesId}==true)play(next)
     }
     fun position(m:Media,pos:Long,duration:Long){
         lastPosition=m to pos
+        if(watchStarting?.second==watchKey(m))watchStarted(WatchReply.WATCHING)
         if(!continuityEnabled && !historyEnabled)return
         val key=watchKey(m)
         val old=watchProgress[key]
@@ -810,8 +1255,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
         val checkpoint=watchCheckpoint(m,if(continuityEnabled)pos else old?.takeIf{it.matches(m) && !it.deleted}?.position ?: 0L,effectiveDuration,System.currentTimeMillis()) ?: return
         val next=observedWatch(old,checkpoint,historyEnabled)
         if(old!=null && old.copy(lastPlayed=next.lastPlayed,revision=next.revision)==next)return
-        if(playing?.let{watchKey(it)}==key)startAtZero=false
-        persistWatch(next)
+        if(playing?.let{watchKey(it)}==key){startAtZero=false;startAt=null}
+        persistWatch(next);WatchOn.moved(m,next,profile)
     }
     fun favorite(m:Media)=toggleCollection(m,LibraryCollection.FAVORITE)
     fun watchlist(m:Media)=toggleCollection(m,LibraryCollection.WATCHLIST)
@@ -827,26 +1272,47 @@ class MainModel(app:Application):AndroidViewModel(app) {
 }
 /** The words a server uses for an account; anything else is shown as it was received. */
 internal fun accountStatus(value:String)=when(value.trim().lowercase()){"active"->tr("Actief");"expired"->tr("Verlopen");"banned"->tr("Geblokkeerd");"disabled"->tr("Uitgeschakeld");else->value}
-private val tabs get()=listOf(tr("Bronnen"),tr("Films"),tr("Series"),"TV",tr("Tv-gids"),tr("Bibliotheek"))
-private val HELP_SCREENS=listOf("connections","movies","series","tv","guide","library")
-private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default.VideoLibrary,Icons.Default.LiveTv,Icons.Default.CalendarToday,Icons.Default.VideoLibrary)
+private val tabs get()=listOf(tr("Bronnen"),tr("Films"),tr("Series"),"TV",tr("Bibliotheek"))
+private val HELP_SCREENS=listOf("connections","movies","series","tv","library")
+private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default.VideoLibrary,Icons.Default.LiveTv,Icons.Default.VideoLibrary)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable fun StreamCore(vm: MainModel=viewModel(),onProfileChanged:()->Unit={}) {
     var tab by rememberSaveable { mutableIntStateOf(0) }; var editing by remember { mutableStateOf<Source?>(null) }; var add by remember { mutableStateOf(false) }
     val settings=remember{SettingsNavigator()}
     var libraryReturnTab by rememberSaveable{mutableIntStateOf(-1)}
     var lastExitBack by remember{mutableStateOf(0L)}
+    // A task that was restored from a version with six tabs may point past the last one.
+    if(tab>tabs.lastIndex)tab=tabs.lastIndex
     val stateHolder=rememberSaveableStateHolder()
     val activity=generateSequence(LocalContext.current){(it as? android.content.ContextWrapper)?.baseContext?.takeIf{base->base!==it}}.filterIsInstance<android.app.Activity>().firstOrNull()
     fun returnFromLibrary(){tab=libraryReturnTab;libraryReturnTab=-1}
-    var browseReset by remember{mutableIntStateOf(0)}
+    // A new number gives a tab a fresh start; the films, series and channels in view start over in place instead.
+    var fresh by rememberSaveable{mutableStateOf(IntArray(HELP_SCREENS.size))}
+    var home by rememberSaveable{mutableIntStateOf(0)}
+    fun refreshTab(index:Int){stateHolder.removeState("${fresh[index]}:$index");fresh=fresh.copyOf().also{it[index]++}}
     var confirmBrowseReset by remember{mutableStateOf(false)}
     var timeline by rememberSaveable{mutableStateOf(false)}
     val discovery=rememberSaveable(saver=DiscoveryNavigator.Saver){DiscoveryNavigator()}
     var librarySection by rememberSaveable{mutableStateOf(LibrarySection.CONTINUE.name)}
     val playing=vm.playing; val series=vm.selectedSeries
+    // Tabs that were in view since the app was opened. They come back as they were left.
+    var visited by rememberSaveable{mutableStateOf(BooleanArray(HELP_SCREENS.size))}
+    LaunchedEffect(tab){if(!visited[tab])visited=visited.copyOf().also{it[tab]=true}}
+    /** Starts a tab over when it is already in view, or on the first visit since the app was opened. */
+    fun press(index:Int){
+        timeline=false;libraryReturnTab=-1;vm.closeSeries()
+        if(index!=tab && visited[index]){tab=index;return}
+        when(index){
+            1->{vm.browsePreferences.startOver(MediaKind.MOVIE);vm.setMovieWatchFilter(0)}
+            2->vm.browsePreferences.startOver(MediaKind.SERIES)
+            3->vm.browsePreferences.startOver(MediaKind.TV)
+            4->librarySection=(if(OfflineShelf.state.value.ready.isNotEmpty() && !hasInternet(vm.getApplication<Application>()))LibrarySection.OFFLINE else LibrarySection.CONTINUE).name
+        }
+        if(index==tab && index in 1..3)home++ else refreshTab(index)
+        tab=index
+    }
     val pending=vm.pendingFailover
-    val playbackActive=playing!=null || pending!=null
+    val playbackActive=playing!=null || pending!=null || vm.accountSwitch!=null
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(pending,lifecycle){
         if(pending?.released==true){
@@ -855,18 +1321,45 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             vm.completeFailover(pending){lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)}
         }
     }
-    val identitySources=vm.sources.filter{it.enabled}.map{it.id}.sorted()
+    val identitySources=bundleSources(vm.sources)
     DisposableEffect(lifecycle){
         val observer=LifecycleEventObserver{_,event->
             IdentityBackground.foreground=lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
             if(event==Lifecycle.Event.ON_STOP){
                 if(vm.pendingFailover!=null)vm.cancelFailover()
+                WatchOn.flushSoon(vm.getApplication<Application>())
                 IdentityBackground.minimized(vm.getApplication<Application>())
             }
         }
         lifecycle.addObserver(observer);IdentityBackground.foreground=lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         onDispose{lifecycle.removeObserver(observer);IdentityBackground.foreground=false}
     }
+    val offline by OfflineShelf.state.collectAsState()
+    LaunchedEffect(lifecycle){lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){OfflineShelf.follow(vm.getApplication<Application>())}}
+    LaunchedEffect(lifecycle){lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){DeviceTasks.follow(vm.getApplication<Application>())}}
+    LaunchedEffect(lifecycle){lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){OfflineAway.follow(vm.getApplication<Application>())}}
+    // An episode that ends makes room for the next one; nobody has to come back to this list for it.
+    val ahead by OfflineAhead.state.collectAsState()
+    val aheadPlace=ahead.orEmpty().map{r->vm.watchProgress.values.filter{it.source==r.source && it.seriesId==r.id}.let{l->Triple(r.id,l.count(::aheadSeen),l.maxByOrNull{it.lastPlayed}?.id)}}
+    LaunchedEffect(lifecycle,aheadPlace,playing==null,offline.answered){lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){
+        val app=vm.getApplication<Application>();OfflineAhead.load(app)
+        // The place is on the disk a moment later than on the screen.
+        if(offline.answered && !ahead.isNullOrEmpty()){kotlinx.coroutines.delay(2_000);OfflineAhead.work(app);if(!hasInternet(app))OfflineAhead.schedule(app)}
+    }}
+    // Watching comes first. A player that waits behind a dark screen is not watching; a TV that plays is.
+    val onTv=vm.tv?.takeIf{it.item.kept==null}?.let{s->vm.sources.find{it.id==s.item.media.source}}
+    val watched=playing?.takeIf{vm.stored==null}?.let{p->vm.sources.find{it.id==p.source}}
+    LaunchedEffect(lifecycle,onTv,watched,offline.active){
+        val app=vm.getApplication<Application>()
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED){
+            OfflineShelf.watching(app,listOfNotNull(onTv,watched))
+            // A change of title starts this again at once, so only a screen that went away lets go here.
+            try{kotlinx.coroutines.awaitCancellation()}finally{if(!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))withContext(kotlinx.coroutines.NonCancellable){OfflineShelf.watching(app,listOfNotNull(onTv))}}
+        }
+    }
+    // Opened without internet: straight to what plays.
+    var arrived by rememberSaveable{mutableStateOf(false)}
+    LaunchedEffect(offline.answered){if(offline.answered && !arrived){arrived=true;if(offline.ready.isNotEmpty() && playing==null && series==null && !hasInternet(vm.getApplication<Application>())){librarySection=LibrarySection.OFFLINE.name;tab=4}}}
     SideEffect{IdentityBackground.playing=playbackActive;IdentityBackground.busy=vm.busy||vm.importing}
     LaunchedEffect(Unit){IdentityBackground.opened(vm.getApplication<Application>());IdentityBackground.schedule(vm.getApplication<Application>())}
     SideEffect{IdentityBackground.activeKind=when(tab){1->"MOVIE";2->"SERIES";else->""}}
@@ -880,8 +1373,10 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
     }
     val backScreens=remember{mutableStateListOf<Any>()}
+    // The button to add a source stands above the process bar, not on it.
+    var barHeight by remember{mutableIntStateOf(0)}
     val registerBackScreen=remember{ {token:Any,show:Boolean->if(show){backScreens.add(token)}else{backScreens.remove(token)};Unit} }
-    val showRootBars=!playbackActive && series==null && !timeline && !(tab==5 && libraryReturnTab in 1..2) && backScreens.isEmpty()
+    val showRootBars=!playbackActive && series==null && !timeline && !(tab==4 && libraryReturnTab in 1..2) && backScreens.isEmpty()
     val stage=remember{CinematicStage()}
     val help=remember{HelpController()}
     var replay by rememberSaveable{mutableStateOf(false)}
@@ -890,7 +1385,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     fun go(screen:String){
         settings.close();timeline=false;libraryReturnTab=-1;vm.closeSeries()
         if(screen=="discover"){if(tab !in 1..2)tab=1;discovery.open(MediaKind.MOVIE,DiscoveryRoute.Home)}
-        else{discovery.close();HELP_SCREENS.indexOf(screen).takeIf{it>=0}?.let{tab=it}}
+        else{discovery.close();if(screen=="tv")vm.showTvView(TvView.CHANNELS);HELP_SCREENS.indexOf(screen).takeIf{it>=0}?.let{tab=it}}
     }
     // The tour shows the real app: the demo is imported like any other source, and everything keeps working afterwards.
     LaunchedEffect(FirstRun.stage,replay,vm.initialized){
@@ -920,7 +1415,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     if(!playbackActive && (series!=null || !timeline))CinematicBackdrop(stage)
     LaunchedEffect(tab,timeline,series,playbackActive,settings.open,add,editing){lastExitBack=0L}
     BackHandler(!playbackActive && series==null && !timeline && !settings.open && !discovery.isOpen && vm.titleSearches.isEmpty()){
-        if(tab==5 && libraryReturnTab in 1..2)returnFromLibrary()
+        if(tab==4 && libraryReturnTab in 1..2)returnFromLibrary()
         else{
             val now=android.os.SystemClock.elapsedRealtime()
             if(lastExitBack>0L && now-lastExitBack<2000L){IdentityBackground.explicitExit(vm.getApplication<Application>());activity?.finish()}
@@ -928,20 +1423,22 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
     }
     BackHandler(series!=null && !playbackActive) { vm.closeSeries() }
-    val covered=playbackActive || settings.open || (discovery.isOpen || vm.titleSearches.isNotEmpty()) && series==null
+    val covered=playbackActive || KidsMode.on || settings.open || (discovery.isOpen || vm.titleSearches.isNotEmpty()) && series==null
     // The page carries its own large title; the bar takes over once that has scrolled away.
     var seriesScrolled by remember(series?.source,series?.id){mutableStateOf(false)}
     CompositionLocalProvider(LocalHelpCovered provides covered){Scaffold(modifier=if(covered)Modifier.alpha(0f).clearAndSetSemantics{} else Modifier,containerColor=Color.Transparent,contentColor=MaterialTheme.colorScheme.onBackground,topBar={ TopAppBar(colors=TopAppBarDefaults.topAppBarColors(containerColor=Color.Transparent,scrolledContainerColor=Color.Transparent),title={ Column { Text(if(series!=null)(if(seriesScrolled)series.displayTitle() else "") else "StreamCore",style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis); if(series==null) Row(verticalAlignment=Alignment.CenterVertically){
         Text(if(timeline)tr("Catalog Time Machine") else tabs[tab],style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
         if(vm.profileDirectory.profiles.size>1){Icon(Icons.Default.Person,null,Modifier.padding(start=5.dp).size(12.dp));Text(vm.profileName,style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis)}
-    } } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,tr("Terug")) } else if(timeline) IconButton(onClick={timeline=false}){Icon(Icons.Default.ArrowBack,tr("Terug"))} else if(tab==5 && libraryReturnTab in 1..2)IconButton(onClick={returnFromLibrary()}){Icon(Icons.Default.ArrowBack,tr("Terug"))} },actions={ if(series==null && !timeline && tab in listOf(0,5))IconButton(onClick={settings.start(SettingsPageId.PROFILES)},enabled=vm.canSwitchProfile,modifier=Modifier.helpTopic("bar.profiles")){Icon(Icons.Default.Person,tr("Profielen"))}; if(series==null && tab in listOf(0,5) && !timeline)IconButton(onClick={timeline=true},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.timeline")){Icon(Icons.Default.History,tr("Catalog Time Machine"))}; if(series==null && !timeline && tab in listOf(1,2,5))IconButton(onClick={discovery.open(if(tab==2)MediaKind.SERIES else MediaKind.MOVIE,DiscoveryRoute.Home)},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.discover")){Icon(Icons.Default.Explore,tr("Ontdekken"))}; if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.RECENT.name;tab=5},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,tr("Kijkgeschiedenis"))}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.CONTINUE.name;tab=5},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.continue")){Icon(Icons.Default.History,tr("Verder kijken"))}; IconButton(onClick={ if(tab==4) vm.syncEpg() else vm.sync() },enabled=!vm.busy && vm.canManageSources,modifier=Modifier.helpTopic("bar.sync")) { Icon(Icons.Default.Refresh,tr("Synchroniseren")) }; IconButton(onClick={settings.start()},modifier=Modifier.helpTopic("bar.settings")) { Icon(Icons.Default.Settings,tr("Instellingen")) } }) },floatingActionButton={ if(vm.canManageSources && tab==0 && series==null && !timeline && !vm.busy && vm.initialized) ExtendedFloatingActionButton(modifier=Modifier.helpTopic("connections.add"),onClick={add=true},icon={Icon(Icons.Default.Add,tr("Bron toevoegen"))},text={Text(tr("Bron toevoegen"))},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ if(showRootBars)NavigationBar(modifier=Modifier.helpTopic("tabs"),containerColor=MaterialTheme.colorScheme.background.copy(alpha=.94f),tonalElevation=0.dp) { tabs.forEachIndexed { index,title -> NavigationBarItem(modifier=Modifier.helpTopic("tab."+HELP_SCREENS[index],{go(HELP_SCREENS[index])},"screen."+HELP_SCREENS[index]),selected=tab==index,onClick={timeline=false;libraryReturnTab=-1;tab=index;vm.closeSeries()},icon={Icon(icons[index],null)},label={Text(title,style=MaterialTheme.typography.labelSmall,letterSpacing=(-.2).sp,maxLines=1,softWrap=false)}) } } }) { padding ->
+    } } },navigationIcon={ if(series!=null) IconButton(onClick=vm::closeSeries) { Icon(Icons.Default.ArrowBack,tr("Terug")) } else if(timeline) IconButton(onClick={timeline=false}){Icon(Icons.Default.ArrowBack,tr("Terug"))} else if(tab==4 && libraryReturnTab in 1..2)IconButton(onClick={returnFromLibrary()}){Icon(Icons.Default.ArrowBack,tr("Terug"))} },actions={ if(series==null && !timeline && tab in listOf(0,4))IconButton(onClick={settings.start(SettingsPageId.PROFILES)},enabled=vm.canSwitchProfile,modifier=Modifier.helpTopic("bar.profiles")){Icon(Icons.Default.Person,tr("Profielen"))}; if(series==null && tab in listOf(0,4) && !timeline)IconButton(onClick={timeline=true},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.timeline")){Icon(Icons.Default.History,tr("Catalog Time Machine"))}; if(series==null && !timeline && tab in listOf(1,2,4))IconButton(onClick={discovery.open(if(tab==2)MediaKind.SERIES else MediaKind.MOVIE,DiscoveryRoute.Home)},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.discover")){Icon(Icons.Default.Explore,tr("Ontdekken"))}; if(series==null && tab in 1..2 && vm.historyEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.RECENT.name;tab=4},enabled=vm.initialized){Icon(Icons.Default.CheckCircle,tr("Kijkgeschiedenis"))}; if(series==null && tab in 1..2 && vm.continuityEnabled)IconButton(onClick={libraryReturnTab=tab;librarySection=LibrarySection.CONTINUE.name;tab=4},enabled=vm.initialized,modifier=Modifier.helpTopic("bar.continue")){Icon(Icons.Default.History,tr("Verder kijken"))}; IconButton(onClick={ if(tab==3 && vm.tvView==TvView.GUIDE) vm.syncEpg() else vm.sync() },enabled=!vm.busy && vm.canManageSources,modifier=Modifier.helpTopic("bar.sync")) { Icon(Icons.Default.Refresh,tr("Synchroniseren")) }; IconButton(onClick={settings.start()},modifier=Modifier.helpTopic("bar.settings")) { Icon(Icons.Default.Settings,tr("Instellingen")) } }) },floatingActionButton={ if(vm.canManageSources && tab==0 && series==null && !timeline && !vm.busy && vm.initialized) ExtendedFloatingActionButton(modifier=Modifier.padding(bottom=with(LocalDensity.current){barHeight.toDp()}).helpTopic("connections.add"),onClick={add=true},icon={Icon(Icons.Default.Add,tr("Bron toevoegen"))},text={Text(tr("Bron toevoegen"))},expanded=true,containerColor=MaterialTheme.colorScheme.primary,contentColor=MaterialTheme.colorScheme.onPrimary) },bottomBar={ if(showRootBars)NavigationBar(modifier=Modifier.helpTopic("tabs"),containerColor=MaterialTheme.colorScheme.background.copy(alpha=.94f),tonalElevation=0.dp) { tabs.forEachIndexed { index,title -> NavigationBarItem(modifier=Modifier.helpTopic("tab."+HELP_SCREENS[index],{go(HELP_SCREENS[index])},"screen."+HELP_SCREENS[index]),selected=tab==index,onClick={press(index)},icon={Icon(icons[index],null)},label={Text(title,style=MaterialTheme.typography.labelSmall,letterSpacing=(-.2).sp,maxLines=1,softWrap=false)}) } } }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             if(vm.busy) { LinearProgressIndicator(Modifier.fillMaxWidth()); vm.syncStage?.let { Text(it,Modifier.padding(horizontal=16.dp,vertical=4.dp),style=MaterialTheme.typography.labelMedium) } }
+            if(tab in 1..2 && series==null && !timeline)OfflineHint(vm){libraryReturnTab=-1;librarySection=LibrarySection.OFFLINE.name;tab=4}
             Box(Modifier.weight(1f).fillMaxWidth()){
+                val screen=if(tab==3 && vm.tvView==TvView.GUIDE)"guide" else HELP_SCREENS[tab]
                 val enter=remember(tab){androidx.compose.animation.core.Animatable(0f)}
                 LaunchedEffect(enter){enter.animateTo(1f,androidx.compose.animation.core.tween(200))}
-                CompositionLocalProvider(LocalHelpCovered provides (covered || series!=null || timeline)){Box((if(series!=null)Modifier.fillMaxSize().alpha(0f).clearAndSetSemantics{} else Modifier.fillMaxSize().graphicsLayer{alpha=enter.value;translationY=(1f-enter.value)*10.dp.toPx()}).helpTopic("screen."+HELP_SCREENS[tab])){
-                stateHolder.SaveableStateProvider("$browseReset:$tab") { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null); 4 -> Guide(vm); 5 -> MyLibraryScreen(vm,librarySection,{librarySection=it},!playbackActive && series==null) } }
+                CompositionLocalProvider(LocalHelpCovered provides (covered || series!=null || timeline)){Box((if(series!=null)Modifier.fillMaxSize().alpha(0f).clearAndSetSemantics{} else Modifier.fillMaxSize().graphicsLayer{alpha=enter.value;translationY=(1f-enter.value)*10.dp.toPx()}).helpTopic("screen."+screen)){
+                stateHolder.SaveableStateProvider("${fresh[tab]}:$tab") { when(tab) { 0 -> Connections(vm,{editing=it}); 1 -> Catalog(vm,MediaKind.MOVIE,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery,home=home); 2 -> Catalog(vm,MediaKind.SERIES,!playbackActive && series==null && !timeline && !discovery.isOpen && vm.titleSearches.isEmpty(),discovery,home=home); 3 -> Catalog(vm,MediaKind.TV,!playbackActive && series==null,home=home); 4 -> MyLibraryScreen(vm,librarySection,{librarySection=it},!playbackActive && series==null,covered=timeline || discovery.isOpen){kind->libraryReturnTab=-1;tab=if(kind==MediaKind.SERIES)2 else 1} } }
                 }}
                 if(timeline){
                     BackHandler(!playbackActive && series==null){timeline=false}
@@ -960,14 +1457,14 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                     val known=visual?.record?.details?.episodes.orEmpty()
                     SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy,seasonSummary=vm::liveSeriesSummary,next=next,choice=choice,list=list,onScrolled={seriesScrolled=it},
                         controls={EpisodeDisplayMenu(choice,(vm.liveSeriesSummary(vm.episodes)?.fresh ?: 0)>0,vm::acknowledgeNewEpisodes){choice=it;vm.browsePreferences.writeDisplay("episodes",it)}},
-                        header={Box(Modifier.helpTopic("series.hero")){SeriesHero(series,vm,visual?.record,next){info=true}}}){
+                        header={Column{Box(Modifier.helpTopic("series.hero")){SeriesHero(series,vm,visual?.record,next){info=true}};Box(Modifier.padding(horizontal=16.dp)){WatchOnStatus(series,vm)}}},seasonAction={OfflineSeasonButton(it,vm)}){
                         EpisodeCard(it,vm,choice,episodeMetadata(known,it),it.source==next?.source && it.id==next?.id){detail=it}
                     }
                     LaunchedEffect(vm.seriesOpened){info=false}
                     if(info)MediaDetailsDialog(series,vm,visibleDialog=!playbackActive){info=false}
                     detail?.let{m->EpisodeDetailDialog(m,series,vm,!playbackActive){detail=null}}
                 }}
-                if(!playbackActive)ProcessQueueBar(vm.progress,vm.importing,Modifier.align(Alignment.BottomCenter).helpTopic("process")){settings.start(SettingsPageId.PROCESSES)}
+                if(!playbackActive)Box(Modifier.align(Alignment.BottomCenter).onSizeChanged{barHeight=it.height}){ProcessQueueBar(vm.progress,vm.importing,Modifier.helpTopic("process")){settings.start(SettingsPageId.PROCESSES)}}
             }
             vm.tv?.let{StreamToBar(vm,it)}
         }
@@ -986,16 +1483,19 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }}
     }
     LaunchedEffect(vm.profile){LiveSwipe.use(vm.getApplication(),vm.profile)}
-    if(!playbackActive && vm.initialized)LiveInvitationDialog{series->
+    if(!playbackActive && vm.initialized && !KidsMode.on)LiveInvitationDialog{series->
         settings.close();timeline=false;vm.closeSeries();discovery.open(if(series)MediaKind.SERIES else MediaKind.MOVIE,DiscoveryRoute.Live)
     }
-    if(!playbackActive && vm.initialized)WatchlistArrival(vm){settings.close();timeline=false;vm.closeSeries();discovery.close()}
-    if(settings.open && !playbackActive)SettingsScreen(vm,settings,canResetFilters=tab in 1..4 && series==null,resetFilters={confirmBrowseReset=true},help={settings.close();help.start(HelpBook.load(context))},tour={settings.close();replay=true}){settings.close();onProfileChanged()}
+    if(!playbackActive && vm.initialized && !KidsMode.on)WatchlistArrival(vm){settings.close();timeline=false;vm.closeSeries();discovery.close()}
+    if(settings.open && !playbackActive)SettingsScreen(vm,settings,canResetFilters=tab in 1..3 && series==null,resetFilters={confirmBrowseReset=true},help={settings.close();help.start(HelpBook.load(context))},tour={settings.close();replay=true}){settings.close();onProfileChanged()}
     if(confirmBrowseReset)AlertDialog(onDismissRequest={confirmBrowseReset=false},title={Text(tr("Zoekfilters herstellen?"))},text={Text(tr("Herstel de zoekfilters en sortering van de huidige bron en tab. Providerzichtbaarheid en weergave blijven behouden."))},confirmButton={TextButton(onClick={
-        if(tab==4){val source=vm.browsePreferences.guideSource().takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.writeGuide(source,vm.browsePreferences.readGuide(source).resetFilters())}
-        else if(tab in 1..3){val kind=listOf(MediaKind.MOVIE,MediaKind.SERIES,MediaKind.TV)[tab-1];val source=vm.browsePreferences.source(kind).takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.write(kind,source,vm.browsePreferences.read(kind,source).resetFilters())}
-        stateHolder.removeState("$browseReset:$tab");browseReset++;confirmBrowseReset=false
+        if(tab in 1..3){val kind=listOf(MediaKind.MOVIE,MediaKind.SERIES,MediaKind.TV)[tab-1];val source=vm.browsePreferences.source(kind).takeIf{id->vm.sources.any{it.enabled&&it.id==id}}.orEmpty();vm.browsePreferences.write(kind,source,vm.browsePreferences.read(kind,source).resetFilters())}
+        refreshTab(tab);confirmBrowseReset=false
     }){Text(tr("Herstellen"))}},dismissButton={TextButton(onClick={confirmBrowseReset=false}){Text(tr("Annuleren"))}})
+    if(vm.accountSwitch!=null){
+        BackHandler{vm.stop()}
+        Surface(Modifier.fillMaxSize(),color=androidx.compose.ui.graphics.Color.Black){Box(contentAlignment=Alignment.Center){CircularProgressIndicator()}}
+    }
     if(pending!=null){
         BackHandler{vm.cancelFailover()}
         Surface(Modifier.fillMaxSize()){Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
@@ -1003,14 +1503,19 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }}
     }
     if(playing!=null) {
-        key(playing.source,playing.id) {
+        key(playing.source,playing.id,vm.stored) {
             Playback(playing,vm.sources.find { it.id==playing.source }?.allowHttp ?: false,vm.playerResume(playing),{ pos,dur -> vm.position(playing,pos,dur) },{ vm.stop() },vm.nextEpisode(playing)?.displayTitle(), { vm.playNext(playing) },series ?: playing,
-                failoverEnabled=vm.failoverEnabled,handoff=vm.activeHandoff,
+                failoverEnabled=vm.failoverEnabled && vm.stored==null,stored=vm.stored,handoff=vm.activeHandoff,
                 findAlternative={pos,dur->vm.findFailover(playing,pos,dur)},
-                switchAlternative={offer->vm.beginFailover(playing,offer)},onReleased={vm.playbackReleased(playing)},onCompleted={vm.completed(playing)},originSource=vm.sources.find{it.id==playing.source},profile=vm.profile,streamTo={vm.pickTvFromPlayer(playing)})
+                switchAlternative={offer->vm.beginFailover(playing,offer)},onReleased={vm.playbackReleased(playing)},onCompleted={vm.completed(playing)},originSource=vm.sources.find{it.id==playing.source},profile=vm.profile,streamTo={vm.pickTvFromPlayer(playing)}.takeUnless{KidsMode.on},
+                accounts=if(vm.stored!=null || KidsMode.on)null else vm.otherAccounts(playing).takeIf{it.isNotEmpty()}?.let{{vm.accountOptions(playing)}},switchAccount={vm.switchAccount(playing,it)},notice=vm.accountNotice)
         }
     }
+    if(KidsMode.on && !playbackActive)KidsScreen(vm)
     StreamToLayer(vm)
+    WatchOnLayer(vm)
+    vm.subtitlesFor?.let{m->SubtitlePicker(m,vm.profile){vm.subtitlesFor=null}}
+    OfflineLayer(vm)
     if(arriving)TourImport(vm.counts.filter{it.kind=="MOVIE"}.sumOf{it.count},vm.counts.filter{it.kind=="SERIES"}.sumOf{it.count},vm.counts.filter{it.kind=="TV"}.sumOf{it.count})
     }
     }
@@ -1018,28 +1523,57 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
 @Composable fun Connections(vm: MainModel,edit:(Source)->Unit) {
     val active=vm.sources.filter { it.enabled }; val unique=active.distinctBy { runCatching { xtream(it)?.accountKey() }.getOrNull() ?: it.id }; val accounts=unique.mapNotNull { vm.snapshots[it.id]?.account }
     val full=accounts.size==unique.size && accounts.isNotEmpty() && accounts.all { it.active!=null && it.maximum!=null && it.maximum>0 }
+    val groups=providerGroups(vm.sources)
     LazyColumn(contentPadding=PaddingValues(start=16.dp,end=16.dp,top=12.dp,bottom=100.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        item { Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) { Metric(tr("Bronnen"),vm.sources.size.toString(),Modifier.weight(1f)); Metric(tr("Ingeschakeld"),active.size.toString(),Modifier.weight(1f)); Metric(tr("Connecties"),if(full) "${accounts.sumOf { it.active ?: 0 }} / ${accounts.sumOf { it.maximum ?: 0 }}" else "—",Modifier.weight(1f)) } }
+        item { Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) { Metric(tr("Bronnen"),groups.size.toString(),Modifier.weight(1f)); Metric(if(groups.size<vm.sources.size)tr("Accounts") else tr("Ingeschakeld"),active.size.toString(),Modifier.weight(1f)); Metric(tr("Connecties"),if(full) "${accounts.sumOf { it.active ?: 0 }} / ${accounts.sumOf { it.maximum ?: 0 }}" else "—",Modifier.weight(1f)) } }
         item { Row(verticalAlignment=Alignment.CenterVertically) { Text(tr("Mijn bronnen"),style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f)); TextButton(onClick=vm::refreshAccounts,enabled=!vm.busy && !vm.importing){Text(tr("Status vernieuwen"))} } }
         if(vm.sources.isEmpty()) item { Empty(tr("Geen bronnen ingesteld"),tr("Voeg een M3U-, Xtream- of directe stream-URL toe.")) }
         if(vm.ownsDevice)item(key="addon-arrival"){AddonArrivalCard(vm.sources.isNotEmpty() && vm.sources.all(DemoProvider::matches))}
         if(vm.canManageSources && vm.sources.any{it.enabled && DemoProvider.matches(it)})item(key="demo-video"){DemoVideoCard()}
-        items(vm.sources,key={it.id}) { s -> SourceCard(s,vm.snapshots[s.id],vm,edit) }
+        items(groups,key={it.first().id}) { g -> if(g.size>1)ProviderCard(g,vm,edit) else SourceCard(g.first(),vm.snapshots[g.first().id],vm,edit) }
         if(vm.canManageSources && vm.sources.none(DemoProvider::matches))item(key="demo-provider"){DemoProviderCard(!vm.busy,vm::startDemo)}
     }
 }
 @Composable fun Metric(label:String,value:String,modifier:Modifier=Modifier) { Card(modifier) { Column(Modifier.padding(12.dp)) { Text(value,style=MaterialTheme.typography.headlineSmall); Text(label,style=MaterialTheme.typography.labelSmall,maxLines=1) } } }
-@Composable fun SourceCard(s:Source,snap:Snapshot?,vm:MainModel,edit:(Source)->Unit) {
+/** One provider with the accounts in it. What it offers is counted once; each account below keeps its own status and menu. */
+@Composable internal fun ProviderCard(accounts:List<Source>,vm:MainModel,edit:(Source)->Unit) {
+    val on=accounts.filter{it.enabled}
+    val status=on.map{vm.accountStatus(it.id)}
+    Card(Modifier.fillMaxWidth().testTag("provider-"+accounts.first().id),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Icon(Icons.Default.Storage,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(providerHost(accounts.first()).orEmpty(),style=MaterialTheme.typography.titleMedium)
+                Text(tr("Eén provider, {0} accounts",accounts.size),style=MaterialTheme.typography.bodySmall)
+            }
+        }
+        if(on.isNotEmpty() && status.all{it?.active!=null && (it.maximum ?: 0)>0}){
+            val used=status.sumOf{it?.active ?: 0};val room=status.sumOf{it?.maximum ?: 0}
+            Info(tr("Tegelijk kijken"),"$used / $room")
+            LinearProgressIndicator(progress={(used.toFloat()/room).coerceIn(0f,1f)},modifier=Modifier.fillMaxWidth())
+        }
+        for(kind in listOf("TV","MOVIE","SERIES")){
+            val count=vm.counts.filter{c->c.kind==kind && on.any{it.id==c.source}}.sumOf{it.count}
+            Info(when(kind){"MOVIE"->tr("Films");"SERIES"->tr("Series");else->kind},"$count")
+        }
+        Text(tr("Elke stream staat één keer in je catalogus. Bij het afspelen kiest StreamCore een account met plek."),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+        for(s in accounts)SourceCard(s,vm.snapshots[s.id],vm,edit,inside=true)
+    } }
+}
+@Composable fun SourceCard(s:Source,snap:Snapshot?,vm:MainModel,edit:(Source)->Unit,inside:Boolean=false) {
+    var open by rememberSaveable(s.id){mutableStateOf(!inside)}
     var menu by remember { mutableStateOf(false) }; var confirm by remember { mutableStateOf(false) }; var manage by rememberSaveable { mutableStateOf(false) }; var selectSync by rememberSaveable { mutableStateOf(false) }; val a=snap?.account
-    Card(Modifier.fillMaxWidth().helpTopic("connections.source"),colors=CardDefaults.cardColors(containerColor=MaterialTheme.colorScheme.surfaceContainer)) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
-        Row(verticalAlignment=Alignment.CenterVertically) { Icon(Icons.Default.Storage,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(s.name,style=MaterialTheme.typography.titleMedium); Text(runCatching { java.net.URI(s.url).host }.getOrNull().orEmpty(),style=MaterialTheme.typography.bodySmall) }; Box { IconButton(onClick={menu=true},enabled=!vm.busy && vm.canManageSources) { Icon(Icons.Default.MoreVert,null) }; DropdownMenu(expanded=menu,onDismissRequest={menu=false}) { DropdownMenuItem(text={Text(tr("Bewerken"))},enabled=!vm.syncing(s.id),onClick={menu=false;edit(s)}); DropdownMenuItem(text={Text(tr("Catalogus beheren"))},onClick={menu=false;manage=true}); DropdownMenuItem(text={Text(tr("Catalogus synchroniseren"))},onClick={menu=false;vm.sync(s)}); DropdownMenuItem(text={Text(tr("EPG synchroniseren"))},onClick={menu=false;vm.syncEpg(s)}); DropdownMenuItem(text={Text(tr("Selectief synchroniseren…"))},enabled=s.enabled&&!vm.syncing(s.id),onClick={menu=false;selectSync=true}); DropdownMenuItem(text={Text(if(s.enabled) tr("Uitschakelen") else tr("Inschakelen"))},enabled=!vm.syncing(s.id),onClick={menu=false;vm.toggle(s)}); DropdownMenuItem(text={Text(tr("Verwijderen"))},enabled=!vm.syncing(s.id),onClick={menu=false;confirm=true}) } } }
+    Card(Modifier.fillMaxWidth().testTag("source-"+s.id).helpTopic("connections.source"),colors=CardDefaults.cardColors(containerColor=if(inside)MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainer)) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) { Icon(if(inside)Icons.Default.AccountCircle else Icons.Default.Storage,null,tint=MaterialTheme.colorScheme.primary); Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) { Text(s.name,style=MaterialTheme.typography.titleMedium); if(!inside)Text(runCatching { java.net.URI(s.url).host }.getOrNull().orEmpty(),style=MaterialTheme.typography.bodySmall) }; Box { IconButton(onClick={menu=true},enabled=!vm.busy && vm.canManageSources) { Icon(Icons.Default.MoreVert,null) }; DropdownMenu(expanded=menu,onDismissRequest={menu=false}) { DropdownMenuItem(text={Text(tr("Bewerken"))},enabled=!vm.syncing(s.id),onClick={menu=false;edit(s)}); DropdownMenuItem(text={Text(tr("Catalogus beheren"))},onClick={menu=false;manage=true}); DropdownMenuItem(text={Text(tr("Catalogus synchroniseren"))},onClick={menu=false;vm.sync(s)}); DropdownMenuItem(text={Text(tr("EPG synchroniseren"))},onClick={menu=false;vm.syncEpg(s)}); DropdownMenuItem(text={Text(tr("Selectief synchroniseren…"))},enabled=s.enabled&&vm.maySync(s.id),onClick={menu=false;selectSync=true}); DropdownMenuItem(text={Text(if(s.enabled) tr("Uitschakelen") else tr("Inschakelen"))},enabled=!vm.syncing(s.id),onClick={menu=false;vm.toggle(s)}); DropdownMenuItem(text={Text(tr("Verwijderen"))},enabled=!vm.syncing(s.id),onClick={menu=false;confirm=true}) } } }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text(if(!s.enabled) tr("Uitgeschakeld") else a?.status?.let(::accountStatus) ?: if((snap?.synced ?: 0L) > 0) tr("Geconfigureerd") else tr("Niet gesynchroniseerd"),color=MaterialTheme.colorScheme.primary); Text(if(runCatching{xtream(s)}.getOrNull()!=null) tr("Xtream") else s.kind.name) }
         HorizontalDivider(); Info(tr("Actief / maximaal"),if(a?.active!=null && a.maximum!=null) "${a.active} / ${a.maximum}" else tr("Onbekend"))
         if(a?.active!=null && a.maximum!=null && a.maximum>0) LinearProgressIndicator(progress={ (a.active.toFloat()/a.maximum).coerceIn(0f,1f) },modifier=Modifier.fillMaxWidth())
         Info(tr("Verloopdatum"),displayExpiry(a?.expiry)); a?.expiry?.let { val days=(it-System.currentTimeMillis())/86400000L; Text(if(it<System.currentTimeMillis()) tr("Verlopen") else tr("{0} dagen resterend",days),style=MaterialTheme.typography.labelMedium,color=if(days<14) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
+        if(inside)TextButton(onClick={open=!open},contentPadding=PaddingValues(0.dp)){Text(if(open)tr("Minder tonen") else tr("Meer over dit account"))}
+        if(open){
         if(!a?.formats.isNullOrEmpty()) Info(tr("Streamformaten"),a!!.formats.joinToString(", ")); Info(tr("Accountstatus opgehaald"),a?.checked?.let(::dateTime) ?: tr("Onbekend"))
         for(kind in listOf("TV","MOVIE","SERIES","EPG")) {
-            val committed=if(kind=="EPG") vm.guideCounts.firstOrNull{it.source==s.id}?.count ?: 0 else vm.counts.firstOrNull{it.source==s.id && it.kind==kind}?.count ?: 0
+            val committed=if(kind=="EPG") vm.guideCounts.firstOrNull{it.source==s.id}?.count ?: 0 else (vm.counts+vm.copyCounts).filter{it.source==s.id && it.kind==kind}.sumOf{it.count}
             val state=vm.progress.firstOrNull{it.source==s.id && it.kind==kind}
             val label=when(kind){"MOVIE"->tr("Films");"SERIES"->tr("Series");else->kind}
             val importing=vm.running(s.id) && state?.phase=="running"
@@ -1047,12 +1581,17 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             if(importing) LinearProgressIndicator(Modifier.fillMaxWidth())
             if(state?.phase in listOf("failed","cancelled","interrupted")) Text(state?.message.orEmpty(),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.error)
         }
+        }
         val importError=vm.progress.firstOrNull{it.source==s.id && it.kind=="IMPORT" && it.phase=="failed"}
         if(importError!=null) Text(importError.message,color=MaterialTheme.colorScheme.error)
+        val failures=vm.progress.filter{it.source==s.id && it.phase=="failed" && it.kind!="EPG"}.map{it.message}
+        if(vm.canManageSources && !vm.syncing(s.id) && mayTryHttp(s,failures,vm.counts.any{it.source==s.id && it.count>0}))
+            TryHttpOffer(!vm.busy){s.overHttp()?.let{vm.saveSource(it)}}
         if(vm.syncing(s.id)) {
-            Row(verticalAlignment=Alignment.CenterVertically){Text(if(vm.running(s.id)) tr("Synchroniseert op de achtergrond") else tr("In wachtrij"),Modifier.weight(1f),style=MaterialTheme.typography.labelMedium);TextButton(onClick={vm.cancel(s)},enabled=vm.canManageSources){Text(tr("Annuleren"))}}
+            Row(verticalAlignment=Alignment.CenterVertically){Text(if(vm.running(s.id)) tr("Synchroniseert op de achtergrond") else vm.waiting(s.id)?.waitingFor() ?: tr("In wachtrij"),Modifier.weight(1f),style=MaterialTheme.typography.labelMedium);TextButton(onClick={vm.cancel(s)},enabled=vm.canManageSources){Text(tr("Annuleren"))}}
+            if(vm.waiting(s.id)?.waitsForMoment()==true)Text(tr("Je catalogus werkt gewoon door. Nu al synchroniseren kan met de knop bovenaan."),style=MaterialTheme.typography.bodySmall)
         }
-        Info(tr("Laatste poging"),snap?.synced?.takeIf{it>0}?.let(::dateTime) ?: tr("Nog niet"))
+        if(open)Info(tr("Laatste poging"),snap?.synced?.takeIf{it>0}?.let(::dateTime) ?: tr("Nog niet"))
         snap?.warning?.let { Text(it,color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall) }
     } }
     if(manage) ProviderCatalogManager(s,vm){manage=false}
@@ -1062,16 +1601,18 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
 @Composable fun Info(label:String,value:String) { Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) { Text(label,style=MaterialTheme.typography.bodySmall,modifier=Modifier.weight(1f)); Text(value,style=MaterialTheme.typography.bodyMedium) } }
 @Composable fun Empty(title:String,body:String) { Column(Modifier.fillMaxWidth().padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)) { Icon(Icons.Default.Inbox,null,Modifier.size(44.dp),tint=MaterialTheme.colorScheme.onSurfaceVariant); Text(title,style=MaterialTheme.typography.titleMedium); Text(body,style=MaterialTheme.typography.bodyMedium) } }
 @Composable fun SourceDialog(existing:Source?,defaultName:String,close:()->Unit,save:(Source,Boolean)->Unit) {
-    var name by remember { mutableStateOf(existing?.name ?: defaultName) }; var url by remember { mutableStateOf(existing?.url.orEmpty()) }; var kind by remember { mutableStateOf(existing?.kind ?: SourceKind.AUTO) }; var user by remember { mutableStateOf(existing?.user.orEmpty()) }; var pass by remember { mutableStateOf(existing?.password.orEmpty()) }; var epg by remember { mutableStateOf(existing?.epg.orEmpty()) }; var http by remember { mutableStateOf(existing?.allowHttp ?: false) }; var visible by remember { mutableStateOf(false) }; var error by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf(existing?.name ?: defaultName) }; var address by remember { mutableStateOf(SourceAddress.of(existing?.url.orEmpty())) }; val url=address.full; var kind by remember { mutableStateOf(existing?.kind ?: SourceKind.AUTO) }; var user by remember { mutableStateOf(existing?.user.orEmpty()) }; var pass by remember { mutableStateOf(existing?.password.orEmpty()) }; var guide by remember { mutableStateOf(SourceAddress.of(existing?.epg.orEmpty())) }; val epg=guide.full; var allow by remember { mutableStateOf(existing?.allowHttp ?: false) }; var visible by remember { mutableStateOf(false) }; var error by remember { mutableStateOf("") }
     var portion by rememberSaveable{mutableStateOf(false)}
+    // An http address is itself the permission, so the address and the checkbox can never contradict each other.
+    val needsHttp=url.isNotEmpty() && !address.secure || epg.isNotEmpty() && !guide.secure; val http=allow || needsHttp
     AlertDialog(onDismissRequest=close,title={Text(if(existing==null) tr("Bron toevoegen") else tr("Bron bewerken"))},text={ Column(Modifier.heightIn(max=550.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(name,{name=it},label={Text(tr("Naam"))},singleLine=true,modifier=Modifier.fillMaxWidth()); Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) { SourceKind.entries.forEach { k -> FilterChip(selected=kind==k,onClick={kind=k},label={Text(k.name)}) } }
-        OutlinedTextField(url,{url=it},label={Text(tr("Server of URL"))},singleLine=true,modifier=Modifier.fillMaxWidth(),visualTransformation=if(visible) VisualTransformation.None else PasswordVisualTransformation(),trailingIcon={IconButton(onClick={visible=!visible}){Icon(if(visible) Icons.Default.VisibilityOff else Icons.Default.Visibility,tr("URL tonen"))}})
+        SourceAddressField(tr("Server of URL"),address,{address=it},http,"source-address",if(visible) VisualTransformation.None else PasswordVisualTransformation()){IconButton(onClick={visible=!visible}){Icon(if(visible) Icons.Default.VisibilityOff else Icons.Default.Visibility,tr("URL tonen"))}}
         val parsedLink=remember(url) { parseXtreamLink(url) }
         if(parsedLink!=null) {
             Text(tr("Xtream-gegevens herkend"),style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)
             TextButton(onClick={
-                url=parsedLink.base
+                address=SourceAddress.of(parsedLink.base)
                 user=parsedLink.user
                 pass=parsedLink.password
                 kind=SourceKind.XTREAM
@@ -1079,22 +1620,33 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             }) { Text(tr("Gebruik als Xtream-login")) }
         }
         if(kind==SourceKind.AUTO || kind==SourceKind.XTREAM) { OutlinedTextField(user,{user=it},label={Text(tr("Gebruikersnaam"))},singleLine=true,modifier=Modifier.fillMaxWidth()); OutlinedTextField(pass,{pass=it},label={Text(tr("Wachtwoord"))},singleLine=true,modifier=Modifier.fillMaxWidth(),visualTransformation=PasswordVisualTransformation()) }
-        OutlinedTextField(epg,{epg=it},label={Text(tr("EPG URL (optioneel)"))},singleLine=true,modifier=Modifier.fillMaxWidth(),visualTransformation=if(visible) VisualTransformation.None else PasswordVisualTransformation())
+        SourceAddressField(tr("EPG URL (optioneel)"),guide,{guide=it},http,"source-guide",if(visible) VisualTransformation.None else PasswordVisualTransformation())
         if(existing==null)Row(verticalAlignment=Alignment.CenterVertically){Checkbox(portion,{portion=it});Text(tr("Portioneel importeren")) }
-        Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(http,{http=it}); Text(tr("Sta onversleutelde HTTP toe")) }; if(http) Text(tr("Inloggegevens kunnen onderweg leesbaar zijn."),color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall); if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)
+        Row(verticalAlignment=Alignment.CenterVertically) { Checkbox(http,{allow=it},enabled=!needsHttp,modifier=Modifier.testTag("source-allow-http")); Text(tr("Sta onversleutelde HTTP toe")) }; if(http) Text(tr("Inloggegevens kunnen onderweg leesbaar zijn."),color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall); if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)
     } },confirmButton={TextButton(onClick={ val candidate=Source(existing?.id ?: java.util.UUID.randomUUID().toString(),name.trim(),url.trim(),kind,user,pass,epg.trim(),http,existing?.enabled ?: true); val valid=runCatching { require(name.isNotBlank()); validateUrl(candidate.url,http); if(epg.isNotBlank()) validateUrl(epg,http); if(kind==SourceKind.XTREAM) require(xtream(candidate)!=null) }.isSuccess; if(valid) save(candidate,portion) else error=tr("Vul een naam, geldige URL en indien nodig inloggegevens in.") }) {Text(tr("Opslaan en testen"))}},dismissButton={TextButton(onClick=close){Text(tr("Annuleren"))}})
 }
-@Composable internal fun Catalog(vm:MainModel,kind:MediaKind,active:Boolean=true,discovery:DiscoveryNavigator?=null,initialSearch:String="") {
+@Composable internal fun Catalog(vm:MainModel,kind:MediaKind,active:Boolean=true,discovery:DiscoveryNavigator?=null,initialSearch:String="",home:Int=0) {
     var searchInput by rememberSaveable(kind){mutableStateOf(initialSearch)}
     var search by remember(kind){mutableStateOf(searchInput)}
     LaunchedEffect(searchInput){
         if(searchInput.isNotBlank())kotlinx.coroutines.delay(180L)
         search=searchInput
     }
+    // Every number has its own scroll positions, so a new one starts at the top whatever the list holds by then.
+    var top by rememberSaveable(kind){mutableIntStateOf(0)}
+    // A view chosen while searching lasts as long as the words: without them the tab has its own view again.
+    var searchMode by rememberSaveable(kind){mutableStateOf<CatalogRailMode?>(null)}
+    var tvBefore by rememberSaveable(kind){mutableStateOf<TvView?>(null)}
+    fun clearSearch(){searchInput="";search="";searchMode=null;tvBefore?.let(vm::showTvView);tvBefore=null;top++}
+    // A search that was opened for one title closes as a whole.
+    SearchBack(searchInput,active && initialSearch.isBlank()){clearSearch()}
     var source by remember(kind){mutableStateOf(vm.browsePreferences.source(kind))}
-    val sources=vm.sources.filter{it.enabled}
-    val effectiveSource=source.takeIf{candidate->sources.any{it.id==candidate}}.orEmpty()
-    val ids=sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.map{it.id}
+    // Accounts at one provider are one choice, under the name of the first one.
+    val enabledSources=vm.sources.filter{it.enabled}
+    val providers=providerGroups(enabledSources)
+    val sources=providers.map{g->g.first().copy(name=g.accountNames())}
+    val effectiveSource=source.takeIf{it.isNotBlank()}?.let{candidate->providers.firstOrNull{g->g.any{it.id==candidate}}?.first()?.id}.orEmpty()
+    val ids=sourceChoice(enabledSources,effectiveSource).map{it.id}
     var choice by remember(kind,effectiveSource){mutableStateOf(vm.browsePreferences.read(kind,effectiveSource))}
     fun update(next:BrowseChoice) {
         choice=next
@@ -1105,6 +1657,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         source=id
     }
     var chooseGroup by rememberSaveable(kind){mutableStateOf(false)}
+    var manageGroups by remember(kind){mutableStateOf<Source?>(null)}
     var menuOpen by remember(kind,effectiveSource){mutableStateOf(false)}
     var groupsReady by remember(ids,kind){mutableStateOf(false)}
     val loadedGroups:List<BrowseGroup>? = if(!chooseGroup && !menuOpen && !(kind==MediaKind.TV && groupsReady))null else key(ids,kind,choice.sort){remember(ids,kind,choice.sort){vm.dao.browseGroups(ids,kind.name,choice.sort==BrowseSort.MANUAL)}.collectAsState(initial=null).value}
@@ -1115,8 +1668,21 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         nav=value;vm.browsePreferences.writeTvNavigation(effectiveSource,value)
     }
     val tv=kind==MediaKind.TV
+    val guide=tv && vm.tvView==TvView.GUIDE
     val canShowRails=kind==MediaKind.MOVIE || kind==MediaKind.SERIES
-    var railMode by remember(kind){mutableStateOf(vm.browsePreferences.railMode(kind))}
+    var ownMode by remember(kind){mutableStateOf(vm.browsePreferences.railMode(kind))}
+    val railMode=searchMode ?: ownMode
+    fun chooseMode(mode:CatalogRailMode){
+        val searching=searchInput.isNotBlank()
+        // Going back to the tab's own view leaves the size of its covers alone.
+        if(mode==CatalogRailMode.FLAT && railMode!=mode && !(searching && ownMode==mode))update(vm.browsePreferences.flatChoice(choice))
+        if(searching)searchMode=mode.takeIf{it!=ownMode}
+        else{searchMode=null;ownMode=mode;vm.browsePreferences.setRailMode(kind,mode)}
+    }
+    fun chooseTvView(view:TvView){
+        if(searchInput.isNotBlank() && tvBefore==null)tvBefore=vm.tvView
+        vm.showTvView(view)
+    }
     var genreRules by remember(kind){mutableStateOf(vm.browsePreferences.genreRules())}
     var editGenres by remember(kind){mutableStateOf(false)}
     var channelRules by remember(kind){mutableStateOf(vm.browsePreferences.channelRules())}
@@ -1135,8 +1701,8 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     val navCountry=currentNav.country.takeIf{tv}
     val navCategory=currentNav.category.takeIf{tv}
-    val listState=rememberLazyListState()
-    val gridState=rememberLazyGridState()
+    val listState=rememberListFrom(top)
+    val gridState=rememberGridFrom(top)
     val closeOnScroll=remember(kind,effectiveSource){
         object:NestedScrollConnection{
             override fun onPreScroll(available:Offset,source:NestedScrollSource):Offset{
@@ -1174,7 +1740,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val resolvedTokens=watchTokens.orEmpty()
     val session by IdentityPublication.session.collectAsState()
     val seamless=vm.bundleEnabled && (kind==MediaKind.MOVIE || kind==MediaKind.SERIES)
-    val sourceScope=remember(sources){identitySourceScope(sources.map{it.id})}
+    val sourceScope=remember(vm.sources){bundleScope(vm.sources)}
     // Display density/layout must not recreate the physical pager or reset membership/count state.
     val queryChoice=choice.copy(layout=CatalogLayout.LIST,density=CardDensity.NORMAL)
     val browseScope=remember(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens,vm.profile,aliases){CatalogBrowseScope(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens,vm.profile,aliases)}
@@ -1182,24 +1748,26 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         active && showRails && !watchLoading && !filterState.loading && !filterState.failed)} else RailLoad()
     // One snapshot for the rails and for managing them: the order is never saved without the collections in it.
     val managedCollections=if(canShowRails && showRails)rememberCollectionRails(vm,railLoad.index,kind,search,includeEmpty=true).filter{it.collection?.visible==true} else emptyList()
-    val allSeries=rememberFilmSeries(canShowRails && showRails && kind==MediaKind.MOVIE && discovery!=null)
+    val allSeries=rememberFilmSeries(vm,canShowRails && showRails && kind==MediaKind.MOVIE && discovery!=null)
     val seriesRail=remember(allSeries,search){allSeries?.let{seriesRail(it,search)}}
     val collectionRails=remember(managedCollections,seriesRail){managedCollections.filter{it.entries.isNotEmpty()}+listOfNotNull(seriesRail)}
     LaunchedEffect(railLoad.index,browseScope){if(active)railLoad.index?.let{vm.shelves.keys.retainAll(setOf(kind));vm.shelves[kind]=CatalogShelf(browseScope,it)}}
     var opened by remember(kind){mutableStateOf<Pair<Media,Boolean>?>(null)}
-    var returnAnchor by remember(browseScope){mutableStateOf<CatalogReturnAnchor?>(null)}
-    var restorePending by remember(browseScope){mutableStateOf(false)}
-    var physicalReady by remember(browseScope,navCountry,navCategory){mutableStateOf(false)}
-    val count by remember(browseScope,navCountry,navCategory,seamless,active,physicalReady){
-        if(seamless || !active || !physicalReady)flowOf(0) else vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=resolvedTokens,profile=vm.profile.id,searchAliasKeys=aliases).sampledCatalogSnapshot(15000L)
+    val request=remember(browseScope){browseScope.request()}
+    var returnAnchor by remember(request){mutableStateOf<CatalogReturnAnchor?>(null)}
+    var restorePending by remember(request){mutableStateOf(false)}
+    var physicalReady by remember(request,navCountry,navCategory){mutableStateOf(false)}
+    val count by remember(browseScope,navCountry,navCategory,seamless,active,physicalReady,showRails){
+        if(seamless || showRails || !active || !physicalReady)flowOf(0) else vm.dao.resultCount(ids,kind.name,choice.group,search,choice.favorites,excluded,choice.groupRegion,effectiveYearFrom,effectiveYearTo,after,before,metadataKeys=keys,navCountry=navCountry,navCategory=navCategory,watchMode=watchMode,watchTokens=resolvedTokens,profile=vm.profile.id,searchAliasKeys=aliases).sampledCatalogSnapshot(15000L)
     }.collectAsState(initial=0)
     // One retained, bounded baseline and search pager per category, scoped to exact filters/profile.
-    val page=remember(browseScope,navCountry,navCategory){vm.catalogPage(browseScope,navCountry,navCategory)}
+    // Rails read their own rows; a page that nobody sees would only keep them waiting.
+    val page=remember(browseScope,navCountry,navCategory,showRails){if(showRails)emptyFlow() else vm.catalogPage(browseScope,navCountry,navCategory)}
     val media=page.collectAsLazyPagingItems()
     // Paging initially exposes NotLoading before its first request starts.
     LaunchedEffect(media,active,ids){
         physicalReady=false
-        if(!active || ids.isEmpty()){physicalReady=true;return@LaunchedEffect}
+        if(!active || ids.isEmpty() || showRails){physicalReady=true;return@LaunchedEffect}
         snapshotFlow{media.itemCount to media.loadState.refresh}.collectLatest{(count,refresh)->
             if(count>0 || refresh is LoadState.Error){physicalReady=true}
             else if(refresh is LoadState.Loading){physicalReady=false}
@@ -1213,8 +1781,8 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         IdentityBackground.setBrowseGate(browseGate,firstPageLoading)
         onDispose{IdentityBackground.clearBrowseGate(browseGate)}
     }
-    val projection=if(seamless && !showRails)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout,choice.density==CardDensity.LARGE,enabled=true).takeIf{it.isNotEmpty()} else null
-    val seamlessCount=rememberSeamlessCount(vm.dao,browseScope,session,sourceScope,active && !showRails && seamless && physicalReady && media.itemCount>0 && !firstPageLoading && !watchLoading && !filterState.loading && !filterState.failed,{listState.isScrollInProgress || gridState.isScrollInProgress})
+    val projection=if(seamless && !showRails)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout,choice.density==CardDensity.LARGE,enabled=true,changes=vm.engine.db.changes,identity=vm.engine.db.identityIndex()).takeIf{it.isNotEmpty()} else null
+    val seamlessCount=rememberSeamlessCount(vm.dao,browseScope,session,sourceScope,active && !showRails && seamless && physicalReady && media.itemCount>0 && !firstPageLoading && !watchLoading && !filterState.loading && !filterState.failed,{listState.isScrollInProgress || gridState.isScrollInProgress},vm.engine.db.changes)
     fun openDetails(item:Media,compact:Boolean){
         if(seamless && !showRails){
             val grid=choice.layout==CatalogLayout.GRID
@@ -1226,11 +1794,14 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         }
         restorePending=false;opened=item to compact
     }
-    val railViewport=remember(browseScope,railMode){mutableStateMapOf<String,Media>()}
+    val railPosters=remember(request,railMode){PosterShelf()}
     VisibleCardEnrichment(active=active && (if(showRails)railLoad.index!=null else physicalReady) && !vm.busy && !vm.importing && !filterState.loading && !filterState.failed &&
         kind in setOf(MediaKind.MOVIE,MediaKind.SERIES),
-        media=media,projection=projection,grid=gridState,sources=ids,list=if(choice.layout==CatalogLayout.LIST)listState else null,paused=opened!=null,railCandidates=if(showRails)({railViewport.values.toList()})else null)
+        media=media,projection=projection,grid=gridState,sources=ids,list=if(choice.layout==CatalogLayout.LIST)listState else null,paused=opened!=null,railCandidates=if(showRails)railPosters::visible else null,railAhead=railPosters::ahead,further=vm::catalogAfter)
     if(seamless && !showRails && active && opened==null && !restorePending)SeamlessAnchors(projection.orEmpty(),listState,gridState,choice.layout)
+    // The same way back as from the details: the title that was in view, whatever number it has while bundles are read again.
+    val left=rememberLeftAt(top){if(showRails)null else if(choice.layout==CatalogLayout.GRID)gridState.leftAt() else listState.leftAt()}
+    LaunchedEffect(left){if(left!=null && !showRails){returnAnchor=CatalogReturnAnchor(left.key,left.index,left.offset,choice.layout,emptyList());restorePending=true}}
     LaunchedEffect(restorePending,opened,media.itemCount,projection,choice.layout){
         val anchor=returnAnchor
         if(!restorePending || opened!=null || anchor==null)return@LaunchedEffect
@@ -1247,15 +1818,24 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         val index=if(choice.layout==CatalogLayout.GRID)gridState.firstVisibleItemIndex else listState.firstVisibleItemIndex
         peekPresented(media,projection,index)
     },scrolling={listState.isScrollInProgress || gridState.isScrollInProgress})
+    val focus=LocalFocusManager.current
+    val arrivedAt=remember{home}
+    LaunchedEffect(home){
+        if(home==arrivedAt)return@LaunchedEffect
+        focus.clearFocus();clearSearch()
+        source=vm.browsePreferences.source(kind);choice=vm.browsePreferences.read(kind,source);nav=vm.browsePreferences.readTvNavigation(source)
+        ownMode=vm.browsePreferences.railMode(kind);menuOpen=false;chooseGroup=false
+    }
+    val guideTime=if(guide)rememberGuideTime(home) else null
     // Rails run edge to edge; everything else keeps the regular margin.
     val margin=Modifier.padding(horizontal=16.dp)
     val emptyText=if(initialSearch.isNotBlank() && search==initialSearch)tr("'{0}' staat niet in je catalogus. Controleer de filters of pas de zoektekst aan.",search) else tr("Synchroniseer je bronnen of wijzig de filters.")
     Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Column(margin,verticalArrangement=Arrangement.spacedBy(8.dp)){
-        CatalogSearchPanel(searchInput,{searchInput=it},tr("Zoeken"),sources,effectiveSource,::selectSource,
-            favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
-            additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,{mode->if(mode==CatalogRailMode.FLAT && railMode!=mode)update(vm.browsePreferences.flatChoice(choice));railMode=mode;vm.browsePreferences.setRailMode(kind,mode)},{editGenres=true},{editChannels=true},if(showRails)({manageRails=true}) else null)}) else null){
-            CatalogGroupSortControls(choice,onGroup={chooseGroup=true},onSort={update(choice.copy(sort=it))})
+        CatalogSearchPanel(searchInput,{if(it.isEmpty())clearSearch() else searchInput=it},tr("Zoeken"),sources,effectiveSource,::selectSource,
+            fresh=home,favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
+            additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,::chooseMode,{editGenres=true},{editChannels=true},if(showRails)({manageRails=true}) else null)}) else if(tv)({TvViewToggle(vm.tvView,::chooseTvView,sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.takeIf{vm.canManageSources}.orEmpty()){manageGroups=it}}) else null){
+            CatalogGroupSortControls(choice,onGroup={chooseGroup=true},onSort={update(choice.copy(sort=it))},ranked=canShowRails)
             AdvancedCatalogFilters(kind,choice,::update)
             if(kind==MediaKind.MOVIE || kind==MediaKind.SERIES) MetadataFilterControls(choice.metadata){update(choice.copy(metadata=it))}
             if(kind==MediaKind.MOVIE && vm.historyEnabled)Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf(tr("Alle"),tr("Bekeken"),tr("Onbekeken")).forEachIndexed{i,label->FilterChip(selected=watchMode==i,onClick={vm.setMovieWatchFilter(i)},label={Text(label)})}}
@@ -1266,7 +1846,8 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             else if(seamlessCount!=null)"$seamlessCount "+if(kind==MediaKind.MOVIE)"films" else "series"
             else tr("Aantal wordt bepaald…")
         }else null
-        if(!showRails)CatalogDisplayControls(choice,if(watchLoading || filterState.loading || filterState.failed)0 else count,menuOpen=menuOpen,onMenu=if(tv)({menuOpen=!menuOpen}) else null,countLabel=countLabel,update=::update)
+        if(!showRails && !guide)CatalogDisplayControls(choice,if(watchLoading || filterState.loading || filterState.failed)0 else count,menuOpen=menuOpen,onMenu=if(tv)({menuOpen=!menuOpen}) else null,countLabel=countLabel,update=::update)
+        if(guideTime!=null)GuideDays(guideTime){FilterChip(menuOpen,{menuOpen=!menuOpen},{Text(tr("Menu"))})}
         if(tv && navCountry!=null)Text(countryLabel(navCountry)+(navCategory?.let{" · "+tvGroupLabel(it)} ?: ""),style=MaterialTheme.typography.labelSmall)
         }
         Row(Modifier.weight(1f).fillMaxWidth().then(if(showRails)Modifier else margin),horizontalArrangement=Arrangement.spacedBy(if(tv&&menuOpen)8.dp else 0.dp)){
@@ -1276,11 +1857,12 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             },Modifier.weight(0.43f).fillMaxHeight())
             Box(Modifier.weight(if(tv&&menuOpen)0.57f else 1f).fillMaxHeight().then(if(tv)Modifier.nestedScroll(closeOnScroll) else Modifier)){
         when {
+            guideTime!=null -> GuideRows(vm,guideTime,browseScope,navCountry,navCategory,active)
             watchLoading || filterState.loading -> CatalogLoadingSkeleton(choice.layout,if(tv&&menuOpen)CardDensity.LARGE else choice.density,kind)
             filterState.failed -> TextButton(onClick={filterRetry++}){Text(tr("Metadatafilters laden mislukt · opnieuw proberen"))}
-            showRails -> CatalogRailContent(railLoad,railMode,vm,browseScope,::openDetails,{railRetry++},railHolder,railViewport,active,paused=opened!=null || external!=null || manageRails,
+            showRails -> CompositionLocalProvider(LocalPosterShelf provides railPosters){CatalogRailContent(railLoad,railMode,vm,browseScope,::openDetails,{railRetry++},railHolder,active,paused=opened!=null || external!=null || manageRails,
                 collections=collectionRails,layout=railLayout,openRail=discovery?.let{d->{rail->vm.entryActions.cancel();d.open(kind,if(rail.key==SERIES_RAIL)DiscoveryRoute.SeriesOverview else DiscoveryRoute.Rail(rail.key))}},
-                swipeRail=discovery?.let{d->{rail->vm.entryActions.cancel();d.open(kind,DiscoveryRoute.SwipeSetup(listOf(rail.key),true))}},openExternal={external=it},openSeries={vm.entryActions.cancel();discovery?.open(kind,DiscoveryRoute.Series(it))},emptyText=emptyText)
+                swipeRail=discovery?.let{d->{rail->vm.entryActions.cancel();d.open(kind,DiscoveryRoute.SwipeSetup(listOf(rail.key),true))}},openExternal={external=it},openSeries={vm.entryActions.cancel();discovery?.open(kind,DiscoveryRoute.Series(it))},emptyText=emptyText,top=top)}
             else -> CatalogRefreshFrame(media.itemCount,if(firstPageLoading && media.itemCount==0 && media.loadState.refresh !is LoadState.Error)LoadState.Loading else media.loadState.refresh,true,{media.retry()},empty={Empty(tr("Geen resultaten"),if(filters.active())tr("Alleen bekende, goedgekeurde metadata in de gekozen taal telt mee. Wijzig of wis de metadatafilters.") else emptyText)},loading={CatalogLoadingSkeleton(choice.layout,if(tv&&menuOpen)CardDensity.LARGE else choice.density,kind)}){
                 if(choice.layout==CatalogLayout.GRID)CatalogGrid(media,if(tv&&menuOpen)CardDensity.LARGE else choice.density,vm,browseScope,::openDetails,gridState,projection)
                 else {
@@ -1289,11 +1871,12 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                         vm.identityEpoch to listState.layoutInfo.visibleItemsInfo.mapNotNull{i->
                             peekPresented(media,projection,i.index)
                         }
-                    }.collect{(_,visible)->vm.identityRunner.offer(visible)}
+                    }.collectLatest{(_,visible)->kotlinx.coroutines.delay(SCREEN_REST);vm.identityRunner.show(listState,visible)}
                 }
+                DisposableEffect(listState){onDispose{vm.identityRunner.hide(listState)}}
                 LazyColumn(state=listState,verticalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
                     items(projection?.size ?: media.itemCount,key=if(projection==null)media.itemKey{it.catalogKey()} else {i:Int->projection[i].media.catalogKey()}){i->presentedItem(media,projection,i)?.let{item->
-                        Column{
+                        Column((if(projection==null)Modifier else quietly()).joined(item.catalogKey(),item.variantCount)){
                         if(choice.density==CardDensity.LARGE && item.hasDetails()){
                             MediaGridCard(item,vm.sources.find{it.id==item.source},vm.isFavorite(item),vm.resumePosition(item),
                                 play={vm.play(item)},favorite={vm.favorite(item)},vm=vm,scope=browseScope,openDetails=::openDetails,expanded=true)
@@ -1313,9 +1896,10 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     if(active && editChannels)ChannelRailEditor(vm,kind,ids,channelRules,{channelRules=it;vm.browsePreferences.writeChannelRules(it)},{editChannels=false})
     if(active && editGenres)GenreRailEditor(genreRules,{genreRules=it;vm.browsePreferences.writeGenreRules(it)},{editGenres=false})
     if(active && chooseGroup) RegionGroupPicker(groups,choice,::update,{chooseGroup=false})
+    if(active)manageGroups?.let{ProviderCatalogManager(it,vm){manageGroups=null}}
     external?.let{ref->ExternalTitleDialog(ref,vm,active,openMedia={external=null;opened=it to false}){external=null}}
     if(active && manageRails && discovery!=null)RailManager(vm,kind,railMode,(if(railMode==CatalogRailMode.GENRE)railLoad.index?.genres else railLoad.index?.channels).orEmpty()+managedCollections+listOfNotNull(seriesRail),
-        railLayout,{railLayout=it;vm.browsePreferences.writeRailLayout(kind,railMode,it)},addList={manageRails=false;discovery.open(kind,DiscoveryRoute.Lists)},
+        railLoad.index?.usual.orEmpty(),railLayout,{railLayout=it;vm.browsePreferences.writeRailLayout(kind,railMode,it)},addList={manageRails=false;discovery.open(kind,DiscoveryRoute.Lists)},
         addOwn={manageRails=false;discovery.open(kind,DiscoveryRoute.Edit(null))},edit={manageRails=false;discovery.open(kind,DiscoveryRoute.Edit(it.id))},
         editLocal={manageRails=false;if(railMode==CatalogRailMode.GENRE)editGenres=true else editChannels=true}){manageRails=false}
     opened?.let{(item,compact)->MediaDetailsDialog(item,vm,browseScope,compact,visibleDialog=active || vm.titleSearches.size>LocalSearchLayer.current){opened=null;restorePending=returnAnchor!=null}}
@@ -1373,69 +1957,3 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
 }
 internal fun dateTime(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd-MM HH:mm"))
-private fun time(t:Long)=Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
-@Composable fun Guide(vm:MainModel) {
-    var day by rememberSaveable{mutableIntStateOf(0)}
-    var search by rememberSaveable{mutableStateOf("")}
-    var filter by rememberSaveable{mutableStateOf(vm.browsePreferences.guideSource())}
-    val sources=vm.sources.filter{it.enabled}
-    val effectiveSource=filter.takeIf{candidate->sources.any{it.id==candidate}}.orEmpty()
-    val ids=sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.map{it.id}
-    var choice by remember(effectiveSource){mutableStateOf(vm.browsePreferences.readGuide(effectiveSource))}
-    var chooseGroup by rememberSaveable{mutableStateOf(false)}
-    fun update(next:BrowseChoice){choice=next;vm.browsePreferences.writeGuide(effectiveSource,next)}
-    val zone=ZoneId.systemDefault()
-    val date=java.time.LocalDate.now(zone).plusDays(day.toLong())
-    val start=date.atStartOfDay(zone).toInstant().toEpochMilli()
-    val end=date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-    val groups by remember(ids,start,end){vm.dao.guideGroups(ids,start,end)}.collectAsState(initial=emptyList())
-    val rows=remember(ids,search,start,end,choice){vm.guidePage(ids,search,start,end,choice)}.collectAsLazyPagingItems()
-    Column(Modifier.fillMaxSize().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        CatalogSearchPanel(search,{search=it},tr("Zender of programma zoeken"),sources,effectiveSource,
-            {filter=it;vm.browsePreferences.setGuideSource(it)},additionalSummary=catalogFilterSummary(choice)){
-            CatalogGroupControl(choice){chooseGroup=true}
-        }
-        Row(verticalAlignment=Alignment.CenterVertically){
-            IconButton(onClick={day--},enabled=day>0,modifier=Modifier.helpTopic("guide.day")){Icon(Icons.Default.ChevronLeft,tr("Vorige dag"))}
-            Text(if(day==0)tr("Vandaag") else date.toString(),modifier=Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
-            IconButton(onClick={day++},enabled=day<6){Icon(Icons.Default.ChevronRight,tr("Volgende dag"))}
-        }
-        when{
-            rows.loadState.refresh is LoadState.Loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            rows.loadState.refresh is LoadState.Error -> TextButton(onClick={rows.retry()}){Text(tr("Opnieuw proberen"))}
-            rows.itemCount==0 -> if(vm.guideCounts.any{it.source in ids && it.count>0})
-                Empty(tr("Geen overeenkomende programma's of zenders"),tr("Pas de zoekopdracht, landenfilter of dag aan."))
-            else Empty(tr("Geen EPG beschikbaar"),tr("Synchroniseer TV en daarna EPG via vernieuwen."))
-            else -> LazyColumn(contentPadding=PaddingValues(bottom=16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                items(rows.itemCount,key=rows.itemKey{it.source+":"+it.id}){i->
-                    rows[i]?.let{GuideRow(vm,it,start,end,search)}
-                }
-            }
-        }
-    }
-    if(chooseGroup)RegionGroupPicker(groups,choice,::update,{chooseGroup=false})
-}
-@Composable fun GuideRow(vm:MainModel,m:Media,start:Long,end:Long,search:String=""){
-    val programmes by remember(m.source,m.epgId,start,end){vm.dao.programmes(m.source,m.epgId,start,end)}.collectAsState(initial=emptyList())
-    val terms=remember(search){SearchNormalizer.terms(search)}
-    val displayed=remember(programmes,terms,m.title){
-        if(SearchNormalizer.matches(search,m.title))programmes
-        else programmes.filter{p->terms.all{p.normalizedTitle.contains(it)}}
-    }
-    Card{
-        Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-            Text(m.displayTitle(),style=MaterialTheme.typography.titleMedium,modifier=Modifier.clickable{vm.play(m)})
-            Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                displayed.forEach{p->
-                    val now=System.currentTimeMillis() in p.start until p.end
-                    Surface(color=if(now) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,shape=MaterialTheme.shapes.small,modifier=Modifier.width(((p.end-p.start)/60000f*1.7f).coerceIn(100f,320f).dp)){
-                        Column(Modifier.padding(8.dp)){
-                            Text("${time(p.start)} – ${time(p.end)}",style=MaterialTheme.typography.labelSmall)
-                            Text(stripMediaTitleTags(p.title),maxLines=2,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}

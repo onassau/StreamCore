@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="780" viewBox="0 0 1100 780" role="img" aria-labelledby="title description">
+<title id="title">The current system, v0.9.2</title>
+<desc id="description">Your sources go into StreamCore, which keeps the encrypted catalog, recognises titles, plays them and takes every decision. Three optional add-ons connect through Android: the Metadata Companion to services on the internet, Synced Devices Mesh to your own devices, and Offline Travel Cinema to sealed storage on the device. A TV is reached by StreamCore itself.</desc>
+<rect width="1100" height="780" rx="22" fill="#0c1917"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<text x="550" y="46" font-size="28" fill="#a1e8c1" font-weight="700" text-anchor="middle">The current system · v0.9.2 on develop</text>
+<rect x="30" y="76" width="200" height="120" rx="14" fill="#192c28" stroke="#36584f" stroke-width="2"/>
+<text x="130" y="108" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">Your sources</text>
+<text x="130" y="138" font-size="19" fill="#c0d3ca" text-anchor="middle">Playlists, accounts</text>
+<text x="130" y="163.65" font-size="19" fill="#c0d3ca" text-anchor="middle">and TV guides</text>
+<rect x="30" y="256" width="200" height="120" rx="14" fill="#192c28" stroke="#36584f" stroke-width="2"/>
+<text x="130" y="288" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">Your TV</text>
+<text x="130" y="318" font-size="19" fill="#c0d3ca" text-anchor="middle">DLNA, webOS, FCast</text>
+<text x="130" y="343.65" font-size="19" fill="#c0d3ca" text-anchor="middle">over your own network</text>
+<rect x="300" y="76" width="770" height="370" rx="16" fill="none" stroke="#a1e8c1" stroke-width="3"/>
+<text x="685" y="112" font-size="25" fill="#f2faf6" font-weight="700" text-anchor="middle">StreamCore</text>
+<text x="685" y="140" font-size="18" fill="#c0d3ca" font-weight="700" text-anchor="middle">complete by itself, every decision is taken here</text>
+<path d="M232 136H290m-10 -8l12 8l-12 8" fill="none" stroke="#a1e8c1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M298 316H242m10 -8l-12 8l12 8" fill="none" stroke="#a1e8c1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="318" y="160" width="236" height="130" rx="14" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="436" y="192" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">Catalog</text>
+<text x="436" y="222" font-size="17" fill="#c0d3ca" text-anchor="middle">Encrypted database</text>
+<text x="436" y="244.95" font-size="17" fill="#c0d3ca" text-anchor="middle">Import switches at the end</text>
+<text x="436" y="267.9" font-size="17" fill="#c0d3ca" text-anchor="middle">Time Machine</text>
+<rect x="566" y="160" width="236" height="130" rx="14" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="684" y="192" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">Recognition</text>
+<text x="684" y="222" font-size="17" fill="#c0d3ca" text-anchor="middle">Title rules, bundles</text>
+<text x="684" y="244.95" font-size="17" fill="#c0d3ca" text-anchor="middle">Your choice always wins</text>
+<text x="684" y="267.9" font-size="17" fill="#c0d3ca" text-anchor="middle">Refused pairs stay apart</text>
+<rect x="814" y="160" width="236" height="130" rx="14" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="932" y="192" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">Metadata engine</text>
+<text x="932" y="222" font-size="17" fill="#c0d3ca" text-anchor="middle">One queue for all lookups</text>
+<text x="932" y="244.95" font-size="17" fill="#c0d3ca" text-anchor="middle">On screen goes first</text>
+<text x="932" y="267.9" font-size="17" fill="#c0d3ca" text-anchor="middle">Kept at most 150 days</text>
+<rect x="318" y="302" width="236" height="130" rx="14" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="436" y="334" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">Player</text>
+<text x="436" y="364" font-size="17" fill="#c0d3ca" text-anchor="middle">Best stream, failover</text>
+<text x="436" y="386.95" font-size="17" fill="#c0d3ca" text-anchor="middle">Trailers, subtitles</text>
+<text x="436" y="409.9" font-size="17" fill="#c0d3ca" text-anchor="middle">Stream to a TV</text>
+<rect x="566" y="302" width="236" height="130" rx="14" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="684" y="334" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">Screens</text>
+<text x="684" y="364" font-size="17" fill="#c0d3ca" text-anchor="middle">TV with guide, films, series</text>
+<text x="684" y="386.95" font-size="17" fill="#c0d3ca" text-anchor="middle">Lists, people, film series</text>
+<text x="684" y="409.9" font-size="17" fill="#c0d3ca" text-anchor="middle">Library, swipe together</text>
+<rect x="814" y="302" width="236" height="130" rx="14" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="932" y="334" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">Profiles</text>
+<text x="932" y="364" font-size="17" fill="#c0d3ca" text-anchor="middle">Favorites, positions</text>
+<text x="932" y="386.95" font-size="17" fill="#c0d3ca" text-anchor="middle">Watch on another device</text>
+<text x="932" y="409.9" font-size="17" fill="#c0d3ca" text-anchor="middle">Kids screen</text>
+<text x="685" y="482" font-size="18" fill="#ffde99" font-weight="700" text-anchor="middle">Android service between apps · signer checked on every call · consent per capability</text>
+<path d="M685 446V462M685 494V510M168 540V510H932V540M550 510V540" fill="none" stroke="#ffde99" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="30" y="540" width="324" height="126" rx="14" fill="#192c28" stroke="#36584f" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="192" y="572" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">Metadata Companion</text>
+<text x="192" y="602" font-size="18" fill="#c0d3ca" text-anchor="middle">Details, artwork, cast, lists</text>
+<text x="192" y="626.3" font-size="18" fill="#c0d3ca" text-anchor="middle">Ratings, trailers, subtitles</text>
+<text x="192" y="650.6" font-size="18" fill="#c0d3ca" text-anchor="middle">Holds your own keys</text>
+<path d="M192 668V690m-7 -8l7 9l7 -9" fill="none" stroke="#36584f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="192" y="716" font-size="20" fill="#f2faf6" font-weight="700" text-anchor="middle">Services on the internet</text>
+<text x="192" y="742" font-size="17" fill="#c0d3ca" text-anchor="middle">each off until you switch it on</text>
+<rect x="388" y="540" width="324" height="126" rx="14" fill="#192c28" stroke="#36584f" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="550" y="572" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">Synced Devices Mesh</text>
+<text x="550" y="602" font-size="18" fill="#c0d3ca" text-anchor="middle">Pairing and encrypted transport</text>
+<text x="550" y="626.3" font-size="18" fill="#c0d3ca" text-anchor="middle">Recognised titles, swipe rooms</text>
+<text x="550" y="650.6" font-size="18" fill="#c0d3ca" text-anchor="middle">Films sent to a device</text>
+<path d="M550 668V690m-7 -8l7 9l7 -9" fill="none" stroke="#36584f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="550" y="716" font-size="20" fill="#f2faf6" font-weight="700" text-anchor="middle">Your own paired devices</text>
+<text x="550" y="742" font-size="17" fill="#c0d3ca" text-anchor="middle">directly, without a server</text>
+<rect x="746" y="540" width="324" height="126" rx="14" fill="#192c28" stroke="#36584f" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="908" y="572" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">Offline Travel Cinema</text>
+<text x="908" y="602" font-size="18" fill="#c0d3ca" text-anchor="middle">Queue, Wi-Fi and charging rules</text>
+<text x="908" y="626.3" font-size="18" fill="#c0d3ca" text-anchor="middle">Titles in sealed storage</text>
+<text x="908" y="650.6" font-size="18" fill="#c0d3ca" text-anchor="middle">No internet permission</text>
+<path d="M908 668V690m-7 -8l7 9l7 -9" fill="none" stroke="#36584f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="908" y="716" font-size="20" fill="#f2faf6" font-weight="700" text-anchor="middle">Storage of this device</text>
+<text x="908" y="742" font-size="17" fill="#c0d3ca" text-anchor="middle">a trip, the kids screen, the TV</text>
+</g>
+</svg>

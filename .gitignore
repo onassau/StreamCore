@@ -28,3 +28,4 @@ local.properties
 *.log
 private-audit/
 __pycache__/
+.kotlin/

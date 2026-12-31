@@ -8,20 +8,30 @@ import org.json.JSONObject
 internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val metadata:MetadataCacheDb,
     private val crypto:CatalogCrypto,private val reconciliationChoice:()->ExtensionChoice?={null},private val posterMode:()->Int={0}){
     private val dao=db.identityIndex()
-    companion object{const val ALGORITHM=7;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}
+    companion object{
+        /**
+         * What an identifier is, whoever vouched for it. The release and the test version of an extension, a version with another key
+         * and a paired device all mean the same title with the same provider and identifier. A match is only stored for an extension
+         * that the user chose or a device that the user paired, and which of those it was stays with the match.
+         */
+        private fun verified(crypto:CatalogCrypto,m:RememberedMetadataMatch)=crypto.identityToken("verified",m.provider,m.externalId)
+        /** The name of a bundle until build 167, when the extension was part of it: what the user kept under it is found again. */
+        fun earlierLogicalId(crypto:CatalogCrypto,m:RememberedMetadataMatch):String?=(m.sourceYear ?: m.year)?.let{year->
+            "canonical:"+stableId("canonical-v2",crypto.identityToken("verified",m.component,m.fingerprint,m.provider,m.externalId),year.toString())}
+        const val ALGORITHM=8;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}
     private fun rowKey(r:VisibleCatalog)=stableId("identity-member",r.source,r.kind,r.id)
     private fun locator(r:VisibleCatalog)=MetadataFilterIdentity(r.source,r.id,r.title,r.kind,r.releaseDate)
-    private data class Approved(val token:String,val verified:String?,val year:Int?,val soft:Boolean=false,val neutral:Boolean=false)
+    private data class Approved(val token:String,val verified:String?,val year:Int?,val soft:Boolean=false)
     private data class Snapshot(val evidence:String,val rows:List<VisibleCatalog>,
-        val items:List<IdentityEvidence>,val oversized:Boolean,val reviews:List<LogicalReview> = emptyList(),val edges:List<ReviewEdge> = emptyList(),val posters:Map<String,PosterFingerprint> = emptyMap(),val mode:Int=0,val hardItems:List<IdentityEvidence> = items)
+        val items:List<IdentityEvidence>,val oversized:Boolean,val reviews:List<LogicalReview> = emptyList(),val edges:List<ReviewEdge> = emptyList(),val posters:Map<String,PosterFingerprint> = emptyMap(),val mode:Int=0,val hardItems:List<IdentityEvidence> = items,val copies:List<List<String>> = emptyList())
     private fun remember(r:MetadataMatchRow,kind:String,year:Int?):Approved{
         val value= requireNotNull(RememberedMetadataMatch.decode(crypto.open("metadata-match:"+r.key,r.sealed)))
         require(value.kind==kind && value.sourceYear==year)
         return Approved(crypto.identityToken("approved",value.provider,value.externalId),
-            crypto.identityToken("verified",value.component,value.fingerprint,value.provider,value.externalId),value.year,!value.isProtected,value.neutral)
+            verified(crypto,value),value.year,!value.isProtected)
     }
     private fun legacy(r:MetadataCacheRow,kind:String):Approved{
-        val j=JSONObject(crypto.open("metadata:"+r.key,r.sealed))
+        val j=JSONObject(openMetadata(crypto,r.key,r.sealed))
         require(j.getString("kind")==kind)
         val provider=j.getString("provider");val id=j.getString("externalId")
         require(provider.length in 1..100 && id.length in 1..128)
@@ -57,11 +67,6 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                     }
                 }
             }
-            // Received knowledge without a local capability adopts the namespace proof of an equal
-            // locally verified ID. It can never overrule or introduce a competing namespace.
-            for((key,value) in found.toMap())if(value.neutral)
-                found.values.filter{!it.neutral && it.token==value.token && it.verified!=null}.mapNotNull{it.verified}.distinct().singleOrNull()
-                    ?.let{found[key]=value.copy(verified=it)}
             found to invalid
         }
         fun evidence(hardOnly:Boolean)=rows.map{r->
@@ -95,15 +100,23 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         val posters=if(mode==0)emptyMap() else rows.mapNotNull{r->
             PosterEvidence.read(db,crypto,r)?.let{rowKey(r) to it}
         }.toMap()
+        val copies=accountCopies(kind,rows)
         val signature=stableId("pmii",ALGORITHM.toString(),kind,title,mode.toString(),*rows.zip(items).map{(r,e)->
             stableId(e.key,r.title,r.releaseDate.toString(),e.year.toString(),e.approved.orEmpty(),
                 e.verified.orEmpty(),e.approvedYear.toString(),e.uncertain.toString())
-        }.plus(edges.map{stableId(it.left,it.right,it.decision)}).plus(posters.map{(k,v)->crypto.identityToken("visual",k,v.encode())}).toTypedArray())
-        return Snapshot(signature,rows,items,false,reviews,edges,posters,mode,hardItems)
+        }.plus(edges.map{stableId(it.left,it.right,it.decision)}).plus(posters.map{(k,v)->crypto.identityToken("visual",k,v.encode())})
+            .plus(copies.map{stableId("account",*it.toTypedArray())}).toTypedArray())
+        return Snapshot(signature,rows,items,false,reviews,edges,posters,mode,hardItems,copies)
+    }
+    /** Addresses are opened only when a title comes from more than one source, and only their comparison leaves this function. */
+    private fun accountCopies(kind:String,rows:List<VisibleCatalog>):List<List<String>>{
+        if(kind!=MediaKind.MOVIE.name || rows.distinctBy{it.source}.size<2)return emptyList()
+        return rows.mapNotNull{r->streamFile(runCatching{crypto.media(r).url}.getOrDefault(""))?.let{Triple(it.host,it.prefix,it.name) to r}}
+            .groupBy({it.first},{it.second}).values.filter{same->same.distinctBy{it.source}.size>1}.map{same->same.map(::rowKey).sorted()}.sortedBy{it.first()}
     }
     private fun groups(s:Snapshot):List<IdentityGroup>{
         val base=reviewedGroups(s.items,s.edges)
-        return if(s.mode==PosterMatching.AUTO)posterGroups(s.items,s.edges,s.posters,base) else base
+        return accountGroups(s.items,s.edges,s.copies,if(s.mode==PosterMatching.AUTO)posterGroups(s.items,s.edges,s.posters,base) else base)
     }
     private fun canonicalUnits(s:Snapshot):List<Pair<IdentityGroup,String?>>{
         if(s.oversized)return emptyList()
@@ -119,7 +132,9 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             val competition=s.items.any{outside->outside.key !in g.keys && outside.verified!=null &&
                 (outside.effectiveYear==null || year==outside.effectiveYear) &&
                 evidence.any{inside->inside.verified!=null && inside.verified!=outside.verified}}
-            val canonical=if(g.confidence=="PROVISIONAL" || competition) null
+            // A provisional group is one card already: same title, same year, one identifier. It then stands with the other titles
+            // of that identifier too. Its members keep their confidence, so nothing here becomes a stream to switch to.
+            val canonical=if(competition) null
                 else canonicalIdentity(evidence,s.edges)?.let{"canonical:"+it}
             if(g.keys.size==1 && canonical==null)null else g to canonical
         }
@@ -181,6 +196,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                     dao.unpublish(task.kind,task.identityTitle)
                     if(writes>=8){more=true;continue}
                     metadata.withTransaction{metadata.cache().remove(target);metadata.cache().removeMatch(target)}
+                    metadata.known.forget(target)
                     writes++
                     continue
                 }
@@ -219,6 +235,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                         metadata.cache().putMatch(MetadataMatchRow(target,System.currentTimeMillis(),
                             crypto.seal("metadata-match:"+target,replacement.json())))
                     }
+                    metadata.known.forget(target)
                 }else continue
                 writes++
             }
@@ -227,35 +244,41 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
     }
     private fun bundleKey(task:PendingIdentity,sources:List<String>,evidence:String):String{
         val choice=reconciliationChoice()
-        return stableId("bundle-evaluation-v1",task.kind,task.identityTitle,evidence,identitySourceScope(sources),
+        return stableId("bundle-evaluation-v2",posterMode().toString(),task.kind,task.identityTitle,evidence,identitySourceScope(sources),
             choice?.component?.flattenToString().orEmpty(),choice?.fingerprint.orEmpty())
     }
     /** Validate the saved local snapshot before skipping comparisons. Never reuse an invalid publication. */
-    suspend fun recentlyBundled(task:PendingIdentity,sources:List<String>):Boolean=IdentityPublication.read{session->
-        val saved=dao.checkpoint(task.kind,task.identityTitle) ?: return@read false
+    suspend fun recentlyBundled(task:PendingIdentity,sources:List<String>):Boolean=compared(task,sources)==Compared.CURRENT
+    /** OUTDATED: the comparison still holds, only its publication is from before a restart or an import. */
+    private enum class Compared{NO,OUTDATED,CURRENT}
+    /** There is no time after which the same streams are compared again: other streams, posters, matches or decisions give other evidence. */
+    private suspend fun compared(task:PendingIdentity,sources:List<String>):Compared=IdentityPublication.read{session->
+        val saved=dao.checkpoint(task.kind,task.identityTitle) ?: return@read Compared.NO
         if(saved.algorithm!=ALGORITHM || saved.oversized ||
-            !RecentMetadataChecks.recent(metadata,listOf(bundleKey(task,sources,saved.evidence))))return@read false
+            !RecentMetadataChecks.recent(metadata,listOf(bundleKey(task,sources,saved.evidence))))return@read Compared.NO
+        var current=true
         if(saved.related>0){
-            val publication=dao.publication(task.kind,task.identityTitle) ?: return@read false
-            if(publication.session!=session || publication.evidence!=saved.evidence || publication.catalogStamp!=dao.activeStamp() ||
-                publication.sourceScope!=identitySourceScope(sources))return@read false
+            val publication=dao.publication(task.kind,task.identityTitle) ?: return@read Compared.NO
+            current=publication.session==session && publication.evidence==saved.evidence && publication.catalogStamp==dao.activeStamp() &&
+                publication.sourceScope==identitySourceScope(sources)
         }
         val s=snapshot(task.kind,task.identityTitle,sources)
-        !s.oversized && s.evidence==saved.evidence
+        if(s.oversized || s.evidence!=saved.evidence)Compared.NO else if(current)Compared.CURRENT else Compared.OUTDATED
     }
 
     /** Persist only changed evidence; generation itself is not identity. Caller serializes writers. */
     suspend fun process(task:PendingIdentity,sources:List<String>,budget:IndexBudget?=null):Boolean{
-        if(recentlyBundled(task,sources)){dao.complete(task.kind,task.identityTitle);return true}
+        val known=compared(task,sources)
+        if(known==Compared.CURRENT){dao.complete(task.kind,task.identityTitle);return true}
         val choice=reconciliationChoice()
-        val more=if(choice!=null && posterMode()==PosterMatching.AUTO)IdentityPublication.mutateScoped{lease->
+        val more=if(known==Compared.NO && choice!=null && posterMode()==PosterMatching.AUTO)IdentityPublication.mutateScoped{lease->
             reconcile(task,sources,choice,lease)
         }else false
         return IdentityPublication.read{session->
             val result=processLocked(task,sources,session,budget)
             if(more && result)dao.putPending(listOf(task))
             if(result && !more)dao.checkpoint(task.kind,task.identityTitle)?.takeUnless{it.oversized}?.let{
-                RecentMetadataChecks.completed(metadata,listOf(bundleKey(task,sources,it.evidence)))
+                RecentMetadataChecks.completed(metadata,listOf(bundleKey(task,sources,it.evidence)),wait=MetadataRetention.KEEP)
             }
             result
         }
@@ -296,6 +319,9 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                 if(previous==null && dao.bucketCount()>=MAX_ROWS)return@withTransaction false
                 val old=dao.members(task.kind,task.identityTitle)
                 if(dao.memberCount()-old.size+members.size>MAX_ROWS)return@withTransaction false
+                // A new way of comparing can give a bundle another name. What stood on this card under another title comes along now,
+                // instead of when that title happens to be on screen: until then a version, and the place in it, would be missing here.
+                if(previous!=null && previous.algorithm!=ALGORITHM)comeAlong(task,old)
                 dao.removeBucketMembers(task.kind,task.identityTitle)
                 if(members.isNotEmpty())dao.putMembers(members)
                 dao.saveCheckpoint(LogicalMediaCheckpoint(task.kind,task.identityTitle,s.evidence,ALGORITHM,
@@ -310,6 +336,18 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             if(s.rows.isNotEmpty() && (previous==null || members.size>previous.related || (members.isNotEmpty() && priorPublication==null)))budget?.charge(growth)
             true
         }
+    }
+    private suspend fun comeAlong(task:PendingIdentity,old:List<LogicalMember>){
+        val names=old.map{it.logicalId}.filter{it.startsWith("canonical:")}.distinct()
+        if(names.isEmpty())return
+        val titles=dao.titlesOf(task.kind,names).filter{it!=task.identityTitle && dao.checkpoint(task.kind,it)?.algorithm!=ALGORITHM}
+        if(titles.isEmpty())return
+        val now=System.currentTimeMillis()
+        dao.putPending(titles.map{title->
+            val waiting=dao.pending(task.kind,title)
+            PendingIdentity(task.kind,title,maxOf(waiting?.priority ?: task.priority,task.priority),waiting?.queuedAt ?: now)
+        })
+        dao.trimQueue()
     }
     /** Consumers must call this or equivalent evidence validation before using persisted relations. */
     suspend fun validatedMembers(kind:String,title:String,sources:List<String>):List<LogicalMember>{
@@ -351,6 +389,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                 !pairCompatible(first,evidence)->return@mapNotNull null
                 anchoredGroup?.keys?.contains(other)==true && anchoredGroup.confidence=="USER_CONFIRMED"->LocalVersionConfidence.USER_CONFIRMED
                 anchoredGroup?.keys?.contains(other)==true && anchoredGroup.confidence=="CONFIRMED"->LocalVersionConfidence.CONFIRMED
+                s.copies.any{key in it && other in it}->LocalVersionConfidence.CONFIRMED
                 sameGroup?.keys?.contains(other)==true && sameGroup.confidence=="POSTER_CONFIRMED"->LocalVersionConfidence.POSTER_CONFIRMED
                 decision=="CONFIRM"->LocalVersionConfidence.REVIEW_REQUIRED
                 else->LocalVersionConfidence.POSSIBLE
@@ -371,15 +410,22 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         val peers=dao.canonicalPeers(kind,canonical,sources,it,identitySourceScope(sources))
         if(peers.size>MAX_BUCKET)return@read local
         val cross=mutableListOf<LocalStreamVersion>()
+        /** A stream in a provisional group is only certain when it has the identifier itself. */
+        fun certain(unit:IdentityGroup,evidence:IdentityEvidence)=unit.confidence!="PROVISIONAL" || evidence.verified!=null
+        val ownCertain=certain(canonicalUnit.first,first)
         for((peerTitle,peerRows) in peers.filter{r->r.identityTitle!=title}.groupBy{r->r.identityTitle}){
             val peerSnapshot=snapshot(kind,peerTitle,sources)
-            val allowedKeys=canonicalUnits(peerSnapshot).filter{unit->unit.second==canonical}.flatMap{unit->unit.first.keys}.toSet()
+            val allowed=canonicalUnits(peerSnapshot).filter{unit->unit.second==canonical}.flatMap{unit->unit.first.keys.map{k->k to unit.first}}.toMap()
+            val peerItems=peerSnapshot.items.associateBy{item->item.key}
             val peerVisible=dao.visibleKeys(kind,peerTitle,sources).toSet()
             for(row in peerRows){
-                if(rowKey(row) !in allowedKeys || PhysicalCatalogKey(row.source,row.id) !in peerVisible)continue
+                val unit=allowed[rowKey(row)] ?: continue
+                if(PhysicalCatalogKey(row.source,row.id) !in peerVisible)continue
+                val certain=ownCertain && certain(unit,peerItems.getValue(rowKey(row)))
                 val candidate=runCatching{crypto.media(row)}.getOrNull() ?: continue
-                cross+=LocalStreamVersion(candidate,LocalVersionConfidence.CONFIRMED,reviewAllowed=false,
+                cross+=if(certain)LocalStreamVersion(candidate,LocalVersionConfidence.CONFIRMED,reviewAllowed=false,
                     posterHint=tr("Geverifieerde metadata-identiteit over titeltalen"),canonicalPeer=true)
+                    else LocalStreamVersion(candidate,LocalVersionConfidence.POSSIBLE,reviewAllowed=false)
             }
         }
         local+cross

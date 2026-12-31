@@ -22,6 +22,33 @@ class StreamToTest{
     private val movie=Media("m","s","Film",MediaKind.MOVIE,"https://example.test/movie/user/pass/1.mkv")
     private val live=Media("t","s","Zender",MediaKind.TV,"https://example.test/live/user/pass/7.ts")
 
+    @Test fun aScreenThatNoLongerPlaysKeepsNothingAwake(){
+        val minute=60_000L
+        assertEquals(TvCalm.BUSY,tvCalm(ReceiverPhase.PLAYING,true,0))
+        assertEquals("The next episode may still follow",TvCalm.BUSY,tvCalm(ReceiverPhase.ENDED,true,minute))
+        assertEquals("The film is over",TvCalm.RESTING,tvCalm(ReceiverPhase.ENDED,true,2*minute));assertEquals(TvCalm.OVER,tvCalm(ReceiverPhase.ENDED,true,30*minute))
+        assertEquals("A break",TvCalm.BUSY,tvCalm(ReceiverPhase.PAUSED,true,9*minute));assertEquals(TvCalm.RESTING,tvCalm(ReceiverPhase.PAUSED,true,10*minute))
+        assertEquals("A long break can still go on",TvCalm.RESTING,tvCalm(ReceiverPhase.PAUSED,true,170*minute));assertEquals(TvCalm.OVER,tvCalm(ReceiverPhase.PAUSED,true,180*minute))
+        assertEquals("The TV was switched off",TvCalm.RESTING,tvCalm(ReceiverPhase.PLAYING,false,10*minute));assertEquals(TvCalm.OVER,tvCalm(ReceiverPhase.PLAYING,false,30*minute))
+    }
+    @Test fun aDarkPhoneAsksTheScreenLessOften(){
+        assertEquals("Somebody looks at the remote",1_000L,tvPause(true,true,null))
+        assertEquals(5_000L,tvPause(false,false,60*60_000L));assertEquals("Live has no end",5_000L,tvPause(false,false,null))
+        assertEquals("The next episode starts on time",1_000L,tvPause(false,false,10_000L))
+        assertEquals(15_000L,tvPause(false,true,10_000L))
+    }
+    @Test fun aStoredTitleOnTheChargerIsTheMomentToCatchUp(){
+        val tv=StreamToDevice("d","TV","192.168.1.20")
+        fun session(kept:Boolean)=StreamToSession(tv,StreamToItem(movie,"Film",listOf(movie.url),0,ProfileContext.LOCAL,kept=if(kept)KeptTitle("mkv"){null} else null),StreamToStage.ACTIVE,online=true,route=StreamToRoute.DLNA)
+        assertTrue(catchUpMoment(session(true),true))
+        assertFalse("On the battery",catchUpMoment(session(true),false))
+        assertFalse("From the provider",catchUpMoment(session(false),true))
+        assertFalse("The film is over",catchUpMoment(session(true).copy(resting=true),true))
+        assertFalse("Not playing yet",catchUpMoment(session(true).copy(stage=StreamToStage.OPENING),true))
+        assertFalse(catchUpMoment(null,true))
+        assertTrue("This device sends the film",session(true).serving);assertFalse("The TV fetches it itself",session(false).serving)
+        assertTrue(session(false).copy(route=StreamToRoute.DLNA_TS).serving)
+    }
     @Test fun onlyHomeAddressesAreAccepted(){
         for(ok in listOf("10.0.0.4","192.168.1.20","172.16.0.1","172.31.255.1"))assertTrue(ok,privateIpv4(ok))
         for(no in listOf("8.8.8.8","172.32.0.1","192.169.1.1","192.168.1","192.168.1.256","tv.local","","127.0.0.1"))assertFalse(no,privateIpv4(no))
@@ -203,12 +230,136 @@ class StreamToTest{
         provider.shutdown()
     }
 
+    /** A title of this device, in memory, that tells what happened to it. */
+    private class Shelf(val bytes:ByteArray):KeptFile{
+        @Volatile var closed=0;@Volatile var opened=0
+        override val size get()=bytes.size.toLong()
+        override fun read(at:Long,into:ByteArray,length:Int):Int{val n=minOf(length,bytes.size-at.toInt());bytes.copyInto(into,0,at.toInt(),at.toInt()+n);return n}
+        override fun close(){closed++}
+        fun title(extension:String="mkv")=KeptTitle(extension){opened++;this}
+    }
+    @Test fun aScreenAsksAnyPart(){
+        assertNull(byteRange(null,10));assertNull(byteRange("bytes=0-1,4-5",10));assertNull(byteRange("bytes=5-2",10));assertNull(byteRange("items=0-1",10))
+        assertEquals(2L..4L,byteRange("bytes=2-4",10));assertEquals(2L..9L,byteRange("bytes=2-",10));assertEquals(2L..9L,byteRange("bytes=2-9999",10))
+        assertEquals(7L..9L,byteRange("bytes=-3",10));assertEquals(0L..9L,byteRange("bytes=-30",10))
+        for(outside in listOf("bytes=10-","bytes=-0","bytes=9999999999999999999-"))assertTrue(outside,byteRange(outside,10)!!.isEmpty())
+    }
+    @Test fun aKeptTitleIsServedInPartsAndClosedOnce()=runBlocking{
+        val shelf=Shelf(ByteArray(700_000){(it%251).toByte()})
+        StreamToServer(lo).use{server->
+            server.start();val url=server.keep(shelf.title())!!.url
+            assertTrue(url,url.endsWith(".mkv"))
+            val http=OkHttpClient.Builder().proxy(java.net.Proxy.NO_PROXY).build()
+            fun get(range:String?)=http.newCall(Request.Builder().url(url).apply{range?.let{header("Range",it)}}.build()).execute().use{Triple(it.code,it.headers,it.body!!.bytes())}
+            get(null).let{(code,h,b)->assertEquals(200,code);assertArrayEquals(shelf.bytes,b);assertEquals("bytes",h["Accept-Ranges"]);assertEquals("video/x-matroska",h["Content-Type"])}
+            get("bytes=300000-").let{(code,h,b)->assertEquals(206,code);assertArrayEquals(shelf.bytes.copyOfRange(300_000,700_000),b);assertEquals("bytes 300000-699999/700000",h["Content-Range"])}
+            assertEquals(416,get("bytes=700000-").first)
+            assertEquals("700000",fetch(url,method="HEAD").second["Content-Length"])
+            assertEquals(404,fetch(url.replace("1.mkv","2.mkv")).first)
+            assertEquals(0,shelf.closed);server.clear();assertEquals(404,fetch(url).first)
+        }
+        assertEquals("Closed exactly once",1,shelf.closed)
+    }
+    @Test fun aScreenThatStillReadsDoesNotKeepTheTitleOpen()=runBlocking{
+        val shelf=Shelf(ByteArray(40_000_000))
+        StreamToServer(lo).use{server->
+            server.start();val url=java.net.URI(server.keep(shelf.title())!!.url)
+            java.net.Socket(lo,url.port).use{s->
+                s.getOutputStream().write("GET ${url.path} HTTP/1.1\r\n\r\n".toByteArray());assertTrue(s.getInputStream().read()>0)
+                server.clear()
+                val end=System.nanoTime()+5_000_000_000L;while(shelf.closed==0 && System.nanoTime()<end)Thread.sleep(20)
+                assertEquals(1,shelf.closed)
+            }
+            assertNull("Nothing to open",server.keep(KeptTitle("mkv"){null}))
+        }
+        val late=Shelf(ByteArray(10));val gone=StreamToServer(lo).apply{close()}
+        assertNull(gone.keep(late.title()));assertEquals("A closed session leaves nothing open",1,late.closed)
+    }
+    @Test fun aKeptTitleNeverSendsTheAddressOfAProvider()=runBlocking{
+        val r=Renderer();val tv=renderer(r);val shelf=Shelf(ByteArray(100))
+        val d=DlnaDescription.fetch(javax.net.SocketFactory.getDefault(),tv.url("/d.xml").toString())!!
+        StreamToServer(lo).use{server->
+            server.start();val item=StreamToItem(movie,"Film",listOf(movie.url),0,ProfileContext.LOCAL,kept=shelf.title())
+            val link=DlnaLink(javax.net.SocketFactory.getDefault(),d,server,false);link.load(item,0,emptyList())
+            val sent=r.values("SetAVTransportURI","CurrentURI").single()!!
+            assertTrue(sent,sent.startsWith(server.url));assertEquals(100,fetch(sent).third.length)
+            assertFalse(r.calls.any{movie.url in it.second.textContent})
+            link.load(item.from(5_000),5_000,emptyList());assertEquals("Each start opens it again",2,shelf.opened);assertEquals(1,shelf.closed)
+            try{link.load(StreamToItem(movie,"Film",listOf(movie.url),0,ProfileContext.LOCAL,kept=KeptTitle("mkv"){null}),0,emptyList());fail()}catch(_:KeptTitleGone){}
+            link.close()
+        }
+        assertEquals(2,shelf.closed);tv.shutdown()
+        val device=StreamToDevice("id","TV","192.168.1.5",dlna="/d.xml",webOs=true,worked=StreamToRoute.DLNA)
+        assertEquals(listOf(StreamToRoute.DLNA_RELAY,StreamToRoute.PAGE),device.routes(true))
+        assertEquals(listOf(StreamToRoute.PAGE,StreamToRoute.DLNA_RELAY),device.copy(worked=StreamToRoute.PAGE).routes(true))
+    }
+
+    private fun bytes(vararg b:Int)=ByteArray(b.size){b[it].toByte()}
+    private val matroska=bytes(0x1A,0x45,0xDF,0xA3,0x8B,0x42,0x82,0x88)+"matroska".toByteArray()
+    @Test fun theFileItselfTellsWhatItIs(){
+        fun packets(size:Int,from:Int)=ByteArray(size*4).also{for(i in 0..3)it[from+i*size]=0x47}
+        assertEquals("mkv",fileExtension(matroska));assertEquals("webm",fileExtension(bytes(0x1A,0x45,0xDF,0xA3,0x87,0x42,0x82,0x84)+"webm".toByteArray()))
+        assertEquals("mp4",fileExtension(ByteArray(4)+"ftypisom".toByteArray()));assertEquals("mov",fileExtension(ByteArray(4)+"ftypqt  ".toByteArray()))
+        assertEquals("mp4",fileExtension(ByteArray(4)+"mdat".toByteArray()));assertEquals("avi",fileExtension("RIFF1234AVI LIST".toByteArray()))
+        assertEquals("ts",fileExtension(packets(188,0)));assertEquals("ts",fileExtension(packets(192,4)));assertEquals("mpg",fileExtension(bytes(0,0,1,0xBA)))
+        for(other in listOf(ByteArray(0),ByteArray(4096),"<html>".toByteArray(),bytes(0x47)))assertNull(fileExtension(other))
+    }
+    @Test fun aScreenHearsItsOwnNameForAFile(){
+        val sink="http-get:*:video/mp4:*,http-get:*:video/x-mkv:DLNA.ORG_OP=01"
+        assertEquals("video/x-mkv",typeFor("video/x-matroska",sink));assertEquals("video/mp4",typeFor("video/mp4",sink))
+        assertEquals("Not on the list: the usual name","video/x-msvideo",typeFor("video/x-msvideo",sink))
+        for(silent in listOf(null,"","*"))assertEquals("video/x-matroska",typeFor("video/x-matroska",silent))
+    }
+    @Test fun aWrongNameOfTheProviderDoesNotReachTheTv()=runBlocking{
+        val r=Renderer(sink="http-get:*:video/x-mkv:*");val tv=renderer(r);val sockets=SocketFactory.getDefault()
+        val shelf=Shelf(matroska+ByteArray(10_000))
+        StreamToServer(lo).use{server->
+            server.start();val link=DlnaLink(sockets,DlnaDescription.fetch(sockets,tv.url("/d.xml").toString())!!,server,true)
+            link.load(StreamToItem(movie,"Film",listOf(movie.url),0,ProfileContext.LOCAL,kept=shelf.title("mp4")),0,emptyList())
+            val url=r.values("SetAVTransportURI","CurrentURI").single()!!;val told=r.values("SetAVTransportURI","CurrentURIMetaData").single()!!
+            assertTrue(url,url.endsWith(".mkv"));assertTrue(told,told.contains("http-get:*:video/x-mkv:") && told.contains("size=\"${shelf.size}\""))
+            assertEquals("Looking inside is not fetching",0L,server.fetched)
+            val answer=fetch(url);assertEquals("video/x-mkv",answer.second["Content-Type"]);assertEquals(shelf.size,server.fetched)
+            assertTrue("Said the same way twice",told.contains(answer.second["contentFeatures.dlna.org"]!!))
+            link.close()
+        }
+        tv.shutdown()
+    }
+    @Test fun aScreenWithoutMkvIsRemembered(){
+        val d=StreamToDevice("id","TV","192.168.1.5",dlna="/d.xml",webOs=true)
+        assertEquals(listOf(StreamToRoute.DLNA,StreamToRoute.DLNA_RELAY,StreamToRoute.DLNA_TS,StreamToRoute.PAGE),d.routes(false,true))
+        assertEquals("Not asked again",listOf(StreamToRoute.DLNA_TS,StreamToRoute.PAGE),d.copy(mkv=false).routes(true,true))
+        assertEquals("Other files stay as they are",listOf(StreamToRoute.DLNA_RELAY,StreamToRoute.PAGE),d.copy(mkv=false).routes(true))
+        for(known in listOf(null,true,false))assertEquals(known,StreamToDevice.from(d.copy(mkv=known).json()).mkv)
+        assertNull("Saved by an older version",StreamToDevice.from(d.json().apply{remove("mkv")}).mkv)
+        assertEquals(false,takesMatroska("http-get:*:video/mp4:*"));assertEquals(true,takesMatroska("http-get:*:video/x-mkv:*"));assertEquals(true,takesMatroska("http-get:*:*:*"));assertNull(takesMatroska("http-get:*:audio/mpeg:*"));assertNull(takesMatroska(null))
+    }
+    @Test fun aScreenThatGivesUpIsNoticedAtOnce()=runBlocking{
+        val r=Renderer();val tv=renderer(r);val sockets=SocketFactory.getDefault()
+        StreamToServer(lo).use{server->
+            val link=DlnaLink(sockets,DlnaDescription.fetch(sockets,tv.url("/d.xml").toString())!!,server,false);link.load(item(0),0,emptyList())
+            r.state="STOPPED";repeat(5){assertEquals("Not started yet",ReceiverPhase.LOADING,link.poll()!!.phase)}
+            r.state="TRANSITIONING";assertEquals(ReceiverPhase.LOADING,link.poll()!!.phase)
+            r.state="STOPPED";assertEquals(listOf(ReceiverPhase.LOADING,ReceiverPhase.LOADING,ReceiverPhase.ERROR),List(3){link.poll()!!.phase})
+            link.load(item(0),0,emptyList());r.state="STOPPED";assertEquals("A new start is a new chance",ReceiverPhase.LOADING,link.poll()!!.phase)
+            link.close()
+        }
+        tv.shutdown()
+    }
+    @Test fun aRefusalTellsWhatCanBeDone(){
+        val dts=KeptContent("mkv","H.265",2160,listOf("DTS"),6_800_000_000)
+        assertTrue(refusedText(dts,0).contains("niets van dit bestand opgehaald"))
+        refusedText(dts,14_000_000).let{assertTrue(it,it.contains("Er zit DTS in") && it.contains("MKV · H.265 · 2160p · DTS · 6,8 GB") && it.contains("14 MB"))}
+        assertNull("One common track is enough",dts.copy(audio=listOf("TrueHD","Dolby Digital")).rare);assertEquals("AV1",dts.copy(video="AV1",audio=listOf("AAC")).rare)
+        assertTrue(refusedText(null,300_000).contains("300 kB"));assertFalse(refusedText(null,5_000_000).contains("Bestand:"))
+    }
+
     /** A DLNA player with the habits that were reported for TVs: it accepts a jump only while playing. */
-    private class Renderer(val refuse:Boolean=false):okhttp3.mockwebserver.Dispatcher(){
+    private class Renderer(val refuse:Boolean=false,val sink:String?=null):okhttp3.mockwebserver.Dispatcher(){
         val calls=java.util.Collections.synchronizedList(ArrayList<Pair<String,org.w3c.dom.Element>>());@Volatile var state="STOPPED";@Volatile var at="0:00:00"
         fun values(action:String,name:String)=calls.filter{it.first==action}.map{DlnaXml.text(it.second,name)}
         override fun dispatch(request:okhttp3.mockwebserver.RecordedRequest):MockResponse{
-            if(request.path=="/d.xml")return MockResponse().setBody("""<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0"><device><friendlyName>TV &amp; kamer</friendlyName><UDN>uuid:tv</UDN><serviceList><service><serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType><controlURL>/av</controlURL></service><service><serviceType>urn:schemas-upnp-org:service:RenderingControl:1</serviceType><controlURL>rc</controlURL></service></serviceList></device></root>""")
+            if(request.path=="/d.xml")return MockResponse().setBody("""<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0"><device><friendlyName>TV &amp; kamer</friendlyName><UDN>uuid:tv</UDN><serviceList><service><serviceType>urn:schemas-upnp-org:service:AVTransport:1</serviceType><controlURL>/av</controlURL></service><service><serviceType>urn:schemas-upnp-org:service:RenderingControl:1</serviceType><controlURL>rc</controlURL></service><service><serviceType>urn:schemas-upnp-org:service:ConnectionManager:1</serviceType><controlURL>cm</controlURL></service></serviceList></device></root>""")
             val action=request.getHeader("SOAPACTION")!!.trim('"').substringAfter('#');calls+=action to DlnaXml.parse(request.body.readUtf8())
             fun fault(code:Int)=MockResponse().setResponseCode(500).setBody("<e><errorCode>$code</errorCode></e>")
             val answer=when(action){
@@ -217,6 +368,7 @@ class StreamToTest{
                 "Seek"->if(state!="PLAYING")return fault(701) else {at=values("Seek","Target").last()!!;""}
                 "GetTransportInfo"->"<CurrentTransportState>$state</CurrentTransportState><CurrentTransportStatus>OK</CurrentTransportStatus>"
                 "GetPositionInfo"->"<TrackDuration>1:00:00</TrackDuration><RelTime>$at</RelTime>"
+                "GetProtocolInfo"->if(sink==null)return fault(401) else "<Source></Source><Sink>$sink</Sink>"
                 "GetVolume"->"<CurrentVolume>10</CurrentVolume>";"GetMute"->"<CurrentMute>1</CurrentMute>";"SetVolume"->"";else->return fault(401)}
             return MockResponse().setBody("<s:Envelope xmlns:s=\"x\"><s:Body><r>$answer</r></s:Body></s:Envelope>")
         }

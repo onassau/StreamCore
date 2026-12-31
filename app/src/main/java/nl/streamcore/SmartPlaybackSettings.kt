@@ -95,10 +95,10 @@ internal suspend fun originalLanguage(context:Context,media:Media):String? {
         (if(canDisable)listOf("off" to tr("Uit")) else emptyList())
     Box{
         OutlinedButton(onClick={open=true},enabled=enabled,modifier=Modifier.fillMaxWidth()){
-            Text(label+" · "+(options.find{it.first==selected}?.second ?: selected))
+            Text(label+" · "+flagged(selected,options.find{it.first==selected}?.second ?: selected))
         }
         DropdownMenu(expanded=open && enabled,onDismissRequest={open=false}){
-            options.forEach{(value,title)->DropdownMenuItem(text={Text(title)},onClick={change(value);open=false})}
+            options.forEach{(value,title)->DropdownMenuItem(text={Text(flagged(value,title))},onClick={change(value);open=false})}
         }
     }
 }

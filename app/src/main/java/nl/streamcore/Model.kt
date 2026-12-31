@@ -12,7 +12,11 @@ enum class MediaKind { MOVIE, SERIES, TV, EPISODE }
 data class Source(val id: String = UUID.randomUUID().toString(), val name: String, val url: String, val kind: SourceKind = SourceKind.AUTO, val user: String = "", val password: String = "", val epg: String = "", val allowHttp: Boolean = false, val enabled: Boolean = true)
 data class Account(val status: String, val active: Int?, val maximum: Int?, val expiry: Long?, val checked: Long = System.currentTimeMillis(), val formats: List<String> = emptyList())
 data class Media(val id: String, val source: String, val title: String, val kind: MediaKind, val url: String = "", val group: String = "", val epgId: String = "", val logo: String = "", val seriesId: String = "", val description: String = "", val season: Int = 0, val episode: Int = 0, val hls: Boolean = false, val providerOrder:Long?=null, val providerAdded:Long?=null, val releaseDate:Long?=null, val firstSeen:Long?=null, val artworkAlternatives:List<String> = emptyList(),val providerYear:Int?=null,val presentationKey:String?=null,val variantCount:Int=1,val variantLanguages:List<String> = emptyList())
-data class Programme(val channel: String, val title: String, val start: Long, val end: Long, val description: String = "")
+/** Everything besides the times that a guide may send; a source can leave out each of these. */
+data class ProgrammeDetails(val description:String="",val subTitle:String="",val episodes:List<GuideNumber> = emptyList(),val icon:String="",val categories:List<String> = emptyList(),val date:String="")
+/** The number as the guide wrote it, with the name of its notation, such as xmltv_ns or onscreen. */
+data class GuideNumber(val system:String,val value:String)
+data class Programme(val channel: String, val title: String, val start: Long, val end: Long, val description: String = "", val details: ProgrammeDetails = ProgrammeDetails(description))
 data class Snapshot(val items: List<Media> = emptyList(), val programmes: List<Programme> = emptyList(), val account: Account? = null, val synced: Long = 0, val warning: String? = null, val guideUrl: String = "")
 data class Xtream(val base: String, val user: String, val password: String) {
     fun api(action: String = "", extra: Map<String,String> = emptyMap()): String = base + "/player_api.php?" + (mapOf("username" to user, "password" to password) + (if(action.isNotEmpty()) mapOf("action" to action) else emptyMap()) + extra).entries.joinToString("&") { enc(it.key) + "=" + enc(it.value) }
@@ -59,7 +63,7 @@ fun syncError(stage: String,e: Exception): String = "$stage: ${when(e) {
     is java.net.UnknownHostException -> tr("server niet gevonden")
     is java.io.IOException -> tr("netwerk- of opslagfout")
     is IllegalArgumentException -> tr("ongeldige response of limiet bereikt")
-    else -> e.javaClass.simpleName.take(60)
+    else -> tr("onverwachte fout ({0})",e.javaClass.simpleName.take(60))
 }}"
 
 /** Parse explicit Xtream playlist/API links without interpreting arbitrary URL tokens. */

@@ -20,6 +20,9 @@ import kotlinx.coroutines.*
     var charging by remember{mutableStateOf(prefs.charging())}
     var stats by remember{mutableStateOf<PmiiStats?>(null)}
     var refresh by remember{mutableIntStateOf(0)}
+    var pictures by remember{mutableIntStateOf(prefs.pictureMiB())}
+    var pictureBytes by remember{mutableStateOf<Long?>(null)}
+    LaunchedEffect(pictures,refresh){pictureBytes=withContext(Dispatchers.IO){runCatching{PictureStore.get(app).run{trim();size()}}.getOrNull()}}
     var failure by remember{mutableStateOf(false)}
     var confirm by remember{mutableStateOf(false)}
     var resetting by remember{mutableStateOf(false)}
@@ -27,13 +30,13 @@ import kotlinx.coroutines.*
     var posterMode by remember{mutableIntStateOf(prefs.posterSetting())}
     var posterUpdating by remember{mutableStateOf(false)}
     var expanded by remember{mutableStateOf(false)}
+    fun mib(bytes:Long)=String.format(java.util.Locale.getDefault(),"%.1f MiB",bytes.toDouble()/MIB)
     LaunchedEffect(refresh,expanded){
         if(!expanded)return@LaunchedEffect
         failure=false
         try{stats=withContext(Dispatchers.IO){pmiiStats(app,vm.engine.db)}}
         catch(e:CancellationException){throw e}catch(_:Exception){failure=true}
     }
-    fun mib(bytes:Long)=String.format(java.util.Locale.getDefault(),"%.1f MiB",bytes.toDouble()/MIB)
     SettingsPage(tr("Titels en posters herkennen"),back,close,enabled=!resetting){
         SettingsToggle(tr("Lokale streammatching (PMII)"),vm.identityEnabled,vm::enableIdentityIndex)
         Text(tr("Herkent en onthoudt versies van dezelfde film of serie op dit apparaat, zonder extra streams te openen. Uit: automatische matching pauzeert; bestaande relaties blijven bewaard."),style=MaterialTheme.typography.bodySmall)
@@ -53,6 +56,13 @@ import kotlinx.coroutines.*
                 })
             }
         }
+        HorizontalDivider()
+        Text(tr("Bewaarde afbeeldingen"),style=MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+            for(value in PICTURE_SIZES)FilterChip(selected=pictures==value,onClick={pictures=value;prefs.setPictureMiB(value)},label={Text(if(value<1024)"$value MB" else "${value/1024} GB")})
+        }
+        Text(tr("Posters en achtergronden blijven versleuteld op dit apparaat, zodat ze niet steeds opnieuw worden gedownload. Is de ruimte vol, dan gaan de afbeeldingen weg die je het langst niet hebt gezien. Teksten en beoordelingen blijven staan.")+
+            (pictureBytes?.let{" "+tr("Nu in gebruik: {0}.",mib(it))} ?: ""),style=MaterialTheme.typography.bodySmall)
         TextButton(onClick={expanded=!expanded},modifier=Modifier.fillMaxWidth()){Text(if(expanded)tr("Instellingen en statistieken verbergen ▲") else tr("Instellingen en statistieken openen ▼"))}
         if(expanded){
             Text(tr("PMII-opslagbudget (zachte grens)"),style=MaterialTheme.typography.titleSmall)

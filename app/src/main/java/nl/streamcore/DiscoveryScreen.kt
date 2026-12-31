@@ -1,6 +1,5 @@
 package nl.streamcore
 
-import android.util.LruCache
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,7 +34,7 @@ import nl.streamcore.ipc.*
 
 /** Everything a discovery page needs from the current catalog. One index serves all collections and lists. */
 internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val kind:MediaKind,val scope:CatalogBrowseScope,val index:CatalogRailIndex?,val failed:Boolean,
-    val collections:List<CatalogRail>,val known:LruCache<CatalogRailRow,Media>,val openMedia:(Media,Boolean)->Unit,val openExternal:(String)->Unit,
+    val collections:List<CatalogRail>,val known:RailCards,val openMedia:(Media,Boolean)->Unit,val openExternal:(String)->Unit,
     /** Another window lies over the page; nothing here plays meanwhile. */
     val covered:Boolean=false,val openSettings:(SettingsPageId)->Unit={}){
     val series get()=kind==MediaKind.SERIES
@@ -49,21 +48,24 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     BackHandler{nav.back()}
     val shelf=vm.shelves[kind]
     val sources=vm.sources.filter{it.enabled}.map{it.id}
-    val plain=remember(kind,sources,vm.profile){CatalogBrowseScope(sources,kind,BrowseChoice(excludedRegions=vm.browsePreferences.read(kind,"").excludedRegions),"",null,Long.MAX_VALUE,null,0,"",vm.profile,"")}
+    val plain=remember(kind,sources,vm.profile){CatalogBrowseScope(sources,kind,BrowseChoice(excludedRegions=vm.browsePreferences.read(kind,"").excludedRegions),"",null,Long.MAX_VALUE,null,0,"",vm.profile)}
     val scope=if(nav.filtered && shelf!=null)shelf.scope else plain
     val session by IdentityPublication.session.collectAsState()
-    val load=rememberCatalogRails(vm,scope,session,remember(sources){identitySourceScope(sources)},vm.bundleEnabled,remember{vm.browsePreferences.genreRules()},remember{vm.browsePreferences.channelRules()},
+    val load=rememberCatalogRails(vm,scope,session,remember(vm.sources){bundleScope(vm.sources)},vm.bundleEnabled,remember{vm.browsePreferences.genreRules()},remember{vm.browsePreferences.channelRules()},
         enabled=route !is DiscoveryRoute.Swipe && route!=DiscoveryRoute.Live && route!=DiscoveryRoute.Lists && route!=DiscoveryRoute.Calendar && route!=DiscoveryRoute.SeriesOverview && route !is DiscoveryRoute.Series,initial=shelf?.takeIf{it.scope==scope}?.index)
     val collections=rememberCollectionRails(vm,load.index,kind,includeEmpty=true)
-    val known=remember(load.index){LruCache<CatalogRailRow,Media>(400)}
+    val known=remember(scope.request()){RailCards()}
     var opened by remember{mutableStateOf<Pair<Media,Boolean>?>(null)}
     var external by rememberSaveable{mutableStateOf<String?>(null)}
     val context=DiscoveryContext(vm,nav,kind,scope,load.index,load.failed,collections,known,{m,compact->opened=m to compact},{external=it},opened!=null || external!=null,openSettings)
     LaunchedEffect(route==DiscoveryRoute.Live){if(route==DiscoveryRoute.Live){opened=null;external=null}}
     val pages=rememberSaveableStateHolder()
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
-        Box(Modifier.fillMaxSize().safeDrawingPadding(),contentAlignment=Alignment.TopCenter){
-            pages.SaveableStateProvider(route.encode()+":"+kind.name){
+        // Choosing with cards fills the screen, like the player does.
+        WithProcessBar(vm,Modifier.safeDrawingPadding(),shown=route !is DiscoveryRoute.Swipe && route!=DiscoveryRoute.Live){Box(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter){
+            // A film series and a swipe order their own lookups.
+            val lists=route !is DiscoveryRoute.Series && route !is DiscoveryRoute.Swipe && route!=DiscoveryRoute.Live
+            OnScreenPosters(vm,lists && !context.covered){pages.SaveableStateProvider(route.encode()+":"+kind.name){
                 when(route){
                     DiscoveryRoute.Home->DiscoveryHome(context)
                     is DiscoveryRoute.Rail->RailPage(context,route.key)
@@ -77,10 +79,10 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
                     is DiscoveryRoute.Swipe->SwipePage(context,route.session)
                     DiscoveryRoute.Live->LiveLobbyPage(context)
                     DiscoveryRoute.SeriesOverview->FilmSeriesOverview(vm,nav::back,nav::close){nav.push(DiscoveryRoute.Series(it))}
-                    is DiscoveryRoute.Series->FilmSeriesPage(route.key,vm,nav::back,nav::close){opened=it to false}
+                    is DiscoveryRoute.Series->FilmSeriesPage(route.key,vm,nav::back,nav::close,covered=context.covered){opened=it to false}
                 }
-            }
-        }
+            }}
+        }}
     }
     external?.let{ref->ExternalTitleDialog(ref,vm,openMedia={external=null;opened=it to false}){external=null}}
     // Outside the filters of the page a title still opens; the regular details decide what can be played.
@@ -158,7 +160,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
                     if(rail.entries.isEmpty())Text(if(c.series)tr("Geen series in deze collectie.") else tr("Geen films in deze collectie."),Modifier.padding(horizontal=16.dp),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                     val entries=remember(rail){railEntries(rail)}
                     LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(horizontal=16.dp)){
-                        items(entries,key={it.key}){entry->Box(Modifier.width(112.dp)){EntryCard(entry,c)}}
+                        items(entries,key={it.place}){entry->Box(quietly(Modifier.width(112.dp))){EntryCard(entry,c)}}
                         val rest=rail.entries.size-entries.size
                         if(rest>0)item(key="more"){Box(Modifier.width(112.dp)){MoreCard(rest,open)}}
                     }
@@ -177,7 +179,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
 @Composable internal fun EntryCard(entry:CollectionEntry,c:DiscoveryContext,watched:Boolean=false,reason:String?=null){
     val row=entry.row
     if(row!=null)Column{
-        CatalogRowCard(row,c.kind,c.vm,c.scope,c.known,c.openMedia)
+        CatalogRowCard(row,c.kind,c.vm,c.scope,c.known,c.openMedia,compare=true)
         if(reason!=null)Text(reason,style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary,maxLines=3,overflow=TextOverflow.Ellipsis)
     }
     else ExternalTitleCard(entry.title!!,watched){c.openExternal(entry.title.ref)}
@@ -189,6 +191,8 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     val watched by remember(engine,c.vm.profile){engine.dao.observeWatch(c.vm.profile.id)}.collectAsState(initial=emptyList())
     val saved=remember(watched){watched.toSet()}
     var query by rememberSaveable{mutableStateOf("")}
+    var top by rememberSaveable{mutableIntStateOf(0)}
+    SearchBack(query){query="";top++}
     var chosen by rememberSaveable(filter){mutableStateOf(filter)}
     var order by rememberSaveable(sort){mutableStateOf(sort)}
     val shown by produceState(entries,entries,query,chosen,order){
@@ -197,7 +201,10 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
             if(order==sort)kept else sortEntries(kept,order)
         }
     }
-    LazyVerticalGrid(GridCells.Adaptive(108.dp),Modifier.fillMaxSize().testTag("collection-grid"),contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
+    val grid=rememberGridFrom(top)
+    // The header is the first place of the grid.
+    LookAhead(grid,shown,1){entry->entry.row?.let{row->c.known.get(row) ?: c.vm.railMedia(row,c.kind)?.also{c.known.put(row,it)}}}
+    LazyVerticalGrid(GridCells.Adaptive(108.dp),Modifier.fillMaxSize().testTag("collection-grid"),state=grid,contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
         horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
         item(span={GridItemSpan(maxLineSpan)}){
             Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -214,7 +221,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
             }
         }
         if(shown.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Text(if(loading && entries.isEmpty())tr("Titels worden opgehaald…") else tr("Geen titels voor deze keuze."),Modifier.padding(vertical=24.dp),color=MaterialTheme.colorScheme.onSurfaceVariant)}
-        items(shown,key={it.key},contentType={if(it.row!=null)"poster" else "external"}){entry->EntryCard(entry,c,entry.title?.ref in saved,reasons[entry.key])}
+        items(shown,key={it.place},contentType={if(it.row!=null)"poster" else "external"}){entry->Box(quietly(Modifier)){EntryCard(entry,c,entry.title?.ref in saved,reasons[entry.key])}}
     }
 }
 @Composable private fun RailPage(c:DiscoveryContext,key:String){
@@ -326,7 +333,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     var open by rememberSaveable{mutableStateOf<String?>(null)}
     if(titles.isNotEmpty())Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
         Text(tr("Via lijsten bewaard · {0} van {1} beschikbaar",titles.count{it.state==Availability.AVAILABLE},titles.size),style=MaterialTheme.typography.titleMedium)
-        LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){items(titles,key={it.ref}){t->Box(Modifier.width(108.dp)){ExternalTitleCard(t,true){open=t.ref}}}}
+        LazyRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){items(titles,key={it.ref}){t->Box(quietly(Modifier.width(108.dp))){ExternalTitleCard(t,true){open=t.ref}}}}
         HorizontalDivider()
     }
     open?.let{ref->ExternalTitleDialog(ref,vm,openMedia={open=null;openMedia(it)}){open=null}}
@@ -369,7 +376,9 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     Column(Modifier.widthIn(max=720.dp).fillMaxSize()){
         SettingsBar(tr("Lijsten ontdekken"),c.nav::back,c.nav::close)
         if(sources==null && problem==null || busy)LinearProgressIndicator(Modifier.fillMaxWidth())
-        LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+        var top by rememberSaveable{mutableIntStateOf(0)}
+        SearchBack(query){query="";submitted="";top++}
+        LazyColumn(Modifier.weight(1f),state=rememberListFrom(top),contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
             if(sources==null){
                 item{
                     if(problem!=null)Column(verticalArrangement=Arrangement.spacedBy(8.dp)){

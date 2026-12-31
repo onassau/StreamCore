@@ -1,19 +1,60 @@
-# Connect your media
+# Connecting your subscription
 
-[Documentation home](../README.md)
+<img src="../images/showcase/en/sources.webp" alt="Subscription in, library out. The sources of the app, and the films that came from them." width="100%">
+
+Add the account, playlist or stream you already have. StreamCore fetches what you choose and keeps it on your device.
+
+![Enter your source, choose what to fetch, and get a sorted library.](../diagrams/tour/sources.svg)
 
 ## Before you begin
-You need access to your own authorized media. Use HTTPS where supported; HTTP requires an explicit per-source opt-in and does not protect credentials in transit. Never post playlist URLs or login details in issue reports.
 
-## Add a connection
-Open **Connection** and add a source. Choose an Xtream-compatible server with your account details, an M3U/M3U8 playlist or a direct stream. Use the address and credentials provided by your service. Give the connection a recognizable name. If using optional metadata, you can [pair the companion](metadata.md) before adding the first source.
+- You need the details from your provider: a server address with a user name and password, or a playlist address.
+- StreamCore does not come with channels or films. Use only sources you are allowed to use.
 
-## Synchronize the catalog
-Choose the media types you want to import (movies, series, TV). Imports run in batches; wait for completion and check the counts. An unsuccessful or cancelled refresh preserves the previous active catalog generation. Disable sources or groups you do not want in your current browsing scope.
+## Adding a source
 
-For programme information, sync TV first and then EPG. Open the guide to browse current/upcoming programmes and open a channel. Programme availability, regional groups, poster art and reported connection limits depend on your source. Unknown account data is not guessed or tested by opening streams.
+1. Open the **Sources** tab and select **Add source**.
+2. Choose the kind of source.
 
-## Manage multiple sources
-Use distinct names and configure visibility/order by source, country or group. Filtered versions can optionally be shown in detail; disabled and hard-hidden sources remain excluded. All playback still resolves a specific original stream.
+   | Kind | You enter |
+   | --- | --- |
+   | Xtream | Server address, user name and password |
+   | M3U or M3U8 | The address of your playlist |
+   | Stream | The address of one stream |
 
-[Catalog browsing](catalog.md) · [Import troubleshooting](troubleshooting.md) · [Technical import design](../async-catalog.md).
+3. Give it a name you recognise.
+4. Choose what to fetch: films, series, TV channels and the guide.
+5. Select **Synchronize** and wait until the numbers appear.
+
+You are done when your films stand in the **Movies** tab.
+
+### http or https
+
+With `https` your login details travel encrypted. Some providers only offer `http`. StreamCore shows which one you use, and asks before it sends your details without encryption.
+
+## Keeping it up to date
+
+- Synchronize by hand with the round arrow, or let StreamCore do it when it starts: **Settings > Synchronization > Sources at startup**. There you choose the types, how often, and whether it waits for Wi-Fi or the charger.
+- After your channels, the [TV guide](../features/tv-guide.md) follows by itself.
+- When a synchronization fails or you stop it, your previous catalog stays as it was.
+
+## Two accounts at one provider
+
+Add each account as a source. **Sources** then shows one provider with its accounts in it, and every stream stands in your catalog once. [Two accounts at one provider](../features/two-accounts.md)
+
+## More than one provider
+
+Give them different names. You can switch a source off, change the order, and hide countries or groups. What you hide disappears everywhere at once. The same film at two providers [becomes one card](../features/bundles.md).
+
+## Good to know
+
+- Pictures, programme times and the number of connections come from your provider. What it does not send, StreamCore shows as unknown.
+- Never put a playlist address or password in a message or screenshot. In the app the full address of a stream shows `*U*` and `*P*` instead.
+
+## Removing a source
+
+Select the three dots at the source and choose to remove it. Its titles leave your catalog.
+
+## Related
+
+[Browsing](catalog.md) · [Troubleshooting](troubleshooting.md) · [How a catalog is read](../technical/async-catalog.md)

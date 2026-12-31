@@ -1,6 +1,5 @@
 package nl.streamcore
 
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -15,9 +14,7 @@ import androidx.compose.ui.unit.dp
 
 /** Render the chosen shape immediately; these are not clickable or fake media entries. */
 @Composable internal fun CatalogLoadingSkeleton(layout:CatalogLayout,density:CardDensity,kind:MediaKind){
-    val transition=rememberInfiniteTransition(label="catalog loading")
-    val alpha by transition.animateFloat(.35f,.7f,infiniteRepeatable(tween(1000,easing=FastOutSlowInEasing),RepeatMode.Reverse),label="placeholder pulse")
-    val fill=MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha=alpha*.3f)
+    val fill=placeholderFill()
     val corner=RoundedCornerShape(8.dp)
     Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){

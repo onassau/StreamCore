@@ -3,12 +3,17 @@ package nl.streamcore
 import android.content.Context
 import android.os.SystemClock
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.*
 
 /** Strict admission; paused queues are deliberately excluded to allow diagnostic isolation. */
-internal fun priorityAllowed(priority:Int,paused:Set<Int>,demand:Set<Int>,foreground:Boolean,idleMillis:Long):Boolean =
+internal fun priorityAllowed(priority:Int,paused:Set<Int>,demand:Set<Int>,foreground:Boolean,idleMillis:Long,
+    /** Nobody uses this device and it is on the charger, see [CatchUp]. */
+    catchUp:Boolean=false):Boolean =
     priority !in paused && demand.none{it<priority && it !in paused} &&
-        (priority<3 || (!foreground && idleMillis>=600_000L))
+        (priority<3 || catchUp || (!foreground && idleMillis>=600_000L))
+
+/** Which work steps back for a running task. An exchange with other devices ranks after P2, so only P3 and P4 wait for it. */
+internal fun demandLevel(id:String):Int?=if(id==PROCESS_MESH)2 else id.removePrefix("P").toIntOrNull()
 
 /** Cleanup can suspend and throw (including cancellation on dispatcher return). Always release. */
 internal suspend fun releaseAfterCleanup(cleanup:suspend ()->Unit,release:()->Unit){
@@ -17,6 +22,27 @@ internal suspend fun releaseAfterCleanup(cleanup:suspend ()->Unit,release:()->Un
 
 /** Background levels: switched on by whoever wants them. */
 internal val DEFAULT_PAUSED=setOf("3","4")
+
+/** One metadata request at a time. When it is free, the screen the user looks at goes first; equal levels keep their order. */
+internal class PriorityGate{
+    private class Waiter(val priority:Int){val turn=CompletableDeferred<Unit>()}
+    private val waiters=mutableListOf<Waiter>()
+    private var held=false
+    fun tryLock():Boolean=synchronized(waiters){!held.also{held=true}}
+    suspend fun lock(priority:Int){
+        val me=synchronized(waiters){if(!held){held=true;null} else Waiter(priority).also{waiters+=it}} ?: return
+        try{me.turn.await()}
+        // Cancelled at the moment of its turn: the next one must not wait for ever.
+        catch(e:CancellationException){if(!synchronized(waiters){waiters.remove(me)})unlock();throw e}
+    }
+    fun unlock(){synchronized(waiters){
+        val next=waiters.minByOrNull{it.priority}
+        if(next==null)held=false else{waiters.remove(next);next.turn.complete(Unit)}
+    }}
+    /** Something on screen waits for work that is not. */
+    fun wanted():Boolean=synchronized(waiters){waiters.any{it.priority<=1}}
+    suspend fun <T> withLock(priority:Int,block:suspend ()->T):T{lock(priority);return try{block()}finally{unlock()}}
+}
 
 internal object PriorityExecution {
     val paused=MutableStateFlow<Set<Int>>(emptySet())
@@ -38,11 +64,11 @@ internal object PriorityExecution {
         val trace=ProcessTrace.state.value
         return buildSet{
             if(q.detail)add(0)
-            if(q.visible>0 || q.viewportActive==1)add(1)
+            if(q.visible>0 || q.viewportActive==1 || ExternalArt.wanted)add(1)
             if(q.ahead>0 || q.viewportActive==2)add(2)
             q.buckets.filter{it.count>0}.forEach{add(bucketPriority(it.kind,it.priority,current))}
             q.identityActive?.let{add(ProcessTrace.identityPriority(it,current))}
-            trace.active.filter{it.phase!=tr("Wacht op beoordeling")}.mapNotNullTo(this){it.priority.removePrefix("P").toIntOrNull()}
+            trace.active.filter{it.phase!=tr("Wacht op beoordeling")}.mapNotNullTo(this){demandLevel(it.priority)}
         }
     }
     fun enabled(priority:Int)=priority !in paused.value && !ProcessTrace.executionPaused.value
@@ -50,18 +76,19 @@ internal object PriorityExecution {
         val now=SystemClock.elapsedRealtime()
         val pending=demand()
         if(IdentityBackground.foreground || pending.any{it<=2 && it !in paused.value})lastHigh=now
-        return enabled(priority) && priorityAllowed(priority,paused.value,pending,IdentityBackground.foreground,now-lastHigh)
+        return enabled(priority) && priorityAllowed(priority,paused.value,pending,IdentityBackground.foreground,now-lastHigh,CatchUp.now)
     }
     /** Each operation owns an isolated child. Cancellation unwinds resources, not the queue owner. */
-    suspend fun <T> run(priority:Int,block:suspend CoroutineScope.()->T):T?=coroutineScope{
+    @OptIn(ExperimentalCoroutinesApi::class) suspend fun <T> run(priority:Int,block:suspend CoroutineScope.()->T):T?=coroutineScope{
         if(!allowed(priority))return@coroutineScope null
         if(priority<=2)resetIdle()
         val task=async(start=CoroutineStart.LAZY,block=block)
         val watcher=launch{
-            while(!task.isCompleted){
-                if(!allowed(priority)){task.cancel();break}
-                delay(50)
-            }
+            // Looks again when something changed. What does not report itself, such as leaving the app, is seen within a quarter of a second.
+            merge(ProcessQueueState.state.map{},ProcessTrace.state.map{},paused.map{},ProcessTrace.executionPaused.map{}).conflate().transformLatest{
+                while(true){emit(allowed(priority));delay(250)}
+            }.first{!it}
+            task.cancel()
         }
         try{task.start();task.await()}
         catch(e:CancellationException){currentCoroutineContext().ensureActive();if(e is TimeoutCancellationException)throw e;null}

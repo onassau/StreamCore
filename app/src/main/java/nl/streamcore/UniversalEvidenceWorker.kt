@@ -13,7 +13,7 @@ internal suspend fun seedCatalogBuckets(context:Context,engine:CatalogEngine,ind
     val existing=dao.queueCounts()
     val pending=existing.sumOf{it.count}
     val current=IdentityBackground.activeKind
-    if(pending>8 || existing.any{(it.priority>0 || it.kind==current) && PriorityExecution.enabled(bucketPriority(it.kind,it.priority,current))})return
+    if(pending>8 || existing.any{(it.priority!=0 || it.kind==current) && PriorityExecution.enabled(bucketPriority(it.kind,it.priority,current))})return
     if(pending>0 && current !in setOf("MOVIE","SERIES"))return
     val prefs=context.getSharedPreferences("logical_catalog",Context.MODE_PRIVATE)
     val metadata=MetadataPreferences(context)
@@ -49,12 +49,13 @@ internal suspend fun needsBucketEvidence(context:Context,engine:CatalogEngine,ta
     val choice=if(prefs.automatic())ExtensionPreference(context).read() else null
     val language=prefs.language();val db=MetadataCacheDb.get(context)
     val cache=MetadataCache(db,engine.crypto,engine.db);val learned=TitleRulePreferences(context).read()
+    val company=RecentMetadataChecks.company(context,task.kind,task.identityTitle)
     for(row in rows){
         val media=runCatching{engine.crypto.media(row)}.getOrNull() ?: continue
-        if(PosterEvidence.read(engine.db,engine.crypto,row)==null && artworkUrls(media,sourceMap[row.source]).isNotEmpty())return true
+        if(PosterEvidence.read(engine.db,engine.crypto,row)==null && artworkUrls(media,sourceMap[row.source]).isNotEmpty() && !PosterEvidence.failed(context,engine.crypto,media))return true
         if(choice!=null && allowsAutomaticVisualMetadata(media,learned) &&
             cache.match(metadataCacheKey(media,language))==null && cache.readState(metadataCacheKey(media,language))==null &&
-            !RecentMetadataChecks.recent(db,RecentMetadataChecks.keys(context,media,choice,language,sources,learned)))return true
+            !RecentMetadataChecks.recentAutomatic(db,RecentMetadataChecks.keys(context,media,choice,language,learned,company)))return true
     }
     return false
 }
@@ -77,7 +78,7 @@ internal suspend fun collectBucketEvidence(context:Context,engine:CatalogEngine,
             if(IdentityBackground.browseLoading || IdentityBackground.busy || IdentityBackground.playing || ResourcePreferences(context).posterMode()!=PosterMatching.AUTO)break
             if(PosterEvidence.read(engine.db,engine.crypto,row)!=null)continue
             val media=runCatching{engine.crypto.media(row)}.getOrNull() ?: continue
-            if(artworkUrls(media,sourceMap[row.source]).isEmpty())continue
+            if(artworkUrls(media,sourceMap[row.source]).isEmpty() || PosterEvidence.failed(context,engine.crypto,media))continue
             if(attempts>=8){more=true;break}
             attempts++
             if(PosterEvidence.ensure(context,media,sourceMap[row.source],task.priority))succeeded++
@@ -108,90 +109,62 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
     val choice=ExtensionPreference(context).read() ?: return false
     val language=prefs.language()
     val db=MetadataCacheDb.get(context)
-    val cache=MetadataCache(db,engine.crypto,engine.db)
+    val lookups=MetadataEngine(context,db,engine.db,engine.crypto);val cache=lookups.cache
     val learned=TitleRulePreferences(context).read()
     val candidates=rows.mapNotNull{row->runCatching{engine.crypto.media(row)}.getOrNull()?.let{row to it}}
     // Prefer a reference with original visual evidence. Do not query one stream per variant.
     val ranked=mutableListOf<Triple<VisibleCatalog,Media,PosterFingerprint?>>()
-    val checkedKeys=mutableMapOf<String,List<String>>()
+    val company=RecentMetadataChecks.company(context,task.kind,task.identityTitle)
     for((row,media) in candidates){
         if(cache.match(metadataCacheKey(media,language))!=null || cache.readState(metadataCacheKey(media,language))!=null)continue
-        val keys=RecentMetadataChecks.keys(context,media,choice,language,sources,learned)
-        if(RecentMetadataChecks.recent(db,keys))continue
-        checkedKeys[metadataCacheKey(media,language)]=keys
+        if(RecentMetadataChecks.recentAutomatic(db,RecentMetadataChecks.keys(context,media,choice,language,learned,company)))continue
         if(allowsAutomaticVisualMetadata(media,learned))ranked+=Triple(row,media,PosterEvidence.read(engine.db,engine.crypto,row))
     }
     // First match the strongest compatible cluster; a divergent poster must not
     // monopolize the whole title bucket. Suppression is per physical candidate.
-    fun gateFor(m:Media)=metadataCacheKey(m,language)+":"+choice.component.flattenToString()+":"+choice.fingerprint
+    fun gateFor(m:Media)=MetadataSubject.gateKey(metadataCacheKey(m,language),choice)
     val available=ranked.filterNot{DetailLookupGate.blocked(gateFor(it.second))}
     val (row,media,_)=available.maxWithOrNull(compareBy<Triple<VisibleCatalog,Media,PosterFingerprint?>>{entry->
         val fp=entry.third
         if(fp==null)0 else ranked.count{other->other.third?.let{PosterMatching.possible(fp,it)}==true &&
             (entry.first.releaseYear==null || other.first.releaseYear==null || entry.first.releaseYear==other.first.releaseYear)}
     }.thenBy{if(it.third!=null)1 else 0}) ?: return false
-    val key=metadataCacheKey(media,language)
-    val keys=checkedKeys.getValue(key)
     val gateKey=gateFor(media)
     val rateKey=DetailLookupGate.rateKey(choice)
-    if(ProcessTrace.executionPaused.value || !DetailLookupGate.mutex.tryLock())return false
-    val trace=ProcessTrace.begin(ProcessTrace.media(media,"P"+ProcessTrace.identityPriority(task,IdentityBackground.activeKind),language),tr("Companion verbinden / status"))
-    var outcome=TraceResult.CANCELLED
-    var reason=tr("Geannuleerd of gewijzigd")
-    val connection=MetadataServiceClient(context,choice,trace)
-    try{
-        if(RecentMetadataChecks.recent(db,keys))return false
-        var noCandidates=false
-        val finished=withTimeoutOrNull(150_000L){
-            val query=presentationMetadataQuery(media,language,learned)
-            if(!query.valid())return@withTimeoutOrNull false
-            connection.connect();connection.status()
-            ProcessTrace.phase(trace,tr("Zoeken en kandidaten beoordelen"))
-            val (found,text)=searchRankedMetadata(query,connection::search)
-            noCandidates=text.choices.isEmpty()
-            var origin="AUTO_TITLE"
-            var proof:List<PosterFingerprint>?=null
-            val selected=automaticTextMetadataMatch(media,learned,query,text) ?: run{
-                val references=confirmedPosterReferences(context,engine.db,engine.crypto,media,sources)
-                if(references.isEmpty() || text.choices.size>W.MAX_PREFETCH){return@withTimeoutOrNull false}
-                ProcessTrace.phase(trace,tr("Kandidaatposters ophalen"))
-                val posters=collectCandidatePosters(connection,found,text.choices)
-                origin="AUTO_VISUAL"
-                proof=references
-                rankPosterMatches(query,text.choices,references,posters.images,posters.complete,
-                    requireFullPoster=requiresTitleReview(media,learned)).automatic ?: return@withTimeoutOrNull false
-            }
-            ProcessTrace.phase(trace,tr("Details ophalen"))
-            val record=connection.details(found,selected)
-            ProcessTrace.phase(trace,tr("Wacht op catalogusmutex / guarded save"))
-            CatalogEngine.gate.withLock{
-                val proofRevision=IdentityPublication.scopedChanges.value
-                if(proof!=null && confirmedPosterReferences(context,engine.db,engine.crypto,media,sources)!=proof)return@withLock
-                cache.save(key,record,identity=MetadataFilterIdentity.from(media),language=language,
-                    match=RememberedMetadataMatch.from(choice,record,media.identity().year,origin),requireUnchanged=true,guard={
-                        val current=engine.dao.playableRow(media.source,media.kind.name,media.id)
-                        (proof==null || IdentityPublication.scopedChanges.value==proofRevision) &&
+    val subject=lookups.subject(media,language,choice,learned,sources)
+    if(!subject.query.valid()){DetailLookupGate.suppress(gateKey,LOOKUP_PAUSE);return false}
+    if(subject.state!=null || subject.match!=null)return false
+    // The open page or list looks up its own titles; this must not take the turn in between.
+    if(ProcessQueueState.state.value.let{it.detail || it.visible>0} || ProcessTrace.executionPaused.value || !MetadataEngine.tryEnter())return false
+    val priority=ProcessTrace.identityPriority(task,IdentityBackground.activeKind)
+    return try{
+        MetadataEngine.session(context,choice,ProcessTrace.media(media,"P"+priority,language),priority,tr("Companion verbinden / status"),entered=true){
+            if(lookups.recentAutomatic(subject))return@session false
+            val answer=withTimeoutOrNull(150_000L){
+                open()
+                lookup(subject){search,ranking->
+                    if(ranking.choices.size>W.MAX_PREFETCH)null else byPoster(subject,search,ranking,lookups.references(subject)){lookups.withoutPoster(subject)}
+                }.also{found->if(found is MetadataAnswer.Found){
+                    phase(tr("Wacht op catalogusmutex / guarded save"))
+                    CatalogEngine.gate.withLock{
+                        lookups.commit(subject,found,row){
                             prefs.automatic() && IdentityBackground.metadataAllowed(context) && ResourcePreferences(context).posterMode()==PosterMatching.AUTO &&
-                            !IdentityBackground.busy && !IdentityBackground.playing && choice==ExtensionPreference(context).read() &&
-                            media.source in sources && current!=null && current.generation==row.generation &&
-                            posterLocator(engine.crypto,engine.crypto.media(current))==posterLocator(engine.crypto,media)
-                    })
-            }
-            true
+                                !IdentityBackground.busy && !IdentityBackground.playing && media.source in sources
+                        }
+                    }
+                }}
+            } ?: run{failed(MetadataServiceError(W.FAILED));return@session true}
+            done(if(answer is MetadataAnswer.Found)tr("Metadata verwerkt") else tr("Geen zekere match"))
+            lookups.unanswered(subject,answer)
+            DetailLookupGate.suppress(gateKey,LOOKUP_PAUSE)
+            false
         }
-        outcome=if(finished==null)TraceResult.FAILED else TraceResult.SUCCESS
-        reason=when(finished){true->tr("Metadata verwerkt");false->tr("Geen zekere match");null->tr("Timeout")}
-        if(finished==null)return true
-        if(noCandidates && finished==false)RecentMetadataChecks.completed(db,keys)
-        DetailLookupGate.suppress(gateKey,300_000L)
-        return false
-    }catch(e:CancellationException){throw e}
-    catch(e:Exception){
-        outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e)
-        if(e is MetadataServiceError && e.status in setOf(W.RATE_LIMIT,W.EXPIRED,W.BUSY))return true
-        val wait=if(e is MetadataServiceError && e.status==W.RATE_LIMIT)e.retrySeconds.coerceIn(1L,3600L)*1000L else 30_000L
-        DetailLookupGate.suppress(rateKey,wait)
-        DetailLookupGate.suppress(gateKey,maxOf(wait,300_000L))
-        return false
-    }finally{releaseAfterCleanup({withContext(NonCancellable+Dispatchers.Main.immediate){connection.close()}}){DetailLookupGate.mutex.unlock();ProcessTrace.finish(trace,outcome,reason)}}
+    }catch(e:Exception){
+        if(e is CancellationException && e !is TimeoutCancellationException)throw e
+        val pause=lookupPause(e)
+        if(pause.all>1500L)DetailLookupGate.suppress(rateKey,pause.all)
+        if(pause.again || pause.limited || pause.title==0L)return true
+        DetailLookupGate.suppress(gateKey,pause.title)
+        false
+    }
 }

@@ -36,7 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
@@ -104,14 +105,15 @@ internal fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:Mai
             vm.identityEpoch to gridState.layoutInfo.visibleItemsInfo.mapNotNull{i->
                 peekPresented(media,projection,i.index)
             }
-        }.collect{(_,visible)->vm.identityRunner.offer(visible)}
+        }.collectLatest{(_,visible)->delay(SCREEN_REST);vm.identityRunner.show(gridState,visible)}
     }
+    DisposableEffect(gridState){onDispose{vm.identityRunner.hide(gridState)}}
     LazyVerticalGrid(state=gridState,columns=if(density==CardDensity.LARGE && mKindSupportsExpanded(scope))GridCells.Fixed(1) else GridCells.Adaptive(density.width.dp),
         horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp),
         contentPadding=PaddingValues(bottom=16.dp)){
         items(projection?.size ?: media.itemCount,key=if(projection==null)media.itemKey{it.catalogKey()} else {i:Int->projection[i].media.catalogKey()}){i->
             presentedItem(media,projection,i)?.let{m->
-                Column{
+                Column((if(projection==null)Modifier else quietly()).joined(m.catalogKey(),m.variantCount)){
                 MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),
                     play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails,expanded=density==CardDensity.LARGE && m.kind in setOf(MediaKind.MOVIE,MediaKind.SERIES))
                 projection?.getOrNull(i)?.suggestions?.let{AttachedMatchSuggestions(it,vm){openDetails?.invoke(m,false)}}
@@ -171,7 +173,7 @@ internal fun MediaGridCard(m:Media,source:Source?,isFavorite:Boolean,position:Lo
                 }
             }
             Text(cardText.title,Modifier.fillMaxWidth().then(action).padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=if(poster)1 else 2,overflow=TextOverflow.Ellipsis)
-            MetadataCardDetails(cardText)
+            MetadataCardDetails(cardText,keepLine=poster)
             if(m.variantCount>1)Text(tr("{0} versies",m.variantCount),Modifier.helpTopic("card.versions"),style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis)
             if(vm?.seen(m)==true)Text(tr("Bekeken"),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary)
             vm?.seriesSummary(m)?.let{SeriesProgressLabel(it,lastObserved=true)}

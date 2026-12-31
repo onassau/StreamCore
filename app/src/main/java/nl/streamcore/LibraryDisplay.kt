@@ -24,8 +24,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 
 internal fun libraryGridCells(choice:BrowseChoice):GridCells =
     if(choice.layout==CatalogLayout.LIST)GridCells.Fixed(1)
@@ -35,12 +33,13 @@ internal fun libraryGridCells(choice:BrowseChoice):GridCells =
 @Composable internal fun PrivateStreamUrl(media:Media){
     var reveal by remember(media.source,media.id,media.url){mutableStateOf(false)}
     val safe=safeStreamOrigin(media.url)
+    val masked=remember(media.url){maskedStreamUrl(media.url)}
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())){
-        Text(if(reveal)media.url else safe,softWrap=false,style=MaterialTheme.typography.bodySmall)
+        Text(if(reveal)masked ?: media.url else safe,softWrap=false,style=MaterialTheme.typography.bodySmall)
     }
     if(safe!=tr("Onbekend")){
         TextButton(onClick={reveal=!reveal}){Text(if(reveal)tr("Stream-URL verbergen") else tr("Volledige stream-URL tonen"))}
-        if(reveal)Text(tr("Bevat mogelijk inloggegevens. Alleen lokaal zichtbaar."),style=MaterialTheme.typography.labelSmall)
+        if(reveal)Text(if(masked!=null)tr("*U* en *P* staan op de plek van je gebruikersnaam en wachtwoord.") else tr("Bevat mogelijk inloggegevens. Alleen lokaal zichtbaar."),style=MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -69,9 +68,10 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
         if(!grid)Row(Modifier.padding(start=12.dp,top=12.dp,bottom=12.dp),horizontalArrangement=Arrangement.spacedBy(12.dp)){
             EpisodePlay(media,vm)
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){EpisodeText(media,vm,metadata,choice.density,current)}
+            OfflineEpisodeButton(media,vm)
             EpisodeActions(media,vm,details)
         }else Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){EpisodePlay(media,vm);Spacer(Modifier.weight(1f));EpisodeActions(media,vm,details)}
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){EpisodePlay(media,vm);Spacer(Modifier.weight(1f));OfflineEpisodeButton(media,vm);EpisodeActions(media,vm,details)}
             EpisodeText(media,vm,metadata,if(choice.density==CardDensity.LARGE)CardDensity.LARGE else CardDensity.COMPACT,current)
         }
     }
@@ -108,8 +108,8 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
     val inspectionEnabled=remember(context,metadataRevision){MetadataPreferences(context).inspection()}
     if(!visible)return
     BackScreenChrome()
-    Dialog(onDismissRequest=onClose,properties=DialogProperties(usePlatformDefaultWidth=false)){
-        Surface(Modifier.fillMaxSize()){Box(Modifier.fillMaxSize()){
+    FullScreenDialog(onClose){
+        Surface(Modifier.fillMaxSize()){WithProcessBar(vm,Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))){
             val picture=rememberBackdrop(visual?.record?.details?.backdropBase64) ?: visual?.poster
             val surface=MaterialTheme.colorScheme.surface
             val height=LocalConfiguration.current.let{if(it.screenWidthDp>it.screenHeightDp)it.screenHeightDp*.6f else it.screenHeightDp*.42f}.dp
@@ -125,8 +125,9 @@ internal fun episodeMetadata(episodes:List<MetadataEpisode>,media:Media):Metadat
                 val position=progress?.position ?: vm.resumePosition(media)
                 Text(listOfNotNull(tr("Seizoen ")+media.season,tr("Aflevering ")+media.episode,metadata?.runtime?.let{"$it min"},tr("Bekeken").takeIf{vm.seen(media)}).joinToString("  ·  "),style=MaterialTheme.typography.labelLarge)
                 PlaybackActionBar(if(vm.resumePosition(media)>0)tr("Verder kijken") else tr("Afspelen"),play={vm.play(media)}){close->
-                    WatchMenuItems(vm,media,close)
+                    WatchMenuItems(vm,media,close=close)
                 }
+                OfflineStatus(media,vm)
                 if(position>0L){Text(playbackClock(position)+(progress?.duration?.let{" / "+playbackClock(it)} ?: ""),style=MaterialTheme.typography.labelMedium);vm.progressFraction(media)?.let{WatchProgressBar(it)}}
                 Text(metadata?.overview?.takeIf{it.isNotBlank()} ?: media.description.ifBlank{tr("Geen samenvatting beschikbaar.")},style=MaterialTheme.typography.bodyLarge)
                 Row{

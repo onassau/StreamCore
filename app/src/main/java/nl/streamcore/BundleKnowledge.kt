@@ -5,6 +5,10 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import nl.streamcore.ipc.ExternalScore
+import nl.streamcore.ipc.RatingsCodec
+import nl.streamcore.ipc.RatingsWire
+import org.json.JSONArray
 import org.json.JSONObject
 import java.text.Normalizer
 import java.util.Locale
@@ -70,13 +74,17 @@ internal data class LocalIdentity(val namespace:String,val externalId:String,val
     }
 }
 /** Description and artwork that go with a pushed identity. Never a locator, account or profile. */
-internal data class KnowledgeContent(val language:String,val record:MetadataRecord){
+/** [fetchedAt]: when the source delivered it, also after it went through other devices. An older version ignores it and [scores]. */
+internal data class KnowledgeContent(val language:String,val record:MetadataRecord,val fetchedAt:Long?=null,val scores:PeerScores?=null){
     fun encode():ByteArray?{
         val d=record.details
         // Smaller versions first give up what the other device can miss most easily.
         for(r in listOf(record,record.copy(extended=null),record.copy(extended=null,details=d?.copy(backdropBase64=null)),
             record.copy(extended=null,details=d?.copy(backdropBase64=null),posterBase64=null))){
-            val bytes=JSONObject().put("language",language).put("record",MetadataCache.encodeJson(r)).toString().toByteArray(Charsets.UTF_8)
+            val bytes=JSONObject().put("language",language).put("record",MetadataCache.encodeJson(r)).apply{
+                fetchedAt?.let{put("fetchedAt",it)}
+                scores?.let{s->put("ratingSources",RatingsCodec.sources(s.sources)).put("ratings",JSONArray(s.scores.map{JSONObject().put("source",it.source).put("rating",it.rating).put("votes",it.votes ?: JSONObject.NULL).put("fetchedAt",it.fetchedAt)}))}
+            }.toString().toByteArray(Charsets.UTF_8)
             if(bytes.size<=BundleWire.MAX_CONTENT)return bytes
         }
         return null
@@ -86,8 +94,19 @@ internal data class KnowledgeContent(val language:String,val record:MetadataReco
         fun decode(bytes:ByteArray):KnowledgeContent?=runCatching{
             require(bytes.size in 2..BundleWire.MAX_CONTENT)
             val j=JSONObject(String(bytes,Charsets.UTF_8));val language=j.getString("language");require(language in metadataLanguages)
-            MetadataCache.decodeJson(j.getJSONObject("record"))?.let{KnowledgeContent(language,it)}
+            MetadataCache.decodeJson(j.getJSONObject("record"))?.let{KnowledgeContent(language,it,if(j.has("fetchedAt"))j.getLong("fetchedAt").also{at->require(at>0)} else null,runCatching{scores(j)}.getOrNull())}
         }.getOrNull()
+        /** Optional next to the description: scores that cannot be read never cost the rest. */
+        private fun scores(j:JSONObject):PeerScores?{
+            if(!j.has("ratings"))return null
+            val sources=RatingsCodec.sources(j.getString("ratingSources"));val rows=j.getJSONArray("ratings")
+            require(rows.length()<=RatingsWire.MAX_SOURCES)
+            return PeerScores(sources,(0 until rows.length()).map{i->rows.getJSONObject(i).let{o->
+                val score=ExternalScore("score",o.getDouble("rating"),if(o.isNull("votes"))0 else o.getInt("votes"));require(score.valid())
+                val source=o.getString("source");require(sources.any{it.id==source && !it.own});val at=o.getLong("fetchedAt");require(at>0)
+                RatingView("",source,score.rating,if(o.isNull("votes"))null else score.votes,at)
+            }}.also{require(it.distinctBy{s->s.source}.size==it.size)})
+        }
     }
 }
 internal data class BundleItem(val row:VisibleCatalog,val domain:String,val basis:String,val identity:LocalIdentity)
@@ -99,7 +118,7 @@ internal data class KnowledgeConflict(val key:String,val identity:MetadataFilter
  * current catalog, provider scope and local evidence again; nothing shareable is staged on disk. */
 internal class BundleKnowledge(private val db:CatalogDb,private val md:MetadataCacheDb,private val crypto:CatalogCrypto,
     private val sources:()->List<Source>,private val language:()->String,private val choice:()->ExtensionChoice?,
-    private val posterMode:()->Int={0}){
+    private val posterMode:()->Int={0},private val ratings:RatingPreferences?=null){
     private val cache=MetadataCache(md,crypto,db)
     private val index=ProgressiveIdentityIndex(db,md,crypto,choice,posterMode)
     private fun locator(r:VisibleCatalog)=MetadataFilterIdentity(r.source,r.id,r.title,r.kind,r.releaseDate)
@@ -153,6 +172,19 @@ internal class BundleKnowledge(private val db:CatalogDb,private val md:MetadataC
         // Directly confirmed items first when a very large bundle exceeds one bounded exchange.
         return BundleEvidence(BundleEvidenceState.READY,items.sortedBy{if(it.basis==KnowledgeEntry.CONFIRMED)0 else 1}.take(BundleWire.MAX_ITEMS),identity)
     }
+    /** A title that is asked for on another device, or the answer to that: no identity and no metadata, only which title. */
+    suspend fun exportAway(kind:String,source:String,id:String,type:String,key:ByteArray,namespace:String=AwayWire.NAMESPACE,wide:Boolean=type==AwayWire.WISH):List<KnowledgeEntry>{
+        val domains=domains();val own=db.catalog().playableRow(source,kind,id)?.takeIf{it.source in domains} ?: return emptyList()
+        // Other versions of the same title help a device that has another provider.
+        val rows=(listOf(own)+if(wide)evidence(kind,source,id).items.map{it.row} else emptyList()).distinctBy{it.source to it.id}
+        return entries(rows.map{row->BundleItem(row,domains.getValue(row.source),if(row===own)KnowledgeEntry.CONFIRMED else KnowledgeEntry.RELATED,
+            LocalIdentity(namespace,type,row.releaseYear?.takeIf{it in 1888..2100} ?: 2000,1))}.take(BundleWire.MAX_ITEMS),Parcel.namespaces.getValue(namespace)(key))
+    }
+    /** The titles behind received entries, the version that the other device chose first. */
+    suspend fun locateAway(entries:List<KnowledgeEntry>,key:ByteArray):List<VisibleCatalog>{
+        val found=resolve(entries.map{it.providerToken to it.itemToken}.toSet(),Parcel.namespaces.getValue(entries.map{it.namespace}.distinct().single())(key))
+        return entries.sortedBy{if(it.basis==KnowledgeEntry.CONFIRMED)0 else 1}.flatMap{e->found[e.itemToken].orEmpty().filter{it.kind==e.kind}}
+    }
     private fun entries(items:List<BundleItem>,key:ByteArray):List<KnowledgeEntry>{
         val tokens=mutableMapOf<String,Pair<String,ProviderIntersection.ItemTokens>?>()
         return items.mapNotNull{item->
@@ -182,15 +214,17 @@ internal class BundleKnowledge(private val db:CatalogDb,private val md:MetadataC
         val e=evidence(kind,source,id)
         val identity=e.identity?.takeIf{e.state==BundleEvidenceState.READY} ?: return null
         for(l in listOf(language())+metadataLanguages.keys.filter{it!=language()})for(item in e.items){
-            val record=cache.readState(locator(item.row).key(l))?.record ?: continue
-            if(record.provider==identity.namespace && record.externalId==identity.externalId)return KnowledgeContent(l,record)
+            val key=locator(item.row).key(l);val saved=cache.readState(key) ?: continue
+            if(saved.record.provider==identity.namespace && saved.record.externalId==identity.externalId)
+                return KnowledgeContent(l,saved.record,saved.savedAt,ratings?.let{TitleRatings.share(md,it,key)})
         }
         return null
     }
 
     fun commonProviders(tokens:Set<String>,key:ByteArray):Set<String>{
         require(tokens.size<=BundleWire.MAX_PROVIDERS && tokens.all(ProviderIntersection::validToken))
-        return domains().values.mapNotNull{ProviderIntersection.providerToken("https://"+it,key)}.toSet().intersect(tokens)
+        val own=domains().values;val keys=listOf(key)+Parcel.namespaces.values.map{it(key)}
+        return own.flatMap{domain->keys.mapNotNull{ProviderIntersection.providerToken("https://"+domain,it)}}.toSet().intersect(tokens)
     }
 
     /** Exact visible local items for received tokens. Full scan: titles never cross the boundary. The
@@ -229,7 +263,13 @@ internal class BundleKnowledge(private val db:CatalogDb,private val md:MetadataC
     }
     suspend fun overlap(items:Set<Pair<String,String>>,key:ByteArray):Set<String>{
         require(items.size<=BundleWire.MAX_ITEMS)
-        return resolve(items,key).keys
+        // What is not metadata has tokens under a key of its own; the provider token tells which.
+        val domains=domains().values;var left=items;val found=mutableSetOf<String>()
+        for(own in Parcel.namespaces.values.map{it(key)}){
+            val providers=domains.mapNotNull{ProviderIntersection.providerToken("https://"+it,own)}.toSet()
+            val (asked,rest)=left.partition{it.first in providers};found+=resolve(asked.toSet(),own).keys;left=rest.toSet()
+        }
+        return found+resolve(left,key).keys
     }
 
     private suspend fun rejectedStreamHasIdentity(row:VisibleCatalog,entry:KnowledgeEntry,incoming:Set<Pair<String,String>>):Boolean{
@@ -323,11 +363,16 @@ internal class BundleKnowledge(private val db:CatalogDb,private val md:MetadataC
         if(content.language!=lang || record.provider!=entry.namespace || record.externalId!=entry.externalId || record.kind!=row.kind)return
         runCatching{
             val identity=locator(row);val key=identity.key(lang)
-            if(cache.readState(key)!=null)return
+            suspend fun scores(){content.scores?.let{s->ratings?.let{TitleRatings.receive(md,it,key,s)}}}
+            cache.readState(key)?.let{if(it.record.provider==record.provider && it.record.externalId==record.externalId)scores();return}
+            // The time on which the source delivered it, not the time on which it arrived here.
+            val now=System.currentTimeMillis();val delivered=minOf(content.fetchedAt ?: now,now)
+            if(delivered<now-MetadataRetention.KEEP)return
             val match=cache.match(key)
             if(match!=null && (match.provider!=record.provider || match.externalId!=record.externalId))return
-            cache.save(key,record,identity=identity,language=lang,expectedMatch=match,requireUnchanged=true,
+            val stored=cache.save(key,record,now=delivered,identity=identity,language=lang,expectedMatch=match,requireUnchanged=true,
                 match=match ?: peerMatch(row,entry,if(entry.basis==KnowledgeEntry.CONFIRMED)RememberedMetadataMatch.PEER else RememberedMetadataMatch.PEER_RELATED,selected))
+            if(stored)scores()
         }.onFailure{if(it is kotlinx.coroutines.CancellationException)throw it}
     }
 
@@ -380,7 +425,7 @@ internal class BundleKnowledge(private val db:CatalogDb,private val md:MetadataC
         fun open(context:Context):BundleKnowledge{
             val app=context.applicationContext;val store=Store(app)
             return BundleKnowledge(CatalogDb.open(app),MetadataCacheDb.get(app),store.catalogCrypto(),{store.sources()},
-                {MetadataPreferences(app).language()},{ExtensionPreference(app).read()},{ResourcePreferences(app).posterMode()})
+                {MetadataPreferences(app).language()},{ExtensionPreference(app).read()},{ResourcePreferences(app).posterMode()},RatingPreferences(app))
         }
     }
 }

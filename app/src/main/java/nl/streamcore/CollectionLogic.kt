@@ -146,10 +146,19 @@ internal fun parseRailLayout(text:String):RailLayout{
     val rows=text.lines().filter{it.length in 2..500 && it[0] in "+-"}.distinctBy{it.drop(1)}
     return RailLayout(rows.map{it.drop(1)},rows.filter{it[0]=='-'}.map{it.drop(1)}.toSet())
 }
-/** Placed rails keep their place. A new collection starts on top; a new provider category at the end. */
-internal fun arrangeRails(rails:List<CatalogRail>,layout:RailLayout,includeHidden:Boolean=false):List<CatalogRail>{
+/**
+ * Placed rails keep their place. A new collection starts on top; a new provider category at the end.
+ * Hiding a rail or placing a collection also stored where all others stood. While those still stand in their [usual] order
+ * nobody moved them, so they follow the order of [rails] in the places that they have.
+ */
+internal fun arrangeRails(rails:List<CatalogRail>,layout:RailLayout,includeHidden:Boolean=false,usual:List<String> = emptyList()):List<CatalogRail>{
     val shown=if(includeHidden)rails else rails.filter{it.key !in layout.hidden}
     if(layout.order.isEmpty())return shown.sortedBy{if(it.added)0 else 1}
-    val rank=layout.order.withIndex().associate{it.value to it.index}
+    val stored=layout.order.toHashSet();val standard=usual.filter{it in stored};val free=standard.toHashSet()
+    val order=if(layout.order.filter{it in free}!=standard)layout.order else{
+        val next=rails.map{it.key}.filter{it in free}.iterator()
+        layout.order.map{if(it in free && next.hasNext())next.next() else it}
+    }
+    val rank=order.withIndex().associate{it.value to it.index}
     return shown.sortedBy{rank[it.key] ?: if(it.added)-1 else Int.MAX_VALUE}
 }

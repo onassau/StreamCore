@@ -17,6 +17,7 @@ internal object BundleWire{
     const val MAX_PROVIDERS=16
     // Core -> add-on, on the existing discovered capability service.
     const val CAPABILITIES=110
+    /** Optional field "priority", 0 to 2; see [KnowledgeSync.priority]. */
     const val SYNC=111
     const val SYNC_STATUS=112
     const val DEVICES=113
@@ -71,6 +72,10 @@ class KnowledgeHostService:Service(){
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.IO)
     private val gate=Mutex()
     private val queued=java.util.concurrent.atomic.AtomicInteger()
+    internal companion object{
+        /** For tests: which question of the add-on got which status, never what it was about. */
+        @Volatile var answered:((Int,String)->Unit)?=null
+    }
     override fun onCreate(){
         super.onCreate()
         worker=HandlerThread("knowledge-host").apply{start()}
@@ -94,6 +99,7 @@ class KnowledgeHostService:Service(){
         fun send(body:Bundle){
             if(!authorized(uid))return
             body.putString("id",id);body.putInt("version",BundleWire.VERSION);body.putInt("operation",op)
+            answered?.invoke(op,body.getString("status").orEmpty())
             runCatching{reply.send(Message.obtain(null,BundleWire.HOST_RESPONSE).apply{this.data=body})}
         }
         fun status(value:String)=Bundle().apply{putString("status",value)}
@@ -122,7 +128,8 @@ class KnowledgeHostService:Service(){
                 fields("ref","key")
                 val ref=requireNotNull(data.getString("ref"));require(BundleWire.uuid(ref))
                 val row=dao.request(ref)
-                val entries=if(row==null)emptyList() else BundleKnowledge.open(this).export(row.kind,row.source,row.id,key())
+                val entries=if(row==null)emptyList() else if(Parcel.known(row.id))Parcel.of(this,row.id)?.let{BundleKnowledge.open(this).exportAway(row.kind,row.source,it.media,it.type,key(),it.namespace,it.wide)}.orEmpty()
+                    else BundleKnowledge.open(this).export(row.kind,row.source,row.id,key())
                 ok().apply{putStringArrayList("entries",ArrayList(entries.map{it.encode()}))}
             }
             BundleWire.PROVIDERS->{
@@ -141,16 +148,28 @@ class KnowledgeHostService:Service(){
                 val row=dao.request(ref);val push=row!=null && KnowledgeBatch.ids(row.id)==null
                 ok().apply{
                     putBoolean("push",push)
-                    if(push)BundleKnowledge.open(this@KnowledgeHostService).content(row!!.kind,row.source,row.id)?.encode()?.let{putByteArray("content",it)}
+                    if(push && Parcel.known(row!!.id))Parcel.of(this@KnowledgeHostService,row.id)?.let{putByteArray("content",it.content)}
+                    else if(push)BundleKnowledge.open(this@KnowledgeHostService).content(row!!.kind,row.source,row.id)?.encode()?.let{putByteArray("content",it)}
                 }
             }
             BundleWire.APPLY,BundleWire.APPLY_CONTENT->{
                 val extended=op==BundleWire.APPLY_CONTENT
                 if(!extended)fields("key","entries") else if(data.containsKey("content"))fields("key","entries","push","content") else fields("key","entries","push")
                 val push=!extended || data.getBoolean("push")
-                val content=if(extended && push)data.getByteArray("content")?.let(KnowledgeContent::decode) else null
                 val entries=list("entries",BundleWire.MAX_ITEMS).map(KnowledgeEntry::decode)
-                val result=ProcessTrace.run(TraceTask("knowledge-receive","P1",TraceType.SYNC,AppLanguage.context(this).getString(R.string.knowledge_title)),
+                if(entries.any{it.namespace in Parcel.namespaces}){
+                    require(entries.distinctBy{it.namespace to it.externalId}.size==1 && entries.distinctBy{it.kind}.size==1)
+                    val body=requireNotNull(data.getByteArray("content"));val rows=BundleKnowledge.open(this).locateAway(entries,key())
+                    val space=entries[0].namespace;val type=entries[0].externalId;val kind=entries[0].kind
+                    val r=ProcessTrace.run(meshReceived(space,type),AppLanguage.context(this).getString(R.string.knowledge_state_active),{r:PeerApplied->TraceResult.SUCCESS to if(r.applied>0)tr("Ontvangen") else tr("Geen wijzigingen")}){when(space){
+                        SeriesShareWire.NAMESPACE->SeriesShare.receive(this,type,body)
+                        WatchOnWire.NAMESPACE->WatchOn.receive(this,type,body,kind,rows)
+                        else->OfflineAway.receive(this,type,body,kind,rows)
+                    }}
+                    return ok().apply{putInt("applied",r.applied);putInt("same",r.same);putInt("conflict",r.conflict);putInt("rejected",r.rejected);putInt("unavailable",r.unavailable)}
+                }
+                val content=if(extended && push)data.getByteArray("content")?.let(KnowledgeContent::decode) else null
+                val result=ProcessTrace.run(TraceTask("knowledge-receive",PROCESS_MESH,TraceType.SYNC,AppLanguage.context(this).getString(R.string.knowledge_title)),
                     AppLanguage.context(this).getString(R.string.knowledge_state_active),{r:PeerApplied->TraceResult.SUCCESS to "${r.applied} · ${r.same} · ${r.conflict}"}){
                     BundleKnowledge.open(this).apply(entries,key(),push,content)
                 }

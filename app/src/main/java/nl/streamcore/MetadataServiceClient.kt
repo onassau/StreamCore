@@ -7,6 +7,9 @@ import nl.streamcore.ipc.*
 import nl.streamcore.ipc.ExtrasWire as X
 import nl.streamcore.ipc.ListsWire as L
 import nl.streamcore.ipc.MetadataWire as W
+import nl.streamcore.ipc.PeopleWire as P
+import nl.streamcore.ipc.RatingsWire as R
+import nl.streamcore.ipc.SubtitlesWire as T
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -77,6 +80,10 @@ internal fun parseHeadlessSearch(data:Bundle,kind:String):HeadlessSearch{
     return HeadlessSearch(requireNotNull(session),candidates)
 }
 
+/** A lookup that made way still has to end in the extension; 20 seconds covers its longest request. */
+private const val BUSY_LOOKUP=80
+/** The well-known series, a mark per series, and whether the extension also tells the own collection of a film in one of them. */
+internal data class SeriesOverview(val refs:List<ExternalSeriesRef>,val marks:Map<String,String>,val own:Boolean)
 /** A single interactive session. All client state is confined to the main dispatcher. */
 internal class MetadataServiceClient(context:Context,private val choice:ExtensionChoice,private var traceId:String?=null):AutoCloseable{
     private val context=context.applicationContext
@@ -159,7 +166,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
                     traceId?.let{ProcessTrace.retryFailure(it,e)}
                     traceId?.let{ProcessTrace.phase(it,tr("Rate limit · nieuwe poging over {0} s",wait))}
                     delay(wait*1000)
-                }else if(e.status==W.BUSY && busyRetries++<8 && (metered || op==W.STATUS || op in listOps || op==X.SEARCH || op==X.OPEN)){
+                }else if(e.status==W.BUSY && busyRetries++<(if(metered || op==W.STATUS || op in T.STATUS..T.FETCH)BUSY_LOOKUP else 8) && (metered || op==W.STATUS || op in listOps || op==X.SEARCH || op==X.OPEN)){
                     delay(250)
                 }else throw e
             }
@@ -171,7 +178,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         val id=UUID.randomUUID().toString()
         val p=Pending(id,op,CompletableDeferred())
         pending=p
-        traceId?.let{ProcessTrace.phase(it,when(op){W.STATUS->tr("Companion status");W.SEARCH->tr("Companion zoeken");W.ARTWORK->tr("Companion poster ophalen");W.DETAILS->tr("Companion details ophalen");W.REFRESH->tr("Companion vernieuwen");in listOps->tr("Lijst ophalen");else->tr("Companion IPC")})}
+        traceId?.let{ProcessTrace.phase(it,when(op){W.STATUS->tr("Companion status");W.SEARCH->tr("Companion zoeken");W.ARTWORK->tr("Companion poster ophalen");W.DETAILS->tr("Companion details ophalen");W.REFRESH->tr("Companion vernieuwen");in T.STATUS..T.FETCH->tr("Ondertitels ophalen");in listOps->tr("Lijst ophalen");else->tr("Companion IPC")})}
         try{
             send(op,Bundle(fields).apply{putInt("version",W.VERSION);putString("id",id);putInt(W.API_INTERVAL,MetadataPreferences(context).manualInterval());if(op in listOps)putString("appLanguage",AppLanguage.code)})
             val result=withTimeout(timeout){p.result.await()}
@@ -228,7 +235,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         require(Build.VERSION.SDK_INT<31 || link.isActivity && link.isImmutable)
         return link
     }
-    private val listOps=L.STATUS..L.SERIES_INDEX
+    private val listOps=L.STATUS..T.FETCH
     /** Every reference goes back only to the extension that issued it; the answer is data, never an address to open. */
     suspend fun listSources(language:String):List<ListSourceInfo>{
         val data=try{call(L.STATUS,Bundle().apply{putString("language",language)},timeout=60_000L)}
@@ -249,9 +256,9 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         val data=call(L.ITEMS,Bundle().apply{putString("source",source);putString("list",id);putInt("page",page);putString("language",language)},timeout=60_000L)
         return ListsCodec.page(requireNotNull(data.getString("page"))).also{require(it.page==page)}
     }
-    suspend fun listArtwork(refs:List<String>,landscape:Boolean,large:Boolean):Map<String,ByteArray>{
+    suspend fun listArtwork(refs:List<String>,landscape:Boolean,large:Boolean,portrait:Boolean=false):Map<String,ByteArray>{
         require(refs.size in 1..L.MAX_ARTWORK && refs.all{L.validRef(it)})
-        val data=call(L.ARTWORK,Bundle().apply{putStringArrayList("artwork",ArrayList(refs));putBoolean("landscape",landscape);putBoolean("large",large)},timeout=40_000L)
+        val data=call(L.ARTWORK,Bundle().apply{putStringArrayList("artwork",ArrayList(refs));putBoolean("landscape",landscape);putBoolean("large",large);if(portrait)putBoolean(P.PORTRAIT,true)},timeout=40_000L)
         return withContext(Dispatchers.Default){refs.withIndex().mapNotNull{(i,ref)->safePosterBytes(data.getByteArray("image$i"),landscape)?.let{ref to it}}.toMap()}
     }
     suspend fun titleServices(kind:String,id:String,language:String):Pair<List<String>,String>{
@@ -263,18 +270,18 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         if(e.status==W.INVALID && L.FEATURE_SERIES !in call(L.STATUS,Bundle().apply{putString("language",language)},timeout=60_000L).getString(L.FEATURES).orEmpty().split(","))throw MetadataServiceError(W.INCOMPATIBLE)
         throw e
     }
-    suspend fun seriesIndex(language:String)=seriesOverview(language).first
+    suspend fun seriesIndex(language:String)=seriesOverview(language).refs
     /** Known series and, from extensions that offer it, a mark per series that changes with its contents. */
-    suspend fun seriesOverview(language:String):Pair<List<ExternalSeriesRef>,Map<String,String>> =try{
+    suspend fun seriesOverview(language:String):SeriesOverview=try{
         val data=call(L.SERIES_INDEX,Bundle().apply{putString("language",language)},timeout=60_000L)
-        ListsCodec.seriesIndex(requireNotNull(data.getString("index"))) to data.getString("revisions")?.let(ListsCodec::revisions).orEmpty()
+        SeriesOverview(ListsCodec.seriesIndex(requireNotNull(data.getString("index"))),data.getString("revisions")?.let(ListsCodec::revisions).orEmpty(),data.getBoolean(L.OWN))
     }catch(e:MetadataServiceError){requireSeries(language,e)}
     /** A long series takes many paced requests. */
     suspend fun series(id:String,language:String):ExternalSeries?=
         call(L.SERIES,Bundle().apply{putString("list",id);putString("language",language)},timeout=120_000L).getString("series")?.let(ListsCodec::series)?.also{require(it.id==id)}
-    /** The series that contains one identified film; null when it is in none. */
-    suspend fun seriesOf(namespace:String,externalId:String,language:String):ExternalSeries?=try{
-        call(L.SERIES,Bundle().apply{putString("namespace",namespace);putString("externalId",externalId);putString("language",language)},timeout=120_000L).getString("series")?.let(ListsCodec::series)
+    /** The series that contains one identified film; null when it is in none. [own]: its own collection besides the well-known series; only for an extension that offers it. */
+    suspend fun seriesOf(namespace:String,externalId:String,language:String,own:Boolean=false):ExternalSeries?=try{
+        call(L.SERIES,Bundle().apply{putString("namespace",namespace);putString("externalId",externalId);putString("language",language);if(own)putBoolean(L.OWN,true)},timeout=120_000L).getString("series")?.let(ListsCodec::series)
             ?.also{s->require(s.items.any{it.namespace==namespace && it.externalId==externalId})}
     }catch(e:MetadataServiceError){requireSeries(language,e)}
     /** The identifier goes back only as part of its own namespace, so another extension cannot mistake it. */
@@ -286,6 +293,46 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         }
         return ListsCodec.schedule(requireNotNull(data.getString("schedule")))
     }
+    /** Scores of other sources. An extension without them, or with all of them switched off, has nothing to add. */
+    suspend fun ratingSources():List<RatingSourceInfo>{
+        val data=try{call(R.STATUS,timeout=10_000L)}
+            // An older extension does not know this operation.
+            catch(e:MetadataServiceError){throw if(e.status==W.INVALID)MetadataServiceError(W.INCOMPATIBLE) else e}
+        if(R.FEATURE !in data.getString(R.FEATURES).orEmpty().split(","))throw MetadataServiceError(W.INCOMPATIBLE)
+        return RatingsCodec.sources(requireNotNull(data.getString("sources")))
+    }
+    suspend fun ratings(source:String,ids:List<String>):List<ExternalScore>{
+        require(ids.size in 1..R.MAX_IDS)
+        val data=call(R.LOOKUP,Bundle().apply{putString("source",source);putStringArrayList("ids",ArrayList(ids))},timeout=60_000L)
+        return RatingsCodec.scores(requireNotNull(data.getString("scores"))).onEach{require(it.id in ids)}
+    }
+    /** Subtitle sources that are on in the extension; none is a normal answer. */
+    suspend fun subtitleSources():List<SubtitleSourceInfo>{
+        val data=try{call(T.STATUS,timeout=10_000L)}
+            // An older extension does not know this operation.
+            catch(e:MetadataServiceError){throw if(e.status==W.INVALID)MetadataServiceError(W.INCOMPATIBLE) else e}
+        if(T.FEATURE !in data.getString(T.FEATURES).orEmpty().split(","))throw MetadataServiceError(W.INCOMPATIBLE)
+        return SubtitlesCodec.sources(requireNotNull(data.getString("sources")))
+    }
+    suspend fun subtitleSearch(query:SubtitleQuery):SubtitleOffers{
+        val data=call(T.SEARCH,Bundle().apply{putString("query",SubtitlesCodec.query(query))},timeout=60_000L)
+        return withContext(Dispatchers.Default){SubtitlesCodec.offers(requireNotNull(data.getString("result")))}.also{r->require(r.offers.all{it.language in query.languages})}
+    }
+    /** The reference is only known to this connection; the answer is text, never an address. */
+    suspend fun subtitleText(ref:String):String{
+        require(W.validId(ref))
+        val data=call(T.FETCH,Bundle().apply{putString("ref",ref)},timeout=60_000L)
+        return withContext(Dispatchers.Default){SubtitlesCodec.unpack(requireNotNull(data.getByteArray("text")))}
+    }
+    suspend fun personWork(namespace:String,person:String,language:String):PersonWork{
+        require(P.reference.matches(person))
+        val data=try{call(P.WORK,Bundle().apply{putString("namespace",namespace);putString("person",person);putString("language",language)},timeout=40_000L)}
+            // An older extension does not know this operation.
+            catch(e:MetadataServiceError){throw if(e.status==W.INVALID)MetadataServiceError(W.INCOMPATIBLE) else e}
+        return withContext(Dispatchers.Default){PeopleCodec.work(requireNotNull(data.getString("work")))}
+    }
+    /** Something optional that the extension named in its status. */
+    fun offers(capability:String)=capability in capabilities
     suspend fun status(){
         val response=call(W.STATUS,timeout=5000L)
         capabilities=response.getString("capabilities").orEmpty().split(",").toSet()

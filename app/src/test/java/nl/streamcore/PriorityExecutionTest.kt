@@ -1,7 +1,6 @@
 package nl.streamcore
 
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import org.junit.Assert.*
 import org.junit.Test
@@ -23,6 +22,22 @@ class PriorityExecutionTest {
         }
         assertTrue(priorityAllowed(2,emptySet(),emptySet(),true,0))
     }
+    @Test fun aStoredFilmOnTheTvEndsTheWaitForQuiet(){
+        for(p in 3..4){
+            assertTrue("The app may even be open",priorityAllowed(p,emptySet(),emptySet(),true,0,catchUp=true))
+            assertFalse("What is on screen still goes first",priorityAllowed(p,emptySet(),setOf(1),false,0,catchUp=true))
+            assertFalse("Switched off stays off",priorityAllowed(p,setOf(3,4),emptySet(),false,0,catchUp=true))
+        }
+    }
+    @Test fun whatLeftTheScreenComesAfterWhatIsOnIt(){
+        assertEquals(1,bucketPriority("MOVIE",1,"MOVIE"));assertEquals(2,bucketPriority("MOVIE",-1,"MOVIE"));assertEquals(3,bucketPriority("MOVIE",0,"MOVIE"))
+        val bar=queueActions(QueueSnapshot(ahead=2,buckets=listOf(IdentityQueueCount("MOVIE",-1,3))),5,"MOVIE",null)
+        assertEquals("Shown as ahead",listOf("P2" to 5),bar.map{it.id to it.count})
+    }
+    @Test fun pausesGrowWhileNothingHappens(){
+        assertEquals(listOf(1_000L,1_000L,2_000L,10_000L,10_000L),listOf(0,1,2,10,500).map(::idlePause))
+        assertEquals(listOf(3_000L,10_000L,5_000L,10_000L),listOf(true to 0,true to 90,false to 0,false to 90).map{(linked,quiet)->shelfPause(linked,quiet)})
+    }
     @Test fun pausedQueuesCanBeIsolated(){
         assertFalse(priorityAllowed(0,setOf(0),emptySet(),true,0))
         assertTrue(priorityAllowed(1,setOf(0),setOf(0),true,0))
@@ -38,5 +53,27 @@ class PriorityExecutionTest {
         assertTrue(finished)
         assertTrue(gate.tryLock())
         gate.unlock()
+    }
+    @Test fun theOpenPageGoesBeforeWorkThatWaitedLonger()=runBlocking{
+        val gate=PriorityGate();val order=mutableListOf<String>()
+        assertTrue(gate.tryLock());assertFalse(gate.tryLock())
+        val jobs=listOf(3 to "background",1 to "list 1",1 to "list 2",0 to "details").map{(level,name)->launch{gate.withLock(level){order+=name;yield()}}}
+        yield()
+        assertTrue(gate.wanted())
+        gate.unlock();jobs.joinAll()
+        assertEquals(listOf("details","list 1","list 2","background"),order)
+        assertFalse(gate.wanted());assertTrue(gate.tryLock())
+    }
+    @Test fun aCancelledTurnPassesOn()=runBlocking{
+        val gate=PriorityGate();gate.tryLock()
+        val gone=launch{gate.withLock(0){fail("Cancelled")}}
+        val waiting=launch{gate.lock(3)}
+        yield()
+        assertTrue(gate.wanted())
+        // The turn is handed over and taken back before the coroutine runs.
+        gate.unlock();gone.cancel()
+        withTimeout(2_000){waiting.join()}
+        assertFalse(gate.tryLock())
+        gate.unlock();assertTrue(gate.tryLock())
     }
 }

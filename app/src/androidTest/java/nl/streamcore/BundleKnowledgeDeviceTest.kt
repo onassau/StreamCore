@@ -51,6 +51,28 @@ class BundleKnowledgeDeviceTest{
         val n=Node(50,url);val films=titles.mapIndexed{i,t->n.film("r$i",t)};n.catalog(*films.toTypedArray());return n to films
     }
 
+    /** Only which title: no identity from the metadata, and the version that was chosen first. */
+    @Test fun wishForAnotherDeviceFindsTheSameTitleAndNoMetadata()=runBlocking{
+        val (a,films)=sender();val (b,own)=receiver()
+        val entries=a.knowledge.exportAway("MOVIE",a.source,films[1].id,AwayWire.WISH,session)
+        assertEquals(setOf(AwayWire.NAMESPACE to AwayWire.WISH),entries.map{it.namespace to it.externalId}.toSet());assertEquals(3,entries.size)
+        assertEquals("The answer names one title",1,a.knowledge.exportAway("MOVIE",a.source,films[1].id,AwayWire.REPORT,session).size)
+        assertEquals(entries.map{it.providerToken}.toSet(),b.knowledge.commonProviders(entries.map{it.providerToken}.toSet(),session))
+        assertEquals(entries.map{it.itemToken}.toSet(),b.knowledge.overlap(entries.map{it.providerToken to it.itemToken}.toSet(),session))
+        assertEquals(own[1].id,b.knowledge.locateAway(entries,session).first().id);assertTrue(own.all{b.stored(it)==null})
+        val (c,_)=receiver("https://provider-b.invalid");assertTrue(c.knowledge.commonProviders(entries.map{it.providerToken}.toSet(),session).isEmpty())
+    }
+
+    /** The film goes on the same way, but an earlier StreamCore, which only knows the other keys, finds nothing of it. */
+    @Test fun aFilmForAnotherDeviceSpeaksItsOwnLanguage()=runBlocking{
+        val (a,films)=sender();val (b,own)=receiver()
+        val entries=a.knowledge.exportAway("MOVIE",a.source,films[1].id,WatchOnWire.ASK,session,WatchOnWire.NAMESPACE,true)
+        assertEquals(setOf(WatchOnWire.NAMESPACE to WatchOnWire.ASK),entries.map{it.namespace to it.externalId}.toSet());assertEquals(3,entries.size)
+        assertEquals(own[1].id,b.knowledge.locateAway(entries,session).first().id);assertTrue(own.all{b.stored(it)==null})
+        assertEquals(entries.map{it.providerToken}.toSet(),b.knowledge.commonProviders(entries.map{it.providerToken}.toSet(),session))
+        val before=setOf(session,AwayWire.key(session)).map{ProviderIntersection.providerToken("https://provider-a.invalid",it)}
+        assertTrue(entries.none{it.providerToken in before});assertFalse(entries.joinToString{it.encode()}.contains("Voorbeeld"))
+    }
     @Test fun wholeBundleAppliesWithoutCompanionSurvivesRestartAndIsIdempotent()=runBlocking{
         val (a,films)=sender();val (b,own)=receiver()
         val entries=a.export(films[1]) // the menu may be opened on another variant than the confirmed one
@@ -161,7 +183,7 @@ class BundleKnowledgeDeviceTest{
                 }
                 sql.execSQL("INSERT INTO metadata_match VALUES('kept',1,x'0102')");sql.version=3
             }
-            val md=Room.databaseBuilder(context,MetadataCacheDb::class.java,name).addMigrations(MetadataCacheDb.MIGRATION_3_4,MetadataCacheDb.MIGRATION_4_5,MetadataCacheDb.MIGRATION_5_6).build()
+            val md=Room.databaseBuilder(context,MetadataCacheDb::class.java,name).addMigrations(MetadataCacheDb.MIGRATION_3_4,MetadataCacheDb.MIGRATION_4_5,MetadataCacheDb.MIGRATION_5_6,MetadataCacheDb.MIGRATION_6_7,MetadataCacheDb.MIGRATION_7_8,MetadataCacheDb.MIGRATION_8_9,MetadataCacheDb.MIGRATION_9_10).build()
             try{assertEquals(1,md.cache().matchCount());assertEquals(listOf("kept"),md.links().unlinked());md.knowledge().putRequest(KnowledgeRequestRow("r","MOVIE","s","i",1,1,"PLANNED"));assertEquals("r",md.knowledge().unsubmitted().single().ref)}finally{md.close()}
         }finally{context.deleteDatabase(name)}
     }

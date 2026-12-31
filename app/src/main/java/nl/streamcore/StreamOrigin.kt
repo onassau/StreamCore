@@ -30,6 +30,6 @@ internal fun streamUrlComparison(first:String,second:String):Boolean? =
 
 internal fun streamUrlComparisonLabel(first:String,second:String):String=when(streamUrlComparison(first,second)){
     true->tr("Exact dezelfde stream-URL")
-    false->tr("Verschillende stream-URL's")
+    false->if(streamFile(first)?.let{a->streamFile(second)?.let{a.same(it,MediaKind.MOVIE)}}==true)tr("Dezelfde stream via een ander account") else tr("Verschillende stream-URL's")
     null->tr("Stream-URL niet vergelijkbaar")
 }

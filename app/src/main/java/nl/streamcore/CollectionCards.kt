@@ -1,5 +1,9 @@
 package nl.streamcore
 
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import android.content.Context
 import android.graphics.BitmapFactory
 import android.util.LruCache
@@ -27,19 +31,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import nl.streamcore.ipc.ExternalListItem
 import nl.streamcore.ipc.ListsWire
 import java.io.File
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 /** Pictures of titles that are not in the catalog: only what is on screen, in small batches, kept locally. */
 internal object ExternalArt{
-    private data class Key(val ref:String,val landscape:Boolean,val large:Boolean){val file get()=ref+(if(landscape)"-b" else if(large)"-l" else "-p")}
+    private data class Key(val ref:String,val landscape:Boolean,val large:Boolean,val portrait:Boolean=false){val file get()=ref+(if(portrait)(if(large)"-h" else "-s") else if(landscape)"-b" else if(large)"-l" else "-p")}
     private data class Wanted(val key:Key,val path:String,val result:CompletableDeferred<ByteArray?>)
     private const val MAX_DISK=64L*1024*1024
     private val memory=LruCache<String,ImageBitmap>(80)
@@ -47,15 +48,20 @@ internal object ExternalArt{
     private val queue=Channel<Wanted>(Channel.UNLIMITED)
     private val missing=LruCache<String,Long>(400)
     private var worker:Job?=null
+    private val waiting=java.util.concurrent.atomic.AtomicInteger()
+    /** A picture on screen waits. Its download has its own lane; background work steps aside for it. */
+    val wanted get()=waiting.get()>0
     private fun folder(context:Context)=File(context.cacheDir,"list-art").apply{mkdirs()}
-    fun peek(ref:String,landscape:Boolean=false,large:Boolean=false)=memory.get(Key(ref,landscape,large).file)
-    suspend fun load(context:Context,ref:String,landscape:Boolean=false,large:Boolean=false):ImageBitmap?{
-        val key=Key(ref,landscape,large);memory.get(key.file)?.let{return it}
+    fun peek(ref:String,landscape:Boolean=false,large:Boolean=false,portrait:Boolean=false)=memory.get(Key(ref,landscape,large,portrait).file)
+    /** [path]: the artwork key of something that is not one of the stored titles, such as a person. Empty when it has none. */
+    suspend fun load(context:Context,ref:String,landscape:Boolean=false,large:Boolean=false,portrait:Boolean=false,path:String?=null):ImageBitmap?{
+        val key=Key(ref,landscape,large,portrait);memory.get(key.file)?.let{return it}
         val bytes=withContext(Dispatchers.IO){
             val file=File(folder(context),key.file)
             if(file.isFile)runCatching{file.readBytes().also{file.setLastModified(System.currentTimeMillis())}}.getOrNull()?.let{safePosterBytes(it,landscape)}?.let{return@withContext it}
             // Do not ask again and again while the extension is away.
             if((missing.get(key.file) ?: 0L)>System.currentTimeMillis())return@withContext null
+            if(path!=null)return@withContext path.ifEmpty{null}?.let{fetch(context,key,it)}
             val item=Collections.engine(context).title(ref)?.item ?: return@withContext null
             fetch(context,key,(if(landscape)item.backdrop else item.poster) ?: return@withContext null)
         } ?: return null
@@ -68,16 +74,16 @@ internal object ExternalArt{
     private suspend fun fetch(context:Context,key:Key,path:String):ByteArray?{
         val wanted=Wanted(key,path,CompletableDeferred())
         synchronized(this){if(worker?.isActive!=true)worker=scope.launch{work(context.applicationContext)}}
-        queue.send(wanted)
+        waiting.incrementAndGet()
         // A card that scrolled away no longer waits, so its picture is skipped.
-        return try{wanted.result.await()}catch(e:CancellationException){wanted.result.cancel();throw e}
+        return try{queue.send(wanted);wanted.result.await()}catch(e:CancellationException){wanted.result.cancel();throw e}finally{waiting.decrementAndGet()}
     }
     private suspend fun work(context:Context){
         while(true){
             val batch=mutableListOf(queue.receive());delay(40)
             while(batch.size<ListsWire.MAX_ARTWORK)batch+=queue.tryReceive().getOrNull() ?: break
-            for((shape,rows) in batch.filter{!it.result.isCompleted}.groupBy{it.key.landscape to it.key.large}){
-                val found=try{Collections.request(context){it.listArtwork(rows.map{r->r.path}.distinct(),shape.first,shape.second)}}
+            for((shape,rows) in batch.filter{!it.result.isCompleted}.groupBy{Triple(it.key.landscape,it.key.large,it.key.portrait)}){
+                val found=try{Collections.request(context){it.listArtwork(rows.map{r->r.path}.distinct(),shape.first,shape.second,shape.third)}}
                     catch(e:TimeoutCancellationException){emptyMap()}catch(e:CancellationException){if(!currentCoroutineContext().isActive)throw e;emptyMap()}catch(_:Exception){emptyMap<String,ByteArray>()}
                 for(row in rows){
                     val bytes=found[row.path]
@@ -96,10 +102,10 @@ internal object ExternalArt{
         for(file in folder(context).listFiles().orEmpty().sortedByDescending{it.lastModified()}){total+=file.length();if(total>MAX_DISK)file.delete()}
     }
 }
-@Composable internal fun rememberExternalArt(ref:String?,landscape:Boolean=false,large:Boolean=false):ImageBitmap?{
+@Composable internal fun rememberExternalArt(ref:String?,landscape:Boolean=false,large:Boolean=false,portrait:Boolean=false,path:String?=null):ImageBitmap?{
     val context=LocalContext.current.applicationContext
-    var image by remember(ref,landscape,large){mutableStateOf(ref?.let{ExternalArt.peek(it,landscape,large)})}
-    LaunchedEffect(ref,landscape,large){if(ref!=null && image==null)try{image=ExternalArt.load(context,ref,landscape,large)}catch(e:CancellationException){throw e}catch(_:Exception){}}
+    var image by remember(ref,landscape,large,portrait){mutableStateOf(ref?.let{ExternalArt.peek(it,landscape,large,portrait)})}
+    LaunchedEffect(ref,landscape,large,portrait,path){if(ref!=null && image==null)try{image=ExternalArt.load(context,ref,landscape,large,portrait,path)}catch(e:CancellationException){throw e}catch(_:Exception){}}
     return image
 }
 
@@ -118,20 +124,27 @@ internal fun Availability.icon()=when(this){
     Availability.REMOVED->Icons.Default.RemoveCircleOutline
     Availability.MISSING->Icons.Default.RadioButtonUnchecked
 }
+/** The room of the lines under a poster, so nothing below it moves when they arrive. The same styles as in MediaGridCard. */
+@Composable internal fun CardLines(){
+    Text("",Modifier.padding(top=6.dp).clearAndSetSemantics{},style=MaterialTheme.typography.labelLarge)
+    Text("",Modifier.clearAndSetSemantics{},style=MaterialTheme.typography.labelSmall)
+}
 /** Colour is never the only signal: every state has its own symbol and text. */
-@Composable internal fun AvailabilityBadge(state:Availability,modifier:Modifier=Modifier,filled:Boolean=true){
-    val color=state.color()
+@Composable internal fun AvailabilityBadge(state:Availability,modifier:Modifier=Modifier,filled:Boolean=true,label:String=state.label){
+    val color by animateColorAsState(state.color(),tween(300),label="availability")
     Row(modifier.then(if(filled)Modifier.background(Color.Black.copy(alpha=.72f),MaterialTheme.shapes.small).padding(horizontal=5.dp,vertical=3.dp) else Modifier),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
         Icon(state.icon(),null,Modifier.size(11.dp),tint=color)
-        Text(state.label,style=MaterialTheme.typography.labelSmall.copy(letterSpacing=0.sp),color=if(filled)Color.White else color,maxLines=1,overflow=TextOverflow.Ellipsis)
+        Text(label,style=MaterialTheme.typography.labelSmall.copy(letterSpacing=0.sp),color=if(filled)Color.White else color,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
 }
-@Composable internal fun ExternalPoster(ref:String?,title:String,modifier:Modifier=Modifier,large:Boolean=false){
-    val image=rememberExternalArt(ref,large=large)
+@Composable internal fun ExternalPoster(ref:String?,title:String,modifier:Modifier=Modifier,large:Boolean=false,path:String?=null){
+    val image=rememberExternalArt(ref,large=large,path=path)
     Surface(modifier,shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){
-        if(image!=null)Image(image,null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
+        Crossfade(image,Modifier.fillMaxSize(),tween(180),label="poster"){shown->
+        if(shown!=null)Image(shown,null,Modifier.fillMaxSize(),contentScale=ContentScale.Crop)
         else Box(Modifier.fillMaxSize().padding(8.dp),contentAlignment=Alignment.Center){Text(title,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=5,overflow=TextOverflow.Ellipsis)}
+        }
     }
 }
 /** A title without a playable version. Same size and position as a regular card, clearly not playable. */
@@ -147,21 +160,33 @@ internal fun Availability.icon()=when(this){
     }
 }
 /** The regular catalog card, resolved from its row. Used by rails, collections and swipe results alike. */
-@Composable internal fun CatalogRowCard(row:CatalogRailRow,kind:MediaKind,vm:MainModel,scope:CatalogBrowseScope?,known:LruCache<CatalogRailRow,Media>,openDetails:(Media,Boolean)->Unit){
-    var media by remember(row,known){mutableStateOf(known.get(row))}
-    var resolved by remember(row,known){mutableStateOf(false)}
-    LaunchedEffect(row,known){if(media==null)media=vm.railMedia(row,kind)?.also{known.put(row,it)};resolved=true}
-    val m=media
-    if(m==null)Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){if(resolved)Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(tr("Niet beschikbaar"),style=MaterialTheme.typography.labelSmall)}}
-    else MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails,poster=true)
+@Composable internal fun CatalogRowCard(row:CatalogRailRow,kind:MediaKind,vm:MainModel,scope:CatalogBrowseScope?,known:RailCards,openDetails:(Media,Boolean)->Unit,
+    /** Offers the title for comparison with others, as the catalog does with what is on screen. */
+    compare:Boolean=false){
+    val (m,resolved)=rememberRailMedia(row,kind,vm,known)
+    if(m==null)Column{
+        Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){if(resolved)Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(tr("Niet beschikbaar"),style=MaterialTheme.typography.labelSmall)}}
+        CardLines()
+    }
+    else{
+        val place=remember{Any()}
+        if(compare){
+            LaunchedEffect(m,vm.identityEnabled,vm.identityEpoch){if(vm.identityEnabled){delay(SCREEN_REST);vm.identityRunner.show(place,listOf(m))}}
+            DisposableEffect(place){onDispose{vm.identityRunner.hide(place)}}
+        }
+        Box(Modifier.joined(row.source+":"+row.id,row.variantCount)){
+            MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,scope=scope,openDetails=openDetails,poster=true)
+        }
+    }
 }
 
-private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
-    val details=MetadataDetails(genres=genres,backdropBase64=safePosterBase64(backdrop,true))
-    return MetadataRecord(namespace,externalId,title,kind,year,overview,rating,votes,details=details).takeIf{it.valid()}
+/** Details of a title that is not, or not certainly, in the catalog. Found versions always open the regular details. An announced title leads with its trailer and facts. */
+@Composable internal fun ExternalTitleDialog(ref:String,vm:MainModel,visible:Boolean=true,openMedia:(Media)->Unit,notice:String?=null,depth:Int=0,close:()->Unit){
+    var person by remember(ref){mutableStateOf<CreditedPerson?>(null)}
+    ExternalTitlePage(ref,vm,visible,person!=null,openMedia,notice,if(depth<8){{person=it}} else null,close)
+    person?.let{PersonDialog(it,vm,Collections.language(LocalContext.current.applicationContext),depth){person=null}}
 }
-/** Details of a title that is not, or not certainly, in the catalog. Found versions always open the regular details. */
-@Composable internal fun ExternalTitleDialog(ref:String,vm:MainModel,visible:Boolean=true,openMedia:(Media)->Unit,notice:String?=null,close:()->Unit){
+@Composable private fun ExternalTitlePage(ref:String,vm:MainModel,visible:Boolean,behind:Boolean,openMedia:(Media)->Unit,notice:String?,openPerson:((CreditedPerson)->Unit)?,close:()->Unit){
     val context=LocalContext.current.applicationContext
     val askNotice=rememberWatchlistPermission(vm.profile)
     val engine=remember(context){Collections.engine(context)}
@@ -177,42 +202,52 @@ private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
     val watched by remember(engine,vm.profile){engine.dao.observeWatch(vm.profile.id)}.collectAsState(initial=emptyList())
     LaunchedEffect(ref,revision){withContext(Dispatchers.IO){info=engine.title(ref);links=engine.links(ref);attribution=engine.dao.attribution(ref).orEmpty()}}
     LaunchedEffect(ref){try{backdrop=ExternalArt.bytes(context,ref,true)}catch(e:CancellationException){throw e}catch(_:Exception){}}
-    if(!visible)return
+    val upcoming=info?.let{stillToCome(it.state,releaseMillis(it.item.released))}==true
+    val scroll=rememberScrollState()
+    // A search that was opened from this page lies on top of it.
+    val covered=!visible || vm.titleSearches.size>LocalSearchLayer.current
+    KeepScroll(scroll,covered)
+    var retry by remember(ref){mutableIntStateOf(0)}
+    // A title from a person's page came with little more than its name.
+    val sparse=info?.item?.overview?.isBlank()==true
+    val more=rememberUpcomingDetails(ref,info?.item,!covered,retry)
+    if(covered)return
     val poster=rememberExternalArt(ref)
     BackScreenChrome()
-    Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
-        Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){
+    FullScreenDialog(close){
+        Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.surface){WithProcessBar(vm,Modifier.safeDrawingPadding()){
             val title=info
-            val scroll=rememberScrollState()
-            Column(Modifier.fillMaxSize().safeDrawingPadding()){
+            Column(Modifier.fillMaxSize()){
                 Row(Modifier.fillMaxWidth().padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
                     IconButton(onClick=close){Icon(Icons.Default.ArrowBack,tr("Terug"))}
                     Text(tr("Details"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
+                    if(title!=null && upcoming)IconButton(onClick={vm.searchTitle(title.item.title,ref,MediaKind.valueOf(title.item.kind))}){Icon(Icons.Default.Search,tr("Zoeken naar {0}",title.item.title))}
                 }
                 if(title==null){LinearProgressIndicator(Modifier.fillMaxWidth());return@Column}
                 val item=title.item
-                val record=remember(item,backdrop){item.record(backdrop)}
+                // The stored state is from the last import; the date decides whether it is still to come.
+                val state=currentState(title.state,releaseMillis(item.released))
+                val picture=remember(backdrop){safePosterBase64(backdrop,true)}
+                val basic=remember(item,picture){item.record(picture)}
+                val record=remember(item,picture,more.record){item.record(picture,more.record) ?: basic}
                 val media=remember(item){Media(ref,"",item.title,MediaKind.valueOf(item.kind),releaseDate=releaseMillis(item.released),providerYear=item.year)}
                 Column(Modifier.weight(1f).verticalScroll(scroll)){
-                    ImmersiveDetailsHeader(media,null,record?.let{MetadataVisual(it,poster)},false){scroll.value}
+                    ImmersiveDetailsHeader(media,null,record?.let{MetadataVisual(it,poster)},false,poster={ExternalPoster(ref,item.title,it)}){scroll.value}
                     Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                         notice?.let{ArrivalNote(it,item.title,title.state==Availability.AVAILABLE)}
-                        AvailabilityBadge(title.state,filled=false)
-                        Text(when(title.state){
+                        AvailabilityBadge(state,filled=false)
+                        Text(when(state){
                             Availability.AVAILABLE->tr("Gevonden in je catalogus.")
                             Availability.POSSIBLE->tr("Er is een titel die hierop lijkt. Kies hieronder zelf of het dezelfde is.")
-                            Availability.SOON->tr("Verschijnt ")+(item.released?.let{LocalDate.parse(it).format(DateTimeFormatter.ofPattern("d MMMM yyyy",AppLanguage.locale))} ?: tr("binnenkort"))+"."
+                            Availability.SOON->tr("Verschijnt ")+(item.released?.let{releaseCountdown(LocalDate.parse(it))} ?: tr("binnenkort"))+"."
                             Availability.REMOVED->tr("Stond eerder in je catalogus, maar je bronnen bieden deze titel nu niet aan.")
                             Availability.MISSING->tr("Niet gevonden bij je bronnen. Zodra een synchronisatie deze titel vindt, verandert dit vanzelf.")
                         },style=MaterialTheme.typography.bodyMedium)
+                        // The same title and year without the full answer, so that the search for trailers runs once.
+                        if(upcoming)LocalTrailerSection(media,basic,vm,emptyList(),true,featured=true,stage=rememberBackdrop(record?.details?.backdropBase64))
                         links.firstOrNull{it.confirmed}?.let{found->
                             Button(onClick={openMedia(vm.engine.crypto.media(found.row))},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(8.dp));Text(tr("Bekijk versies"))}
                         }
-                        val saved=ref in watched
-                        if(saved)OutlinedButton(onClick={coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,false)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Bookmark,null);Spacer(Modifier.width(8.dp));Text(tr("Van watchlist verwijderen"))}
-                        else FilledTonalButton(onClick={askNotice();coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,true)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.BookmarkBorder,null);Spacer(Modifier.width(8.dp));Text(tr("Op watchlist zetten"))}
-                        if(saved && title.state!=Availability.AVAILABLE)WatchlistNotice(vm.profile)
-                        if(item.overview.isNotBlank())Text(item.overview,style=MaterialTheme.typography.bodyMedium)
                         if(links.isNotEmpty())DetailSection(tr("Gevonden bij je bronnen · ")+links.size,initiallyOpen=title.state==Availability.POSSIBLE){
                             links.forEach{link->
                                 val m=remember(link.row){vm.engine.crypto.media(link.row)}
@@ -227,9 +262,24 @@ private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
                                 }
                             }
                         }
+                        val saved=ref in watched
+                        if(saved)OutlinedButton(onClick={coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,false)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Bookmark,null);Spacer(Modifier.width(8.dp));Text(tr("Van watchlist verwijderen"))}
+                        else FilledTonalButton(onClick={askNotice();coroutine.launch(Dispatchers.IO){engine.watch(vm.profile.id,ref,true)}},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.BookmarkBorder,null);Spacer(Modifier.width(8.dp));Text(tr("Op watchlist zetten"))}
+                        if(saved && title.state!=Availability.AVAILABLE)WatchlistNotice(vm.profile)
+                        if(upcoming || sparse){
+                            DetailSection(tr("Samenvatting"),initiallyOpen=true){
+                                val overview=record?.overview.orEmpty()
+                                if(overview.isBlank() && more.loading)PlaceholderText() else Text(overview.ifBlank{tr("Nog geen samenvatting beschikbaar.")},style=MaterialTheme.typography.bodyMedium)
+                            }
+                            DetailSection(tr("Informatie"),initiallyOpen=true){UpcomingFacts(item,more){retry++}}
+                        }else if(item.overview.isNotBlank())Text(item.overview,style=MaterialTheme.typography.bodyMedium)
                         if(item.kind=="SERIES")DetailSection(tr("Seizoenen en afleveringen")){EpisodeOverview(ref,vm,null,openMedia)}
-                        LocalTrailerSection(media,record,vm,emptyList(),true)
-                        DetailSection(tr("Te zien bij streamingdiensten")){
+                        if(!upcoming)LocalTrailerSection(media,basic,vm,emptyList(),true)
+                        if(openPerson!=null){
+                            PeopleSections(more.record,more.loading,Collections.language(context),vm,behind,openPerson)
+                            more.record?.let{ExtendedMetadataSection(media,it,Collections.language(context),vm,behind,openMedia)}
+                        }
+                        if(!upcoming)DetailSection(tr("Te zien bij streamingdiensten")){
                             val now=services
                             if(now==null){
                                 Text(tr("Opgevraagd via de gekoppelde add-on, alleen als je hierop tikt."),style=MaterialTheme.typography.bodySmall)
@@ -248,7 +298,7 @@ private fun ExternalListItem.record(backdrop:ByteArray?):MetadataRecord?{
                     }
                 }
             }
-        }
+        }}
     }
 }
 /** Says why the app opened, before anything else on the page. */

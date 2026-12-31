@@ -269,6 +269,90 @@ class ProgressiveIdentityIndexTest{
             assertEquals(3,dao.groupedCount(ids,"MOVIE","","",false,session=IdentityPublication.session.value,sourceScope=scope).first())
         }finally{db.close();md.close()}
     }
+    /** The same title and identifier is one card, whichever version of the extension or paired device it came from. */
+    @Test fun oneIdentifierIsOneCardWhoeverVouchedForIt()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
+        val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
+        val release=Media("release","one","EN | Harbor Lights (2005)",MediaKind.MOVIE,"https://example.test/a",group="Adventure")
+        val test=release.copy(id="test",title="MULTI | Harbor Lights (2005)",url="https://example.test/b")
+        val translated=release.copy(id="translated",title="NL | Havenlicht (2005)",url="https://example.test/c")
+        val received=release.copy(id="received",title="DE | Hafenlicht (2005)",url="https://example.test/d")
+        val unmatched=release.copy(id="unmatched",title="FR | Havenlicht (2005)",url="https://example.test/e")
+        val other=release.copy(id="other",title="Other Film (2005)",url="https://example.test/f")
+        val all=listOf(release,test,translated,received,unmatched,other)
+        val ids=listOf("one");val cache=MetadataCache(md,crypto,db);val index=ProgressiveIdentityIndex(db,md,crypto)
+        try{
+            db.catalog().insert(all.map{crypto.row(it,"g")});db.catalog().activate(ActiveCatalog("one","MOVIE","g"))
+            suspend fun match(m:Media,component:String,pin:String,id:String="same",origin:String="AUTO_TITLE"):RememberedMetadataMatch{
+                val match=RememberedMetadataMatch(component,pin,"Example",id,"Havenlicht","MOVIE",2005,2005,origin)
+                cache.save(metadataCacheKey(m,"nl-NL"),MetadataRecord("Example",id,"Havenlicht","MOVIE",2005,"",8.0,100),identity=MetadataFilterIdentity.from(m),language="nl-NL",match=match)
+                return match
+            }
+            val first=match(release,"example/.Service","pin")
+            match(test,"example.uat/.Service","other-pin");match(translated,"example.uat/.Service","other-pin")
+            match(received,RememberedMetadataMatch.PEER_COMPONENT,RememberedMetadataMatch.PEER_COMPONENT,origin=RememberedMetadataMatch.PEER)
+            match(other,"example/.Service","pin","different")
+            for(m in all)assertTrue(index.process(PendingIdentity("MOVIE",m.identity().key,2,1L),ids))
+            val session=IdentityPublication.session.value;val scope=identitySourceScope(ids)
+            val rows=collapseRailProjection(db.readRailProjection(CatalogBrowseScope(ids,MediaKind.MOVIE,BrowseChoice(),"",null,Long.MAX_VALUE,null),session,scope,true))
+            assertEquals(listOf(1,5),rows.groupBy{it.presentationKey}.values.map{it.size}.sorted())
+            val rails=buildCatalogRails(rows,parseGenreRules(defaultGenreRulesText)!!,emptyMap(),"MOVIE").genres.single()
+            assertEquals("One card for five versions, and the other film",2,rails.cards.size)
+            assertEquals(2,db.catalog().groupedCount(ids,"MOVIE","","",false,session=session,sourceScope=scope).first())
+            // A stream without a match stands on the card, but is not one to switch to.
+            val versions=index.candidatesFor(release,ids).associateBy{it.media.id}
+            assertEquals(setOf("test","translated","received","unmatched"),versions.keys)
+            for(id in listOf("test","translated","received"))assertEquals(id,LocalVersionConfidence.CONFIRMED,versions.getValue(id).confidence)
+            assertEquals(LocalVersionConfidence.POSSIBLE,versions.getValue("unmatched").confidence);assertFalse(versions.getValue("unmatched").canonicalPeer)
+            assertTrue(index.candidatesFor(unmatched,ids).none{it.confidence==LocalVersionConfidence.CONFIRMED || it.canonicalPeer})
+            // The name that the card had while the extension was part of it.
+            val before="canonical:"+stableId("canonical-v2",crypto.identityToken("verified","example/.Service","pin","Example","same"),"2005")
+            assertEquals(before,ProgressiveIdentityIndex.earlierLogicalId(crypto,first))
+        }finally{db.close();md.close()}
+    }
+    /** An update that compares in another way: the title that opens takes the others on its card along, and not the rest of the catalog. */
+    @Test fun afterAnUpdateTheOtherTitlesOnACardComeAlong()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
+        val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
+        val open=Media("open","one","NL | Havenlicht (2005)",MediaKind.MOVIE,"https://example.test/a")
+        val subtitled=open.copy(id="subtitled",title="NL SUBS | Havenlicht (2005)",url="https://example.test/b")
+        val other=open.copy(id="other",title="Other Film (2005)",url="https://example.test/c")
+        val all=listOf(open,subtitled,other);val ids=listOf("one")
+        val cache=MetadataCache(md,crypto,db);val index=ProgressiveIdentityIndex(db,md,crypto);val dao=db.identityIndex()
+        try{
+            db.catalog().insert(all.map{crypto.row(it,"g")});db.catalog().activate(ActiveCatalog("one","MOVIE","g"))
+            for(m in all){
+                val id=if(m===other)"different" else "same"
+                cache.save(metadataCacheKey(m,"nl-NL"),MetadataRecord("Example",id,"Havenlicht","MOVIE",2005,"",8.0,100),identity=MetadataFilterIdentity.from(m),language="nl-NL",
+                    match=RememberedMetadataMatch("example/.Service","pin","Example",id,"Havenlicht","MOVIE",2005,2005,"AUTO_TITLE"))
+                assertTrue(index.process(PendingIdentity("MOVIE",m.identity().key,2,1L),ids))
+            }
+            assertEquals(listOf("subtitled"),index.candidatesFor(open,ids).map{it.media.id})
+            // As the version before stored it: another way of comparing, and other names for the cards.
+            for(m in all){
+                val title=m.identity().key
+                dao.saveCheckpoint(dao.checkpoint("MOVIE",title)!!.copy(algorithm=ProgressiveIdentityIndex.ALGORITHM-1))
+                dao.putMembers(dao.members("MOVIE",title).map{it.copy(logicalId="canonical:before-"+(if(m===other)"different" else "same"))})
+                dao.complete("MOVIE",title)
+            }
+            assertTrue(index.process(PendingIdentity("MOVIE",open.identity().key,2,1L),ids))
+            assertEquals(listOf(subtitled.identity().key to 2),dao.next(8).map{it.identityTitle to it.priority})
+            assertTrue(index.process(dao.next(1).single(),ids))
+            assertEquals("Each title once",0,dao.pendingCount())
+            assertEquals(listOf("subtitled"),index.candidatesFor(open,ids).map{it.media.id})
+        }finally{db.close();md.close()}
+    }
+    @Test fun aLinkedTrailerMovesAlongOnce(){
+        val prefs=profilePrefs(context,"extras_local",ProfileContext.LOCAL);val trailers=TrailerLocalPreferences(context,ProfileContext.LOCAL)
+        try{
+            prefs.edit().putString("test-old","content://example/trailer").commit()
+            trailers.adopt("test-new",listOf("test-none","test-old"))
+            assertEquals("content://example/trailer",trailers.read("test-new").toString());assertFalse(prefs.contains("test-old"))
+            prefs.edit().putString("test-old","content://example/another").commit()
+            trailers.adopt("test-new",listOf("test-old"))
+            assertEquals("The own choice stays","content://example/trailer",trailers.read("test-new").toString())
+        }finally{prefs.edit().remove("test-old").remove("test-new").commit()}
+    }
     @Test fun queueBoundAndOversizedBucketsFailClosed()=runBlocking{
         val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
         val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()

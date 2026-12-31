@@ -25,7 +25,6 @@ import androidx.paging.*
 import androidx.paging.compose.*
 import androidx.room.withTransaction
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
 import java.time.LocalDate
@@ -49,7 +48,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->tr("Films");"SERIES"->tr(
     var filters by rememberSaveable{mutableStateOf(false)}
     var diagnostics by rememberSaveable{mutableStateOf(false)}
     var choice by remember{mutableStateOf(vm.browsePreferences.readDisplay("timeline"))}
-    val ids=vm.sources.filter{it.enabled && (source.isEmpty() || it.id==source)}.map{it.id}.sorted()
+    val ids=sourceChoice(vm.sources.filter{it.enabled},source).map{it.id}.sorted()
     val commits by remember(dao,ids,kind){dao.observeCommits(ids,kind)}.collectAsState(initial=emptyList())
     val cursors by remember(dao,ids){dao.observeCursors(ids)}.collectAsState(initial=emptyList())
     val zone=ZoneId.systemDefault()
@@ -66,11 +65,10 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->tr("Films");"SERIES"->tr(
     val counts by remember(dao,ids,kind,bounds,selectedSession){dao.observeDayCounts(ids,kind,bounds.first,bounds.second,selectedSession)}.collectAsState(initial=emptyList())
     val rows=remember(dao,ids,kind,bounds,selectedSession,visibleAction){
         Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)){
-            dao.page(ids,kind,bounds.first,bounds.second,selectedSession,visibleAction)
+            dao.page(ids,kind,bounds.first,bounds.second,selectedSession,visibleAction).inPlace()
         }.flow
     }.collectAsLazyPagingItems()
-    var epoch by remember{mutableLongStateOf(0)}
-    LaunchedEffect(vm.engine.db){vm.engine.db.invalidationTracker.createFlow("catalog","active_catalog","visibility_rules","country_overrides","group_regions").collect{epoch++}}
+    val changes=rememberCatalogChanges(vm.engine.db)
     var opened by remember{mutableStateOf<Pair<Media,Boolean>?>(null)}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val current by rememberUpdatedState(active)
@@ -103,7 +101,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->tr("Films");"SERIES"->tr(
         if(filters){
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                 FilterChip(source.isEmpty(),{source="";selectedDay="";session=""},label={Text(tr("Alle bronnen"))})
-                for(s in vm.sources.filter{it.enabled})FilterChip(source==s.id,{source=s.id;selectedDay="";session=""},label={Text(s.name)})
+                for(g in providerGroups(vm.sources.filter{it.enabled}))FilterChip(g.any{it.id==source},{source=g.first().id;selectedDay="";session=""},label={Text(g.accountNames())})
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
                 for(k in listOf("","MOVIE","SERIES","TV"))FilterChip(kind==k,{kind=k;selectedDay="";session=""},label={Text(kindLabel(k))})
@@ -135,41 +133,41 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->tr("Films");"SERIES"->tr(
             Text(tr("Oudere wijzigingen zijn niet achteraf te classificeren. Alleen nieuwe vergelijkingen onderscheiden uitsluitend gewijzigde providerdatums."),style=MaterialTheme.typography.labelSmall)
         }
         CatalogDisplayControls(choice,0,false,null,countLabel=(categories.firstOrNull{it.first==visibleAction}?.second ?: tr("Weergave"))+" · "+(countMap[visibleAction] ?: 0)){choice=it;vm.browsePreferences.writeDisplay("timeline",it)}
-        key(day,selectedSession,source,kind,visibleAction){
+        OnScreenPosters(vm,active && opened==null){key(day,selectedSession,source,kind,visibleAction){
             LazyVerticalGrid(columns=if(choice.layout==CatalogLayout.LIST)GridCells.Fixed(1) else GridCells.Fixed(if(choice.density==CardDensity.COMPACT)3 else 2),modifier=Modifier.weight(1f).fillMaxWidth(),state=rememberLazyGridState(),
                 verticalArrangement=Arrangement.spacedBy(6.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=12.dp)){
-                if(rows.loadState.refresh is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
+                if(rows.itemCount==0 && rows.loadState.refresh is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
                 if(rows.loadState.refresh is LoadState.Error)item(span={GridItemSpan(maxLineSpan)}){TextButton(onClick=rows::retry){Text(tr("Opnieuw proberen"))}}
                 if(rows.itemCount==0 && rows.loadState.refresh is LoadState.NotLoading)item(span={GridItemSpan(maxLineSpan)}){Empty(tr("Geen zichtbare veranderingen"),tr("Synchroniseer een bron opnieuw of kies een andere dag of groep."))}
                 items(rows.itemCount,key=rows.itemKey{stableId(it.source,it.kind,it.generation,it.id)}){index->
                     rows[index]?.let{event->
-                        TimelineCard(event,vm,choice,epoch,technical,audio,subtitles,::details,::stillHere)
+                        TimelineCard(event,vm,choice,changes,quietly(Modifier),technical,audio,subtitles,::details,::stillHere)
                     }
                 }
                 if(rows.loadState.append is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
                 if(rows.loadState.append is LoadState.Error)item(span={GridItemSpan(maxLineSpan)}){TextButton(onClick=rows::retry){Text(tr("Meer items ophalen"))}}
             }
-        }
+        }}
     }
     opened?.let{(media,compact)->MediaDetailsDialog(media,vm,chooserOnly=compact,visibleDialog=active){opened=null}}
 }
 
-@Composable private fun TimelineCard(event:TimelineEvent,vm:MainModel,choice:BrowseChoice,epoch:Long,technical:Boolean,audio:List<String>,subtitles:List<String>,details:(Media,Boolean)->Unit,stillHere:()->Boolean){
-    var media by remember(event,epoch){mutableStateOf<Media?>(null)}
-    LaunchedEffect(event,epoch,vm.sources){
-        media=if(event.action=="REMOVED" || vm.sources.none{it.enabled && it.id==event.source})null else withContext(Dispatchers.IO){
+@Composable private fun TimelineCard(event:TimelineEvent,vm:MainModel,choice:BrowseChoice,changes:CatalogChanges,modifier:Modifier,technical:Boolean,audio:List<String>,subtitles:List<String>,details:(Media,Boolean)->Unit,stillHere:()->Boolean){
+    val sources=vm.sources.filter{it.enabled}.map{it.id}
+    val read=rememberKept<Media?>(event,listOf(sources,changes.hidden),changes.content,null){
+        if(event.action=="REMOVED" || event.source !in sources)null else withContext(Dispatchers.IO){
             vm.dao.playableRow(event.source,event.kind,event.id)?.takeIf{it.identityTitle==event.identityTitle}
                 ?.let{runCatching{vm.engine.crypto.media(it)}.getOrNull()}
         }
     }
-    val current=media
-    Column(verticalArrangement=Arrangement.spacedBy(2.dp)){
+    val current=read?.value
+    Column(modifier,verticalArrangement=Arrangement.spacedBy(2.dp)){
         if(current==null){
             Card(Modifier.fillMaxWidth().animateContentSize()){
                 Column(Modifier.padding(10.dp)){
                     Text(event.title,maxLines=4,overflow=TextOverflow.Ellipsis)
                     Text(kindLabel(event.kind),style=MaterialTheme.typography.labelSmall)
-                    Text(tr("Niet beschikbaar in deze momentopname"),style=MaterialTheme.typography.bodySmall)
+                    if(read!=null)Text(tr("Niet beschikbaar in deze momentopname"),style=MaterialTheme.typography.bodySmall)
                 }
             }
         }else{
@@ -266,6 +264,8 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->tr("Films");"SERIES"->tr(
                 FilterChip(mask and bit!=0,{val next=mask xor bit;prefs.setStartupMask(s.id,next);masks=masks+(s.id to next)},enabled=s.enabled,label={Text(label)})
             }
         }
+        var follow by remember(s.id){mutableStateOf(prefs.guideAfterTv(s.id))}
+        SettingsToggle(tr("Tv-gids ophalen na elke TV-synchronisatie"),follow){follow=it;prefs.setGuideAfterTv(s.id,it)}
     }
     Text(tr("Minimaal interval tussen volledige syncs"),style=MaterialTheme.typography.titleSmall)
     FlowRow(horizontalArrangement=Arrangement.spacedBy(6.dp)){

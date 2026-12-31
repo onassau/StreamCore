@@ -82,13 +82,26 @@ internal object KnowledgeSync{
             submit(context,row)
         }
     }
+    /** How soon somebody expects this on the other device. It only decides about the order, never about whether it arrives. */
+    internal fun priority(row:String)=when{
+        // Somebody holds a device in the hand and waits: "Watch here?" and the reply to it.
+        WatchOnWire.parse(row)?.first.let{it==WatchOnWire.ASK || it==WatchOnWire.ANSWER}->2
+        // Goes along in the background: automatic batches, changes to a film series, and where somebody stopped.
+        KnowledgeBatch.ids(row)!=null || SeriesShareWire.parse(row)!=null || WatchOnWire.parse(row)!=null || AwayWire.parse(row).let{it!=null && it.first!=AwayWire.WISH}->0
+        // Somebody pressed a button for this one title.
+        else->1
+    }
     internal suspend fun submit(context:Context,row:KnowledgeRequestRow):SyncStart{
         val dao=MetadataCacheDb.get(context).knowledge()
         val choice=KnowledgeSelection(context).read() ?: return SyncStart.SETUP
         val result=try{
-            bundleCall(context,choice,BundleWire.SYNC,Bundle().apply{
+            suspend fun ask(priority:Int)=bundleCall(context,choice,BundleWire.SYNC,Bundle().apply{
                 putString("ref",row.ref);putStringArrayList("targets",ArrayList(row.targets.split(',').filter{it.isNotBlank()}))
+                if(priority>0)putInt("priority",priority)
             })
+            val priority=priority(row.id)
+            // An add-on that does not know the field refuses it before it stores anything; there the request waits its turn.
+            ask(priority).let{if(priority>0 && it.getString("status")=="INVALID")ask(0) else it}
         }catch(e:TimeoutCancellationException){return SyncStart.DEFERRED}
         catch(e:CancellationException){throw e}
         catch(_:Exception){return SyncStart.DEFERRED}
@@ -142,6 +155,7 @@ internal class KnowledgePresence(context:Context){
                     automatic?.cancel()
                     automatic=scope.launch{
                         try{KnowledgeSync.resubmit(app)}catch(e:CancellationException){throw e}catch(_:Exception){}
+                        try{SeriesShare.catchUp(app)}catch(e:CancellationException){throw e}catch(_:Exception){}
                         KnowledgeAutoSync.run(app)
                     }
                 }

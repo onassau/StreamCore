@@ -26,6 +26,10 @@ class MetadataFilterTest {
         assertNotEquals(identity.key("nl-NL"),identity.key("en-US"))
         assertNotEquals(identity.token(),identity.copy(source="other").token())
         assertNotEquals(identity.token(),identity.copy(title="New").token())
-        assertFalse(identity.token().contains(","))
+        // Whatever a provider puts in a title, it stays one name in a list.
+        assertEquals(1,KeyList.of(identity.token()).size)
+        assertEquals(KeyList.of(listOf("a","é,'\u001F")),KeyList.of("a","é,'\u001F"))
+        assertNotEquals(KeyList.of("ab","c"),KeyList.of("a","bc"))
+        assertEquals(KeyList.NONE,KeyList.of(emptyList()))
     }
 }

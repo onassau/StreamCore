@@ -44,7 +44,7 @@ private fun advertisedHeight(title:String):Int {
     return if(tag=="4k" || tag=="uhd")2160 else tag.removeSuffix("p").toIntOrNull() ?: 0
 }
 
-private fun baseLanguage(tag:String):String {
+internal fun baseLanguage(tag:String):String {
     val language=normalizeTrackLanguageTag(tag).substringBefore('-')
     return when(language) {
         "nld","dut"->"nl"

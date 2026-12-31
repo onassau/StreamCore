@@ -21,10 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.paging.LoadState
-import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.collect
 
 @Composable internal fun LibraryBookmark(media:Media,vm:MainModel,modifier:Modifier=Modifier){
     val saved=vm.isWatchlisted(media)
@@ -36,11 +33,14 @@ import kotlinx.coroutines.flow.collect
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable internal fun MyLibraryScreen(vm:MainModel,selected:String,select:(String)->Unit,active:Boolean){
-    val section=LibrarySection.entries.firstOrNull{it.name==selected} ?: LibrarySection.CONTINUE
+@Composable internal fun MyLibraryScreen(vm:MainModel,selected:String,select:(String)->Unit,active:Boolean,covered:Boolean=false,browse:(MediaKind)->Unit={}){
+    val offline by OfflineShelf.state.collectAsState()
+    val section=LibrarySection.entries.firstOrNull{it.name==selected && (it!=LibrarySection.OFFLINE || offline.linked)} ?: LibrarySection.CONTINUE
     val enabledIds=vm.sources.filter{it.enabled}.map{it.id}.sorted()
     var search by rememberSaveable{mutableStateOf("")}
     var kind by rememberSaveable{mutableStateOf("")}
+    var top by rememberSaveable{mutableIntStateOf(0)}
+    SearchBack(search,active && !covered && section!=LibrarySection.OFFLINE){search="";top++}
     var filtersOpen by rememberSaveable{mutableStateOf(false)}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     val current by rememberUpdatedState(active to section)
@@ -51,14 +51,20 @@ import kotlinx.coroutines.flow.collect
     var choice by remember(section){mutableStateOf(vm.browsePreferences.readDisplay("library:"+section.name))}
     var opened by remember{mutableStateOf<Pair<Media,Boolean>?>(null)}
     fun details(media:Media,compact:Boolean){opened=media to compact}
+    // The pages of a journey carry their own title.
+    var travelPage by rememberSaveable{mutableStateOf("")}
     Column(Modifier.fillMaxSize().padding(horizontal=12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+        if(section!=LibrarySection.OFFLINE || travelPage.isEmpty())Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
             Text(section.label,style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
-            FilledTonalIconButton(modifier=Modifier.helpTopic("library.sections"),onClick={filtersOpen=!filtersOpen},colors=IconButtonDefaults.filledTonalIconButtonColors(containerColor=if(filtersOpen||search.isNotBlank()||kind.isNotBlank())MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)){Icon(Icons.Default.Tune,if(filtersOpen)tr("Filters sluiten") else tr("Filters openen"))}
+            if(offline.linked && section!=LibrarySection.OFFLINE)AssistChip(onClick={select(LibrarySection.OFFLINE.name)},label={Text(LibrarySection.OFFLINE.label+(offline.ready.size.takeIf{it>0}?.let{" · $it"} ?: ""))},
+                leadingIcon={Icon(Icons.Default.AirplanemodeActive,null,Modifier.size(18.dp))},modifier=Modifier.padding(end=8.dp).helpTopic("library.offline"))
+            if(section==LibrarySection.OFFLINE)TextButton(onClick={select(LibrarySection.CONTINUE.name)}){Text(LibrarySection.CONTINUE.label)}
+            else FilledTonalIconButton(modifier=Modifier.helpTopic("library.sections"),onClick={filtersOpen=!filtersOpen},colors=IconButtonDefaults.filledTonalIconButtonColors(containerColor=if(filtersOpen||search.isNotBlank()||kind.isNotBlank())MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)){Icon(Icons.Default.Tune,if(filtersOpen)tr("Filters sluiten") else tr("Filters openen"))}
         }
+        if(section==LibrarySection.OFFLINE){OfflineScreen(vm,travelPage,{travelPage=it},browse);return@Column}
         if(filtersOpen){
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            for(item in LibrarySection.entries.filter{it!=LibrarySection.RECOVER}){
+            for(item in LibrarySection.entries.filter{it!=LibrarySection.RECOVER && (it!=LibrarySection.OFFLINE || offline.linked)}){
                 FilterChip(section==item,{select(item.name)},label={Text(item.label)})
             }
         }
@@ -78,17 +84,17 @@ import kotlinx.coroutines.flow.collect
         }
         CatalogDisplayControls(choice,0,false,null,countLabel=tr("Weergave")){choice=it;vm.browsePreferences.writeDisplay("library:"+section.name,it)}
         if(!vm.initialized){LinearProgressIndicator(Modifier.fillMaxWidth());return@Column}
-        stateHolder.SaveableStateProvider(section.name){
+        OnScreenPosters(vm,active && !covered && opened==null){stateHolder.SaveableStateProvider(section.name+":"+top){
             when(section){
                 LibrarySection.WATCHLIST,LibrarySection.FAVORITES,LibrarySection.RECOVER->{
                     if(section==LibrarySection.RECOVER)Text(tr("Oude referenties kunnen meerdere versies bevatten. Kies zelf de juiste ster om ze opnieuw toe te voegen."),style=MaterialTheme.typography.bodySmall)
                     val collection=if(section==LibrarySection.WATCHLIST)LibraryCollection.WATCHLIST else LibraryCollection.FAVORITE
                     val aliases=rememberSearchAliasKeys(vm,enabledIds,kind,search)
-                    val rows=remember(vm,collection,enabledIds,kind,search,section,aliases){
-                        vm.libraryPage(collection,enabledIds,kind,search,section==LibrarySection.RECOVER,aliases)
-                    }.collectAsLazyPagingItems()
+                    val rows=rememberKeptPages(listOf(vm,vm.profile,section,enabledIds,kind,search),aliases){
+                        vm.libraryPage(collection,enabledIds,kind,search,section==LibrarySection.RECOVER,it)
+                    }
                     LazyVerticalGrid(columns=libraryGridCells(choice),modifier=Modifier.fillMaxSize(),state=rememberLazyGridState(),verticalArrangement=Arrangement.spacedBy(6.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
-                        if(rows.loadState.refresh is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
+                        if(rows.itemCount==0 && rows.loadState.refresh is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
                         if(rows.loadState.refresh is LoadState.Error)item(span={GridItemSpan(maxLineSpan)}){TextButton(onClick=rows::retry){Text(tr("Opnieuw proberen"))}}
                         if(section==LibrarySection.WATCHLIST)item(key="external",span={GridItemSpan(maxLineSpan)}){UnavailableWatchlist(vm,kind,search){details(it,false)}}
                         if(rows.itemCount==0 && rows.loadState.refresh is LoadState.NotLoading)item(span={GridItemSpan(maxLineSpan)}){
@@ -97,9 +103,9 @@ import kotlinx.coroutines.flow.collect
                         items(rows.itemCount,key=rows.itemKey{it.catalogKey()}){index->
                             rows[index]?.let{media->
                                 val play:()->Unit={if(media.kind==MediaKind.EPISODE)vm.openLegacyProgress(media,false,::stillHere) else vm.play(media)}
-                                if(choice.layout==CatalogLayout.GRID)MediaGridCard(media,vm.sources.find{it.id==media.source},vm.isFavorite(media),
+                                Box(quietly(Modifier)){if(choice.layout==CatalogLayout.GRID)MediaGridCard(media,vm.sources.find{it.id==media.source},vm.isFavorite(media),
                                     vm.resumePosition(media),play,{vm.favorite(media)},vm=vm,openDetails=::details)
-                                else MediaRow(media,vm,showArtwork=true,openDetails=::details,large=choice.density==CardDensity.LARGE,playOverride=play,compactActions=true)
+                                else MediaRow(media,vm,showArtwork=true,openDetails=::details,large=choice.density==CardDensity.LARGE,playOverride=play,compactActions=true)}
                             }
                         }
                         if(rows.loadState.append is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
@@ -108,12 +114,13 @@ import kotlinx.coroutines.flow.collect
                 }
                 else->LibraryHistory(vm,section,kind,search,choice,::stillHere,::details)
             }
-        }
+        }}
     }
     opened?.let{(media,compact)->MediaDetailsDialog(media,vm,chooserOnly=compact,visibleDialog=active){opened=null}}
 }
 
-private data class LibraryHistoryResult(val entries:List<WatchProgress>,val legacy:List<Media>,val artwork:Map<String,Media>,val groups:List<List<WatchProgress>> = entries.map{listOf(it)})
+private data class LibraryHistoryResult(val entries:List<WatchProgress>,val legacy:List<Media>,val artwork:Map<String,Media>,val groups:List<List<WatchProgress>>,
+    val bundles:Map<PhysicalCatalogKey,String?>)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun LibraryHistory(vm:MainModel,section:LibrarySection,kind:String,search:String,choice:BrowseChoice,stillHere:()->Boolean,details:(Media,Boolean)->Unit){
     if((section==LibrarySection.CONTINUE && !vm.continuityEnabled) || (section!=LibrarySection.CONTINUE && !vm.historyEnabled)){
@@ -121,38 +128,37 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
         return
     }
     var limit by rememberSaveable{mutableIntStateOf(100)}
-    var epoch by remember{mutableLongStateOf(0L)}
-    LaunchedEffect(vm.engine.db){
-        vm.engine.db.invalidationTracker.createFlow("catalog","active_catalog","visibility_rules","country_overrides","group_regions").collect{epoch++}
-    }
+    val changes=rememberCatalogChanges(vm.engine.db)
     val candidates=remember(vm.watchProgress,section,kind,search){libraryWatchSelection(vm.watchProgress.values,section,kind,search)}
-    var result by remember(section,kind,search,vm.sources,epoch){mutableStateOf<LibraryHistoryResult?>(null)}
     val publication by IdentityPublication.session.collectAsState()
     val scoped by IdentityPublication.scopedChanges.collectAsState()
-    LaunchedEffect(section,kind,search,vm.sources,epoch,candidates,limit,publication,scoped){
-            result=try{
-                val entries=vm.visibleHistory(candidates.take(limit),includePartial=section==LibrarySection.CONTINUE)
-                val legacy=if(section==LibrarySection.CONTINUE)vm.legacyContinueRows().filter{
-                    (kind.isEmpty() || it.kind.name==kind || (kind=="SERIES" && it.kind==MediaKind.EPISODE)) &&
-                        SearchNormalizer.matches(search,it.displayTitle())
-                }else emptyList()
-                val artwork=vm.historyArtwork(entries)
-                val sources=vm.sources.filter{it.enabled}.map{it.id}
-                val grouped=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
-                    entries.map{entry->
-                        val id=if(entry.kind==MediaKind.MOVIE)vm.engine.db.identityIndex().confirmedLogicalId(entry.source,entry.id,entry.kind.name,publication,identitySourceScope(sources)) else null
-                        (id ?: "physical:"+watchKey(entry.source,entry.id)) to entry
-                    }.groupBy({it.first},{it.second}).values.toList()
-                }
-                LibraryHistoryResult(entries,legacy,artwork,grouped)
-            }catch(e:CancellationException){throw e}
-            catch(_:Exception){LibraryHistoryResult(emptyList(),emptyList(),emptyMap())}
-    }
-    val current=result
+    val request=listOf(vm.profile,section,kind,search,vm.sources.filter{it.enabled}.map{it.id})
+    val hold=remember(request){BundleHold()}
+    val current=rememberKept(request,listOf(candidates,limit,changes.hidden),listOf(changes.content,publication,scoped),
+        LibraryHistoryResult(emptyList(),emptyList(),emptyMap(),emptyList(),emptyMap())){shown->
+        val entries=vm.visibleHistory(candidates.take(limit),includePartial=section==LibrarySection.CONTINUE)
+        val legacy=if(section==LibrarySection.CONTINUE)vm.legacyContinueRows().filter{
+            (kind.isEmpty() || it.kind.name==kind || (kind=="SERIES" && it.kind==MediaKind.EPISODE)) &&
+                SearchNormalizer.matches(search,it.displayTitle())
+        }else emptyList()
+        val artwork=vm.historyArtwork(entries)
+        val found=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
+            entries.associate{entry->PhysicalCatalogKey(entry.source,entry.id) to
+                if(entry.kind==MediaKind.MOVIE)vm.engine.db.identityIndex().confirmedLogicalId(entry.source,entry.id,entry.kind.name,publication,bundleScope(vm.sources)) else null
+            }
+        }
+        val bundles=hold.bundles(shown?.bundles.orEmpty(),found,android.os.SystemClock.elapsedRealtime())
+        again=bundles!==found
+        val grouped=entries.groupBy{bundles[PhysicalCatalogKey(it.source,it.id)] ?: "physical:"+watchKey(it.source,it.id)}.values.toList()
+        LibraryHistoryResult(entries,legacy,artwork,grouped,bundles)
+    }?.value
+    val book by WatchOn.state.collectAsState()
+    val elsewhere=if(section==LibrarySection.CONTINUE && search.isBlank())watchOffers(book,vm.watchProgress.values,vm.profile).filter{k->(kind.isEmpty() || k.kind==kind) && vm.sources.any{it.enabled && it.id==k.source}}.take(5) else emptyList()
     LazyVerticalGrid(columns=libraryGridCells(choice),modifier=Modifier.fillMaxSize(),state=rememberLazyGridState(),verticalArrangement=Arrangement.spacedBy(8.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
         if(current==null)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
+        if(elsewhere.isNotEmpty())item(key="elsewhere",span={GridItemSpan(maxLineSpan)}){WatchOnCard(vm,elsewhere)}
         if(current!=null){
-            if(current.entries.isEmpty() && current.legacy.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Empty(tr("Geen beschikbare items"),tr("Kijkstatus blijft lokaal bewaard; verborgen of niet-beschikbare streams worden niet getoond."))}
+            if(current.entries.isEmpty() && current.legacy.isEmpty() && elsewhere.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Empty(tr("Geen beschikbare items"),tr("Kijkstatus blijft lokaal bewaard; verborgen of niet-beschikbare streams worden niet getoond."))}
             items(current.groups,key={watchKey(it.first().source,it.first().id)}){group->
                 val entry=group.first()
                 val artwork=current.artwork[watchKey(entry.source,entry.id)]
@@ -190,7 +196,7 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
                         }
                     }
                 }
-                Card(Modifier.fillMaxWidth().animateContentSize().then(if(entry.kind==MediaKind.MOVIE && artwork!=null)
+                Card(quietly(Modifier.fillMaxWidth()).joined(watchKey(entry.source,entry.id),group.size).animateContentSize().then(if(entry.kind==MediaKind.MOVIE && artwork!=null)
                     Modifier.clickable{details(artwork,false)} else Modifier)){
                     if(choice.layout==CatalogLayout.LIST)Row(Modifier.padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         cover(Modifier.width(if(choice.density==CardDensity.LARGE)100.dp else 52.dp).aspectRatio(2f/3f))
@@ -215,7 +221,7 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
                     IconButton(onClick={vm.openLegacyProgress(media,false,stillHere)},enabled=!vm.busy){Icon(Icons.Default.PlayArrow,tr("Hervatten"))}
                     IconButton(onClick={vm.openLegacyProgress(media,true,stillHere)},enabled=!vm.busy){Icon(Icons.Default.Refresh,tr("Opnieuw"))}
                 }
-                Card(Modifier.fillMaxWidth().animateContentSize()){
+                Card(quietly(Modifier.fillMaxWidth()).animateContentSize()){
                     if(choice.layout==CatalogLayout.LIST)Row(Modifier.padding(8.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
                         cover(Modifier.width(if(choice.density==CardDensity.LARGE)100.dp else 52.dp).aspectRatio(2f/3f))
                         Text(rememberMetadataCardText(media,visual?.record).title,modifier=Modifier.weight(1f),style=MaterialTheme.typography.titleSmall,maxLines=3,overflow=androidx.compose.ui.text.style.TextOverflow.Ellipsis)

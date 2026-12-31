@@ -21,13 +21,16 @@ data class TimelineCount(val action:String,val count:Int)
 
 /* SQL works on staged and prior active rows before pruning. Never compares randomized ciphertext. */
 private const val OLD="catalog o INNER JOIN active_catalog a ON a.source=o.source AND a.kind=o.kind AND a.generation=o.generation"
+// A stream that another account at the provider shows did not come or go here.
+private const val OLD_OR_COPY="catalog o INNER JOIN active_catalog a ON a.source=o.source AND a.kind=o.kind AND o.generation IN (a.generation,a.copies)"
 private const val OLD_MATCH="o.source=n.source AND o.kind=n.kind AND o.id=n.id"
 private const val CHANGED="(n.title IS NOT o.title OR n.category IS NOT o.category OR n.epgId IS NOT o.epgId OR n.seriesId IS NOT o.seriesId OR n.season IS NOT o.season OR n.episode IS NOT o.episode OR n.hls IS NOT o.hls OR n.releaseDate IS NOT o.releaseDate OR n.identityTitle IS NOT o.identityTitle OR (n.changeToken IS NOT NULL AND o.changeToken IS NOT NULL AND n.changeToken!=o.changeToken))"
-private const val DATE_DIFFERENT="n.providerAdded IS NOT o.providerAdded"
+// A date that StreamCore did not read before is no change at the provider.
+private const val DATE_DIFFERENT="(o.providerAdded IS NOT NULL AND n.providerAdded IS NOT o.providerAdded)"
 private const val DATE_ONLY="("+DATE_DIFFERENT+" AND NOT "+CHANGED+" AND n.changeToken IS NOT NULL AND o.changeToken IS NOT NULL AND n.changeToken=o.changeToken)"
 private const val RECORD_CHANGED="("+CHANGED+" OR ("+DATE_DIFFERENT+" AND NOT "+DATE_ONLY+"))"
 private const val EVENT_FIELDS="(source,kind,generation,id,observedAt,action,title,category,identityTitle,providerAdded,titleHint)"
-private const val ACTIVE_EVENT_FILTER=" AND (NOT EXISTS(SELECT 1 FROM visible_catalog v WHERE v.source=e.source AND v.kind=e.kind AND v.id=e.id) OR EXISTS(SELECT 1 FROM managed_catalog m WHERE m.source=e.source AND m.kind=e.kind AND m.id=e.id AND m.hidden=0 AND m.identityTitle=e.identityTitle))"
+private const val ACTIVE_EVENT_FILTER=" AND (NOT EXISTS(SELECT 1 FROM visible_catalog v WHERE v.source=e.source AND v.kind=e.kind AND v.id=e.id) OR EXISTS(SELECT 1 FROM managed_catalog m WHERE m.source=e.source AND m.kind=e.kind AND m.id=e.id AND m.hidden=0 AND m.identityTitle=e.identityTitle)) AND NOT EXISTS(SELECT 1 FROM active_catalog k JOIN catalog c ON c.source=k.source AND c.generation=k.copies AND c.kind=k.kind WHERE k.source=e.source AND k.kind=e.kind AND c.id=e.id)"
 private const val HISTORICAL_VISIBILITY=" AND COALESCE((SELECT hidden FROM visibility_rules WHERE source=e.source AND kind=e.kind AND scope='ITEM' AND target=e.id),(SELECT hidden FROM visibility_rules WHERE source=e.source AND kind=e.kind AND scope='GROUP' AND target=e.category),(SELECT hidden FROM visibility_rules WHERE source=e.source AND kind=e.kind AND scope='COUNTRY' AND target=COALESCE((SELECT country FROM country_overrides WHERE source=e.source AND kind=e.kind AND category=e.category),(SELECT country FROM group_regions WHERE source=e.source AND kind=e.kind AND category=e.category),'UNKNOWN')),(SELECT hidden FROM visibility_rules WHERE source=e.source AND kind=e.kind AND scope='TYPE' AND target=''),0)=0"
 
 private const val DAY_SCOPE="e.source IN (:sources) AND (:kind='' OR e.kind=:kind OR (:kind='SERIES' AND e.kind='EPISODE')) AND e.observedAt>=:start AND e.observedAt<:end AND (:generation='' OR e.generation=:generation)"
@@ -40,13 +43,13 @@ interface CatalogTimelineDao {
     @Query("SELECT EXISTS(SELECT 1 FROM catalog_timeline_commits WHERE source=:source AND kind=:kind AND generation=:gen)") suspend fun committed(source:String,kind:String,gen:String):Boolean
     @Query("SELECT COUNT(*) FROM visible_catalog WHERE source=:source AND kind=:kind") suspend fun priorCount(source:String,kind:String):Int
     @Query("SELECT EXISTS(SELECT 1 FROM catalog_timeline_commits WHERE source=:source AND kind=:kind) OR EXISTS(SELECT 1 FROM catalog_timeline_cursor WHERE source=:source AND kind=:kind)") suspend fun hasBaseline(source:String,kind:String):Boolean
-    @Query("INSERT OR IGNORE INTO catalog_timeline_events "+EVENT_FIELDS+" SELECT n.source,n.kind,n.generation,n.id,:at,CASE WHEN EXISTS(SELECT 1 FROM catalog_seen s WHERE s.source=n.source AND s.id=n.id) THEN 'REAPPEARED' ELSE 'ADDED' END,n.title,n.category,n.identityTitle,n.providerAdded,CASE WHEN n.kind IN ('MOVIE','SERIES') AND n.identityTitle!='' AND NOT EXISTS(SELECT 1 FROM visible_catalog v WHERE v.kind=n.kind AND v.identityTitle=n.identityTitle) THEN 1 ELSE 0 END FROM catalog n WHERE n.source=:source AND n.kind=:kind AND n.generation=:gen AND NOT EXISTS(SELECT 1 FROM "+OLD+" WHERE "+OLD_MATCH+")")
+    @Query("INSERT OR IGNORE INTO catalog_timeline_events "+EVENT_FIELDS+" SELECT n.source,n.kind,n.generation,n.id,:at,CASE WHEN EXISTS(SELECT 1 FROM catalog_seen s WHERE s.source=n.source AND s.id=n.id) THEN 'REAPPEARED' ELSE 'ADDED' END,n.title,n.category,n.identityTitle,n.providerAdded,CASE WHEN n.kind IN ('MOVIE','SERIES') AND n.identityTitle!='' AND NOT EXISTS(SELECT 1 FROM visible_catalog v WHERE v.kind=n.kind AND v.identityTitle=n.identityTitle) THEN 1 ELSE 0 END FROM catalog n WHERE n.source=:source AND n.kind=:kind AND n.generation=:gen AND NOT EXISTS(SELECT 1 FROM "+OLD_OR_COPY+" WHERE "+OLD_MATCH+")")
     suspend fun additions(source:String,kind:String,gen:String,at:Long)
     @Query("INSERT OR IGNORE INTO catalog_timeline_events "+EVENT_FIELDS+" SELECT n.source,n.kind,n.generation,n.id,:at,'CHANGED',n.title,n.category,n.identityTitle,n.providerAdded,0 FROM catalog n INNER JOIN catalog o ON "+OLD_MATCH+" INNER JOIN active_catalog a ON a.source=o.source AND a.kind=o.kind AND a.generation=o.generation WHERE n.source=:source AND n.kind=:kind AND n.generation=:gen AND "+RECORD_CHANGED)
     suspend fun changes(source:String,kind:String,gen:String,at:Long)
     @Query("INSERT OR IGNORE INTO catalog_timeline_events "+EVENT_FIELDS+" SELECT n.source,n.kind,n.generation,n.id,:at,'DATE_ONLY',n.title,n.category,n.identityTitle,n.providerAdded,0 FROM catalog n INNER JOIN catalog o ON "+OLD_MATCH+" INNER JOIN active_catalog a ON a.source=o.source AND a.kind=o.kind AND a.generation=o.generation WHERE n.source=:source AND n.kind=:kind AND n.generation=:gen AND "+DATE_ONLY)
     suspend fun dateOnly(source:String,kind:String,gen:String,at:Long)
-    @Query("INSERT OR IGNORE INTO catalog_timeline_events "+EVENT_FIELDS+" SELECT o.source,o.kind,:gen,o.id,:at,'REMOVED',o.title,o.category,o.identityTitle,o.providerAdded,0 FROM "+OLD+" WHERE o.source=:source AND o.kind=:kind AND NOT EXISTS(SELECT 1 FROM catalog n WHERE n.source=o.source AND n.kind=o.kind AND n.id=o.id AND n.generation=:gen)")
+    @Query("INSERT OR IGNORE INTO catalog_timeline_events "+EVENT_FIELDS+" SELECT o.source,o.kind,:gen,o.id,:at,'REMOVED',o.title,o.category,o.identityTitle,o.providerAdded,0 FROM "+OLD+" WHERE o.source=:source AND o.kind=:kind AND NOT EXISTS(SELECT 1 FROM catalog n WHERE n.source=o.source AND n.kind=o.kind AND n.id=o.id AND n.generation IN (:gen,:gen||'|copy'))")
     suspend fun removals(source:String,kind:String,gen:String,at:Long)
     @Query("SELECT action,COUNT(*) AS count FROM catalog_timeline_events WHERE source=:source AND kind=:kind AND generation=:gen GROUP BY action")
     suspend fun totals(source:String,kind:String,gen:String):List<TimelineCount>
@@ -104,6 +107,9 @@ internal class TimelinePreferences(context:Context){
     /** What a new source refreshes when the app starts; every source keeps its own choice afterwards. */
     fun newSourceMask()=prefs.getInt("startup_new",0) and 15
     fun setNewSourceMask(mask:Int){require(mask in 0..15);prefs.edit().putInt("startup_new",mask).apply()}
+    /** Per source, because some providers limit how often a guide may be fetched. */
+    fun guideAfterTv(source:String)=prefs.getBoolean("guide_after_tv:"+source,true)
+    fun setGuideAfterTv(source:String,value:Boolean){prefs.edit().putBoolean("guide_after_tv:"+source,value).apply()}
     fun hasStartupMask(source:String)=prefs.contains("startup:"+source)
     fun unmetered()=prefs.getBoolean("unmetered",true)
     fun setUnmetered(value:Boolean){prefs.edit().putBoolean("unmetered",value).apply()}

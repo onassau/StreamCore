@@ -129,3 +129,30 @@ internal fun canonicalIdentity(unit:List<IdentityEvidence>,edges:List<ReviewEdge
     val year=unit.mapNotNull{it.effectiveYear}.distinct().singleOrNull() ?: return null
     return stableId("canonical-v2",verified,year.toString())
 }
+
+/**
+ * The same stream through two accounts of one provider is the same title, also without a year. A bundle keeps every other
+ * member it has; one that holds nothing but such copies is certain. A decision of the user and a conflict still go first.
+ */
+internal fun accountGroups(rows:List<IdentityEvidence>,edges:List<ReviewEdge>,copies:List<List<String>>,existing:List<IdentityGroup>):List<IdentityGroup>{
+    if(copies.isEmpty())return existing
+    val byKey=rows.associateBy{it.key}
+    val blocked=edges.filter{it.decision!="CONFIRM"}.map{setOf(it.left,it.right)}.toSet()
+    fun safe(keys:List<String>)=keys.indices.all{i->byKey.getValue(keys[i]).compatible && (i+1 until keys.size).all{j->
+        setOf(keys[i],keys[j]) !in blocked && pairCompatible(byKey.getValue(keys[i]),byKey.getValue(keys[j]))}}
+    val result=existing.toMutableList()
+    for(copy in copies.map{it.distinct().sorted()}.filter{it.size>1}.sortedBy{it.first()}){
+        val touched=result.filter{g->copy.any{it in g.keys}}
+        if(touched.size>1)continue // Two bundles that were told apart stay apart.
+        val old=touched.singleOrNull()
+        val keys=(old?.keys.orEmpty()+copy).distinct().sorted()
+        if(!safe(keys))continue
+        val next=when{
+            old==null->IdentityGroup(keys,"CONFIRMED","account:"+keys.first())
+            old.confidence=="PROVISIONAL" && keys.toSet()==copy.toSet()->old.copy(keys=keys,confidence="CONFIRMED")
+            else->old.copy(keys=keys)
+        }
+        if(old==null)result+=next else result[result.indexOf(old)]=next
+    }
+    return result
+}

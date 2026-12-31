@@ -30,7 +30,10 @@ interface PersonalLibraryDao {
 internal class PersonalLibraryRepository(private val db:CatalogDb,private val profile:ProfileContext){
     private val dao=db.personalLibrary()
     fun observe(collection:LibraryCollection)=dao.observe(profile.id,collection.name)
-    suspend fun toggle(collection:LibraryCollection,ref:LibraryMediaRef)=db.withTransaction {
+    suspend fun toggle(collection:LibraryCollection,chosen:LibraryMediaRef)=db.withTransaction {
+        // Chosen while watching through another account: the row that the catalog shows is the one to keep.
+        val ref=if(db.catalog().copyRow(chosen.source,chosen.kind,chosen.id)==null)chosen
+            else db.catalog().shownTwins(chosen.source,chosen.kind,chosen.id).firstOrNull()?.let{LibraryMediaRef(it.source,it.kind,it.id)} ?: chosen
         if(dao.contains(profile.id,collection.name,ref.source,ref.kind,ref.id)>0)
             dao.remove(profile.id,collection.name,ref.source,ref.kind,ref.id)
         else dao.put(LibraryEntryRow(profile.id,collection.name,ref.source,ref.kind,ref.id))

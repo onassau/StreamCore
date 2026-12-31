@@ -8,12 +8,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
-import kotlinx.coroutines.sync.Mutex
-import nl.streamcore.ipc.MetadataWire as W
 
 /** One detail lookup at a time; no requests from grid composition. Negative results are short lived. */
 internal object DetailLookupGate{
-    val mutex=Mutex()
+    val mutex=PriorityGate()
     private val negative=linkedMapOf<String,Long>()
     @Synchronized fun remaining(key:String):Long{
         val now=android.os.SystemClock.elapsedRealtime()
@@ -21,6 +19,8 @@ internal object DetailLookupGate{
         return ((negative[key] ?: 0L)-now).coerceAtLeast(0L)
     }
     fun blocked(key:String)=remaining(key)>0L
+    /** A detail page has its own pause: a failed or uncertain lookup in the background never closes it. */
+    fun detailKey(gateKey:String)="detail:"+gateKey
     fun rateKey(choice:ExtensionChoice)="rate:"+choice.component.flattenToString()+":"+choice.fingerprint
     @Synchronized fun suppress(key:String,ms:Long){
         negative[key]=maxOf(negative[key] ?: 0L,android.os.SystemClock.elapsedRealtime()+ms)
@@ -28,7 +28,7 @@ internal object DetailLookupGate{
     }
     @Synchronized fun clear(key:String){negative.remove(key)}
 }
-@Composable internal fun AutomaticMetadataPanel(media:Media,language:String,sources:List<String>,onDiagnostic:(String)->Unit={},onConfigure:()->Unit){
+@Composable internal fun AutomaticMetadataPanel(media:Media,language:String,sources:List<String>,covered:Boolean=false,onDiagnostic:(String)->Unit={},onBusy:(Boolean)->Unit={},onConfigure:()->Unit){
     val context=LocalContext.current.applicationContext
     val revision by MetadataPreferences.changes.collectAsState()
     val learned=rememberTitleRules()
@@ -54,6 +54,11 @@ internal object DetailLookupGate{
     val rejected=remember(key){mutableStateListOf<String>()}
     var visualProof by remember(key){mutableStateOf<List<PosterFingerprint>?>(null)}
     LaunchedEffect(enabled,status,busy,visualReason){onDiagnostic(if(!enabled)tr("Automatische metadata uit") else visualReason.ifBlank{status ?: if(busy)tr("Metadata ophalen") else tr("Geen actieve metadatakeuze")})}
+    // Longer than [busy]: from the first look at what is stored until there is an answer. What just arrived needs a moment to appear.
+    var turn by remember(key){mutableStateOf<Any?>(null)}
+    var quiet by remember(key){mutableStateOf(false)}
+    val working=enabled && turn!=null && choices.isEmpty()
+    LaunchedEffect(working){if(!working)delay(400);onBusy(working)}
     if(!enabled)return
     val offered=posters.toMap()
     LaunchedEffect(key,choices,offered,posterRevision,selection,learned,prefetchComplete,sources,review,rejected.toList()){
@@ -88,123 +93,93 @@ internal object DetailLookupGate{
     }
     val pausedLevels by PriorityExecution.paused.collectAsState()
     val executionPaused by ProcessTrace.executionPaused.collectAsState()
-    LaunchedEffect(key,retry,enabled,cancelled,revision,learned,0 in pausedLevels,executionPaused){
+    // Another page lies over this one and goes first. Matches that wait for a choice stay as they are.
+    val waits=covered && choices.isEmpty()
+    LaunchedEffect(key,retry,enabled,cancelled,revision,learned,0 in pausedLevels,executionPaused,waits){
         status=null;busy=false;choices=emptyList();recommended=null;visualRecommended=null;visualReason="";prefetchComplete=false;visualProof=null;posters.clear();selection=null
-        if(cancelled || 0 in pausedLevels || executionPaused)return@LaunchedEffect
+        if(cancelled || waits || 0 in pausedLevels || executionPaused){turn=null;return@LaunchedEffect}
+        val me=Any();turn=me;quiet=false
+        currentCoroutineContext().job.invokeOnCompletion{if(turn===me)turn=null}
         val choice=try{withContext(Dispatchers.IO){ExtensionPreference(context).read()}}
         catch(e:CancellationException){throw e}catch(_:Exception){status=tr("Metadata-app kon niet worden gecontroleerd.");return@LaunchedEffect}
-        val query=presentationMetadataQuery(media,language,learned)
-        if(!query.valid())return@LaunchedEffect
-        val cache=try{withContext(Dispatchers.IO){MetadataCache(MetadataCacheDb.get(context),Store(context).catalogCrypto(),CatalogDb.open(context))}}
-        catch(e:CancellationException){throw e}catch(_:Exception){status=tr("Lokale metadata niet beschikbaar.");return@LaunchedEffect}
-        val cached=try{withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}}
+        if(!presentationMetadataQuery(media,language,learned).valid())return@LaunchedEffect
+        // Without a chosen add-on what is stored can still say where it came from.
+        val engine:MetadataEngine;val cached:Pair<CachedMetadata?,RememberedMetadataMatch?>
+        try{engine=MetadataEngine.open(context);cached=withContext(Dispatchers.IO){engine.cache.readState(key) to engine.cache.match(key)}}
         catch(e:CancellationException){throw e}catch(_:Exception){status=tr("Lokale metadata niet beschikbaar.");return@LaunchedEffect}
         if(cached.second?.let{it.sourceYear!=media.identity().year}==true){
             status=tr("Releasejaar gewijzigd. Controleer de opgeslagen match.");return@LaunchedEffect
         }
-        if(cached.first?.stale==false){
-            visualReason=when(cached.second?.origin){"MANUAL"->tr("Handmatig bevestigd");"PEER","PEER_RELATED"->tr("Kennis ontvangen van vertrouwd apparaat");"AUTO_TITLE"->tr("Automatisch gekoppeld op titelbewijs");"AUTO_VISUAL"->tr("Automatisch gekoppeld op posterbewijs");"DERIVED"->tr("Overgenomen van bevestigde identiteit");else->""};return@LaunchedEffect
+        if(cached.first?.let{it.complete && it.backdrop}==true){
+            visualReason=when(cached.second?.origin){"MANUAL"->tr("Handmatig bevestigd");"PEER","PEER_RELATED"->tr("Kennis ontvangen van vertrouwd apparaat");"AUTO_TITLE"->tr("Automatisch gekoppeld op titelbewijs");"AUTO_VISUAL"->tr("Automatisch gekoppeld op posterbewijs");"DERIVED"->tr("Overgenomen van bevestigde identiteit");else->""}
+            // An add-on that was updated since can say who the people in this title are. A failure costs nothing that is shown.
+            quiet=choice!=null && cached.second?.trusted(choice)==true && cached.first?.let{People.canComplete(context,choice,it)}==true
+            if(!quiet)return@LaunchedEffect
         }
         if(cached.first!=null && cached.second==null){status=tr("Opgeslagen metadata is verouderd. Vernieuw de match handmatig.");return@LaunchedEffect}
         if(choice==null){status=tr("Koppel een metadata-app om automatisch te verrijken.");return@LaunchedEffect}
-        val checkKeys=withContext(Dispatchers.IO){RecentMetadataChecks.keys(context,media,choice,language,sources,learned)}
-        if(retry==0 && withContext(Dispatchers.IO){RecentMetadataChecks.recent(MetadataCacheDb.get(context),checkKeys)}){
+        val subject=try{engine.subject(media,language,choice,learned,sources)}
+        catch(e:CancellationException){throw e}catch(_:Exception){status=tr("Lokale metadata niet beschikbaar.");return@LaunchedEffect}
+        if(retry==0 && engine.recent(subject)){
             status=tr("Recent gezocht · geen kandidaat gevonden");return@LaunchedEffect
         }
-        val gateKey=key+":"+choice.component.flattenToString()+":"+choice.fingerprint
+        val gateKey=subject.gate
         val rateKey=DetailLookupGate.rateKey(choice)
-        val paused=DetailLookupGate.remaining(gateKey)
-        if(paused>0L){
+        val detailKey=DetailLookupGate.detailKey(gateKey)
+        if(retry==0 && DetailLookupGate.blocked(detailKey)){
             status=tr("Tijdelijke pauze voor deze titel. Opnieuw proberen na de wachttijd.")
             // A suppressed detail request is retried only by an explicit user action.
             return@LaunchedEffect
         }
+        fun suppress(ms:Long){DetailLookupGate.suppress(gateKey,ms);DetailLookupGate.suppress(detailKey,ms)}
         ProcessTrace.awaitExecution()
-        val trace=ProcessTrace.begin(ProcessTrace.media(media,"P0",language),tr("Wacht op metadata-mutex"))
-        var locked=false
-        var outcome=TraceResult.CANCELLED
-        var reason=tr("Geannuleerd of gewijzigd")
-        val connection=MetadataServiceClient(context,choice,trace)
         try{
-            ProcessQueueState.detail(true)
-            DetailLookupGate.mutex.lock();locked=true
-            if(retry==0 && withContext(Dispatchers.IO){RecentMetadataChecks.recent(MetadataCacheDb.get(context),checkKeys)}){status=tr("Recent getoetst");return@LaunchedEffect}
-            ProcessTrace.phase(trace,tr("Cache controleren"))
-            val current=withContext(Dispatchers.IO){cache.readState(key) to cache.match(key)}
-            if(current!=cached){status=tr("Metadata gewijzigd; opgeslagen keuze blijft behouden.");return@LaunchedEffect}
-            busy=true
-            ProcessTrace.phase(trace,tr("Companion verbinden / status"))
-            connection.connect();connection.status()
-            ProcessTrace.phase(trace,tr("Zoeken of vernieuwen"))
-            val old=cached.second
-            selectedOrigin=old?.origin ?: "AUTO_TITLE"
-            val record=if(old!=null){
-                if(!old.trusted(choice) || old.sourceYear!=media.identity().year){
-                    status=tr("Eerdere match vereist controle. Kies handmatig opnieuw.");return@LaunchedEffect
-                }
-                val refreshed=connection.refresh(old,language)
-                val retained=cached.first?.record?.takeIf{it.externalId==old.externalId && it.provider==old.provider && it.kind==old.kind && (old.year==null || it.year==old.year)}
-                refreshed.copy(posterBase64=refreshed.posterBase64 ?: retained?.posterBase64,
-                    details=refreshed.details?.let{it.copy(backdropBase64=it.backdropBase64 ?: retained?.details?.backdropBase64)} ?: retained?.details)
-            }else{
-                val (result,ranked)=searchRankedMetadata(query,connection::search)
-                if(ranked.choices.isEmpty()){
-                    withContext(Dispatchers.IO){RecentMetadataChecks.completed(MetadataCacheDb.get(context),checkKeys)}
-                    outcome=TraceResult.SUCCESS;reason=tr("Geen matches gevonden")
-                    DetailLookupGate.suppress(gateKey,300_000L);status=tr("Geen matches gevonden.");return@LaunchedEffect
-                }
-                val selected=automaticTextMetadataMatch(media,learned,query,ranked) ?: run{
+            MetadataEngine.session(context,choice,ProcessTrace.media(media,"P0",language),0){
+                ProcessQueueState.detail(true)
+                enter()
+                if(retry==0 && engine.recent(subject)){status=tr("Recent getoetst");return@session}
+                phase(tr("Cache controleren"))
+                if(!engine.unchanged(subject)){status=tr("Metadata gewijzigd; opgeslagen keuze blijft behouden.");return@session}
+                if(subject.match?.let{!it.trusted(choice) || it.sourceYear!=media.identity().year}==true){status=tr("Eerdere match vereist controle. Kies handmatig opnieuw.");return@session}
+                busy=true
+                open()
+                val answer=lookup(subject){search,ranking->
+                    selectedOrigin="AUTO_TITLE"
                     val pick=CompletableDeferred<HeadlessCandidate>()
-                    selection=pick;choices=ranked.choices;recommended=ranked.recommended?.handle;busy=false
-                    ProcessTrace.phase(trace,tr("Kandidaatposters ophalen"))
-                    val fetched=collectCandidatePosters(connection,result,ranked.choices){handle,encoded->posters[handle]=encoded}
+                    selection=pick;choices=ranking.choices;recommended=ranking.recommended?.handle;busy=false
+                    phase(tr("Kandidaatposters ophalen"))
+                    val fetched=collectCandidatePosters(client,search,ranking.choices){handle,encoded->posters[handle]=encoded}
                     prefetchComplete=fetched.complete
                     ProcessQueueState.detail(false)
                     // Waiting for a human is not exclusive network work. Retain the
                     // session but release the shared gate; the guarded save still rejects stale writes.
-                    DetailLookupGate.mutex.unlock();locked=false
-                    ProcessTrace.phase(trace,tr("Wacht op beoordeling"))
+                    leave()
+                    phase(tr("Wacht op beoordeling"))
                     val chosen=withTimeout(240_000L){pick.await()}
-                    ProcessTrace.phase(trace,tr("Wacht op metadata-mutex"))
-                    DetailLookupGate.mutex.lock();locked=true
+                    phase(tr("Wacht op metadata-mutex"))
+                    enter()
                     ProcessQueueState.detail(true)
                     selection=null;choices=emptyList();busy=true
-                    chosen
+                    MetadataPick(chosen,selectedOrigin,visualProof.takeIf{selectedOrigin=="AUTO_VISUAL"},posters[chosen.handle])
                 }
-                ProcessTrace.phase(trace,tr("Details ophalen"))
-                val loaded=connection.details(result,selected)
-                loaded.copy(posterBase64=loaded.posterBase64 ?: posters[selected.handle])
+                if(answer !is MetadataAnswer.Found){
+                    engine.checked(subject)
+                    done(tr("Geen matches gevonden"))
+                    suppress(LOOKUP_PAUSE);status=tr("Geen matches gevonden.");return@session
+                }
+                currentCoroutineContext().ensureActive()
+                check(engine.commit(subject,answer){answer.proof==null || MetadataPreferences(context).automatic()}){"Metadata confirmation not persisted"}
+                DetailLookupGate.clear(gateKey);DetailLookupGate.clear(detailKey)
+                done(tr("Metadata verwerkt · ")+answer.origin)
+                status=null
             }
-            ensureActive()
-            withContext(Dispatchers.IO){
-                val proof=visualProof.takeIf{selectedOrigin=="AUTO_VISUAL" && cached.second==null}
-                val proofRevision=IdentityPublication.scopedChanges.value
-                if(proof!=null && confirmedPosterReferences(context,CatalogDb.open(context),Store(context).catalogCrypto(),media,sources)!=proof)
-                    throw IllegalStateException("Visual evidence changed")
-                val approved=RememberedMetadataMatch.from(choice,record,media.identity().year,selectedOrigin)
-                val committed=cache.save(key,record,identity=MetadataFilterIdentity.from(media),language=language,
-                    match=approved,refreshOf=cached.first,expectedMatch=cached.second,requireUnchanged=true,
-                    guard={proof==null || (IdentityPublication.scopedChanges.value==proofRevision &&
-                        ResourcePreferences(context).posterMode()==PosterMatching.AUTO && MetadataPreferences(context).automatic() &&
-                        choice==ExtensionPreference(context).read())})
-                check(committed && cache.match(key)==approved) { "Metadata confirmation not persisted" }
-            }
-            DetailLookupGate.clear(gateKey)
-            outcome=TraceResult.SUCCESS;reason=tr("Metadata verwerkt · ")+selectedOrigin
-            status=null
-        }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e);DetailLookupGate.suppress(gateKey,300_000L);status=tr("Metadata-opdracht verlopen. Probeer opnieuw.")}
-        catch(e:CancellationException){throw e}
-        catch(e:Exception){
-            outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e)
-            status=extensionError(e)
-            if(e is MetadataServiceError && e.status==W.RATE_LIMIT){
-                val wait=e.retrySeconds.coerceIn(1L,3600L)*1000L
-                DetailLookupGate.suppress(rateKey,wait);DetailLookupGate.suppress(gateKey,wait)
-            }
-            else DetailLookupGate.suppress(gateKey,300_000L)
-        }finally{
-            try{connection.close()}finally{if(locked)DetailLookupGate.mutex.unlock();ProcessQueueState.detail(false);ProcessTrace.finish(trace,outcome,reason)};busy=false;choices=emptyList();selection=null;posters.clear()
-        }
+        }catch(e:Exception){
+            if(e is CancellationException && e !is TimeoutCancellationException)throw e
+            status=if(e is TimeoutCancellationException)tr("Metadata-opdracht verlopen. Probeer opnieuw.") else extensionError(e)
+            val pause=lookupPause(e,detail=true)
+            if(pause.limited)DetailLookupGate.suppress(rateKey,pause.all)
+            if(pause.title>0)suppress(pause.title)
+        }finally{ProcessQueueState.detail(false);busy=false;choices=emptyList();selection=null;posters.clear()}
     }
     if(busy){LinearProgressIndicator(Modifier.fillMaxWidth());Text(tr("Metadata ophalen…"),style=MaterialTheme.typography.bodySmall)}
     if(choices.isNotEmpty()){
@@ -244,7 +219,7 @@ internal object DetailLookupGate{
         })
     }
     if(busy || choices.isNotEmpty())TextButton(onClick={cancelled=true}){Text(tr("Metadata annuleren"))}
-    if(cancelled || status!=null){
+    if(cancelled || status!=null && !quiet){
         status?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
         Row{
             TextButton(onClick={cancelled=false;retry++}){Text(tr("Opnieuw proberen"))}

@@ -18,8 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
@@ -83,7 +81,7 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
     fun chooseCountry(value:String){if(value.isNotBlank())expanded=ArrayList((expanded+value).distinct());country=value;category=null;itemsMode=false;hiddenOnly=false;countryMenu=false;search=""}
     fun back(){if(itemsMode){itemsMode=false;category=null;search="";hiddenOnly=false}else close()}
     BackScreenChrome()
-    Dialog(onDismissRequest={back()},properties=DialogProperties(usePlatformDefaultWidth=false)){
+    FullScreenDialog({back()}){
         Surface(modifier=Modifier.fillMaxSize().safeDrawingPadding(),color=MaterialTheme.colorScheme.surface){
             Column(Modifier.fillMaxSize().padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
                 Row(verticalAlignment=Alignment.CenterVertically){
@@ -125,7 +123,7 @@ fun ProviderCatalogManager(source:Source,vm:MainModel,close:()->Unit){
                 OutlinedTextField(search,{search=it},modifier=Modifier.fillMaxWidth(),placeholder={Text(if(itemsMode)tr("Media zoeken") else tr("Groepen zoeken"))},singleLine=true,leadingIcon={Icon(Icons.Default.Search,null)},trailingIcon={SearchClearAction(search,{search=""})})
                 if(itemsMode){
                     val rows=remember(source.id,kind,country,category,search,hiddenOnly){vm.managedPage(source.id,kind,country,category,search,hiddenOnly)}.collectAsLazyPagingItems()
-                    if(rows.loadState.refresh is LoadState.Loading)LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if(rows.itemCount==0 && rows.loadState.refresh is LoadState.Loading)LinearProgressIndicator(Modifier.fillMaxWidth())
                     else if(rows.loadState.refresh is LoadState.Error)TextButton(onClick={rows.retry()}){Text(tr("Opnieuw proberen"))}
                     else if(rows.itemCount==0)Text(tr("Geen media gevonden."))
                     LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){

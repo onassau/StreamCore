@@ -21,20 +21,38 @@ class Store(context: Context) {
         (ks.getKey(alias,null) as? SecretKey)?.let { return@synchronized it }
         KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore").apply { init(KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build()) }.generateKey()
     }
-    @Synchronized private fun write(name: String,value: String) {
-        val c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.ENCRYPT_MODE,key()); c.updateAAD(name.toByteArray()); val bytes=c.doFinal(value.toByteArray(Charsets.UTF_8)); val f=AtomicFile(File(directory,name)); val out=f.startWrite()
-        try { out.write(c.iv.size); out.write(c.iv); out.write(bytes); f.finishWrite(out) } catch(t: Throwable) { f.failWrite(out); throw t }
+    /**
+     * One at a time in the whole app, not per [Store]: every screen, engine and background task has its own one, and opening an
+     * [AtomicFile] while another one writes takes it for a write that broke off. It then puts the previous content back, or removes
+     * the new one, and the change is lost without a sign.
+     */
+    private fun write(name: String,value: String) {
+        val c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.ENCRYPT_MODE,key()); c.updateAAD(name.toByteArray()); val bytes=c.doFinal(value.toByteArray(Charsets.UTF_8))
+        synchronized(fileLock){
+            val f=AtomicFile(File(directory,name)); val out=f.startWrite()
+            try { out.write(c.iv.size); out.write(c.iv); out.write(bytes); f.finishWrite(out) } catch(t: Throwable) { f.failWrite(out); throw t }
+        }
     }
-    @Synchronized private fun read(name: String): String? {
-        val f=AtomicFile(File(directory,name)); if(!f.baseFile.exists()) return null
-        val b=f.readFully(); require(b.isNotEmpty()); val n=b[0].toInt() and 255; require(n in 12..16 && b.size>n+16)
+    private fun read(name: String): String? {
+        // Without looking first whether the file is there: after a write that broke off, only opening it brings the previous content back.
+        val bytes=synchronized(fileLock){try{AtomicFile(File(directory,name)).readFully()}catch(_:java.io.FileNotFoundException){return null}}
+        return decode(name,bytes)
+    }
+    private fun drop(name:String)=synchronized(fileLock){AtomicFile(File(directory,name)).delete()}
+    /** For the second process of the app. Opening an [AtomicFile] there could undo a write that is going on here, so it only looks. */
+    fun sourcesElsewhere():List<Source>{
+        val b=File(directory,"sources").takeIf{it.exists()}?.readBytes() ?: return emptyList();return sources(decode("sources",b))
+    }
+    private fun decode(name:String,b:ByteArray):String {
+        require(b.isNotEmpty()); val n=b[0].toInt() and 255; require(n in 12..16 && b.size>n+16)
         val c=Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.DECRYPT_MODE,key(),GCMParameterSpec(128,b.copyOfRange(1,n+1))); c.updateAAD(name.toByteArray()); return c.doFinal(b.copyOfRange(n+1,b.size)).toString(Charsets.UTF_8)
     }
     private fun JSONArray.objects() = (0 until length()).map { getJSONObject(it) }
     private fun JSONObject.s(k:String) = if(isNull(k)) "" else optString(k,"")
     private fun JSONObject.i(k:String) = if(isNull(k)) null else optInt(k)
     private fun JSONObject.l(k:String) = if(isNull(k)) null else optLong(k)
-    fun sources(): List<Source> = read("sources")?.let { JSONArray(it).objects().map { j -> Source(j.getString("id"),j.getString("name"),j.getString("url"),SourceKind.valueOf(j.getString("kind")),j.s("user"),j.s("password"),j.s("epg"),j.optBoolean("http"),j.optBoolean("enabled",true)) } }.orEmpty()
+    fun sources(): List<Source> = read("sources")?.let(::sources).orEmpty()
+    private fun sources(raw:String): List<Source> = raw.let { JSONArray(it).objects().map { j -> Source(j.getString("id"),j.getString("name"),j.getString("url"),SourceKind.valueOf(j.getString("kind")),j.s("user"),j.s("password"),j.s("epg"),j.optBoolean("http"),j.optBoolean("enabled",true)) } }
     fun saveSources(values: List<Source>) = write("sources",JSONArray(values.map { s -> JSONObject().put("id",s.id).put("name",s.name).put("url",s.url).put("kind",s.kind.name).put("user",s.user).put("password",s.password).put("epg",s.epg).put("http",s.allowHttp).put("enabled",s.enabled) }).toString())
     private fun media(m: Media) = JSONObject().put("id",m.id).put("source",m.source).put("title",m.title).put("kind",m.kind.name).put("url",m.url).put("group",m.group).put("epg",m.epgId).put("logo",m.logo).put("series",m.seriesId).put("desc",m.description).put("season",m.season).put("episode",m.episode).put("hls",m.hls)
     private fun media(j: JSONObject) = Media(j.getString("id"),j.getString("source"),j.getString("title"),MediaKind.valueOf(j.getString("kind")),j.s("url"),j.s("group"),j.s("epg"),j.s("logo"),j.s("series"),j.s("desc"),j.optInt("season"),j.optInt("episode"),j.optBoolean("hls"))
@@ -72,7 +90,7 @@ class Store(context: Context) {
             programmeNames=if(chunked && previous?.programmes===s.programmes) names(manifest,"programmeChunks") else chunks(s.programmes,"p",::programme)
             write(prefix,JSONObject().put("schema",2).put("itemsChunks",JSONArray(itemNames)).put("programmeChunks",JSONArray(programmeNames)).put("account",accountJson(s.account) ?: JSONObject.NULL).put("synced",s.synced).put("warning",s.warning ?: JSONObject.NULL).put("guide",s.guideUrl).toString())
         } catch(e: Exception) {
-            created.forEach{AtomicFile(File(directory,it)).delete()}
+            created.forEach(::drop)
             throw e
         }
         val keep=(itemNames+programmeNames).toHashSet()
@@ -96,7 +114,7 @@ class Store(context: Context) {
     }
     @Synchronized fun remove(id: String) {
         val prefix="snapshot-$id"
-        AtomicFile(File(directory,prefix)).delete()
+        drop(prefix)
         directory.listFiles()?.filter{it.name.startsWith("$prefix-")}?.forEach{it.delete()}
     }
     fun positions(): Map<String,Long> = read("positions")?.let { raw -> val j=JSONObject(raw); j.keys().asSequence().associateWith { j.getLong(it) } }.orEmpty()
@@ -106,7 +124,7 @@ class Store(context: Context) {
     fun favorites(): Set<String> = read("favorites")?.let { val a=JSONArray(it); (0 until a.length()).map { i -> a.getString(i) }.toSet() }.orEmpty()
     fun saveFavorites(f: Set<String>) = write("favorites",JSONArray(f.toList()).toString())
 
-    companion object { private val keyLock=Any(); private val catalogKeyLock=Any(); private val streamTrackLock=Any() }
+    companion object { private val keyLock=Any(); private val fileLock=Any(); private val catalogKeyLock=Any(); private val streamTrackLock=Any() }
     internal fun readStreamTracks(media:List<Media>,now:Long=System.currentTimeMillis()):Map<String,StreamTrackSnapshot> = synchronized(streamTrackLock){
         val j=runCatching{JSONObject(read("observed-stream-tracks") ?: "{}")}.getOrElse{JSONObject()}
         media.mapNotNull{m->
@@ -149,7 +167,7 @@ class Store(context: Context) {
         synchronized(streamTrackLock){PlaybackEvidence(readStreamTracks(media,now),samples(now).map{it.second})}
 
     internal fun clearPlaybackEvidence()=synchronized(streamTrackLock){
-        for(name in listOf("observed-stream-tracks","playback-experience"))AtomicFile(File(directory,name)).delete()
+        for(name in listOf("observed-stream-tracks","playback-experience"))drop(name)
     }
     fun catalogCrypto():CatalogCrypto = synchronized(catalogKeyLock) {
         val raw=read("catalog-key")?.let { android.util.Base64.decode(it,android.util.Base64.NO_WRAP) } ?: ByteArray(32).also {
@@ -177,5 +195,5 @@ class Store(context: Context) {
             visit(j.getJSONArray("programmes")) { onProgramme(programme(it)) }
         }
     }
-    fun removeMetadata(id:String) = AtomicFile(File(directory,"metadata-$id")).delete()
+    fun removeMetadata(id:String) = drop("metadata-$id")
 }

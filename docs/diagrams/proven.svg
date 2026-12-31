@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="290" viewBox="0 0 1100 290" role="img" aria-labelledby="title description">
+<title id="title">From an idea to proven</title>
+<desc id="description">Five steps: built, checked by automated tests, on develop with a test version, released with a signature, and tried on a real device. Each step is recorded separately; the last one is never assumed.</desc>
+<rect width="1100" height="290" rx="22" fill="#0c1917"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<text x="550" y="46" font-size="27" fill="#a1e8c1" font-weight="700" text-anchor="middle">Five steps, each recorded on its own</text>
+<rect x="24" y="96" width="196" height="118" rx="14" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="122" y="128" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">Built</text>
+<text x="122" y="158" font-size="18" fill="#c0d3ca" text-anchor="middle">The code and</text>
+<text x="122" y="182.3" font-size="18" fill="#c0d3ca" text-anchor="middle">the page about it</text>
+<circle cx="122" cy="90" r="17" fill="#a1e8c1"/>
+<text x="122" y="97" font-size="19" fill="#0c1917" font-weight="700" text-anchor="middle">1</text>
+<rect x="238" y="96" width="196" height="118" rx="14" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="336" y="128" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">Checked</text>
+<text x="336" y="158" font-size="18" fill="#c0d3ca" text-anchor="middle">Automated tests</text>
+<text x="336" y="182.3" font-size="18" fill="#c0d3ca" text-anchor="middle">are green</text>
+<circle cx="336" cy="90" r="17" fill="#a1e8c1"/>
+<text x="336" y="97" font-size="19" fill="#0c1917" font-weight="700" text-anchor="middle">2</text>
+<rect x="452" y="96" width="196" height="118" rx="14" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="550" y="128" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">On develop</text>
+<text x="550" y="158" font-size="18" fill="#c0d3ca" text-anchor="middle">In a test version</text>
+<text x="550" y="182.3" font-size="18" fill="#c0d3ca" text-anchor="middle">you can install</text>
+<circle cx="550" cy="90" r="17" fill="#a1e8c1"/>
+<text x="550" y="97" font-size="19" fill="#0c1917" font-weight="700" text-anchor="middle">3</text>
+<rect x="666" y="96" width="196" height="118" rx="14" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
+<text x="764" y="128" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">Released</text>
+<text x="764" y="158" font-size="18" fill="#c0d3ca" text-anchor="middle">Signed, after the</text>
+<text x="764" y="182.3" font-size="18" fill="#c0d3ca" text-anchor="middle">owner&#x27;s approval</text>
+<circle cx="764" cy="90" r="17" fill="#a1e8c1"/>
+<text x="764" y="97" font-size="19" fill="#0c1917" font-weight="700" text-anchor="middle">4</text>
+<rect x="880" y="96" width="196" height="118" rx="14" fill="#192c28" stroke="#36584f" stroke-width="2" stroke-dasharray="7 6"/>
+<text x="978" y="128" font-size="22" fill="#f2faf6" font-weight="700" text-anchor="middle">Tried for real</text>
+<text x="978" y="158" font-size="18" fill="#c0d3ca" text-anchor="middle">On a device, with</text>
+<text x="978" y="182.3" font-size="18" fill="#c0d3ca" text-anchor="middle">a real source</text>
+<circle cx="978" cy="90" r="17" fill="#ffde99"/>
+<text x="978" y="97" font-size="19" fill="#0c1917" font-weight="700" text-anchor="middle">5</text>
+<text x="550" y="258" font-size="20" fill="#c0d3ca" font-weight="700" text-anchor="middle">A green test never counts as a test on a real device.</text>
+</g>
+</svg>

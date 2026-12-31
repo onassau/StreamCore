@@ -5,8 +5,8 @@
     "tabs": {
       "steps": [
         {
-          "title": "De zes schermen",
-          "text": "Onderin wissel je tussen je bronnen, films, series, zenders, de tv-gids en je bibliotheek."
+          "title": "De vijf schermen",
+          "text": "Onderin wissel je tussen je bronnen, films, series, tv en je bibliotheek. Elk scherm blijft zoals je het achterliet. Nog een tik op dezelfde knop begint opnieuw."
         }
       ]
     },
@@ -38,15 +38,7 @@
       "steps": [
         {
           "title": "TV",
-          "text": "Live zenders, te kiezen per land en categorie."
-        }
-      ]
-    },
-    "tab.guide": {
-      "steps": [
-        {
-          "title": "Tv-gids",
-          "text": "Wat er nu en de komende dagen op tv is."
+          "text": "Je live zenders en de tv-gids op één plek."
         }
       ]
     },
@@ -118,7 +110,7 @@
       "steps": [
         {
           "title": "TV",
-          "text": "Kies via Menu een land en categorie. Bij een zender zie je wat er nu op is."
+          "text": "Kies via Menu een land en categorie. Bij een zender zie je wat er nu op is. De knop naast de filters wisselt tussen zenders en tv-gids."
         }
       ]
     },
@@ -126,7 +118,7 @@
       "steps": [
         {
           "title": "Tv-gids",
-          "text": "Zoek een zender of programma en blader per dag."
+          "text": "Alle zenders onder elkaar op één tijdlijn. Veeg opzij voor eerder en later, of zoek een zender of programma."
         }
       ]
     },
@@ -190,7 +182,7 @@
       "steps": [
         {
           "title": "Zoeken",
-          "text": "Typ een deel van de titel. Een tikfout of andere schrijfwijze is meestal geen probleem."
+          "text": "Typ een deel van de titel. Een tikfout is meestal geen probleem. Met terug sluit je eerst het toetsenbord; nog een keer terug wist de zoekopdracht en brengt je terug naar de weergave van daarvoor."
         }
       ]
     },
@@ -206,7 +198,23 @@
       "steps": [
         {
           "title": "Weergave",
-          "text": "Wissel tussen rijen per kanaal, rijen per genre en alles onder elkaar. Je beheert hier ook welke rijen je ziet."
+          "text": "Wissel tussen rijen per kanaal, per genre en alles onder elkaar, en kies welke rijen je ziet. Tijdens het zoeken komt deze knop terug zodra je op de filters tikt."
+        }
+      ]
+    },
+    "tv.view": {
+      "steps": [
+        {
+          "title": "Zenders of tv-gids",
+          "text": "Links de zenders, rechts de gids. Zoektekst, filters en menu gelden voor allebei."
+        }
+      ]
+    },
+    "tv.manage": {
+      "steps": [
+        {
+          "title": "Groepen beheren",
+          "text": "Kies hier welke groepen en zenders je ziet, voor de lijst en voor de gids."
         }
       ]
     },
@@ -222,7 +230,7 @@
       "steps": [
         {
           "title": "Uitgelicht",
-          "text": "Een keuze uit je eigen catalogus. Veeg opzij voor de volgende."
+          "text": "Een keuze uit je eigen catalogus, die vanzelf doorloopt. Veeg opzij voor de volgende, of houd vast om te pauzeren."
         }
       ]
     },
@@ -394,11 +402,107 @@
         }
       ]
     },
+    "library.offline": {
+      "steps": [
+        {
+          "title": "Offline",
+          "text": "Hier staat alles wat op dit toestel klaarstaat en zonder internet speelt."
+        }
+      ]
+    },
+    "library.trip": {
+      "steps": [
+        {
+          "title": "Reis plannen",
+          "text": "Kies vertrek en reisduur. Je ziet of er genoeg te kijken is en of het past."
+        }
+      ]
+    },
+    "library.fill": {
+      "steps": [
+        {
+          "title": "Vul de reis voor mij",
+          "text": "Kiest uit waar je mee bezig bent, je watchlist en je favorieten, tot de reistijd gevuld is. Jij beslist wat meegaat."
+        }
+      ]
+    },
+    "library.ahead": {
+      "steps": [
+        {
+          "title": "Drie afleveringen vooruit",
+          "text": "Na elke aflevering die je kijkt, komt de volgende erbij zodra er wifi is."
+        }
+      ]
+    },
+    "library.places": {
+      "steps": [
+        {
+          "title": "Hier verder kijken",
+          "text": "Neemt over waar het andere toestel is gebleven. Wat je hier later keek, blijft staan."
+        }
+      ]
+    },
+    "library.departure": {
+      "steps": [
+        {
+          "title": "Vertrekcheck",
+          "text": "Speelt van elke titel een stukje vanaf dit toestel, zodat je onderweg niet voor verrassingen staat."
+        }
+      ]
+    },
+    "library.kids": {
+      "steps": [
+        {
+          "title": "Kinderscherm",
+          "text": "Toont alleen de titels die jij kiest. Eruit gaan kan met je schermvergrendeling."
+        }
+      ]
+    },
     "guide.day": {
       "steps": [
         {
           "title": "Andere dag",
-          "text": "Blader tot een week vooruit."
+          "text": "Kies een dag, tot een week vooruit. De tijd waar je bent blijft staan."
+        }
+      ]
+    },
+    "guide.now": {
+      "steps": [
+        {
+          "title": "Terug naar nu",
+          "text": "Springt naar vandaag en naar de lijn die de tijd aangeeft."
+        }
+      ]
+    },
+    "guide.channel": {
+      "steps": [
+        {
+          "title": "Zender",
+          "text": "Tik om de zender meteen te bekijken."
+        }
+      ]
+    },
+    "guide.programme": {
+      "steps": [
+        {
+          "title": "Programma",
+          "text": "Blauw is nu op tv. Een pijltje betekent dat de film of serie ook in je catalogus staat. Tik voor de beschrijving, of om vanaf het begin te kijken."
+        }
+      ]
+    },
+    "guide.hit": {
+      "steps": [
+        {
+          "title": "Zoekresultaat buiten beeld",
+          "text": "Op deze zender staat een treffer eerder of later op de dag. Tik om er meteen heen te gaan."
+        }
+      ]
+    },
+    "guide.fold": {
+      "steps": [
+        {
+          "title": "Tijd zonder treffer",
+          "text": "De puntjes zijn uren waarin geen enkele zender een treffer heeft. Tik erop om te zien wat er dan is."
         }
       ]
     },
@@ -406,7 +510,7 @@
       "steps": [
         {
           "title": "Wat er op de achtergrond gebeurt",
-          "text": "De app vult metadata aan en herkent titels. Tik voor tempo en weergave."
+          "text": "De app vult metadata aan, herkent titels en wisselt uit met je andere toestellen. Een streepje betekent: bezig. Tik op de puntjes voor pauze en tempo."
         }
       ]
     },
@@ -422,7 +526,31 @@
       "steps": [
         {
           "title": "Afspelen",
-          "text": "De app kiest de beste versie voor jouw voorkeuren en gaat verder waar je was gebleven."
+          "text": "De app kiest de beste versie voor jouw voorkeuren en gaat verder waar je was gebleven. Onder de drie puntjes vind je de TV en, met de add-on daarvoor, offline klaarzetten."
+        }
+      ]
+    },
+    "details.watchon": {
+      "steps": [
+        {
+          "title": "Kijken op een ander toestel",
+          "text": "Hier zie je of iemand daar ja of nu niet heeft gezegd. Tik op de drie puntjes van een film om hem naar een ander toestel te sturen."
+        }
+      ]
+    },
+    "details.away": {
+      "steps": [
+        {
+          "title": "Klaarzetten op een ander toestel",
+          "text": "Kies je tablet en tik op Klaarzetten. De tablet haalt de titel zelf op en meldt hier wanneer hij klaarstaat."
+        }
+      ]
+    },
+    "details.offline": {
+      "steps": [
+        {
+          "title": "Offline op dit toestel",
+          "text": "Hier zie je hoe ver de film is. Staat hij klaar, dan speelt hij ook zonder internet. Tik om te pauzeren of te verwijderen."
         }
       ]
     },
@@ -462,7 +590,7 @@
       "steps": [
         {
           "title": "Filmreeks",
-          "text": "Hoort deze film bij een reeks, dan zie je hier de andere delen en wat je al zag."
+          "text": "Hoort deze film bij een reeks, dan zie je hier de andere delen. Via de drie puntjes pas je films en volgorde aan."
         }
       ]
     },
@@ -471,6 +599,18 @@
         {
           "title": "Trailers",
           "text": "Trailers komen van de bronnen die je in de add-on hebt aangezet."
+        }
+      ]
+    },
+    "details.people": {
+      "steps": [
+        {
+          "title": "Cast en crew",
+          "text": "Tik op iemand voor alle films en series. 🎞️ 3/16 betekent: 3 van de 16 films staan in je catalogus. 🎬 is hetzelfde voor series."
+        },
+        {
+          "title": "Mogelijk beschikbaar",
+          "text": "Open zo'n titel op de pagina van een acteur en geef bovenaan aan of het dezelfde is."
         }
       ]
     },
@@ -507,8 +647,8 @@
     {
       "screen": "movies",
       "topic": "tabs",
-      "title": "Zes schermen",
-      "text": "Bronnen, films, series, zenders, de tv-gids en je eigen bibliotheek."
+      "title": "Vijf schermen",
+      "text": "Bronnen, films, series, tv met de gids, en je eigen bibliotheek."
     },
     {
       "screen": "movies",

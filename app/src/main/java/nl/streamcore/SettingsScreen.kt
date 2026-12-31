@@ -34,22 +34,22 @@ import kotlinx.coroutines.withContext
 internal enum class SettingsPageId(private val nl:String,val owner:Boolean=false){
     ROOT("Instellingen"),
     PROFILES("Profielen"),PLAYBACK("Verder kijken en geschiedenis"),PRIVACY("Privacy en schermopnames",true),
-    LANGUAGES("Talen en ondertiteling"),SMART("Slim afspelen en scores"),SWIPE("Swipen"),SERIES("Filmreeksen"),
+    LANGUAGES("Talen en ondertiteling"),SUBTITLES("Extra ondertitels"),SMART("Slim afspelen en scores"),SWIPE("Swipen"),SERIES("Filmreeksen"),
     BUNDLES("Films en series bundelen"),PROCESS_DISPLAY("Procesbalk"),RESET_FILTERS("Zoekfilters herstellen"),
     METADATA("Metadata ophalen",true),STREAMS("Streaminformatie",true),TRAILERS("Trailers"),PROCESSES("Processen en tempo"),
     IDENTITY("Titels en posters herkennen",true),TITLE_RULES("Titelregels",true),IMPORT("Importdiagnostiek",true),
     STARTUP_SYNC("Bronnen bij opstarten",true),TIMELINE("Catalog Time Machine",true),
-    ADDON_METADATA("Metadata",true),ADDON_TRAILERS("Trailers",true),ADDON_DEVICES("Synchronisatie tussen apparaten",true);
+    ADDON_METADATA("Metadata",true),ADDON_TRAILERS("Trailers",true),ADDON_DEVICES("Synchronisatie tussen apparaten",true),ADDON_OFFLINE("Kijken zonder internet",true);
     val title get()=tr(nl)
 }
 internal enum class SettingsGroup(private val nl:String,val pages:List<SettingsPageId>){
     PERSONAL("Profiel en privacy",listOf(SettingsPageId.PROFILES,SettingsPageId.PLAYBACK,SettingsPageId.PRIVACY)),
-    PREFERENCES("Voorkeuren",listOf(SettingsPageId.LANGUAGES,SettingsPageId.SMART,SettingsPageId.SERIES,SettingsPageId.SWIPE)),
+    PREFERENCES("Voorkeuren",listOf(SettingsPageId.LANGUAGES,SettingsPageId.SUBTITLES,SettingsPageId.SMART,SettingsPageId.SERIES,SettingsPageId.SWIPE)),
     APPEARANCE("Uiterlijk",listOf(SettingsPageId.BUNDLES,SettingsPageId.PROCESS_DISPLAY,SettingsPageId.RESET_FILTERS)),
     ENRICHMENT("Metadata, trailers en processen",listOf(SettingsPageId.METADATA,SettingsPageId.STREAMS,SettingsPageId.TRAILERS,SettingsPageId.PROCESSES)),
     CATALOG("Catalogus en herkenning",listOf(SettingsPageId.IDENTITY,SettingsPageId.TITLE_RULES,SettingsPageId.IMPORT)),
     SYNC("Synchronisatie",listOf(SettingsPageId.STARTUP_SYNC,SettingsPageId.TIMELINE,SettingsPageId.ADDON_DEVICES)),
-    ADDONS("Add-ons",listOf(SettingsPageId.ADDON_METADATA,SettingsPageId.ADDON_TRAILERS,SettingsPageId.ADDON_DEVICES));
+    ADDONS("Add-ons",listOf(SettingsPageId.ADDON_METADATA,SettingsPageId.ADDON_TRAILERS,SettingsPageId.ADDON_DEVICES,SettingsPageId.ADDON_OFFLINE));
     val title get()=tr(nl)
 }
 internal fun settingsPages(group:SettingsGroup,owner:Boolean,canResetFilters:Boolean):List<SettingsPageId> =
@@ -97,8 +97,10 @@ internal class SettingsNavigator{
                         SettingsNote(tr("Geldt voor alle knoppen en teksten. De talen voor metadata, audio en ondertiteling kies je hieronder apart."))
                         HorizontalDivider()
                         LanguageSettings(vm.profile)
+                        SettingsLink(SettingsPageId.SUBTITLES.title,{open(SettingsPageId.SUBTITLES)})
                         if(owner){HorizontalDivider();MetadataLanguageSettings()}
                     }
+                    SettingsPageId.SUBTITLES->SubtitleSettingsPage(vm.profile,back,close,{open(SettingsPageId.LANGUAGES)},if(owner)({open(SettingsPageId.ADDON_METADATA)}) else null)
                     SettingsPageId.SMART->SettingsPage(page.title,back,close){SmartPlaybackSettings(vm.profile,owner)}
                     SettingsPageId.SWIPE->SwipeSettingsPage(vm.profile,back,close,{open(SettingsPageId.TRAILERS)},if(owner)({open(SettingsPageId.ADDON_DEVICES)}) else null)
                     SettingsPageId.SERIES->SeriesSettingsPage(vm,owner,back,close)
@@ -125,6 +127,7 @@ internal class SettingsNavigator{
                     }
                     SettingsPageId.ADDON_TRAILERS->TrailerAddonPage(vm.profile,back,close){open(SettingsPageId.TRAILERS)}
                     SettingsPageId.ADDON_DEVICES->SettingsPage(page.title,back,close){KnowledgeCapabilityPanel()}
+                    SettingsPageId.ADDON_OFFLINE->SettingsPage(page.title,back,close){OfflineSettings()}
                     SettingsPageId.RESET_FILTERS->Unit
                 }
             }
@@ -142,6 +145,7 @@ internal class SettingsNavigator{
             if(runCatching{ExtensionPreference(context).read()!=null}.getOrDefault(false))add(SettingsPageId.ADDON_METADATA)
             if(runCatching{TrailerPreferences(context,vm.profile).let{it.enabled() && it.choice()!=null}}.getOrDefault(false))add(SettingsPageId.ADDON_TRAILERS)
             if(runCatching{KnowledgeSelection(context).read()!=null}.getOrDefault(false))add(SettingsPageId.ADDON_DEVICES)
+            if(runCatching{OfflineSelection(context).read()!=null}.getOrDefault(false))add(SettingsPageId.ADDON_OFFLINE)
         }}
     }
     Column(Modifier.fillMaxSize()){

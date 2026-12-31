@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -51,6 +52,15 @@ internal fun trailerLocalKey(media:Media,confirmedLogicalId:String?,record:Metad
     if(confirmedLogicalId!=null)stableId("extras-local",media.kind.name,confirmedLogicalId,record?.provider.orEmpty(),record?.externalId.orEmpty())
     else stableId("extras-local-physical",media.kind.name,media.source,media.id,media.title,media.identity().year.toString(),record?.provider.orEmpty(),record?.externalId.orEmpty())
 
+/** The confirmed bundle of this title right now. What the user linked to it before build 168 comes along. */
+internal suspend fun trailerBundle(context:Context,vm:MainModel,media:Media,record:MetadataRecord?,publication:String):String?{
+    val logical=vm.engine.db.identityIndex().confirmedLogicalId(media.source,media.id,media.kind.name,publication,bundleScope(vm.sources)) ?: return null
+    val cache=MetadataCache(MetadataCacheDb.get(context),vm.engine.crypto,vm.engine.db)
+    val earlier=metadataLanguages.keys.mapNotNull{cache.match(metadataCacheKey(media,it))}.mapNotNull{ProgressiveIdentityIndex.earlierLogicalId(vm.engine.crypto,it)}.distinct()
+    TrailerLocalPreferences(context,vm.profile).adopt(trailerLocalKey(media,logical,record),earlier.map{trailerLocalKey(media,it,record)})
+    return logical
+}
+
 internal class TrailerLocalPreferences(context:Context,profile:ProfileContext){
     private val app=context.applicationContext
     private val prefs=profilePrefs(app,"extras_local",profile)
@@ -62,27 +72,33 @@ internal class TrailerLocalPreferences(context:Context,profile:ProfileContext){
             prefs.edit().putString(key,uri.toString()).commit()
         }.getOrDefault(false)
     }
+    /** Moves what was kept under an earlier name of the same bundle, once. */
+    fun adopt(key:String,earlier:List<String>){
+        if(prefs.contains(key))return
+        val old=earlier.firstOrNull{it!=key && prefs.contains(it)} ?: return
+        prefs.edit().putString(key,prefs.getString(old,null)).remove(old).apply()
+    }
     fun clear(key:String)=prefs.edit().remove(key).commit()
 }
 
-@Composable internal fun LocalTrailerSection(media:Media,record:MetadataRecord?,vm:MainModel,sourceIds:List<String>,eligible:Boolean){
+@Composable internal fun LocalTrailerSection(media:Media,record:MetadataRecord?,vm:MainModel,sourceIds:List<String>,eligible:Boolean,featured:Boolean=false,stage:ImageBitmap?=null){
     if(media.kind !in setOf(MediaKind.MOVIE,MediaKind.SERIES) || !eligible)return
     val context=LocalContext.current
     val prefs=remember(context,vm.profile){TrailerLocalPreferences(context,vm.profile)}
     val publication by IdentityPublication.session.collectAsState()
     var identityReady by remember(media.source,media.id,sourceIds,publication){mutableStateOf(false)}
     var logicalId by remember(media.source,media.id,sourceIds,publication){mutableStateOf<String?>(null)}
-    LaunchedEffect(media.source,media.id,media.kind,sourceIds,publication){
+    LaunchedEffect(media.source,media.id,media.kind,sourceIds,publication,record?.provider,record?.externalId){
         logicalId=try{
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
-                vm.engine.db.identityIndex().confirmedLogicalId(media.source,media.id,media.kind.name,publication,identitySourceScope(sourceIds))
+                trailerBundle(context.applicationContext,vm,media,record,publication)
             }
         }catch(e:kotlinx.coroutines.CancellationException){throw e}catch(_:Exception){null}
         identityReady=true
     }
-    if(!identityReady)return
+    if(!identityReady){if(featured)TrailerStage(stage,tr("Trailer zoeken…"),tr("De eerste keer kan dit langer duren."),true,null);return}
     val key=trailerLocalKey(media,logicalId,record)
-    var selected by remember(key){mutableStateOf(prefs.read(key))}
+    var selected by remember(key,identityReady){mutableStateOf(prefs.read(key))}
     var playing by remember(key){mutableStateOf<Uri?>(null)}
     var message by remember(key){mutableStateOf<String?>(null)}
     var pickerKey by remember{mutableStateOf<String?>(null)}
@@ -94,13 +110,14 @@ internal class TrailerLocalPreferences(context:Context,profile:ProfileContext){
         pickerKey=null
     }
     val remote=rememberRemoteTrailers(media,record,vm.profile)
-    remote.best?.let{best->
+    if(featured)FeaturedTrailers(remote,stage,selected?.let{uri->{playing=uri}})
+    else remote.best?.let{best->
         OutlinedButton(onClick={remote.play(best)},enabled=remote.opening==null,modifier=Modifier.fillMaxWidth()){
             Text(if(remote.opening==best.ref)tr("Trailer laden…") else if(best.external)tr("Trailer openen buiten StreamCore") else tr("Trailer bekijken"))
         }
     }
-    DetailSection(tr("Trailers & extra's"),initiallyOpen=false,topic="details.trailers"){
-        RemoteTrailerList(remote)
+    DetailSection(if(featured)tr("Eigen trailerbestand") else tr("Trailers & extra's"),initiallyOpen=false,topic="details.trailers"){
+        if(!featured)RemoteTrailerList(remote)
         if(selected!=null){
             Button(onClick={playing=selected},modifier=Modifier.fillMaxWidth()){Text(tr("Trailer afspelen"))}
             TextButton(onClick={if(prefs.clear(key)){selected=null;message=null}}){Text(tr("Lokale koppeling verwijderen"))}
@@ -156,7 +173,8 @@ internal fun trailerMediaSource(context:Context,stream:TrailerStream):MediaSourc
         val window=(LocalView.current.parent as? DialogWindowProvider)?.window
         DisposableEffect(window){
             window?.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT)
-            window?.let{it.attributes=it.attributes.apply{layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES}}
+            window?.let(::coverWholeScreen)
+            if(!wholeScreenWindow(android.os.Build.VERSION.SDK_INT))window?.let{it.attributes=it.attributes.apply{layoutInDisplayCutoutMode=WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES}}
             onDispose{}
         }
         LaunchedEffect(window,landscape){

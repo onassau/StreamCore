@@ -81,24 +81,48 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
 
 @Composable internal fun rememberSeamlessProjection(media:LazyPagingItems<Media>,dao:CatalogDao,
     scope:CatalogBrowseScope,session:String,sourceScope:String,
-    list:LazyListState,grid:LazyGridState,layout:CatalogLayout,large:Boolean=false,enabled:Boolean=true):List<PresentedCard>{
+    list:LazyListState,grid:LazyGridState,layout:CatalogLayout,large:Boolean=false,enabled:Boolean=true,changes:ListWatch?=null,identity:ProgressiveIdentityDao?=null):List<PresentedCard>{
     val rows=media.itemSnapshotList.items
     if(!enabled)return remember(rows){projectSeamless(rows,emptyList())}
     val ids=remember(rows){rows.map{it.id}.distinct()}
     val titles=remember(rows){rows.map{it.identity().key}.distinct()}
     val c=scope.choice
-    // Fail closed on new window/query/session. No previous membership reused after invalidation.
+    // Fail closed on a new query. Within one query the last known bundles stay until the next read replaces them.
+    val request=remember(scope){scope.request()}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
-    var links by remember(scope,session,sourceScope){mutableStateOf<List<SeamlessMember>>(emptyList())}
-    var languageRows by remember(scope,session,sourceScope,large){mutableStateOf<List<SeamlessLanguageRow>>(emptyList())}
+    val hold=remember(request){BundleHold()}
+    var links by remember(request){mutableStateOf<List<SeamlessMember>>(emptyList())}
+    var languageRows by remember(request,large){mutableStateOf<List<SeamlessLanguageRow>>(emptyList())}
     LaunchedEffect(scope,ids,titles,session,sourceScope,lifecycle){
         if(ids.isEmpty() || titles.isEmpty() || scope.sources.isEmpty() ||
             ids.size+titles.size+scope.sources.size+c.excludedRegions.size>950){links=emptyList();return@LaunchedEffect}
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){dao.seamlessMembers(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
             c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
             metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
-            .let{if(scope.search.isBlank())it.sampledCatalogSnapshot() else it.distinctUntilChanged()}
-            .catch{e->if(e is CancellationException)throw e;emit(emptyList())}.collect{links=it}}
+            .let{if(scope.search.isBlank())it.sampledCatalogSnapshot(changes=changes) else it.distinctUntilChanged()}
+            .catch{e->if(e is CancellationException)throw e;emit(emptyList())}.collectLatest{next->
+                val loaded=rows.mapTo(HashSet()){PhysicalCatalogKey(it.source,it.id)}
+                while(true){
+                    val kept=hold.members(links,next,loaded,android.os.SystemClock.elapsedRealtime())
+                    links=kept
+                    if(kept===next)break
+                    delay(BUNDLE_RECHECK_MS)
+                }
+            }}
+    }
+    // The read above takes a while and comes round every few seconds. What was just matched slides together at once.
+    LaunchedEffect(request,ids,session,sourceScope,lifecycle,identity,changes){
+        if(identity==null || changes==null || ids.isEmpty() || scope.sources.isEmpty() || ids.size+scope.sources.size>950)return@LaunchedEffect
+        val loaded=rows.map{PhysicalCatalogKey(it.source,it.id)}
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){
+            while(true){
+                val seen=changes.mark()
+                try{links=withNewMembers(links,loaded,identity.loadedMembers(scope.kind.name,scope.sources,ids,session,sourceScope))}
+                catch(e:CancellationException){throw e}catch(_:Exception){/* The next read of the whole list has them too. */}
+                changes.awaitAfter(seen)
+                delay(BUNDLE_PATCH_MS)
+            }
+        }
     }
     LaunchedEffect(scope,ids,titles,session,sourceScope,large,lifecycle){
         if(!large || ids.isEmpty() || titles.isEmpty() || scope.sources.isEmpty() ||
@@ -106,11 +130,11 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED){dao.seamlessLanguageRows(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
             c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
             metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope,titles=titles,loadedIds=ids)
-            .sampledCatalogSnapshot().catch{e->if(e is CancellationException)throw e;emit(emptyList())}.collect{languageRows=it}}
+            .sampledCatalogSnapshot(changes=changes).catch{e->if(e is CancellationException)throw e;emit(emptyList())}.collect{languageRows=it}}
     }
-    val previous=remember(scope,session,sourceScope){PreviousCards()}
+    val previous=remember(request){PreviousCards()}
     // Sample the currently rendered viewport at a data change, not on every scroll frame.
-    val result=remember(rows,links,scope,session,sourceScope){
+    val result=remember(rows,links,request){
         projectSeamless(rows,links,visibleCardScores(list,grid,layout),previous.value)
     }
     SideEffect{previous.value=result}
@@ -124,19 +148,24 @@ internal fun projectSeamless(rows:List<Media>,members:List<SeamlessMember>,
     return summarized
 }
 
-/** Observe only one query per interval rather than rerunning SQL for every individual index write. */
-internal fun <T> Flow<T>.sampledCatalogSnapshot(interval:Long=5000L):Flow<T> = flow{
+/** Observe only one query per interval rather than rerunning SQL for every individual index write; with [changes], none while nothing changes. */
+internal fun <T> Flow<T>.sampledCatalogSnapshot(interval:Long=5000L,changes:ListWatch?=null):Flow<T> = flow{
     delay(350)
     while(currentCoroutineContext().isActive){
-        if(!IdentityBackground.browseLoading)emit(optionalCatalogReads.withLock{this@sampledCatalogSnapshot.first()})
+        var mark:Long?=null
+        if(!IdentityBackground.browseLoading){
+            mark=changes?.mark()
+            emit(optionalCatalogReads.withLock{this@sampledCatalogSnapshot.first()})
+        }
         delay(interval)
+        mark?.let{changes?.awaitAfter(it)}
     }
 }.distinctUntilChanged()
 
 /** Independent, lifecycle-bound snapshot; at most one expensive count at a time, never gates paging. */
 @Composable internal fun rememberSeamlessCount(dao:CatalogDao,scope:CatalogBrowseScope,session:String,
-    sourceScope:String,active:Boolean,scrolling:()->Boolean):Int?{
-    var value by remember(scope,session,sourceScope,active){mutableStateOf<Int?>(null)}
+    sourceScope:String,active:Boolean,scrolling:()->Boolean,changes:ListWatch?=null):Int?{
+    var value by remember(scope.request(),active){mutableStateOf<Int?>(null)}
     val currentScrolling by rememberUpdatedState(scrolling)
     val lifecycle=LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(dao,scope,session,sourceScope,active,lifecycle){
@@ -145,16 +174,20 @@ internal fun <T> Flow<T>.sampledCatalogSnapshot(interval:Long=5000L):Flow<T> = f
             // Physical browsing is primary; global grouped totals can arrive later.
             delay(2500)
             while(isActive){
+                var mark:Long?=null
                 if(!currentScrolling() && !IdentityBackground.browseLoading){
                     val c=scope.choice
                     try{
+                        val before=changes?.mark()
                         value=optionalCatalogReads.withLock{dao.groupedCount(scope.sources,scope.kind.name,c.group,scope.search,c.favorites,
                             c.excludedRegions.sorted(),c.groupRegion,c.yearFrom,c.yearTo,scope.after,scope.before,
                             metadataKeys=scope.metadataKeys,watchMode=scope.watchMode,watchTokens=scope.watchTokens,profile=scope.profile.id,searchAliasKeys=scope.searchAliasKeys,session=session,sourceScope=sourceScope).first()}
+                        mark=before
                     }catch(e:CancellationException){throw e}
                     catch(_:Exception){/* keep last successful snapshot for this query only */}
                 }
                 delay(30000)
+                mark?.let{changes?.awaitAfter(it)}
             }
         }
     }

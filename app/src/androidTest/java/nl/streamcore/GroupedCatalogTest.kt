@@ -32,7 +32,7 @@ class GroupedCatalogTest{
             ids.forEach{dao.activate(ActiveCatalog(it,"SERIES","gen"))}
             assertTrue(index.process(task,ids))
             suspend fun count(excluded:List<String> = emptyList(),session:String=IdentityPublication.session.value,
-                selected:List<String> = ids,sourceScope:String=scope,onlyFavorites:Boolean=false,keys:String?=null)=
+                selected:List<String> = ids,sourceScope:String=scope,onlyFavorites:Boolean=false,keys:KeyList?=null)=
                 dao.groupedCount(selected,"SERIES","","",onlyFavorites,excluded,metadataKeys=keys,session=session,sourceScope=sourceScope).first()
             assertEquals(85,dao.resultCount(ids,"SERIES","","",false).first())
             assertEquals(84,count())
@@ -79,7 +79,7 @@ class GroupedCatalogTest{
             assertEquals(1,count(onlyFavorites=true))
             assertEquals(0,dao.groupedCount(ids,"SERIES","","",true,session=IdentityPublication.session.value,sourceScope=scope,profile="other").first())
             assertEquals(0,count(excluded=listOf("DE"),onlyFavorites=true))
-            assertEquals(1,count(keys=MetadataFilterIdentity.from(b).token()+","))
+            assertEquals(1,count(keys=KeyList.of(MetadataFilterIdentity.from(b).token())))
             dao.setVisibility(VisibilityRule("two","SERIES","ITEM","b",true))
             assertEquals(84,count())
             assertNull(dao.playableRow("two","SERIES","b"))

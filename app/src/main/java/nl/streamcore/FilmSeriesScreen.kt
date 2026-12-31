@@ -1,6 +1,6 @@
 package nl.streamcore
 
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.DragInteraction
@@ -33,16 +33,16 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import java.util.Locale
 
-/** A search that was opened for one film that is not in the catalog. [ref] still leads to its details. */
-internal data class TitleSearch(val title:String,val ref:String)
+/** A search that was opened for one title that is not, or not certainly, in the catalog. A [ref] still leads to its details; with [details] those come first. */
+internal data class TitleSearch(val title:String,val ref:String?,val kind:MediaKind=MediaKind.MOVIE,val details:Boolean=false)
 /** How many of those searches lie under the current screen. Dialogs of a lower layer wait, with their state, until it is closed. */
 internal val LocalSearchLayer=staticCompositionLocalOf{0}
 internal const val MAX_TITLE_SEARCHES=5
@@ -59,11 +59,12 @@ internal const val MAX_TITLE_SEARCHES=5
     }
 }
 /** Null while the first read runs. */
-@Composable internal fun rememberFilmSeries(enabled:Boolean=true):List<FilmSeries>?{
+@Composable internal fun rememberFilmSeries(vm:MainModel,enabled:Boolean=true):List<FilmSeries>?{
     val context=LocalContext.current.applicationContext
     if(!enabled)return emptyList()
     val library=remember(context){SeriesSync.library(context)}
-    return remember(library){library.observe().catch{e->if(e is CancellationException)throw e;emit(emptyList())}.flowOn(Dispatchers.IO)}.collectAsState(initial=null).value
+    val profile=SeriesOwnOrders.revision.intValue.let{SeriesShare.scope(context,vm.profile).id}
+    return key(profile){remember(library){library.observe(profile).catch{e->if(e is CancellationException)throw e;emit(emptyList())}.flowOn(Dispatchers.IO)}.collectAsState(initial=null).value}
 }
 @Composable internal fun seenFilms(vm:MainModel):Set<PhysicalCatalogKey>{
     val now=seenItems(MediaKind.MOVIE,vm.watchProgress,vm.historyEnabled)
@@ -87,8 +88,8 @@ internal const val MAX_TITLE_SEARCHES=5
     Column(Modifier.fillMaxWidth().then(if(current)Modifier.semantics{stateDescription=tr("Deze film")} else Modifier)){
         Box(if(current)Modifier.border(2.dp,MaterialTheme.colorScheme.primary,MaterialTheme.shapes.small).padding(4.dp) else Modifier){
             if(m!=null)MediaGridCard(m,vm.sources.find{it.id==m.source},vm.isFavorite(m),vm.resumePosition(m),play={vm.play(m)},favorite={vm.favorite(m)},vm=vm,openDetails={x,_->if(!current)openMedia(x)},poster=true)
-            else if(film.available && !resolved)Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){}
-            else MissingFilm(film){vm.searchTitle(film.entry.title,film.ref)}
+            else if(film.available && !resolved)Column{Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.surfaceVariant){};CardLines()}
+            else MissingFilm(film){vm.searchTitle(film.entry.title,film.ref,details=film.upcoming())}
             Row(Modifier.align(Alignment.TopStart).padding(4.dp).background(Color.Black.copy(alpha=.74f),MaterialTheme.shapes.small).padding(horizontal=7.dp,vertical=2.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
                 Text("$place",Modifier.semantics{contentDescription=tr("Deel {0}",place)},color=Color.White,style=MaterialTheme.typography.labelMedium,fontWeight=FontWeight.Bold)
                 if(seen)Icon(Icons.Default.Check,tr("Gezien"),Modifier.size(13.dp),tint=AvailableGreen)
@@ -97,13 +98,15 @@ internal const val MAX_TITLE_SEARCHES=5
         if(film.label.isNotBlank())Text(storyLabel(film.label),Modifier.padding(top=2.dp),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.primary,maxLines=1,overflow=TextOverflow.Ellipsis)
     }
 }
-@Composable private fun MissingFilm(film:SeriesFilm,search:()->Unit){
+/** Announced: its details, because a search cannot find anything yet. Otherwise: search for it. */
+@Composable private fun MissingFilm(film:SeriesFilm,open:()->Unit){
     val soon=film.upcoming()
-    Column(Modifier.fillMaxWidth().clickable(onClickLabel=tr("Zoeken naar {0}",film.entry.title),onClick=search).semantics(mergeDescendants=true){}.testTag("missing:"+film.ref)){
+    val checking=SeriesMetadata.checking.collectAsState().value==film.ref
+    Column(Modifier.fillMaxWidth().clickable(onClickLabel=if(soon)tr("Details van {0}",film.entry.title) else tr("Zoeken naar {0}",film.entry.title),onClick=open).semantics(mergeDescendants=true){}.testTag("missing:"+film.ref)){
         Box{
             ExternalPoster(film.ref,film.entry.title,Modifier.fillMaxWidth().aspectRatio(2f/3f).alpha(.38f))
-            Icon(Icons.Default.Search,null,Modifier.align(Alignment.Center).background(Color.Black.copy(alpha=.6f),androidx.compose.foundation.shape.CircleShape).padding(10.dp).size(22.dp),tint=Color.White)
-            AvailabilityBadge(if(soon)Availability.SOON else if(film.available)Availability.REMOVED else film.entry.state,Modifier.align(Alignment.BottomStart).padding(3.dp))
+            Icon(if(soon)Icons.Default.Info else Icons.Default.Search,null,Modifier.align(Alignment.Center).background(Color.Black.copy(alpha=.6f),androidx.compose.foundation.shape.CircleShape).padding(10.dp).size(22.dp),tint=Color.White)
+            AvailabilityBadge(if(soon)Availability.SOON else if(film.available)Availability.REMOVED else film.entry.state,Modifier.align(Alignment.BottomStart).padding(3.dp),label=when{checking->tr("Controleren…");soon->Availability.SOON.label;film.available->Availability.REMOVED.label;else->film.entry.state.label})
         }
         Text(film.entry.title,Modifier.padding(top=6.dp).alpha(.7f),style=MaterialTheme.typography.labelLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
         Text(film.entry.year?.toString() ?: tr("Jaar onbekend"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -111,16 +114,43 @@ internal const val MAX_TITLE_SEARCHES=5
 }
 
 // --- details of one film ---------------------------------------------------------------------------------------
-/** The series of the opened film. Absent when there is none, and silent when no extension can tell. */
-@Composable internal fun FilmSeriesSection(media:Media,record:MetadataRecord?,vm:MainModel,openMedia:(Media)->Unit,openSeries:(String)->Unit){
+/** The collections of the opened film, the best known first and the others closed. Absent when there is none, and silent when no extension can tell. */
+@Composable internal fun FilmSeriesSection(media:Media,record:MetadataRecord?,vm:MainModel,covered:Boolean,openMedia:(Media)->Unit,openSeries:(String)->Unit){
     val context=LocalContext.current.applicationContext
-    var found by remember(media.source,media.id){mutableStateOf<Pair<String,String>?>(null)}
+    var found by remember(media.source,media.id){mutableStateOf<String?>(null)}
+    var editing by rememberSaveable(media.source,media.id){mutableStateOf<String?>(null)}
     LaunchedEffect(media.source,media.id,record?.externalId){
-        if(found==null)try{found=SeriesSync.of(context,media,record)}
-        catch(e:TimeoutCancellationException){}catch(e:CancellationException){throw e}catch(_:Exception){/* Optional knowledge; the film works without it. */}
+        try{
+            val ref=found ?: SeriesSync.film(context,media,record)?.also{found=it}
+            if(ref!=null && record!=null)SeriesSync.discover(context,ref,record)
+        }catch(e:TimeoutCancellationException){}catch(e:CancellationException){throw e}catch(_:Exception){/* Optional knowledge; the film works without it. */}
     }
-    val (key,ref)=found ?: return
-    val series=rememberFilmSeries()?.firstOrNull{it.key==key} ?: return
+    val ref=found ?: return
+    val all=rememberFilmSeries(vm) ?: return
+    // Outside the collection itself: leaving out this very film must not close the screen it is done on.
+    editing?.let{k->all.firstOrNull{it.key==k}?.let{SeriesEditorDialog(it,all,vm){editing=null}}}
+    val here=all.filter{s->s.films.any{it.ref==ref}}.associateBy{it.key}
+    // Decided when a collection comes or goes, so a new number of votes never swaps them under a finger.
+    val order=remember(ref,here.keys){collectionsOf(ref,here.values.toList()).map{it.key}}
+    val series=order.mapNotNull(here::get)
+    if(series.isEmpty())return
+    Column(Modifier.fillMaxWidth().helpTopic("details.series").testTag("film-series"),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        HorizontalDivider()
+        key(series[0].key){CollectionOfFilm(series[0],ref,media,vm,covered,openMedia,openSeries){editing=it}}
+        val more=series.drop(1)
+        AnimatedVisibility(more.isNotEmpty(),enter=fadeIn()+expandVertically(),exit=fadeOut()+shrinkVertically()){
+            DetailSection(tr("Meer collecties ({0})",more.size),id="more-collections"){
+                more.forEachIndexed{i,s->key(s.key){
+                    if(i>0)HorizontalDivider()
+                    CollectionOfFilm(s,ref,media,vm,covered,openMedia,openSeries){editing=it}
+                }}
+            }
+        }
+    }
+}
+@Composable private fun CollectionOfFilm(series:FilmSeries,ref:String,media:Media,vm:MainModel,covered:Boolean,openMedia:(Media)->Unit,openSeries:(String)->Unit,edit:(String)->Unit){
+    val context=LocalContext.current.applicationContext
+    val key=series.key
     val arrangement=rememberSeriesArrangement(vm,series)
     val order=arrangement.order;val films=arrangement.films
     val at=films.indexOfFirst{it.ref==ref}
@@ -130,9 +160,10 @@ internal const val MAX_TITLE_SEARCHES=5
     // Only when the place changes: whoever returns finds the row as it was.
     LaunchedEffect(at,order){val place="$order:$at";if(at>=0 && placed!=place){row.scrollToItem((at-1).coerceAtLeast(0));placed=place}}
     val sources=vm.sources.filter{it.enabled}.map{it.id}
-    LaunchedEffect(key,sources){try{SeriesMetadata.complete(context,films.filter{it.available},sources,2)}catch(e:CancellationException){throw e}catch(_:Exception){}}
-    Column(Modifier.fillMaxWidth().helpTopic("details.series").testTag("film-series"),verticalArrangement=Arrangement.spacedBy(8.dp)){
-        HorizontalDivider()
+    // These posters go before background work; the details they belong to go before them.
+    LaunchedEffect(key,sources,covered){if(!covered)try{val onScreen={row.layoutInfo.visibleItemsInfo.mapNotNull{it.key as? String}.toSet()}
+        SeriesMetadata.recognise(context,films,sources,1,onScreen);SeriesMetadata.complete(context,films.filter{it.available},sources,1,onScreen)}catch(e:CancellationException){throw e}catch(_:Exception){}}
+    Column(Modifier.fillMaxWidth().testTag("collection:$key"),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Row(Modifier.fillMaxWidth().clickable(onClickLabel=tr("Collectie openen")){openSeries(key)}.padding(top=6.dp),verticalAlignment=Alignment.CenterVertically){
             Column(Modifier.weight(1f)){
                 Text(if(at>=0)tr("Deel {0} van {1}",at+1,films.size) else tr("Filmreeks"),style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.primary)
@@ -141,16 +172,16 @@ internal const val MAX_TITLE_SEARCHES=5
             }
             Icon(Icons.Default.ChevronRight,null)
         }
-        OrderSwitch(arrangement)
+        OrderSwitch(arrangement){edit(key)}
         LazyRow(state=row,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            itemsIndexed(films,key={_,f->f.ref}){i,f->Box(Modifier.width(124.dp).animateItem()){SeriesFilmCard(f,i+1,vm,f.ref==ref,f.links.any{it in seen},openMedia)}}
+            itemsIndexed(films,key={_,f->f.ref}){i,f->Box(quietly(Modifier.width(124.dp))){SeriesFilmCard(f,i+1,vm,f.ref==ref,f.links.any{it in seen},openMedia)}}
         }
     }
 }
 
 // --- one series ------------------------------------------------------------------------------------------------
-@Composable internal fun FilmSeriesPage(key:String,vm:MainModel,back:()->Unit,close:()->Unit,openMedia:(Media)->Unit){
-    val all=rememberFilmSeries()
+@Composable internal fun FilmSeriesPage(key:String,vm:MainModel,back:()->Unit,close:()->Unit,covered:Boolean=false,openMedia:(Media)->Unit){
+    val all=rememberFilmSeries(vm)
     val series=all?.firstOrNull{it.key==key}
     if(series==null){
         Column(Modifier.fillMaxSize()){
@@ -159,17 +190,26 @@ internal const val MAX_TITLE_SEARCHES=5
         }
         return
     }
-    FilmSeriesContent(series,vm,back,openMedia)
+    FilmSeriesContent(series,all,vm,back,covered,openMedia)
 }
-@Composable private fun FilmSeriesContent(series:FilmSeries,vm:MainModel,back:()->Unit,openMedia:(Media)->Unit){
+@Composable private fun FilmSeriesContent(series:FilmSeries,all:List<FilmSeries>,vm:MainModel,back:()->Unit,covered:Boolean,openMedia:(Media)->Unit){
     val context=LocalContext.current.applicationContext
+    var editing by rememberSaveable(series.key){mutableStateOf(false)}
+    if(editing)SeriesEditorDialog(series,all,vm){editing=false}
     val arrangement=rememberSeriesArrangement(vm,series)
     val order=arrangement.order;val films=arrangement.films
     val seen=seenFilms(vm)
     val progress=remember(films,seen){seriesProgress(series,seen,order,films=films)}
     val sources=vm.sources.filter{it.enabled}.map{it.id}
     // Opening a collection puts its films in front of everything that waits.
-    LaunchedEffect(series.key,series.available,sources){try{SeriesMetadata.complete(context,films,sources,1)}catch(e:CancellationException){throw e}catch(_:Exception){}}
+    val behind=covered || vm.titleSearches.size>LocalSearchLayer.current
+    val grid=rememberLazyGridState()
+    val latest by rememberUpdatedState(films)
+    // Every film that is recognised changes this page; that must not cancel the lookup of the next one.
+    LaunchedEffect(series.key,sources,behind){if(!behind)snapshotFlow{latest}.distinctUntilChangedBy{all->all.map{Triple(it.ref,it.available,it.possible)}.toSet()}.conflate().collect{
+        val onScreen={grid.layoutInfo.visibleItemsInfo.mapNotNull{i->i.key as? String}.toSet()}
+        try{SeriesMetadata.recognise(context,it,sources,1,onScreen);SeriesMetadata.complete(context,latest,sources,1,onScreen)}catch(e:CancellationException){throw e}catch(_:Exception){}
+    }}
     var runtimes by remember(series.key){mutableStateOf(emptyMap<String,Int>())}
     LaunchedEffect(series,sources){
         runtimes=try{withContext(Dispatchers.IO){
@@ -178,7 +218,6 @@ internal const val MAX_TITLE_SEARCHES=5
         }}catch(e:CancellationException){throw e}catch(_:Exception){emptyMap()}
     }
     val image=rememberExternalArt(series.cover?.ref,landscape=true,large=true)
-    val grid=rememberLazyGridState()
     val background=MaterialTheme.colorScheme.background
     val glow=stageGlow()
     val height=LocalConfiguration.current.let{if(it.screenWidthDp>it.screenHeightDp)minOf(it.screenHeightDp*.62f,380f) else minOf(it.screenWidthDp*.95f,it.screenHeightDp*.52f)}.dp
@@ -205,11 +244,12 @@ internal const val MAX_TITLE_SEARCHES=5
                         var open by rememberSaveable{mutableStateOf(false)}
                         Text(series.description,Modifier.fillMaxWidth().clickable(onClickLabel=if(open)tr("Inklappen") else tr("Alles lezen")){open=!open},style=MaterialTheme.typography.bodyMedium,maxLines=if(open)Int.MAX_VALUE else 2,overflow=TextOverflow.Ellipsis)
                     }
-                    OrderSwitch(arrangement)
-                    SuggestionCard(arrangement)
+                    OrderSwitch(arrangement){editing=true}
+                    SharedSeriesCard(arrangement)
+                    SuggestionCard(arrangement){editing=true}
                 }
             }
-            itemsIndexed(films,key={_,f->f.ref}){i,f->Box(Modifier.animateItem()){SeriesFilmCard(f,i+1,vm,false,f.links.any{it in seen},openMedia)}}
+            itemsIndexed(films,key={_,f->f.ref}){i,f->Box(quietly()){SeriesFilmCard(f,i+1,vm,false,f.links.any{it in seen},openMedia)}}
             item(key="note",span={GridItemSpan(maxLineSpan)}){
                 Column{
                     if(films.any{!it.available})SettingsNote(tr("Een gedimde film staat niet in je catalogus. Tik erop om ernaar te zoeken."))
@@ -273,9 +313,9 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
     val holder=rememberSaveableStateHolder()
     if(vm.titleSearches.size<=LocalSearchLayer.current){
         BackScreenChrome()
-        Dialog(onDismissRequest=close,properties=DialogProperties(usePlatformDefaultWidth=false)){
+        FullScreenDialog(close){
             Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
-                Box(Modifier.fillMaxSize().safeDrawingPadding()){holder.SaveableStateProvider(key){FilmSeriesPage(key,vm,close,close){opened=it}}}
+                WithProcessBar(vm,Modifier.safeDrawingPadding()){holder.SaveableStateProvider(key){FilmSeriesPage(key,vm,close,close,covered=opened!=null){opened=it}}}
             }
         }
     }
@@ -306,9 +346,11 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
     }
 }
 @Composable internal fun FilmSeriesOverview(vm:MainModel,back:()->Unit,close:()->Unit,open:(String)->Unit){
-    val all=rememberFilmSeries()
+    val all=rememberFilmSeries(vm)
     val seen=seenFilms(vm)
     var query by rememberSaveable{mutableStateOf("")}
+    var top by rememberSaveable{mutableIntStateOf(0)}
+    SearchBack(query){query="";top++}
     var films by rememberSaveable{mutableIntStateOf(0)}
     var rating by rememberSaveable{mutableFloatStateOf(0f)}
     var popular by rememberSaveable{mutableStateOf(false)}
@@ -323,7 +365,7 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
     Column(Modifier.widthIn(max=1200.dp).fillMaxSize()){
         SettingsBar(tr("Collecties"),back,close)
         if(all==null)LinearProgressIndicator(Modifier.fillMaxWidth())
-        LazyVerticalGrid(GridCells.Adaptive(300.dp),Modifier.weight(1f).testTag("series-overview"),contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
+        LazyVerticalGrid(GridCells.Adaptive(300.dp),Modifier.weight(1f).testTag("series-overview"),state=rememberGridFrom(top),contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
             horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
             item(key="filters",span={GridItemSpan(maxLineSpan)}){
                 Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
@@ -352,7 +394,7 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
                 if(all.orEmpty().isEmpty())Empty(tr("Nog geen collecties"),tr("De Metadata-add-on levert de filmreeksen aan. Koppel hem of werk hem bij via Instellingen › Add-ons › Metadata; daarna vult deze pagina zich vanzelf."))
                 else Empty(tr("Geen collecties"),tr("Geen reeks voldoet aan deze keuze. Wis een filter."))
             }
-            items(shown.orEmpty(),key={it.key}){s->FilmSeriesCard(s,seen,Modifier.fillMaxWidth().animateItem()){open(s.key)}}
+            items(shown.orEmpty(),key={it.key}){s->FilmSeriesCard(s,seen,quietly(Modifier.fillMaxWidth())){open(s.key)}}
         }
     }
 }
@@ -369,12 +411,18 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
 @Composable internal fun TitleSearchLayer(search:TitleSearch,vm:MainModel,active:Boolean,close:()->Unit){
     var details by rememberSaveable{mutableStateOf(false)}
     var opened by remember{mutableStateOf<Media?>(null)}
-    Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
-        Column(Modifier.fillMaxSize().safeDrawingPadding().testTag("title-search")){
-            SettingsBar(tr("Zoeken"),close,close){IconButton(onClick={details=true}){Icon(Icons.Default.Info,tr("Details van {0}",search.title))}}
-            Box(Modifier.weight(1f)){Catalog(vm,MediaKind.MOVIE,active,initialSearch=search.title)}
-        }
+    if(search.details && search.ref!=null){
+        Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background){}
+        ExternalTitleDialog(search.ref,vm,active && opened==null,openMedia={opened=it},close=close)
+        opened?.let{MediaDetailsDialog(it,vm){opened=null}}
+        return
     }
-    if(details)ExternalTitleDialog(search.ref,vm,active,openMedia={details=false;opened=it}){details=false}
+    Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
+        WithProcessBar(vm,Modifier.safeDrawingPadding()){Column(Modifier.fillMaxSize().testTag("title-search")){
+            SettingsBar(tr("Zoeken"),close,close){if(search.ref!=null)IconButton(onClick={details=true}){Icon(Icons.Default.Info,tr("Details van {0}",search.title))}}
+            Box(Modifier.weight(1f)){Catalog(vm,search.kind,active,initialSearch=search.title)}
+        }}
+    }
+    if(details && search.ref!=null)ExternalTitleDialog(search.ref,vm,active,openMedia={details=false;opened=it}){details=false}
     opened?.let{MediaDetailsDialog(it,vm){opened=null}}
 }

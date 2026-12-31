@@ -1,9 +1,11 @@
 package nl.streamcore
 
 import android.content.Context
+import android.util.Base64
 import androidx.room.*
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.flow.distinctUntilChanged
 import org.json.JSONObject
 
 @Entity(tableName="metadata_cache")
@@ -15,35 +17,41 @@ internal data class MetadataCheckRow(@PrimaryKey val key:String,val expiresAt:Lo
 @Entity(tableName="metadata_match")
 internal data class MetadataMatchRow(@PrimaryKey val key:String,val savedAt:Long,val sealed:ByteArray)
 
-internal data class MetadataPayloadSize(val key:String,val bytes:Long)
-internal data class CachedMetadata(val record:MetadataRecord,val stale:Boolean,val savedAt:Long)
-internal data class MetadataCacheStamp(val key:String,val expiresAt:Long,val savedAt:Long)
-internal data class SearchEvidenceStamp(val key:String,val expiresAt:Long,val savedAt:Long,val matchSavedAt:Long?)
+internal data class MetadataRowChange(val expiresAt:Long,val savedAt:Long,val bytes:Long,val matchSavedAt:Long?)
+/** [poster] and [backdrop]: false when the title has one that made room for others. It comes back when the title is looked up again. */
+internal data class CachedMetadata(val record:MetadataRecord,val stale:Boolean,val savedAt:Long,val poster:Boolean=true,val backdrop:Boolean=true){
+    /** Nothing has to be fetched to show a card. */
+    val complete get()=!stale && poster
+}
 internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:MetadataFilterIdentity?,val language:String?)
 
+/** How many descriptions stay (owner decision, 30 December 2026): a whole large catalog. Only text; the pictures are in [PictureStore]. */
+internal const val METADATA_TITLES=50_000
+/** A film of years ago hardly changes; what is new or still running does. */
+internal fun metadataFresh(record:MetadataRecord,now:Long):Long{
+    val year=java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneOffset.UTC).year
+    return if(record.kind=="MOVIE" && record.year!=null && record.year<year-1)30*86_400_000L else MetadataProtocol.TTL
+}
+
 @Dao internal interface MetadataCacheDao {
-    @Query("SELECT COUNT(*) FROM metadata_check WHERE `key` IN (:keys) AND expiresAt>:now AND checkedAt<=:now")
-    suspend fun recentChecks(keys:List<String>,now:Long):Int
+    @Query("SELECT COUNT(*) FROM metadata_check WHERE `key` IN (:keys) AND expiresAt>:until AND checkedAt<=:now")
+    suspend fun recentChecks(keys:List<String>,now:Long,until:Long):Int
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putChecks(rows:List<MetadataCheckRow>)
     @Query("DELETE FROM metadata_check WHERE expiresAt<=:now OR checkedAt>:now") suspend fun pruneChecks(now:Long)
     @Query("DELETE FROM metadata_check WHERE `key` IN (SELECT `key` FROM metadata_check ORDER BY checkedAt DESC LIMIT -1 OFFSET 100000)") suspend fun trimChecks()
     @Query("DELETE FROM metadata_check") suspend fun clearChecks()
-    @Query("SELECT c.`key`,c.expiresAt,c.savedAt,m.savedAt AS matchSavedAt FROM metadata_cache c LEFT JOIN metadata_match m ON m.`key`=c.`key` ORDER BY c.`key` LIMIT 1000")
-    fun searchEvidenceStamps():kotlinx.coroutines.flow.Flow<List<SearchEvidenceStamp>>
-    @Query("SELECT `key`,expiresAt,savedAt FROM metadata_cache ORDER BY `key` LIMIT 1000")
-    fun stamps():kotlinx.coroutines.flow.Flow<List<MetadataCacheStamp>>
     @Query("SELECT * FROM metadata_cache WHERE `key`=:key AND expiresAt>:now LIMIT 1")
     suspend fun get(key:String,now:Long):MetadataCacheRow?
     @Query("SELECT * FROM metadata_cache WHERE `key`=:key LIMIT 1") suspend fun retained(key:String):MetadataCacheRow?
-    @Query("SELECT `key`,length(sealed) AS bytes FROM metadata_cache ORDER BY savedAt DESC,`key`") suspend fun payloadSizes():List<MetadataPayloadSize>
     @Query("DELETE FROM metadata_cache WHERE `key` IN (:keys)") suspend fun removePayloads(keys:List<String>)
-    @Query("SELECT * FROM metadata_cache WHERE `key`=:key LIMIT 1")
-    fun watch(key:String):kotlinx.coroutines.flow.Flow<MetadataCacheRow?>
+    @Query("SELECT c.expiresAt,c.savedAt,length(c.sealed) AS bytes,m.savedAt AS matchSavedAt FROM metadata_cache c LEFT JOIN metadata_match m ON m.`key`=c.`key` WHERE c.`key`=:key")
+    fun changes(key:String):kotlinx.coroutines.flow.Flow<MetadataRowChange?>
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun put(row:MetadataCacheRow)
     @Query("DELETE FROM metadata_cache WHERE `key`=:key") suspend fun remove(key:String)
     @Query("DELETE FROM metadata_cache WHERE expiresAt<=:now") suspend fun prune(now:Long)
-    @Query("DELETE FROM metadata_cache WHERE `key` IN (SELECT `key` FROM metadata_cache ORDER BY savedAt DESC LIMIT -1 OFFSET 1000)")
-    suspend fun trim()
+    /** Every write gives a row the highest number, so the lowest ones were stored longest ago. */
+    @Query("SELECT `key` FROM metadata_cache ORDER BY rowid DESC LIMIT -1 OFFSET :keep") suspend fun beyond(keep:Int):List<String>
+    @Query("SELECT `key` FROM metadata_cache WHERE savedAt<:before") suspend fun olderThan(before:Long):List<String>
     @Query("DELETE FROM metadata_cache") suspend fun clear()
     @Query("SELECT * FROM metadata_match WHERE `key`=:key") suspend fun match(key:String):MetadataMatchRow?
     @Query("SELECT * FROM metadata_match WHERE `key` IN (:keys)") suspend fun matches(keys:List<String>):List<MetadataMatchRow>
@@ -56,11 +64,19 @@ internal data class MetadataFilterEntry(val record:MetadataRecord,val identity:M
 }
 @Database(entities=[MetadataCacheRow::class,MetadataMatchRow::class,MetadataCheckRow::class,
     KnowledgeRequestRow::class,KnowledgePeerRow::class,KnowledgeDecisionRow::class,KnowledgeAuditRow::class,
-    KnowledgeChangeRow::class,MetadataLinkRow::class],version=6,exportSchema=false)
+    KnowledgeChangeRow::class,MetadataLinkRow::class,MetadataRatingRow::class,PersonRow::class,MetadataDigestRow::class],version=10,exportSchema=false)
 internal abstract class MetadataCacheDb:RoomDatabase(){
     abstract fun cache():MetadataCacheDao
     abstract fun knowledge():KnowledgeDao
     abstract fun links():MetadataLinkDao
+    abstract fun ratings():MetadataRatingDao
+    abstract fun people():PersonDao
+    abstract fun digests():MetadataDigestDao
+    /** What is known about all titles at once; see [KnownTitles]. */
+    internal val known by lazy{KnownTitles(this)}
+    /** Without a place for pictures they stay inside the description, as before build 161. */
+    internal var pictures:(()->PictureStore)?=null
+    internal val writes=java.util.concurrent.atomic.AtomicInteger()
     companion object {
         val MIGRATION_1_2=object:Migration(1,2){
             override fun migrate(db:SupportSQLiteDatabase){db.execSQL("CREATE TABLE IF NOT EXISTS metadata_match (`key` TEXT NOT NULL PRIMARY KEY, savedAt INTEGER NOT NULL, sealed BLOB NOT NULL)")}
@@ -87,14 +103,31 @@ internal abstract class MetadataCacheDb:RoomDatabase(){
             }
         }
         val MIGRATION_5_6=METADATA_LINK_MIGRATION
+        val MIGRATION_6_7=RATING_MIGRATION
+        val MIGRATION_7_8=PERSON_MIGRATION
+        val MIGRATION_8_9=DIGEST_MIGRATION
+        val MIGRATION_9_10=KNOWN_TITLES_MIGRATION
         @Volatile private var instance:MetadataCacheDb?=null
         fun get(context:Context):MetadataCacheDb=instance ?: synchronized(this){
-            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6).build().also{instance=it}
+            instance ?: Room.databaseBuilder(context.applicationContext,MetadataCacheDb::class.java,"metadata-cache.db").addMigrations(MIGRATION_1_2,MIGRATION_2_3,MIGRATION_3_4,MIGRATION_4_5,MIGRATION_5_6,MIGRATION_6_7,MIGRATION_7_8,MIGRATION_8_9,MIGRATION_9_10).build().also{db->val app=context.applicationContext;db.pictures={PictureStore.get(app)};instance=db}
         }
     }
 }
 
-internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:CatalogCrypto,private val catalog:CatalogDb?=null){
+private const val POSTER="posterRef"
+private const val BACKDROP="backdropRef"
+/** Text gets much smaller before it is sealed; afterwards nothing can be gained. What was stored before build 161 starts with a brace. */
+internal fun sealMetadata(crypto:CatalogCrypto,key:String,json:String)=crypto.sealBytes("metadata:"+key,packText(json))
+internal fun openMetadata(crypto:CatalogCrypto,key:String,sealed:ByteArray)=unpackText(crypto.openBytes("metadata:"+key,sealed))
+internal fun packText(text:String):ByteArray{
+    val out=java.io.ByteArrayOutputStream()
+    val deflater=java.util.zip.Deflater(java.util.zip.Deflater.BEST_COMPRESSION)
+    try{java.util.zip.DeflaterOutputStream(out,deflater).use{it.write(text.toByteArray(Charsets.UTF_8))}}finally{deflater.end()}
+    return out.toByteArray()
+}
+internal fun unpackText(bytes:ByteArray):String=(if(bytes.firstOrNull()=='{'.code.toByte())bytes else java.util.zip.InflaterInputStream(bytes.inputStream()).use{it.readBytes()}).toString(Charsets.UTF_8)
+
+internal class MetadataCache(internal val db:MetadataCacheDb,internal val crypto:CatalogCrypto,private val catalog:CatalogDb?=null){
     /** Unpublish only the exact active bucket, before changing its evidence. Unknown locator fails closed. */
     private suspend fun invalidateLocator(identity:MetadataFilterIdentity?,invalidateAll:()->Unit){
         val cat=catalog
@@ -105,7 +138,9 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
             else{
                 val dao=cat.identityIndex()
                 dao.unpublish(identity.kind,title)
-                dao.putPending(listOf(PendingIdentity(identity.kind,title,2,System.currentTimeMillis())))
+                // In front of what else is on screen, but not before it: the lookups of the other cards go on meanwhile.
+                // The 0 marks a title that was just matched: ProgressiveIdentityRunner compares it without waiting for posters.
+                dao.putPending(listOf(PendingIdentity(identity.kind,title,1,0L)))
                 dao.trimQueue()
             }
         }
@@ -126,25 +161,45 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
     }
     suspend fun readState(key:String,now:Long=System.currentTimeMillis()):CachedMetadata?{
         val row=db.cache().retained(key) ?: return null
-        return decode(row,now)?.let{CachedMetadata(it,row.expiresAt<=now,row.savedAt)}
+        val json=json(row) ?: return null;val record=record(json) ?: return null
+        return CachedMetadata(record,row.expiresAt<=now,row.savedAt,!json.has(POSTER) || record.posterBase64!=null,!json.has(BACKDROP) || record.details?.backdropBase64!=null)
     }
-    fun watch(key:String)=db.cache().watch(key)
-    fun decode(row:MetadataCacheRow,now:Long=System.currentTimeMillis()):MetadataRecord?{
-        return runCatching{decodeJson(JSONObject(crypto.open("metadata:"+row.key,row.sealed)))}.getOrNull()
+    /** Speaks only when this title itself was stored, replaced or removed. */
+    fun changes(key:String)=db.cache().changes(key).distinctUntilChanged()
+    suspend fun row(key:String)=db.cache().retained(key)
+    /** Whether a card of this title needs nothing, without opening its pictures. */
+    suspend fun complete(key:String,now:Long=System.currentTimeMillis()):Boolean{
+        val row=db.cache().retained(key)?.takeIf{it.expiresAt>now} ?: return false
+        val json=json(row) ?: return false
+        return !json.has(POSTER) || db.pictures?.invoke()?.has(json.getString(POSTER))==true
     }
-    fun stamps()=db.cache().stamps()
+    fun decode(row:MetadataCacheRow):MetadataRecord?=json(row)?.let(::record)
+    private fun json(row:MetadataCacheRow)=runCatching{JSONObject(openMetadata(crypto,row.key,row.sealed))}.getOrNull()
+    /** The description with the pictures that are still here. */
+    private fun record(json:JSONObject):MetadataRecord?=runCatching{
+        for((ref,field) in listOf(POSTER to "poster",BACKDROP to "backdrop"))json.optString(ref).takeIf{it.isNotEmpty()}
+            ?.let{db.pictures?.invoke()?.read(it)}?.let{json.put(field,Base64.encodeToString(it.bytes,Base64.NO_WRAP))}
+        decodeJson(json)
+    }.getOrNull()
+    /** Named after its content: versions and languages with the same picture share one file. */
+    private fun keepPicture(encoded:String,kind:String):String?=runCatching{
+        val store=requireNotNull(db.pictures).invoke();val bytes=Base64.decode(encoded,Base64.NO_WRAP)
+        val ref=kind+java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it)}
+        ref.takeIf{store.has(it) || store.write(it,bytes)}
+    }.getOrNull()
     suspend fun filterEntry(key:String,now:Long):MetadataFilterEntry?{
-        val row=db.cache().retained(key) ?: return null
-        return runCatching{
-            val j=JSONObject(crypto.open("metadata:"+key,row.sealed))
-            val record=decodeJson(j) ?: return null
-            val l=j.optJSONObject("locator")
-            val lang=l?.optString("language")
-            val identity=l?.let{MetadataFilterIdentity(it.getString("source"),it.getString("id"),it.getString("title"),
-                it.getString("kind"),if(it.isNull("releaseDate"))null else it.getLong("releaseDate"))}
-            if(identity!=null && (lang==null || identity.key(lang)!=key || identity.kind!=record.kind))return null
-            MetadataFilterEntry(record,identity,lang)
-        }.getOrNull()
+        return db.cache().retained(key)?.let(::entry)
+    }
+    /** Without its pictures. */
+    internal fun entry(row:MetadataCacheRow)=json(row)?.let{j->j.remove("poster");j.remove("backdrop");runCatching{filterEntry(row.key,j)}.getOrNull()}
+    private fun filterEntry(key:String,j:JSONObject):MetadataFilterEntry?{
+        val record=decodeJson(j) ?: return null
+        val l=j.optJSONObject("locator")
+        val lang=l?.optString("language")
+        val identity=l?.let{MetadataFilterIdentity(it.getString("source"),it.getString("id"),it.getString("title"),
+            it.getString("kind"),if(it.isNull("releaseDate"))null else it.getLong("releaseDate"))}
+        if(identity!=null && (lang==null || identity.key(lang)!=key || identity.kind!=record.kind))return null
+        return MetadataFilterEntry(record,identity,lang)
     }
     suspend fun save(key:String,record:MetadataRecord,now:Long=System.currentTimeMillis(),
         identity:MetadataFilterIdentity?=null,language:String?=null,match:RememberedMetadataMatch?=null,
@@ -153,6 +208,11 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
         require(identity==null || language!=null && identity.key(language)==key && identity.kind==record.kind)
         require(record.valid())
         val j=encodeJson(record)
+        if(db.pictures!=null)for((ref,field) in listOf(POSTER to "poster",BACKDROP to "backdrop")){
+            // One that cannot be kept is left out: a reference to nothing would ask for it again and again.
+            j.optString(field).takeIf{it.isNotEmpty()}?.let{keepPicture(it,if(ref==BACKDROP)PictureStore.WIDE else "metadata:")}?.let{j.put(ref,it)}
+            j.remove(field)
+        }
         if(identity!=null)j.put("locator",JSONObject().put("source",identity.source).put("id",identity.id)
             .put("title",identity.title).put("kind",identity.kind).put("releaseDate",identity.releaseDate ?: JSONObject.NULL).put("language",language))
         var committed=false
@@ -168,21 +228,16 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
         db.withTransaction {
             val before=if(match==null)null else this@MetadataCache.match(key)
             if(match!=null && db.cache().match(key)==null)require(db.cache().matchCount()<100_000){tr("Limiet opgeslagen matches bereikt")}
-            db.cache().put(MetadataCacheRow(key,now+MetadataProtocol.TTL,now,crypto.seal("metadata:"+key,j.toString())))
-            val payloads=db.cache().payloadSizes()
-            var bytes=0L
-            val evict=mutableListOf<String>()
-            for(payload in payloads.take(1000)){
-                if(bytes+payload.bytes>100L*MIB)evict.add(payload.key) else bytes+=payload.bytes
+            db.cache().put(MetadataCacheRow(key,now+metadataFresh(record,now),now,sealMetadata(crypto,key,j.toString())))
+            db.known.put(this@MetadataCache,key,MetadataFilterEntry(record,identity,language.takeIf{identity!=null}))
+            // Counting is for now and then, not for every title.
+            if(db.writes.getAndIncrement()%64==0){
+                for(batch in db.cache().beyond(METADATA_TITLES).filter{it!=key}.chunked(128)){
+                    // Removing a description without a match can remove identity evidence. Durable matches survive.
+                    if(db.cache().matches(batch).size<batch.size)invalidateAll()
+                    db.cache().removePayloads(batch);batch.forEach(db.known::forget)
+                }
             }
-            // Evicting a legacy payload can remove identity evidence. Durable matches survive eviction.
-            val removed=(payloads.drop(1000).map{it.key}+evict).filter{it!=key}
-            for(batch in removed.chunked(128)){
-                val remembered=db.cache().matches(batch).map{it.key}.toSet()
-                if(batch.any{it !in remembered})invalidateAll()
-            }
-            db.cache().trim()
-            for(batch in evict.chunked(256))db.cache().removePayloads(batch)
             if(match==null)db.cache().removeMatch(key)
             else {
                 db.cache().putMatch(MetadataMatchRow(key,now,crypto.seal("metadata-match:"+key,match.json())))
@@ -213,7 +268,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
             db.withTransaction{
                 require(db.cache().matchCount()+writes.size<=100_000){tr("Limiet opgeslagen matches bereikt")}
                 for(w in writes.filter{it.replace})for(l in metadataLanguages.keys){
-                    db.cache().remove(w.identity.key(l));db.cache().removeMatch(w.identity.key(l))
+                    db.cache().remove(w.identity.key(l));db.cache().removeMatch(w.identity.key(l));db.known.forget(w.identity.key(l))
                 }
                 for(w in writes){
                     val key=w.identity.key(w.language)
@@ -236,7 +291,7 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
             invalidateLocator(identity,invalidateAll)
             val key=identity.key(language)
             db.withTransaction{
-                for(l in metadataLanguages.keys){db.cache().remove(identity.key(l));db.cache().removeMatch(identity.key(l))}
+                for(l in metadataLanguages.keys){db.cache().remove(identity.key(l));db.cache().removeMatch(identity.key(l));db.known.forget(identity.key(l))}
                 db.cache().putMatch(MetadataMatchRow(key,System.currentTimeMillis(),crypto.seal("metadata-match:"+key,match.json())))
                 link(key,identity,match)
                 db.knowledge().putDecision(decision)
@@ -247,8 +302,21 @@ internal class MetadataCache(private val db:MetadataCacheDb,private val crypto:C
         require(identity==null || language!=null && identity.key(language)==key)
         invalidateLocator(identity,invalidateAll)
         db.withTransaction{db.cache().remove(key);db.cache().removeMatch(key)}
+        db.known.forget(key)
     }
-    suspend fun clear()=IdentityPublication.mutate{db.withTransaction{db.cache().clear();db.cache().clearMatches();db.cache().clearChecks()}}
+    /** Removes descriptions that were delivered before [before]. The match stays, so the title is fetched again when it is shown. */
+    suspend fun expire(before:Long):Int{
+        val old=db.cache().olderThan(before);if(old.isEmpty())return 0
+        IdentityPublication.mutateScoped{invalidateAll->db.withTransaction{
+            for(batch in old.chunked(128)){
+                // A description without a match can be the only identity evidence of a title.
+                if(db.cache().matches(batch).size<batch.size)invalidateAll()
+                db.cache().removePayloads(batch);batch.forEach(db.known::forget)
+            }
+        }}
+        return old.size
+    }
+    suspend fun clear()=IdentityPublication.mutate{db.pictures?.invoke()?.clear();db.withTransaction{db.cache().clear();db.cache().clearMatches();db.cache().clearChecks();db.ratings().clear();db.people().clear()};db.known.clear()}
     companion object{
         /** Record only: no locator, provider item, account or profile. */
         fun encodeJson(record:MetadataRecord)=JSONObject().put("provider",record.provider).put("externalId",record.externalId)

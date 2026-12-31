@@ -1,0 +1,179 @@
+name: Ecosystem Integration Gate
+# The four apps in the versions that would be published now, together. Required before a release; see
+# docs/ecosystem-gate.md. The add-ons call this workflow with their own release commit.
+on:
+  workflow_dispatch:
+    inputs:
+      core_ref: {description: 'Core commit (empty: this branch)', required: false, type: string}
+      companion_ref: {description: 'Metadata Companion commit (empty: what would be published)', required: false, type: string}
+      mesh_ref: {description: 'Mesh commit (empty: what would be published)', required: false, type: string}
+      offline_ref: {description: 'Offline Travel Cinema commit (empty: what would be published)', required: false, type: string}
+  workflow_call:
+    inputs:
+      companion_ref: {required: false, type: string}
+      mesh_ref: {required: false, type: string}
+      offline_ref: {required: false, type: string}
+  push:
+    branches: [develop, 'release/**']
+  pull_request:
+    paths: ['tools/gate/**', '.github/workflows/ecosystem-gate.yml']
+permissions:
+  contents: read
+jobs:
+  set:
+    name: Which versions, same contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      core: ${{ steps.set.outputs.core }}
+      companion: ${{ steps.set.outputs.companion }}
+      mesh: ${{ steps.set.outputs.mesh }}
+      offline: ${{ steps.set.outputs.offline }}
+      json: ${{ steps.set.outputs.json }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: onassau/streamcore
+          ref: ${{ github.repository == 'onassau/StreamCore' && github.sha || 'develop' }}
+          path: set/core
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Resolve the release set and compare the contract files
+        id: set
+        env:
+          # Another repository names only its own app; StreamCore is then resolved like the rest.
+          CORE: ${{ inputs.core_ref || (github.repository == 'onassau/StreamCore' && github.sha || '') }}
+          COMPANION: ${{ inputs.companion_ref }}
+          MESH: ${{ inputs.mesh_ref }}
+          OFFLINE: ${{ inputs.offline_ref }}
+        run: |
+          cp set/core/tools/gate/resolve.py "$RUNNER_TEMP/resolve.py"
+          python3 "$RUNNER_TEMP/resolve.py" --root set --out set.json --strict --core "$CORE" --companion "$COMPANION" --mesh "$MESH" --offline "$OFFLINE"
+  devices:
+    name: Two devices
+    needs: set
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: onassau/streamcore
+          ref: ${{ needs.set.outputs.core }}
+          path: set/core
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch exactly the same set
+        env:
+          CHOSEN: ${{ needs.set.outputs.json }}
+        run: python3 set/core/tools/gate/resolve.py --root set --out set.json --chosen "$CHOSEN"
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configure SDK
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          gradle-version: '8.9'
+      - name: Build the apps, each with its own throwaway certificate
+        run: set/core/tools/e2e/two_devices.sh build set apks
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start two isolated devices
+        run: set/core/tools/e2e/start_emulators.sh
+      - name: Run user scenario on both devices
+        run: set/core/tools/e2e/two_devices.sh run set apks e2e-report
+      - name: What became of the devices
+        if: failure()
+        run: set/core/tools/e2e/device_report.sh
+      - name: Publish result
+        if: always()
+        run: test ! -f e2e-report/summary.md || cat e2e-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Scan report before upload
+        if: always()
+        id: report_scan
+        run: python3 set/core/tools/security_scan.py artifacts --allow-empty e2e-report/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && steps.report_scan.outcome == 'success'
+        with:
+          name: core-mesh-e2e-report
+          path: e2e-report/
+          if-no-files-found: warn
+  release:
+    name: Release builds together
+    needs: set
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: onassau/streamcore
+          ref: ${{ needs.set.outputs.core }}
+          path: set/core
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch exactly the same set
+        env:
+          CHOSEN: ${{ needs.set.outputs.json }}
+        run: python3 set/core/tools/gate/resolve.py --root set --out set.json --chosen "$CHOSEN"
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configure SDK and KVM
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" 'platforms;android-35' 'build-tools;35.0.0'
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          gradle-version: '8.9'
+      - name: Build the optimized releases and fetch the published ones
+        run: set/core/tools/gate/build.sh set set.json apks
+      - name: Start a device
+        run: set/core/tools/e2e/start_emulators.sh 5554
+      - name: Use the four apps together
+        run: python3 set/core/tools/gate/release_set.py --set set.json --apks apks --out gate-report
+      - name: What became of the devices
+        if: failure()
+        run: set/core/tools/e2e/device_report.sh
+      - name: Publish result
+        if: always()
+        run: test ! -f gate-report/summary.md || cat gate-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Scan report before upload
+        if: always()
+        id: report_scan
+        run: python3 set/core/tools/security_scan.py artifacts --allow-empty gate-report/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && steps.report_scan.outcome == 'success'
+        with:
+          name: ecosystem-gate-report
+          path: gate-report/
+          if-no-files-found: warn
+  required:
+    name: Ecosystem Integration Gate
+    needs: [set, devices, release]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SET: ${{ needs.set.result }}
+      DEVICES: ${{ needs.devices.result }}
+      RELEASE: ${{ needs.release.result }}
+    steps:
+      - run: test "$SET $DEVICES $RELEASE" = "success success success"

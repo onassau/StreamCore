@@ -155,7 +155,9 @@ internal object MkvInspection{
         if(!mkvEligible(media,source) || IdentityBackground.playing || DemoVideo.missing(source))return@withLock MkvProbeResult(null,tr("Stream niet geschikt"))
         val budget=(if(manualKiB>0)manualKiB else MKV_MAX_KIB).coerceIn(MKV_STEP_KIB,MKV_MAX_KIB)*1024
         val initial=(if(manualKiB>0)manualKiB else learnedKiB).coerceIn(MKV_STEP_KIB,MKV_MAX_KIB)*1024
-        withTimeoutOrNull(20_000L){
+        // The provider counts this as somebody who is watching.
+        OwnConnections.used(source.id)
+        try{withTimeoutOrNull(20_000L){
             val first=range(media.url,source,0,budget,initial,false)
             val read=first.read ?: return@withTimeoutOrNull MkvProbeResult(null,first.reason)
             read.header.tracks?.let{return@withTimeoutOrNull MkvProbeResult(it,read.reason,read.header.requiredBytes)}
@@ -174,7 +176,7 @@ internal object MkvInspection{
                 return@withTimeoutOrNull MkvProbeResult(null,second.read?.reason ?: second.reason)
             }
             MkvProbeResult(null,read.reason)
-        } ?: MkvProbeResult(null,tr("MKV-header timeout"))
+        } ?: MkvProbeResult(null,tr("MKV-header timeout"))}finally{OwnConnections.used(source.id)}
     }
     private data class ResponseRead(val read:MkvRead?,val reason:String,val partial:Boolean=false,val redirect:String?=null)
     private suspend fun range(url:String,source:Source,start:Long,count:Int,initial:Int,seeked:Boolean,prefix:ByteArray=byteArrayOf()):ResponseRead{
