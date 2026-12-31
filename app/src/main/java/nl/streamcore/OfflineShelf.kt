@@ -16,6 +16,7 @@ import androidx.media3.datasource.DataSpec
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import nl.streamcore.ipc.*
@@ -76,6 +77,8 @@ internal fun nextStored(current:Media,items:List<OfflineItem>):OfflineItem?{
         .filter{compareValuesBy(it,now,{i->i.card.season},{i->i.card.episode})>0}.minWithOrNull(compareBy({it.card.season},{it.card.episode}))
 }
 
+/** Three seconds between two questions, or five without the add-on, slowly up to ten while nothing changes. */
+internal fun shelfPause(linked:Boolean,quiet:Int):Long=((if(linked)3_000L else 5_000L)+quiet*1_000L).coerceAtMost(10_000L)
 /** The titles on this device, as the add-on reports them. Everything here stands still when no add-on is chosen. */
 internal object OfflineShelf{
     private val states=MutableStateFlow(OfflineView())
@@ -95,7 +98,13 @@ internal object OfflineShelf{
     suspend fun follow(context:Context){
         val app=context.applicationContext
         followed=true
-        try{while(true){refresh(app);delay(if(!states.value.linked)5_000 else if(states.value.active)1_000 else 3_000)}}
+        // Nothing moves: the questions come further apart. An order of the user changes the answer, and that ends the pause.
+        var quiet=0;var before=states.value
+        try{while(true){
+            refresh(app);val now=states.value
+            quiet=if(now==before)quiet+1 else 0;before=now
+            if(now.active)delay(1_000) else withTimeoutOrNull(shelfPause(now.linked,quiet)){states.first{it!=now}}
+        }}
         // Without a screen nobody looks, unless the film that plays comes from the add-on.
         finally{followed=false;if(playing.get()==0)withContext(NonCancellable+Dispatchers.Main.immediate){shelf?.release()}}
     }

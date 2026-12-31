@@ -63,6 +63,8 @@ internal data class QueueAction(val id:String,val count:Int,val active:Boolean,v
 internal fun bucketPriority(kind:String,priority:Int,current:String)=when{
     priority>=2->0
     priority==1->1
+    // Was on screen a moment ago.
+    priority<0->2
     current.isNotBlank() && kind!=current->4
     kind==current->3
     else->4
@@ -80,7 +82,7 @@ internal fun queueActions(data:QueueSnapshot,level:Int,current:String,importCoun
         return when(id){
             "P0"->titles(0,(counts[0] ?: 0)+(if(data.detail && identity!=0)1 else 0),data.detail)
             "P1"->titles(1,data.visible+(counts[1] ?: 0),data.viewportActive==1)
-            "P2"->titles(2,data.ahead,data.viewportActive==2)
+            "P2"->titles(2,data.ahead+(counts[2] ?: 0),data.viewportActive==2)
             "P3"->titles(3,counts[3] ?: 0,false)
             "P4"->titles(4,counts[4] ?: 0,false)
             PROCESS_ASK->work(id,data.asks).let{n->QueueAction(id,n,id in running,if(n==1 && data.askDevice.isNotBlank())data.askDevice else "$n")}.takeIf{it.count>0 || id in history}
@@ -194,7 +196,7 @@ internal object ProcessQueuePreference{
                                 Text(processLabel(action.id),style=MaterialTheme.typography.labelSmall)
                             }
                             Text(if(off)tr("Uit") else action.detail,Modifier.widthIn(max=112.dp),style=MaterialTheme.typography.labelSmall.smaller(),color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
-                            if(action.active)LinearProgressIndicator(Modifier.width(50.dp).height(2.dp),color=action.group.color())
+                            if(action.active)WorkingLine(Modifier.width(50.dp).height(2.dp),action.group.color())
                             else Spacer(Modifier.height(2.dp))
                         }
                     }

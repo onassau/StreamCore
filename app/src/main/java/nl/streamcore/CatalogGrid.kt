@@ -36,7 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
@@ -104,8 +105,9 @@ internal fun CatalogGrid(media:LazyPagingItems<Media>,density:CardDensity,vm:Mai
             vm.identityEpoch to gridState.layoutInfo.visibleItemsInfo.mapNotNull{i->
                 peekPresented(media,projection,i.index)
             }
-        }.collect{(_,visible)->vm.identityRunner.offer(visible)}
+        }.collectLatest{(_,visible)->delay(SCREEN_REST);vm.identityRunner.show(gridState,visible)}
     }
+    DisposableEffect(gridState){onDispose{vm.identityRunner.hide(gridState)}}
     LazyVerticalGrid(state=gridState,columns=if(density==CardDensity.LARGE && mKindSupportsExpanded(scope))GridCells.Fixed(1) else GridCells.Adaptive(density.width.dp),
         horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp),
         contentPadding=PaddingValues(bottom=16.dp)){
