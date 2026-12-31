@@ -69,7 +69,9 @@ def screen():
             assert not slow.startswith("StreamCore"), slow
             find(nodes, "Wait").tap()
         time.sleep(1)
-    raise RuntimeError("The screen cannot be read")
+    focus = re.search(r"mCurrentFocus=(.*)", shell("dumpsys", "window", check=False))
+    raise RuntimeError("The screen cannot be read: " + shell("uiautomator", "dump", "/dev/null", check=False).strip()[-300:] +
+                       f". Window: {focus[1].strip() if focus else '?'}")
 
 
 def find(nodes, words, package=None, part=False, enabled=True, last=False):
@@ -465,7 +467,7 @@ def main(note=""):
         finally:
             shell("cmd", "connectivity", "airplane-mode", "disable")
 
-    def after_restart():
+    def reboot():
         adb("reboot")
         adb("wait-for-device", timeout=600)
         end = time.time() + 600
@@ -473,6 +475,9 @@ def main(note=""):
             assert time.time() < end, "The device did not start"
             time.sleep(3)
         shell("input", "keyevent", "82")
+
+    def after_restart():
+        reboot()
         linked("metadata", "devices")
         open_film(); wait("Staat offline klaar", 60, part=True)
 
@@ -487,7 +492,9 @@ def main(note=""):
         wait("Films", last=True)
 
     def published():
-        remove(); install(old)
+        # The apps before this played films for ten minutes and went away while one was on. Twice the emulator drew nothing
+        # any more after that. An update starts on a device that works.
+        remove(); reboot(); install(old)
         welcome([package[app] for app in old if app != "core"], published=True)
         open_film(published=True); watch()
         # Without this a place that the published version never kept would look like one that the update lost.
