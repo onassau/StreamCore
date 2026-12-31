@@ -2,7 +2,7 @@
 
 This is the overview for StreamCore and all of its add-ons. It lives here because StreamCore defines the contracts between the apps. The add-ons link to this page and do not keep a list of their own.
 
-**Checked up to:** StreamCore build 167 · Metadata Companion build 28 · Synced Devices Mesh build 24 · Offline Travel Cinema build 2.
+**Checked up to:** StreamCore build 167 · Metadata Companion build 28 · Synced Devices Mesh build 25 · Offline Travel Cinema build 2.
 
 A version name can cover several builds, so the **build number** decides. You find it in the Settings of StreamCore, and for every app in the Android app info or the name of the download.
 
@@ -46,7 +46,7 @@ StreamCore build 13 (v0.4.3) has no connection for this add-on.
 
 ### StreamCore and Synced Devices Mesh
 
-| | Mesh builds 21–22 (v0.8.0–v0.8.1) | Mesh builds 23–24 (v0.8.2, development) |
+| | Mesh builds 21–22 (v0.8.0–v0.8.1) | Mesh builds 23–25 (v0.8.2, development) |
 | --- | --- | --- |
 | **StreamCore builds 13, 39 and 86** (v0.4.3, v0.5.15, v0.6.7) | No connection; Mesh does nothing for StreamCore | No connection; Mesh does nothing for StreamCore |
 | **StreamCore builds 112–113** (v0.8.0–v0.8.1) | Everything | Everything; nothing goes first |
@@ -67,7 +67,7 @@ StreamCore build 13 (v0.4.3) has no connection for this add-on.
 | | Builds that work together |
 | --- | --- |
 | StreamCore on both devices | 112–115 and 120–167, in any combination. Scores of other sources arrive only from and on builds 120–167, references to people only from and on builds 121–167, titles for another device only from and on builds 124–167, watching on another device only from and on builds 140–163, shared changes to a film series only from and on builds 146–163, and the language of a trip and positions on the other device only from and on builds 127–167 |
-| Mesh on both devices | 21–24, in any combination. A question goes first when the device that sends it has build 23 or 24 |
+| Mesh on both devices | 21–25, in any combination. A question goes first when the device that sends it has build 23 or newer |
 
 ## From which build per function
 
@@ -141,7 +141,7 @@ Since Metadata IPC 2 and Mesh IPC 1 no operation was removed or renumbered. The 
 
 ### What does not work together
 
-- **Mesh builds 16–17 with Mesh builds 18–24.** The session between two devices went from version 1 to 2, and both sides need the same number. Synchronizing fails until both are updated.
+- **Mesh builds 16–17 with Mesh builds 18–25.** The session between two devices went from version 1 to 2, and both sides need the same number. Synchronizing fails until both are updated.
 - **A different contract number.** Metadata IPC other than 2, or Mesh IPC or Offline IPC other than 1, is refused as incompatible. This never happened between the builds above.
 - **A test build next to a signed release.** Contracts match, but the certificate differs, and the test builds of StreamCore, the Companion and Mesh are separate apps. Choose the add-on again in StreamCore and allow access once more.
 
