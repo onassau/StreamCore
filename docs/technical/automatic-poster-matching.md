@@ -1,6 +1,6 @@
 # Automatic Poster Matching — v0.5.15 (37–39)
 
-*Changed since: from v0.9.3 (build 165) the identity of a bundle is the provider and the identifier, without the extension, and a provisional group with exactly one identifier stands with the same title in other languages. See [one identifier, one card](catalog-continuity.md#v093--one-identifier-one-card).*
+*Changed since: from v0.9.3 (build 168) the identity of a bundle is the provider and the identifier, without the extension, and a provisional group with exactly one identifier stands with the same title in other languages. See [one identifier, one card](catalog-continuity.md#v093--one-identifier-one-card).*
 
 [Handbook](../README.md)
 

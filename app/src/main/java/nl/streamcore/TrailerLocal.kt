@@ -52,7 +52,7 @@ internal fun trailerLocalKey(media:Media,confirmedLogicalId:String?,record:Metad
     if(confirmedLogicalId!=null)stableId("extras-local",media.kind.name,confirmedLogicalId,record?.provider.orEmpty(),record?.externalId.orEmpty())
     else stableId("extras-local-physical",media.kind.name,media.source,media.id,media.title,media.identity().year.toString(),record?.provider.orEmpty(),record?.externalId.orEmpty())
 
-/** The confirmed bundle of this title right now. What the user linked to it before build 165 comes along. */
+/** The confirmed bundle of this title right now. What the user linked to it before build 168 comes along. */
 internal suspend fun trailerBundle(context:Context,vm:MainModel,media:Media,record:MetadataRecord?,publication:String):String?{
     val logical=vm.engine.db.identityIndex().confirmedLogicalId(media.source,media.id,media.kind.name,publication,bundleScope(vm.sources)) ?: return null
     val cache=MetadataCache(MetadataCacheDb.get(context),vm.engine.crypto,vm.engine.db)

@@ -17,9 +17,9 @@ You already have an IPTV subscription. StreamCore turns its endless list into so
 | | Stable | In development |
 | --- | --- | --- |
 | Branch | [`main`](https://github.com/onassau/StreamCore/tree/main) | [`develop`](https://github.com/onassau/StreamCore/tree/develop) |
-| Version | **v0.8.1** (build 113) | **v0.9.3** (build 165) |
+| Version | **v0.8.1** (build 113) | **v0.9.3** (build 168) |
 | Get it | [**Download the app**](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | [Test build](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| What’s new | [Changes in v0.8.1](CHANGELOG.md#v081--a-smaller-app-signed-release--build-113) | [Changes in v0.9.3](CHANGELOG.md#v093--a-faster-app-development--build-165) |
+| What’s new | [Changes in v0.8.1](CHANGELOG.md#v081--a-smaller-app-signed-release--build-113) | [Changes in v0.9.3](CHANGELOG.md#v093--a-faster-app-development--build-168) |
 <!-- /version -->
 
 New here? Go to [Get started](#get-started). Test builds install next to the stable app: [how that works](docs/guide/installation.md#test-builds).
@@ -217,12 +217,13 @@ StreamCore plays the sources that you enter yourself. It does not come with chan
 - You fetch the video of the demo with one tap, only when you want it.
 - Everything from v0.8.0: a guided first start, help on anything you tap, and the whole app in English or Dutch.
 
-**v0.9.3 (build 165), in development**
+**v0.9.3 (build 168), in development**
 
 - Importing, opening, scrolling and searching a large catalog is faster.
 - Posters and descriptions stay on your device, so scrolling uses less data.
 - Two accounts at one provider show every stream once.
 - Versions of a film join while you look, in every list.
+- A tab stays the way you left it, and you choose how you see the hits of a search.
 
 New functions are tested automatically with invented titles. What was tried on a real phone or TV is [listed honestly](docs/what-works.md#tried-on-a-real-device). [All changes, version by version](CHANGELOG.md)
 

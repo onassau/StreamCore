@@ -102,13 +102,13 @@ A bundle only counts for the exact set of sources it was made over: the `sourceS
 
 ## v0.9.3 — One identifier, one card
 
-Build 165. In a genre a film could still stand twice, with the same poster and title. Two causes in `ProgressiveIdentityIndex`, both older than v0.9.3:
+Build 168. In a genre a film could still stand twice, with the same poster and title. Two causes in `ProgressiveIdentityIndex`, both older than v0.9.3:
 
 - **The extension was part of the identity.** The identity of a bundle was made from the package and the certificate of the extension, the metadata provider and the identifier. The release and the test version of the Companion, or a match from a paired device, then gave the same film two identities. Within one title that even counted as a conflict. A match of an earlier extension is not looked up again, so this stayed. The identity is now the provider and the identifier. Which extension a match came from stays with the match, and still decides whether it may be refreshed or replaced.
 - **One version without a match kept a whole group apart.** Versions with the same title and year form a provisional group while one of them has no match. Such a group had no identity, so it stood next to the same film under a translated title. It now takes the identifier of its members, if they have exactly one and nothing contradicts it.
 
 What playback may use does not get wider: members of a provisional group keep that confidence, and a version without an identifier of its own is offered as possible, never as a version to switch to.
 
-The name of a bundle changes once by this. `trailerBundle` moves a trailer file that the user linked to the earlier name. `ALGORITHM` went to 8, so every title is compared once more, locally.
+The name of a bundle changes once by this. `trailerBundle` moves a trailer file that the user linked to the earlier name. `ALGORITHM` went to 8, so every title is compared once more, locally: when it comes on the screen, and in the background where that work is switched on.
 
 `ProgressiveIdentityIndexTest.oneIdentifierIsOneCardWhoeverVouchedForIt` has five versions with matches of two extensions, of a paired device and of nobody. Verified in a simulated Android on 31 December 2026, not on a physical phone.

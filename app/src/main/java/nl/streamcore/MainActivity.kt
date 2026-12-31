@@ -1297,8 +1297,13 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val discovery=rememberSaveable(saver=DiscoveryNavigator.Saver){DiscoveryNavigator()}
     var librarySection by rememberSaveable{mutableStateOf(LibrarySection.CONTINUE.name)}
     val playing=vm.playing; val series=vm.selectedSeries
+    // Tabs that were in view since the app was opened. They come back as they were left.
+    var visited by rememberSaveable{mutableStateOf(BooleanArray(HELP_SCREENS.size))}
+    LaunchedEffect(tab){if(!visited[tab])visited=visited.copyOf().also{it[tab]=true}}
+    /** Starts a tab over when it is already in view, or on the first visit since the app was opened. */
     fun press(index:Int){
         timeline=false;libraryReturnTab=-1;vm.closeSeries()
+        if(index!=tab && visited[index]){tab=index;return}
         when(index){
             1->{vm.browsePreferences.startOver(MediaKind.MOVIE);vm.setMovieWatchFilter(0)}
             2->vm.browsePreferences.startOver(MediaKind.SERIES)
@@ -1631,7 +1636,10 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     // Every number has its own scroll positions, so a new one starts at the top whatever the list holds by then.
     var top by rememberSaveable(kind){mutableIntStateOf(0)}
-    fun clearSearch(){searchInput="";search="";top++}
+    // A view chosen while searching lasts as long as the words: without them the tab has its own view again.
+    var searchMode by rememberSaveable(kind){mutableStateOf<CatalogRailMode?>(null)}
+    var tvBefore by rememberSaveable(kind){mutableStateOf<TvView?>(null)}
+    fun clearSearch(){searchInput="";search="";searchMode=null;tvBefore?.let(vm::showTvView);tvBefore=null;top++}
     // A search that was opened for one title closes as a whole.
     SearchBack(searchInput,active && initialSearch.isBlank()){clearSearch()}
     var source by remember(kind){mutableStateOf(vm.browsePreferences.source(kind))}
@@ -1664,7 +1672,19 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val tv=kind==MediaKind.TV
     val guide=tv && vm.tvView==TvView.GUIDE
     val canShowRails=kind==MediaKind.MOVIE || kind==MediaKind.SERIES
-    var railMode by remember(kind){mutableStateOf(vm.browsePreferences.railMode(kind))}
+    var ownMode by remember(kind){mutableStateOf(vm.browsePreferences.railMode(kind))}
+    val railMode=searchMode ?: ownMode
+    fun chooseMode(mode:CatalogRailMode){
+        val searching=searchInput.isNotBlank()
+        // Going back to the tab's own view leaves the size of its covers alone.
+        if(mode==CatalogRailMode.FLAT && railMode!=mode && !(searching && ownMode==mode))update(vm.browsePreferences.flatChoice(choice))
+        if(searching)searchMode=mode.takeIf{it!=ownMode}
+        else{searchMode=null;ownMode=mode;vm.browsePreferences.setRailMode(kind,mode)}
+    }
+    fun chooseTvView(view:TvView){
+        if(searchInput.isNotBlank() && tvBefore==null)tvBefore=vm.tvView
+        vm.showTvView(view)
+    }
     var genreRules by remember(kind){mutableStateOf(vm.browsePreferences.genreRules())}
     var editGenres by remember(kind){mutableStateOf(false)}
     var channelRules by remember(kind){mutableStateOf(vm.browsePreferences.channelRules())}
@@ -1781,6 +1801,9 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         kind in setOf(MediaKind.MOVIE,MediaKind.SERIES),
         media=media,projection=projection,grid=gridState,sources=ids,list=if(choice.layout==CatalogLayout.LIST)listState else null,paused=opened!=null,railCandidates=if(showRails)railPosters::visible else null)
     if(seamless && !showRails && active && opened==null && !restorePending)SeamlessAnchors(projection.orEmpty(),listState,gridState,choice.layout)
+    // The same way back as from the details: the title that was in view, whatever number it has while bundles are read again.
+    val left=rememberLeftAt(top){if(showRails)null else if(choice.layout==CatalogLayout.GRID)gridState.leftAt() else listState.leftAt()}
+    LaunchedEffect(left){if(left!=null && !showRails){returnAnchor=CatalogReturnAnchor(left.key,left.index,left.offset,choice.layout,emptyList());restorePending=true}}
     LaunchedEffect(restorePending,opened,media.itemCount,projection,choice.layout){
         val anchor=returnAnchor
         if(!restorePending || opened!=null || anchor==null)return@LaunchedEffect
@@ -1803,7 +1826,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         if(home==arrivedAt)return@LaunchedEffect
         focus.clearFocus();clearSearch()
         source=vm.browsePreferences.source(kind);choice=vm.browsePreferences.read(kind,source);nav=vm.browsePreferences.readTvNavigation(source)
-        railMode=vm.browsePreferences.railMode(kind);menuOpen=false;chooseGroup=false
+        ownMode=vm.browsePreferences.railMode(kind);menuOpen=false;chooseGroup=false
     }
     val guideTime=if(guide)rememberGuideTime(home) else null
     // Rails run edge to edge; everything else keeps the regular margin.
@@ -1813,7 +1836,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         Column(margin,verticalArrangement=Arrangement.spacedBy(8.dp)){
         CatalogSearchPanel(searchInput,{if(it.isEmpty())clearSearch() else searchInput=it},tr("Zoeken"),sources,effectiveSource,::selectSource,
             fresh=home,favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
-            additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,{mode->if(mode==CatalogRailMode.FLAT && railMode!=mode)update(vm.browsePreferences.flatChoice(choice));railMode=mode;vm.browsePreferences.setRailMode(kind,mode)},{editGenres=true},{editChannels=true},if(showRails)({manageRails=true}) else null)}) else if(tv)({TvViewToggle(vm.tvView,vm::showTvView,sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.takeIf{vm.canManageSources}.orEmpty()){manageGroups=it}}) else null){
+            additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,::chooseMode,{editGenres=true},{editChannels=true},if(showRails)({manageRails=true}) else null)}) else if(tv)({TvViewToggle(vm.tvView,::chooseTvView,sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.takeIf{vm.canManageSources}.orEmpty()){manageGroups=it}}) else null){
             CatalogGroupSortControls(choice,onGroup={chooseGroup=true},onSort={update(choice.copy(sort=it))},ranked=canShowRails)
             AdvancedCatalogFilters(kind,choice,::update)
             if(kind==MediaKind.MOVIE || kind==MediaKind.SERIES) MetadataFilterControls(choice.metadata){update(choice.copy(metadata=it))}

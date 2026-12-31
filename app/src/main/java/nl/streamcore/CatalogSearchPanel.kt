@@ -5,6 +5,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -12,6 +14,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -22,21 +29,31 @@ internal fun CatalogSearchPanel(search:String,onSearch:(String)->Unit,placeholde
     favorites:Boolean=false,onFavorites:((Boolean)->Unit)?=null,
     additionalSummary:List<String> = emptyList(),fieldModifier:Modifier=Modifier,fresh:Int=0,endAction:(@Composable ()->Unit)?=null,additionalFilters:@Composable ()->Unit = {}) {
     var expanded by rememberSaveable(fresh){mutableStateOf(false)}
+    // Opened to narrow a search, so it goes away with the words.
+    var forSearch by rememberSaveable(fresh){mutableStateOf(false)}
+    LaunchedEffect(search.isEmpty()){if(search.isEmpty() && forSearch){expanded=false;forSearch=false}}
+    val focus=LocalFocusManager.current
+    val filters=remember{FocusRequester()}
+    var typing by remember{mutableStateOf(false)}
+    // With keys or a remote the focus moves to the filters, or Android would hand it straight back to the field. A finger leaves none.
+    fun stopTyping(){if(typing){filters.requestFocus();if(typing)focus.clearFocus()}}
     val active=selectedSource.isNotBlank() || favorites || additionalSummary.isNotEmpty()
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)){
         Row(verticalAlignment=Alignment.CenterVertically){
-            OutlinedTextField(search,onSearch,modifier=Modifier.weight(1f).helpTopic("catalog.search").then(fieldModifier),placeholder={Text(placeholder,maxLines=1,overflow=TextOverflow.Ellipsis)},
+            OutlinedTextField(search,onSearch,modifier=Modifier.weight(1f).helpTopic("catalog.search").onFocusChanged{typing=it.isFocused}.then(fieldModifier),placeholder={Text(placeholder,maxLines=1,overflow=TextOverflow.Ellipsis)},
                 leadingIcon={Icon(Icons.Default.Search,null)},
                 // Without words there is no cross, and an empty slot would cost the hint its room.
-                trailingIcon=if(search.isEmpty())null else ({SearchClearAction(search,{onSearch("")})}),singleLine=true)
-            FilledTonalIconButton(onClick={expanded=!expanded},modifier=Modifier.padding(start=6.dp).size(48.dp).helpTopic("catalog.filters"),
+                trailingIcon=if(search.isEmpty())null else ({SearchClearAction(search,{onSearch("")})}),singleLine=true,
+                keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),keyboardActions=KeyboardActions(onSearch={stopTyping()}))
+            FilledTonalIconButton(onClick={stopTyping();expanded=!expanded;forSearch=expanded && search.isNotEmpty()},modifier=Modifier.padding(start=6.dp).size(48.dp).helpTopic("catalog.filters").focusRequester(filters),
                 colors=IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor=if(expanded||active)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                     contentColor=if(expanded||active)MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)){
                 Icon(Icons.Default.Tune,if(expanded)tr("Zoekfilters inklappen") else tr("Zoekfilters uitklappen"))
             }
-            // Words need the room more than the choice of a view does; the filters stay, because they narrow the hits.
-            if(endAction!=null)AnimatedVisibility(search.isBlank()){Box(Modifier.padding(start=6.dp)){endAction()}}
+            // While typing, words need the room more than the choice of a view does. The filters stay, and a tap on them ends
+            // the typing: then the view can be chosen for the hits too.
+            if(endAction!=null)AnimatedVisibility(search.isBlank() || !typing){Box(Modifier.padding(start=6.dp)){endAction()}}
         }
         if(!expanded && active){
             val name=sources.firstOrNull{it.id==selectedSource}?.name ?: tr("Alle bronnen")

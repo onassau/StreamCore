@@ -15,7 +15,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
          * that the user chose or a device that the user paired, and which of those it was stays with the match.
          */
         private fun verified(crypto:CatalogCrypto,m:RememberedMetadataMatch)=crypto.identityToken("verified",m.provider,m.externalId)
-        /** The name of a bundle until build 164, when the extension was part of it: what the user kept under it is found again. */
+        /** The name of a bundle until build 167, when the extension was part of it: what the user kept under it is found again. */
         fun earlierLogicalId(crypto:CatalogCrypto,m:RememberedMetadataMatch):String?=(m.sourceYear ?: m.year)?.let{year->
             "canonical:"+stableId("canonical-v2",crypto.identityToken("verified",m.component,m.fingerprint,m.provider,m.externalId),year.toString())}
         const val ALGORITHM=8;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}

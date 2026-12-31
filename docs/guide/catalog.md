@@ -38,7 +38,7 @@ The button with the sliders opens the filters: source, group, country, year, fav
 | Hold a title | It plays, or its episodes open | The same |
 | Select the information button or the three dots | Details and all versions | The same |
 
-Back returns to where you were, at the same place in the list. A second tap on a tab starts that screen over.
+Back returns to where you were, at the same place in the list. A tab also stays the way you left it: its view, search and filters are still there when you come back from another tab. A second tap on the tab starts that screen over.
 
 ## Good to know
 

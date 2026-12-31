@@ -55,6 +55,19 @@ class SearchBackUiTest{
         back()
         assertEquals("Without a search back does what it did before",1,left)
     }
+    /** A page that starts over while its list is away, as the rows do behind the flat list, does not get its old place back. */
+    @Test fun aNewStartWhileTheListIsAwayBeginsAtTheTop(){
+        var top by mutableIntStateOf(0);var shown by mutableStateOf(true)
+        compose.setContent{
+            val holder=androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+            if(shown)holder.SaveableStateProvider("rows"){LazyColumn(Modifier.height(400.dp).testTag("list"),state=rememberListFrom(top)){items(80,key={it}){Text("Film $it",Modifier.height(48.dp))}}}
+        }
+        compose.onNodeWithTag("list").performScrollToIndex(60)
+        compose.runOnIdle{shown=false};compose.waitForIdle();compose.runOnIdle{shown=true};compose.waitForIdle()
+        compose.onNodeWithText("Film 60").assertIsDisplayed()
+        compose.runOnIdle{shown=false};compose.waitForIdle();compose.runOnIdle{top++;shown=true};compose.waitForIdle()
+        compose.onNodeWithText("Film 0").assertIsDisplayed()
+    }
     /** Some phones offer back to the page although the keyboard is open: then the words stay, too. */
     @Test fun backWithAnOpenKeyboardKeepsTheWords(){
         var left=0;var open=true
@@ -143,7 +156,14 @@ class SearchBackUiTest{
         compose.onNodeWithTag("field").performTextInput("Koraal")
         compose.onNodeWithText("Weergave").assertDoesNotExist();compose.onNodeWithContentDescription("Zoekfilters uitklappen").assertIsDisplayed()
         assertTrue("The field grows",width()>before)
+        compose.onNodeWithContentDescription("Zoekfilters uitklappen").performClick()
+        compose.onNodeWithText("Weergave").assertIsDisplayed();assertEquals("A tap on the filters ends the typing",before,width())
+        compose.onNodeWithTag("field").assertTextContains("Koraal").performClick()
+        compose.onNodeWithText("Weergave").assertDoesNotExist()
+        compose.onNodeWithTag("field").performImeAction()
+        compose.onNodeWithText("Weergave").assertIsDisplayed()
         compose.onNodeWithTag("field").performTextClearance()
         compose.onNodeWithText("Weergave").assertIsDisplayed();assertEquals(before,width())
+        compose.onNodeWithContentDescription("Zoekfilters uitklappen").assertIsDisplayed()
     }
 }

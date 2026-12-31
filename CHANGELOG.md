@@ -2,7 +2,7 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.3 — A faster app (development · build 165)
+## v0.9.3 — A faster app (development · build 168)
 
 ![Before and after, per action](docs/diagrams/speed-v093.svg)
 
@@ -61,18 +61,27 @@ Tested with made-up accounts, not yet with real ones.
 
 [How it works](docs/technical/catalog-continuity.md#v093--a-match-is-compared-at-once).
 
-**One card, whoever found the title** (build 165)
+**One card, whoever found the title** (build 168)
 
 - A film could stand twice next to itself when one version got its description from the release of an add-on, and the other from its test version or from a paired device. The same title with the same identifier is now one card.
 - Versions of which one has no description yet now join the same film under a translated title as well. A version that is not certain stays marked as possible, and is never switched to by itself.
 
-After the update every title is compared once more in the background, without downloads.
+After the update every title is compared once more, without downloads: at the latest when it comes on your screen.
 
 [How it works](docs/technical/catalog-continuity.md#v093--one-identifier-one-card).
 
 **One card per title, also with two accounts** (build 164)
 
 - With two accounts at one provider, lists and rows showed every version of a title as a card of its own, while the details did show them together. Since code 160 the screen Films or Series counted the two accounts as one source, and bundling counted both. Which sources a bundle is made over is now decided in one place, for bundling and for every screen.
+
+**A tab stays the way you left it, and a view for your hits** (build 166)
+
+- **Switching between Movies, Series, TV and Library keeps everything as it was**: the view, your search, filters and place. A second tap on the same tab starts it over. After opening the app, the first tap starts over as before.
+- **Choose how you see your hits.** While you type, the search field is wide. Tap the filters, or the search key of the keyboard, and the field gets smaller: the button for one list, rows per channel or genres is back. On TV the same goes for channels and guide.
+- **Back brings you to the view you had before the search.**
+- **Starting over always begins at the top.** After switching from rows to one list, the rows could come back halfway down.
+
+[How it works](docs/technical/cinematic-interface.md#starting-over).
 
 **Everything that is stored counts** (build 163)
 
