@@ -49,6 +49,31 @@ class ProgressiveIdentityRunnerTest{
         return "waiting: ${engine.db.identityIndex().next(512).map{it.identityTitle+" "+it.priority}.take(12)}, needed: $needed, posters: ${ResourcePreferences(app).posterMode()}, "+
             "paused: ${PriorityExecution.paused.value}, busy: ${IdentityBackground.busy}, playing: ${IdentityBackground.playing}, sources: ${Store(app).sources().map{it.id}}"
     }
+    @Test fun whatLeavesTheScreenMakesWay()=runBlocking{
+        val dao=engine.db.identityIndex();val runner=ProgressiveIdentityRunner(app,engine)
+        val list=Any();val card=Any();val (first,second)=others.take(3) to others.drop(3)
+        suspend fun places()=others.map{dao.pending("MOVIE",it.identity().key)?.priority}
+        // Left by an earlier visit.
+        dao.putPending(first.map{PendingIdentity("MOVIE",it.identity().key,1,1L)})
+        val work=launch(Dispatchers.IO){runner.run(listOf(source))}
+        suspend fun expect(text:String,wanted:List<Int>){
+            // Comparing a title takes it from the queue; nothing may stand in the wrong place.
+            val end=System.nanoTime()+20_000_000_000L
+            while(System.nanoTime()<end && places().zip(wanted).any{(now,want)->now!=null && now!=want})delay(50)
+            for((now,want) in places().zip(wanted))if(now!=null)assertEquals("$text: ${places()}, ${state()}",want,now)
+        }
+        try{
+            expect("Nothing on screen",listOf(-1,-1,-1,-1,-1,-1))
+            runner.show(list,first)
+            withTimeout(20_000){while(places().take(3).none{it==1})delay(20)}
+            expect("The first screen",listOf(1,1,1,-1,-1,-1))
+            runner.show(card,second.take(1));runner.show(list,second)
+            withTimeout(20_000){while(places().drop(3).none{it==1})delay(20)}
+            expect("After scrolling",listOf(-1,-1,-1,1,1,1))
+            runner.hide(list)
+            expect("One card still shows the fourth",listOf(-1,-1,-1,1,-1,-1))
+        }finally{work.cancelAndJoin()}
+    }
     @Test fun matchedTitlesJoinWhileOtherPostersAreStillLoading()=runBlocking{
         val dao=engine.db.identityIndex()
         assertEquals("Two titles that are compared apart",2,matched.map{it.identity().key}.distinct().size)

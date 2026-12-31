@@ -13,7 +13,7 @@ internal suspend fun seedCatalogBuckets(context:Context,engine:CatalogEngine,ind
     val existing=dao.queueCounts()
     val pending=existing.sumOf{it.count}
     val current=IdentityBackground.activeKind
-    if(pending>8 || existing.any{(it.priority>0 || it.kind==current) && PriorityExecution.enabled(bucketPriority(it.kind,it.priority,current))})return
+    if(pending>8 || existing.any{(it.priority!=0 || it.kind==current) && PriorityExecution.enabled(bucketPriority(it.kind,it.priority,current))})return
     if(pending>0 && current !in setOf("MOVIE","SERIES"))return
     val prefs=context.getSharedPreferences("logical_catalog",Context.MODE_PRIVATE)
     val metadata=MetadataPreferences(context)

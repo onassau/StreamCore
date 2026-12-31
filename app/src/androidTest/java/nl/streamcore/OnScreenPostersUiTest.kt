@@ -10,6 +10,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -41,9 +42,11 @@ class OnScreenPostersUiTest{
                 items(films.size){Box(Modifier.height(100.dp).onPosterShelf(films[it]))}
             }
         }}}
+        // How far depends on the charger and the network of the device that runs this.
+        val far=lookAheadTitles(ApplicationProvider.getApplicationContext<android.content.Context>())
         ui.waitUntil(5_000){shelf.ahead.isNotEmpty()}
         assertEquals((0..3).map{"f$it"},shelf.visible().map{it.id})
-        assertEquals("Without the one that is gone from the catalog",(4..53).filter{it!=7}.map{"f$it"},shelf.ahead.map{it.id})
+        assertEquals("Without the one that is gone from the catalog",(4..99).take(far).filter{it!=7}.map{"f$it"},shelf.ahead.map{it.id})
         ui.onNodeWithTag("grid").performScrollToIndex(21)
         ui.waitUntil(5_000){shelf.ahead.firstOrNull()?.id=="f26"}
         ui.runOnIdle{shown=false}

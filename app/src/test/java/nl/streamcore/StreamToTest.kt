@@ -22,6 +22,33 @@ class StreamToTest{
     private val movie=Media("m","s","Film",MediaKind.MOVIE,"https://example.test/movie/user/pass/1.mkv")
     private val live=Media("t","s","Zender",MediaKind.TV,"https://example.test/live/user/pass/7.ts")
 
+    @Test fun aScreenThatNoLongerPlaysKeepsNothingAwake(){
+        val minute=60_000L
+        assertEquals(TvCalm.BUSY,tvCalm(ReceiverPhase.PLAYING,true,0))
+        assertEquals("The next episode may still follow",TvCalm.BUSY,tvCalm(ReceiverPhase.ENDED,true,minute))
+        assertEquals("The film is over",TvCalm.RESTING,tvCalm(ReceiverPhase.ENDED,true,2*minute));assertEquals(TvCalm.OVER,tvCalm(ReceiverPhase.ENDED,true,30*minute))
+        assertEquals("A break",TvCalm.BUSY,tvCalm(ReceiverPhase.PAUSED,true,9*minute));assertEquals(TvCalm.RESTING,tvCalm(ReceiverPhase.PAUSED,true,10*minute))
+        assertEquals("A long break can still go on",TvCalm.RESTING,tvCalm(ReceiverPhase.PAUSED,true,170*minute));assertEquals(TvCalm.OVER,tvCalm(ReceiverPhase.PAUSED,true,180*minute))
+        assertEquals("The TV was switched off",TvCalm.RESTING,tvCalm(ReceiverPhase.PLAYING,false,10*minute));assertEquals(TvCalm.OVER,tvCalm(ReceiverPhase.PLAYING,false,30*minute))
+    }
+    @Test fun aDarkPhoneAsksTheScreenLessOften(){
+        assertEquals("Somebody looks at the remote",1_000L,tvPause(true,true,null))
+        assertEquals(5_000L,tvPause(false,false,60*60_000L));assertEquals("Live has no end",5_000L,tvPause(false,false,null))
+        assertEquals("The next episode starts on time",1_000L,tvPause(false,false,10_000L))
+        assertEquals(15_000L,tvPause(false,true,10_000L))
+    }
+    @Test fun aStoredTitleOnTheChargerIsTheMomentToCatchUp(){
+        val tv=StreamToDevice("d","TV","192.168.1.20")
+        fun session(kept:Boolean)=StreamToSession(tv,StreamToItem(movie,"Film",listOf(movie.url),0,ProfileContext.LOCAL,kept=if(kept)KeptTitle("mkv"){null} else null),StreamToStage.ACTIVE,online=true,route=StreamToRoute.DLNA)
+        assertTrue(catchUpMoment(session(true),true))
+        assertFalse("On the battery",catchUpMoment(session(true),false))
+        assertFalse("From the provider",catchUpMoment(session(false),true))
+        assertFalse("The film is over",catchUpMoment(session(true).copy(resting=true),true))
+        assertFalse("Not playing yet",catchUpMoment(session(true).copy(stage=StreamToStage.OPENING),true))
+        assertFalse(catchUpMoment(null,true))
+        assertTrue("This device sends the film",session(true).serving);assertFalse("The TV fetches it itself",session(false).serving)
+        assertTrue(session(false).copy(route=StreamToRoute.DLNA_TS).serving)
+    }
     @Test fun onlyHomeAddressesAreAccepted(){
         for(ok in listOf("10.0.0.4","192.168.1.20","172.16.0.1","172.31.255.1"))assertTrue(ok,privateIpv4(ok))
         for(no in listOf("8.8.8.8","172.32.0.1","192.169.1.1","192.168.1","192.168.1.256","tv.local","","127.0.0.1"))assertFalse(no,privateIpv4(no))

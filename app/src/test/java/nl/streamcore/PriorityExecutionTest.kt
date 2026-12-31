@@ -22,6 +22,22 @@ class PriorityExecutionTest {
         }
         assertTrue(priorityAllowed(2,emptySet(),emptySet(),true,0))
     }
+    @Test fun aStoredFilmOnTheTvEndsTheWaitForQuiet(){
+        for(p in 3..4){
+            assertTrue("The app may even be open",priorityAllowed(p,emptySet(),emptySet(),true,0,catchUp=true))
+            assertFalse("What is on screen still goes first",priorityAllowed(p,emptySet(),setOf(1),false,0,catchUp=true))
+            assertFalse("Switched off stays off",priorityAllowed(p,setOf(3,4),emptySet(),false,0,catchUp=true))
+        }
+    }
+    @Test fun whatLeftTheScreenComesAfterWhatIsOnIt(){
+        assertEquals(1,bucketPriority("MOVIE",1,"MOVIE"));assertEquals(2,bucketPriority("MOVIE",-1,"MOVIE"));assertEquals(3,bucketPriority("MOVIE",0,"MOVIE"))
+        val bar=queueActions(QueueSnapshot(ahead=2,buckets=listOf(IdentityQueueCount("MOVIE",-1,3))),5,"MOVIE",null)
+        assertEquals("Shown as ahead",listOf("P2" to 5),bar.map{it.id to it.count})
+    }
+    @Test fun pausesGrowWhileNothingHappens(){
+        assertEquals(listOf(1_000L,1_000L,2_000L,10_000L,10_000L),listOf(0,1,2,10,500).map(::idlePause))
+        assertEquals(listOf(3_000L,10_000L,5_000L,10_000L),listOf(true to 0,true to 90,false to 0,false to 90).map{(linked,quiet)->shelfPause(linked,quiet)})
+    }
     @Test fun pausedQueuesCanBeIsolated(){
         assertFalse(priorityAllowed(0,setOf(0),emptySet(),true,0))
         assertTrue(priorityAllowed(1,setOf(0),setOf(0),true,0))

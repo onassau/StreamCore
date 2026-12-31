@@ -1,5 +1,7 @@
 # Priority arbitration · v0.6.7 code 82
 
+*Changed since: the check of running work, the ten quiet minutes and what counts as on screen, see [v0.9.3](#v093--what-is-on-screen-now-build-167).*
+
 [Handbook](../README.md)
 
 ![Priority execution](../diagrams/priority-execution.svg)
@@ -73,3 +75,10 @@ Exact Android CI and physical owner UAT pending.
 - **A page of Discover looks ahead.** `LookAhead` gives the 50 titles after the last one on screen to the list around it, once scrolling stops. They are P2 and only start when everything on screen (P1) is done. The rows on the start pages do not look ahead yet; the catalog grid already did.
 - **A lookup survives scrolling** while its title is still on screen. Each new row used to cancel it, so slow scrolling never finished one.
 - **A match no longer interrupts the next lookup.** The title that was just matched was compared as P0 and cancelled what ran. It is P1 now, in front of the other titles that wait to be compared. "Details" in the bar therefore no longer counts it.
+
+## v0.9.3 — What is on screen now (build 167)
+
+- **Each list tells what it shows** (`ProgressiveIdentityRunner.show` and `hide`), once it has stood still for 300 ms. Before, every card that passed by was offered as P1 and stayed P1, oldest first, so titles far above the screen went before the ones in view and kept P2 waiting.
+- **What leaves the screen gets priority −1**: P2, after everything in view and before the rest of the catalog. A comparison of its posters that is still running gives way. A title that was just matched keeps its turn.
+- **How far P2 looks** depends on the charger, the network and the battery (`lookAheadTitles`), and is the same for the catalog, search, Discover and the pages of rows (`RailsAhead`). Titles are checked in parts of 40, so the first lookup does not wait for the last check, and a title that needs nothing is not checked again on the next stop.
+- **P3 and P4 may also start while a stored title plays on a TV and this device is charging** (`CatchUp`), also with the app open. P0 to P2 still go first and paused groups stay paused.
