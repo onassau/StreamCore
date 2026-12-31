@@ -27,4 +27,23 @@ for port in "${ports[@]}"; do
   for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb -s "$device" shell settings put global "$s" 0; done
   adb -s "$device" shell input keyevent 82
 done
+# Now and then the network of a fresh emulator does not work: everything that goes to it over adb arrives, and nothing that
+# it sends itself. Mesh and downloads then wait for a network, as they should, and the test says nothing about the apps.
+# So look whether the device reaches this computer (the adb server), and switch its network off and on when it does not.
+adb start-server
+for port in "${ports[@]}"; do
+  device="emulator-$port"; reached=
+  for try in 1 2 3 4 5; do
+    if (( try > 1 )); then
+      echo "$device does not reach this computer: its network goes off and on (attempt $try)"
+      adb -s "$device" shell 'svc wifi disable; svc data disable; sleep 3; svc data enable; svc wifi enable'
+    fi
+    for _ in {1..10}; do
+      if adb -s "$device" shell 'nc -w 3 10.0.2.2 5037 </dev/null >/dev/null 2>&1'; then reached=yes; break 2; fi
+      sleep 3
+    done
+  done
+  [[ -n "$reached" ]] || { echo "$device has no working network"; adb -s "$device" shell dumpsys connectivity | grep -E 'Active default|NetworkAgentInfo' | cut -c1-300; exit 1; }
+  echo "$device reaches this computer"
+done
 adb devices
