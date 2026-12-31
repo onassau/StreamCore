@@ -105,7 +105,7 @@ Owner decision, 29 December 2026: publish first, then tidy up once, then profile
 | v0.9.3 | A faster app: importing, looking up and bundling titles, browsing, Featured and stored metadata. Solved once in the shared parts, not per screen, with tests on a large catalog and on updates of existing data | Every later step uses these parts, and the release has it at once |
 | Ecosystem Integration Gate | The versions of all four apps that will really be published, tested together before the owner's round: StreamCore, Metadata Companion, Synced Devices Mesh and Offline Travel Cinema | Before, each app was tested against older, fixed versions of the others. Built; [what it covers](ecosystem-gate.md) |
 | Test and release | A green gate, one round on the owner's devices, then everything since v0.8.1 and the first release of Offline Travel Cinema | Every extra build makes that round larger. Publishing needs separate authorization |
-| v0.9.4 | One answer to "is this title in my catalog" on every screen; favorites, watchlist, the watched filter and the Time Machine shown per film instead of per stream; own title rules that reach the bundles. Also the [design of one form of storage](#planned-one-answer-and-one-form-of-storage) for profiles and backup | Profiles can only carry a favorite that belongs to a film |
+| v0.9.4 | [One engine for every poster card](#planned-one-engine-for-every-poster-card). One answer to "is this title in my catalog" on every screen; favorites, watchlist, the watched filter and the Time Machine shown per film instead of per stream; own title rules that reach the bundles. Also the [design of one form of storage](#planned-one-answer-and-one-form-of-storage) for profiles and backup | Profiles can only carry a favorite that belongs to a film |
 | v0.9.5 | [One search for films, series, cast and crew](search-suggestions.md), grouped by kind, with suggestions while you type | Uses the one recognition of v0.9.4, and the release does not wait for it |
 | v0.9.6 | [Profiles that travel](#planned-profiles-that-travel) | Uses the recognition and the design of v0.9.4 |
 | v0.9.7 | Encrypted Backup & Restore | Uses the same design, so nothing is built or migrated twice |
@@ -126,6 +126,29 @@ Owner request, 29 December 2026, for v0.9.4. It starts after the test round and 
 - **One form of what you keep.** Before profiles and backup are built, one design covers both: favorites, watchlist, watched titles, positions, title rules and match decisions, each belonging to a film or episode and to a profile. Profiles that travel (v0.9.6) and Encrypted Backup & Restore (v0.9.7) then build on it.
 - **What the design has to settle:** how a title is named so that another device or a restored catalog finds it again; what happens to something that has no match there yet; which of two changes counts, and how a removal is remembered; how the form can grow while older versions still read it; and what never goes along, such as keys and, between devices, accounts.
 - **One migration at most.** Existing favorites, history and choices are kept. The design is a page in this documentation with its decisions, before any table changes.
+
+### Planned: one engine for every poster card
+
+Owner decision, 31 December 2026, for v0.9.4. Until then v0.9.3 only gets the repair of double cards with two accounts at one provider.
+
+**Now** one part decides which streams form a bundle, but screens fetch that bundle in four ways: the flat list, the rails with Discover, the details, and Continue Watching with the history. Favorites, the watchlist and the Time Machine show a card per stream. So the details can show a bundle that a list misses.
+
+**Planned:** one `CardEngine` in Core. Every screen asks it for cards and only chooses the form: a row, a grid or a list. It uses the existing parts for accounts, bundles and metadata, and is not a second matcher.
+
+- **One card** holds the title, year, score and a reference to the poster; a lasting key, the versions and the accounts of each; whether it is available; and favorite, watchlist, watched and position for the whole bundle.
+- **Three questions:** the cards of a list, the card of a stream, and whether a title is in the catalog (sure, possible or no). The last one is the [one recognition](#planned-one-answer-and-one-form-of-storage) above; recommendations use it too.
+- **Changes arrive one by one,** so the rest of the screen stays in place. Large lists are read in parts.
+
+| Order | What moves to the engine |
+| --- | --- |
+| 1 | The engine, the card and the two checks below |
+| 2 | Favorites, watchlist, Continue Watching and history |
+| 3 | Time Machine |
+| 4 | Film series, people, related titles, the TV guide and recommendations |
+| 5 | Rails, Discover, Featured and Swipe |
+| 6 | The large lists of Films and Series, together with the details |
+
+Each step removes the old way. Two checks keep screens from going around the engine: one test catalog that must give one card with the same number of versions on every screen, and a check in the build that fails when a screen fetches bundles, sources or cards from the database itself. Existing exceptions stand on a list that may only get shorter.
 
 ### Planned: v0.9.x, TV guide and synced profiles
 
