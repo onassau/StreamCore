@@ -98,7 +98,8 @@ class StreamAccountsUiTest{
             scenario.onActivity{vm.pickTvFromPlayer(films[0]);vm.streamTo(StreamToDevice("test:tv","TV","127.0.0.1",fcast=9))}
             until("the TV"){asked.isNotEmpty()}
             assertEquals(setOf("accounts-two"),asked.toSet())
-        }finally{listener.cancel();StreamTo.stop()}
+            // No TV answers here. Its message outlives this test, and would cover the screen of the next one.
+        }finally{listener.cancel();StreamTo.stop();StreamTo.dismissProblem()}
     }
     @Test fun switchingGoesOnAtTheSamePlaceAndBothAccountsRememberIt()=app{scenario,vm->
         scenario.onActivity{vm.play(films[0])}

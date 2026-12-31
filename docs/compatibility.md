@@ -157,7 +157,7 @@ Since Metadata IPC 2 and Mesh IPC 1 no operation was removed or renumbered. The 
 | StreamCore 112 with Mesh 22 | The same workflow, started from the Mesh repository |
 | StreamCore 112 with Companion 22 | **Companion integration**: contract files compared, the device tests of StreamCore with the Companion installed |
 
-The code of StreamCore 122 and Offline Travel Cinema 1 ran together by hand on one Android 14 emulator with a test server, not in CI: linking, waiting for Wi-Fi, an interruption, a restart of the device, playing in airplane mode, a whole season, and watching first. [What was tested](offline.md#tested).
+The code of StreamCore 122 and Offline Travel Cinema 1 ran together by hand on one Android 14 emulator with a test server, not in CI: linking, waiting for Wi-Fi, an interruption, a restart of the device, playing in airplane mode, a whole season, and watching first. [What was tested](technical/offline.md#tested).
 
 Not established:
 
@@ -191,4 +191,4 @@ Update this page by pull request in this repository:
 
 A change in an add-on without any of these needs no update here, apart from the build number. `tools/docs-check.py` compares "Checked up to" with `docs/versions.json` and fails when a build is newer. Look at the contract first, then change that number and the ranges.
 
-Contracts: [metadata, trailers and lists](headless-ipc.md) · [lists, seasons and series](external-discovery-collections.md) · [trailers](companion-trailers.md) · [film sync](bundle-knowledge-sync.md) · [swiping together](live-swipe.md) · [watch without internet](offline.md) · [version numbers](versioning.md)
+Contracts: [metadata, trailers and lists](technical/headless-ipc.md) · [lists, seasons and series](technical/external-discovery-collections.md) · [trailers](technical/companion-trailers.md) · [film sync](technical/bundle-knowledge-sync.md) · [swiping together](technical/live-swipe.md) · [watch without internet](technical/offline.md) · [version numbers](development/versioning.md)

@@ -2,9 +2,9 @@
 
 Everything that the built-in **demo provider** needs, versioned with the code. The app reads `catalog.json` and `posters/` from its own APK, so looking around needs no server, no account and no internet connection. The video is not in the APK: the user fetches it once with a button.
 
-Switch it on in the app: **Connecties → Demo provider inschakelen**. Importing takes seconds instead of hours, and every feature runs its normal code: the demo answers the same requests as a real provider, inside the app. How that works is in [docs/demo-provider.md](../docs/demo-provider.md).
+Switch it on in the app: **Connecties → Demo provider inschakelen**. Importing takes seconds instead of hours, and every feature runs its normal code: the demo answers the same requests as a real provider, inside the app. How that works is in [docs/demo-provider.md](../docs/guide/demo.md).
 
-The provider knows only what a provider knows: a stream name, a category, a small poster and a short description. Ratings, actors, genres, backdrops, film series and trailers are in the [Demo-data of the Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop/Demo-data). Use the two together to see what the add-on contributes.
+The provider knows only what a provider knows: a stream name, a category, a small poster and a short description. Ratings, actors, genres, backdrops, film series and trailers are in the [Demo-data of the Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/Demo-data). Use the two together to see what the add-on contributes.
 
 | Path | What it is |
 | --- | --- |
