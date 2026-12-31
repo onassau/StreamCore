@@ -87,3 +87,13 @@ Build 162. In the flat list of Films two cards with the same match stayed apart,
 
 Measured in a simulated Android on 30 December 2026, not on a physical phone.
 
+
+## v0.9.3 — One answer to "which sources"
+
+Build 164. With two accounts at one provider no bundle showed in Films and Series, neither in the flat list nor in the rows. The details did show them.
+
+A bundle only counts for the exact set of sources it was made over: the `sourceScope` of its publication. Since build 160 the screen offers two accounts at one provider as one choice, and it calculated that scope from the choices instead of from the sources. The scope then never matched, so every version stayed a card of its own. The earlier tests of bundles used separate providers and did not see it.
+
+`bundleSources` and `bundleScope` in `IdentityPublication.kt` now give the only answer: every source that is on, both accounts included. The two loops that make bundles, Films, Series, Discover, Swipe, My library, the details, own trailers and chosen posters all take it from there. A new screen must do the same and never use the sources it offers as a choice.
+
+`AccountBundlesUiTest` starts the whole app with two accounts at one provider and three versions of a film and of a series, gives them the same match, runs the loop that bundles, and expects one card in the list and in the rows. Without the change it finds the bundle in the database and still three cards.

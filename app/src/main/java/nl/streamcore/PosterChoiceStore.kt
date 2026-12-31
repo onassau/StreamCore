@@ -42,7 +42,7 @@ internal object PosterChoiceStore {
         val candidate=crypto.media(row)
         if(token(candidate)!=json.optString("token"))return null
         if(token(candidate)!=key){
-            val session=IdentityPublication.session.value;val scope=identitySourceScope(sources.map{it.id})
+            val session=IdentityPublication.session.value;val scope=bundleScope(sources)
             val a=db.identityIndex().confirmedLogicalId(reference.source,reference.id,reference.kind.name,session,scope)
             val b=db.identityIndex().confirmedLogicalId(candidate.source,candidate.id,candidate.kind.name,session,scope)
             if(a==null || a!=b)return null

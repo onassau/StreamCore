@@ -320,7 +320,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
     val knowledgeCapability=rememberKnowledgeCapability()
     val publication by IdentityPublication.session.collectAsState()
     val posterRevision by PosterEvidence.changes.collectAsState()
-    val visibleKeys by remember(media.kind,media.identity().key,ids,publication){vm.dao.observeCanonicalDetailKeys(media.kind.name,media.identity().key,ids,media.source,media.id,publication,identitySourceScope(ids))}.collectAsState(initial=emptyList())
+    val visibleKeys by remember(media.kind,media.identity().key,ids,publication){vm.dao.observeCanonicalDetailKeys(media.kind.name,media.identity().key,ids,media.source,media.id,publication,bundleScope(vm.sources))}.collectAsState(initial=emptyList())
     LaunchedEffect(media,record?.externalId,record?.year,vm.identityEpoch,vm.identityEnabled,visibleDialog){if(visibleDialog && vm.identityEnabled)vm.identityRunner.offer(listOf(media),2)}
     LaunchedEffect(media,record,language,ids,vm.counts,scope,publication,visibleKeys,refresh,visibleDialog,posterRevision){
         if(!visibleDialog)return@LaunchedEffect
@@ -346,7 +346,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     .filter{m->m.identity().year?.let{it!=currentYear}==true && !m.identity().conflict && playableDetailSource(m,enabled.find{it.id==m.source})}
                     .sortedByDescending{it.identity().year}
                     .filter{m->
-                        val id=vm.engine.db.identityIndex().confirmedLogicalId(m.source,m.id,m.kind.name,publication,identitySourceScope(ids))
+                        val id=vm.engine.db.identityIndex().confirmedLogicalId(m.source,m.id,m.kind.name,publication,bundleScope(vm.sources))
                         unique.add(id?.let{"group:"+it} ?: "stream:"+stableId(m.source,m.id))
                     }.take(30)
                 LocalDetailResult(versions,episodes,evidence,rows.size==200,currentVisible,eligible!=null && key !in eligible,others)

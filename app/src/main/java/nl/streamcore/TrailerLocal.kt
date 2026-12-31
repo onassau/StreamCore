@@ -76,7 +76,7 @@ internal class TrailerLocalPreferences(context:Context,profile:ProfileContext){
     LaunchedEffect(media.source,media.id,media.kind,sourceIds,publication){
         logicalId=try{
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
-                vm.engine.db.identityIndex().confirmedLogicalId(media.source,media.id,media.kind.name,publication,identitySourceScope(sourceIds))
+                vm.engine.db.identityIndex().confirmedLogicalId(media.source,media.id,media.kind.name,publication,bundleScope(vm.sources))
             }
         }catch(e:kotlinx.coroutines.CancellationException){throw e}catch(_:Exception){null}
         identityReady=true

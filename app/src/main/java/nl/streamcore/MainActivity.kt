@@ -1318,7 +1318,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             vm.completeFailover(pending){lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)}
         }
     }
-    val identitySources=vm.sources.filter{it.enabled}.map{it.id}.sorted()
+    val identitySources=bundleSources(vm.sources)
     DisposableEffect(lifecycle){
         val observer=LifecycleEventObserver{_,event->
             IdentityBackground.foreground=lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
@@ -1722,7 +1722,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val resolvedTokens=watchTokens.orEmpty()
     val session by IdentityPublication.session.collectAsState()
     val seamless=vm.bundleEnabled && (kind==MediaKind.MOVIE || kind==MediaKind.SERIES)
-    val sourceScope=remember(sources){identitySourceScope(sources.map{it.id})}
+    val sourceScope=remember(vm.sources){bundleScope(vm.sources)}
     // Display density/layout must not recreate the physical pager or reset membership/count state.
     val queryChoice=choice.copy(layout=CatalogLayout.LIST,density=CardDensity.NORMAL)
     val browseScope=remember(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens,vm.profile,aliases){CatalogBrowseScope(ids,kind,queryChoice,search,after,before,keys,watchMode,resolvedTokens,vm.profile,aliases)}

@@ -40,5 +40,11 @@ internal object IdentityPublication{
         }
     }
 }
+/**
+ * The sources that versions are bundled over: every source that is on, also a second account at the same provider. A bundle only
+ * counts for exactly this set, so whoever makes or reads one takes it from here, and never from the sources a screen offers as a choice.
+ */
+internal fun bundleSources(sources:List<Source>):List<String> =sources.filter{it.enabled}.map{it.id}.sorted()
+internal fun bundleScope(sources:List<Source>)=identitySourceScope(bundleSources(sources))
 internal fun identitySourceScope(sources:List<String>)=stableId("enabled-sources",*sources.distinct().sorted().toTypedArray())
 internal fun Media.catalogKey()=presentationKey ?: source+":"+id
