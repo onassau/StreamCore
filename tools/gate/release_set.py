@@ -230,13 +230,23 @@ def place_kept():
         time.sleep(1)
     snap("place not on the button")
     still(scroll_to("Streams uitklappen"), "Streams uitklappen").tap()
-    for _ in range(8):
-        time.sleep(1)
-        if known():
-            print("The place is with a stream that Smart selection does not recommend now", flush=True)
+    time.sleep(1)
+    seen, before = {}, None
+    for _ in range(16):
+        nodes = screen()
+        seen.update(dict.fromkeys(n.words.replace("\n", " ") for n in nodes if n.words))
+        if any("verder kijken" in w.lower() for n in nodes for w in (n.text, n.label)):
+            print("The place is with a stream that Smart selection does not recommend now. The page: " + " | ".join(seen)[:1500], flush=True)
             return
-        shell("input", "swipe", "500", "1500", "500", "900", "300")
-    raise AssertionError("The place in the film is gone: " + " | ".join(n.words for n in screen() if n.words)[:800])
+        now = [(n.words, n.box) for n in nodes]
+        if now == before:
+            break
+        before = now
+        # Slow, so that the page stops with the finger: after a quick swipe it runs on and a stream passes by unseen.
+        shell("input", "swipe", "500", "1500", "500", "1000", "1200")
+        time.sleep(0.5)
+    snap("place not with a stream")
+    raise AssertionError("The place in the film is gone: " + " | ".join(seen)[:2500])
 
 
 def place():
@@ -417,6 +427,8 @@ def main(note=""):
         remove(); install(old)
         welcome([package[app] for app in old if app != "core"])
         open_film(); watch()
+        # Without this a place that the published version never kept would look like one that the update lost.
+        place_kept()
 
     def update():
         install({app: apk[app] for app in old})
