@@ -2,6 +2,12 @@
 
 [Documentation home](README.md)
 
+<img src="images/showcase/en/language.webp" alt="English, Nederlands or both. The same film page in English and in Dutch." width="100%">
+
+The whole app speaks English or Dutch, including the explanation.
+
+![Choose the language, every screen follows, the titles stay.](diagrams/tour/language.svg)
+
 The language of the app is a choice of its own. It covers buttons, settings, notifications and help, and is independent of the metadata, audio and subtitle languages. Choose it at the first start, at the top of the settings or under **Voorkeuren › Talen en ondertiteling**. The app switches at once. Dutch and English are included.
 
 ## The files

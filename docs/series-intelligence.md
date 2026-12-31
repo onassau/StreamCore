@@ -2,6 +2,12 @@
 
 [Roadmap](personal-library-roadmap.md) · [Watch state](watch-state-history.md)
 
+<img src="images/showcase/en/series.webp" alt="Pick up right where you left off. A series page with seasons and episodes." width="100%">
+
+Open a series and the next episode is ready. What you have seen, half seen or miss is visible at once.
+
+![A season with seen, half-seen and missing episodes, and one button to continue.](diagrams/tour/series.svg)
+
 ![Series Intelligence](diagrams/series-intelligence.svg)
 
 - Settings → Profiel en privacy → Verder kijken en geschiedenis → Series Intelligence, independent persistent switch (default on). Disable without losing data. Watch History still controls seen state; Continuity still controls position and partial progress.

@@ -2,6 +2,10 @@
 
 *Development version (v0.8.4).* [Documentation home](README.md)
 
+<img src="images/showcase/en/ratings.webp" alt="The score you trust, on top. A film with its score, and the order of the sources." width="100%">
+
+You trust one score more than another. Put that source on top, and see one number.
+
 ![The add-on reports the scores of two sources; the source at the top of your list decides which one you see](diagrams/ratings.svg)
 
 ## Choose which score counts

@@ -2,6 +2,12 @@
 
 [Playback Continuity](playback-continuity.md) · [Roadmap](personal-library-roadmap.md)
 
+<img src="images/showcase/en/failover.webp" alt="A stream breaks, your evening does not. The versions of a film, and its page." width="100%">
+
+A stream can break off at the best moment. When you switch this on, StreamCore checks another version and goes on where you were.
+
+![A stream stops, the next version is checked, and the film goes on.](diagrams/tour/failover.svg)
+
 In Settings → Profiel en privacy → Verder kijken en geschiedenis, turn on **Seamless Failover** (default off). It is stored locally, not enabled by an add-on. Existing same-stream recovery remains available with the feature off; the stricter error classifier avoids retrying authorization or unsupported media as network outages.
 
 ![Sequential failover](diagrams/seamless-failover.svg)

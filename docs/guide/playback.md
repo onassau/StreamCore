@@ -2,6 +2,12 @@
 
 [Documentation home](../README.md)
 
+<img src="../images/showcase/en/bundle.webp" alt="Six streams, one film. A film card with six versions, and the list of streams with a recommended one." width="100%">
+
+Tap play and the version that fits you starts. You can always see why, and choose another one yourself.
+
+![Three copies become one card. The most visible cover, B, stays in place.](../diagrams/tour/seamless.svg)
+
 ## Choose a stream
 Open a movie or episode; use the play button on the version you want. The player remembers the last position where applicable. Switch audio or subtitles from the player controls. Swipe vertically on the left for brightness and on the right for volume; rotate or use fullscreen as appropriate. Series offer season and episode navigation, including next-episode playback.
 

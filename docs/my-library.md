@@ -4,6 +4,12 @@
 
 [Roadmap](personal-library-roadmap.md) · [Core foundation](core-foundation.md)
 
+<img src="images/showcase/en/library.webp" alt="Never look for it again. The library of one person, and a film page." width="100%">
+
+What you started, starred or saved for later stands in one tab. Tap it and go on.
+
+![Stop halfway, find the title in your library, go on at the same place.](diagrams/tour/library.svg)
+
 ![Local My Library](diagrams/my-library.svg)
 
 ## Local collections

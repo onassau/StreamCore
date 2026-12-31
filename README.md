@@ -74,6 +74,46 @@ Search for a team, a show or a channel, and open it straight from the guide. Sta
 
 [TV guide](docs/tv-guide.md) · [Connect a guide](docs/guide/sources.md) · [Stream to a TV](docs/stream-to-device.md)
 
+<img src="docs/images/showcase/en/watch.webp" alt="Start here, finish there. Choosing a device for a film, and the question on that device." width="100%">
+
+### Start on your phone, finish on the tablet
+
+Send a film to another device in the house. It asks once whether to watch, and goes on at the minute where you were. Every profile can also continue on any linked device. Development version, with the optional Synced Devices Mesh.
+
+![Send a film, the tablet asks, and it goes on where you were.](docs/diagrams/tour/watch.svg)
+
+[Watch on another device](docs/watch-on.md)
+
+<img src="docs/images/showcase/en/subtitles.webp" alt="Your language, even when the stream has none. A list of found subtitles, and the preferences." width="100%">
+
+### Subtitles in your own language
+
+The stream has none, or not in your language? One tap finds them, with flags and filters, in the player and on the TV. Development version, with the optional Metadata Companion.
+
+![Choose your language, one tap finds subtitles, and they stand under the film.](docs/diagrams/tour/subtitles.svg)
+
+[Extra subtitles](docs/extra-subtitles.md)
+
+<img src="docs/images/showcase/en/cast.webp" alt="Where do I know them from? The cast of a film, and everything of one person." width="100%">
+
+### “Where do I know them from?”
+
+Tap a face under the film. You see all their films and series, and how many of them you already have. Development version, with the optional Metadata Companion.
+
+![Tap a face, see all the work, and how much of it you have.](docs/diagrams/tour/cast.svg)
+
+[Cast and crew](docs/cast-and-crew.md)
+
+<img src="docs/images/showcase/en/accounts.webp" alt="Two accounts, one clean catalog. One provider with two accounts, and a film whose stream shows once." width="100%">
+
+### Two accounts, and still one of everything
+
+Two accounts at the same provider do not double your list. Every stream shows once, and plays through the account that has room. Development version.
+
+![One film that two accounts can play; the first is in use, so the second plays it.](docs/diagrams/tour/accounts.svg)
+
+[One stream, several accounts](docs/stream-accounts.md)
+
 <img src="docs/images/showcase/en/addon.webp" alt="Works alone, shines together. The same film without and with the optional Metadata Companion." width="100%">
 
 ### Four apps, and you choose which
@@ -96,6 +136,12 @@ The demo provider is inside the app: bundles, film series, channels, a guide and
 
 ## And there is more
 
+<img src="docs/images/showcase/en/timemachine.webp" alt="See what your provider changed. The Time Machine with the changes of a day, and the films." width="100%">
+
+Your provider changes its catalog without telling you. The Time Machine shows it per day.
+
+![Yesterday three films; today one is the same, one changed, one is new and one is gone.](docs/diagrams/tour/time-machine.svg)
+
 | | |
 | --- | --- |
 | [Catalog Time Machine](docs/catalog-time-machine.md) | What your provider added, changed, removed or brought back, day by day |
@@ -107,6 +153,10 @@ The demo provider is inside the app: bundles, film series, channels, a guide and
 | [Safe imports](docs/stream-import-integrity.md) | Exact checks, no silent merging, diagnostics that explain |
 
 ## Start watching
+
+<img src="docs/images/showcase/en/start.webp" alt="Installed, filled, watching. The app with its first catalog, and films in the spotlight." width="100%">
+
+Install, add a source or the demo, and watch.
 
 ![Install the app, add a source or the demo, and watch.](docs/diagrams/tour/start.svg)
 
@@ -193,6 +243,10 @@ StreamCore organizes and plays streams from authorized IPTV sources. It is not a
 [All changes](CHANGELOG.md) · [How the apps work together](docs/architecture.md)
 
 ## Privacy and modularity by design
+
+<img src="docs/images/showcase/en/privacy.webp" alt="Yours, and it stays that way. The add-ons, all optional, and the settings." width="100%">
+
+Your catalog, history and passwords stay on your device. Everything that asks something outside is a switch, and starts off.
 
 ![Catalog, history, passwords and choices stay on your device; only what you switch on asks something outside.](docs/diagrams/tour/privacy.svg)
 

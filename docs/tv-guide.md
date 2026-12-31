@@ -2,6 +2,12 @@
 
 *Development version (v0.8.3, one place with the channels since v0.9.0).* [Documentation home](README.md)
 
+<img src="images/showcase/en/tv.webp" alt="What is on right now? TV channels with the current programme and a TV guide." width="100%">
+
+See what is on, what comes next and what you missed. One button switches between the channels and the timeline.
+
+![A TV guide with what is on now and what is next on three channels.](diagrams/tour/guide.svg)
+
 ## One tab, two views
 
 The button next to the search field and the filters has two halves: **Zenders** (channels) and **Tv-gids** (the guide). One tap switches, and the half that is on is filled. Both show the same channels:

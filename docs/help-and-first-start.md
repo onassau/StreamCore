@@ -2,6 +2,12 @@
 
 [Documentation home](README.md) · [App language](app-language.md)
 
+<img src="images/showcase/en/help.webp" alt="Not sure? Just tap it. The settings with Explanation on top, and the screen that waits for a tap." width="100%">
+
+No manual needed. Tap something, and it tells you what it does.
+
+![Tap anything, it lights up, and a short text tells what it does.](diagrams/tour/help.svg)
+
 ## Help
 
 **Instellingen › Uitleg** closes the settings and waits for a tap. Whatever you tap stays sharp; everything else dims and blurs a little (blur needs Android 12, older versions only dim). A details page has the same option in its menu.

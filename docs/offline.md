@@ -2,6 +2,10 @@
 
 *Development version (v0.8.6, v0.8.7 for a trip, v0.8.8 for another device, v0.8.9 for the TV, v0.8.10 for filling by itself, v0.8.11 for positions that come back, v0.8.13 for what a TV is told, and v0.8.14 for a TV without MKV), with the optional add-on [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema).* [Documentation home](README.md)
 
+<img src="images/showcase/en/offline.webp" alt="On the road without internet. A film that is ready, the Offline library and the screen for a child." width="100%">
+
+Put it on your device at home and watch it on the plane. The children get a simple screen with only their own films.
+
 ![StreamCore opens the stream of your provider; the add-on stores the film and gives it back to the player](diagrams/offline.svg)
 
 Put films and episodes on your phone or tablet at home, and watch them on the plane, in the car or on the campsite.

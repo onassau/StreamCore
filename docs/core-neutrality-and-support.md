@@ -1,5 +1,11 @@
 # Core neutrality and voluntary support — owner decision 2026-12-15
 
+<img src="images/showcase/en/privacy.webp" alt="Yours, and it stays that way. The add-ons, all optional, and the settings." width="100%">
+
+No account, no advertising, no tracking. What you do not switch on, does nothing.
+
+![Catalog, history, passwords and choices stay on your device; only what you switch on asks something outside.](diagrams/tour/privacy.svg)
+
 ## Mandatory Core boundary
 Core is a standalone, fully functional local-first application. All optional third-party service-specific implementation, branding, names, icons, strings, endpoints, authentication, API keys, SDKs, provider-specific IDs/matching rules, attribution, configuration, documentation and promotion belong exclusively to their separately installable add-on, not Core source, resources, manifest, dependencies, APK or public Core/store listing. No download/install suggestions, links to proprietary services/add-ons, hardcoded package names, hidden integration or automatic lookup. Generic Android activity chooser may show OS-supplied installed application labels only after an explicit user action; no provider directory or promotion. Keep generic IPC, generic records and local cache; no source credentials or history passed without explicit, scoped consent. Core must work with zero installed add-ons and offline except user-configured content sources. Provider labels received at runtime are not trusted endorsements and must not be presented as branded Core UI; use neutral result labels. Provider-specific licensing/attribution stays inside add-on; if a service requires attribution in Core itself, do not enable that integration in Core unless a compliant design is approved. Do not conceal functionality from reviewers.
 

@@ -1,5 +1,11 @@
 # External collections, discovery and swipe · v0.7.x
 
+<img src="images/showcase/en/lists.webp" alt="What shall we watch tonight? Lists and collections, and films with an anniversary today." width="100%">
+
+Popular, new or out on this very day: every list is compared with your own catalog, so you see at once what you can play.
+
+![Pick a list, your device compares it, and you see what you have.](diagrams/tour/lists.svg)
+
 **One canonical media identity. One movie bundle. Multiple collections. Multiple discovery experiences.**
 
 An external list is a way of looking at the library you already have. It is never imported as media. A film that is in ten lists and at three providers stays one bundle with one card, one detail screen and one watch state.

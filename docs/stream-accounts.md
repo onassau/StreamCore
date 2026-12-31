@@ -2,6 +2,12 @@
 
 *Development version v0.9.3 (build 160).* [Documentation home](README.md) · [Smart playback](smart-playback.md) · [Seamless Failover](seamless-failover.md)
 
+<img src="images/showcase/en/accounts.webp" alt="Two accounts, one clean catalog. One provider with two accounts, and a film whose stream shows once." width="100%">
+
+You have two accounts at the same provider. You see every film once, and StreamCore uses the account that is free.
+
+![One film that two accounts can play; the first is in use, so the second plays it.](diagrams/tour/accounts.svg)
+
 Some providers allow one viewer per account. Somebody who has two accounts there adds both as a source. For StreamCore that is one provider with one set of streams, which can be watched through two accounts.
 
 ![Sources with one provider and its two accounts, and a film with one stream that both accounts can play](images/one-provider.webp)

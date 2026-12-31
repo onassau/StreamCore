@@ -1,5 +1,9 @@
 # Film series and collections · v0.7.10
 
+<img src="images/showcase/en/order.webp" alt="The whole story in the right order. A film series by release and by the timeline of the story." width="100%">
+
+Winter came out first, but the story starts in spring. Switch the order and see which film you still miss.
+
 ![Four films by release and the same four by the timeline of the story](diagrams/tour/order.svg)
 
 A film series is a set of films with an order. A collection is how the app shows one series, with your progress. There is no second film: every card leads to the same bundle, with the same watch state.

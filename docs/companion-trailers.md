@@ -1,5 +1,9 @@
 # Private trailers through an extension — Core v0.6.15 / Companion v0.1.8-alpha
 
+<img src="images/showcase/en/trailers.webp" alt="Trailers on your terms. A film page, and the trailer sources with a switch each." width="100%">
+
+Watch a trailer without leaving the app. Every source is off until you switch it on.
+
 Implements discovery and embedded playback on top of the [local foundation](uat-v067-foundation.md). Development build; physical UAT is pending. No web view, tracker, advertising or P2P is used anywhere in this path. Since Core v0.7.8 and Companion v0.5.0-alpha, [YouTube](#youtube) trailers can open outside StreamCore when the user chooses that.
 
 ![A trailer without exposing your search](diagrams/companion-trailers.svg)

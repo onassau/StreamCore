@@ -2,6 +2,12 @@
 
 > **State now, 29 December 2026:** released since v0.6.7. It works per stream; per film is planned for [v0.9.4](roadmap.md#planned-one-answer-and-one-form-of-storage). Current state: [What works, and how we know](what-works.md).
 
+<img src="images/showcase/en/timemachine.webp" alt="See what your provider changed. The Time Machine with the changes of a day, and the films." width="100%">
+
+Providers change their catalog without telling you. Here you see it per day, and what is available plays from the same screen.
+
+![Yesterday three films; today one is the same, one changed, one is new and one is gone.](diagrams/tour/time-machine.svg)
+
 ![Catalog Time Machine: activation boundary and local browsing](diagrams/catalog-time-machine.svg)
 
 ## User experience

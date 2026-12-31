@@ -1,5 +1,9 @@
 # Catalog discovery · v0.6.10
 
+<img src="images/showcase/en/cinema.webp" alt="Your list, now a cinema. Rows of posters, a featured film and the series." width="100%">
+
+Rows by channel, rows by genre, or everything in one list. Films and series each remember what you chose.
+
 Since v0.6.16 a profile without a stored choice starts in channel mode, with a [billboard](cinematic-interface.md) above the rails.
 
 ![Catalog discovery modes](diagrams/catalog-discovery.svg)

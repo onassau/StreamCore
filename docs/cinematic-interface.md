@@ -1,5 +1,11 @@
 # Cinematic interface · v0.6.16
 
+<img src="images/showcase/en/cinema.webp" alt="Your list, now a cinema. Rows of posters, a featured film and the series." width="100%">
+
+Your own list looks like a cinema: large pictures, quiet buttons, and nothing that jumps.
+
+![Four views: large list, small list, large grid and small grid.](diagrams/tour/grid.svg)
+
 Artwork is the interface: large pictures run behind the information, chrome stays quiet, and movement follows the finger.
 
 <table><tr>

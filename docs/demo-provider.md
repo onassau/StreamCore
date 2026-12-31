@@ -1,5 +1,11 @@
 # The demo provider
 
+<img src="images/showcase/en/demo.webp" alt="No subscription? Try it anyway. One button fills the app with the demo provider." width="100%">
+
+Look around without a subscription. One tap fills the app with fictional films, series and channels.
+
+![An empty app, and one tap later 49 films, 15 series and 14 channels.](diagrams/tour/demo.svg)
+
 StreamCore carries a complete, fictional provider: 49 films in 116 streams, 15 series in 28 listings, 14 channels and a guide of nine days. Switch it on under **Bronnen → Demo provider inschakelen**. It works without an account. Browsing also works without internet; the video is fetched once, on request.
 
 It is meant for looking around, for trying a new debug APK without an import of hours, for tests and for screenshots.
@@ -54,5 +60,5 @@ The contents, the format and the scenarios are in [Demo-data](../Demo-data/READM
 The [render harness in the Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop/tools/render) starts the real app with both halves of the demo, checks that every listing finds its film or series, swipes until there is a match, and photographs the screens. `tools/showcase.mjs` turns those into the panels of the README:
 
 ```sh
-node tools/showcase.mjs <node_modules with @fontsource/inter> build/render
+node tools/showcase.mjs <node_modules with @fontsource/inter> <folder with the screens in en/ and nl/>
 ```

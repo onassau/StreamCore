@@ -2,6 +2,12 @@
 
 *Changed since, in build 163: other titles come from every stored description, not from the last 1,000, and the year of the evidence is compared inside the query. [How it works now](data-and-battery.md#v093--everything-that-is-stored-counts-build-163).*
 
+<img src="images/showcase/en/search.webp" alt="Type it, find it. A film found by title, and its page." width="100%">
+
+You remember half of the title, or only the English one. Type it in any order and find the film once.
+
+![Type words in any order, all known titles are compared, one card is found.](diagrams/tour/search.svg)
+
 Planned for v0.9.5: [one search for films, series, cast and crew](search-suggestions.md), with suggestions while you type.
 
 ![Local query and filter pipeline](diagrams/intelligent-search.svg)

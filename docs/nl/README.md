@@ -74,6 +74,46 @@ Zoek op club, programma of zender en open die meteen vanuit de gids. Geef je fav
 
 [Tv-gids](../tv-guide.md) · [Gids koppelen](../guide/sources.md) · [Streamen naar een tv](../stream-to-device.md)
 
+<img src="../images/showcase/nl/watch.webp" alt="Hier beginnen, daar verder. Een toestel kiezen voor een film, en de vraag op dat toestel." width="100%">
+
+### Begin op je telefoon, kijk verder op de tablet
+
+Stuur een film naar een ander toestel in huis. Dat vraagt één keer of je wilt kijken, en gaat verder op de minuut waar je was. Elk profiel kan ook op elk gekoppeld toestel verder kijken. Ontwikkelversie, met de optionele Synced Devices Mesh.
+
+![Stuur een film, de tablet vraagt het, en hij gaat verder waar je was.](../diagrams/tour/watch-nl.svg)
+
+[Kijken op een ander toestel](../watch-on.md)
+
+<img src="../images/showcase/nl/subtitles.webp" alt="Jouw taal, ook als de stream die niet heeft. Een lijst met gevonden ondertitels en de voorkeuren." width="100%">
+
+### Ondertitels in je eigen taal
+
+Heeft de stream er geen, of niet in jouw taal? Eén tik vindt ze, met vlaggetjes en filters, in de speler en op de tv. Ontwikkelversie, met de optionele Metadata Companion.
+
+![Kies je taal, één tik vindt ondertitels, en ze staan onder de film.](../diagrams/tour/subtitles-nl.svg)
+
+[Extra ondertitels](../extra-subtitles.md)
+
+<img src="../images/showcase/nl/cast.webp" alt="Waar ken ik die van? De cast van een film, en alles van één persoon." width="100%">
+
+### “Waar ken ik die van?”
+
+Tik op een gezicht onder de film. Je ziet alle films en series, en hoeveel je er al hebt. Ontwikkelversie, met de optionele Metadata Companion.
+
+![Tik op een gezicht, zie al het werk, en hoeveel je ervan hebt.](../diagrams/tour/cast-nl.svg)
+
+[Cast en crew](../cast-and-crew.md)
+
+<img src="../images/showcase/nl/accounts.webp" alt="Twee accounts, één nette catalogus. Eén provider met twee accounts, en een film waarvan de stream één keer staat." width="100%">
+
+### Twee accounts, en toch alles één keer
+
+Twee accounts bij dezelfde provider verdubbelen je lijst niet. Elke stream staat er één keer, en speelt via het account met plek. Ontwikkelversie.
+
+![Eén film die twee accounts kunnen afspelen; de eerste is bezet, dus de tweede speelt hem af.](../diagrams/tour/accounts-nl.svg)
+
+[Eén stream, meer accounts](../stream-accounts.md)
+
 <img src="../images/showcase/nl/addon.webp" alt="Werkt alleen, straalt samen. Dezelfde film zonder en met de optionele Metadata Companion." width="100%">
 
 ### Vier apps, en jij kiest welke
@@ -96,6 +136,12 @@ De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs
 
 ## En er is meer
 
+<img src="../images/showcase/nl/timemachine.webp" alt="Zie wat je provider heeft veranderd. De Time Machine met de wijzigingen van een dag, en de films." width="100%">
+
+Je provider verandert zijn catalogus zonder het te zeggen. De Time Machine laat het per dag zien.
+
+![Gisteren drie films; vandaag is er één gelijk, één gewijzigd, één nieuw en één verdwenen.](../diagrams/tour/time-machine-nl.svg)
+
 | | |
 | --- | --- |
 | [Catalog Time Machine](../catalog-time-machine.md) | Wat je provider toevoegde, wijzigde, verwijderde of terugbracht, dag voor dag |
@@ -107,6 +153,10 @@ De demo provider zit in de app: bundels, filmreeksen, zenders, een gids en zelfs
 | [Betrouwbaar importeren](../stream-import-integrity.md) | Exacte controles, geen stille samenvoegingen, diagnostiek die uitlegt |
 
 ## Zo begin je
+
+<img src="../images/showcase/nl/start.webp" alt="Geïnstalleerd, gevuld, kijken. De app met de eerste catalogus, en films in de schijnwerpers." width="100%">
+
+Installeer, voeg een bron of de demo toe, en kijk.
 
 ![Installeer de app, voeg een bron of de demo toe, en kijk.](../diagrams/tour/start-nl.svg)
 
@@ -193,6 +243,10 @@ StreamCore organiseert en speelt streams uit geautoriseerde IPTV-bronnen af. Het
 [Alle wijzigingen](CHANGELOG.md) · [Hoe de apps samenwerken](../architecture.md)
 
 ## Privacy en modulariteit als ontwerpprincipes
+
+<img src="../images/showcase/nl/privacy.webp" alt="Van jou, en dat blijft zo. De add-ons, allemaal optioneel, en de instellingen." width="100%">
+
+Je catalogus, geschiedenis en wachtwoorden blijven op je toestel. Alles wat iets buiten je toestel vraagt, is een schakelaar en begint uit.
 
 ![Catalogus, geschiedenis, wachtwoorden en keuzes blijven op je toestel; alleen wat je aanzet, vraagt iets buiten het toestel.](../diagrams/tour/privacy-nl.svg)
 

@@ -1,5 +1,11 @@
 # Swiping together on your own devices · v0.7.4
 
+<img src="images/showcase/en/together.webp" alt="Stop scrolling, start swiping. An invitation to two devices, a film card and matches." width="100%">
+
+Nobody has to scroll for the others. Everyone swipes on their own device, and what you all like is a match.
+
+![Three people like the same film on their own device; that film is the match.](diagrams/tour/together.svg)
+
 Status: v0.7.4 (code 104) with Synced Devices Mesh v0.7.0-alpha (code 19), released in v0.8.0. Unit tests, device tests and a run with two emulators use synthetic titles. Two physical phones on Wi-Fi are not tested yet.
 
 ![One room, one host, choices that arrive live](diagrams/live-swipe.svg)

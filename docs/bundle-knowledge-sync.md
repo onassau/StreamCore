@@ -1,5 +1,11 @@
 # Movie bundle knowledge sync
 
+<img src="images/showcase/en/sync.webp" alt="Confirm once, known everywhere. A film page, and two devices that received the film." width="100%">
+
+You sorted out a film once. One press, and your other devices know it too.
+
+![Press once at a film, both devices compare, and both know it.](diagrams/tour/sync.svg)
+
 ![Bundle knowledge sync](diagrams/bundle-knowledge-sync.svg)
 
 Open a movie bundle and choose **Synchroniseren met apparaten**. StreamCore takes the metadata it shows for that movie, and a compatible installed add-on delivers it to your paired devices. The receiving StreamCore applies it when it has the same item from the same provider. Nothing has to be confirmed first.

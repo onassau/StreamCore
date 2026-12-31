@@ -2,6 +2,12 @@
 
 [Documentation home](../README.md)
 
+<img src="../images/showcase/en/cinema.webp" alt="Your list, now a cinema. Rows of posters, a featured film and the series." width="100%">
+
+Films and series open like a streaming service: one title in the spotlight, rows of posters below. Prefer a plain list? Four views are one tap away.
+
+![Four views: large list, small list, large grid and small grid.](../diagrams/tour/grid.svg)
+
 ## Discover movies and series
 *Development version (v0.6.16).* Movies and series open with a billboard of up to five of your own titles that have a picture, followed by rows of posters.
 

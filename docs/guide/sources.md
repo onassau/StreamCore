@@ -2,6 +2,12 @@
 
 [Documentation home](../README.md)
 
+<img src="../images/showcase/en/sources.webp" alt="Subscription in, library out. The sources of the app, and the films that came from them." width="100%">
+
+Add the account, playlist or stream you already have. StreamCore fetches what you choose and keeps it on your device.
+
+![Enter your source, choose what to fetch, and get a sorted library.](../diagrams/tour/sources.svg)
+
 ## Before you begin
 You need access to your own authorized media. Use HTTPS where supported; HTTP requires an explicit per-source opt-in and does not protect credentials in transit. Never post playlist URLs or login details in issue reports.
 

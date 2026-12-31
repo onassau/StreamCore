@@ -1,5 +1,11 @@
 # Seamless Catalog Experience — 0.5.11
 
+<img src="images/showcase/en/bundle.webp" alt="Six streams, one film. A film card with six versions, and the list of streams with a recommended one." width="100%">
+
+The same film in six versions is one card in your list. Nothing jumps while the copies come together.
+
+![Three copies become one card. The most visible cover, B, stays in place.](diagrams/tour/seamless.svg)
+
 Core code 32. [Prior verified source 2baea17](https://github.com/onassau/StreamCore/commit/2baea17cc13d4f6aeaa24eebee64c7aa9d0cd0dc), branch parent 644d7c8. Owner UAT: movie count fell from 59,052 to 59,047 with 59,053 physical streams; Live SQL and Deferred showed blank refresh indicators repeatedly. Live UI stayed populated but physical total and partial window count were confusing; visually identical series remained separate. User requires uninterrupted browse and a fourth selectable mode.
 
 ![Design](diagrams/seamless-catalog.svg)

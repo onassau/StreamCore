@@ -2,6 +2,12 @@
 
 [Documentation home](../README.md)
 
+<img src="../images/showcase/en/help.webp" alt="Not sure? Just tap it. The settings with Explanation on top, and the screen that waits for a tap." width="100%">
+
+Start with Explanation in the settings: tap what puzzles you and the app tells what it does. The table below is for when something does not work.
+
+![Tap anything, it lights up, and a short text tells what it does.](../diagrams/tour/help.svg)
+
 Start by checking the app version and reproducing one problem at a time. Keep your existing installation and source data.
 
 | Symptom | Check or action |

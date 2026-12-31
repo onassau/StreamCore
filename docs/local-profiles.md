@@ -1,5 +1,11 @@
 # Personal / User Profiles — v0.6.6 (code 50)
 
+<img src="images/showcase/en/profiles.webp" alt="One app, everybody their own. The profiles, and the library of one of them." width="100%">
+
+Everybody gets their own history, library and preferences. The sources are entered once.
+
+![Shared sources, and for each person their own history, library and preferences.](diagrams/tour/profiles.svg)
+
 ![Core local profile boundaries](diagrams/local-profiles.svg)
 
 A shared catalog, separate personal experiences. Profiles live in Core and do not require a separate installation, account, network or add-on.

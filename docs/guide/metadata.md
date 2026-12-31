@@ -2,6 +2,12 @@
 
 [Documentation home](../README.md)
 
+<img src="../images/showcase/en/addon.webp" alt="Works alone, shines together. The same film without and with the optional Metadata Companion." width="100%">
+
+StreamCore works without it. With the optional Companion a file name becomes a film: poster, story, cast, ratings and trailers.
+
+![StreamCore on top, with the three optional add-ons below, each with one job.](../diagrams/tour/apps.svg)
+
 Core works without a metadata add-on. An optional compatible companion can provide posters, descriptions, ratings and other details. It is installed and authorized independently; the Core APK does not contain a service-specific SDK or token.
 
 ![Pairing and bounded enrichment](../diagrams/metadata-pairing-v0515.svg)

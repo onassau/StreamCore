@@ -1,5 +1,11 @@
 # Streaming to a TV
 
+<img src="images/showcase/en/tvscreen.webp" alt="The big screen, your phone is the remote. Choosing a TV, and the remote on the phone." width="100%">
+
+Pick the TV on your own Wi-Fi and press play. Pause, volume and subtitles stay in your hand.
+
+![Choose the TV, the film plays there, your phone is the remote.](diagrams/tour/tv-screen.svg)
+
 Status: v0.7.7 (code 107), test version, released in v0.8.0. **First test on a physical LG TV (28 December 2026): it was found and took the command, but refused a stored film. v0.8.13 answers that. Later that day a film with a subtitle played on the same TV.** First target: LG OLED55E8PLA (2018, webOS 4.0). The wider TV plan is in [webos-onderzoek.md](nl/webos-onderzoek.md) (Dutch).
 
 ## What the user sees

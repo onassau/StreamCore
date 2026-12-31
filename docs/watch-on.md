@@ -2,6 +2,12 @@
 
 *Development version v0.9.2 (build 140), with the optional add-on [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh).* [Documentation index](README.md)
 
+<img src="images/showcase/en/watch.webp" alt="Start here, finish there. Choosing a device for a film, and the question on that device." width="100%">
+
+Your battery is empty, or somebody else wants to watch it. Send the film, and the other device goes on at the same minute.
+
+![Send a film, the tablet asks, and it goes on where you were.](diagrams/tour/watch.svg)
+
 Start a film on your phone and go on with it on the tablet. Or pick something on the couch and send it to somebody else's device, who says yes or not now.
 
 ![Sending a film, the question on the other device, and where the other devices are](images/watch-on.webp)

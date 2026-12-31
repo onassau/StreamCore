@@ -2,6 +2,12 @@
 
 [Documentation home](../README.md)
 
+<img src="../images/showcase/en/start.webp" alt="Installed, filled, watching. The app with its first catalog, and films in the spotlight." width="100%">
+
+Download the signed APK, open it, and follow the tour. You can look around with the demo before you add anything of your own.
+
+![Install the app, add a source or the demo, and watch.](../diagrams/tour/start.svg)
+
 ## Requirements
 - Android 10 or later (phone or tablet).
 - An authorized playlist, provider login or stream address of your own.

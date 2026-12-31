@@ -2,6 +2,12 @@
 
 *Development version (v0.8.5, possible titles since v0.8.18).* [Documentation home](README.md)
 
+<img src="images/showcase/en/cast.webp" alt="Where do I know them from? The cast of a film, and everything of one person." width="100%">
+
+You recognise a face and wonder where from. Tap it for all their films and series, with a count of what you already have.
+
+![Tap a face, see all the work, and how much of it you have.](diagrams/tour/cast.svg)
+
 ![Names, roles and photo paths come with the details of a title; one request per person gives all films and series; your phone counts them against your own catalog](diagrams/cast-and-crew.svg)
 
 The details of a film or series show the people who made it, with a round photo, their role and what you have of them. Tap somebody for all their films and series.

@@ -2,12 +2,18 @@
 
 [Documentation home](../README.md)
 
+<img src="../images/showcase/en/settings.webp" alt="Seven groups, no maze. The settings, and one group folded open." width="100%">
+
+Everything stands in seven groups. Open one, tap a subject, and use the arrow to go back.
+
+![Open a group, tap a subject, switch it on or off.](../diagrams/tour/settings.svg)
+
 Settings open as one full screen. At the top you start help or the tour and choose the [app language](../app-language.md); English shows the same groups in English. [Presets and defaults](../help-and-first-start.md#presets). From top to bottom: back, import/export and close; the installed version; and groups you can fold open. Tap a line to go one level deeper; back always returns to where you were. The released v0.6.7 has the same options in an older, ungrouped list.
 
 <table><tr>
 <td align="center"><img src="../images/settings.webp" alt="Settings with seven closed groups" width="200"><br><sub>Groups</sub></td>
-<td align="center"><img src="../images/settings-groups.webp" alt="Two groups folded open with their pages" width="200"><br><sub>Folded open</sub></td>
-<td align="center"><img src="../images/settings-trailers.webp" alt="The trailers page with a back button" width="200"><br><sub>One level deeper</sub></td>
+<td align="center"><img src="../images/settings-groups.webp" alt="A group folded open with its pages" width="200"><br><sub>Folded open</sub></td>
+<td align="center"><img src="../images/settings-page.webp" alt="The page Extra subtitles with a back button" width="200"><br><sub>One level deeper</sub></td>
 <td align="center"><img src="../images/settings-addons.webp" alt="The add-ons group" width="200"><br><sub>Add-ons</sub></td>
 </tr></table>
 

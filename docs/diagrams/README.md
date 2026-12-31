@@ -4,7 +4,7 @@
 
 ![Three copies become one card](tour/seamless.svg)
 
-Every section of the README has one product panel and one drawing in this style, in English and Dutch. The drawings live in [tour](tour/) and come from `tools/explain.py`; the older ones were drawn by hand. The panels come from `tools/showcase.mjs`.
+Every section of the README, and every page for users, has one product panel and one drawing in this style, in English and Dutch. The drawings live in [tour](tour/) and come from `tools/explain.py`; the older ones were drawn by hand. The panels come from `tools/showcase.mjs`.
 
 ## Current system · v0.9.2 development
 

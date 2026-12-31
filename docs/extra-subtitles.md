@@ -2,6 +2,12 @@
 
 *Development version (StreamCore v0.8.17 with Metadata Companion v0.8.4).* [Documentation home](README.md)
 
+<img src="images/showcase/en/subtitles.webp" alt="Your language, even when the stream has none. A list of found subtitles, and the preferences." width="100%">
+
+No subtitles in the stream? Choose your language once, and find them with one tap.
+
+![Choose your language, one tap finds subtitles, and they stand under the film.](diagrams/tour/subtitles.svg)
+
 Many streams have no subtitles, or not in your language. StreamCore can get them through the Metadata add-on and show them over the picture, on this device and on a TV.
 
 | Choose with flags and filters | Your preferences |
