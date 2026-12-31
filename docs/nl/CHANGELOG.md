@@ -2,7 +2,9 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.3 — Een snellere app (in ontwikkeling · build 169)
+## v0.9.3 — Een snellere app (ondertekende release · build 169)
+
+Uitgebracht op 31 december 2026. Deze release bevat ook alle versies vanaf v0.8.2, die geen eigen release hadden. [Releasenotes (Engels)](../releases/v0.9.3.md)
 
 - **Importeren gaat sneller**, en films, series en zenders openen eerder en scrollen zonder wachten. Zoeken antwoordt sneller.
 - **Versies van een titel samenvoegen kost veel minder werk.** Dat draait op de achtergrond, dus de hele app merkt het.

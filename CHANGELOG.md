@@ -2,7 +2,9 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.3 — A faster app (development · build 169)
+## v0.9.3 — A faster app (signed release · build 169)
+
+Published on 31 December 2026. This release also contains every version from v0.8.2 on, which had no release of their own. [Release notes](docs/releases/v0.9.3.md)
 
 ![Before and after, per action](docs/diagrams/speed-v093.svg)
 

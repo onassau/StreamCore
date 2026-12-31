@@ -4,16 +4,16 @@
 
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-Living roadmap, not a release claim. Updated 30 December 2026. What already works, and what proves it, is in [What works, and how we know](../what-works.md).
+Living roadmap, not a release claim. Updated 31 December 2026. What already works, and what proves it, is in [What works, and how we know](../what-works.md).
 
-![Now v0.8.1, next the TV guide, profiles on every device and an encrypted backup, later Android TV and family controls](../diagrams/tour/roadmap.svg)
+![Now v0.9.3, next one search, profiles on every device and an encrypted backup, later Android TV and family controls](../diagrams/tour/roadmap.svg)
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.8.1 (build 113) | v0.9.2 (build 156) |
-| Metadata Companion | v0.8.1 (build 22) | v0.8.6 (build 28) |
-| Synced Devices Mesh | v0.8.1 (build 22) | v0.8.2 (build 24) |
-| Offline Travel Cinema | Not yet | v0.1.0 (build 2) |
+| StreamCore Core | v0.9.3 (build 169) | The same |
+| Metadata Companion | v0.8.6 (build 28) | The same |
+| Synced Devices Mesh | v0.8.2 (build 25) | The same |
+| Offline Travel Cinema | v0.1.0 (build 2) | The same |
 
 ![How the apps work together](../diagrams/tour/apps.svg)
 
@@ -22,7 +22,7 @@ Living roadmap, not a release claim. Updated 30 December 2026. What already work
 ## 1. Immediate priorities
 
 1. **Delivery simplification (Core and all add-ons):** one working branch per increment, no separate branches for corrections/docs, one authorized integration PR, automatic merge after required checks where explicitly approved and configured. No repeated owner GO for already authorized development; report only genuine blockers and release decisions. Keep existing protected release flow until an alternative has been implemented and verified.
-2. **Test and publish what is ready, after v0.9.3:** first a [faster app](#planned-the-order-until-v10), then the [Ecosystem Integration Gate](#planned-the-order-until-v10), and then one round on physical devices, with the optimized add-ons, the interface with a large catalog, trailers with a real source, and device sync over Wi-Fi. Then the [agreed order](#planned-the-order-until-v10).
+2. **Test and publish what is ready:** done on 31 December 2026 with v0.9.3 and the [releases of all add-ons](../compatibility.md). Still open: the owner's round with the signed apps on real devices. Next is [v0.9.4](#planned-the-order-until-v10).
 3. Finish v0.6.8 title-rule reconciliation, in v0.9.4, and compare posters across different titles. Within one title, up to eight confirmed copies already count. Preserve manually confirmed/rejected evidence and original physical stream identity.
 4. Continue remaining Core and add-on roadmap. Separate independent add-on versions; increase each Android versionCode monotonically.
 
@@ -57,34 +57,34 @@ Living roadmap, not a release claim. Updated 30 December 2026. What already work
 | v0.8.0 | Guided first start, help on every control, Dutch and English | Released; [scope](../technical/help-and-first-start.md), physical test open |
 | Later | Personal lists with an account; swiping with friends outside the household | Planned; [phases](../technical/external-discovery-collections.md#phases) |
 | v0.8.1 | Smaller app, demo video on request, voluntary support (no payment SDK, ads or paid gates) | Released; [scope](../technical/core-neutrality-and-support.md), physical test open |
-| v0.8.2 | One search result per main genre, related titles as full pages, a page for upcoming films, metadata for the open page first | In development; [priority](../technical/priority-execution.md), physical test open |
-| v0.8.3 | TV guide as one timeline for all channels, a page per programme, more fields of the guide | In development; brought forward from v1.1.x by the owner; [scope](../technical/tv-guide.md), physical test open |
-| v0.8.4 | One metadata engine; ratings from several sources in your own order; metadata kept at most 150 days without a refresh | In development; [scope](../technical/ratings-and-retention.md), physical test open |
-| v0.8.5 | Cast and crew with photos, a filmography per person and how much of it the own catalog has | In development; [scope](../technical/cast-and-crew.md), [advice before it](../technical/metadata-speed-and-people.md#cast-and-crew), works on the owner's phone |
-| v0.8.6 | Watch without internet: films, episodes and seasons on the device through an optional add-on, an Offline library, Save locally | In development; [scope](../technical/offline.md), physical test open |
-| v0.8.8 | Titles made ready on another device through Synced Devices Mesh, also episodes | In development; [scope](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/another-device.md), physical test open |
-| v0.8.9 | A stored title on the TV over the home network | In development; [scope](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/film-night.md), physical test open |
-| v0.8.11 | Positions of titles on another device come back after a trip | In development; [scope](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/another-device.md), physical test open |
-| v0.8.19 | Every list with posters looks up what is on screen before all other work, after the opened title | In development; [scope](../technical/priority-execution.md#v0819--every-list-with-posters), physical test open |
-| v0.8.21 | Back clears an active search, a tap on a tab starts it over, and the featured title has a placeholder while it loads | In development; [scope](../technical/cinematic-interface.md#starting-over), physical test open |
-| v0.8.20 | A score appears once instead of changing from one source to another | In development; [scope](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/ratings.md#one-number-not-two-after-each-other), physical test open |
-| v0.8.18 | Possible titles on the page of a person open their regular details, can be confirmed there, and are recognised without opening them | In development; [scope](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/cast-and-crew.md#a-title-that-may-be-in-your-catalog), physical test open |
-| v0.8.17 | Extra subtitles through the Metadata add-on, by themselves or chosen with flags and filters, in the player and on the TV | In development; [scope](../technical/extra-subtitles.md), test with a real source and on the TV open |
-| v0.8.16 | http or https is always in view at a source address, with an offer to try http when https fails | In development; [scope](../history/catalog-management.md#http-or-https-of-a-source), test on a phone open |
-| v0.8.15 | Possible films of a series are recognised without opening them | In development; [scope](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/film-series.md#a-film-that-may-be-in-your-catalog), physical test open |
-| v0.8.14 | A TV that does not know MKV gets the same picture and sound as MPEG-TS, remembered per TV, with the subtitles of the film | In development; [scope](../technical/stream-to-device.md#mkv-for-a-tv-that-does-not-know-it), test on the TV open |
-| v0.8.13 | A stored film is offered to the TV as what it really is, and a refusal is explained | In development; [scope](../technical/stream-to-device.md#what-the-tv-is-told), test on the TV open |
-| v0.8.12 | A film series continues under the Metadata add-on in use, so it is shown once | In development; [scope](../technical/film-series.md#storage), physical test open |
-| v0.8.10 | A trip that fills itself, three episodes ahead, a check of the sound | In development; [scope](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/trips.md#a-trip-that-fills-itself), physical test open |
-| v0.8.7 | A trip with a departure check, and a simple screen for children | In development; [scope](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/trips.md), physical test open |
-| v0.9.0 | TV and the TV guide in one tab with shared filters and favorites, a guide that refreshes itself, and "watch from the beginning" from the own catalog | In development; [how it works](../technical/tv-guide.md), [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles), physical test open |
-| v0.9.1 | Rows and lists change in place while metadata and bundles arrive, without the placeholder in between | In development; [scope](../technical/catalog-continuity.md#v091--rows-that-stay), physical test open |
-| v0.9.2 | [Send a film to another device](../technical/watch-on.md), which asks whether to watch there; go on where another device stopped, per profile | In development; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
-| v0.9.2 | [Every collection of a film, and your own films in it](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/film-series.md#a-film-in-several-collections) | In development; physical test open |
-| v0.9.2 | [Share your changes to a film series](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/film-series.md#share-your-changes) with other profiles and devices | In development; needs no newer add-on, physical test open |
-| v0.9.2 | [The featured title at once](../technical/cinematic-interface.md#the-featured-title), rotating, with a pause while you hold it | In development; physical test open |
-| v0.9.2 | The library, Time Machine and long lists change in place too, by one shared solution | In development; [scope](../technical/catalog-continuity.md#v092--one-solution-for-every-list), physical test open |
-| v0.9.3 | A faster app: importing, opening and browsing the catalog, stored metadata and Featured | In development; measured on a made-up catalog of real size first, see [the order](#planned-the-order-until-v10) |
+| v0.8.2 | One search result per main genre, related titles as full pages, a page for upcoming films, metadata for the open page first | Released in v0.9.3; [priority](../technical/priority-execution.md), physical test open |
+| v0.8.3 | TV guide as one timeline for all channels, a page per programme, more fields of the guide | Released in v0.9.3; brought forward from v1.1.x by the owner; [scope](../technical/tv-guide.md), physical test open |
+| v0.8.4 | One metadata engine; ratings from several sources in your own order; metadata kept at most 150 days without a refresh | Released in v0.9.3; [scope](../technical/ratings-and-retention.md), physical test open |
+| v0.8.5 | Cast and crew with photos, a filmography per person and how much of it the own catalog has | Released in v0.9.3; [scope](../technical/cast-and-crew.md), [advice before it](../technical/metadata-speed-and-people.md#cast-and-crew), works on the owner's phone |
+| v0.8.6 | Watch without internet: films, episodes and seasons on the device through an optional add-on, an Offline library, Save locally | Released in v0.9.3; [scope](../technical/offline.md), physical test open |
+| v0.8.8 | Titles made ready on another device through Synced Devices Mesh, also episodes | Released in v0.9.3; [scope](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/another-device.md), physical test open |
+| v0.8.9 | A stored title on the TV over the home network | Released in v0.9.3; [scope](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/film-night.md), physical test open |
+| v0.8.11 | Positions of titles on another device come back after a trip | Released in v0.9.3; [scope](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/another-device.md), physical test open |
+| v0.8.19 | Every list with posters looks up what is on screen before all other work, after the opened title | Released in v0.9.3; [scope](../technical/priority-execution.md#v0819--every-list-with-posters), physical test open |
+| v0.8.21 | Back clears an active search, a tap on a tab starts it over, and the featured title has a placeholder while it loads | Released in v0.9.3; [scope](../technical/cinematic-interface.md#starting-over), physical test open |
+| v0.8.20 | A score appears once instead of changing from one source to another | Released in v0.9.3; [scope](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/ratings.md#one-number-not-two-after-each-other), physical test open |
+| v0.8.18 | Possible titles on the page of a person open their regular details, can be confirmed there, and are recognised without opening them | Released in v0.9.3; [scope](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/cast-and-crew.md#a-title-that-may-be-in-your-catalog), physical test open |
+| v0.8.17 | Extra subtitles through the Metadata add-on, by themselves or chosen with flags and filters, in the player and on the TV | Released in v0.9.3; [scope](../technical/extra-subtitles.md), test with a real source and on the TV open |
+| v0.8.16 | http or https is always in view at a source address, with an offer to try http when https fails | Released in v0.9.3; [scope](../history/catalog-management.md#http-or-https-of-a-source), test on a phone open |
+| v0.8.15 | Possible films of a series are recognised without opening them | Released in v0.9.3; [scope](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/film-series.md#a-film-that-may-be-in-your-catalog), physical test open |
+| v0.8.14 | A TV that does not know MKV gets the same picture and sound as MPEG-TS, remembered per TV, with the subtitles of the film | Released in v0.9.3; [scope](../technical/stream-to-device.md#mkv-for-a-tv-that-does-not-know-it), test on the TV open |
+| v0.8.13 | A stored film is offered to the TV as what it really is, and a refusal is explained | Released in v0.9.3; [scope](../technical/stream-to-device.md#what-the-tv-is-told), test on the TV open |
+| v0.8.12 | A film series continues under the Metadata add-on in use, so it is shown once | Released in v0.9.3; [scope](../technical/film-series.md#storage), physical test open |
+| v0.8.10 | A trip that fills itself, three episodes ahead, a check of the sound | Released in v0.9.3; [scope](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/trips.md#a-trip-that-fills-itself), physical test open |
+| v0.8.7 | A trip with a departure check, and a simple screen for children | Released in v0.9.3; [scope](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/trips.md), physical test open |
+| v0.9.0 | TV and the TV guide in one tab with shared filters and favorites, a guide that refreshes itself, and "watch from the beginning" from the own catalog | Released in v0.9.3; [how it works](../technical/tv-guide.md), [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles), physical test open |
+| v0.9.1 | Rows and lists change in place while metadata and bundles arrive, without the placeholder in between | Released in v0.9.3; [scope](../technical/catalog-continuity.md#v091--rows-that-stay), physical test open |
+| v0.9.2 | [Send a film to another device](../technical/watch-on.md), which asks whether to watch there; go on where another device stopped, per profile | Released in v0.9.3; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
+| v0.9.2 | [Every collection of a film, and your own films in it](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/film-series.md#a-film-in-several-collections) | Released in v0.9.3; physical test open |
+| v0.9.2 | [Share your changes to a film series](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/film-series.md#share-your-changes) with other profiles and devices | Released in v0.9.3; needs no newer add-on, physical test open |
+| v0.9.2 | [The featured title at once](../technical/cinematic-interface.md#the-featured-title), rotating, with a pause while you hold it | Released in v0.9.3; physical test open |
+| v0.9.2 | The library, Time Machine and long lists change in place too, by one shared solution | Released in v0.9.3; [scope](../technical/catalog-continuity.md#v092--one-solution-for-every-list), physical test open |
+| v0.9.3 | A faster app: importing, opening and browsing the catalog, stored metadata and Featured | Released in v0.9.3; measured on a made-up catalog of real size first, see [the order](#planned-the-order-until-v10) |
 | v0.9.5 | [One search for films, series, cast and crew](search-suggestions.md), with suggestions while you type | Planned |
 | Later in v0.9.x | [Profiles that travel](#planned-profiles-that-travel) between devices; richer programme details through the Companion; zapping and reminders | Planned; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
 | Later | [Diagnostics](#planned-diagnostics): a log that you switch on yourself and can share | Planned; version not chosen yet |
@@ -103,10 +103,10 @@ Owner decision, 29 December 2026: publish first, then tidy up once, then profile
 
 | Step | What it brings | Why here |
 | --- | --- | --- |
-| v0.9.1 and v0.9.2 | Lists that change in place; watching on another device | Built, on `develop` |
+| v0.9.1 and v0.9.2 | Lists that change in place; watching on another device | Released in v0.9.3 |
 | v0.9.3 | A faster app: importing, looking up and bundling titles, browsing, Featured and stored metadata. Solved once in the shared parts, not per screen, with tests on a large catalog and on updates of existing data | Every later step uses these parts, and the release has it at once |
 | Ecosystem Integration Gate | The versions of all four apps that will really be published, tested together before the owner's round: StreamCore, Metadata Companion, Synced Devices Mesh and Offline Travel Cinema | Before, each app was tested against older, fixed versions of the others. Built; [what it covers](../ecosystem-gate.md) |
-| Test and release | A green gate, one round on the owner's devices, then everything since v0.8.1 and the first release of Offline Travel Cinema | Every extra build makes that round larger. Publishing needs separate authorization |
+| Test and release | A green gate, one round on the owner's devices, then everything since v0.8.1 and the first release of Offline Travel Cinema | Every extra build makes that round larger. Done on 31 December 2026: v0.9.3, Companion v0.8.6, Mesh v0.8.2 and Offline Travel Cinema v0.1.0 |
 | v0.9.4 | [One engine for every poster card](#planned-one-engine-for-every-poster-card). One answer to "is this title in my catalog" on every screen; favorites, watchlist, the watched filter and the Time Machine shown per film instead of per stream; own title rules that reach the bundles. Also the [design of one form of storage](#planned-one-answer-and-one-form-of-storage) for profiles and backup | Profiles can only carry a favorite that belongs to a film |
 | v0.9.5 | [One search for films, series, cast and crew](search-suggestions.md), grouped by kind, with suggestions while you type | Uses the one recognition of v0.9.4, and the release does not wait for it |
 | v0.9.6 | [Profiles that travel](#planned-profiles-that-travel) | Uses the recognition and the design of v0.9.4 |
@@ -171,7 +171,7 @@ Owner decision, 28 December 2026: no own app on a TV yet. First playing from the
 | Order | Step | What exists | What is missing |
 | --- | --- | --- | --- |
 | 1 | Playing from the phone to the TV, dependable for films, episodes and live TV, with subtitles | [Built](../technical/stream-to-device.md); one stored film with a subtitle played on the owner's LG TV | Proof on the TV for MKV as MPEG-TS, live TV, episodes and [extra subtitles](../technical/extra-subtitles.md) |
-| 2 (v0.9.x) | TV and guide in one place, richer programme details, refreshing the guide by itself | [One tab, the timeline, a guide that refreshes itself](../technical/tv-guide.md), in development in v0.9.0 | The [next steps](../technical/tv-guide.md#next-steps) of the guide |
+| 2 (v0.9.x) | TV and guide in one place, richer programme details, refreshing the guide by itself | [One tab, the timeline, a guide that refreshes itself](../technical/tv-guide.md), released in v0.9.3 | The [next steps](../technical/tv-guide.md#next-steps) of the guide |
 | Later (v0.11.x) | StreamCore on Android TV | Catalog, player and add-ons of the Android app | Screens for a distance, operation with a remote control, a place in the TV's launcher |
 | Later | The phone helps the TV: passing on a source, continuing on every device, one stream per account | Pairing and film knowledge through Synced Devices Mesh; positions of offline titles only | The rest of [the plan](webos-onderzoek.md#de-tv-als-eindapparaat) (Dutch) |
 | Later | The guide and zapping with a remote control; titles kept on the TV or a USB drive | The timeline for touch; Offline Travel Cinema on phones and tablets | A version for the TV |
@@ -205,14 +205,14 @@ To settle before building: whether titles and names of devices may be in it, how
 | v0.8.1 | Optimized release: about 10 MB instead of 27 | Released; physical test open |
 | Later | Several titles at once | Proposed; [advice](../technical/metadata-speed-and-people.md) |
 | Later | Richer details and discovery | Planned |
-| v0.8.2 | IMDb ratings and vote counts, with IMDb and TMDB in the order you choose | In development, with StreamCore v0.8.4; [how it works](../technical/ratings-and-retention.md), [scope](#in-development-imdb-ratings-and-source-order), physical test open |
-| v0.8.3 | Person references, photos and the work of a person, for cast and crew in StreamCore | In development, with StreamCore v0.8.5; [how it works](../technical/cast-and-crew.md), works on the owner's phone |
-| v0.8.4 | Subtitles from OpenSubtitles.com, SubDL and Gestdown, each off by default, with the user's own free key where one is needed | In development, with StreamCore v0.8.17; [how it works](../technical/extra-subtitles.md), test with real accounts open |
+| v0.8.2 | IMDb ratings and vote counts, with IMDb and TMDB in the order you choose | Released in v0.8.6, with StreamCore v0.8.4; [how it works](../technical/ratings-and-retention.md), [scope](#released-imdb-ratings-and-source-order), physical test open |
+| v0.8.3 | Person references, photos and the work of a person, for cast and crew in StreamCore | Released in v0.8.6, with StreamCore v0.8.5; [how it works](../technical/cast-and-crew.md), works on the owner's phone |
+| v0.8.4 | Subtitles from OpenSubtitles.com, SubDL and Gestdown, each off by default, with the user's own free key where one is needed | Released in v0.8.6, with StreamCore v0.8.17; [how it works](../technical/extra-subtitles.md), test with real accounts open |
 | Later | Details for TV guide programmes and episodes, from sources in the order you choose | Planned; [scope](#planned-tv-programme-details-and-source-order) |
 | Later | Distributed API lookups & shared knowledge | Planned |
 | v1.0.0 | Stable Release | Planned |
 
-### In development: IMDb ratings and source order
+### Released: IMDb ratings and source order
 
 Owner request, 27 December 2026. In the owner's experience, IMDb has better filled ratings and vote counts than TMDB.
 
@@ -259,8 +259,8 @@ To settle before building: how well TMDB covers Dutch episodes (not measured yet
 | v0.7.0-alpha | Live rooms for swiping together | Released in v0.8.0; physical test open |
 | v0.8.0 | First signed release, pairing during the first start of StreamCore, Dutch and English | Released; physical test open |
 | v0.8.1 | Optimized release: about 3 MB instead of 22 | Released; physical test open |
-| StreamCore v0.9.2 | [Watch on another device](../technical/watch-on.md): send a film, yes or not now, and continue watching per profile | In development; needs no newer add-on, physical test open |
-| Mesh v0.8.2 | [A question goes first](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/technical/bundle-sync.md#what-goes-first), also during a long synchronization | In development; with StreamCore from build 142, physical test open |
+| StreamCore v0.9.2 | [Watch on another device](../technical/watch-on.md): send a film, yes or not now, and continue watching per profile | Released; needs no newer add-on, physical test open |
+| Mesh v0.8.2 | [A question goes first](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/technical/bundle-sync.md#what-goes-first), also during a long synchronization | Released; with StreamCore from build 142, physical test open |
 | StreamCore v0.9.x | [Profiles that travel](#planned-profiles-that-travel) | Planned |
 | Later | Series proven on two devices, descriptions and artwork without a button, dividing lookups with quotas and task takeover | Planned; recognised films without a button were released in v0.8.0, off by default |
 | Later | Optional off-LAN connectivity, store-and-forward, conflict review | Planned |
@@ -310,13 +310,13 @@ A separate, optional add-on with its own repository. Owner decision, 28 December
 
 | Step | Feature | State |
 | --- | --- | --- |
-| v0.1.0 | One device: films, episodes and seasons, sealed storage, Save locally | In development, with StreamCore v0.8.6; physical test open |
-| StreamCore v0.8.7 | A trip with a date, a check before you leave, a simple screen for children | In development; needs no newer add-on, physical test open |
-| StreamCore v0.8.8 | Preparing the tablet from your own phone through Synced Devices Mesh, also episodes | In development; needs no newer add-on, physical test open |
-| StreamCore v0.8.9 | Film night: a stored title on the TV over the home network | In development; needs no newer add-on, physical test open |
-| StreamCore v0.8.10 | Fill a trip by itself, the next episodes ahead, a check of the languages | In development; needs no newer add-on, physical test open |
-| StreamCore v0.8.11 | Back home: go on where the other device stopped | In development; needs no newer add-on, physical test open |
-| StreamCore v0.8.12 | Every collection once, also after changing the Metadata add-on | In development; needs no newer add-on, physical test open |
+| v0.1.0 | One device: films, episodes and seasons, sealed storage, Save locally | Released, with StreamCore v0.8.6; physical test open |
+| StreamCore v0.8.7 | A trip with a date, a check before you leave, a simple screen for children | Released; needs no newer add-on, physical test open |
+| StreamCore v0.8.8 | Preparing the tablet from your own phone through Synced Devices Mesh, also episodes | Released; needs no newer add-on, physical test open |
+| StreamCore v0.8.9 | Film night: a stored title on the TV over the home network | Released; needs no newer add-on, physical test open |
+| StreamCore v0.8.10 | Fill a trip by itself, the next episodes ahead, a check of the languages | Released; needs no newer add-on, physical test open |
+| StreamCore v0.8.11 | Back home: go on where the other device stopped | Released; needs no newer add-on, physical test open |
+| StreamCore v0.8.12 | Every collection once, also after changing the Metadata add-on | Released; needs no newer add-on, physical test open |
 | Next | Storage on Android TV | Planned |
 | Later | Watching together on two tablets | Planned |
 

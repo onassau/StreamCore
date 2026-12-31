@@ -71,7 +71,7 @@ In **Settings > Metadata, trailers and processes > Processes and pace** you swit
 
 ## Good to know
 
-New in the development version, from build 161; looking further ahead and the moments of rest from build 167. The data was measured on a computer; the effect on the battery of a phone is not measured yet.
+Since v0.9.3 (build 161); looking further ahead and the moments of rest from build 167. The data was measured on a computer; the effect on the battery of a phone is not measured yet.
 
 ## Related
 

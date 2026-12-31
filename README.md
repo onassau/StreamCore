@@ -4,7 +4,7 @@
 
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-[![Signed release](docs/badges/release.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1)
+[![Signed release](docs/badges/release.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.9.3)
 [![Development version](docs/badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
 [![Android CI (develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalog integration (develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
@@ -17,9 +17,9 @@ You already have an IPTV subscription. StreamCore turns its endless list into so
 | | Stable | In development |
 | --- | --- | --- |
 | Branch | [`main`](https://github.com/onassau/StreamCore/tree/main) | [`develop`](https://github.com/onassau/StreamCore/tree/develop) |
-| Version | **v0.8.1** (build 113) | **v0.9.3** (build 169) |
-| Get it | [**Download the app**](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | [Test build](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| What’s new | [Changes in v0.8.1](CHANGELOG.md#v081--a-smaller-app-signed-release--build-113) | [Changes in v0.9.3](CHANGELOG.md#v093--a-faster-app-development--build-169) |
+| Version | **v0.9.3** (build 169) | **v0.9.3** (build 169) |
+| Get it | [**Download the app**](https://github.com/onassau/StreamCore/releases/tag/v0.9.3) | [Test build](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| What’s new | [Changes in v0.9.3](CHANGELOG.md#v093--a-faster-app-signed-release--build-169) | [Changes in v0.9.3](CHANGELOG.md#v093--a-faster-app-signed-release--build-169) |
 <!-- /version -->
 
 New here? Go to [Get started](#get-started). Test builds install next to the stable app: [how that works](docs/guide/installation.md#test-builds).
@@ -127,7 +127,7 @@ Swipe through a pile of films from your own catalog. Do it alone, or pass the ph
 
 ### Two accounts, and still one of everything
 
-Two accounts at the same provider do not double your list. Every stream shows once, and plays through the account that is free. New in the development version.
+Two accounts at the same provider do not double your list. Every stream shows once, and plays through the account that is free.
 
 ![One film that two accounts can play; the first is in use, so the second plays it.](docs/diagrams/tour/accounts.svg)
 
@@ -201,7 +201,7 @@ No subscription at hand? The demo fills the app with 49 invented films, 15 serie
 
 ![Install the app, add a source or the demo, and watch.](docs/diagrams/tour/start.svg)
 
-1. **Install.** [Download StreamCore v0.8.1](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) and open the file on your phone or tablet.
+1. **Install.** [Download StreamCore v0.9.3](https://github.com/onassau/StreamCore/releases/tag/v0.9.3) and open the file on your phone or tablet.
 2. **Add your subscription.** Enter the account or playlist of your provider, or choose the demo.
 3. **Watch.** StreamCore fetches your films, series and channels and tidies them up.
 
@@ -211,23 +211,21 @@ StreamCore plays the sources that you enter yourself. It does not come with chan
 
 ## Latest release notes
 
-**v0.8.1 (build 113), stable, 26 December 2026**
+**v0.8.1 (build 113), stable, 26**v0.9.3 (build 169), stable, 31 December 2026**
 
-- The download is about 10 MB instead of 29.
-- You fetch the video of the demo with one tap, only when you want it.
-- Everything from v0.8.0: a guided first start, help on anything you tap, and the whole app in English or Dutch.
-
-**v0.9.3 (build 169), in development**
+Everything since v0.8.1 in one release:
 
 - Importing, opening, scrolling and searching a large catalog is faster.
 - Posters and descriptions stay on your device, so scrolling uses less data.
-- Two accounts at one provider show every stream once.
-- Versions of a film join while you look, in every list.
-- A tab stays the way you left it, and you choose how you see the hits of a search.
-- The next posters are ready further ahead, and what you look at always goes first.
-- Your phone rests sooner, and catches up on the charger while a stored film plays on the TV.
+- Versions of a film join while you look, and two accounts at one provider show every stream once.
+- TV and the guide share one tab, with the guide as a timeline.
+- New and popular titles come first, and a tab stays the way you left it.
+- MKV films also play on a TV that does not know MKV.
+- With the add-ons: photos of the cast, extra subtitles, sending a film to another device, and films without internet.
 
-New functions are tested automatically with invented titles. What was tried on a real phone or TV is [listed honestly](docs/what-works.md#tried-on-a-real-device). [All changes, version by version](CHANGELOG.md)
+[The full release notes](docs/releases/v0.9.3.md). The release before this one is [v0.8.1](docs/releases/v0.8.1.md).
+
+ically with invented titles. What was tried on a real phone or TV is [listed honestly](docs/what-works.md#tried-on-a-real-device). [All changes, version by version](CHANGELOG.md)
 
 ## Privacy
 
