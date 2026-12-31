@@ -199,6 +199,14 @@ class StreamAccountsUiTest{
         OwnConnections.forget()
         assertNotNull(accountBlock(vm.poolStatus()["accounts-one"]?.account,System.currentTimeMillis()))
     }
+    /** Recognizing titles holds the catalog for a moment, again and again. */
+    @Test fun theStatusIsAlsoReadWhenTheCatalogIsInUseForAMoment()=app{scenario,vm->
+        until("one film"){vm.total("MOVIE")==1 && !CatalogEngine.gate.isLocked}
+        watching["u"]=1
+        runBlocking{CatalogEngine.gate.lock()}
+        try{scenario.onActivity{vm.refreshAccounts()};Thread.sleep(700)}finally{CatalogEngine.gate.unlock()}
+        until("the status"){!vm.busy && vm.snapshots["accounts-one"]?.account?.active==1}
+    }
     @Test fun theMatchingBundlesThemWithoutAYear()=runBlocking{
         val store=Store(context);val db=CatalogDb.open(context)
         val index=ProgressiveIdentityIndex(db,MetadataCacheDb.get(context),store.catalogCrypto())

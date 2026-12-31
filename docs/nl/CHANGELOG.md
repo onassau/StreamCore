@@ -15,6 +15,7 @@ De nieuwste versie staat bovenaan. Achter elke versie staat of het een onderteke
 - **Filters op genre, score, leeftijd en duur gebruiken alles wat bewaard is** (build 163).
 - **Wijzigingen in je bronnen blijven altijd bewaard** (build 169). Een account aan- of uitzetten, of een bron toevoegen of verwijderen, werd heel soms ongemerkt teruggedraaid als een ander deel van de app de lijst net las. Alle titels konden dan dubbel staan. Dit zat in elke eerdere versie.
 - **Je plek in een film blijft in beeld na deze update** (build 169). Open je een film, dan komen de versies onder een andere titel, zoals "NL SUBS", meteen mee.
+- **Status vernieuwen** deed soms niets terwijl de app titels herkende, en wacht daar nu even op (build 169).
 - **Eén kaart, wie de titel ook vond** (build 168). Een film stond soms nog twee keer naast elkaar, als de ene versie zijn beschrijving had van de release van een add-on en de andere van de testversie of een gekoppeld toestel. Dezelfde titel is nu één kaart.
 - **Eén kaart per titel, ook met twee accounts** (build 164).
 - **Een tabblad blijft zoals je het achterliet** (build 166): weergave, zoekwoorden, filters en plaats. Een tweede tik op hetzelfde tabblad begint opnieuw.

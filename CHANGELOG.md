@@ -74,6 +74,7 @@ This is what the code does; the effect on the battery of a phone still has to be
 **Changes to your sources always stay** (build 169)
 
 - Switching an account on or off, or adding or removing a source, could now and then be undone without a sign when another part of the app read the list at the same moment. The two accounts of a provider then showed every title twice, or the switch was back after a restart. Reading and writing now wait for each other. This was in every earlier version.
+- **Refresh status** could do nothing, without a word, while the app was recognizing titles. It now waits a moment for that.
 
 **One card, whoever found the title** (build 168)
 

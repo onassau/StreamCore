@@ -359,6 +359,29 @@ def version_names(apps):
     return ", ".join(f"{a['repository']} {a['version']} ({a['build']})" for a in apps.values())
 
 
+def uses_wifi(dump):
+    """Whether Android really sends traffic over Wi-Fi: connected alone is not enough."""
+    default = re.search(r"Active default network: (\d+)", dump)
+    return bool(default) and any(
+        "network{%s}" % default.group(1) in l and "WIFI CONNECTED" in l and re.search(r"[&:] ?IS_VALIDATED", l)
+        for l in dump.splitlines() if "NetworkAgentInfo{" in l)
+
+
+def on_wifi(tries=4):
+    """Now and then the Wi-Fi of a fresh emulator does not get its check of the internet through. Android then stays on
+    mobile data, and Offline Travel Cinema rightly waits for Wi-Fi. So see to it that the device is on Wi-Fi first."""
+    for n in range(tries):
+        if n:
+            print("Wi-Fi is on, but Android does not use it: once more")
+            shell("svc", "wifi", "disable"); time.sleep(3); shell("svc", "wifi", "enable")
+        end = time.time() + 30
+        while time.time() < end:
+            if uses_wifi(shell("dumpsys", "connectivity")):
+                return
+            time.sleep(2)
+    raise AssertionError("The device has no working Wi-Fi")
+
+
 def main(note=""):
     global shots
     p = argparse.ArgumentParser()
@@ -389,6 +412,7 @@ def main(note=""):
         welcome([COMPANION, MESH, OFFLINE])
 
     def keep_offline():
+        on_wifi()
         open_film()
         watch()
         tap("Afspeelopties"); tap("Offline klaarzetten")
