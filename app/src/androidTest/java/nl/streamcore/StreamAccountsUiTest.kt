@@ -139,7 +139,10 @@ class StreamAccountsUiTest{
             until("the favorite on the film that is shown"){vm.isFavorite(films[0]) && !vm.isFavorite(films[1])}
             assertEquals(sources.map{it.id},runBlocking{vm.accountsWith(films[0])}.map{it.id})
             // Watched through the second account: one line, and it opens the stream that the catalog shows.
-            scenario.onActivity{vm.position(films[0],10*60_000L,7_200_000L);vm.position(films[1],43*60_000L,7_200_000L)}
+            // The newest one counts, by the clock: two in one millisecond have no newest.
+            scenario.onActivity{vm.position(films[0],10*60_000L,7_200_000L)}
+            val first=System.currentTimeMillis();while(System.currentTimeMillis()<=first)Thread.sleep(1)
+            scenario.onActivity{vm.position(films[1],43*60_000L,7_200_000L)}
             val history=runBlocking{vm.visibleHistory(vm.watchProgress.values.filter{it.source.startsWith("accounts-")},true)}
             assertEquals(listOf("accounts-two"),history.map{it.source})
             assertEquals(films[0].id,runBlocking{vm.historyArtwork(history)}.values.single().id)
