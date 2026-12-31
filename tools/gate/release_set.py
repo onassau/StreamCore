@@ -167,7 +167,15 @@ def installed(package):
 
 def start(package=CORE):
     activity = {CORE: ".MainActivity", COMPANION: ".LookupActivity", MESH: ".MeshActivity", OFFLINE: ".MainActivity"}[package]
-    answer = shell("am", "start", "-W", "-n", f"{package}/{activity}")
+    try:
+        answer = shell("am", "start", "-W", "-n", f"{package}/{activity}", timeout=60)
+    except subprocess.TimeoutExpired:
+        # Android now and then never answers here, right after an installation. Whether the app opened, the next step sees
+        # on the screen itself, and says what is there instead.
+        print(f"Android did not say that {package} opened:",
+              *[l.strip()[:200] for l in shell("dumpsys", "activity", "activities", check=False).splitlines()
+                if "ResumedActivity" in l], sep="\n  ")
+        return
     assert "Error" not in answer, answer  # A slow device reports a timeout, while the app does open.
 
 
