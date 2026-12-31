@@ -1,6 +1,6 @@
 # StreamCore changelog
 
-## v0.9.3 — A faster app (development · code 164)
+## v0.9.3 — A faster app (development · code 165)
 
 ![Before and after, per action](docs/diagrams/speed-v093.svg)
 
@@ -58,6 +58,13 @@ Tested with made-up accounts, not yet with real ones.
 - **A title you can read.** A film without a title in your language could turn into its original one, in another script. You now see the title of your source. With Companion v0.8.6 (build 27) the title and poster come in English instead.
 
 [How it works](docs/catalog-continuity.md#v093--a-match-is-compared-at-once).
+
+**One card, whoever found the title** (code 165)
+
+- A film could stand twice next to itself when one version got its description from the release of an add-on, and the other from its test version or from a paired device. The same title with the same identifier is now one card.
+- Versions of which one has no description yet now join the same film under a translated title as well. A version that is not certain stays marked as possible, and is never switched to by itself.
+
+After the update every title is compared once more in the background, without downloads.
 
 **One card per title, also with two accounts** (code 164)
 

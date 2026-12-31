@@ -52,6 +52,15 @@ internal fun trailerLocalKey(media:Media,confirmedLogicalId:String?,record:Metad
     if(confirmedLogicalId!=null)stableId("extras-local",media.kind.name,confirmedLogicalId,record?.provider.orEmpty(),record?.externalId.orEmpty())
     else stableId("extras-local-physical",media.kind.name,media.source,media.id,media.title,media.identity().year.toString(),record?.provider.orEmpty(),record?.externalId.orEmpty())
 
+/** The confirmed bundle of this title right now. What the user linked to it before build 165 comes along. */
+internal suspend fun trailerBundle(context:Context,vm:MainModel,media:Media,record:MetadataRecord?,publication:String):String?{
+    val logical=vm.engine.db.identityIndex().confirmedLogicalId(media.source,media.id,media.kind.name,publication,bundleScope(vm.sources)) ?: return null
+    val cache=MetadataCache(MetadataCacheDb.get(context),vm.engine.crypto,vm.engine.db)
+    val earlier=metadataLanguages.keys.mapNotNull{cache.match(metadataCacheKey(media,it))}.mapNotNull{ProgressiveIdentityIndex.earlierLogicalId(vm.engine.crypto,it)}.distinct()
+    TrailerLocalPreferences(context,vm.profile).adopt(trailerLocalKey(media,logical,record),earlier.map{trailerLocalKey(media,it,record)})
+    return logical
+}
+
 internal class TrailerLocalPreferences(context:Context,profile:ProfileContext){
     private val app=context.applicationContext
     private val prefs=profilePrefs(app,"extras_local",profile)
@@ -63,6 +72,12 @@ internal class TrailerLocalPreferences(context:Context,profile:ProfileContext){
             prefs.edit().putString(key,uri.toString()).commit()
         }.getOrDefault(false)
     }
+    /** Moves what was kept under an earlier name of the same bundle, once. */
+    fun adopt(key:String,earlier:List<String>){
+        if(prefs.contains(key))return
+        val old=earlier.firstOrNull{it!=key && prefs.contains(it)} ?: return
+        prefs.edit().putString(key,prefs.getString(old,null)).remove(old).apply()
+    }
     fun clear(key:String)=prefs.edit().remove(key).commit()
 }
 
@@ -73,17 +88,17 @@ internal class TrailerLocalPreferences(context:Context,profile:ProfileContext){
     val publication by IdentityPublication.session.collectAsState()
     var identityReady by remember(media.source,media.id,sourceIds,publication){mutableStateOf(false)}
     var logicalId by remember(media.source,media.id,sourceIds,publication){mutableStateOf<String?>(null)}
-    LaunchedEffect(media.source,media.id,media.kind,sourceIds,publication){
+    LaunchedEffect(media.source,media.id,media.kind,sourceIds,publication,record?.provider,record?.externalId){
         logicalId=try{
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
-                vm.engine.db.identityIndex().confirmedLogicalId(media.source,media.id,media.kind.name,publication,bundleScope(vm.sources))
+                trailerBundle(context.applicationContext,vm,media,record,publication)
             }
         }catch(e:kotlinx.coroutines.CancellationException){throw e}catch(_:Exception){null}
         identityReady=true
     }
     if(!identityReady){if(featured)TrailerStage(stage,tr("Trailer zoeken…"),tr("De eerste keer kan dit langer duren."),true,null);return}
     val key=trailerLocalKey(media,logicalId,record)
-    var selected by remember(key){mutableStateOf(prefs.read(key))}
+    var selected by remember(key,identityReady){mutableStateOf(prefs.read(key))}
     var playing by remember(key){mutableStateOf<Uri?>(null)}
     var message by remember(key){mutableStateOf<String?>(null)}
     var pickerKey by remember{mutableStateOf<String?>(null)}
