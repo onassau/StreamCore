@@ -14,9 +14,13 @@ You remember half of the title. Type it in any order and find the film once.
 
 `potter harry` finds the same as `Harry Potter`. Every word has to be in the title.
 
+## Choosing how you see the hits
+
+While you type, the search field is wide. Tap the filter button, or the search key of the keyboard. The field gets smaller and the view button is back: everything in one list, grouped by channel, or genres. On **TV** you switch between channels and guide the same way.
+
 ## Starting over
 
-With the keyboard open, back closes the keyboard. Back once more clears the search. The cross in the field does that at once. Your other filters stay.
+With the keyboard open, back closes the keyboard. Back once more clears the search and returns to the view you had before it. The cross in the field does that at once. Your other filters stay.
 
 ## Other titles
 

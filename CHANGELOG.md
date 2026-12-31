@@ -75,6 +75,15 @@ This is what the code does; the effect on the battery of a phone still has to be
 
 - With two accounts at one provider, lists and rows showed every version of a title as a card of its own, while the details did show them together. Since code 160 the screen Films or Series counted the two accounts as one source, and bundling counted both. Which sources a bundle is made over is now decided in one place, for bundling and for every screen.
 
+**A tab stays the way you left it, and a view for your hits** (build 166)
+
+- **Switching between Movies, Series, TV and Library keeps everything as it was**: the view, your search, filters and place. A second tap on the same tab starts it over. After opening the app, the first tap starts over as before.
+- **Choose how you see your hits.** While you type, the search field is wide. Tap the filters, or the search key of the keyboard, and the field gets smaller: the button for one list, rows per channel or genres is back. On TV the same goes for channels and guide.
+- **Back brings you to the view you had before the search.**
+- **Starting over always begins at the top.** After switching from rows to one list, the rows could come back halfway down.
+
+[How it works](docs/technical/cinematic-interface.md#starting-over).
+
 **Everything that is stored counts** (build 163)
 
 - **Filters on genre, score, age and running time use every stored title.** They only looked at the 1,000 that were stored last. The same goes for recommendations and for the row "Genres".

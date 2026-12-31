@@ -6,7 +6,7 @@
       "steps": [
         {
           "title": "De vijf schermen",
-          "text": "Onderin wissel je tussen je bronnen, films, series, tv en je bibliotheek. Elke tik begint bovenaan, zonder zoekopdracht of filters."
+          "text": "Onderin wissel je tussen je bronnen, films, series, tv en je bibliotheek. Elk scherm blijft zoals je het achterliet. Nog een tik op dezelfde knop begint opnieuw."
         }
       ]
     },
@@ -182,7 +182,7 @@
       "steps": [
         {
           "title": "Zoeken",
-          "text": "Typ een deel van de titel. Een tikfout of andere schrijfwijze is meestal geen probleem. Met terug sluit je eerst het toetsenbord; nog een keer terug wist de zoekopdracht en brengt je weer bovenaan."
+          "text": "Typ een deel van de titel. Een tikfout is meestal geen probleem. Met terug sluit je eerst het toetsenbord; nog een keer terug wist de zoekopdracht en brengt je terug naar de weergave van daarvoor."
         }
       ]
     },
@@ -198,7 +198,7 @@
       "steps": [
         {
           "title": "Weergave",
-          "text": "Wissel tussen rijen per kanaal, rijen per genre en alles onder elkaar. Je beheert hier ook welke rijen je ziet."
+          "text": "Wissel tussen rijen per kanaal, per genre en alles onder elkaar, en kies welke rijen je ziet. Tijdens het zoeken komt deze knop terug zodra je op de filters tikt."
         }
       ]
     },

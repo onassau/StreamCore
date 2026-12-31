@@ -298,6 +298,16 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
         val billboard=scope.search.isBlank() && !load.failed
         val heroes=rememberHeroes(vm,scope,mode,remember(rails){rails?.filter{it.cards.isNotEmpty()}},active,billboard,load.index?.ranking)
         val list=rememberListFrom(top)
+        // Back at the row that was in view, also when a row above it arrives later. Whoever scrolls first has the say.
+        val left=rememberLeftAt(top){list.leftAt()}
+        var looking by remember(left){mutableStateOf(left!=null)}
+        if(looking){
+            LaunchedEffect(list){snapshotFlow{list.isScrollInProgress}.first{it};looking=false}
+            SideEffect{
+                val at=rails?.indexOfFirst{"rail:"+it.key==left?.key} ?: -1
+                if(at>=0 && looking){list.requestScrollToItem(at+(if(billboard)1 else 0),left!!.offset);looking=false}
+            }
+        }
         val pager=rememberPagerFrom(top){heroes.size}
         val request=remember(scope){scope.request()}
         val known=remember(request){RailCards()}

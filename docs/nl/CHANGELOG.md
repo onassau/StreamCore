@@ -14,6 +14,8 @@ De nieuwste versie staat bovenaan. Achter elke versie staat of het een onderteke
 - **Herkende films schuiven meteen samen** (build 162), in elke lijst.
 - **Filters op genre, score, leeftijd en duur gebruiken alles wat bewaard is** (build 163).
 - **Eén kaart per titel, ook met twee accounts** (build 164).
+- **Een tabblad blijft zoals je het achterliet** (build 166): weergave, zoekwoorden, filters en plaats. Een tweede tik op hetzelfde tabblad begint opnieuw.
+- **Kies ook tijdens het zoeken je weergave** (build 166). Tik op de filterknop: het zoekveld wordt kleiner en de knop voor alles, categorieën of genres is terug. Terug brengt je naar de weergave van vóór het zoeken.
 - **De volgende posters staan eerder klaar** (build 167): tot 300 titels vooruit in de lader op wifi, 150 op wifi, 50 op mobiele data en 25 als de accu bijna leeg is. Wat je ziet gaat altijd voor, en waar je voorbij bent gescrold schuift naar achteren.
 - **Een bewaarde film op de tv houdt je telefoon niet meer op** (build 167). In de lader werkt hij dan juist alles bij.
 - **Je telefoon rust eerder** (build 167): als de tv klaar is, gepauzeerd is of uit staat, en als er niets te doen is. Op een echte accu is dit nog niet gemeten.

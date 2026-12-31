@@ -223,6 +223,7 @@ StreamCore plays the sources that you enter yourself. It does not come with chan
 - Posters and descriptions stay on your device, so scrolling uses less data.
 - Two accounts at one provider show every stream once.
 - Versions of a film join while you look, in every list.
+- A tab stays the way you left it, and you choose how you see the hits of a search.
 - The next posters are ready further ahead, and what you look at always goes first.
 - Your phone rests sooner, and catches up on the charger while a stored film plays on the TV.
 
