@@ -1,6 +1,6 @@
 # StreamCore architecture
 
-**Signed release: [v0.8.1 (build 113)](../releases/v0.8.1.md). Development: v0.9.3 (build 164).** [What works, and how we know](../what-works.md) · [User documentation](../README.md) · [All diagrams](../diagrams/README.md).
+**Signed release: [v0.8.1 (build 113)](../releases/v0.8.1.md). Development: v0.9.3 (build 167).** [What works, and how we know](../what-works.md) · [User documentation](../README.md) · [All diagrams](../diagrams/README.md).
 
 ![StreamCore with the optional Companion, Mesh and Offline Travel Cinema, each with one job](../diagrams/tour/apps.svg)
 

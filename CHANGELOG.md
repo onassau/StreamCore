@@ -2,7 +2,7 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.3 — A faster app (development · build 164)
+## v0.9.3 — A faster app (development · build 167)
 
 ![Before and after, per action](docs/diagrams/speed-v093.svg)
 
@@ -60,6 +60,16 @@ Tested with made-up accounts, not yet with real ones.
 - **A title you can read.** A film without a title in your language could turn into its original one, in another script. You now see the title of your source. With Companion v0.8.6 (build 27) the title and poster come in English instead.
 
 [How it works](docs/technical/catalog-continuity.md#v093--a-match-is-compared-at-once).
+
+**Further ahead, and less battery** (build 167)
+
+- **The next posters are ready sooner.** StreamCore looks up to 300 titles ahead instead of 50 at most: 300 on the charger and Wi-Fi, 150 on Wi-Fi, 50 on mobile data and 25 when the battery is low. The rows on the start pages look ahead now too.
+- **What you look at always goes first**, then what comes below it. Titles that you scrolled past used to stay in front of the queue; now they make way at once, and a title that only flies by never enters it.
+- **A stored film on the TV no longer holds up your phone.** It uses no account of your provider, so looking up and comparing go on. On the charger your phone also starts every synchronization that is due and works through the rest of the catalog. What you switched off stays off, and "only on Wi-Fi" stays only on Wi-Fi.
+- **A film that is over lets your phone sleep.** Your phone stayed awake for up to eight hours after a TV had finished, was paused or was switched off, with Wi-Fi at full speed. Now it rests after a few minutes and the session ends by itself.
+- **Less work while nothing happens.** Signs that something is loading move in calm steps instead of at the full speed of the screen, and StreamCore looks less often whether there is something to do.
+
+This is what the code does; the effect on the battery of a phone still has to be tried. [When your phone works, and when it rests](docs/features/speed-and-data.md#when-your-phone-works-and-when-it-rests).
 
 **One card per title, also with two accounts** (build 164)
 
