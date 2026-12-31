@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="306" viewBox="0 0 720 306" role="img" aria-labelledby="title description">
+<title id="title">One phone, everybody has a say</title>
+<desc id="description">One of you swipes through a pile of films, passes the phone on, and the film that all of you like comes out.</desc>
+<rect width="720" height="306" rx="22" fill="#0c1917"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<rect x="18" y="68" width="202.667" height="218" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<text x="119.333" y="46" font-size="24" fill="#c0d3ca" font-weight="700" text-anchor="middle">1. Swipe</text>
+<rect x="81.3333" y="86" width="76" height="126" rx="16" fill="#0a1311" stroke="#a1e8c1" stroke-width="3"/>
+<rect x="107.333" y="93" width="24" height="4" rx="2" fill="#a1e8c1" stroke="none" stroke-width="0"/>
+<svg x="95.3333" y="104" width="48" height="66" viewBox="0 0 100 140" preserveAspectRatio="none"><rect width="100" height="140" rx="9" fill="#295170"/><circle cx="68" cy="38" r="19" fill="#ffde99"/><path d="M0 81L37 28L69 80L88 58L100 82V126H0Z" fill="#8fd2dd"/><path d="M0 68L29 90L68 62L100 99V132Q100 140 92 140H8Q0 140 0 132Z" fill="#11384c"/></svg>
+<path transform="translate(133.333 190) scale(0.9)" d="M0 12C-22 -2 -15 -17 -6 -15C-2 -14 0 -10 0 -8C0 -10 2 -14 6 -15C15 -17 22 -2 0 12Z" fill="#4be39a"/>
+<path d="M99.3333 186l12 12m0 -12l-12 12" fill="none" stroke="#f09a8c" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="119.333" y="247" font-size="19" fill="#f2faf6" text-anchor="middle">Left is no,</text>
+<text x="119.333" y="272" font-size="19" fill="#f2faf6" text-anchor="middle">right is yes</text>
+<path d="M231.667 166l12 11l-12 11" fill="none" stroke="#a1e8c1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="258.667" y="68" width="202.667" height="218" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<text x="360" y="46" font-size="24" fill="#c0d3ca" font-weight="700" text-anchor="middle">2. Pass it on</text>
+<circle cx="304" cy="126" r="13.6" fill="#8fd2dd"/>
+<path d="M281.6 166q0 -26 22.4 -26t22.4 26z" fill="#8fd2dd" stroke="#8fd2dd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="416" cy="126" r="13.6" fill="#f2b5cf"/>
+<path d="M393.6 166q0 -26 22.4 -26t22.4 26z" fill="#f2b5cf" stroke="#f2b5cf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="338" y="100" width="44" height="76" rx="16" fill="#0a1311" stroke="#a1e8c1" stroke-width="3"/>
+<rect x="348" y="107" width="24" height="4" rx="2" fill="#a1e8c1" stroke="none" stroke-width="0"/>
+<path d="M308 98q52 -26 104 0m-12 -12l12 12l-16 4" fill="none" stroke="#a1e8c1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="360" y="247" font-size="19" fill="#f2faf6" text-anchor="middle">The next one</text>
+<text x="360" y="272" font-size="19" fill="#f2faf6" text-anchor="middle">swipes too</text>
+<path d="M472.333 166l12 11l-12 11" fill="none" stroke="#a1e8c1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="499.333" y="68" width="202.667" height="218" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<text x="600.667" y="46" font-size="24" fill="#a1e8c1" font-weight="700" text-anchor="middle">3. Tonight</text>
+<svg x="560.667" y="88" width="80" height="112" viewBox="0 0 100 140" preserveAspectRatio="none"><rect width="100" height="140" rx="9" fill="#295170"/><circle cx="68" cy="38" r="19" fill="#ffde99"/><path d="M0 81L37 28L69 80L88 58L100 82V126H0Z" fill="#8fd2dd"/><path d="M0 68L29 90L68 62L100 99V132Q100 140 92 140H8Q0 140 0 132Z" fill="#11384c"/></svg>
+<path transform="translate(658.667 120) scale(1.2)" d="M0 12C-22 -2 -15 -17 -6 -15C-2 -14 0 -10 0 -8C0 -10 2 -14 6 -15C15 -17 22 -2 0 12Z" fill="#4be39a"/>
+<text x="600.667" y="247" font-size="19" fill="#f2faf6" text-anchor="middle">What you</text>
+<text x="600.667" y="272" font-size="19" fill="#f2faf6" text-anchor="middle">all like</text>
+</g>
+</svg>

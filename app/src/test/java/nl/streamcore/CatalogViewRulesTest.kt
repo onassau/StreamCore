@@ -4,7 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
 
-/** Rules for every screen with catalog titles, also for the ones that are still to be made. See docs/catalog-continuity.md. */
+/** Rules for every screen with catalog titles, also for the ones that are still to be made. See docs/technical/catalog-continuity.md. */
 class CatalogViewRulesTest{
     private val sources=File("src/main/java/nl/streamcore").walk().filter{it.extension=="kt"}.sorted().toList()
 

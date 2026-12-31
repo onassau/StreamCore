@@ -119,27 +119,6 @@ def versions(name, title, text, build, signed, you):
     Picture(title, text, 306).steps([(build[0], test, build[1:]), (signed[0], key, signed[1:]), (you[0], get, you[1:])]).save(name)
 
 
-def order(name, t):
-    p = Picture(t[0], t[1], 300).two(t[2], t[3], (18, 318, 384, 318))
-    names = dict(zip("wsla", t[4])); col = {"w": "ice", "s": "green", "l": "pink", "a": "rust"}
-    for x0, seq in ((26, "wsla"), (392, "lsaw")):
-        for i, k in enumerate(seq):
-            x = x0 + i * 77
-            p.poster(x, 98, 68, 96, col[k], i + 1).text(x + 34, 222, names[k], 18)
-            if x0 > 300: p.check(x + 34, 248)
-    p.text(177, 256, t[5], 18, SOFT, False)
-    p.save(name)
-
-
-def together(name, t):
-    p = Picture(t[0], t[1], 306).two(t[2], t[3], (18, 350, 430, 272))
-    for i, who in enumerate(t[4]):
-        x = 34 + i * 112
-        p.phone(x, 84, 94, 148).poster(x + 15, 102, 64, 84, "blue").heart(x + 47, 210, 1.1).text(x + 47, 262, who, 19)
-    p.rect(486, 84, 160, 186, 14, CARD, MINT, 3).poster(526, 98, 80, 104, "blue").heart(546, 236, 1.2).text(566, 244, t[5], 23, MINT, anchor="start")
-    p.save(name)
-
-
 def series(name, t):
     p = Picture(t[0], t[1], 300).two(t[2], t[3], (18, 372, 452, 250))
     for i, state in enumerate(("seen", "seen", "half", "miss", "open")):
@@ -174,7 +153,7 @@ def apps(name, t):
 
 
 def system_map():
-    """The technical map of docs/architecture.md and docs/what-works.md."""
+    """The technical map of docs/technical/architecture.md and docs/what-works.md."""
     p = Picture("The current system, v0.9.2", "Your sources go into StreamCore, which keeps the encrypted catalog, recognises titles, plays them and takes every decision. "
                 "Three optional add-ons connect through Android: the Metadata Companion to services on the internet, Synced Devices Mesh to your own devices, and Offline Travel Cinema to sealed storage on the device. A TV is reached by StreamCore itself.", 780, 1100)
     p.text(550, 46, "The current system · v0.9.2 on develop", 28, MINT)
@@ -307,31 +286,14 @@ def face(p, x, y, color=GOLD, s=1.0):
 
 
 def new_steps():
-    def small(p, x, y): p.phone(x - 38, y, 76, 126).poster(x - 26, y + 22, 52, 72, "blue").rect(x - 26, y + 104, 52, 7, 3, PANEL, EDGE).rect(x - 26, y + 104, 24, 7, 3, MINT, "none", 0)
-    def ask(yes, no): return lambda p, x, y: p.rect(x - 84, y + 8, 168, 108, 14, "#0a1311", GOLD, 3).poster(x - 72, y + 24, 46, 64, "blue").pill(x - 16, y + 28, 88, yes, MINT, MINT, BG, 17, 32).pill(x - 16, y + 68, 88, no, PANEL, EDGE, size=17, h=32)
     def play(p, x, y): p.rect(x - 84, y + 8, 168, 108, 14, CARD, MINT, 3).path(f"M{x - 14:g} {y + 34:g}v44l38 -22z", MINT, 3, MINT).rect(x - 66, y + 96, 132, 7, 3, PANEL, EDGE).rect(x - 66, y + 96, 60, 7, 3, MINT, "none", 0)
-    three("watch", (("From one device to the other", "You send a film from your phone, the tablet asks whether to watch, and the film goes on where you were.", ("Send", "Three dots,", "choose a device"), ("Watch here?", "The tablet asks,", "you decide"), ("Continue", "At the minute", "where you were")),
-                    ("Van het ene toestel naar het andere", "Je stuurt een film vanaf je telefoon, de tablet vraagt of je wilt kijken, en de film gaat verder waar je was.", ("Stuur", "Drie puntjes,", "kies een toestel"), ("Hier kijken?", "De tablet vraagt", "het, jij kiest"), ("Verder", "Op de minuut", "waar je was"))),
-          (lambda n: small, lambda n: ask("Ja", "Nee") if n else ask("Yes", "No"), lambda n: play))
 
-    def flags(p, x, y): p.pill(x - 78, y + 20, 72, "NL", MINT, MINT, BG, 20, 40).pill(x + 6, y + 20, 72, "EN", CARD, MINT, size=20, h=40).pill(x - 36, y + 72, 72, "FR", PANEL, EDGE, size=20, h=40)
     def found(p, x, y):
         for i in range(3): p.rect(x - 84, y + 8 + i * 38, 168, 30, 8, CARD if i == 0 else BG, MINT if i == 0 else EDGE, 2).rect(x - 72, y + 20 + i * 38, (104, 84, 94)[i], 6, 3, SOFT, "none", 0)
         p.check(x + 62, y + 24)
-    def screen(line): return lambda p, x, y: p.rect(x - 84, y + 8, 168, 108, 14, "#0a1311", MINT, 3).poster(x - 72, y + 16, 144, 62, "blue").text(x, y + 104, line, 18)
-    three("subtitles", (("Subtitles in your language", "Choose your language, pick one of the subtitles found through the add-on, and it stands under the film.", ("Your language", "Choose once,", "with a flag"), ("One tap", "Found through", "the add-on"), ("Watch", "Also on", "your TV")),
-                        ("Ondertitels in jouw taal", "Kies je taal, neem een van de ondertitels die via de add-on zijn gevonden, en hij staat onder de film.", ("Jouw taal", "Eén keer kiezen,", "met een vlag"), ("Eén tik", "Gevonden via", "de add-on"), ("Kijken", "Ook op", "je tv"))),
-          (lambda n: flags, lambda n: found, lambda n: screen("Daar ben je weer." if n else "You came back.")))
 
-    def cast(p, x, y): face(p, x - 56, y + 40, "#8fd2dd", .8); face(p, x, y + 34, GOLD, 1.1); face(p, x + 56, y + 40, "#f2b5cf", .8)
     def work(p, x, y):
         for i in range(6): p.poster(x - 72 + (i % 3) * 50, y + 2 + (i // 3) * 64, 42, 58, list(SKY)[i])
-    def have(p, x, y):
-        for i in range(3): p.poster(x - 80 + i * 56, y + 18, 48, 66, list(SKY)[i], missing=i == 2)
-        p.text(x, y + 114, "2 / 3", 24, MINT)
-    three("cast", (("From a face to everything you have", "Tap somebody in the cast, see all their films and series, and how many of them your catalog has.", ("Who is that?", "Tap the face", "under the film"), ("All their work", "Films and", "series"), ("What you have", "Counted on", "your device")),
-                   ("Van een gezicht naar alles wat je hebt", "Tik op iemand in de cast, zie alle films en series, en hoeveel je catalogus daarvan heeft.", ("Wie is dat?", "Tik op het", "gezicht"), ("Al het werk", "Films en", "series"), ("Wat je hebt", "Geteld op", "je toestel"))),
-          (lambda n: cast, lambda n: work, lambda n: have))
 
     def rows(p, x, y, on=-1):
         for i in range(4): p.rect(x - 78, y + 4 + i * 30, 156, 24, 7, CARD if i == on else BG, MINT if i == on else EDGE, 2).rect(x - 68, y + 13 + i * 30, (70, 96, 58, 84)[i], 6, 3, SOFT, "none", 0)
@@ -354,13 +316,6 @@ def new_steps():
                       ("Stoppen en terugvinden", "Stop halverwege, vind de titel terug in je bibliotheek, en ga verder op dezelfde plek.", ("Stop", "Telefoon gaat,", "film stopt"), ("Bibliotheek", "Alles wat je begon", "of een ster gaf"), ("Verder", "Op dezelfde", "plek"))),
           (lambda n: half, lambda n: shelf, lambda n: play))
 
-    def listing(p, x, y):
-        for i in range(4): p.text(x - 64, y + 28 + i * 28, str(i + 1), 18, MINT).rect(x - 46, y + 17 + i * 28, (110, 84, 98, 72)[i], 12, 5, CARD, EDGE)
-    def compare(p, x, y): p.phone(x - 38, y, 76, 126).check(x, y + 40, 1.3).check(x, y + 72, 1.3).cross(x, y + 100, 1.2)
-    three("lists", (("A list, compared with what you have", "Pick a list, your device compares it with your catalog, and you see at once what you can play.", ("Pick a list", "Popular, new,", "out on this day"), ("Compare", "On your own", "device"), ("Ready to play", "And what is", "still missing")),
-                    ("Een lijst, vergeleken met wat je hebt", "Kies een lijst, je toestel vergelijkt hem met je catalogus, en je ziet meteen wat je kunt kijken.", ("Kies een lijst", "Populair, nieuw,", "vandaag jarig"), ("Vergelijk", "Op je eigen", "toestel"), ("Kijk maar", "En wat er nog", "ontbreekt"))),
-          (lambda n: listing, lambda n: compare, lambda n: have))
-
     def box(p, x, y): p.phone(x - 38, y, 76, 126).path(f"M{x - 18:g} {y + 74:g}a26 26 0 0 1 36 0m-27 11a12 12 0 0 1 18 0", MINT, 5).add(f'<circle cx="{x:g}" cy="{y + 95:g}" r="4" fill="{MINT}"/>')
     def tele(p, x, y): p.rect(x - 86, y + 6, 172, 98, 8, "#0a1311", MINT, 3).poster(x - 76, y + 15, 152, 80, "blue").path(f"M{x - 28:g} {y + 116:g}h56", MINT, 5)
     def remote(p, x, y): p.phone(x - 38, y, 76, 126).path(f"M{x - 9:g} {y + 38:g}v28l24 -14z", MINT, 3, MINT).rect(x - 24, y + 84, 48, 7, 3, PANEL, EDGE).rect(x - 24, y + 84, 28, 7, 3, MINT, "none", 0)
@@ -368,12 +323,6 @@ def new_steps():
                         ("Van je telefoon naar de tv", "Kies de tv in je eigen netwerk, de film speelt daar, en je telefoon is de afstandsbediening.", ("Kies de tv", "Op je eigen", "wifi"), ("Daar speelt hij", "Omgepakt als", "de tv dat vraagt"), ("Jouw knoppen", "Pauze, geluid,", "ondertitels"))),
           (lambda n: box, lambda n: tele, lambda n: remote))
 
-    def two(p, x, y): p.phone(x - 78, y + 12, 60, 102).phone(x + 18, y + 12, 60, 102).poster(x - 70, y + 36, 44, 60, "blue").both(x - 14, y + 63, 28).rect(x + 26, y + 36, 44, 60, 9, "none", SOFT, 2, True)
-    def both(p, x, y): p.phone(x - 78, y + 12, 60, 102).phone(x + 18, y + 12, 60, 102).poster(x - 70, y + 36, 44, 60, "blue").poster(x + 26, y + 36, 44, 60, "blue").check(x, y + 66)
-    def press(p, x, y): p.phone(x - 38, y, 76, 126).poster(x - 24, y + 20, 48, 60, "blue").pill(x - 30, y + 90, 60, "Sync", MINT, MINT, BG, 16, 26)
-    three("sync", (("Know a film once", "Press synchronize at a film, your paired devices compare what they both have, and both know the film.", ("Press once", "At a film you", "recognised"), ("Compare", "Same provider,", "same film"), ("Both know it", "Without looking", "it up again")),
-                   ("Een film één keer herkennen", "Druk op synchroniseren bij een film, je gekoppelde toestellen vergelijken wat ze allebei hebben, en allebei kennen ze de film.", ("Druk één keer", "Bij een film die", "is herkend"), ("Vergelijk", "Zelfde provider,", "zelfde film"), ("Allebei klaar", "Zonder opnieuw", "op te zoeken"))),
-          (lambda n: press, lambda n: two, lambda n: both))
 
     def login(p, x, y): p.rect(x - 84, y + 8, 168, 108, 14, CARD, MINT, 2).rect(x - 70, y + 26, 140, 24, 7, BG, EDGE).rect(x - 60, y + 35, 84, 6, 3, SOFT, "none", 0).rect(x - 70, y + 58, 140, 24, 7, BG, EDGE).text(x - 60, y + 78, "\u2022 \u2022 \u2022 \u2022 \u2022", 16, SOFT, anchor="start").pill(x - 34, y + 88, 68, "OK", MINT, MINT, BG, 15, 24)
     def bring(p, x, y):
@@ -405,6 +354,14 @@ def new_steps():
                        ("Een andere versie neemt het over", "Een stream stopt halverwege, StreamCore controleert de volgende versie van dezelfde film, en gaat op dezelfde minuut verder.", ("Hij stopt", "De stream", "valt weg"), ("Volgende versie", "Zelfde film, eerst", "gecontroleerd"), ("Hij gaat door", "Op dezelfde", "minuut"))),
           (lambda n: broken, lambda n: found, lambda n: onward))
 
+    def pass_on(p, x, y): p.phone(x - 38, y, 76, 126).poster(x - 24, y + 18, 48, 66, "blue").heart(x + 14, y + 104, .9).cross(x - 14, y + 106)
+    def hands(p, x, y): face(p, x - 56, y + 40, "#8fd2dd", .8); face(p, x + 56, y + 40, "#f2b5cf", .8); p.phone(x - 22, y + 14, 44, 76).path(f"M{x - 52:g} {y + 12:g}q52 -26 104 0m-12 -12l12 12l-16 4", MINT, 4)
+    def won(p, x, y): p.poster(x - 40, y + 2, 80, 112, "blue").heart(x + 58, y + 34, 1.2)
+    three("swipe", (("One phone, everybody has a say", "One of you swipes through a pile of films, passes the phone on, and the film that all of you like comes out.", ("Swipe", "Left is no,", "right is yes"), ("Pass it on", "The next one", "swipes too"), ("Tonight", "What you", "all like")),
+                    ("Eén telefoon, iedereen kiest mee", "Eén van jullie swipet door een stapel films, geeft de telefoon door, en de film die iedereen leuk vindt komt eruit.", ("Swipe", "Links is nee,", "rechts is ja"), ("Geef door", "De volgende", "swipet ook"), ("Vanavond", "Wat jullie", "allemaal leuk vinden"))),
+          (lambda n: pass_on, lambda n: hands, lambda n: won))
+
+
 for x, n in (("", 0), ("-nl", 1)):
     seamless("seamless" + x, (("One film, one card", "Three copies of the same film, A, B and C, become one card with three versions. The most visible cover, B, stays in place.", "Before", "Together", ("1080p", "4K", "Dutch"), "One film", "3 versions"),
                               ("Eén film, één kaart", "Drie kopieën van dezelfde film, A, B en C, worden één kaart met drie versies. De best zichtbare hoes, B, blijft op zijn plek.", "Eerst", "Samen", ("1080p", "4K", "Nederlands"), "Eén film", "3 versies"))[n])
@@ -416,10 +373,6 @@ for x, n in (("", 0), ("-nl", 1)):
                             ("Eén app, ieder zijn eigen", "De bronnen zijn gedeeld. Ieder heeft een eigen geschiedenis, bibliotheek en voorkeuren.", "Eén app, ieder zijn eigen", "Bronnen en catalogus zijn gedeeld", ("Jij", "Kelly", "Sam")))[n])
 new_steps()
 for x, n in (("", 0), ("-nl", 1)):
-    order("order" + x, (("Two orders of one film series", "Left the order of release: winter, summer, spring, autumn. Right the order of the story: spring, summer, autumn, winter.", "By release", "By the story", ("Winter", "Summer", "Spring", "Autumn"), "Winter came out first"),
-                        ("Twee volgordes van één filmreeks", "Links de volgorde van uitkomen: winter, zomer, lente, herfst. Rechts de volgorde van het verhaal: lente, zomer, herfst, winter.", "Op jaartal", "Op tijdlijn", ("Winter", "Zomer", "Lente", "Herfst"), "Winter kwam als eerste uit"))[n])
-    together("together" + x, (("Everyone swipes, one film wins", "Three people like the same film on their own device. That film is the match.", "Everyone swipes", "One film", ("You", "Kelly", "Sam"), "Match"),
-                              ("Iedereen swipet, één film wint", "Drie mensen vinden op hun eigen toestel dezelfde film leuk. Die film is de match.", "Iedereen swipet", "Eén film", ("Jij", "Kelly", "Sam"), "Match"))[n])
     series("series" + x, (("Continue where you stopped", "Episodes one and two are seen, three is halfway, four is missing at the provider. The app offers to continue with three.", "One season", "One button", "Episode 4 is missing", "Continue", "Episode 3, halfway"),
                           ("Verder waar je stopte", "Aflevering één en twee zijn gezien, drie is half gezien, vier ontbreekt bij de provider. De app biedt aan om verder te gaan met drie.", "Eén seizoen", "Eén knop", "Aflevering 4 ontbreekt", "Verder kijken", "Aflevering 3, halverwege"))[n])
     tv("tv" + x, (("From channels to what is on", "Left a list of channels. Right the same channels with the current and the next programme; a line marks the present moment.", "Channels", "Now and next", ("News", "Sport", "Movies", "Kids"), (("Headlines", "Weather", 190), ("Live match", "Analysis", 236), ("Red Sand", "Coral", 160), ("Little Giant", "Cosmos", 206))),

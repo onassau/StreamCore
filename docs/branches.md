@@ -168,7 +168,7 @@ These are pinned source snapshots. A row is neither a new tag nor evidence that 
 
 
 
-See [versioning](versioning.md), [CI policy](ci-policy.md), and [release policy](release-process.md).
+See [versioning](development/versioning.md), [CI policy](development/ci-policy.md), and [release policy](release-process.md).
 
 ## Simplified operating model — 23 December 2026
 

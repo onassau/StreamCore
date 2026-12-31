@@ -10,6 +10,6 @@ tools/speed/run.sh known  # filters, other titles and recommendations over 50,00
 
 It needs Gradle, JDK 17 and an Android SDK, as a normal build does. Each line is the middle one of several runs in milliseconds, then the first run.
 
-**Compare, do not quote.** A computer is not a phone, and a busy computer is slower than a quiet one. Run the version before and the version after on the same computer, right after each other. [What was measured](../../docs/speed.md).
+**Compare, do not quote.** A computer is not a phone, and a busy computer is slower than a quiet one. Run the version before and the version after on the same computer, right after each other. [What was measured](../../docs/technical/speed.md).
 
 `java/` is not part of the app or of its tests; `speed.init.gradle.kts` adds it, with Robolectric, for this one run.
