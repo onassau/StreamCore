@@ -1,6 +1,6 @@
 # StreamCore architecture
 
-**Signed release: [v0.8.1 (build 113)](../releases/v0.8.1.md). Development: v0.9.3 (build 169).** [What works, and how we know](../what-works.md) · [User documentation](../README.md) · [All diagrams](../diagrams/README.md).
+**Signed release: [v0.9.3 (build 169)](../releases/v0.9.3.md).** [What works, and how we know](../what-works.md) · [User documentation](../README.md) · [All diagrams](../diagrams/README.md).
 
 ![StreamCore with the optional Companion, Mesh and Offline Travel Cinema, each with one job](../diagrams/tour/apps.svg)
 
@@ -21,20 +21,20 @@ Core finds add-ons by capability and pins the reviewed signer. Each capability h
 
 | Version | Change | Specification |
 | --- | --- | --- |
-| v0.9.2 (development) | A film in several collections, and own films in a collection; optional `own` in `series.v1`; catalog schema 20 | [Film series](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/film-series.md#a-film-in-several-collections) |
-| v0.9.2 (development) | Shared changes to a film series: the newest state per series as an ordinary Mesh bundle under a key of its own; no new operation in Mesh IPC 1 | [Film series](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/film-series.md#share-your-changes) |
-| v0.9.2 (development) | Watching on another device: a question, a reply and a place as ordinary Mesh bundles under a key of their own; no new operation in Mesh IPC 1 | [Watch on another device](watch-on.md) |
-| v0.9.0 (development) | TV and guide share one tab and one browse scope; programmes compared with the own catalog; the guide follows a TV sync in the same job; no schema change | [TV guide](tv-guide.md) |
-| v0.8.11 (development) | The answer to a wish may hold positions; an older version does not read them, no new operation in Mesh IPC 1 | [On another device](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/another-device.md) |
-| v0.8.10 (development) | Titles that get ready by themselves: series that stay three episodes ahead, a suggestion for a trip, and a check of the sound beforehand; all in Core, no new operation in Offline IPC 1 | [A trip that fills itself](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/trips.md#a-trip-that-fills-itself) |
-| v0.8.9 (development) | A stored title as a source for Stream to TV: the server of the session reads it in parts through the file that the add-on lends; no new operation in Offline IPC 1 | [On the TV](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/film-night.md) |
-| v0.8.8 (development) | Titles made ready on another device: a wish and an answer as ordinary Mesh bundles under a key of their own; no new operation in Mesh IPC 1 or Offline IPC 1 | [On another device](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/another-device.md) |
-| v0.8.7 (development) | A trip, a departure check with the real player and a screen for children; all in Core, no new operation in Offline IPC 1 | [Watch without internet](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/trips.md) |
-| v0.8.6 (development) | Offline IPC 1: a stream service in a process of its own passes content to an optional add-on; the player reads a sealed title through a file descriptor | [Watch without internet](offline.md) |
-| v0.8.5 (development) | Opaque person references in credits; the work of a person as sealed text (metadata cache schema 8), compared with the catalog by the matching of the lists | [Cast and crew](cast-and-crew.md) |
-| v0.8.4 (development) | One `MetadataEngine` behind all lookups; ratings of several sources next to the record (metadata cache schema 7); age limit of 150 days | [Ratings and retention](ratings-and-retention.md) |
-| v0.8.3 (development) | TV guide on one time axis with a programme page; optional XMLTV fields in the encrypted part of a programme | [TV guide](tv-guide.md) |
-| v0.8.2 (development) | One search result per main genre, related titles as full pages, one metadata queue ordered by what is on screen | [Priority](priority-execution.md) · [Discovery](catalog-discovery.md) |
+| v0.9.2 | A film in several collections, and own films in a collection; optional `own` in `series.v1`; catalog schema 20 | [Film series](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/film-series.md#a-film-in-several-collections) |
+| v0.9.2 | Shared changes to a film series: the newest state per series as an ordinary Mesh bundle under a key of its own; no new operation in Mesh IPC 1 | [Film series](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/film-series.md#share-your-changes) |
+| v0.9.2 | Watching on another device: a question, a reply and a place as ordinary Mesh bundles under a key of their own; no new operation in Mesh IPC 1 | [Watch on another device](watch-on.md) |
+| v0.9.0 | TV and guide share one tab and one browse scope; programmes compared with the own catalog; the guide follows a TV sync in the same job; no schema change | [TV guide](tv-guide.md) |
+| v0.8.11 | The answer to a wish may hold positions; an older version does not read them, no new operation in Mesh IPC 1 | [On another device](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/another-device.md) |
+| v0.8.10 | Titles that get ready by themselves: series that stay three episodes ahead, a suggestion for a trip, and a check of the sound beforehand; all in Core, no new operation in Offline IPC 1 | [A trip that fills itself](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/trips.md#a-trip-that-fills-itself) |
+| v0.8.9 | A stored title as a source for Stream to TV: the server of the session reads it in parts through the file that the add-on lends; no new operation in Offline IPC 1 | [On the TV](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/film-night.md) |
+| v0.8.8 | Titles made ready on another device: a wish and an answer as ordinary Mesh bundles under a key of their own; no new operation in Mesh IPC 1 or Offline IPC 1 | [On another device](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/another-device.md) |
+| v0.8.7 | A trip, a departure check with the real player and a screen for children; all in Core, no new operation in Offline IPC 1 | [Watch without internet](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/trips.md) |
+| v0.8.6 | Offline IPC 1: a stream service in a process of its own passes content to an optional add-on; the player reads a sealed title through a file descriptor | [Watch without internet](offline.md) |
+| v0.8.5 | Opaque person references in credits; the work of a person as sealed text (metadata cache schema 8), compared with the catalog by the matching of the lists | [Cast and crew](cast-and-crew.md) |
+| v0.8.4 | One `MetadataEngine` behind all lookups; ratings of several sources next to the record (metadata cache schema 7); age limit of 150 days | [Ratings and retention](ratings-and-retention.md) |
+| v0.8.3 | TV guide on one time axis with a programme page; optional XMLTV fields in the encrypted part of a programme | [TV guide](tv-guide.md) |
+| v0.8.2 | One search result per main genre, related titles as full pages, one metadata queue ordered by what is on screen | [Priority](priority-execution.md) · [Discovery](catalog-discovery.md) |
 | v0.8.1 | Demo video fetched on request instead of shipped; support note in the settings | [Demo](../guide/demo.md#the-video-is-fetched-on-request) · [Support](core-neutrality-and-support.md) |
 | v0.8.0 | Guided first start, help on every control, app language; add-ons paired during the first start | [Help and first start](help-and-first-start.md) · [Language](app-language.md) |
 | v0.6.8 | Reversible title rules, clearer details, local poster choice | [Title rules](title-rules-detail.md) |

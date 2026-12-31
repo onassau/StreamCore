@@ -14,8 +14,8 @@ Download the app, open it and follow the tour. You can look around with the demo
 
 ## Installing
 
-1. Open [StreamCore v0.8.1](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) on your phone or tablet.
-2. Under **Assets**, select **StreamCore-v0.8.1.apk** to download it.
+1. Open [StreamCore v0.9.3](https://github.com/onassau/StreamCore/releases/tag/v0.9.3) on your phone or tablet.
+2. Under **Assets**, select **StreamCore-v0.9.3.apk** to download it.
 3. Open the file. If Android asks, allow your browser or file manager to install apps. You can take that back afterwards.
 4. Open StreamCore and follow the [first start](first-start.md).
 
@@ -45,17 +45,17 @@ The development version has the newest functions first, and faults too. It is no
 <!-- versions -->
 | App | Signed release | Development version | Test build |
 | --- | --- | --- | --- |
-| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.8.1 (build 113)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | **v0.9.3 (build 169)** | [latest from develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.1) | **v0.8.6 (build 28)** | [latest from develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.1 (build 22)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.1) | **v0.8.2 (build 25)** | [latest from develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema/tree/develop) | not yet | **v0.1.0 (build 2)** | [latest from develop](https://github.com/onassau/StreamCore-OfflineTravelCinema/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [StreamCore](https://github.com/onassau/StreamCore/tree/develop) | [v0.9.3 (build 169)](https://github.com/onassau/StreamCore/releases/tag/v0.9.3) | **v0.9.3 (build 169)** | [latest from develop](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/tree/develop) | [v0.8.6 (build 28)](https://github.com/onassau/StreamCore-MetadataCompanion/releases/tag/v0.8.6) | **v0.8.6 (build 28)** | [latest from develop](https://github.com/onassau/StreamCore-MetadataCompanion/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Synced Devices Mesh](https://github.com/onassau/StreamCore-SyncedDevicesMesh/tree/develop) | [v0.8.2 (build 25)](https://github.com/onassau/StreamCore-SyncedDevicesMesh/releases/tag/v0.8.2) | **v0.8.2 (build 25)** | [latest from develop](https://github.com/onassau/StreamCore-SyncedDevicesMesh/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| [Offline Travel Cinema](https://github.com/onassau/StreamCore-OfflineTravelCinema/tree/develop) | [v0.1.0 (build 2)](https://github.com/onassau/StreamCore-OfflineTravelCinema/releases/tag/v0.1.0) | **v0.1.0 (build 2)** | [latest from develop](https://github.com/onassau/StreamCore-OfflineTravelCinema/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
 <!-- /versions -->
 
 ## Checking the download
 
 Every release comes with a checksum and the fingerprint of its certificate. [How to compare them](../development/signing.md). If they differ, do not install the file, and download it again from the official page.
 
-The update from v0.8.0 to v0.8.1 was tested on an emulator, not on every phone.
+The update from v0.8.1 to v0.9.3 was tested on an emulator, not on every phone.
 
 ## Removing StreamCore
 

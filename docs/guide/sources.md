@@ -40,7 +40,7 @@ With `https` your login details travel encrypted. Some providers only offer `htt
 
 ## Two accounts at one provider
 
-Add each account as a source. **Sources** then shows one provider with its accounts in it, and every stream stands in your catalog once. New in the development version. [Two accounts at one provider](../features/two-accounts.md)
+Add each account as a source. **Sources** then shows one provider with its accounts in it, and every stream stands in your catalog once. [Two accounts at one provider](../features/two-accounts.md)
 
 ## More than one provider
 

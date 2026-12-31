@@ -43,7 +43,7 @@ Nothing has to be switched on. With one account per provider nothing is asked an
 - Hidden groups, an order of your own and other choices per source count for the account that shows the stream, so for the first one.
 - An import still reads both accounts, because each can offer something the other one lacks.
 - On a TV the account is chosen at the start, in the same way. While it plays there is no button to switch; start the title again for that.
-- New in the development version, from build 160. Tested with made-up accounts; build 159 was tried with real ones and still showed everything twice.
+- Since v0.9.3 (build 160). Tested with made-up accounts; build 159 was tried with real ones and still showed everything twice.
 
 ## Related
 

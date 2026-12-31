@@ -69,7 +69,7 @@ A hole in the guide is shown as **No information**. When two programmes overlap,
 
 ## Good to know
 
-One place for channels and guide is new in the development version. In v0.8.1 the guide has a tab of its own.
+One place for channels and guide is new in the signed release v0.9.3. In v0.8.1 the guide has a tab of its own.
 
 ## Related
 

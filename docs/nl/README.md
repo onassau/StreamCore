@@ -4,7 +4,7 @@
 
 **IPTV, the way it should be. Krachtig. Geen reclame. Geen onzin.**
 
-[![Ondertekende release](../badges/release.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.8.1)
+[![Ondertekende release](../badges/release.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.9.3)
 [![Ontwikkelversie](../badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
 [![Android CI (develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalogusintegratie (develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
@@ -17,9 +17,9 @@ Je hebt al een IPTV-abonnement. StreamCore maakt van die eindeloze lijst iets da
 | | Stabiel | In ontwikkeling |
 | --- | --- | --- |
 | Branch | [`main`](https://github.com/onassau/StreamCore/tree/main) | [`develop`](https://github.com/onassau/StreamCore/tree/develop) |
-| Versie | **v0.8.1** (build 113) | **v0.9.3** (build 169) |
-| Ophalen | [**Download de app**](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | [Testversie](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| Wat is er nieuw | [Wijzigingen in v0.8.1](CHANGELOG.md#v081--een-kleinere-app-ondertekende-release--build-113) | [Wijzigingen in v0.9.3](CHANGELOG.md#v093--een-snellere-app-in-ontwikkeling--build-169) |
+| Versie | **v0.9.3** (build 169) | **v0.9.3** (build 169) |
+| Ophalen | [**Download de app**](https://github.com/onassau/StreamCore/releases/tag/v0.9.3) | [Testversie](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| Wat is er nieuw | [Wijzigingen in v0.9.3](CHANGELOG.md#v093--een-snellere-app-ondertekende-release--build-169) | [Wijzigingen in v0.9.3](CHANGELOG.md#v093--een-snellere-app-ondertekende-release--build-169) |
 <!-- /version -->
 
 Nieuw hier? Ga naar [Zo begin je](#zo-begin-je). Testversies komen naast de stabiele app te staan: [zo werkt dat](handleiding.md#testversies).
@@ -127,7 +127,7 @@ Swipe door een stapel films uit je eigen catalogus. Alleen, of geef de telefoon 
 
 ### Twee accounts, en toch alles één keer
 
-Twee accounts bij dezelfde provider verdubbelen je lijst niet. Elke stream staat er één keer, en speelt via het account dat vrij is. Nieuw in de ontwikkelversie.
+Twee accounts bij dezelfde provider verdubbelen je lijst niet. Elke stream staat er één keer, en speelt via het account dat vrij is.
 
 ![Eén film die twee accounts kunnen spelen; het eerste is bezet, dus het tweede speelt hem.](../diagrams/tour/accounts-nl.svg)
 
@@ -201,7 +201,7 @@ Geen abonnement bij de hand? De demo vult de app met 49 verzonnen films, 15 seri
 
 ![Installeer de app, voeg een bron of de demo toe, en kijk.](../diagrams/tour/start-nl.svg)
 
-1. **Installeer.** [Download StreamCore v0.8.1](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) en open het bestand op je telefoon of tablet.
+1. **Installeer.** [Download StreamCore v0.9.3](https://github.com/onassau/StreamCore/releases/tag/v0.9.3) en open het bestand op je telefoon of tablet.
 2. **Voeg je abonnement toe.** Vul het account of de afspeellijst van je provider in, of kies de demo.
 3. **Kijk.** StreamCore haalt je films, series en zenders op en ruimt ze op.
 
@@ -211,23 +211,21 @@ StreamCore speelt de bronnen die je zelf invult. Er zitten geen zenders, films o
 
 ## Laatste releasenotes
 
-**v0.8.1 (build 113), stabiel, 26 december 2026**
+**v0.8.1 (build 113), stabiel**v0.9.3 (build 169), stabiel, 31 december 2026**
 
-- De download is ongeveer 10 MB in plaats van 29.
-- De video van de demo haal je met één tik op, alleen als je dat wilt.
-- Alles van v0.8.0: een begeleide eerste start, uitleg bij alles wat je aantikt, en de hele app in het Nederlands of Engels.
-
-**v0.9.3 (build 169), in ontwikkeling**
+Alles sinds v0.8.1 in één release:
 
 - Een grote catalogus importeren, openen, scrollen en doorzoeken gaat sneller.
 - Posters en beschrijvingen blijven op je toestel, dus scrollen kost minder data.
-- Twee accounts bij één provider tonen elke stream één keer.
-- Versies van een film komen samen terwijl je kijkt, in elke lijst.
-- Een tabblad blijft zoals je het achterliet, en je kiest hoe je zoekresultaten ziet.
-- De volgende posters staan verder vooruit klaar, en waar je naar kijkt gaat altijd voor.
-- Je telefoon rust eerder, en werkt in de lader alles bij terwijl een bewaarde film op de tv speelt.
+- Versies van een film komen samen terwijl je kijkt, en twee accounts bij één provider tonen elke stream één keer.
+- Tv en de gids delen één tabblad, met de gids als tijdlijn.
+- Nieuwe en populaire titels staan vooraan, en een tabblad blijft zoals je het achterliet.
+- MKV-films spelen ook op een tv die geen MKV kent.
+- Met de add-ons: foto's van de cast, extra ondertitels, een film naar een ander toestel sturen, en films zonder internet.
 
-Nieuwe functies worden automatisch getest met verzonnen titels. Wat op een echte telefoon of tv is geprobeerd, staat [eerlijk op een rij](../what-works.md#tried-on-a-real-device). [Alle wijzigingen, per versie](CHANGELOG.md)
+[De volledige releasenotes (Engels)](../releases/v0.9.3.md). De release hiervoor is [v0.8.1](../releases/v0.8.1.md).
+
+tisch getest met verzonnen titels. Wat op een echte telefoon of tv is geprobeerd, staat [eerlijk op een rij](../what-works.md#tried-on-a-real-device). [Alle wijzigingen, per versie](CHANGELOG.md)
 
 ## Privacy
 
