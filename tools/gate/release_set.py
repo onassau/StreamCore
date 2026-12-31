@@ -103,6 +103,19 @@ def wait(words, seconds=60, **kw):
         time.sleep(0.7)
 
 
+def once_more(words, press, seconds=60, **kw):
+    """Only for a version that is already published and cannot change any more: v0.8.1 redraws its list while titles come
+    in, and a tap at that moment is lost. A person taps again. What is tested here is the update that follows; the new
+    versions get one tap."""
+    try:
+        return wait(words, 25, **kw)
+    except AssertionError:
+        if n := find(screen(), press, part=True):
+            print(f"The published version did not react to {press}: once more", flush=True)
+            n.tap()
+    return wait(words, seconds, **kw)
+
+
 def still(n, words, **kw):
     """A list that is still filling moves; a tap on the old place would press something else."""
     for _ in range(8):
@@ -185,22 +198,22 @@ def reopen():
     start()
 
 
-def welcome(addons):
+def welcome(addons, published=False):
     """The first start of StreamCore: language, demo catalogue, and every add-on that is installed."""
     start()
     tap("Nederlands"); tap("Verder"); tap("Laat me de app zien")
     tap("Rondleiding sluiten", 120)
     tap("Alles automatisch")
     tap("Vertrouwen en koppelen")
-    allow(addons)
+    allow(addons, published)
     tap("Naar StreamCore")
 
 
-def allow(addons):
+def allow(addons, published=False):
     """Every add-on asks for permission on its own screen, one after the other."""
     asked, end = [], time.time() + 60 * len(addons)
     while len(asked) < len(addons):
-        n = wait("Toestaan en terug", max(1, end - time.time()))
+        n = once_more("Toestaan en terug", "Vertrouwen en koppelen") if published else wait("Toestaan en terug", max(1, end - time.time()))
         assert n.package in addons, f"{n.package} asked for permission"
         if n.package not in asked:
             asked.append(n.package)
@@ -215,9 +228,12 @@ def choose_film(film=FILM):
     still(scroll_to(film, part=True), film, part=True).tap()
 
 
-def open_film():
+def open_film(published=False):
     choose_film()
-    wait("Beschikbare streams", part=True)
+    if published:
+        once_more("Beschikbare streams", FILM, part=True)
+    else:
+        wait("Beschikbare streams", part=True)
 
 
 def play_button(nodes):
@@ -472,8 +488,8 @@ def main(note=""):
 
     def published():
         remove(); install(old)
-        welcome([package[app] for app in old if app != "core"])
-        open_film(); watch()
+        welcome([package[app] for app in old if app != "core"], published=True)
+        open_film(published=True); watch()
         # Without this a place that the published version never kept would look like one that the update lost.
         place_kept(streams=True)
 
