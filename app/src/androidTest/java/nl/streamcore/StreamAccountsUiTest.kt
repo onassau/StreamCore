@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -62,11 +63,17 @@ class StreamAccountsUiTest{
         CatalogDb.open(context).catalog().run{for(s in sources){deleteCatalog(s.id);deleteActive(s.id)}};Store(context).saveSources(before);server.close()
     }
     private fun shown(m:SemanticsMatcher)=compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
-    private fun until(what:String,condition:()->Boolean){try{compose.waitUntil(30_000){condition()}}catch(e:ComposeTimeoutException){throw AssertionError("Not reached: $what; on screen: "+compose.onAllNodes(SemanticsMatcher("any"){true}).fetchSemanticsNodes().mapNotNull{n->n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString()}.takeLast(30),e)}}
+    private fun until(what:String,condition:()->Boolean){try{compose.waitUntil(30_000){condition()}}catch(e:ComposeTimeoutException){throw AssertionError("Not reached: $what; "+state()+"; on screen: "+compose.onAllNodes(SemanticsMatcher("any"){true}).fetchSemanticsNodes().mapNotNull{n->n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString()}.takeLast(30),e)}}
+    private var model:MainModel?=null
+    /** What the screen does not say: whether the app is still at work, and what is really stored. */
+    private fun state()=runBlocking{model?.let{vm->
+        val stored=withTimeoutOrNull(5_000){CatalogDb.open(context).catalog().run{activeCatalogs().filter{it.source.startsWith("accounts-")}.map{it.source.takeLast(3)+" "+it.kind+" r"+it.revision+" copies "+(it.copies!=null)} to counts().first().filter{it.source.startsWith("accounts-")}}}
+        "busy ${vm.busy}, catalog in use ${CatalogEngine.gate.isLocked}, on ${vm.sources.map{it.enabled}}, problem '${vm.problem}', counts ${vm.counts.filter{it.source.startsWith("accounts-")}}, stored $stored"
+    }.orEmpty()}
     private fun app(block:(ActivityScenario<MainActivity>,MainModel)->Unit){
         try{ActivityScenario.launch(MainActivity::class.java).use{scenario->
             until("the films"){shown(hasText("Films"))}
-            lateinit var vm:MainModel;scenario.onActivity{vm=ViewModelProvider(it)[MainModel::class.java]}
+            lateinit var vm:MainModel;scenario.onActivity{vm=ViewModelProvider(it)[MainModel::class.java]};model=vm
             // The accounts are read right after the start; a series does not open until that is done.
             until("the sources"){vm.initialized && vm.sources.size==2 && !vm.busy}
             block(scenario,vm)
@@ -130,6 +137,17 @@ class StreamAccountsUiTest{
         scenario.onActivity{vm.stop()}
     }
     private fun MainModel.total(kind:String)=counts.filter{it.kind==kind && it.source.startsWith("accounts-")}.sumOf{it.count}
+    @Test fun repeatedForDiagnosis(){
+        repeat(60){round->
+            runBlocking{
+                val store=Store(context);store.saveSources(sources);val dao=CatalogDb.open(context).catalog();val g=java.util.UUID.randomUUID().toString()
+                for(s in sources){dao.deleteCatalog(s.id);dao.deleteActive(s.id)}
+                for(m in films){dao.insert(listOf(store.catalogCrypto().row(m,g)));dao.activate(ActiveCatalog(m.source,"MOVIE",g));dao.migrated(MigratedSource(m.source))}
+                for(m in series){dao.insert(listOf(store.catalogCrypto().row(m,g)));dao.activate(ActiveCatalog(m.source,"SERIES",g))}
+            }
+            try{theCatalogShowsEachStreamOnceAndWhatWasKeptMovesAlong()}catch(e:Throwable){throw AssertionError("Round $round: "+e.message,e)}
+        }
+    }
     /** These rows were stored without a key, like those of a version before this one. */
     @Test fun theCatalogShowsEachStreamOnceAndWhatWasKeptMovesAlong(){
         val db=CatalogDb.open(context);val entry=LibraryMediaRef.from(films[1])
