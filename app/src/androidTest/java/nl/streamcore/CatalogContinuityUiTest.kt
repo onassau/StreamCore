@@ -81,7 +81,8 @@ class CatalogContinuityUiTest{
         val work=launch(Dispatchers.IO){vm.identityRunner.run(listOf(source))}
         try{
             suspend fun together()=vm.engine.db.identityIndex().membersSince("MOVIE",listOf(source),IdentityPublication.session.value,identitySourceScope(listOf(source)),0L).filter{it.id in setOf("e","f")}
-            withTimeout(20_000){while(together().size<2)delay(200)}
+            // The clock of the screen stands still by itself, and a title counts once scrolling has rested.
+            withTimeout(20_000){while(together().size<2){ui.mainClock.advanceTimeBy(SCREEN_REST);delay(200)}}
             assertEquals(1,together().map{it.logicalId}.distinct().size)
         }finally{work.cancelAndJoin()}
     }
