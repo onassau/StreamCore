@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="306" viewBox="0 0 720 306" role="img" aria-labelledby="title description">
+<title id="title">Kies de taal van de app</title>
+<desc id="description">Kies Engels of Nederlands, elk scherm volgt, en de titels van je provider blijven zoals ze zijn.</desc>
+<rect width="720" height="306" rx="22" fill="#0c1917"/>
+<g font-family="Arial, Liberation Sans, sans-serif">
+<rect x="18" y="68" width="202.667" height="218" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<text x="119.333" y="46" font-size="24" fill="#c0d3ca" font-weight="700" text-anchor="middle">1. Kies</text>
+<rect x="59.3333" y="100" width="120" height="40" rx="12" fill="#23463b" stroke="#a1e8c1" stroke-width="3"/>
+<text x="119.333" y="127" font-size="19" fill="#f2faf6" font-weight="700" text-anchor="middle">English</text>
+<rect x="59.3333" y="152" width="120" height="40" rx="12" fill="#0c1917" stroke="#36584f" stroke-width="2"/>
+<text x="119.333" y="179" font-size="19" fill="#c0d3ca" font-weight="700" text-anchor="middle">Nederlands</text>
+<text x="119.333" y="247" font-size="19" fill="#f2faf6" text-anchor="middle">Bovenaan de</text>
+<text x="119.333" y="272" font-size="19" fill="#f2faf6" text-anchor="middle">instellingen</text>
+<path d="M231.667 166l12 11l-12 11" fill="none" stroke="#a1e8c1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="258.667" y="68" width="202.667" height="218" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<text x="360" y="46" font-size="24" fill="#c0d3ca" font-weight="700" text-anchor="middle">2. Elk scherm</text>
+<rect x="282" y="92" width="66" height="112" rx="16" fill="#0a1311" stroke="#a1e8c1" stroke-width="3"/>
+<rect x="303" y="99" width="24" height="4" rx="2" fill="#a1e8c1" stroke="none" stroke-width="0"/>
+<rect x="372" y="92" width="66" height="112" rx="16" fill="#0a1311" stroke="#a1e8c1" stroke-width="3"/>
+<rect x="393" y="99" width="24" height="4" rx="2" fill="#a1e8c1" stroke="none" stroke-width="0"/>
+<text x="315" y="156" font-size="21" fill="#a1e8c1" font-weight="700" text-anchor="middle">EN</text>
+<text x="405" y="156" font-size="21" fill="#a1e8c1" font-weight="700" text-anchor="middle">NL</text>
+<text x="360" y="247" font-size="19" fill="#f2faf6" text-anchor="middle">Knoppen, teksten</text>
+<text x="360" y="272" font-size="19" fill="#f2faf6" text-anchor="middle">en uitleg</text>
+<path d="M472.333 166l12 11l-12 11" fill="none" stroke="#a1e8c1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="499.333" y="68" width="202.667" height="218" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
+<text x="600.667" y="46" font-size="24" fill="#a1e8c1" font-weight="700" text-anchor="middle">3. Titels blijven</text>
+<svg x="560.667" y="86" width="80" height="92" viewBox="0 0 100 140" preserveAspectRatio="none"><rect width="100" height="140" rx="9" fill="#295170"/><circle cx="68" cy="38" r="19" fill="#ffde99"/><path d="M0 81L37 28L69 80L88 58L100 82V126H0Z" fill="#8fd2dd"/><path d="M0 68L29 90L68 62L100 99V132Q100 140 92 140H8Q0 140 0 132Z" fill="#11384c"/></svg>
+<text x="600.667" y="202" font-size="18" fill="#f2faf6" font-weight="700" text-anchor="middle">Asfaltkoning</text>
+<text x="600.667" y="247" font-size="19" fill="#f2faf6" text-anchor="middle">Zoals je provider</text>
+<text x="600.667" y="272" font-size="19" fill="#f2faf6" text-anchor="middle">ze schrijft</text>
+</g>
+</svg>
