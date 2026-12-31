@@ -47,13 +47,19 @@ class WatchOnUiTest{
     private fun words(n:SemanticsNode):List<String> = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map{it.text}+n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()+n.children.flatMap(::words)
     private fun shown(m:SemanticsMatcher)=compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
     /** The list still rebuilds itself just after the start, and a menu that opened on an older row goes with it. */
-    private fun open(what:String,button:String,goal:SemanticsMatcher)=until(what){
-        if(!shown(goal) && shown(hasContentDescription(button))){
-            // On a small screen the highlighted film pushes the row down, under the line of the running processes.
-            compose.onAllNodes(isRoot()).onFirst().performTouchInput{swipeUp(startY=height*.6f,endY=height*.2f)}
-            if(!shown(goal) && shown(hasContentDescription(button)))compose.onAllNodesWithContentDescription(button).onFirst().performClick()
+    private fun open(what:String,button:String,goal:SemanticsMatcher){
+        var swiped=Float.NaN
+        until(what){
+            val at=compose.onAllNodesWithContentDescription(button).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+            if(!shown(goal) && at!=null){
+                // On a small screen the highlighted film pushes the row down, under the line of the running processes.
+                // A tap right after a swipe only stops the list, so a round either swipes or taps, never both.
+                if(at.bottom>compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().boundsInRoot.bottom*.8f && at.top!=swiped){
+                    swiped=at.top;compose.onAllNodes(isRoot()).onFirst().performTouchInput{swipeUp(startY=height*.6f,endY=height*.2f)}
+                }else compose.onAllNodesWithContentDescription(button).onFirst().performClick()
+            }
+            shown(goal)
         }
-        shown(goal)
     }
     private suspend fun row()=CatalogDb.open(context).catalog().playableRow(source,"MOVIE",film.id)!!
     private fun arrives(type:String,content:ByteArray)=runBlocking{WatchOn.receive(context,type,content,"MOVIE",listOf(row()))}
