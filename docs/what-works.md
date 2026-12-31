@@ -159,7 +159,8 @@ Phone tests of v0.6.17 and later versions found faults that were then corrected;
 
 | Subject | Now | Plan |
 | --- | --- | --- |
-| "Is this title in my catalog?" | Lists, related titles and the TV guide each have rules of their own, so one screen can be sure where another is not | [v0.9.4](roadmap.md#planned-one-answer-and-one-form-of-storage) |
+| "Is this title in my catalog?" | Lists, related titles, the TV guide and recommendations each have rules of their own, so one screen can be sure where another is not | [v0.9.4](roadmap.md#planned-one-answer-and-one-form-of-storage) |
+| Poster cards and bundles | One part decides which streams belong together, but screens fetch a bundle in four ways, so details can show one that a list misses | [v0.9.4](roadmap.md#planned-one-engine-for-every-poster-card) |
 | Favorites, watchlist, the watched filter and the Time Machine | Belong to one stream, not to the film | [v0.9.4](roadmap.md#planned-one-answer-and-one-form-of-storage) |
 | Your own title rules | Change names and lookups, but do not bring streams together in a bundle | [v0.9.4](roadmap.md#planned-the-order-until-v10) |
 | Posters across different titles | Compared only within one title; other titles need a proven identity | [Roadmap](roadmap.md#1-immediate-priorities) |
