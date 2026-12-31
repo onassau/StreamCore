@@ -167,7 +167,15 @@ def installed(package):
 
 def start(package=CORE):
     activity = {CORE: ".MainActivity", COMPANION: ".LookupActivity", MESH: ".MeshActivity", OFFLINE: ".MainActivity"}[package]
-    answer = shell("am", "start", "-W", "-n", f"{package}/{activity}")
+    try:
+        answer = shell("am", "start", "-W", "-n", f"{package}/{activity}", timeout=60)
+    except subprocess.TimeoutExpired:
+        # Android now and then never answers here, right after an installation. Whether the app opened, the next step sees
+        # on the screen itself, and says what is there instead.
+        print(f"Android did not say that {package} opened:",
+              *[l.strip()[:200] for l in shell("dumpsys", "activity", "activities", check=False).splitlines()
+                if "ResumedActivity" in l], sep="\n  ")
+        return
     assert "Error" not in answer, answer  # A slow device reports a timeout, while the app does open.
 
 
@@ -216,8 +224,8 @@ def play_button(nodes):
     return next((n for w in ("Slim verder kijken", "Verder kijken", "Slim afspelen", "Afspelen") if (n := find(nodes, w))), None)
 
 
-def place_kept():
-    """The place in the film is still known.
+def place_kept(streams=False):
+    """The place in the film is still known. streams: say which stream has it, also when the button knows it.
 
     The page opens before the place has been read. StreamCore keeps the place with the stream that played, and Smart
     selection may recommend another one after a stream that stuttered, as it does on a slow emulator. The button then
@@ -226,17 +234,32 @@ def place_kept():
     end = time.time() + 15
     while time.time() < end:
         if known():
-            return
+            print("The button goes on at the place", flush=True)
+            if not streams:
+                return
+            break
         time.sleep(1)
-    snap("place not on the button")
+    snap("place on the page")
     still(scroll_to("Streams uitklappen"), "Streams uitklappen").tap()
-    for _ in range(8):
-        time.sleep(1)
-        if known():
-            print("The place is with a stream that Smart selection does not recommend now", flush=True)
+    time.sleep(1)
+    seen, before = {}, None
+    for _ in range(16):
+        nodes = screen()
+        seen.update(dict.fromkeys(n.words.replace("\n", " ") for n in nodes if n.words))
+        # The button at the top may say it too; the streams come below their own heading.
+        top = find(nodes, "Beschikbare streams", part=True)
+        if any("verder kijken" in w.lower() and (not top or n.box[1] > top.box[1]) for n in nodes for w in (n.text, n.label)):
+            print("A stream on the page has the place: " + " | ".join(seen)[:1500], flush=True)
             return
-        shell("input", "swipe", "500", "1500", "500", "900", "300")
-    raise AssertionError("The place in the film is gone: " + " | ".join(n.words for n in screen() if n.words)[:800])
+        now = [(n.words, n.box) for n in nodes]
+        if now == before:
+            break
+        before = now
+        # Slow, so that the page stops with the finger: after a quick swipe it runs on and a stream passes by unseen.
+        shell("input", "swipe", "500", "1500", "500", "1000", "1200")
+        time.sleep(0.5)
+    snap("place not with a stream")
+    raise AssertionError("The place in the film is gone: " + " | ".join(seen)[:2500])
 
 
 def place():
@@ -344,6 +367,29 @@ def version_names(apps):
     return ", ".join(f"{a['repository']} {a['version']} ({a['build']})" for a in apps.values())
 
 
+def uses_wifi(dump):
+    """Whether Android really sends traffic over Wi-Fi: connected alone is not enough."""
+    default = re.search(r"Active default network: (\d+)", dump)
+    return bool(default) and any(
+        "network{%s}" % default.group(1) in l and "WIFI CONNECTED" in l and re.search(r"[&:] ?IS_VALIDATED", l)
+        for l in dump.splitlines() if "NetworkAgentInfo{" in l)
+
+
+def on_wifi(tries=4):
+    """Now and then the Wi-Fi of a fresh emulator does not get its check of the internet through. Android then stays on
+    mobile data, and Offline Travel Cinema rightly waits for Wi-Fi. So see to it that the device is on Wi-Fi first."""
+    for n in range(tries):
+        if n:
+            print("Wi-Fi is on, but Android does not use it: once more")
+            shell("svc", "wifi", "disable"); time.sleep(3); shell("svc", "wifi", "enable")
+        end = time.time() + 30
+        while time.time() < end:
+            if uses_wifi(shell("dumpsys", "connectivity")):
+                return
+            time.sleep(2)
+    raise AssertionError("The device has no working Wi-Fi")
+
+
 def main(note=""):
     global shots
     p = argparse.ArgumentParser()
@@ -374,10 +420,21 @@ def main(note=""):
         welcome([COMPANION, MESH, OFFLINE])
 
     def keep_offline():
+        on_wifi()
         open_film()
         watch()
         tap("Afspeelopties"); tap("Offline klaarzetten")
-        wait("Staat offline klaar", 180, part=True)
+        try:
+            wait("Staat offline klaar", 180, part=True)
+        except Exception:
+            # "Waiting for Wi-Fi" can be the network of the device, or a transfer that does not go on: only this tells which.
+            network = [l.strip()[:300] for l in shell("dumpsys", "connectivity", check=False).splitlines()
+                       if "Active default network" in l or "NetworkAgentInfo" in l]
+            print("Network when keeping stopped:", *network, sep="\n  ")
+            jobs = shell("dumpsys", "jobscheduler", OFFLINE, check=False).splitlines()
+            print("Tasks:", *[l.strip()[:200] for l in jobs if "constraints" in l or "Ready" in l or "Backoff" in l], sep="\n  ")
+            print("Service:", OFFLINE in shell("dumpsys", "activity", "services", OFFLINE, check=False) and "running" or "none")
+            raise
 
     def without_internet():
         """The demo plays from the device itself, so its video goes first: only the sealed copy is left."""
@@ -417,6 +474,8 @@ def main(note=""):
         remove(); install(old)
         welcome([package[app] for app in old if app != "core"])
         open_film(); watch()
+        # Without this a place that the published version never kept would look like one that the update lost.
+        place_kept(streams=True)
 
     def update():
         install({app: apk[app] for app in old})
@@ -424,7 +483,7 @@ def main(note=""):
             assert installed(package[app]) == apps[app]["build"], app
         linked(*[role for app, role in (("companion", "metadata"), ("mesh", "devices")) if app in old])
         open_film()
-        place_kept()
+        place_kept(streams=True)
 
     def late_addon():
         """An add-on that comes later introduces itself; the others stay as they are."""

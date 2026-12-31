@@ -13,6 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -62,11 +63,17 @@ class StreamAccountsUiTest{
         CatalogDb.open(context).catalog().run{for(s in sources){deleteCatalog(s.id);deleteActive(s.id)}};Store(context).saveSources(before);server.close()
     }
     private fun shown(m:SemanticsMatcher)=compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
-    private fun until(what:String,condition:()->Boolean){try{compose.waitUntil(30_000){condition()}}catch(e:ComposeTimeoutException){throw AssertionError("Not reached: $what; on screen: "+compose.onAllNodes(SemanticsMatcher("any"){true}).fetchSemanticsNodes().mapNotNull{n->n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString()}.takeLast(30),e)}}
+    private fun until(what:String,condition:()->Boolean){try{compose.waitUntil(30_000){condition()}}catch(e:ComposeTimeoutException){throw AssertionError("Not reached: $what; "+state()+"; on screen: "+compose.onAllNodes(SemanticsMatcher("any"){true}).fetchSemanticsNodes().mapNotNull{n->n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString()}.takeLast(30),e)}}
+    private var model:MainModel?=null
+    /** What the screen does not say: whether the app is still at work, and what is really stored. */
+    private fun state()=runBlocking{model?.let{vm->
+        val stored=withTimeoutOrNull(5_000){CatalogDb.open(context).catalog().run{activeCatalogs().filter{it.source.startsWith("accounts-")}.map{it.source.takeLast(3)+" "+it.kind+" r"+it.revision+" copies "+(it.copies!=null)} to counts().first().filter{it.source.startsWith("accounts-")}}}
+        "busy ${vm.busy}, catalog in use ${CatalogEngine.gate.isLocked}, on ${vm.sources.map{it.enabled}}, problem '${vm.problem}', counts ${vm.counts.filter{it.source.startsWith("accounts-")}}, stored $stored"
+    }.orEmpty()}
     private fun app(block:(ActivityScenario<MainActivity>,MainModel)->Unit){
         try{ActivityScenario.launch(MainActivity::class.java).use{scenario->
             until("the films"){shown(hasText("Films"))}
-            lateinit var vm:MainModel;scenario.onActivity{vm=ViewModelProvider(it)[MainModel::class.java]}
+            lateinit var vm:MainModel;scenario.onActivity{vm=ViewModelProvider(it)[MainModel::class.java]};model=vm
             // The accounts are read right after the start; a series does not open until that is done.
             until("the sources"){vm.initialized && vm.sources.size==2 && !vm.busy}
             block(scenario,vm)
@@ -191,6 +198,14 @@ class StreamAccountsUiTest{
         assertNull("Nobody else is watching",accountBlock(vm.poolStatus()["accounts-one"]?.account,System.currentTimeMillis()))
         OwnConnections.forget()
         assertNotNull(accountBlock(vm.poolStatus()["accounts-one"]?.account,System.currentTimeMillis()))
+    }
+    /** Recognizing titles holds the catalog for a moment, again and again. */
+    @Test fun theStatusIsAlsoReadWhenTheCatalogIsInUseForAMoment()=app{scenario,vm->
+        until("one film"){vm.total("MOVIE")==1 && !CatalogEngine.gate.isLocked}
+        watching["u"]=1
+        runBlocking{CatalogEngine.gate.lock()}
+        try{scenario.onActivity{vm.refreshAccounts()};Thread.sleep(700)}finally{CatalogEngine.gate.unlock()}
+        until("the status"){!vm.busy && vm.snapshots["accounts-one"]?.account?.active==1}
     }
     @Test fun theMatchingBundlesThemWithoutAYear()=runBlocking{
         val store=Store(context);val db=CatalogDb.open(context)
