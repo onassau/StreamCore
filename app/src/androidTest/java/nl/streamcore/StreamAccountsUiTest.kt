@@ -137,17 +137,6 @@ class StreamAccountsUiTest{
         scenario.onActivity{vm.stop()}
     }
     private fun MainModel.total(kind:String)=counts.filter{it.kind==kind && it.source.startsWith("accounts-")}.sumOf{it.count}
-    @Test fun repeatedForDiagnosis(){
-        repeat(60){round->
-            runBlocking{
-                val store=Store(context);store.saveSources(sources);val dao=CatalogDb.open(context).catalog();val g=java.util.UUID.randomUUID().toString()
-                for(s in sources){dao.deleteCatalog(s.id);dao.deleteActive(s.id)}
-                for(m in films){dao.insert(listOf(store.catalogCrypto().row(m,g)));dao.activate(ActiveCatalog(m.source,"MOVIE",g));dao.migrated(MigratedSource(m.source))}
-                for(m in series){dao.insert(listOf(store.catalogCrypto().row(m,g)));dao.activate(ActiveCatalog(m.source,"SERIES",g))}
-            }
-            try{theCatalogShowsEachStreamOnceAndWhatWasKeptMovesAlong()}catch(e:Throwable){throw AssertionError("Round $round: "+e.message,e)}
-        }
-    }
     /** These rows were stored without a key, like those of a version before this one. */
     @Test fun theCatalogShowsEachStreamOnceAndWhatWasKeptMovesAlong(){
         val db=CatalogDb.open(context);val entry=LibraryMediaRef.from(films[1])

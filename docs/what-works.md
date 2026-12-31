@@ -1,6 +1,6 @@
 # What works, and how we know
 
-*Updated 31 December 2026, for the development version v0.9.3 (build 168).* [Handbook](README.md) · [Roadmap](development/roadmap.md)
+*Updated 31 December 2026, for the development version v0.9.3 (build 169).* [Handbook](README.md) · [Roadmap](development/roadmap.md)
 
 This page is the one place that says what StreamCore can do today, what proves it, and which decisions hold. Older design pages stand in the [archive](history/README.md) and describe the moment they were written. **Where a page disagrees with this one, this one counts**; where this page disagrees with the code or a test, the code counts and this page needs a correction.
 
@@ -29,6 +29,7 @@ Everything in these tables is built and on `develop`. **Released** means that it
 | What works | Since | State | Guarded by |
 | --- | --- | --- | --- |
 | Import of playlists and accounts next to the old catalog, which stays in use until the new one is complete; tested with more than 100,000 titles | v0.2.0 | Released | [Catalog](../app/src/androidTest/java/nl/streamcore/CatalogIntegrationTest.kt), [upgrades of the database](../app/src/androidTest/java/nl/streamcore/CatalogMigrationTest.kt), [the same stream twice](../app/src/test/java/nl/streamcore/MovieImportIntegrityTest.kt) |
+| A change to the sources stays, whatever reads the list at that moment | v0.9.3 | Develop | [On a device](../app/src/androidTest/java/nl/streamcore/StoreDeviceTest.kt) |
 | Copies of one film in one card, over all providers and in the background | v0.5.6, whole catalog since v0.6.6 | Released | [Index](../app/src/androidTest/java/nl/streamcore/ProgressiveIdentityIndexTest.kt), [grouping rules](../app/src/test/java/nl/streamcore/IdentityGroupingTest.kt) |
 | **The index keeps itself up to date**: a change in a source or a match only reviews the groups it touches | v0.6.6 | Released | [Index](../app/src/androidTest/java/nl/streamcore/ProgressiveIdentityIndexTest.kt) |
 | **Titles in different languages in one card**, when both are linked to the same work with the same year | v0.6.6 | Released | [Index](../app/src/androidTest/java/nl/streamcore/ProgressiveIdentityIndexTest.kt), [which identity wins](../app/src/test/java/nl/streamcore/CanonicalMatchingTest.kt) |

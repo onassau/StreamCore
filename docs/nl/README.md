@@ -17,9 +17,9 @@ Je hebt al een IPTV-abonnement. StreamCore maakt van die eindeloze lijst iets da
 | | Stabiel | In ontwikkeling |
 | --- | --- | --- |
 | Branch | [`main`](https://github.com/onassau/StreamCore/tree/main) | [`develop`](https://github.com/onassau/StreamCore/tree/develop) |
-| Versie | **v0.8.1** (build 113) | **v0.9.3** (build 168) |
+| Versie | **v0.8.1** (build 113) | **v0.9.3** (build 169) |
 | Ophalen | [**Download de app**](https://github.com/onassau/StreamCore/releases/tag/v0.8.1) | [Testversie](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| Wat is er nieuw | [Wijzigingen in v0.8.1](CHANGELOG.md#v081--een-kleinere-app-ondertekende-release--build-113) | [Wijzigingen in v0.9.3](CHANGELOG.md#v093--een-snellere-app-in-ontwikkeling--build-168) |
+| Wat is er nieuw | [Wijzigingen in v0.8.1](CHANGELOG.md#v081--een-kleinere-app-ondertekende-release--build-113) | [Wijzigingen in v0.9.3](CHANGELOG.md#v093--een-snellere-app-in-ontwikkeling--build-169) |
 <!-- /version -->
 
 Nieuw hier? Ga naar [Zo begin je](#zo-begin-je). Testversies komen naast de stabiele app te staan: [zo werkt dat](handleiding.md#testversies).
@@ -217,7 +217,7 @@ StreamCore speelt de bronnen die je zelf invult. Er zitten geen zenders, films o
 - De video van de demo haal je met één tik op, alleen als je dat wilt.
 - Alles van v0.8.0: een begeleide eerste start, uitleg bij alles wat je aantikt, en de hele app in het Nederlands of Engels.
 
-**v0.9.3 (build 168), in ontwikkeling**
+**v0.9.3 (build 169), in ontwikkeling**
 
 - Een grote catalogus importeren, openen, scrollen en doorzoeken gaat sneller.
 - Posters en beschrijvingen blijven op je toestel, dus scrollen kost minder data.
