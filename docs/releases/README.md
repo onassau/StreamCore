@@ -6,6 +6,7 @@ The notes that were written with a release or a larger step, newest first. They 
 
 | Version | Notes |
 | --- | --- |
+| v0.9.3 | [StreamCore v0.9.3 — Faster, calmer, and ready for the road](v0.9.3.md) |
 | v0.8.3 | [StreamCore v0.8.3 — The TV guide as a timeline](v0.8.3.md) |
 | v0.8.1 | [StreamCore v0.8.1 — A smaller app](v0.8.1.md) |
 | v0.8.0 | [StreamCore v0.8.0 — First start, sync and swiping together](v0.8.0.md) |
