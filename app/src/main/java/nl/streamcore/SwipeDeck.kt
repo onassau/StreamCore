@@ -228,7 +228,7 @@ internal fun swipeFacts(kind:String,record:MetadataRecord?,year:Int?,genres:List
     }
     /** A trailer that the user linked to this title goes before every external source. */
     private suspend fun own(vm:MainModel,media:Media?,record:MetadataRecord?):android.net.Uri?=if(media==null)null else withContext(Dispatchers.IO){
-        val logical=vm.engine.db.identityIndex().confirmedLogicalId(media.source,media.id,media.kind.name,IdentityPublication.session.value,bundleScope(vm.sources))
+        val logical=trailerBundle(app,vm,media,record,IdentityPublication.session.value)
         TrailerLocalPreferences(app,profile).read(trailerLocalKey(media,logical,record))
     }
 }

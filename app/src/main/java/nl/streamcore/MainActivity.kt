@@ -689,17 +689,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
             if(initialized && !importing && sources.any{it.enabled}) refreshAccounts()
             if(initialized)try{alignAccounts()}catch(e:CancellationException){throw e}catch(_:Exception){/* The catalog works on as it was; the next start tries again. */}
             if(initialized)try{
-                val now=System.currentTimeMillis()
-                val due=withContext(Dispatchers.IO){
-                    CatalogEngine.gate.withLock{
-                        pruneTimeline(engine.db.timeline(),now,timelinePrefs.days())
-                        sources.filter{it.enabled}.mapNotNull{source->
-                            val mask=dueTimelineMask(timelinePrefs.startupMask(source.id),engine.db.timeline().cursors(source.id),now,timelinePrefs.interval())
-                            if(mask==0)null else source to SyncSelection(mask)
-                        }
-                    }
-                }
-                for((source,selection) in due)CatalogWorker.enqueue(getApplication(),source,selection,startup=true)
+                CatalogWorker.enqueueDue(getApplication())
             }catch(e:CancellationException){throw e}
             catch(_:Exception){/* Optional startup scheduling must not block local playback. */}
         }
@@ -817,12 +807,16 @@ class MainModel(app:Application):AndroidViewModel(app) {
         val requested=knowledgeSyncTarget==PhysicalCatalogKey(m.source,m.id);knowledgeSyncTarget=null
         return requested
     }
+    private val catalogAhead=CatalogAhead()
+    /** Titles after [last], the last one that the list has loaded; see [CatalogAhead]. */
+    internal suspend fun catalogAfter(last:Media,count:Int):List<Media> =withContext(Dispatchers.IO){catalogAhead.after(last.source+"\n"+last.id,count).map(engine.crypto::media)}
     internal fun catalogPage(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?):Flow<PagingData<Media>> =
         catalogPagers.get(scope,navCountry,navCategory){ requested ->
             Pager(PagingConfig(pageSize=40,initialLoadSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)){
                 val pages=PhysicalPages(engine.db,requested,navCountry,navCategory)
                 CatalogWindowPagingSource(engine.db,requested.choice.favorites,requested.choice.sort==BrowseSort.MANUAL) { offset,limit ->
-                    pages.read(offset,limit).map(engine.crypto::media)
+                    // One more than the page is asked for, to know whether there is another one.
+                    pages.read(offset,limit).also{rows->rows.getOrNull(limit-2)?.let{catalogAhead.loaded(pages,it.source+"\n"+it.id,offset+limit-1)}}.map(engine.crypto::media)
                 }
             }.flow
         }
@@ -1799,7 +1793,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val railPosters=remember(request,railMode){PosterShelf()}
     VisibleCardEnrichment(active=active && (if(showRails)railLoad.index!=null else physicalReady) && !vm.busy && !vm.importing && !filterState.loading && !filterState.failed &&
         kind in setOf(MediaKind.MOVIE,MediaKind.SERIES),
-        media=media,projection=projection,grid=gridState,sources=ids,list=if(choice.layout==CatalogLayout.LIST)listState else null,paused=opened!=null,railCandidates=if(showRails)railPosters::visible else null)
+        media=media,projection=projection,grid=gridState,sources=ids,list=if(choice.layout==CatalogLayout.LIST)listState else null,paused=opened!=null,railCandidates=if(showRails)railPosters::visible else null,railAhead=railPosters::ahead,further=vm::catalogAfter)
     if(seamless && !showRails && active && opened==null && !restorePending)SeamlessAnchors(projection.orEmpty(),listState,gridState,choice.layout)
     // The same way back as from the details: the title that was in view, whatever number it has while bundles are read again.
     val left=rememberLeftAt(top){if(showRails)null else if(choice.layout==CatalogLayout.GRID)gridState.leftAt() else listState.leftAt()}
@@ -1873,8 +1867,9 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                         vm.identityEpoch to listState.layoutInfo.visibleItemsInfo.mapNotNull{i->
                             peekPresented(media,projection,i.index)
                         }
-                    }.collect{(_,visible)->vm.identityRunner.offer(visible)}
+                    }.collectLatest{(_,visible)->kotlinx.coroutines.delay(SCREEN_REST);vm.identityRunner.show(listState,visible)}
                 }
+                DisposableEffect(listState){onDispose{vm.identityRunner.hide(listState)}}
                 LazyColumn(state=listState,verticalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
                     items(projection?.size ?: media.itemCount,key=if(projection==null)media.itemKey{it.catalogKey()} else {i:Int->projection[i].media.catalogKey()}){i->presentedItem(media,projection,i)?.let{item->
                         Column((if(projection==null)Modifier else quietly()).joined(item.catalogKey(),item.variantCount)){

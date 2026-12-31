@@ -1,5 +1,7 @@
 # Automatic Poster Matching — v0.5.15 (37–39)
 
+*Changed since: from v0.9.3 (build 168) the identity of a bundle is the provider and the identifier, without the extension, and a provisional group with exactly one identifier stands with the same title in other languages. See [one identifier, one card](catalog-continuity.md#v093--one-identifier-one-card).*
+
 [Handbook](../README.md)
 
 Owner-authorized feature, based on the verified v0.5.14 code 36 application. Native Kotlin only: no additional dependency, permission, companion revision, AI model. Code 37 used already-loaded provider artwork only; code 38 permits bounded original artwork loads when explicitly opening details. Default Off; opt in to Observeren (shadow mode) or Automatisch. Existing local matching must also be enabled. Shadow gives a suggestion but never changes a group or metadata selection. Automatic uses conservative evidence; manual override remains available.

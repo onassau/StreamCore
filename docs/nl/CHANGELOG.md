@@ -2,7 +2,7 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.3 — Een snellere app (in ontwikkeling · build 166)
+## v0.9.3 — Een snellere app (in ontwikkeling · build 168)
 
 - **Importeren gaat sneller**, en films, series en zenders openen eerder en scrollen zonder wachten. Zoeken antwoordt sneller.
 - **Versies van een titel samenvoegen kost veel minder werk.** Dat draait op de achtergrond, dus de hele app merkt het.
@@ -13,9 +13,13 @@ De nieuwste versie staat bovenaan. Achter elke versie staat of het een onderteke
 - **Het volledige streamadres toont je naam en wachtwoord niet meer**, maar `*U*` en `*P*`.
 - **Herkende films schuiven meteen samen** (build 162), in elke lijst.
 - **Filters op genre, score, leeftijd en duur gebruiken alles wat bewaard is** (build 163).
+- **Eén kaart, wie de titel ook vond** (build 168). Een film stond soms nog twee keer naast elkaar, als de ene versie zijn beschrijving had van de release van een add-on en de andere van de testversie of een gekoppeld toestel. Dezelfde titel is nu één kaart.
 - **Eén kaart per titel, ook met twee accounts** (build 164).
 - **Een tabblad blijft zoals je het achterliet** (build 166): weergave, zoekwoorden, filters en plaats. Een tweede tik op hetzelfde tabblad begint opnieuw.
 - **Kies ook tijdens het zoeken je weergave** (build 166). Tik op de filterknop: het zoekveld wordt kleiner en de knop voor alles, categorieën of genres is terug. Terug brengt je naar de weergave van vóór het zoeken.
+- **De volgende posters staan eerder klaar** (build 167): tot 300 titels vooruit in de lader op wifi, 150 op wifi, 50 op mobiele data en 25 als de accu bijna leeg is. Wat je ziet gaat altijd voor, en waar je voorbij bent gescrold schuift naar achteren.
+- **Een bewaarde film op de tv houdt je telefoon niet meer op** (build 167). In de lader werkt hij dan juist alles bij.
+- **Je telefoon rust eerder** (build 167): als de tv klaar is, gepauzeerd is of uit staat, en als er niets te doen is. Op een echte accu is dit nog niet gemeten.
 
 Gemeten op een computer met een verzonnen catalogus, niet op een telefoon. De add-ons hoeven niet mee. [Hoe het werkt](../features/speed-and-data.md)
 

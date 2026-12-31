@@ -123,16 +123,20 @@ interface ProgressiveIdentityDao{
     @Query("SELECT * FROM pending_identity WHERE kind=:kind AND identityTitle=:title")
     suspend fun pending(kind:String,title:String):PendingIdentity?
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putPending(rows:List<PendingIdentity>)
-    @Query("SELECT * FROM pending_identity ORDER BY priority DESC,CASE WHEN kind=:preferred THEN 0 ELSE 1 END,queuedAt ASC,kind,identityTitle LIMIT :limit")
+    @Query("SELECT * FROM pending_identity ORDER BY CASE WHEN priority<0 THEN 0.5 ELSE priority END DESC,CASE WHEN kind=:preferred THEN 0 ELSE 1 END,queuedAt ASC,kind,identityTitle LIMIT :limit")
     suspend fun next(limit:Int,preferred:String=""):List<PendingIdentity>
     /** Titles that a match was just saved for, see MetadataCache.invalidateLocator. */
     @Query("SELECT * FROM pending_identity WHERE queuedAt=0 ORDER BY priority DESC,kind,identityTitle LIMIT 8")
     fun justMatched():kotlinx.coroutines.flow.Flow<List<PendingIdentity>>
     @Query("DELETE FROM pending_identity WHERE kind=:kind AND identityTitle=:title")
     suspend fun complete(kind:String,title:String)
-    @Query("DELETE FROM pending_identity WHERE rowid IN (SELECT rowid FROM pending_identity ORDER BY priority DESC,queuedAt ASC,kind,identityTitle LIMIT -1 OFFSET 512)")
+    @Query("DELETE FROM pending_identity WHERE rowid IN (SELECT rowid FROM pending_identity ORDER BY CASE WHEN priority<0 THEN 0.5 ELSE priority END DESC,queuedAt ASC,kind,identityTitle LIMIT -1 OFFSET 512)")
     suspend fun trimQueue()
     @Query("UPDATE pending_identity SET priority=1 WHERE priority>1") suspend fun lowerPending()
+    /** No longer on screen: after what is, but before the rest of the catalog. A title that was just matched keeps its place. */
+    @Query("UPDATE pending_identity SET priority=-1 WHERE priority=1 AND queuedAt!=0 AND kind=:kind AND identityTitle=:title") suspend fun leftScreen(kind:String,title:String)
+    /** What an earlier visit left behind. The titles that are on screen now report themselves. */
+    @Query("UPDATE pending_identity SET priority=-1 WHERE priority=1 AND queuedAt!=0") suspend fun leftScreen()
     @Query("SELECT COUNT(*) FROM pending_identity") suspend fun pendingCount():Int
     @Query("SELECT kind,priority,COUNT(*) AS count FROM pending_identity GROUP BY kind,priority")
     suspend fun queueCounts():List<IdentityQueueCount>

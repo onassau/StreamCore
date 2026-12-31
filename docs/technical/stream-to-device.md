@@ -42,7 +42,7 @@ No add-on, account, cloud or library is involved.
 - **One connection per account.** The player here closes before the TV starts, background work that reads streams stays away, and a stream that is passed on uses one connection at a time.
 - **A stored title uses no account.** It leaves the connection to others; see [On the TV](https://github.com/onassau/StreamCore-OfflineTravelCinema/blob/develop/docs/features/film-night.md). What worked for it is not remembered as the way for streams.
 - **Progress counts as watching here**: the same checkpoints, watched state and next episode, only for the profile that started it. Profiles cannot be switched during a session.
-- **Without this device the TV plays on**, unless this device passes the stream on or keeps the title. During a session it keeps the processor and Wi-Fi awake.
+- **Without this device the TV plays on**, unless this device passes the stream on or keeps the title. While it plays, it keeps the processor awake, and Wi-Fi only when the film passes through it. A session without movement [rests and then ends](data-and-battery.md#v093--awake-only-when-it-helps-build-167).
 - A player that says it plays, but shows no length and no moving clock, is treated as not started.
 - The provider's HTTP setting, account status and source state are checked as for local playback.
 
