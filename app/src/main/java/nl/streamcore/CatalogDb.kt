@@ -126,6 +126,7 @@ data class ManagedCatalog(@Embedded val row:VisibleCatalog,val country:String,va
 @DatabaseView(viewName="ordered_catalog",value=ORDERED_SQL)
 data class OrderedCatalog(@Embedded val row:ManagedCatalog,val countryRank:Long?,val groupRank:Long?,val itemRank:Long?)
 
+data class FoundProgramme(@Embedded val programme:VisibleProgramme,val channelId:String,val channelTitle:String)
 data class GuideSpan(val start:Long,val end:Long)
 @DatabaseView(viewName="visible_programmes",value="SELECT p.* FROM programmes p INNER JOIN active_guide a ON p.source=a.source AND p.generation=a.generation")
 data class VisibleProgramme(val source:String,val generation:String,val id:String,val channel:String,val title:String,val start:Long,val end:Long,val sealed:ByteArray,val normalizedTitle:String=SearchNormalizer.normalize(title))
@@ -300,6 +301,11 @@ interface CatalogDao {
     /** Films and series whose own title equals one of [titles]; the caller judges year, length and episode. */
     @Query("SELECT " + MEDIA_COLUMNS + " FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind IN ('MOVIE','SERIES') AND identityTitle IN (:titles) ORDER BY +kind,+source,+id LIMIT 200")
     suspend fun titlesInCatalog(sources:List<String>,titles:List<String>):List<VisibleCatalog>
+    /** What is on now or comes up, once per name with the first time that it is on. [channelTitle]: where. */
+    @Query(SEARCH_TERMS_CTE+" SELECT p.source,p.generation,p.id,p.channel,p.title,MIN(p.start) AS start,p.end,p.sealed,p.normalizedTitle,c.id AS channelId,c.title AS channelTitle FROM managed_catalog c INNER JOIN visible_programmes p ON p.source=c.source AND p.channel=c.epgId WHERE c.hidden=0 AND c.source IN (:sources) AND c.kind='TV' AND c.epgId!='' AND p.end>:now AND p.start<:until AND (instr(p.normalizedTitle,:normalizedSearch)>0 OR NOT EXISTS(SELECT 1 FROM search_terms WHERE term!='' AND instr(p.normalizedTitle,term)=0)) GROUP BY p.normalizedTitle ORDER BY 6 LIMIT 300")
+    suspend fun programmesNamed(sources:List<String>,normalizedSearch:String,queryTerms:String,now:Long,until:Long):List<FoundProgramme>
+    /** Another value after every change in what is hidden. */
+    @Query("SELECT (SELECT COUNT(*)||':'||COALESCE(SUM(rowid*(hidden+1)),0) FROM visibility_rules)||'/'||(SELECT COUNT(*)||':'||COALESCE(SUM(rowid),0) FROM country_overrides)") suspend fun visibilityStamp():String
     /** When the hits of a search are on, over all channels of the guide. A channel found by its name counts for the whole day. */
     @Query(SEARCH_TERMS_CTE+" SELECT DISTINCT CASE WHEN "+GUIDE_NAME+" THEN :start ELSE p.start END AS start,CASE WHEN "+GUIDE_NAME+" THEN :end ELSE p.end END AS `end` FROM managed_catalog c INNER JOIN visible_programmes p ON p.source=c.source AND p.channel=c.epgId"+GUIDE_CHANNELS+" AND p.end>:start AND p.start<:end AND :search!='' AND ("+GUIDE_NAME+" OR instr(p.normalizedTitle,:normalizedSearch)>0 OR NOT EXISTS(SELECT 1 FROM search_terms WHERE term!='' AND instr(p.normalizedTitle,term)=0))")
     fun guideHitTimes(sources:List<String>,search:String,start:Long,end:Long,excludedRegions:List<String> = emptyList(),groupName:String="",groupRegion:String="",onlyFavorites:Boolean=false,navCountry:String?=null,navCategory:String?=null,addedAfter:Long?=null,addedBefore:Long=Long.MAX_VALUE,profile:String=DEFAULT_WATCH_PROFILE,normalizedSearch:String=SearchNormalizer.normalize(search),queryTerms:String=SearchNormalizer.encodedTerms(search)):Flow<List<GuideSpan>>

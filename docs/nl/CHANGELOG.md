@@ -2,7 +2,7 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.4 — Eén kaart per film, en opruimen (in ontwikkeling · build 177)
+## v0.9.4 — Eén zoekveld voor alles (in ontwikkeling · build 177)
 
 **Een serie opent als serie** (build 177)
 
@@ -14,8 +14,16 @@ De nieuwste versie staat bovenaan. Achter elke versie staat of het een onderteke
 
 **Collecties** (build 176)
 
-- **Terug in de collecties brengt je naar waar je was**. Het overzicht begon weer bovenaan nadat je een collectie had geopend.
+- **Terug in de collecties brengt je naar waar je was.** Het overzicht begon weer bovenaan nadat je een collectie had geopend.
 - **Het overzicht werkt zijn collecties vanzelf af**, alsof je ze één voor één opent: eerst wat in beeld is, dan wat eronder staat, dan de rest. Boven de lijst staat hoeveel er nog zijn.
+
+**Eén zoekopdracht voor alles** (build 175)
+
+- **Films, series, acteurs en crew in één zoekopdracht**, met suggesties vanaf de tweede letter. Op **TV** staan zenders en programma's vooraan.
+- **Alle resultaten per soort** na de zoektoets, elk op een eigen rij. **Alle** opent de hele lijst met weergaven en filters; terug brengt je naar je resultaten.
+- **Het tabblad waar je bent staat bovenaan**, tenzij je precies de naam van een serie of persoon typt.
+- **Een persoon opent met alles waaraan die meewerkte.** Daarvoor is de Metadata Companion nodig.
+- Spaties, streepjes en accenten maken niet meer uit: `spiderman` vindt Spider-Man. Wat je typt blijft op je toestel. [Zo zoek je (Engels)](../features/search.md)
 
 **Een verkeerde film uit een bundel** (build 174)
 

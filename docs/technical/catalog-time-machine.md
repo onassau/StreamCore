@@ -2,7 +2,7 @@
 
 [Handbook](../README.md) · How to use it: [Time Machine](../features/time-machine.md)
 
-> **State now, 29 December 2026:** released since v0.6.7. It works per stream; per film is planned for [v0.9.4](../development/roadmap.md#planned-one-answer-and-one-form-of-storage). Current state: [What works, and how we know](../what-works.md).
+> **State now, 29 December 2026:** released since v0.6.7. It works per stream; per film is planned for [v0.9.5](../development/roadmap.md#planned-one-answer-and-one-form-of-storage). Current state: [What works, and how we know](../what-works.md).
 
 Providers change their catalog without telling you. Here you see it per day, and what is available plays from the same screen.
 

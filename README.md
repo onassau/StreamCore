@@ -19,7 +19,7 @@ You already have an IPTV subscription. StreamCore turns its endless list into so
 | Branch | [`main`](https://github.com/onassau/StreamCore/tree/main) | [`develop`](https://github.com/onassau/StreamCore/tree/develop) |
 | Version | **v0.9.3** (build 169) | **v0.9.4** (build 177) |
 | Get it | [**Download the app**](https://github.com/onassau/StreamCore/releases/tag/v0.9.3) | [Test build](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| What’s new | [Changes in v0.9.3](CHANGELOG.md#v093--a-faster-app-signed-release--build-169) | [Changes in v0.9.4](CHANGELOG.md#v094--one-card-per-film-and-a-tidy-up-in-development--build-177) |
+| What’s new | [Changes in v0.9.3](CHANGELOG.md#v093--a-faster-app-signed-release--build-169) | [Changes in v0.9.4](CHANGELOG.md#v094--one-search-for-everything-in-development--build-177) |
 <!-- /version -->
 
 New here? Go to [Get started](#get-started). Test builds install next to the stable app: [how that works](docs/guide/installation.md#test-builds).
@@ -62,6 +62,16 @@ One title in the spotlight, rows of posters below it. Sort them by channel or by
 ![Four views: large list, small list, large grid and small grid.](docs/diagrams/tour/grid.svg)
 
 [Read more about browsing](docs/guide/catalog.md) · In the app: the round button next to the search field
+
+<img src="docs/images/showcase/en/search.webp" alt="Type it, find it. Suggestions while you type, and all results per kind." width="100%">
+
+### Type it, find it
+
+Half a title, or only the name of an actor? From the second letter you see movies, series and people together. Tap the one you mean, or open everything that fits. For people you add the free Metadata Companion.
+
+![Type two letters, get one answer in groups, open the film or the person.](docs/diagrams/tour/search-one.svg)
+
+[Read more about searching](docs/features/search.md) · In the app: the search field in **Movies**, **Series** and **TV**
 
 <img src="docs/images/showcase/en/tv.webp" alt="What is on right now? TV channels with the current programme and a TV guide." width="100%">
 
@@ -178,7 +188,7 @@ StreamCore is complete by itself. Three optional apps each add something of thei
 | [Failover](docs/features/failover.md) to another version | **Settings > Profile and privacy > Continue watching and history** |
 | [Audio and subtitle languages](docs/guide/playback.md#languages) you prefer | **Settings > Preferences > Languages and subtitles** |
 | [Rows by channel or genre](docs/guide/catalog.md), or one list | The round button next to the search field |
-| [Search](docs/features/search.md) with words in any order | The search field in every tab |
+| [Search](docs/features/search.md) for movies, series and people, with suggestions | The search field in every tab |
 | [TV and guide](docs/features/tv-guide.md) | The **TV** tab |
 | [Stream to a TV](docs/features/stream-to-tv.md) | The cast icon in the player |
 | [Series progress](docs/features/series.md) and new episodes | The **Series** tab |

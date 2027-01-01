@@ -2,7 +2,7 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.4 — One card per film, and a tidy-up (in development · build 177)
+## v0.9.4 — One search for everything (in development · build 177)
 
 **A series opens as a series** (build 177)
 
@@ -16,6 +16,16 @@ Newest version first. Every heading says whether it is a signed release or a ver
 
 - **Back leads to where you were.** The overview of collections started at the top again after you opened one.
 - **The overview works through its collections by itself**, as if you opened them one by one. What is on screen goes first, then what is below it, then the rest. The line above the collections tells how many are left. [How it works](docs/technical/film-series.md#the-queue-of-the-overview).
+
+**One search for movies, series, cast and crew** (build 175)
+
+![Type two letters, get one answer in groups, open the film or the person](docs/diagrams/tour/search-one.svg)
+
+- **Suggestions while you type**, from the second letter: the best three movies, series and people. In **TV**, channels and programmes come first.
+- **All results per kind** after the search key, one row for each. **All** opens the whole list with its views and filters, and back returns to your results.
+- **The tab you are in comes first**, unless what you type is exactly the name of a series or a person.
+- **People open with everything they worked on.** They come from the descriptions on your device, so the Metadata Companion is needed for them.
+- Spaces, hyphens and accents no longer matter: `spiderman` finds Spider-Man. Nothing you type leaves the device. [How to search](docs/features/search.md)
 
 **A wrong film out of a bundle** (build 174)
 
