@@ -4,7 +4,7 @@
 
 **IPTV, the way it should be. Krachtig. Geen reclame. Geen onzin.**
 
-[![Ondertekende release](../badges/release.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.9.3)
+[![Ondertekende release](../badges/release.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.9.4)
 [![Ontwikkelversie](../badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
 [![Android CI (develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalogusintegratie (develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
@@ -17,9 +17,9 @@ Je hebt al een IPTV-abonnement. StreamCore maakt van die eindeloze lijst iets da
 | | Stabiel | In ontwikkeling |
 | --- | --- | --- |
 | Branch | [`main`](https://github.com/onassau/StreamCore/tree/main) | [`develop`](https://github.com/onassau/StreamCore/tree/develop) |
-| Versie | **v0.9.3** (build 169) | **v0.9.3** (build 169) |
-| Ophalen | [**Download de app**](https://github.com/onassau/StreamCore/releases/tag/v0.9.3) | [Testversie](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| Wat is er nieuw | [Wijzigingen in v0.9.3](CHANGELOG.md#v093--een-snellere-app-ondertekende-release--build-169) | [Wijzigingen in v0.9.3](CHANGELOG.md#v093--een-snellere-app-ondertekende-release--build-169) |
+| Versie | **v0.9.4** (build 178) | **v0.9.4** (build 178) |
+| Ophalen | [**Download de app**](https://github.com/onassau/StreamCore/releases/tag/v0.9.4) | [Testversie](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| Wat is er nieuw | [Wijzigingen in v0.9.4](CHANGELOG.md#v094--eén-zoekveld-voor-alles-ondertekende-release--build-178) | [Wijzigingen in v0.9.4](CHANGELOG.md#v094--eén-zoekveld-voor-alles-ondertekende-release--build-178) |
 <!-- /version -->
 
 Nieuw hier? Ga naar [Zo begin je](#zo-begin-je). Testversies komen naast de stabiele app te staan: [zo werkt dat](handleiding.md#testversies).
@@ -62,6 +62,16 @@ Eén titel in de schijnwerpers, met rijen posters eronder. Sorteer ze per kanaal
 ![Vier weergaven: grote lijst, kleine lijst, groot raster en klein raster.](../diagrams/tour/grid-nl.svg)
 
 [Meer over bladeren](handleiding.md#films-series-en-zenders) · In de app: de ronde knop naast het zoekveld
+
+<img src="../images/showcase/nl/search.webp" alt="Typ het, vind het. Suggesties tijdens het typen, en alle resultaten per soort." width="100%">
+
+### Typ het, vind het
+
+Een halve titel, of alleen de naam van een acteur? Vanaf de tweede letter zie je films, series en mensen bij elkaar. Tik op wat je bedoelt, of open alles wat past. Voor mensen voeg je de gratis Metadata Companion toe.
+
+![Typ twee letters, krijg één antwoord in groepen, open de film of de persoon.](../diagrams/tour/search-one-nl.svg)
+
+[Meer over zoeken](../features/search.md) · In de app: het zoekveld in **Films**, **Series** en **TV**
 
 <img src="../images/showcase/nl/tv.webp" alt="Wat is er nu op tv? Zenders met het programma van nu, en een tv-gids." width="100%">
 
@@ -178,7 +188,7 @@ StreamCore is compleet op zichzelf. Drie optionele apps voegen elk iets eigens t
 | [Failover](../features/failover.md) naar een andere versie | **Instellingen > Profiel en privacy > Verder kijken en geschiedenis** |
 | [Talen](handleiding.md#kijken) voor geluid en ondertitels | **Instellingen > Voorkeuren > Talen en ondertiteling** |
 | [Rijen per kanaal of genre](handleiding.md#films-series-en-zenders), of één lijst | De ronde knop naast het zoekveld |
-| [Zoeken](../features/search.md) met woorden in elke volgorde | Het zoekveld in elk tabblad |
+| [Zoeken](../features/search.md) naar films, series en mensen, met suggesties | Het zoekveld in elk tabblad |
 | [Tv en gids](../features/tv-guide.md) | Het tabblad **TV** |
 | [Streamen naar een tv](../features/stream-to-tv.md) | Het cast-icoon in de speler |
 | [Voortgang van series](../features/series.md) en nieuwe afleveringen | Het tabblad **Series** |
@@ -201,7 +211,7 @@ Geen abonnement bij de hand? De demo vult de app met 49 verzonnen films, 15 seri
 
 ![Installeer de app, voeg een bron of de demo toe, en kijk.](../diagrams/tour/start-nl.svg)
 
-1. **Installeer.** [Download StreamCore v0.9.3](https://github.com/onassau/StreamCore/releases/tag/v0.9.3) en open het bestand op je telefoon of tablet.
+1. **Installeer.** [Download StreamCore v0.9.4](https://github.com/onassau/StreamCore/releases/tag/v0.9.4) en open het bestand op je telefoon of tablet.
 2. **Voeg je abonnement toe.** Vul het account of de afspeellijst van je provider in, of kies de demo.
 3. **Kijk.** StreamCore haalt je films, series en zenders op en ruimt ze op.
 
@@ -211,21 +221,17 @@ StreamCore speelt de bronnen die je zelf invult. Er zitten geen zenders, films o
 
 ## Laatste releasenotes
 
-**v0.8.1 (build 113), stabiel**v0.9.3 (build 169), stabiel, 31 december 2026**
+**v0.9.4 (build 178), stabiel, 1 januari 2027**
 
-Alles sinds v0.8.1 in één release:
+- Eén zoekopdracht voor films, series, acteurs en crew, met suggesties terwijl je typt.
+- Een serie opent met zijn seizoenen, en Afspelen start de volgende aflevering.
+- Haal een verkeerde film uit een bundel, en hij blijft eruit.
+- Een match die je kiest wordt meteen opgeslagen.
+- Het overzicht van collecties zoekt zijn films vanzelf op, en terug brengt je naar waar je was.
 
-- Een grote catalogus importeren, openen, scrollen en doorzoeken gaat sneller.
-- Posters en beschrijvingen blijven op je toestel, dus scrollen kost minder data.
-- Versies van een film komen samen terwijl je kijkt, en twee accounts bij één provider tonen elke stream één keer.
-- Tv en de gids delen één tabblad, met de gids als tijdlijn.
-- Nieuwe en populaire titels staan vooraan, en een tabblad blijft zoals je het achterliet.
-- MKV-films spelen ook op een tv die geen MKV kent.
-- Met de add-ons: foto's van de cast, extra ondertitels, een film naar een ander toestel sturen, en films zonder internet.
+[De volledige releasenotes (Engels)](../releases/v0.9.4.md). De release hiervoor is [v0.9.3](../releases/v0.9.3.md).
 
-[De volledige releasenotes (Engels)](../releases/v0.9.3.md). De release hiervoor is [v0.8.1](../releases/v0.8.1.md).
-
-tisch getest met verzonnen titels. Wat op een echte telefoon of tv is geprobeerd, staat [eerlijk op een rij](../what-works.md#tried-on-a-real-device). [Alle wijzigingen, per versie](CHANGELOG.md)
+Nieuwe functies worden automatisch getest met verzonnen titels. Wat op een echte telefoon of tv is geprobeerd, staat [eerlijk op een rij](../what-works.md#tried-on-a-real-device). [Alle wijzigingen, per versie](CHANGELOG.md)
 
 ## Privacy
 

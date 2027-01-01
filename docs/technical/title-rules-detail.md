@@ -2,7 +2,7 @@
 
 [Handbook](../README.md)
 
-> **State now, 29 December 2026:** released in v0.8.0. That title rules do not bring streams together in a bundle is still true, and planned for [v0.9.4](../development/roadmap.md#planned-the-order-until-v10). Current state: [What works, and how we know](../what-works.md).
+> **State now, 29 December 2026:** released in v0.8.0. That title rules do not bring streams together in a bundle is still true, and planned for [v0.9.5](../development/roadmap.md#planned-the-order-until-v10). Current state: [What works, and how we know](../what-works.md).
 
 Owner requested a low-overhead single Core development increment on 23 December 2026. No new Companion or signing work.
 

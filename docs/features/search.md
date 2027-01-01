@@ -1,38 +1,59 @@
 # Searching
 
-<img src="../images/showcase/en/search.webp" alt="Type it, find it. A film found by title, and its page." width="100%">
+<img src="../images/showcase/en/search.webp" alt="Type it, find it. Suggestions while you type, and all results per kind." width="100%">
 
-You remember half of the title. Type it in any order and find the film once.
+You remember half of a title, or only who was in it. Type a few letters, and movies, series, cast and crew come up together.
 
-![Type words in any order, all known titles are compared, one card is found.](../diagrams/tour/search.svg)
+![Type two letters, get one answer in groups, open the film or the person.](../diagrams/tour/search-one.svg)
+
+## Before you begin
+
+- Import at least one [source](../guide/sources.md).
+- For cast and crew you also need the [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/film-information.md). Movies, series and channels are found without it.
 
 ## How to search
 
-1. Tap the search field in **Movies**, **Series**, **TV** or **Library**.
-2. Type what you remember. Half words, no capitals and no accents are fine.
-3. Tap the title you mean.
+1. Tap the search field in **Movies**, **Series** or **TV**.
+2. Type two letters or more. The best three of every group appear at once.
+3. Tap a suggestion to open it. A person opens with everything they worked on.
+4. Not in the list yet? Tap the search key of the keyboard, or **Show all results**. Every group is now a row that you can swipe.
+5. Tap **All** behind a group to see the whole list, with its own views and filters.
 
-`potter harry` finds the same as `Harry Potter`. Every word has to be in the title.
+You are done when the title or the person you meant is open. Back takes you to your results, at the same place.
+
+## What you may type
+
+![Type words in any order, all known titles are compared, one card is found.](../diagrams/tour/search.svg)
+
+- **Words in any order, and half words.** `potter harry` finds the same as `Harry Potter`. Every word has to be in the name.
+- **Without capitals, accents, spaces or hyphens.** `spiderman` finds `Spider-Man`.
+- **The title in another language**, when StreamCore knows both. That comes from the Metadata Companion too. The line under the title then says which other name was found.
+
+Each movie is there once, however many versions or accounts it has. Hidden groups and sources that are off stay out.
+
+## Which group comes first
+
+The tab you are in goes first: from **Series**, series are on top. One thing goes before that: a name that is exactly what you typed. Type the full name of an actor in **Movies**, and that actor is on top. A group where the letters are only found in the middle of a word goes down.
+
+In **TV** you find channels and programmes first, then movies, series and people.
 
 ## Choosing how you see the hits
 
-While you type, the search field is wide. Tap the filter button, or the search key of the keyboard. The field gets smaller and the view button is back: everything in one list, grouped by channel, or genres. On **TV** you switch between channels and guide the same way.
+Tap the filter button, or **All** behind the group of your own tab. You get the list with the view button: everything in one list, grouped by channel, or genres. On **TV** you switch between channels and guide the same way.
 
 ## Starting over
 
-With the keyboard open, back closes the keyboard. Back once more clears the search and returns to the view you had before it. The cross in the field does that at once. Your other filters stay.
+With the keyboard open, back closes the keyboard. Back once more goes from the list to the results, and then clears the search and returns to the view you had before it. The cross in the field does that at once. Your other filters stay.
 
-## Other titles
+## Searching in the guide and the library
 
-Does your provider use the Dutch title and do you know the English one? StreamCore finds it when it knows both, and that comes from the [Metadata Companion](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/docs/features/film-information.md).
-
-## Searching for a programme
-
-In the [TV guide](tv-guide.md) you find programmes as well as channels, and the hits stay on the timeline.
+In the [TV guide](tv-guide.md) you find programmes as well as channels, and the hits stay on the timeline. The **Library** searches what you keep there.
 
 ## Limits
 
-Each tab searches its own list. One search for films, series and people, with suggestions while you type, [is planned](../development/search-suggestions.md).
+- Somebody can only be found once a title they worked on has its description. The longer StreamCore has been looking up titles, the more people you find.
+- Searching asks nothing online. What you type stays on your device.
+- New titles and people take part a few seconds after they come in.
 
 ## Related
 

@@ -35,7 +35,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
@@ -180,8 +182,10 @@ internal const val MAX_TITLE_SEARCHES=5
 }
 
 // --- one series ------------------------------------------------------------------------------------------------
-@Composable internal fun FilmSeriesPage(key:String,vm:MainModel,back:()->Unit,close:()->Unit,covered:Boolean=false,openMedia:(Media)->Unit){
-    val all=rememberFilmSeries(vm)
+@Composable internal fun FilmSeriesPage(key:String,vm:MainModel,back:()->Unit,close:()->Unit,covered:Boolean=false,
+    /** The collections, when the screen around it reads them already. */
+    read:@Composable ()->List<FilmSeries>?={rememberFilmSeries(vm)},openMedia:(Media)->Unit){
+    val all=read()
     val series=all?.firstOrNull{it.key==key}
     if(series==null){
         Column(Modifier.fillMaxSize()){
@@ -323,7 +327,7 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
 }
 
 // --- all series ------------------------------------------------------------------------------------------------
-@Composable internal fun FilmSeriesCard(series:FilmSeries,seen:Set<PhysicalCatalogKey>,modifier:Modifier=Modifier,open:()->Unit){
+@Composable internal fun FilmSeriesCard(series:FilmSeries,seen:Set<PhysicalCatalogKey>,modifier:Modifier=Modifier,busy:Boolean=false,open:()->Unit){
     val image=rememberExternalArt(series.cover?.ref,landscape=true)
     val p=remember(series,seen){seriesProgress(series,seen)}
     val glow=stageGlow()
@@ -338,15 +342,14 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
             Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()){
                 Column(Modifier.padding(horizontal=12.dp).padding(bottom=8.dp)){
                     Text(series.title,color=Color.White,style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.Bold,maxLines=2,overflow=TextOverflow.Ellipsis)
-                    Text(p.label(),color=Color.White.copy(alpha=.82f),style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis)
+                    Text(if(busy)tr("Controleren…") else p.label(),color=Color.White.copy(alpha=.82f),style=MaterialTheme.typography.bodySmall,maxLines=1,overflow=TextOverflow.Ellipsis)
                 }
                 if(p.seen>0)Box(Modifier.fillMaxWidth().height(4.dp).background(Color.White.copy(alpha=.25f))){Box(Modifier.fillMaxWidth(p.fraction).fillMaxHeight().background(MaterialTheme.colorScheme.primary))}
             }
         }
     }
 }
-@Composable internal fun FilmSeriesOverview(vm:MainModel,back:()->Unit,close:()->Unit,open:(String)->Unit){
-    val all=rememberFilmSeries(vm)
+@Composable internal fun FilmSeriesOverview(vm:MainModel,all:List<FilmSeries>?,queue:CollectionQueue,back:()->Unit,close:()->Unit,open:(String)->Unit){
     val seen=seenFilms(vm)
     var query by rememberSaveable{mutableStateOf("")}
     var top by rememberSaveable{mutableIntStateOf(0)}
@@ -362,10 +365,26 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
     var sort by rememberSaveable{mutableStateOf(SeriesSort.POPULAR)}
     val filter=SeriesFilter(query,films,rating.toDouble(),popular,complete,catalog,story,watch,genre,sort)
     val shown=remember(all,seen,filter){all?.let{filterSeries(it,seen,filter)}}
+    // The place of an earlier visit only exists once the collections are there; until then another list stands in for it.
+    val kept=rememberGridFrom(top)
+    val left=rememberLeftAt(top){kept.leftAt()}
+    var looking by remember(left){mutableStateOf(left!=null)}
+    if(looking && shown!=null)SideEffect{
+        // The number can have changed while the films were looked up; the collection itself is what the user was looking at.
+        val at=shown.indexOfFirst{it.key==left?.key}
+        if(looking && at>=0)kept.requestScrollToItem(at+1,left!!.offset)
+        looking=false
+    }
+    val waiting=rememberLazyGridState()
+    SideEffect{val keys=shown.orEmpty().map{it.key};if(queue.shown!=keys)queue.shown=keys}
+    LaunchedEffect(kept,queue){snapshotFlow{if(kept.isScrollInProgress)null else kept.layoutInfo.visibleItemsInfo.mapNotNull{it.key as? String}}.distinctUntilChanged().collectLatest{keys->
+        if(keys!=null){delay(SCREEN_REST);queue.look(keys.filter{it in queue.shown})}
+    }}
+    DisposableEffect(queue){onDispose{queue.visible=emptySet()}}
     Column(Modifier.widthIn(max=1200.dp).fillMaxSize()){
         SettingsBar(tr("Collecties"),back,close)
         if(all==null)LinearProgressIndicator(Modifier.fillMaxWidth())
-        LazyVerticalGrid(GridCells.Adaptive(300.dp),Modifier.weight(1f).testTag("series-overview"),state=rememberGridFrom(top),contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
+        LazyVerticalGrid(GridCells.Adaptive(300.dp),Modifier.weight(1f).testTag("series-overview"),state=if(shown==null)waiting else kept,contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
             horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
             item(key="filters",span={GridItemSpan(maxLineSpan)}){
                 Column(verticalArrangement=Arrangement.spacedBy(4.dp)){
@@ -388,15 +407,28 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
                         Text(shown?.let{if(it.size==1)tr("1 collectie") else tr("{0} collecties",it.size)}.orEmpty(),Modifier.weight(1f).padding(vertical=8.dp),style=MaterialTheme.typography.titleMedium)
                         if(filter.copy(inCatalog=false).active || !catalog)TextButton(onClick={films=0;rating=0f;popular=false;complete=false;catalog=true;story=false;watch=SeriesWatch.ALL;genre=""}){Text(tr("Filters wissen"))}
                     }
+                    if(all==null || all.isNotEmpty())QueueLine(queue,all)
                 }
             }
+            if(shown==null)items(4,key={"waiting:$it"}){Surface(Modifier.fillMaxWidth().aspectRatio(16f/9f),shape=MaterialTheme.shapes.medium,color=MaterialTheme.colorScheme.surfaceContainer){}}
             if(shown?.isEmpty()==true)item(key="empty",span={GridItemSpan(maxLineSpan)}){
                 if(all.orEmpty().isEmpty())Empty(tr("Nog geen collecties"),tr("De Metadata-add-on levert de filmreeksen aan. Koppel hem of werk hem bij via Instellingen › Add-ons › Metadata; daarna vult deze pagina zich vanzelf."))
                 else Empty(tr("Geen collecties"),tr("Geen reeks voldoet aan deze keuze. Wis een filter."))
             }
-            items(shown.orEmpty(),key={it.key}){s->FilmSeriesCard(s,seen,quietly(Modifier.fillMaxWidth())){open(s.key)}}
+            items(shown.orEmpty(),key={it.key}){s->FilmSeriesCard(s,seen,quietly(Modifier.fillMaxWidth()),busy=queue.current==s.key){open(s.key)}}
         }
     }
+}
+/** How far the queue is. Always there, so nothing moves when it is done. */
+@Composable private fun QueueLine(queue:CollectionQueue,all:List<FilmSeries>?){
+    val waiting=remember(queue,all){derivedStateOf{queue.waiting(all.orEmpty())}}.value
+    Text(when{
+        all==null->tr("Collecties worden geladen…")
+        queue.off->tr("Automatische metadata staat uit")
+        waiting==0->tr("Alle collecties zijn bijgewerkt")
+        queue.limit!=null && all!=null && queue.next(all)==null->if(waiting==1)tr("Nog 1 collectie bij te werken · verder op wifi") else tr("Nog {0} collecties bij te werken · verder op wifi",waiting)
+        else->if(waiting==1)tr("Nog 1 collectie bij te werken") else tr("Nog {0} collecties bij te werken",waiting)
+    },Modifier.padding(bottom=6.dp).testTag("collection-queue"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
 }
 @Composable private fun <T> MenuChip(label:String,on:Boolean,values:List<T>,selected:T,name:(T)->String,icon:androidx.compose.ui.graphics.vector.ImageVector?=null,choose:(T)->Unit){
     var menu by remember{mutableStateOf(false)}

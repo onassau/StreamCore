@@ -187,8 +187,8 @@ def proven():
 
 
 def one_answer():
-    p = Picture("Planned for v0.9.4: one answer and one form", "Now three parts of the app each decide whether a title is in the catalog. Planned: one recognition that weighs evidence, identity and your decisions, and on top of it one form of storage that travelling profiles and the encrypted backup both use.", 542, 1100)
-    p.text(270, 46, "Now", 27, SOFT).text(820, 46, "Planned for v0.9.4", 27, MINT).rect(24, 66, 492, 452).rect(584, 66, 492, 452)
+    p = Picture("Planned for v0.9.5: one answer and one form", "Now three parts of the app each decide whether a title is in the catalog. Planned: one recognition that weighs evidence, identity and your decisions, and on top of it one form of storage that travelling profiles and the encrypted backup both use.", 542, 1100)
+    p.text(270, 46, "Now", 27, SOFT).text(820, 46, "Planned for v0.9.5", 27, MINT).rect(24, 66, 492, 452).rect(584, 66, 492, 452)
     p.path("M536 270l14 13l-14 13", MINT, 5)
     for i, (a, b) in enumerate((("Lists, film series, people", "own rules"), ("Related titles", "own rules"), ("TV guide", "own rules"))):
         p.rect(48, 92 + i * 86, 444, 70, 14, PANEL, GOLD, 2).text(66, 134 + i * 86, a, 21, TEXT, True, "start").text(474, 134 + i * 86, b, 18, GOLD, True, "end")
@@ -197,7 +197,7 @@ def one_answer():
     p.path("M830 130V154m-8 -9l8 10l8 -10", MINT, 4).box(608, 162, 442, 84, "One recognition", ("Evidence · identity · your decisions",), True)
     p.path("M830 250V288m-8 -9l8 10l8 -10", MINT, 4).box(608, 296, 442, 82, "One form of what you keep", ("Designed once, belongs to the film",), True)
     p.path("M719 382V404m-8 -9l8 10l8 -10M939 382V404m-8 -9l8 10l8 -10", MINT, 4)
-    p.box(608, 412, 214, 82, "Profiles", ("that travel · v0.9.6",), False, True, 16).box(836, 412, 214, 82, "Backup", ("encrypted · v0.9.7",), False, True, 16)
+    p.box(608, 412, 214, 82, "Profiles", ("that travel · v0.9.6",), False, True, 16).box(836, 412, 214, 82, "Backup", ("encrypted · v0.9.8",), False, True, 16)
     p.save("../one-answer")
 
 
@@ -341,6 +341,13 @@ def new_steps():
                      ("Woorden in elke volgorde", "Typ twee woorden in elke volgorde, StreamCore kijkt in elke titel die het van een film kent, en toont de film één keer.", ("Typ", "Elke volgorde,", "ook halve woorden"), ("Vergelijk", "Ook de titel in", "andere talen"), ("Gevonden", "Eén kaart, alle", "versies"))),
           (lambda n: field("kaap wachter" if n else "cape keeper"), lambda n: names, lambda n: lambda p, x, y: p.poster(x - 40, y + 2, 80, 112, "blue").check(x + 52, y + 24, 1.3)))
 
+    def groups(p, x, y):
+        for i, color in enumerate((MINT, SOFT, GOLD)): p.rect(x - 84, y + 6 + i * 38, 168, 32, 8, CARD, EDGE, 2).rect(x - 76, y + 11 + i * 38, 16, 22, 3, color, "none", 0).rect(x - 50, y + 19 + i * 38, (110, 84, 96)[i], 6, 3, color, "none", 0)
+    def opened(p, x, y): p.poster(x - 82, y + 6, 72, 102, "blue"); face(p, x + 42, y + 58, GOLD, 1.3)
+    three("search-one", (("One search for everything", "Type a few letters, StreamCore answers with films, series and people in groups, and a tap opens the one you mean.", ("Type", "Two letters", "are enough"), ("One answer", "Movies, series,", "cast and crew"), ("Open", "The film, or all", "work of a person")),
+                         ("Eén zoekveld voor alles", "Typ een paar letters, StreamCore antwoordt met films, series en mensen in groepen, en een tik opent wat je bedoelt.", ("Typ", "Twee letters", "is genoeg"), ("Eén antwoord", "Films, series,", "acteurs en crew"), ("Open", "De film, of al het", "werk van iemand"))),
+          (lambda n: field("sto"), lambda n: groups, lambda n: opened))
+
     def pick(p, x, y): p.rect(x - 60, y + 14, 120, 40, 12, CARD, MINT, 3).text(x, y + 41, "English", 19).rect(x - 60, y + 66, 120, 40, 12, BG, EDGE, 2).text(x, y + 93, "Nederlands", 19, SOFT)
     def screens(p, x, y): p.phone(x - 78, y + 6, 66, 112).phone(x + 12, y + 6, 66, 112).text(x - 45, y + 70, "EN", 21, MINT).text(x + 45, y + 70, "NL", 21, MINT)
     def own(p, x, y): p.poster(x - 40, y, 80, 92, "blue").text(x, y + 116, "Asfaltkoning", 18)
@@ -385,8 +392,8 @@ for x, n in (("", 0), ("-nl", 1)):
                       ("Eén tik vult de app", "Links een lege app met een demoknop. Rechts de app gevuld met films, series en zenders.", "Leeg", "Eén tik later", "49 films · 15 series · 14 zenders"))[n])
     privacy("privacy" + x, (("What stays and what leaves", "Catalog, history, passwords, profiles and choices stay on the device. Only what you switch on asks something outside.", "Stays on your device", "Only if you want", ("Catalog", "History", "Passwords", "Profiles", "Choices", "Settings"), ("Film details", "Trailers", "Own devices"), ("No account, no ads,", "no tracking.")),
                             ("Wat blijft en wat weggaat", "Catalogus, geschiedenis, wachtwoorden, profielen en keuzes blijven op het toestel. Alleen wat je aanzet, vraagt iets buiten het toestel.", "Blijft op je toestel", "Alleen als jij wilt", ("Catalogus", "Geschiedenis", "Wachtwoorden", "Profielen", "Keuzes", "Instellingen"), ("Filmgegevens", "Trailers", "Eigen toestellen"), ("Geen account, geen reclame,", "geen tracking.")))[n])
-    roadmap("roadmap" + x, (("Where StreamCore is going", "Now: version 0.9.3. Next: one search, profiles on every device and an encrypted backup. Later: Android TV and family controls.", (("Now · v0.9.3", ("TV and guide", "Watch elsewhere", "Without internet", "A faster app")), ("Next", ("One search", "Profiles on", "every device", "Encrypted backup")), ("Later", ("Android TV", "Family controls", "Shared lookups", "Statistics")))),
-                            ("Waar StreamCore naartoe gaat", "Nu: versie 0.9.3. Hierna: één zoekfunctie, profielen op elk apparaat en een versleutelde back-up. Later: Android TV en gezinsbeheer.", (("Nu · v0.9.3", ("Tv en gids", "Elders verder", "Zonder internet", "Snellere app")), ("Hierna", ("Eén zoekfunctie", "Profielen op", "elk apparaat", "Veilige back-up")), ("Later", ("Android TV", "Gezinsbeheer", "Samen opzoeken", "Statistieken")))))[n])
+    roadmap("roadmap" + x, (("Where StreamCore is going", "Now: version 0.9.4. Next: tidying up, profiles on every device and an encrypted backup. Later: Android TV and family controls.", (("Now · v0.9.4", ("TV and guide", "Watch elsewhere", "Without internet", "One search")), ("Next", ("Tidying up", "Profiles on", "every device", "Encrypted backup")), ("Later", ("Android TV", "Family controls", "Shared lookups", "Statistics")))),
+                            ("Waar StreamCore naartoe gaat", "Nu: versie 0.9.4. Hierna: opruimen, profielen op elk apparaat en een versleutelde back-up. Later: Android TV en gezinsbeheer.", (("Nu · v0.9.4", ("Tv en gids", "Elders verder", "Zonder internet", "Eén zoekfunctie")), ("Hierna", ("Opruimen", "Profielen op", "elk apparaat", "Veilige back-up")), ("Later", ("Android TV", "Gezinsbeheer", "Samen opzoeken", "Statistieken")))))[n])
     start("start" + x, *(("Three steps to your first film", "Install the app, add your own source or the demo, and watch.", ("Install", "Download the", "signed APK"), ("Add a source", "Your provider,", "or the demo"), ("Watch", "Sync and", "press play")),
                          ("Drie stappen naar je eerste film", "Installeer de app, voeg je eigen bron of de demo toe, en kijk.", ("Installeer", "Download de", "ondertekende APK"), ("Bron", "Je provider,", "of de demo"), ("Kijk", "Synchroniseer", "en speel af")))[n])
     versions("versions" + x, *(("How a version reaches you", "Every change is tested, then signed after the owner approves, and then offered as a download that updates the installed app.", ("Tested", "Test build", "from develop"), ("Signed", "After approval", "by the owner"), ("Yours", "Updates your", "installed app")),

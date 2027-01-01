@@ -10,6 +10,8 @@ import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -107,7 +109,7 @@ internal data class PersonState(val shelf:PersonShelf?=null,val loading:Boolean=
     return PersonState(shelf,shelf==null && problem==null,problem.takeIf{shelf==null})
 }
 
-@Composable private fun PersonPhoto(person:CreditedPerson,shape:Shape,style:TextStyle,modifier:Modifier,large:Boolean=false,wanted:Boolean=true){
+@Composable internal fun PersonPhoto(person:CreditedPerson,shape:Shape,style:TextStyle,modifier:Modifier,large:Boolean=false,wanted:Boolean=true){
     val context=LocalContext.current.applicationContext
     val ref=remember(person.namespace,person.photo){person.photo?.let{Collections.engine(context).pictureRef(person.namespace,it)}}
     // The small one is often there already and stands in for the large one.
@@ -167,7 +169,7 @@ private val COUNTS_GAP=2.dp
 }
 private fun Modifier.clipToWidth()=clip(androidx.compose.ui.graphics.RectangleShape)
 /** [covered]: somebody's page or another title lies over this row, so it asks nothing. [record] null: nothing is known yet. Then the row keeps its place while [loading], and says so when nothing came. */
-@Composable internal fun PeopleSections(record:MetadataRecord?,loading:Boolean,language:String,vm:MainModel,covered:Boolean=false,open:(CreditedPerson)->Unit){
+@Composable internal fun PeopleSections(record:MetadataRecord?,loading:Boolean,language:String,vm:MainModel,covered:Boolean=false,crewOpen:Boolean=false,open:(CreditedPerson)->Unit){
     val credits=record?.extended
     val cast=remember(credits){creditedPeople(record?.provider.orEmpty(),credits?.cast.orEmpty())}
     val crew=remember(credits){creditedPeople(record?.provider.orEmpty(),credits?.crew.orEmpty())}
@@ -180,7 +182,7 @@ private fun Modifier.clipToWidth()=clip(androidx.compose.ui.graphics.RectangleSh
             else->Text(if(record==null)tr("Niet beschikbaar") else tr("Nog niet bekend"),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    if(crew.isNotEmpty())DetailSection(tr("Crew")){PeopleRow(crew,language,vm,covered,::show)}
+    if(crew.isNotEmpty())DetailSection(tr("Crew"),initiallyOpen=crewOpen){PeopleRow(crew,language,vm,covered,::show)}
 }
 
 internal enum class WorkKind{ALL,MOVIE,SERIES}
@@ -261,6 +263,8 @@ internal fun workGroup(e:WorkEntry,now:Long)=when{
     val groups=rememberSettled(kind,wanted.takeIf{shelf!=null},{grid.isScrollInProgress}){old,next->
         cardsThatStay(old,next,grid.layoutInfo.visibleItemsInfo.firstOrNull()?.key){it.ref}
     }.orEmpty()
+    // Closed by hand, for this page only: somebody else's page starts with everything open.
+    var closed by rememberSaveable{mutableStateOf(emptyList<String>())}
     val kinds=shelf!=null && shelf.films.total>0 && shelf.series.total>0 || kind!=WorkKind.ALL
     LazyVerticalGrid(GridCells.Adaptive(104.dp),modifier.widthIn(max=1200.dp).testTag("person-page"),state=grid,contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
         horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
@@ -273,8 +277,10 @@ internal fun workGroup(e:WorkEntry,now:Long)=when{
         }
         if(loading)items(9,key={"wait$it"}){Surface(Modifier.fillMaxWidth().aspectRatio(2f/3f),shape=MaterialTheme.shapes.small,color=placeholderFill()){}}
         for((group,entries) in groups){
-            item(key=group.key,span=wide){Text(group.label+" · "+entries.size,quietly().padding(top=6.dp).semantics{heading()},style=MaterialTheme.typography.titleMedium)}
-            items(entries,key={it.ref}){placed->val e=current[placed.ref] ?: placed;Box(quietly()){WorkCard(e){open(e)}}}
+            val open=group.name !in closed
+            // The number follows at once, like the totals at the top; the cards follow a moment later.
+            item(key=group.key,span=wide){WorkGroupTitle(group,wanted[group].orEmpty().size,open,quietly()){closed=if(open)closed+group.name else closed-group.name}}
+            if(open)items(entries,key={it.ref}){placed->val e=current[placed.ref] ?: placed;Box(quietly()){WorkCard(e){open(e)}}}
         }
         if(shelf!=null)item(key="foot",span=wide){Column(quietly(),verticalArrangement=Arrangement.spacedBy(6.dp)){
             if(shelf.entries.isEmpty())Text(tr("Nog geen films of series bekend."),style=MaterialTheme.typography.bodyMedium)
@@ -282,6 +288,16 @@ internal fun workGroup(e:WorkEntry,now:Long)=when{
             if(more>0)Text(tr("Nog {0} minder bekende titels tellen mee in het totaal, maar staan niet in deze lijst.",more),style=MaterialTheme.typography.bodySmall)
             if(shelf.attribution.isNotBlank())SettingsNote(shelf.attribution)
         }}
+    }
+}
+/** Opens and closes its group. Titles in a closed group are still looked up. */
+@Composable private fun WorkGroupTitle(group:WorkGroup,count:Int,open:Boolean,modifier:Modifier,toggle:()->Unit){
+    Column(modifier.fillMaxWidth()){
+        HorizontalDivider()
+        Row(Modifier.fillMaxWidth().clickable(onClick=toggle).testTag("group:"+group.name).heightIn(min=48.dp),verticalAlignment=Alignment.CenterVertically){
+            Text(group.label+" · "+count,Modifier.weight(1f).semantics{heading()},style=MaterialTheme.typography.titleMedium)
+            Icon(if(open)Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,if(open)tr("Inklappen") else tr("Uitklappen"))
+        }
     }
 }
 @Composable private fun PersonHead(person:CreditedPerson,state:PersonState,retry:()->Unit){

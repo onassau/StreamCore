@@ -91,6 +91,28 @@ class IntelligentMatchingTest{
         val incompatible=searchRankedMetadata(query){HeadlessSearch("test",listOf(wrong))}
         assertNull(incompatible.ranking.automatic)
     }
+    @Test fun aChoiceSurvivesAnExtensionThatForgotItsResults()=kotlinx.coroutines.runBlocking{
+        val expired=nl.streamcore.ipc.MetadataWire.EXPIRED
+        fun answer(round:Int,vararg titles:String)=HeadlessSearch("s$round",titles.mapIndexed{i,t->c("r$round-$i").copy(title=t,overview="About "+t,votes=round)})
+        suspend fun status(block:suspend ()->Unit)=try{block();null}catch(e:MetadataServiceError){e.status}
+        val query=q.copy(year=null);val asked=mutableListOf<MetadataQuery>();val valid=mutableSetOf<String>()
+        var titles=arrayOf("Ashes","Embers")
+        val searches=RepeatableSearches{asked+=it;answer(asked.size,*titles).also{s->valid+=s.session}}
+        val first=answer(0,"Ashes","Embers");searches.remember(query,first)
+        suspend fun fetch(pick:HeadlessCandidate)=searches.withCandidate(first,pick){s,chosen->if(s.session !in valid)throw MetadataServiceError(expired);chosen}
+        // Forgotten: the same question once more, and the same title out of the new answer, wherever it stands.
+        titles=arrayOf("Embers","Ashes")
+        assertEquals("r1-1",fetch(first.candidates[0]).handle);assertEquals(listOf(query),asked)
+        // The new answer serves the next request too.
+        assertEquals("r1-0",fetch(first.candidates[1]).handle);assertEquals(1,asked.size)
+        // No longer there, or two that look the same: the user chooses, nothing is guessed.
+        valid.clear();titles=arrayOf("Embers");assertEquals(expired,status{fetch(first.candidates[0])})
+        valid.clear();titles=arrayOf("Ashes","Ashes");assertEquals(expired,status{fetch(first.candidates[0])})
+        // An extension that forgets everything at once is not asked for ever, and another failure is not repeated.
+        valid.clear();asked.clear();titles=arrayOf("Ashes")
+        assertEquals(expired,status{searches.withCandidate(first,first.candidates[0]){_,_->throw MetadataServiceError(expired)}});assertEquals(2,asked.size)
+        asked.clear();assertEquals("failed",status{searches.withCandidate(first,first.candidates[0]){_,_->throw MetadataServiceError("failed")}});assertTrue(asked.isEmpty())
+    }
     @Test fun knownCleanupNeedsFullStrongPosterAndLearnedRulesRemainManual(){
         val media=Media("a","s","NL SUBS | Safe House (2025) HEVC",MediaKind.MOVIE)
         assertTrue(requiresTitleReview(media))
@@ -167,5 +189,18 @@ class IntelligentMatchingTest{
         val localized=c("alias","Sult",2025,alias="A Copenhagen Love Story")
         assertEquals(localized,rankMetadataMatches(query,listOf(localized)).automatic)
         assertNull(rankMetadataMatches(query,listOf(localized,c("other","A Copenhagen Love Story",2026))).automatic)
+    }
+    @Test fun aNumberAsAWordIsTheSameNameAndNotCertainWithoutAYear(){
+        val older=c("older","Gone by 60 Lights",1974);val newer=c("newer","Gone by Sixty Lights",2000)
+        val unknown=MetadataQuery("Gone by 60 Lights","MOVIE",null,"nl-NL")
+        val r=rankMetadataMatches(unknown,listOf(older,newer))
+        assertNull(r.automatic);assertEquals(setOf("older","newer"),r.choices.map{it.handle}.toSet())
+        // Once the user refused one of the two, the other is the only one with this name.
+        assertEquals(newer,rankMetadataMatches(unknown,listOf(newer)).automatic)
+        assertEquals(older,rankMetadataMatches(unknown.copy(year=1974),listOf(older,newer)).automatic)
+        assertEquals(newer,rankMetadataMatches(unknown.copy(year=2000),listOf(older,newer)).automatic)
+        // With a year the literal name goes first.
+        assertEquals("nine",rankMetadataMatches(MetadataQuery("9","MOVIE",2009,"nl-NL"),listOf(c("nine","9",2009),c("word","Nine",2009))).automatic?.handle)
+        assertTrue(sameTitleName("Twenty-One Rooms","21 Rooms"));assertFalse(sameTitleName("Rooms 2","Rooms 3"));assertFalse(sameTitleName("Agent 007","Agent Seven"))
     }
 }

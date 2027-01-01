@@ -1,6 +1,6 @@
 # What works, and how we know
 
-*Updated 31 December 2026, for the signed release v0.9.3 (build 169).* [Handbook](README.md) · [Roadmap](development/roadmap.md)
+*Updated 1 January 2027, for the signed release v0.9.4 (build 178).* [Handbook](README.md) · [Roadmap](development/roadmap.md)
 
 This page is the one place that says what StreamCore can do today, what proves it, and which decisions hold. Older design pages stand in the [archive](history/README.md) and describe the moment they were written. **Where a page disagrees with this one, this one counts**; where this page disagrees with the code or a test, the code counts and this page needs a correction.
 
@@ -20,7 +20,7 @@ What each app owns, and what it never sees, is in the [architecture](technical/a
 
 ## What works today
 
-Everything in these tables is built and on `develop`. **Released** means that it is in a signed release: v0.9.3 is the newest one. **Develop** means that it is only in the test version. The last column links the automated tests that guard it: they run on every change to the app, in [Android CI](https://github.com/onassau/StreamCore/actions/workflows/android.yml) and, for tests on a device, in the [catalog integration](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml) on an emulator. A test on a real device is a separate matter, [listed below](#tried-on-a-real-device).
+Everything in these tables is built and on `develop`. **Released** means that it is in a signed release: v0.9.4 is the newest one. **Develop** means that it is only in the test version. The last column links the automated tests that guard it: they run on every change to the app, in [Android CI](https://github.com/onassau/StreamCore/actions/workflows/android.yml) and, for tests on a device, in the [catalog integration](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml) on an emulator. A test on a real device is a separate matter, [listed below](#tried-on-a-real-device).
 
 ### Catalog and recognition
 
@@ -45,6 +45,7 @@ Everything in these tables is built and on `develop`. **Released** means that it
 | Importing, opening, scrolling, searching and bundling a large catalog with far less reading, with the same titles in the same order | v0.9.3 | Released | [Every filter and order](../app/src/androidTest/java/nl/streamcore/CatalogSelectionTest.kt), [import](../app/src/test/java/nl/streamcore/ImportPipelineTest.kt), [what is known of all titles](../app/src/androidTest/java/nl/streamcore/KnownTitlesDeviceTest.kt), [measured](technical/speed.md) |
 | Posters and descriptions that stay on the device: nothing is downloaded twice in a week, and no answer is asked for again without a reason | v0.9.3 | Released | [Pictures, descriptions, answers and bundles](../app/src/androidTest/java/nl/streamcore/KeptOnDeviceTest.kt); [measured](technical/data-and-battery.md) with a made-up provider. The battery of a phone is not measured |
 | Filters, recommendations and search on another title that use every stored description, up to 50,000 | v0.9.3 | Released | [All of them](../app/src/androidTest/java/nl/streamcore/KnownTitlesDeviceTest.kt); [measured](technical/data-and-battery.md#v093--everything-that-is-stored-counts-build-163) on a computer, not on a phone |
+| One search for movies, series, channels, programmes, cast and crew, with suggestions while you type and a row per kind | v0.9.4 | Released | [Ranking](../app/src/test/java/nl/streamcore/SearchIndexTest.kt), [a real database](../app/src/androidTest/java/nl/streamcore/SearchEngineDeviceTest.kt), [the whole app](../app/src/androidTest/java/nl/streamcore/TabViewUiTest.kt); [measured](technical/intelligent-search.md#one-search-engine-v094) on a computer, not on a phone |
 | Versions that join on the page of a collection or category moments after their match, with the next titles looked up ahead | v0.9.3 | Released | [On screen](../app/src/androidTest/java/nl/streamcore/CatalogContinuityUiTest.kt), [the rows](../app/src/test/java/nl/streamcore/CatalogContinuityTest.kt), [looking ahead](../app/src/test/java/nl/streamcore/OnScreenPostersTest.kt) |
 | What is on screen goes first, then 25 to 300 titles below it, depending on the charger, Wi-Fi and the battery; what you scrolled past makes way | v0.9.3 | Released | [The queue](../app/src/androidTest/java/nl/streamcore/ProgressiveIdentityRunnerTest.kt), [how far](../app/src/test/java/nl/streamcore/OnScreenPostersTest.kt), [reading on after the list](../app/src/androidTest/java/nl/streamcore/CatalogSelectionTest.kt) |
 | A stored film on the TV uses no account; on the charger the synchronizations that are due start then | v0.9.3 | Released | [When](../app/src/test/java/nl/streamcore/StreamToTest.kt), [order](../app/src/test/java/nl/streamcore/PriorityExecutionTest.kt). Not tried with a real TV yet |
@@ -52,6 +53,8 @@ Everything in these tables is built and on `develop`. **Released** means that it
 | Films with the same match slide together in every list within moments, also in the flat list of Films and while other posters are still loading | v0.9.3 | Released | [The queue](../app/src/androidTest/java/nl/streamcore/ProgressiveIdentityRunnerTest.kt), [on screen](../app/src/androidTest/java/nl/streamcore/FlatListContinuityTest.kt) |
 | A title you can read: in your language, else in English, else the one of your source | v0.9.3 | Released | [Titles](../app/src/test/java/nl/streamcore/MediaIdentityTest.kt) |
 | The first suggestion taken by itself when it clearly fits; real doubt stays a choice | v0.9.3 | Released | [Matching rules](../app/src/test/java/nl/streamcore/IntelligentMatchingTest.kt) |
+| A confirmed match is stored although the add-on forgot its results, and **Try again** repeats the choice | v0.9.4 (build 178) | Released, not tried on a device | [Asking again](../app/src/test/java/nl/streamcore/IntelligentMatchingTest.kt), [both apps together](https://github.com/onassau/StreamCore-MetadataCompanion/blob/develop/tools/render/java/nl/streamcore/KeptChoiceTest.kt) |
+| A wrong version taken out of a bundle and kept out, also under another name; films with the same name under **Other versions** | v0.9.4 (build 174) | Released, not tried on a device | [Taking out, staying out and coming back](../app/src/androidTest/java/nl/streamcore/WrongMatchDeviceTest.kt), [numbers and words](../app/src/test/java/nl/streamcore/IntelligentMatchingTest.kt) |
 
 How it is built: [the index](technical/progressive-identity-index.md), [posters and matching](technical/automatic-poster-matching.md), [title rules](technical/title-rules-detail.md), [lists that stay](technical/catalog-continuity.md), [speed](technical/speed.md).
 
@@ -69,9 +72,10 @@ What it looks like is shown at the [Metadata Companion](https://github.com/onass
 | The process bar stands whole at the bottom of every page over the whole screen, on Android 15 and later too | v0.9.2 | Released | [Shared window](../app/src/test/java/nl/streamcore/FullScreenDialogTest.kt), [position](../app/src/androidTest/java/nl/streamcore/FullScreenDialogUiTest.kt) |
 | One engine for all automatic lookups; metadata goes after 150 days without a refresh | v0.8.4 | Released | [Ratings and age](../app/src/androidTest/java/nl/streamcore/RatingsDeviceTest.kt) |
 | Ratings from the source you put first | v0.8.4 | Released | [Ratings](../app/src/test/java/nl/streamcore/TitleRatingsTest.kt) |
-| Cast and crew, and how much of somebody's work you have | v0.8.5 | Released | [People](../app/src/androidTest/java/nl/streamcore/PeopleDeviceTest.kt), [counting](../app/src/test/java/nl/streamcore/PeopleTest.kt) |
+| Cast and crew, and how much of somebody's work you have; sections that open and close from v0.9.4 | v0.8.5 | Released | [People](../app/src/androidTest/java/nl/streamcore/PeopleDeviceTest.kt), [counting](../app/src/test/java/nl/streamcore/PeopleTest.kt), [sections](../app/src/androidTest/java/nl/streamcore/GroupsThatMoveTest.kt) |
 | Film series in order of release or of the story | v0.7.8 | Released | [Film series](../app/src/androidTest/java/nl/streamcore/FilmSeriesDeviceTest.kt) |
 | All collections of a film, and your own choice of films in one | v0.9.2 | Released | [Rules](../app/src/test/java/nl/streamcore/FilmSeriesTest.kt), [storage](../app/src/androidTest/java/nl/streamcore/FilmSeriesDeviceTest.kt) |
+| The overview of collections works through its collections by itself, and keeps its place when you come back | v0.9.4 | Released | [Order](../app/src/test/java/nl/streamcore/CollectionQueueTest.kt), [the way back](../app/src/androidTest/java/nl/streamcore/CollectionOverviewUiTest.kt) |
 | Lists, calendar and suggestions, compared with your own catalog | v0.7.0 | Released | [Collections](../app/src/androidTest/java/nl/streamcore/CollectionDeviceTest.kt), [suggestions](../app/src/test/java/nl/streamcore/RecommendationTest.kt) |
 | Trailers through an add-on | v0.6.15 | Released | [Trailers](../app/src/androidTest/java/nl/streamcore/TrailerPlaybackDeviceTest.kt) |
 
@@ -90,6 +94,7 @@ How it is built: [priority](technical/priority-execution.md), [ratings and stora
 | One provider with several accounts: every stream once in lists, counts, bundles, guide, Time Machine and library, and one card in Sources | v0.9.3 | Released | [The catalog](../app/src/androidTest/java/nl/streamcore/AccountCatalogDeviceTest.kt), [bundles in lists and rows](../app/src/androidTest/java/nl/streamcore/AccountBundlesUiTest.kt), [in the app](../app/src/androidTest/java/nl/streamcore/StreamAccountsUiTest.kt), with made-up accounts |
 | Resume, history, watchlist and favorites, per profile | v0.6.0, v0.6.4, v0.6.6 | Released | [Library](../app/src/androidTest/java/nl/streamcore/MyLibraryDeviceTest.kt), [positions](../app/src/androidTest/java/nl/streamcore/WatchProgressDeviceTest.kt), [profiles](../app/src/androidTest/java/nl/streamcore/LocalProfilesDeviceTest.kt) |
 | Next episode, and which episodes are missing | v0.6.3, v0.7.1 | Released | [Series](../app/src/androidTest/java/nl/streamcore/SeriesIntelligenceDeviceTest.kt) |
+| A series opens with its seasons, what is complete and its cast; sources in the background, and no free connection needed | v0.9.4 | Released | [Seasons](../app/src/test/java/nl/streamcore/SeriesSeasonsTest.kt), [with every connection taken](../app/src/androidTest/java/nl/streamcore/StreamAccountsUiTest.kt) |
 | TV and guide in one tab, a page per programme, "watch from the beginning" from your own catalog, a search that keeps the timeline | v0.8.3, v0.9.0, v0.9.2 | Released | [Guide on screen](../app/src/androidTest/java/nl/streamcore/TvGuideUiTest.kt), [guide files](../app/src/androidTest/java/nl/streamcore/XmltvIntegrationTest.kt), [own catalog](../app/src/test/java/nl/streamcore/GuideCatalogMatchTest.kt) |
 | Extra subtitles through the Companion, in the player and on the TV | v0.8.17 | Released | [Subtitles](../app/src/test/java/nl/streamcore/ExtraSubtitlesTest.kt) |
 | Stream to a TV with this device as the remote; MKV offered as MPEG-TS where the TV needs it | v0.7.5, v0.8.14 | Released | [Streaming](../app/src/test/java/nl/streamcore/StreamToTest.kt), [MPEG-TS](../app/src/test/java/nl/streamcore/MkvToTsTest.kt) |
@@ -159,14 +164,14 @@ Phone tests of v0.6.17 and later versions found faults that were then corrected;
 
 | Subject | Now | Plan |
 | --- | --- | --- |
-| "Is this title in my catalog?" | Lists, related titles, the TV guide and recommendations each have rules of their own, so one screen can be sure where another is not | [v0.9.4](development/roadmap.md#planned-one-answer-and-one-form-of-storage) |
-| Poster cards and bundles | One part decides which streams belong together, but screens fetch a bundle in four ways, so details can show one that a list misses | [v0.9.4](development/roadmap.md#planned-one-engine-for-every-poster-card) |
-| Favorites, watchlist, the watched filter and the Time Machine | Belong to one stream, not to the film | [v0.9.4](development/roadmap.md#planned-one-answer-and-one-form-of-storage) |
-| Your own title rules | Change names and lookups, but do not bring streams together in a bundle | [v0.9.4](development/roadmap.md#planned-the-order-until-v10) |
+| "Is this title in my catalog?" | Lists, related titles, the TV guide and recommendations each have rules of their own, so one screen can be sure where another is not | [v0.9.5](development/roadmap.md#planned-one-answer-and-one-form-of-storage) |
+| Poster cards and bundles | One part decides which streams belong together, but screens fetch a bundle in four ways, so details can show one that a list misses | [v0.9.5](development/roadmap.md#planned-one-engine-for-every-poster-card) |
+| Favorites, watchlist, the watched filter and the Time Machine | Belong to one stream, not to the film | [v0.9.5](development/roadmap.md#planned-one-answer-and-one-form-of-storage) |
+| Your own title rules | Change names and lookups, but do not bring streams together in a bundle | [v0.9.5](development/roadmap.md#planned-the-order-until-v10) |
 | Posters across different titles | Compared only within one title; other titles need a proven identity | [Roadmap](development/roadmap.md#1-immediate-priorities) |
 | The index | At most 100,000 titles, 256 copies per title | Measured on a large real catalog in v0.10.x |
 | Favorites and watched titles on other devices | Positions only, per profile | [v0.9.6](development/roadmap.md#planned-profiles-that-travel) |
-| Encrypted backup | Not built; there is an export of settings | [v0.9.7](development/roadmap.md#planned-the-order-until-v10) |
+| Encrypted backup | Not built; there is an export of settings | [v0.9.8](development/roadmap.md#planned-the-order-until-v10) |
 | Series between devices | Built, never proven on two devices | [v0.10.x](development/roadmap.md#planned-the-order-until-v10) |
 | Dividing lookups between devices | A trial only | [v1.2.x](development/distributed-stream-intelligence-roadmap.md) |
 

@@ -44,6 +44,7 @@ internal fun extensionError(e:Exception):String=when{
     var result by remember{mutableStateOf<HeadlessSearch?>(null)}
     var busy by remember{mutableStateOf(false)}
     var message by remember{mutableStateOf<String?>(null)}
+    var unsaved by remember(media.source,media.id,query){mutableStateOf<HeadlessCandidate?>(null)}
     var setupRequired by remember{mutableStateOf(false)}
     var automatic by remember{mutableStateOf(MetadataPreferences(context).automatic())}
     val launcher=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()){
@@ -98,8 +99,33 @@ internal fun extensionError(e:Exception):String=when{
                 available=discoverMetadataServices(context);message=null
             }){Text(tr("Andere app"))}
         }
+        // [found]: the results on screen. Without them the same title is looked up again, for a choice that could not be stored.
+        fun confirm(c:HeadlessCandidate,found:HeadlessSearch?){
+            if(stopped)return
+            val connection=if(found!=null)client ?: return else MetadataServiceClient(context,item).also{client=it}
+            busy=true;message=null;unsaved=c
+            job=scope.launch{
+                val trace=ProcessTrace.begin(ProcessTrace.media(media,"P0",query.language),tr("Handmatige keuze ophalen"))
+                connection.trace(trace)
+                var outcome=TraceResult.CANCELLED;var traceReason=tr("Geannuleerd")
+                try{
+                    val record=DetailLookupGate.mutex.withLock(0){
+                        val from=found ?: run{connection.connect();connection.status();connection.search(query)}
+                        connection.details(from,if(found!=null)c else from.again(c) ?: throw MetadataServiceError(W.EXPIRED))
+                    }
+                    val engine=MetadataEngine.open(context)
+                    val subject=engine.subject(media,query.language,item,TitleRulePreferences(context).read(),emptyList())
+                    check(engine.commit(subject,MetadataAnswer.Found(record,"MANUAL")){item.trusted(context) && (guard?.invoke() ?: true)}){"Manual confirmation not persisted"}
+                    outcome=TraceResult.SUCCESS;traceReason=tr("Handmatig bevestigd")
+                    if(client===connection){unsaved=null;onSaved(record);message=tr("Match opgeslagen.")}
+                }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;traceReason=ProcessTrace.failure(e);if(client===connection)message=extensionError(e)}
+                catch(e:CancellationException){throw e}
+                catch(e:Exception){outcome=TraceResult.FAILED;traceReason=ProcessTrace.failure(e);if(client===connection)message=extensionError(e)}
+                finally{ProcessTrace.finish(trace,outcome,traceReason);connection.close();if(client===connection){client=null;result=null;busy=false}}
+            }
+        }
         Button(enabled=!busy && !stopped && query.valid(),onClick={
-            resetSession();busy=true;message=null;setupRequired=false
+            resetSession();unsaved=null;busy=true;message=null;setupRequired=false
             val connection=MetadataServiceClient(context,item)
             client=connection
             job=scope.launch{
@@ -124,6 +150,10 @@ internal fun extensionError(e:Exception):String=when{
                 }finally{ProcessTrace.finish(trace,outcome,traceReason);if(client===connection || client==null)busy=false}
             }
         },modifier=Modifier.fillMaxWidth()){Text(tr("Zoeken binnen StreamCore"))}
+        unsaved?.takeIf{!busy}?.let{c->
+            Text(tr("Je keuze is onthouden: {0}. Je hoeft niet opnieuw te kiezen.",c.title+(c.year?.let{" ($it)"} ?: "")),style=MaterialTheme.typography.bodySmall)
+            TextButton(enabled=!stopped,onClick={confirm(c,null)}){Text(tr("Opnieuw proberen"))}
+        }
         result?.let{s->
             Text(tr("Match beoordelen"),style=MaterialTheme.typography.titleSmall)
             val candidates=if(query.year==null)s.candidates.sortedWith(
@@ -140,27 +170,6 @@ internal fun extensionError(e:Exception):String=when{
             }
             var review by remember(s){mutableStateOf<HeadlessCandidate?>(null)}
             val rejected=remember(s){mutableStateListOf<String>()}
-            fun confirm(c:HeadlessCandidate){
-                    val connection=client ?: return
-                    if(stopped)return
-                    busy=true;message=null
-                    job=scope.launch{
-                        val trace=ProcessTrace.begin(ProcessTrace.media(media,"P0",query.language),tr("Handmatige keuze ophalen"))
-                        connection.trace(trace)
-                var outcome=TraceResult.CANCELLED;var traceReason=tr("Geannuleerd")
-                        try{
-                            val record=DetailLookupGate.mutex.withLock(0){connection.details(s,c)}
-                            val engine=MetadataEngine.open(context)
-                            val subject=engine.subject(media,query.language,item,TitleRulePreferences(context).read(),emptyList())
-                            check(engine.commit(subject,MetadataAnswer.Found(record,"MANUAL")){item.trusted(context) && (guard?.invoke() ?: true)}){"Manual confirmation not persisted"}
-                            outcome=TraceResult.SUCCESS;traceReason=tr("Handmatig bevestigd")
-                            if(client===connection){onSaved(record);message=tr("Match opgeslagen.")}
-                        }catch(e:TimeoutCancellationException){outcome=TraceResult.FAILED;traceReason=ProcessTrace.failure(e);if(client===connection)message=extensionError(e)}
-                        catch(e:CancellationException){throw e}
-                        catch(e:Exception){outcome=TraceResult.FAILED;traceReason=ProcessTrace.failure(e);if(client===connection)message=extensionError(e)}
-                        finally{ProcessTrace.finish(trace,outcome,traceReason);connection.close();if(client===connection){client=null;result=null;busy=false}}
-                    }
-            }
             candidates.filter{it.handle !in rejected}.forEach{c->
                 MatchSuggestionCard(enabled=!busy && !fetching,recommended=c==rankMetadataMatches(query,candidates).recommended,onClick={review=c}){
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
@@ -185,7 +194,7 @@ internal fun extensionError(e:Exception):String=when{
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
                         MatchReviewAction(tr("Terug"),androidx.compose.material.icons.Icons.Default.ArrowBack,tr("Terug"),true){review=null}
                         MatchReviewAction(tr("Afwijzen"),androidx.compose.material.icons.Icons.Default.Close,tr("Afwijzen"),true){rejected.add(c.handle);review=null}
-                        MatchReviewAction(tr("Bevestigen"),androidx.compose.material.icons.Icons.Default.Check,tr("Bevestigen"),!busy,true){review=null;confirm(c)}
+                        MatchReviewAction(tr("Bevestigen"),androidx.compose.material.icons.Icons.Default.Check,tr("Bevestigen"),!busy,true){review=null;confirm(c,s)}
                         MatchReviewAction(tr("Herstellen"),androidx.compose.material.icons.Icons.Default.Refresh,tr("Herstellen"),rejected.isNotEmpty()){rejected.clear();review=null}
                     }
                 })
@@ -194,7 +203,7 @@ internal fun extensionError(e:Exception):String=when{
     }
     if(busy){
         LinearProgressIndicator(Modifier.fillMaxWidth())
-        TextButton(onClick={resetSession();message=tr("Geannuleerd.")}){Text(tr("Annuleren"))}
+        TextButton(onClick={resetSession();unsaved=null;message=tr("Geannuleerd.")}){Text(tr("Annuleren"))}
     }
     message?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
 }

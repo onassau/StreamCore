@@ -156,6 +156,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     val engine=CatalogEngine(app)
     val dao=engine.dao
     private val library=PersonalLibraryRepository(engine.db,profile)
+    internal val search by lazy{SearchEngine(engine.db){VisibleMetadataCache.get(app)}}
     internal val identityRunner by lazy{ProgressiveIdentityRunner(app,engine)}
     internal var identityEpoch by mutableLongStateOf(0L); private set
     internal var identityEnabled by mutableStateOf(app.getSharedPreferences("logical_catalog",0).getBoolean("progressive_matching",true)); private set
@@ -189,7 +190,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
             if(current==null){
                 problem=tr("Deze stream is gewijzigd of niet meer beschikbaar.");return
             }
-            if(current.kind==MediaKind.SERIES && busy){problem=tr("Wacht tot de actieve bewerking is afgerond.");return}
+            // Seasons and episodes are a list, not a stream: a provider whose connections are all taken still gives them.
+            if(current.kind==MediaKind.SERIES){onAccepted();openSeries(current);return}
             // With a second account at this provider, being full or expired is no reason to stop yet: see startPlayback.
             corePlaybackBlock(current,sources.find{it.id==current.source},accountStatus(current.source).takeIf{otherAccounts(current).isEmpty()},System.currentTimeMillis())?.let{problem=it;return}
             onAccepted()
@@ -300,7 +302,12 @@ class MainModel(app:Application):AndroidViewModel(app) {
     }else null
     internal fun isFreshEpisode(m:Media):Boolean=m.kind==MediaKind.EPISODE && seriesIntelligenceEnabled && selectedSeries?.let(::seriesObservation)?.fresh?.contains(watchLocator(m))==true && !seen(m)
     internal fun recommendedEpisode():Media?=selectedSeries?.takeIf{seriesIntelligenceEnabled && historyEnabled}?.let{nextUnseenEpisode(it,episodes,watchProgress)}
-    private suspend fun saveObservedSeries(parent:Media,list:List<Media>){
+    /** Where Play starts: the next one that was not seen, and otherwise the first. */
+    internal fun startEpisode(parent:Media,items:List<Media>):Media?=(if(seriesIntelligenceEnabled && historyEnabled)nextUnseenEpisode(parent,items,watchProgress) else null) ?: firstEpisode(items)
+    internal fun seasonProgress(parent:Media,items:List<Media>):SeriesSummary?=if(!seriesIntelligenceEnabled || !historyEnabled || items.isEmpty())null else
+        summarizeSeries(items.map(::episodeObservation),watchProgress,seriesObservation(parent)?.fresh.orEmpty(),continuityEnabled)
+    private val observationLock=kotlinx.coroutines.sync.Mutex()
+    private suspend fun saveObservedSeries(parent:Media,list:List<Media>):Unit=observationLock.withLock{
         if(!seriesIntelligenceEnabled || !seriesObservationWritable)return
         val next=observeSeries(parent,list,seriesObservations[watchKey(parent)],System.currentTimeMillis()) ?: return
         val revised=retainSeriesObservations(seriesObservations,next)
@@ -313,13 +320,27 @@ class MainModel(app:Application):AndroidViewModel(app) {
         val current=seriesObservation(parent) ?: return
         if(!seriesObservationWritable || current.fresh.isEmpty())return
         task{
-            val revised=seriesObservations+(current.parent to current.copy(fresh=emptySet()))
-            withContext(Dispatchers.IO){store.saveSeriesObservations(revised,profile)}
-            seriesObservations=revised
+            observationLock.withLock{
+                val revised=seriesObservations+(current.parent to (seriesObservations[current.parent] ?: current).copy(fresh=emptySet()))
+                withContext(Dispatchers.IO){store.saveSeriesObservations(revised,profile)}
+                seriesObservations=revised
+            }
         }
     }
     private suspend fun loadPlayableEpisodes(source:Source,parent:Media):List<Media>{
-        return sourceEpisodes(dao,engine.crypto,provider,source,parent).also{readEpisodes[watchKey(parent)]=watchLocator(parent) to numberedEpisodes(it)}
+        return sourceEpisodes(dao,engine.crypto,provider,source,parent).also{readEpisodes[watchKey(parent)]=watchLocator(parent) to numberedEpisodes(it);episodeLists.put(source,parent,it)}
+    }
+    private val episodeLists=EpisodeLists()
+    /** The episodes of one version, for the page that somebody opened. Null when the version is gone or its source gave no answer. */
+    internal suspend fun episodesOf(m:Media):List<Media>?{
+        val source=sources.firstOrNull{it.id==m.source && it.enabled} ?: return null
+        val parent=withContext(Dispatchers.IO){checkedRow(m)} ?: return null
+        episodeLists.get(source,parent)?.let{return it}
+        ProcessTrace.awaitExecution()
+        val list=PriorityExecution.run(0){ProcessTrace.run(TraceTask("series-list:"+watchKey(parent),"P0",TraceType.METADATA,parent.displayTitle()),tr("Seizoenen ophalen"),
+            {ok:List<Media>->TraceResult.SUCCESS to episodeCount(ok.size)}){withContext(Dispatchers.IO){loadPlayableEpisodes(source,parent)}}} ?: return null
+        saveObservedSeries(parent,list)
+        return list
     }
     /** Episode numbers per series as last read from its source: in this session, or remembered with the series. */
     private val readEpisodes=androidx.compose.runtime.mutableStateMapOf<String,Pair<String,Set<EpisodeKey>>>()
@@ -785,21 +806,31 @@ class MainModel(app:Application):AndroidViewModel(app) {
         reloadMetadata()
     }
     internal var seriesOpened by mutableIntStateOf(0);private set
-    fun openSeries(m:Media) {
-        if(busy) return
+    /** The season that was chosen on the page of the series. */
+    internal var seriesSeason by mutableStateOf<String?>(null);private set
+    internal var readingEpisodes by mutableStateOf(false);private set
+    private var seriesJob:kotlinx.coroutines.Job?=null
+    /** Independent of other work: what the page of the series just read is there at once. [start] plays as soon as it is found. */
+    internal fun openSeries(m:Media,season:String?=null,start:Media?=null) {
+        if(!initialized || switchingProfile)return
+        val source=sources.firstOrNull{it.id==m.source && it.enabled} ?: return
+        val known=episodeLists.get(source,m)
+        seriesJob?.cancel()
         seriesOpened++
-        selectedSeries=m; episodes=emptyList()
-        task {
-            val s=sources.firstOrNull{it.id==m.source && it.enabled} ?: return@task
-            val data=withContext(Dispatchers.IO) {
-                val parent=checkedRow(m) ?: return@withContext null
-                loadPlayableEpisodes(s,parent)
-            }
-            if(data==null){problem=tr("Deze serie is gewijzigd of niet beschikbaar.");closeSeries();return@task}
-            if(selectedSeries?.let{watchLocator(it)==watchLocator(m)}==true){
+        seriesSeason=season;selectedSeries=m;episodes=known.orEmpty();readingEpisodes=known==null
+        fun open()=selectedSeries?.let{watchLocator(it)==watchLocator(m)}==true
+        seriesJob=viewModelScope.launch {
+            val me=coroutineContext[kotlinx.coroutines.Job]
+            try{
+                val data=withContext(Dispatchers.IO){checkedRow(m)?.let{parent->known ?: loadPlayableEpisodes(source,parent)}}
+                if(!open())return@launch
+                if(data==null){problem=tr("Deze serie is gewijzigd of niet beschikbaar.");closeSeries();return@launch}
                 episodes=data
-                saveObservedSeries(m,data)
-            }
+                start?.let{s->data.firstOrNull{watchLocator(it)==watchLocator(s)}}?.let(::play)
+                if(known==null)saveObservedSeries(m,data)
+            }catch(e:CancellationException){throw e}
+            catch(e:Exception){if(open())problem=accountBlock(accountStatus(m.source)?.copy(active=null),System.currentTimeMillis()) ?: syncError(tr("Afleveringen ophalen"),e)}
+            finally{if(seriesJob===me)readingEpisodes=false}
         }
     }
     fun closeSeries(){selectedSeries=null;episodes=emptyList()}
@@ -1455,7 +1486,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                     var info by remember{mutableStateOf(false)}
                     val next=vm.recommendedEpisode()
                     val known=visual?.record?.details?.episodes.orEmpty()
-                    SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy,seasonSummary=vm::liveSeriesSummary,next=next,choice=choice,list=list,onScrolled={seriesScrolled=it},
+                    SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.readingEpisodes,start=vm.seriesSeason,seasonSummary=vm::liveSeriesSummary,next=next,choice=choice,list=list,onScrolled={seriesScrolled=it},
                         controls={EpisodeDisplayMenu(choice,(vm.liveSeriesSummary(vm.episodes)?.fresh ?: 0)>0,vm::acknowledgeNewEpisodes){choice=it;vm.browsePreferences.writeDisplay("episodes",it)}},
                         header={Column{Box(Modifier.helpTopic("series.hero")){SeriesHero(series,vm,visual?.record,next){info=true}};Box(Modifier.padding(horizontal=16.dp)){WatchOnStatus(series,vm)}}},seasonAction={OfflineSeasonButton(it,vm)}){
                         EpisodeCard(it,vm,choice,episodeMetadata(known,it),it.source==next?.source && it.id==next?.id){detail=it}
@@ -1628,18 +1659,26 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
 @Composable internal fun Catalog(vm:MainModel,kind:MediaKind,active:Boolean=true,discovery:DiscoveryNavigator?=null,initialSearch:String="",home:Int=0) {
     var searchInput by rememberSaveable(kind){mutableStateOf(initialSearch)}
     var search by remember(kind){mutableStateOf(searchInput)}
-    LaunchedEffect(searchInput){
-        if(searchInput.isNotBlank())kotlinx.coroutines.delay(180L)
-        search=searchInput
+    // Typing suggests films, series and people over the page; the page itself only changes for the whole list of this tab.
+    var step by rememberSaveable(kind){mutableStateOf(if(initialSearch.isBlank())SearchStep.SUGGEST else SearchStep.LIST)}
+    // Where the whole list was opened from the results, back returns to them.
+    var fromResults by rememberSaveable(kind){mutableStateOf(false)}
+    val asked=if(step==SearchStep.LIST)searchInput else ""
+    LaunchedEffect(asked){
+        if(asked.isNotBlank())kotlinx.coroutines.delay(180L)
+        search=asked
     }
     // Every number has its own scroll positions, so a new one starts at the top whatever the list holds by then.
     var top by rememberSaveable(kind){mutableIntStateOf(0)}
     // A view chosen while searching lasts as long as the words: without them the tab has its own view again.
     var searchMode by rememberSaveable(kind){mutableStateOf<CatalogRailMode?>(null)}
     var tvBefore by rememberSaveable(kind){mutableStateOf<TvView?>(null)}
-    fun clearSearch(){searchInput="";search="";searchMode=null;tvBefore?.let(vm::showTvView);tvBefore=null;top++}
+    val results=rememberSaveable(kind,searchInput,saver=androidx.compose.foundation.lazy.LazyListState.Saver){androidx.compose.foundation.lazy.LazyListState()}
+    var typing by remember(kind){mutableStateOf(false)}
+    fun clearSearch(){searchInput="";search="";if(initialSearch.isBlank())step=SearchStep.SUGGEST;fromResults=false;searchMode=null;tvBefore?.let(vm::showTvView);tvBefore=null;top++}
     // A search that was opened for one title closes as a whole.
-    SearchBack(searchInput,active && initialSearch.isBlank()){clearSearch()}
+    SearchBack(searchInput,active && initialSearch.isBlank()){if(step==SearchStep.LIST && fromResults){step=SearchStep.RESULTS;fromResults=false} else clearSearch()}
+    fun wholeList(){if(initialSearch.isBlank()){fromResults=step==SearchStep.RESULTS;step=SearchStep.LIST}}
     var source by remember(kind){mutableStateOf(vm.browsePreferences.source(kind))}
     // Accounts at one provider are one choice, under the name of the first one.
     val enabledSources=vm.sources.filter{it.enabled}
@@ -1674,13 +1713,14 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val railMode=searchMode ?: ownMode
     fun chooseMode(mode:CatalogRailMode){
         val searching=searchInput.isNotBlank()
+        if(searching && step!=SearchStep.LIST)wholeList()
         // Going back to the tab's own view leaves the size of its covers alone.
         if(mode==CatalogRailMode.FLAT && railMode!=mode && !(searching && ownMode==mode))update(vm.browsePreferences.flatChoice(choice))
         if(searching)searchMode=mode.takeIf{it!=ownMode}
         else{searchMode=null;ownMode=mode;vm.browsePreferences.setRailMode(kind,mode)}
     }
     fun chooseTvView(view:TvView){
-        if(searchInput.isNotBlank() && tvBefore==null)tvBefore=vm.tvView
+        if(searchInput.isNotBlank()){if(step!=SearchStep.LIST)wholeList();if(tvBefore==null)tvBefore=vm.tvView}
         vm.showTvView(view)
     }
     var genreRules by remember(kind){mutableStateOf(vm.browsePreferences.genreRules())}
@@ -1783,6 +1823,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     val projection=if(seamless && !showRails)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout,choice.density==CardDensity.LARGE,enabled=true,changes=vm.engine.db.changes,identity=vm.engine.db.identityIndex()).takeIf{it.isNotEmpty()} else null
     val seamlessCount=rememberSeamlessCount(vm.dao,browseScope,session,sourceScope,active && !showRails && seamless && physicalReady && media.itemCount>0 && !firstPageLoading && !watchLoading && !filterState.loading && !filterState.failed,{listState.isScrollInProgress || gridState.isScrollInProgress},vm.engine.db.changes)
+    val suggesting=step!=SearchStep.LIST && searchable(searchInput)
     fun openDetails(item:Media,compact:Boolean){
         if(seamless && !showRails){
             val grid=choice.layout==CatalogLayout.GRID
@@ -1795,7 +1836,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         restorePending=false;opened=item to compact
     }
     val railPosters=remember(request,railMode){PosterShelf()}
-    VisibleCardEnrichment(active=active && (if(showRails)railLoad.index!=null else physicalReady) && !vm.busy && !vm.importing && !filterState.loading && !filterState.failed &&
+    VisibleCardEnrichment(active=active && !suggesting && (if(showRails)railLoad.index!=null else physicalReady) && !vm.busy && !vm.importing && !filterState.loading && !filterState.failed &&
         kind in setOf(MediaKind.MOVIE,MediaKind.SERIES),
         media=media,projection=projection,grid=gridState,sources=ids,list=if(choice.layout==CatalogLayout.LIST)listState else null,paused=opened!=null,railCandidates=if(showRails)railPosters::visible else null,railAhead=railPosters::ahead,further=vm::catalogAfter)
     if(seamless && !showRails && active && opened==null && !restorePending)SeamlessAnchors(projection.orEmpty(),listState,gridState,choice.layout)
@@ -1832,14 +1873,19 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val emptyText=if(initialSearch.isNotBlank() && search==initialSearch)tr("'{0}' staat niet in je catalogus. Controleer de filters of pas de zoektekst aan.",search) else tr("Synchroniseer je bronnen of wijzig de filters.")
     Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Column(margin,verticalArrangement=Arrangement.spacedBy(8.dp)){
-        CatalogSearchPanel(searchInput,{if(it.isEmpty())clearSearch() else searchInput=it},tr("Zoeken"),sources,effectiveSource,::selectSource,
+        CatalogSearchPanel(searchInput,{if(it.isEmpty())clearSearch() else{if(it!=searchInput && initialSearch.isBlank()){step=SearchStep.SUGGEST;fromResults=false};searchInput=it}},tr("Zoeken"),sources,effectiveSource,::selectSource,
             fresh=home,favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
-            additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,::chooseMode,{editGenres=true},{editChannels=true},if(showRails)({manageRails=true}) else null)}) else if(tv)({TvViewToggle(vm.tvView,::chooseTvView,sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.takeIf{vm.canManageSources}.orEmpty()){manageGroups=it}}) else null){
+            additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,::chooseMode,{editGenres=true},{editChannels=true},if(showRails)({manageRails=true}) else null)}) else if(tv)({TvViewToggle(vm.tvView,::chooseTvView,sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.takeIf{vm.canManageSources}.orEmpty()){manageGroups=it}}) else null,
+            onSubmit={if(step==SearchStep.SUGGEST)step=SearchStep.RESULTS},onNarrow={if(step!=SearchStep.LIST)wholeList()},onTyping={typing=it}){
             CatalogGroupSortControls(choice,onGroup={chooseGroup=true},onSort={update(choice.copy(sort=it))},ranked=canShowRails)
             AdvancedCatalogFilters(kind,choice,::update)
             if(kind==MediaKind.MOVIE || kind==MediaKind.SERIES) MetadataFilterControls(choice.metadata){update(choice.copy(metadata=it))}
             if(kind==MediaKind.MOVIE && vm.historyEnabled)Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf(tr("Alle"),tr("Bekeken"),tr("Onbekeken")).forEachIndexed{i,label->FilterChip(selected=watchMode==i,onClick={vm.setMovieWatchFilter(i)},label={Text(label)})}}
         }
+        }
+        Box(Modifier.weight(1f)){
+        Column(Modifier.fillMaxSize().then(if(suggesting)Modifier.clearAndSetSemantics{} else Modifier),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        Column(margin,verticalArrangement=Arrangement.spacedBy(8.dp)){
         val countLabel=if(seamless){
             if(watchLoading || filterState.loading || filterState.failed)tr("Aantal onbekend")
             else if(physicalReady && media.itemCount==0 && media.loadState.refresh is LoadState.NotLoading)"0 "+if(kind==MediaKind.MOVIE)"films" else "series"
@@ -1860,7 +1906,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             guideTime!=null -> GuideRows(vm,guideTime,browseScope,navCountry,navCategory,active)
             watchLoading || filterState.loading -> CatalogLoadingSkeleton(choice.layout,if(tv&&menuOpen)CardDensity.LARGE else choice.density,kind)
             filterState.failed -> TextButton(onClick={filterRetry++}){Text(tr("Metadatafilters laden mislukt · opnieuw proberen"))}
-            showRails -> CompositionLocalProvider(LocalPosterShelf provides railPosters){CatalogRailContent(railLoad,railMode,vm,browseScope,::openDetails,{railRetry++},railHolder,active,paused=opened!=null || external!=null || manageRails,
+            showRails -> CompositionLocalProvider(LocalPosterShelf provides railPosters){CatalogRailContent(railLoad,railMode,vm,browseScope,::openDetails,{railRetry++},railHolder,active && !suggesting,paused=opened!=null || external!=null || manageRails,
                 collections=collectionRails,layout=railLayout,openRail=discovery?.let{d->{rail->vm.entryActions.cancel();d.open(kind,if(rail.key==SERIES_RAIL)DiscoveryRoute.SeriesOverview else DiscoveryRoute.Rail(rail.key))}},
                 swipeRail=discovery?.let{d->{rail->vm.entryActions.cancel();d.open(kind,DiscoveryRoute.SwipeSetup(listOf(rail.key),true))}},openExternal={external=it},openSeries={vm.entryActions.cancel();discovery?.open(kind,DiscoveryRoute.Series(it))},emptyText=emptyText,top=top)}
             else -> CatalogRefreshFrame(media.itemCount,if(firstPageLoading && media.itemCount==0 && media.loadState.refresh !is LoadState.Error)LoadState.Loading else media.loadState.refresh,true,{media.retry()},empty={Empty(tr("Geen resultaten"),if(filters.active())tr("Alleen bekende, goedgekeurde metadata in de gekozen taal telt mee. Wijzig of wis de metadatafilters.") else emptyText)},loading={CatalogLoadingSkeleton(choice.layout,if(tv&&menuOpen)CardDensity.LARGE else choice.density,kind)}){
@@ -1891,6 +1937,11 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             }
         }
     }
+    }
+    }
+    if(suggesting)SearchOver(vm,searchInput,kind,step,active,results,
+        submit={focus.clearFocus();step=SearchStep.RESULTS},whole={focus.clearFocus();wholeList();if(it==SearchKind.PROGRAMME)chooseTvView(TvView.GUIDE) else if(it==SearchKind.CHANNEL)chooseTvView(TvView.CHANNELS)})
+    else if(typing && active && initialSearch.isBlank())WarmSearch(vm)
     }
     }
     if(active && editChannels)ChannelRailEditor(vm,kind,ids,channelRules,{channelRules=it;vm.browsePreferences.writeChannelRules(it)},{editChannels=false})

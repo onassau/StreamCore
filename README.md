@@ -4,7 +4,7 @@
 
 **IPTV, the way it should be. Powerful. No ads. No nonsense.**
 
-[![Signed release](docs/badges/release.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.9.3)
+[![Signed release](docs/badges/release.svg)](https://github.com/onassau/StreamCore/releases/tag/v0.9.4)
 [![Development version](docs/badges/development.svg)](https://github.com/onassau/StreamCore/tree/develop)
 [![Android CI (develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/android.yml)
 [![Catalog integration (develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml/badge.svg?branch=develop)](https://github.com/onassau/StreamCore/actions/workflows/catalog-integration.yml)
@@ -17,9 +17,9 @@ You already have an IPTV subscription. StreamCore turns its endless list into so
 | | Stable | In development |
 | --- | --- | --- |
 | Branch | [`main`](https://github.com/onassau/StreamCore/tree/main) | [`develop`](https://github.com/onassau/StreamCore/tree/develop) |
-| Version | **v0.9.3** (build 169) | **v0.9.3** (build 169) |
-| Get it | [**Download the app**](https://github.com/onassau/StreamCore/releases/tag/v0.9.3) | [Test build](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| What’s new | [Changes in v0.9.3](CHANGELOG.md#v093--a-faster-app-signed-release--build-169) | [Changes in v0.9.3](CHANGELOG.md#v093--a-faster-app-signed-release--build-169) |
+| Version | **v0.9.4** (build 178) | **v0.9.4** (build 178) |
+| Get it | [**Download the app**](https://github.com/onassau/StreamCore/releases/tag/v0.9.4) | [Test build](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
+| What’s new | [Changes in v0.9.4](CHANGELOG.md#v094--one-search-for-everything-signed-release--build-178) | [Changes in v0.9.4](CHANGELOG.md#v094--one-search-for-everything-signed-release--build-178) |
 <!-- /version -->
 
 New here? Go to [Get started](#get-started). Test builds install next to the stable app: [how that works](docs/guide/installation.md#test-builds).
@@ -62,6 +62,16 @@ One title in the spotlight, rows of posters below it. Sort them by channel or by
 ![Four views: large list, small list, large grid and small grid.](docs/diagrams/tour/grid.svg)
 
 [Read more about browsing](docs/guide/catalog.md) · In the app: the round button next to the search field
+
+<img src="docs/images/showcase/en/search.webp" alt="Type it, find it. Suggestions while you type, and all results per kind." width="100%">
+
+### Type it, find it
+
+Half a title, or only the name of an actor? From the second letter you see movies, series and people together. Tap the one you mean, or open everything that fits. For people you add the free Metadata Companion.
+
+![Type two letters, get one answer in groups, open the film or the person.](docs/diagrams/tour/search-one.svg)
+
+[Read more about searching](docs/features/search.md) · In the app: the search field in **Movies**, **Series** and **TV**
 
 <img src="docs/images/showcase/en/tv.webp" alt="What is on right now? TV channels with the current programme and a TV guide." width="100%">
 
@@ -178,7 +188,7 @@ StreamCore is complete by itself. Three optional apps each add something of thei
 | [Failover](docs/features/failover.md) to another version | **Settings > Profile and privacy > Continue watching and history** |
 | [Audio and subtitle languages](docs/guide/playback.md#languages) you prefer | **Settings > Preferences > Languages and subtitles** |
 | [Rows by channel or genre](docs/guide/catalog.md), or one list | The round button next to the search field |
-| [Search](docs/features/search.md) with words in any order | The search field in every tab |
+| [Search](docs/features/search.md) for movies, series and people, with suggestions | The search field in every tab |
 | [TV and guide](docs/features/tv-guide.md) | The **TV** tab |
 | [Stream to a TV](docs/features/stream-to-tv.md) | The cast icon in the player |
 | [Series progress](docs/features/series.md) and new episodes | The **Series** tab |
@@ -201,7 +211,7 @@ No subscription at hand? The demo fills the app with 49 invented films, 15 serie
 
 ![Install the app, add a source or the demo, and watch.](docs/diagrams/tour/start.svg)
 
-1. **Install.** [Download StreamCore v0.9.3](https://github.com/onassau/StreamCore/releases/tag/v0.9.3) and open the file on your phone or tablet.
+1. **Install.** [Download StreamCore v0.9.4](https://github.com/onassau/StreamCore/releases/tag/v0.9.4) and open the file on your phone or tablet.
 2. **Add your subscription.** Enter the account or playlist of your provider, or choose the demo.
 3. **Watch.** StreamCore fetches your films, series and channels and tidies them up.
 
@@ -211,21 +221,17 @@ StreamCore plays the sources that you enter yourself. It does not come with chan
 
 ## Latest release notes
 
-**v0.8.1 (build 113), stable, 26**v0.9.3 (build 169), stable, 31 December 2026**
+**v0.9.4 (build 178), stable, 1 January 2027**
 
-Everything since v0.8.1 in one release:
+- One search for movies, series, cast and crew, with suggestions while you type.
+- A series opens with its seasons, and Play starts the next episode.
+- Take a wrong film out of a bundle, and it stays out.
+- A match you choose is stored the first time.
+- The overview of collections looks up its films by itself, and back leads to where you were.
 
-- Importing, opening, scrolling and searching a large catalog is faster.
-- Posters and descriptions stay on your device, so scrolling uses less data.
-- Versions of a film join while you look, and two accounts at one provider show every stream once.
-- TV and the guide share one tab, with the guide as a timeline.
-- New and popular titles come first, and a tab stays the way you left it.
-- MKV films also play on a TV that does not know MKV.
-- With the add-ons: photos of the cast, extra subtitles, sending a film to another device, and films without internet.
+[The full release notes](docs/releases/v0.9.4.md). The release before this one is [v0.9.3](docs/releases/v0.9.3.md).
 
-[The full release notes](docs/releases/v0.9.3.md). The release before this one is [v0.8.1](docs/releases/v0.8.1.md).
-
-ically with invented titles. What was tried on a real phone or TV is [listed honestly](docs/what-works.md#tried-on-a-real-device). [All changes, version by version](CHANGELOG.md)
+New functions are tested automatically with invented titles. What was tried on a real phone or TV is [listed honestly](docs/what-works.md#tried-on-a-real-device). [All changes, version by version](CHANGELOG.md)
 
 ## Privacy
 

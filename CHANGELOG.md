@@ -2,6 +2,54 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
+## v0.9.4 — One search for everything (signed release · build 178)
+
+Published on 1 January 2027. [Release notes](docs/releases/v0.9.4.md)
+
+**A match you choose is stored the first time** (build 178)
+
+- **No more "Search results expired"** after you confirm a match. When StreamCore looked up another film in the background while you were choosing, your results were gone. Now StreamCore asks for them again by itself and takes the film you chose.
+- **Try again keeps your choice.** If storing it fails for another reason, such as no connection, your film stands next to the button and one tap is enough. Until you leave the page.
+
+Tested with the real Metadata Companion on demo films; not tried on a phone yet.
+
+**A series opens as a series** (build 177)
+
+- **Seasons come first.** The page of a series says how many seasons and episodes there are, and shows each season with what is complete, what is missing and what you saw. A tap on a season opens its episodes. Cast and crew follow right after the summary.
+- **Play plays.** The button starts the next episode, such as **Play · S1 E1**. You no longer choose a stream first.
+- **Sources stay in the background.** "Available streams" is called **Available sources** for a series, and stands closed at the bottom. StreamCore takes the version you opened and, when that one has no episodes, the next certain one.
+- **No more "all provider connections are in use" when you open a series.** The list of episodes is not a stream, but StreamCore treated it as one. Only playing an episode still needs a free connection.
+- **What is missing shows by itself** when you let the add-on describe titles automatically. It asks at most once a day for a series that you open.
+
+**Collections** (build 176)
+
+- **Back leads to where you were.** The overview of collections started at the top again after you opened one.
+- **The overview works through its collections by itself**, as if you opened them one by one. What is on screen goes first, then what is below it, then the rest. The line above the collections tells how many are left. [How it works](docs/technical/film-series.md#the-queue-of-the-overview).
+
+**One search for movies, series, cast and crew** (build 175)
+
+![Type two letters, get one answer in groups, open the film or the person](docs/diagrams/tour/search-one.svg)
+
+- **Suggestions while you type**, from the second letter: the best three movies, series and people. In **TV**, channels and programmes come first.
+- **All results per kind** after the search key, one row for each. **All** opens the whole list with its views and filters, and back returns to your results.
+- **The tab you are in comes first**, unless what you type is exactly the name of a series or a person.
+- **People open with everything they worked on.** They come from the descriptions on your device, so the Metadata Companion is needed for them.
+- Spaces, hyphens and accents no longer matter: `spiderman` finds Spider-Man. Nothing you type leaves the device. [How to search](docs/features/search.md)
+
+**A wrong film out of a bundle** (build 174)
+
+- **Every version in a bundle can be taken out**, also one with another name than the card, and the one you are looking at. Open the menu at the version, choose **Review / change match** and then **Refuse**. Until now that choice was missing for exactly the versions that most often do not belong.
+- **Refused stays refused.** The film is looked up again, but never gets the refused match by itself, in any language. Your answer goes before every automatic match.
+- **Other versions shows films with the same name** that are not in this bundle, each with its year, or "Year unknown". What you took out stands there too, with a way back.
+- **"60" and "Sixty" count as the same name.** When two films share a name and the stream has no year, StreamCore no longer takes the one that happens to be spelled the same, but leaves the choice to you.
+
+A wrong match that is already there stays until you refuse it. A refusal is not sent to your other devices. Not tried on a phone yet.
+
+**Sections on the page of a person** (build 171)
+
+- **Open and close each part yourself.** On the page of somebody from the cast or crew, "In your catalog", "Possibly in your catalog", "Not in your catalog" and "Coming soon or without a date" are sections now. Everything is open when you come in. What you close stays closed while you visit a title and come back. Titles in a closed section are still looked up.
+- **The number of a section keeps up with the totals at the top.** While titles were being recognised it was one or more behind for a moment.
+
 ## v0.9.3 — A faster app (signed release · build 169)
 
 Published on 31 December 2026. This release also contains every version from v0.8.2 on, which had no release of their own. [Release notes](docs/releases/v0.9.3.md)

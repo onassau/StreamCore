@@ -6,7 +6,25 @@
 
 You remember half of the title, or only the English one. Type it in any order and find the film once.
 
-Planned for v0.9.5: [one search for films, series, cast and crew](../development/search-suggestions.md), with suggestions while you type.
+*Changed since, in v0.9.4: suggestions and results per kind come from [one search engine](#one-search-engine-v094), next to the filtered lists that this page describes.*
+
+## One search engine (v0.9.4)
+
+![Type two letters, get one answer in groups, open the film or the person](../diagrams/tour/search-one.svg)
+
+Every screen asks [`SearchEngine`](../../app/src/main/java/nl/streamcore/SearchEngine.kt) one question and gets all groups in one answer: channels, programmes, movies, series, cast and crew. Why it works this way is in the [design](../development/search-suggestions.md).
+
+- **What it searches.** The cards that the rows also show, one per bundle, with every name of their versions; the titles and people in the [stored descriptions](data-and-battery.md#v093--everything-that-is-stored-counts-build-163); and remembered matches. Programmes are looked up in the guide itself.
+- **In memory only.** [The index](../../app/src/main/java/nl/streamcore/SearchIndex.kt) is made when you first search and dropped when memory runs short. Nothing new is written to storage: no table and no migration, and names of people are nowhere readable on the device.
+- **Up to date.** A change in the catalog or the descriptions makes a new index, at most once in ten seconds. A source or group that you hide takes effect at once: the old index is dropped before anything is shown.
+- **Ranking.** Four levels: the exact name, the start of the name, the start of a word, inside a word. An article in front may be left out. When equal, the title with more votes goes first, or the person with more titles. Groups follow the level of their best hit, then the tab you are in.
+- **The full list of a kind** is the filtered list below, with its views and filters.
+
+Measured on a computer with 80,000 invented titles and 198,600 people: 20 to 35 ms per question, and 0.7 seconds to make the index, without the time to read the database. Not measured on a phone.
+
+Guarded by tests of the [ranking](../../app/src/test/java/nl/streamcore/SearchIndexTest.kt), of [a real database](../../app/src/androidTest/java/nl/streamcore/SearchEngineDeviceTest.kt) and of [the whole app](../../app/src/androidTest/java/nl/streamcore/TabViewUiTest.kt).
+
+## The filtered lists (v0.6.6)
 
 ![Local query and filter pipeline](../diagrams/intelligent-search.svg)
 

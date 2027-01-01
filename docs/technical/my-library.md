@@ -2,7 +2,7 @@
 
 [Handbook](../README.md) · How to use it: [Library](../features/library.md)
 
-> **State now, 29 December 2026:** released since v0.6.7. The app now has five tabs. Favorites and the watchlist belong to one stream; per film is planned for [v0.9.4](../development/roadmap.md#planned-one-answer-and-one-form-of-storage). Current state: [What works, and how we know](../what-works.md).
+> **State now, 29 December 2026:** released since v0.6.7. The app now has five tabs. Favorites and the watchlist belong to one stream; per film is planned for [v0.9.5](../development/roadmap.md#planned-one-answer-and-one-form-of-storage). Current state: [What works, and how we know](../what-works.md).
 
 [Roadmap](../development/personal-library-roadmap.md) · [Core foundation](core-foundation.md)
 

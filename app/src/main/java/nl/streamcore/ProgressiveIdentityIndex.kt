@@ -21,27 +21,30 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
         const val ALGORITHM=8;const val MAX_BUCKET=256;const val MAX_ROWS=100_000}
     private fun rowKey(r:VisibleCatalog)=stableId("identity-member",r.source,r.kind,r.id)
     private fun locator(r:VisibleCatalog)=MetadataFilterIdentity(r.source,r.id,r.title,r.kind,r.releaseDate)
-    private data class Approved(val token:String,val verified:String?,val year:Int?,val soft:Boolean=false)
+    private data class Approved(val token:String,val verified:String?,val year:Int?,val soft:Boolean=false,val ref:String?=null)
     private data class Snapshot(val evidence:String,val rows:List<VisibleCatalog>,
         val items:List<IdentityEvidence>,val oversized:Boolean,val reviews:List<LogicalReview> = emptyList(),val edges:List<ReviewEdge> = emptyList(),val posters:Map<String,PosterFingerprint> = emptyMap(),val mode:Int=0,val hardItems:List<IdentityEvidence> = items,val copies:List<List<String>> = emptyList())
-    private fun remember(r:MetadataMatchRow,kind:String,year:Int?):Approved{
+    private fun remember(r:MetadataMatchRow,kind:String,year:Int?,named:Boolean):Approved{
         val value= requireNotNull(RememberedMetadataMatch.decode(crypto.open("metadata-match:"+r.key,r.sealed)))
         require(value.kind==kind && value.sourceYear==year)
         return Approved(crypto.identityToken("approved",value.provider,value.externalId),
-            verified(crypto,value),value.year,!value.isProtected)
+            verified(crypto,value),value.year,!value.isProtected,if(named)crypto.externalRef(value.provider,kind,value.externalId) else null)
     }
-    private fun legacy(r:MetadataCacheRow,kind:String):Approved{
+    private fun legacy(r:MetadataCacheRow,kind:String,named:Boolean):Approved{
         val j=JSONObject(openMetadata(crypto,r.key,r.sealed))
         require(j.getString("kind")==kind)
         val provider=j.getString("provider");val id=j.getString("externalId")
         require(provider.length in 1..100 && id.length in 1..128)
         val year=j.optInt("year").takeIf{it in 1800..2199}
-        return Approved(crypto.identityToken("approved",provider,id),null,year)
+        return Approved(crypto.identityToken("approved",provider,id),null,year,ref=if(named)crypto.externalRef(provider,kind,id) else null)
     }
     private suspend fun snapshot(kind:String,title:String,sources:List<String>):Snapshot{
         val rows=if(sources.isEmpty())emptyList() else dao.candidates(kind,title,sources)
         if(rows.size>MAX_BUCKET)return Snapshot("oversized",rows,emptyList(),true)
         val keys=rows.associate{r->rowKey(r) to metadataLanguages.keys.map{locator(r).key(it)}}
+        val refusals=if(rows.isEmpty())emptyMap() else db.collections().refusals(sources,rows.map{it.id}.distinct()).filter{it.identityTitle==title}
+            .groupBy({PhysicalCatalogKey(it.source,it.id)},{it.ref})
+        val named=refusals.isNotEmpty()
         // Decode inside one coherent transaction but retain only small opaque evidence.
         // Old cache records can contain images; never accumulate their BLOBs across batches.
         val sourceYears=rows.flatMap{r->keys.getValue(rowKey(r)).map{k->k to r.releaseYear}}.toMap()
@@ -54,7 +57,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                 for(row in remembered){
                     try{
                         val match= requireNotNull(RememberedMetadataMatch.decode(crypto.open("metadata-match:"+row.key,row.sealed)))
-                        if(!match.derived)found[row.key]=remember(row,kind,sourceYears[row.key])
+                        if(!match.derived)found[row.key]=remember(row,kind,sourceYears[row.key],named)
                     }
                     catch(_:Exception){invalid.add(row.key)}
                 }
@@ -62,13 +65,14 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
                 for(small in batch.filter{it !in matched}.chunked(8)){
                     currentCoroutineContext().ensureActive()
                     for(row in metadata.cache().evidenceRecords(small)){
-                        try{found[row.key]=legacy(row,kind)}
+                        try{found[row.key]=legacy(row,kind,named)}
                         catch(_:Exception){invalid.add(row.key)}
                     }
                 }
             }
             found to invalid
         }
+        val tokenOf=if(named)approvalsByKey.values.filter{it.ref!=null}.associate{it.ref!! to it.token} else emptyMap()
         fun evidence(hardOnly:Boolean)=rows.map{r->
             val key=rowKey(r)
             var uncertain=false
@@ -82,7 +86,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             val years=approvals.mapNotNull{it.year}.distinct()
             if(tokens.size>1 || namespaces.size>1 || years.size>1)uncertain=true
             IdentityEvidence(key,r.releaseYear,tokens.singleOrNull(),namespaces.singleOrNull(),
-                years.singleOrNull(),uncertain)
+                years.singleOrNull(),uncertain,refusals[PhysicalCatalogKey(r.source,r.id)].orEmpty().mapNotNull{tokenOf[it]}.toSet())
         }
         val items=evidence(false)
         val hardItems=evidence(true)
@@ -105,7 +109,8 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             stableId(e.key,r.title,r.releaseDate.toString(),e.year.toString(),e.approved.orEmpty(),
                 e.verified.orEmpty(),e.approvedYear.toString(),e.uncertain.toString())
         }.plus(edges.map{stableId(it.left,it.right,it.decision)}).plus(posters.map{(k,v)->crypto.identityToken("visual",k,v.encode())})
-            .plus(copies.map{stableId("account",*it.toTypedArray())}).toTypedArray())
+            .plus(copies.map{stableId("account",*it.toTypedArray())})
+            .plus(items.filter{it.refused.isNotEmpty()}.map{stableId("refused",it.key,*it.refused.sorted().toTypedArray())}).toTypedArray())
         return Snapshot(signature,rows,items,false,reviews,edges,posters,mode,hardItems,copies)
     }
     /** Addresses are opened only when a title comes from more than one source, and only their comparison leaves this function. */
@@ -131,7 +136,7 @@ internal class ProgressiveIdentityIndex(private val db:CatalogDb,private val met
             // the local rejection simply by joining a translated title elsewhere.
             val competition=s.items.any{outside->outside.key !in g.keys && outside.verified!=null &&
                 (outside.effectiveYear==null || year==outside.effectiveYear) &&
-                evidence.any{inside->inside.verified!=null && inside.verified!=outside.verified}}
+                evidence.any{inside->inside.verified!=null && inside.verified!=outside.verified && inside.approved !in outside.refused}}
             // A provisional group is one card already: same title, same year, one identifier. It then stands with the other titles
             // of that identifier too. Its members keep their confidence, so nothing here becomes a stream to switch to.
             val canonical=if(competition) null
