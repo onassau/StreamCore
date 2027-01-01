@@ -169,7 +169,7 @@ Phone tests of v0.6.17 and later versions found faults that were then corrected;
 | Posters across different titles | Compared only within one title; other titles need a proven identity | [Roadmap](development/roadmap.md#1-immediate-priorities) |
 | The index | At most 100,000 titles, 256 copies per title | Measured on a large real catalog in v0.10.x |
 | Favorites and watched titles on other devices | Positions only, per profile | [v0.9.6](development/roadmap.md#planned-profiles-that-travel) |
-| Encrypted backup | Not built; there is an export of settings | [v0.9.7](development/roadmap.md#planned-the-order-until-v10) |
+| Encrypted backup | Not built; there is an export of settings | [v0.9.8](development/roadmap.md#planned-the-order-until-v10) |
 | Series between devices | Built, never proven on two devices | [v0.10.x](development/roadmap.md#planned-the-order-until-v10) |
 | Dividing lookups between devices | A trial only | [v1.2.x](development/distributed-stream-intelligence-roadmap.md) |
 
