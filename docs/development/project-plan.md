@@ -4,7 +4,7 @@
 
 > **State now, 29 December 2026:** the [roadmap](roadmap.md) has the current order. This page keeps the history and the reasons. Current state: [What works, and how we know](../what-works.md).
 
-**Development candidate: 1 January 2027 — v0.9.5, versionCode 179.** Bounded metadata turn and collection repair; CI and owner acceptance pending. The broader consolidation scope remains planned.
+**Development candidate: 1 January 2027 — v0.9.6, versionCode 180.** Fixed process bar layout and stable diagnostic terminal; CI and owner acceptance pending. v0.9.5 (179) contains the bounded metadata turn and collection repair. The broader consolidation scope remains planned.
 
 **Baseline: 1 January 2027 — v0.9.4, versionCode 178, signed release published.** [Release notes](../releases/v0.9.4.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.9.4). On the same day: Metadata Companion v0.8.7 (versionCode 29).
 

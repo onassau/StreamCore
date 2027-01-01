@@ -39,7 +39,7 @@ At the top you find **Explanation**, the **Tour** and the [language](language.md
 | Page | What you set | Default |
 | --- | --- | --- |
 | Bundle films and series | [One card per title](../features/bundles.md) | On |
-| Process bar | Show what StreamCore is doing | On |
+| Process bar | Show what StreamCore is doing, without covering the page. Hide it from its menu and restore it from Settings. The text starts at 50%; adjust it under Process bar. | On |
 | Restore search filters | Start over with the filters of the tab you came from | |
 
 ## Metadata, trailers and processes

@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -110,7 +111,14 @@ internal object ProcessQueuePreference{
     fun priorities(context:Context,value:Set<String>){prefs(context).edit().putStringSet("terminal_priorities",value).apply();revision.update{it+1}}
     fun transparency(context:Context)=prefs(context).getFloat("terminal_opacity",1f/3f).coerceIn(0f,1f)
     fun transparency(context:Context,value:Float){prefs(context).edit().putFloat("terminal_opacity",value.coerceIn(0f,1f)).apply();revision.update{it+1}}
-    fun write(context:Context,value:Int){prefs(context).edit().putInt("priority_level",value.coerceIn(0,5)).apply();revision.update{it+1}}
+    fun scale(context:Context)=prefs(context).getFloat("bar_text_scale",.5f).coerceIn(.5f,1f)
+    fun scale(context:Context,value:Float){prefs(context).edit().putFloat("bar_text_scale",value.coerceIn(.5f,1f)).apply();revision.update{it+1}}
+    fun write(context:Context,value:Int){
+        val p=prefs(context);val current=read(context);val next=value.coerceIn(0,5)
+        p.edit().apply{if(next==0 && current>0)putInt("last_visible_level",current);putInt("priority_level",next)}.apply()
+        revision.update{it+1}
+    }
+    fun restore(context:Context){if(read(context)==0)write(context,prefs(context).getInt("last_visible_level",3).coerceIn(1,5))}
 }
 /** Presentation only: which work the process bar shows and how strongly it covers the screen. */
 @Composable internal fun ProcessDisplaySettings(progress:List<ImportProgress> = emptyList(),importing:Boolean=false){
@@ -131,6 +139,9 @@ internal object ProcessQueuePreference{
     },style=MaterialTheme.typography.bodySmall)
     Text(tr("Dit verandert alleen wat je ziet, niet wat StreamCore doet."),style=MaterialTheme.typography.bodySmall)
     val selected=remember(revision){ProcessQueuePreference.priorities(context)}
+    val scale=remember(revision){ProcessQueuePreference.scale(context)}
+    Text(tr("Lettergrootte procesbalk")+" · "+(scale*100).toInt()+"%",style=MaterialTheme.typography.titleSmall)
+    Slider(value=scale,onValueChange={ProcessQueuePreference.scale(context,it)},valueRange=.5f..1f,steps=4)
     Text(tr("Terminalfilters"),style=MaterialTheme.typography.titleSmall)
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){
         (0..4).forEach{val id="P$it"; FilterChip(selected=id in selected,onClick={ProcessQueuePreference.priorities(context,if(id in selected)selected-id else selected+id)},label={Text(id)})}
@@ -156,75 +167,112 @@ internal object ProcessQueuePreference{
     val traffic by MetadataApiTraffic.state.collectAsState()
     Text(traffic?.let{tr("API-pogingen sinds Companion-start: ")+it.attempts+tr(" · Restbudget: ")+(it.remaining?.toString() ?: tr("Onbekend"))+ (it.lastStatus?.let{code->tr(" · HTTP {0}",code)} ?: "")+(if(it.cooldownSeconds>0)tr(" · Afkoeling bij laatste antwoord: ")+it.cooldownSeconds+" s" else "")} ?: tr("API-verbruik: nog geen gegevens van Companion"),style=MaterialTheme.typography.bodySmall)
 }
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable internal fun ProcessQueueBar(progress:List<ImportProgress>,importing:Boolean,modifier:Modifier=Modifier,preview:Boolean=false,onSettings:(()->Unit)?=null){
+/** One presentation feeds the reserved strip and the separate (optional) terminal. */
+internal data class ProcessPresentation(val level:Int,val actions:List<QueueAction>,val selected:Set<String>,val opacity:Float,val scale:Float){
+    val terminalPriorities get()=selected.filterTo(mutableSetOf()){id->
+        id in processOrder && processGroup(id) in shownGroups(level) &&
+            (id.startsWith("P") || id==PROCESS_SYNC || actions.any{it.id==id})
+    }
+}
+@Composable internal fun rememberProcessPresentation(progress:List<ImportProgress>,importing:Boolean,preview:Boolean=false):ProcessPresentation{
     val context=LocalContext.current
     val revision by ProcessQueuePreference.revision.collectAsState()
     val level=remember(revision){ProcessQueuePreference.read(context)}
     val selected=remember(revision){ProcessQueuePreference.priorities(context)}
     val opacity=remember(revision){ProcessQueuePreference.transparency(context)}
+    val scale=remember(revision){ProcessQueuePreference.scale(context)}
+    if(level==0)return ProcessPresentation(level,emptyList(),selected,opacity,scale)
     val trace by ProcessTrace.state.collectAsState()
-    if(level==0)return
     var sampled by remember{mutableStateOf(ProcessQueueState.state.value)}
-    LaunchedEffect(Unit){
-        while(true){sampled=ProcessQueueState.state.value;delay(600)}
-    }
+    LaunchedEffect(Unit){while(true){sampled=ProcessQueueState.state.value;delay(600)}}
     val importCount=if(importing)progress.filter{it.phase=="running" && it.kind in setOf("MOVIE","SERIES","TV","EPG")}.sumOf{it.count} else null
     val running=trace.active.groupingBy{it.priority}.eachCount()
     val history=(trace.history.map{it.priority}+trace.active.map{it.priority}+trace.plans.values.flatten().map{it.priority}).toSet()
-    val actions=queueActions(sampled,level,IdentityBackground.activeKind,importCount,preview,history,running)
-    val shown=selected.intersect(actions.map{it.id}.toSet())
-    // Keep the last content through the collapse animation, not an empty flashing strip.
-    var retained by remember{mutableStateOf(emptyList<QueueAction>())}
-    SideEffect{if(actions.isNotEmpty())retained=actions}
-    AnimatedVisibility(visible=actions.isNotEmpty(),modifier=modifier.fillMaxWidth(),
-        enter=expandVertically(tween(220),expandFrom=Alignment.Bottom)+fadeIn(tween(180)),
-        exit=shrinkVertically(tween(250),shrinkTowards=Alignment.Bottom)+fadeOut(tween(200))){
-        Column {
-        if(shown.isNotEmpty())ProcessTerminal(shown,opacity,{ProcessQueuePreference.transparency(context,it)}){ProcessQueuePreference.priorities(context,emptySet())}
-        Surface(color=MaterialTheme.colorScheme.surfaceContainerHigh,tonalElevation=4.dp){
-            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-            val shownActions=actions.ifEmpty{retained}
-            val pausedLevels by PriorityExecution.paused.collectAsState()
-            LazyRow(modifier=Modifier.weight(1f).testTag("process-bar"),contentPadding=PaddingValues(horizontal=10.dp,vertical=6.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                items(shownActions,key={it.id}){action->
-                    val off=action.group.levels.any{action.id=="P$it" && it in pausedLevels}
-                    Row(Modifier.animateItem(fadeInSpec=tween(220),placementSpec=tween(250),fadeOutSpec=tween(180)),verticalAlignment=Alignment.CenterVertically){
-                    val before=shownActions.getOrNull(shownActions.indexOf(action)-1)
-                    if(before!=null && before.group!=action.group)Box(Modifier.padding(end=8.dp).width(1.dp).height(26.dp).background(MaterialTheme.colorScheme.outlineVariant))
-                    Surface(modifier=Modifier.clickable{ProcessQueuePreference.priorities(context,if(action.id in selected)selected-action.id else selected+action.id)},
-                        color=if(action.id in selected)MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.55f),
-                        shape=MaterialTheme.shapes.medium){
-                        Column(Modifier.widthIn(min=68.dp).padding(horizontal=8.dp,vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally){
-                            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(4.dp)){
-                                Icon(when(action.id){"P0"->Icons.Default.Info;"P1"->Icons.Default.Visibility;"P2"->Icons.Default.List;PROCESS_ASK->Icons.Default.Cast;PROCESS_MESH->Icons.Default.Devices;PROCESS_SYNC->Icons.Default.Sync;PROCESS_OFFLINE->Icons.Default.Download;else->Icons.Default.Storage},
-                                    contentDescription=null,modifier=Modifier.size(14.dp))
-                                Text(processLabel(action.id),style=MaterialTheme.typography.labelSmall)
+    return ProcessPresentation(level,queueActions(sampled,level,IdentityBackground.activeKind,importCount,preview,history,running),selected,opacity,scale)
+}
+
+@Composable internal fun ProcessQueueBar(progress:List<ImportProgress>,importing:Boolean,modifier:Modifier=Modifier,preview:Boolean=false,onSettings:(()->Unit)?=null){
+    ProcessQueueStrip(rememberProcessPresentation(progress,importing,preview),modifier,onSettings)
+}
+
+/** The strip is a measured layout child. Its height never depends on task counts or the terminal. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable internal fun ProcessQueueStrip(presentation:ProcessPresentation,modifier:Modifier=Modifier,onSettings:(()->Unit)?=null){
+    if(presentation.level==0)return
+    val context=LocalContext.current
+    val actions=presentation.actions
+    val selected=presentation.selected
+    val label=MaterialTheme.typography.labelSmall.scaled(presentation.scale)
+    val detail=MaterialTheme.typography.labelSmall.smaller().scaled(presentation.scale)
+    val height=with(LocalDensity.current){maxOf(48.dp,label.lineHeight.toDp()+detail.lineHeight.toDp()+14.dp)}
+    val pausedLevels by PriorityExecution.paused.collectAsState()
+    var menu by remember{mutableStateOf(false)}
+    Surface(modifier.fillMaxWidth().height(height).testTag("process-strip"),color=MaterialTheme.colorScheme.surfaceContainerHigh,tonalElevation=4.dp){
+        Row(Modifier.fillMaxSize(),verticalAlignment=Alignment.CenterVertically){
+            if(actions.isEmpty()){
+                Text(tr("Geen actieve taak"),Modifier.weight(1f).padding(horizontal=10.dp),style=label,maxLines=1,overflow=TextOverflow.Ellipsis)
+            }else{
+                LazyRow(modifier=Modifier.weight(1f).fillMaxHeight().testTag("process-bar"),contentPadding=PaddingValues(horizontal=6.dp),horizontalArrangement=Arrangement.spacedBy(4.dp),verticalAlignment=Alignment.CenterVertically){
+                    items(actions,key={it.id}){action->
+                        val off=action.group.levels.any{action.id=="P$it" && it in pausedLevels}
+                        Row(Modifier.animateItem(fadeInSpec=tween(220),placementSpec=tween(250),fadeOutSpec=tween(180)),verticalAlignment=Alignment.CenterVertically){
+                            val before=actions.getOrNull(actions.indexOf(action)-1)
+                            if(before!=null && before.group!=action.group)Box(Modifier.padding(end=4.dp).width(1.dp).height(20.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                            Surface(modifier=Modifier.height(height).clickable{ProcessQueuePreference.priorities(context,if(action.id in selected)selected-action.id else selected+action.id)},
+                                color=if(action.id in selected)MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha=.55f),
+                                shape=MaterialTheme.shapes.medium){
+                                Column(Modifier.widthIn(min=52.dp,max=112.dp).padding(horizontal=5.dp,vertical=2.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+                                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
+                                        Icon(when(action.id){"P0"->Icons.Default.Info;"P1"->Icons.Default.Visibility;"P2"->Icons.Default.List;PROCESS_ASK->Icons.Default.Cast;PROCESS_MESH->Icons.Default.Devices;PROCESS_SYNC->Icons.Default.Sync;PROCESS_OFFLINE->Icons.Default.Download;else->Icons.Default.Storage},
+                                            contentDescription=null,modifier=Modifier.size(12.dp))
+                                        Text(processLabel(action.id),style=label,maxLines=1,softWrap=false,overflow=TextOverflow.Ellipsis)
+                                    }
+                                    Text(if(off)tr("Uit") else action.detail,style=detail,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,softWrap=false,overflow=TextOverflow.Ellipsis)
+                                    if(action.active)WorkingLine(Modifier.width(38.dp).height(2.dp),action.group.color())
+                                    else Spacer(Modifier.height(2.dp))
+                                }
                             }
-                            Text(if(off)tr("Uit") else action.detail,Modifier.widthIn(max=112.dp),style=MaterialTheme.typography.labelSmall.smaller(),color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=1,overflow=TextOverflow.Ellipsis)
-                            if(action.active)WorkingLine(Modifier.width(50.dp).height(2.dp),action.group.color())
-                            else Spacer(Modifier.height(2.dp))
                         }
-                    }
                     }
                 }
             }
-            if(onSettings!=null)IconButton(onClick=onSettings){Icon(Icons.Default.MoreVert,tr("Processen & resources queue instellen"))}
+            if(onSettings!=null)Box{
+                IconButton(onClick={menu=true}){Icon(Icons.Default.MoreVert,tr("Processen & resources queue instellen"))}
+                DropdownMenu(expanded=menu,onDismissRequest={menu=false}){
+                    DropdownMenuItem(text={Text(tr("Procesbalk verbergen"))},onClick={menu=false;ProcessQueuePreference.write(context,0)})
+                    DropdownMenuItem(text={Text(tr("Procesbalk"))},onClick={menu=false;onSettings()})
+                }
             }
         }
-    }
     }
 }
 /** One step below the smallest style of the theme. */
 private fun TextStyle.smaller()=copy(fontSize=(fontSize.value-1f).sp,lineHeight=(lineHeight.value-2f).sp)
+private fun TextStyle.scaled(scale:Float)=copy(fontSize=(fontSize.value*scale).sp,lineHeight=(lineHeight.value*scale).sp)
 
-/** A page that covers the whole screen keeps the process bar: below its content, never over it. */
+/** This is the only layer allowed to cover the page, never the navigation or the strip. */
+@Composable internal fun ProcessTerminalOverlay(presentation:ProcessPresentation,modifier:Modifier=Modifier){
+    if(presentation.level==0 || presentation.terminalPriorities.isEmpty())return
+    val context=LocalContext.current
+    Box(modifier.fillMaxWidth()){
+        ProcessTerminal(presentation.terminalPriorities,presentation.opacity,{ProcessQueuePreference.transparency(context,it)}){ProcessQueuePreference.priorities(context,emptySet())}
+    }
+}
+
+/** Full-window pages share one measured layout with an independent terminal overlay. */
+@Composable internal fun ProcessDock(presentation:ProcessPresentation,modifier:Modifier=Modifier,shown:Boolean=true,onSettings:(()->Unit)?=null,content:@Composable BoxScope.()->Unit){
+    Column(modifier.fillMaxSize()){
+        Box(Modifier.weight(1f).fillMaxWidth()){
+            content()
+            if(shown)ProcessTerminalOverlay(presentation,Modifier.align(Alignment.BottomCenter))
+        }
+        if(shown)ProcessQueueStrip(presentation,Modifier.helpTopic("process"),onSettings)
+    }
+}
 @Composable internal fun WithProcessBar(vm:MainModel,modifier:Modifier=Modifier,shown:Boolean=true,content:@Composable BoxScope.()->Unit){
     var settings by remember{mutableStateOf(false)}
-    Column(modifier.fillMaxSize()){
-        Box(Modifier.weight(1f).fillMaxWidth(),content=content)
-        if(shown)ProcessQueueBar(vm.progress,vm.importing){settings=true}
-    }
+    val presentation=rememberProcessPresentation(vm.progress,vm.importing)
+    ProcessDock(presentation,modifier,shown,{settings=true},content)
     if(settings)ProcessSettingsDialog(vm){settings=false}
 }
 @Composable internal fun ProcessSettingsDialog(vm:MainModel,close:()->Unit)=AlertDialog(onDismissRequest=close,title={Text(tr("Processen & resources queue"))},

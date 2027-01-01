@@ -2,6 +2,10 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
+## v0.9.6 — Een procesbalk die niet in de weg zit (in ontwikkeling · build 180)
+
+De procesbalk reserveert vaste ruimte, ook bij zoekresultaten en hulp. Alleen de terminal mag over de inhoud vallen. De balk gebruikt standaard halve lettergrootte (instelbaar), blijft staan als er geen taken zijn en is direct te verbergen via het menu. Via Instellingen herstel je de vorige weergave. De terminal heeft drie geplande posities, één vaste actieve positie en drie recente resultaten; tik op de actieve taak om gelijktijdige taken te bekijken. CI en praktijktest nog open.
+
 ## v0.9.5 — Metadata en collecties (in ontwikkeling · build 179)
 
 Eerste afgebakende onderhoudsstap: de metadata-engine beheert de beurt en geeft die vrij bij annulering; bij een rate-limit blijft dezelfde aanvraag wachtend op haar prioriteit, zonder titelcooldown of bezette beurt. Actief IPC-werk blijft begrensd. Zichtbare collecties vragen hun lokale films op met P1, vooruit met P2. Persistente controles en vastgelegde cataloguswijzigingen voorkomen herhaling per bezoek. Periodieke reekscontrole is beperkt tot aangekondigde of sinds de vorige controle verschenen films; revisiewijzigingen en handmatig vernieuwen blijven werken. Films meer dan drie kalendermaanden weg (of zonder datum) heten Aangekondigd. CI en praktijktest nog open; de bredere kaartsamenvoeging blijft gepland.

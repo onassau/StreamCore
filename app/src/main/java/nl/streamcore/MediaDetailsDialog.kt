@@ -460,8 +460,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
             translationY=(1f-enter.value)*56.dp.toPx()
         },color=MaterialTheme.colorScheme.surface){
             HelpHost(help,Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)){
-            Column(Modifier.fillMaxSize().helpTopic("screen.details").windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal+WindowInsetsSides.Bottom))){
-            Box(Modifier.weight(1f).fillMaxWidth()){
+            ProcessDock(rememberProcessPresentation(vm.progress,vm.importing),Modifier.helpTopic("screen.details").windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal+WindowInsetsSides.Bottom)),onSettings={processSettings=true}){
                 val barColor=MaterialTheme.colorScheme.surface
                 Row(Modifier.zIndex(1f).fillMaxWidth().drawBehind{
                     // Transparent over the picture, solid as soon as text scrolls underneath.
@@ -637,8 +636,6 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     Spacer(Modifier.height(8.dp))
                     }
                 }
-            }
-            ProcessQueueBar(vm.progress,vm.importing){processSettings=true}
             }
             }
         }

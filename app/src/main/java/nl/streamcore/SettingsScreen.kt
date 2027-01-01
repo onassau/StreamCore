@@ -163,6 +163,10 @@ internal class SettingsNavigator{
                 HelpTile(Icons.Default.TouchApp,tr("Uitleg"),tr("Tik iets aan en zie wat het doet"),"settings-help",Modifier.weight(1f),help)
                 HelpTile(Icons.Default.PlayCircle,tr("Rondleiding"),tr("De app in een paar stappen"),"settings-tour",Modifier.weight(1f),tour)
             }
+            val processRevision by ProcessQueuePreference.revision.collectAsState()
+            if(remember(processRevision){ProcessQueuePreference.read(context)}==0){
+                OutlinedButton(onClick={ProcessQueuePreference.restore(context)},modifier=Modifier.fillMaxWidth()){Text(tr("Procesbalk tonen"))}
+            }
             LanguagePicker()
             for(group in SettingsGroup.entries){
                 val pages=settingsPages(group,owner,canResetFilters)
