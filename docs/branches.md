@@ -10,7 +10,7 @@ These names apply in all four repositories: StreamCore, Metadata Companion, Sync
 
 | Kind of work | Branch name | Example |
 | --- | --- | --- |
-| New or changed function | `feature/vX.Y.Z-topic` | `feature/v0.9.5-search-suggestions` |
+| New or changed function | `feature/vX.Y.Z-topic` | `feature/v0.9.4-search-suggestions` |
 | Bounded correction | `fix/vX.Y.Z-topic` | `fix/v0.9.3-import-message` |
 | Documentation, architecture, infrastructure or CI | `chore/topic` | `chore/branch-names` |
 | Release candidate | `release/vX.Y.Z` | `release/v0.9.3` |

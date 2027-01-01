@@ -2,7 +2,7 @@
 
 This is the overview for StreamCore and all of its add-ons. It lives here because StreamCore defines the contracts between the apps. The add-ons link to this page and do not keep a list of their own.
 
-**Checked up to:** StreamCore build 171 · Metadata Companion build 28 · Synced Devices Mesh build 25 · Offline Travel Cinema build 2.
+**Checked up to:** StreamCore build 174 · Metadata Companion build 28 · Synced Devices Mesh build 25 · Offline Travel Cinema build 2.
 
 A version name can cover several builds, so the **build number** decides. You find it in the Settings of StreamCore, and for every app in the Android app info or the name of the download.
 

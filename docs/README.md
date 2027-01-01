@@ -30,7 +30,7 @@ This handbook reads from front to back: first you install StreamCore, then you d
 | [Series](features/series.md) | Progress, new episodes and what comes next |
 | [Library](features/library.md) | Continue watching, watchlist and favorites |
 | [Profiles](features/profiles.md) | Everybody their own history and choices |
-| [Searching](features/search.md) | Words in any order |
+| [Searching](features/search.md) | Movies, series and people, with suggestions |
 | [Discover and swipe](features/discover.md) | Suggestions, own collections and choosing together |
 | [Two accounts at one provider](features/two-accounts.md) | Every stream once, through the account that is free |
 | [Time Machine](features/time-machine.md) | What your provider added and removed |
@@ -130,7 +130,7 @@ Start with the [architecture](technical/architecture.md); it shows how the parts
 | [Security checks](continuous-security.md) | What is scanned |
 | [Releasing](release-process.md) · [Signing](development/signing.md) · [Stores](development/store-publishing.md) | From test build to release |
 | [Roadmap](development/roadmap.md) · [Project plan](development/project-plan.md) · [Backlog](development/product-backlog.md) | What is coming |
-| [Personal library](development/personal-library-roadmap.md) · [Shared knowledge](development/distributed-stream-intelligence-roadmap.md) · [Family controls](development/family-controls-statistics-roadmap.md) · [Search with suggestions](development/search-suggestions.md) · [webOS research (Dutch)](development/webos-onderzoek.md) | Plans per subject |
+| [Personal library](development/personal-library-roadmap.md) · [Shared knowledge](development/distributed-stream-intelligence-roadmap.md) · [Family controls](development/family-controls-statistics-roadmap.md) · [Design of the search](development/search-suggestions.md) · [webOS research (Dutch)](development/webos-onderzoek.md) | Plans per subject |
 | [Protection of the branches](governance/rulesets/README.md) | The rules on GitHub |
 | [Release notes](releases/README.md) | What was written with each release |
 | [Archive](history/README.md) | Earlier designs and test reports, kept as a record |

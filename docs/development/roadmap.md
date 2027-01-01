@@ -22,8 +22,8 @@ Living roadmap, not a release claim. Updated 31 December 2026. What already work
 ## 1. Immediate priorities
 
 1. **Delivery simplification (Core and all add-ons):** one working branch per increment, no separate branches for corrections/docs, one authorized integration PR, automatic merge after required checks where explicitly approved and configured. No repeated owner GO for already authorized development; report only genuine blockers and release decisions. Keep existing protected release flow until an alternative has been implemented and verified.
-2. **Test and publish what is ready:** done on 31 December 2026 with v0.9.3 and the [releases of all add-ons](../compatibility.md). Still open: the owner's round with the signed apps on real devices. Next is [v0.9.4](#planned-the-order-until-v10).
-3. Finish v0.6.8 title-rule reconciliation, in v0.9.4, and compare posters across different titles. Within one title, up to eight confirmed copies already count. Preserve manually confirmed/rejected evidence and original physical stream identity.
+2. **Test and publish what is ready:** done on 31 December 2026 with v0.9.3 and the [releases of all add-ons](../compatibility.md). Still open: the owner's round with the signed apps on real devices. Next is [v0.9.4](#planned-the-order-until-v10), with the new search.
+3. Finish v0.6.8 title-rule reconciliation, in v0.9.5, and compare posters across different titles. Within one title, up to eight confirmed copies already count. Preserve manually confirmed/rejected evidence and original physical stream identity.
 4. Continue remaining Core and add-on roadmap. Separate independent add-on versions; increase each Android versionCode monotonically.
 
 ## 2. Core
@@ -85,7 +85,8 @@ Living roadmap, not a release claim. Updated 31 December 2026. What already work
 | v0.9.2 | [The featured title at once](../technical/cinematic-interface.md#the-featured-title), rotating, with a pause while you hold it | Released in v0.9.3; physical test open |
 | v0.9.2 | The library, Time Machine and long lists change in place too, by one shared solution | Released in v0.9.3; [scope](../technical/catalog-continuity.md#v092--one-solution-for-every-list), physical test open |
 | v0.9.3 | A faster app: importing, opening and browsing the catalog, stored metadata and Featured | Released in v0.9.3; measured on a made-up catalog of real size first, see [the order](#planned-the-order-until-v10) |
-| v0.9.5 | [One search for films, series, cast and crew](search-suggestions.md), with suggestions while you type | Planned |
+| v0.9.4 | [One search for films, series, cast and crew](../features/search.md), with suggestions while you type | In development, build 174; not released |
+| v0.9.5 | [One engine for every poster card](#planned-one-engine-for-every-poster-card) and one form of storage | Planned |
 | Later in v0.9.x | [Profiles that travel](#planned-profiles-that-travel) between devices; richer programme details through the Companion; zapping and reminders | Planned; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
 | Later | [Diagnostics](#planned-diagnostics): a log that you switch on yourself and can share | Planned; version not chosen yet |
 | v0.10.x | Advanced Playback & Performance | Planned; the first round of speed is v0.9.3 |
@@ -99,7 +100,7 @@ The precise accelerated Core patch numbers are proposals implementing the owner'
 
 ### Planned: the order until v1.0
 
-Owner decision, 29 December 2026: publish first, then tidy up once, then profiles, then backup. Owner decision, 30 December 2026: a faster app comes before that as v0.9.3, and the planned steps move up one version. Their content and order stay the same. Later that day the owner placed the new search as v0.9.5, after tidying up; profiles become v0.9.6 and backup v0.9.7.
+Owner decision, 29 December 2026: publish first, then tidy up once, then profiles, then backup. Owner decision, 30 December 2026: a faster app comes before that as v0.9.3, and the planned steps move up one version. Their content and order stay the same. Later that day the owner placed the new search as v0.9.5, after tidying up; profiles become v0.9.6 and backup v0.9.7. Owner decision, 1 January 2027: the search is built first, as v0.9.4, and tidying up becomes v0.9.5.
 
 | Step | What it brings | Why here |
 | --- | --- | --- |
@@ -107,20 +108,20 @@ Owner decision, 29 December 2026: publish first, then tidy up once, then profile
 | v0.9.3 | A faster app: importing, looking up and bundling titles, browsing, Featured and stored metadata. Solved once in the shared parts, not per screen, with tests on a large catalog and on updates of existing data | Every later step uses these parts, and the release has it at once |
 | Ecosystem Integration Gate | The versions of all four apps that will really be published, tested together before the owner's round: StreamCore, Metadata Companion, Synced Devices Mesh and Offline Travel Cinema | Before, each app was tested against older, fixed versions of the others. Built; [what it covers](../ecosystem-gate.md) |
 | Test and release | A green gate, one round on the owner's devices, then everything since v0.8.1 and the first release of Offline Travel Cinema | Every extra build makes that round larger. Done on 31 December 2026: v0.9.3, Companion v0.8.6, Mesh v0.8.2 and Offline Travel Cinema v0.1.0 |
-| v0.9.4 | [One engine for every poster card](#planned-one-engine-for-every-poster-card). One answer to "is this title in my catalog" on every screen; favorites, watchlist, the watched filter and the Time Machine shown per film instead of per stream; own title rules that reach the bundles. Also the [design of one form of storage](#planned-one-answer-and-one-form-of-storage) for profiles and backup | Profiles can only carry a favorite that belongs to a film |
-| v0.9.5 | [One search for films, series, cast and crew](search-suggestions.md), grouped by kind, with suggestions while you type | Uses the one recognition of v0.9.4, and the release does not wait for it |
-| v0.9.6 | [Profiles that travel](#planned-profiles-that-travel) | Uses the recognition and the design of v0.9.4 |
+| v0.9.4 | [One search for films, series, cast and crew](../features/search.md), grouped by kind, with suggestions while you type; and repairs from the first days with v0.9.3 | Asked for by the owner as the next function. It stands on the existing index of titles and needs no change of storage |
+| v0.9.5 | [One engine for every poster card](#planned-one-engine-for-every-poster-card). One answer to "is this title in my catalog" on every screen; favorites, watchlist, the watched filter and the Time Machine shown per film instead of per stream; own title rules that reach the bundles. Also the [design of one form of storage](#planned-one-answer-and-one-form-of-storage) for profiles and backup | Profiles can only carry a favorite that belongs to a film |
+| v0.9.6 | [Profiles that travel](#planned-profiles-that-travel) | Uses the recognition and the design of v0.9.5 |
 | v0.9.7 | Encrypted Backup & Restore | Uses the same design, so nothing is built or migrated twice |
 | v0.10.x | Playback and performance, measured on a large catalog on a real device; public lists by theme in the Companion; series between devices | As planned, with two additions. v0.9.3 brings the first round of speed forward; measuring on a real device and playback stay here |
 | v0.11.x | Android TV, accessibility, F-Droid readiness and one security review of all add-ons | As planned |
 
 - **The rest of the TV guide** stays in v0.9.x and may be built beside these steps. Dividing lookups between devices stays in v1.2.x.
-- **v0.9.4 changes what is shown, not what is kept.** Every stream keeps its own identity and history. Confirmed and refused matches stay as they are, and a new title rule only reviews the bundles it touches.
+- **v0.9.5 changes what is shown, not what is kept.** Every stream keeps its own identity and history. Confirmed and refused matches stay as they are, and a new title rule only reviews the bundles it touches.
 - **The backup** is one file with a password of its own: settings, sources, profiles, favorites, positions, title rules and match decisions. Links with add-ons and other devices are made again after a restore, because their keys cannot leave the device. Films of Offline Travel Cinema are not in it.
 
 ### Planned: one answer and one form of storage
 
-Owner request, 29 December 2026, for v0.9.4. It starts after the test round and the release that follow v0.9.3. It was planned as v0.9.3 until 30 December 2026.
+Owner request, 29 December 2026, now for v0.9.5. It was planned as v0.9.3 until 30 December 2026, and as v0.9.4 until 1 January 2027.
 
 ![Now three parts of the app have rules of their own; planned is one recognition, and on top of it one form of storage for profiles and backup](../diagrams/one-answer.svg)
 
@@ -131,7 +132,7 @@ Owner request, 29 December 2026, for v0.9.4. It starts after the test round and 
 
 ### Planned: one engine for every poster card
 
-Owner decision, 31 December 2026, for v0.9.4. Until then v0.9.3 only gets the repair of double cards with two accounts at one provider.
+Owner decision, 31 December 2026, as part of tidying up, now v0.9.5. Until then v0.9.3 only gets the repair of double cards with two accounts at one provider.
 
 **Now** one part decides which streams form a bundle, but screens fetch that bundle in four ways: the flat list, the rails with Discover, the details, and Continue Watching with the history. Favorites, the watchlist and the Time Machine show a card per stream. So the details can show a bundle that a list misses.
 

@@ -189,7 +189,12 @@ private val PICTURE=44.dp
     val visual=rememberMetadataVisual(media);val text=rememberMetadataCardText(media,visual?.record)
     MetadataCardArtwork(media,vm.sources.find{it.id==media.source},visual,place)
     HitText(if(channel)hit.name else text.title,if(channel)media.group else listOfNotNull(text.detail.takeIf{it.isNotBlank()},
-        hit.also?.takeIf{SearchNormalizer.normalize(it)!=SearchNormalizer.normalize(text.title)}?.let{tr("Ook: {0}",it)}).joinToString(" · "),query)
+        hit.also?.takeIf{!saysItself(text.title,query)}?.let{tr("Ook: {0}",it)}).joinToString(" · "),query)
+}
+/** The title on the card already shows what was typed, so another name of it explains nothing. */
+internal fun saysItself(title:String,query:String):Boolean{
+    val name=SearchNormalizer.normalize(title).replace(" ","")
+    return SearchNormalizer.terms(query).let{terms->terms.all{it in name} || terms.joinToString("") in name}
 }
 /** Photo and number of somebody who is on screen; read from what is stored, never asked for. */
 @Composable private fun rememberFound(vm:MainModel,person:SearchPerson):CreditedPerson?{

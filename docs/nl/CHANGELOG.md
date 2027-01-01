@@ -2,8 +2,13 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.4 — Eén kaart per film, en opruimen (in ontwikkeling · build 171)
+## v0.9.4 — Eén zoekveld voor alles (in ontwikkeling · build 174)
 
+- **Films, series, acteurs en crew in één zoekopdracht** (build 174), met suggesties vanaf de tweede letter. Op **TV** staan zenders en programma's vooraan.
+- **Alle resultaten per soort** na de zoektoets, elk op een eigen rij. **Alle** opent de hele lijst met weergaven en filters; terug brengt je naar je resultaten.
+- **Het tabblad waar je bent staat bovenaan**, tenzij je precies de naam van een serie of persoon typt.
+- **Een persoon opent met alles waaraan die meewerkte.** Daarvoor is de Metadata Companion nodig.
+- Spaties, streepjes en accenten maken niet meer uit: `spiderman` vindt Spider-Man. Wat je typt blijft op je toestel. [Zo zoek je (Engels)](../features/search.md)
 - **Secties op de pagina van een acteur of maker** (build 171). "In je catalogus", "Mogelijk in je catalogus", "Niet in je catalogus" en "Binnenkort" klap je zelf in en uit. Alles staat eerst open. Titels in een ingeklapte sectie worden gewoon verder opgezocht.
 - **Het aantal bij een sectie loopt gelijk met de totalen bovenaan** (build 171). Tijdens het herkennen liep het even achter.
 

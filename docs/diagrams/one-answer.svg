@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1100" height="542" viewBox="0 0 1100 542" role="img" aria-labelledby="title description">
-<title id="title">Planned for v0.9.4: one answer and one form</title>
+<title id="title">Planned for v0.9.5: one answer and one form</title>
 <desc id="description">Now three parts of the app each decide whether a title is in the catalog. Planned: one recognition that weighs evidence, identity and your decisions, and on top of it one form of storage that travelling profiles and the encrypted backup both use.</desc>
 <rect width="1100" height="542" rx="22" fill="#0c1917"/>
 <g font-family="Arial, Liberation Sans, sans-serif">
 <text x="270" y="46" font-size="27" fill="#c0d3ca" font-weight="700" text-anchor="middle">Now</text>
-<text x="820" y="46" font-size="27" fill="#a1e8c1" font-weight="700" text-anchor="middle">Planned for v0.9.4</text>
+<text x="820" y="46" font-size="27" fill="#a1e8c1" font-weight="700" text-anchor="middle">Planned for v0.9.5</text>
 <rect x="24" y="66" width="492" height="452" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
 <rect x="584" y="66" width="492" height="452" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
 <path d="M536 270l14 13l-14 13" fill="none" stroke="#a1e8c1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>

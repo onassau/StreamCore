@@ -86,4 +86,8 @@ class SearchIndexTest{
         }
         println("index of ${titles.size} titles and ${index.people.size} people: $built ms");assertTrue(built<30_000)
     }
+    @Test fun anotherNameIsOnlyNamedWhenTheTitleDoesNotShowTheWords(){
+        assertTrue(saysItself("The Long Orbit","or"));assertTrue(saysItself("Spider-Man","spiderman"));assertTrue(saysItself("The Long Orbit","orbit long"))
+        assertFalse(saysItself("De Wachter van Kaap Noord","keeper"))
+    }
 }
