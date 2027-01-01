@@ -276,7 +276,7 @@ internal fun Availability.icon()=when(this){
                         if(item.kind=="SERIES")DetailSection(tr("Seizoenen en afleveringen")){EpisodeOverview(ref,vm,null,openMedia)}
                         if(!upcoming)LocalTrailerSection(media,basic,vm,emptyList(),true)
                         if(openPerson!=null){
-                            PeopleSections(more.record,more.loading,Collections.language(context),vm,behind,openPerson)
+                            PeopleSections(more.record,more.loading,Collections.language(context),vm,behind,open=openPerson)
                             more.record?.let{ExtendedMetadataSection(media,it,Collections.language(context),vm,behind,openMedia)}
                         }
                         if(!upcoming)DetailSection(tr("Te zien bij streamingdiensten")){

@@ -189,7 +189,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
             if(current==null){
                 problem=tr("Deze stream is gewijzigd of niet meer beschikbaar.");return
             }
-            if(current.kind==MediaKind.SERIES && busy){problem=tr("Wacht tot de actieve bewerking is afgerond.");return}
+            // Seasons and episodes are a list, not a stream: a provider whose connections are all taken still gives them.
+            if(current.kind==MediaKind.SERIES){onAccepted();openSeries(current);return}
             // With a second account at this provider, being full or expired is no reason to stop yet: see startPlayback.
             corePlaybackBlock(current,sources.find{it.id==current.source},accountStatus(current.source).takeIf{otherAccounts(current).isEmpty()},System.currentTimeMillis())?.let{problem=it;return}
             onAccepted()
@@ -300,7 +301,12 @@ class MainModel(app:Application):AndroidViewModel(app) {
     }else null
     internal fun isFreshEpisode(m:Media):Boolean=m.kind==MediaKind.EPISODE && seriesIntelligenceEnabled && selectedSeries?.let(::seriesObservation)?.fresh?.contains(watchLocator(m))==true && !seen(m)
     internal fun recommendedEpisode():Media?=selectedSeries?.takeIf{seriesIntelligenceEnabled && historyEnabled}?.let{nextUnseenEpisode(it,episodes,watchProgress)}
-    private suspend fun saveObservedSeries(parent:Media,list:List<Media>){
+    /** Where Play starts: the next one that was not seen, and otherwise the first. */
+    internal fun startEpisode(parent:Media,items:List<Media>):Media?=(if(seriesIntelligenceEnabled && historyEnabled)nextUnseenEpisode(parent,items,watchProgress) else null) ?: firstEpisode(items)
+    internal fun seasonProgress(parent:Media,items:List<Media>):SeriesSummary?=if(!seriesIntelligenceEnabled || !historyEnabled || items.isEmpty())null else
+        summarizeSeries(items.map(::episodeObservation),watchProgress,seriesObservation(parent)?.fresh.orEmpty(),continuityEnabled)
+    private val observationLock=kotlinx.coroutines.sync.Mutex()
+    private suspend fun saveObservedSeries(parent:Media,list:List<Media>):Unit=observationLock.withLock{
         if(!seriesIntelligenceEnabled || !seriesObservationWritable)return
         val next=observeSeries(parent,list,seriesObservations[watchKey(parent)],System.currentTimeMillis()) ?: return
         val revised=retainSeriesObservations(seriesObservations,next)
@@ -313,13 +319,27 @@ class MainModel(app:Application):AndroidViewModel(app) {
         val current=seriesObservation(parent) ?: return
         if(!seriesObservationWritable || current.fresh.isEmpty())return
         task{
-            val revised=seriesObservations+(current.parent to current.copy(fresh=emptySet()))
-            withContext(Dispatchers.IO){store.saveSeriesObservations(revised,profile)}
-            seriesObservations=revised
+            observationLock.withLock{
+                val revised=seriesObservations+(current.parent to (seriesObservations[current.parent] ?: current).copy(fresh=emptySet()))
+                withContext(Dispatchers.IO){store.saveSeriesObservations(revised,profile)}
+                seriesObservations=revised
+            }
         }
     }
     private suspend fun loadPlayableEpisodes(source:Source,parent:Media):List<Media>{
-        return sourceEpisodes(dao,engine.crypto,provider,source,parent).also{readEpisodes[watchKey(parent)]=watchLocator(parent) to numberedEpisodes(it)}
+        return sourceEpisodes(dao,engine.crypto,provider,source,parent).also{readEpisodes[watchKey(parent)]=watchLocator(parent) to numberedEpisodes(it);episodeLists.put(source,parent,it)}
+    }
+    private val episodeLists=EpisodeLists()
+    /** The episodes of one version, for the page that somebody opened. Null when the version is gone or its source gave no answer. */
+    internal suspend fun episodesOf(m:Media):List<Media>?{
+        val source=sources.firstOrNull{it.id==m.source && it.enabled} ?: return null
+        val parent=withContext(Dispatchers.IO){checkedRow(m)} ?: return null
+        episodeLists.get(source,parent)?.let{return it}
+        ProcessTrace.awaitExecution()
+        val list=PriorityExecution.run(0){ProcessTrace.run(TraceTask("series-list:"+watchKey(parent),"P0",TraceType.METADATA,parent.displayTitle()),tr("Seizoenen ophalen"),
+            {ok:List<Media>->TraceResult.SUCCESS to episodeCount(ok.size)}){withContext(Dispatchers.IO){loadPlayableEpisodes(source,parent)}}} ?: return null
+        saveObservedSeries(parent,list)
+        return list
     }
     /** Episode numbers per series as last read from its source: in this session, or remembered with the series. */
     private val readEpisodes=androidx.compose.runtime.mutableStateMapOf<String,Pair<String,Set<EpisodeKey>>>()
@@ -785,21 +805,31 @@ class MainModel(app:Application):AndroidViewModel(app) {
         reloadMetadata()
     }
     internal var seriesOpened by mutableIntStateOf(0);private set
-    fun openSeries(m:Media) {
-        if(busy) return
+    /** The season that was chosen on the page of the series. */
+    internal var seriesSeason by mutableStateOf<String?>(null);private set
+    internal var readingEpisodes by mutableStateOf(false);private set
+    private var seriesJob:kotlinx.coroutines.Job?=null
+    /** Independent of other work: what the page of the series just read is there at once. [start] plays as soon as it is found. */
+    internal fun openSeries(m:Media,season:String?=null,start:Media?=null) {
+        if(!initialized || switchingProfile)return
+        val source=sources.firstOrNull{it.id==m.source && it.enabled} ?: return
+        val known=episodeLists.get(source,m)
+        seriesJob?.cancel()
         seriesOpened++
-        selectedSeries=m; episodes=emptyList()
-        task {
-            val s=sources.firstOrNull{it.id==m.source && it.enabled} ?: return@task
-            val data=withContext(Dispatchers.IO) {
-                val parent=checkedRow(m) ?: return@withContext null
-                loadPlayableEpisodes(s,parent)
-            }
-            if(data==null){problem=tr("Deze serie is gewijzigd of niet beschikbaar.");closeSeries();return@task}
-            if(selectedSeries?.let{watchLocator(it)==watchLocator(m)}==true){
+        seriesSeason=season;selectedSeries=m;episodes=known.orEmpty();readingEpisodes=known==null
+        fun open()=selectedSeries?.let{watchLocator(it)==watchLocator(m)}==true
+        seriesJob=viewModelScope.launch {
+            val me=coroutineContext[kotlinx.coroutines.Job]
+            try{
+                val data=withContext(Dispatchers.IO){checkedRow(m)?.let{parent->known ?: loadPlayableEpisodes(source,parent)}}
+                if(!open())return@launch
+                if(data==null){problem=tr("Deze serie is gewijzigd of niet beschikbaar.");closeSeries();return@launch}
                 episodes=data
-                saveObservedSeries(m,data)
-            }
+                start?.let{s->data.firstOrNull{watchLocator(it)==watchLocator(s)}}?.let(::play)
+                if(known==null)saveObservedSeries(m,data)
+            }catch(e:CancellationException){throw e}
+            catch(e:Exception){if(open())problem=accountBlock(accountStatus(m.source)?.copy(active=null),System.currentTimeMillis()) ?: syncError(tr("Afleveringen ophalen"),e)}
+            finally{if(seriesJob===me)readingEpisodes=false}
         }
     }
     fun closeSeries(){selectedSeries=null;episodes=emptyList()}
@@ -1455,7 +1485,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
                     var info by remember{mutableStateOf(false)}
                     val next=vm.recommendedEpisode()
                     val known=visual?.record?.details?.episodes.orEmpty()
-                    SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.busy,seasonSummary=vm::liveSeriesSummary,next=next,choice=choice,list=list,onScrolled={seriesScrolled=it},
+                    SeasonEpisodeList(series.source+":"+series.id,vm.episodes,vm.readingEpisodes,start=vm.seriesSeason,seasonSummary=vm::liveSeriesSummary,next=next,choice=choice,list=list,onScrolled={seriesScrolled=it},
                         controls={EpisodeDisplayMenu(choice,(vm.liveSeriesSummary(vm.episodes)?.fresh ?: 0)>0,vm::acknowledgeNewEpisodes){choice=it;vm.browsePreferences.writeDisplay("episodes",it)}},
                         header={Column{Box(Modifier.helpTopic("series.hero")){SeriesHero(series,vm,visual?.record,next){info=true}};Box(Modifier.padding(horizontal=16.dp)){WatchOnStatus(series,vm)}}},seasonAction={OfflineSeasonButton(it,vm)}){
                         EpisodeCard(it,vm,choice,episodeMetadata(known,it),it.source==next?.source && it.id==next?.id){detail=it}

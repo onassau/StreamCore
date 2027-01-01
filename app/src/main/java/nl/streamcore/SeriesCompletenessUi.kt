@@ -21,8 +21,16 @@ import java.util.Locale
 
 private val dutch get()=AppLanguage.locale
 internal fun shortDay(day:LocalDate)=day.format(DateTimeFormatter.ofPattern(if(day.year==LocalDate.now().year)"d MMM" else "d MMM yyyy",dutch))
-private class SeriesView(val plan:SeriesPlan,val stock:EpisodeInventory,val status:SeriesStatus)
-@Composable private fun rememberSeriesView(ref:String?,vm:MainModel):SeriesView?{
+internal class SeriesView(val plan:SeriesPlan,val stock:EpisodeInventory,val status:SeriesStatus,val links:List<Media>)
+/** The title that the matching accepted for this series. [matched] changes when a match arrives while the page is open. */
+@Composable internal fun rememberSeriesRef(series:Media,matched:String?):String?{
+    val context=LocalContext.current.applicationContext
+    var ref by remember(series.source,series.id){mutableStateOf<String?>(null)}
+    LaunchedEffect(series.source,series.id,matched){ref=withContext(Dispatchers.IO){runCatching{Schedules.engine(context).identify(MetadataFilterIdentity.from(series))}.getOrNull()}}
+    return ref
+}
+/** [automatic]: whoever lets the add-on describe titles gets the episodes of an opened series as well, at most once a day. */
+@Composable internal fun rememberSeriesView(ref:String?,vm:MainModel,automatic:Boolean=false):SeriesView?{
     val context=LocalContext.current.applicationContext
     if(ref==null)return null
     val engine=remember(context){Schedules.engine(context)}
@@ -31,16 +39,24 @@ private class SeriesView(val plan:SeriesPlan,val stock:EpisodeInventory,val stat
     val read=vm.episodeRevision
     LaunchedEffect(plan,read){
         val p=plan ?: return@LaunchedEffect
-        view=withContext(Dispatchers.IO){val stock=engine.inventory(ref,vm::observedEpisodes);SeriesView(p,stock,seriesStatus(p.episodes,stock.found.keys,LocalDate.now()))}
+        view=withContext(Dispatchers.IO){
+            val stock=engine.inventory(ref,vm::observedEpisodes)
+            val links=Collections.engine(context).links(ref).filter{it.confirmed}.map{vm.engine.crypto.media(it.row)}
+            SeriesView(p,stock,seriesStatus(p.episodes,stock.found.keys,LocalDate.now()),links)
+        }
+    }
+    LaunchedEffect(ref,automatic){
+        if(!automatic || !MetadataPreferences(context).automatic())return@LaunchedEffect
+        try{
+            if(withContext(Dispatchers.IO){Collections.extension(context)!=null && engine.due(listOf(ref)).isNotEmpty()})Schedules.refresh(context,ref,0)
+        }catch(e:CancellationException){throw e}catch(_:Exception){/* Optional knowledge; the seasons of the source stay. */}
     }
     return view
 }
-/** One line on the series page: how much of what was released is here. Nothing is requested until the user asks. */
-@Composable internal fun SeriesCompleteness(series:Media,vm:MainModel){
-    val context=LocalContext.current.applicationContext
-    var ref by remember(series.source,series.id){mutableStateOf<String?>(null)}
+/** One line on the series page: how much of what was released is here. */
+@Composable internal fun SeriesCompleteness(series:Media,vm:MainModel,matched:String?=null){
+    val ref=rememberSeriesRef(series,matched)
     var open by remember(series.source,series.id){mutableStateOf(false)}
-    LaunchedEffect(series.source,series.id){ref=withContext(Dispatchers.IO){runCatching{Schedules.engine(context).identify(MetadataFilterIdentity.from(series))}.getOrNull()}}
     val id=ref ?: return
     val view=rememberSeriesView(id,vm)
     val ready=view?.takeIf{it.plan.row.fetchedAt>0}

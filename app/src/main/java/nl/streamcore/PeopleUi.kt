@@ -167,7 +167,7 @@ private val COUNTS_GAP=2.dp
 }
 private fun Modifier.clipToWidth()=clip(androidx.compose.ui.graphics.RectangleShape)
 /** [covered]: somebody's page or another title lies over this row, so it asks nothing. [record] null: nothing is known yet. Then the row keeps its place while [loading], and says so when nothing came. */
-@Composable internal fun PeopleSections(record:MetadataRecord?,loading:Boolean,language:String,vm:MainModel,covered:Boolean=false,open:(CreditedPerson)->Unit){
+@Composable internal fun PeopleSections(record:MetadataRecord?,loading:Boolean,language:String,vm:MainModel,covered:Boolean=false,crewOpen:Boolean=false,open:(CreditedPerson)->Unit){
     val credits=record?.extended
     val cast=remember(credits){creditedPeople(record?.provider.orEmpty(),credits?.cast.orEmpty())}
     val crew=remember(credits){creditedPeople(record?.provider.orEmpty(),credits?.crew.orEmpty())}
@@ -180,7 +180,7 @@ private fun Modifier.clipToWidth()=clip(androidx.compose.ui.graphics.RectangleSh
             else->Text(if(record==null)tr("Niet beschikbaar") else tr("Nog niet bekend"),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    if(crew.isNotEmpty())DetailSection(tr("Crew")){PeopleRow(crew,language,vm,covered,::show)}
+    if(crew.isNotEmpty())DetailSection(tr("Crew"),initiallyOpen=crewOpen){PeopleRow(crew,language,vm,covered,::show)}
 }
 
 internal enum class WorkKind{ALL,MOVIE,SERIES}
