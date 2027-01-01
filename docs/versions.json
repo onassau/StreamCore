@@ -1,6 +1,6 @@
 {
   "apps": [
-    {"name": "StreamCore", "repository": "StreamCore", "package": "nl.streamcore", "release": ["0.9.3", 169], "development": ["0.9.4", 170]},
+    {"name": "StreamCore", "repository": "StreamCore", "package": "nl.streamcore", "release": ["0.9.3", 169], "development": ["0.9.4", 172]},
     {"name": "Metadata Companion", "repository": "StreamCore-MetadataCompanion", "package": "nl.streamcore.metadata.tmdb", "release": ["0.8.6", 28], "development": ["0.8.6", 28]},
     {"name": "Synced Devices Mesh", "repository": "StreamCore-SyncedDevicesMesh", "package": "nl.streamcore.mesh", "release": ["0.8.2", 25], "development": ["0.8.2", 25]},
     {"name": "Offline Travel Cinema", "repository": "StreamCore-OfflineTravelCinema", "package": "nl.streamcore.offline", "release": ["0.1.0", 2], "development": ["0.1.0", 2]}

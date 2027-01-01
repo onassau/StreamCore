@@ -2,10 +2,12 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.4 — Eén kaart per film, en opruimen (in ontwikkeling · build 170)
+## v0.9.4 — Eén kaart per film, en opruimen (in ontwikkeling · build 172)
 
-- **Terug in de collecties brengt je naar waar je was** (build 170). Het overzicht begon weer bovenaan nadat je een collectie had geopend.
-- **Het overzicht werkt zijn collecties vanzelf af** (build 170), alsof je ze één voor één opent: eerst wat in beeld is, dan wat eronder staat, dan de rest. Boven de lijst staat hoeveel er nog zijn.
+- **Terug in de collecties brengt je naar waar je was** (build 172). Het overzicht begon weer bovenaan nadat je een collectie had geopend.
+- **Het overzicht werkt zijn collecties vanzelf af** (build 172), alsof je ze één voor één opent: eerst wat in beeld is, dan wat eronder staat, dan de rest. Boven de lijst staat hoeveel er nog zijn.
+- **Secties op de pagina van een acteur of maker** (build 171). "In je catalogus", "Mogelijk in je catalogus", "Niet in je catalogus" en "Binnenkort" klap je zelf in en uit. Alles staat eerst open. Titels in een ingeklapte sectie worden gewoon verder opgezocht.
+- **Het aantal bij een sectie loopt gelijk met de totalen bovenaan** (build 171). Tijdens het herkennen liep het even achter.
 
 ## v0.9.3 — Een snellere app (ondertekende release · build 169)
 

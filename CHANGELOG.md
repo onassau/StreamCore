@@ -2,12 +2,17 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.4 — One card per film, and a tidy-up (in development · build 170)
+## v0.9.4 — One card per film, and a tidy-up (in development · build 172)
 
-**Collections** (build 170)
+**Collections** (build 172)
 
 - **Back leads to where you were.** The overview of collections started at the top again after you opened one.
 - **The overview works through its collections by itself**, as if you opened them one by one. What is on screen goes first, then what is below it, then the rest. The line above the collections tells how many are left. [How it works](docs/technical/film-series.md#the-queue-of-the-overview).
+
+**Sections on the page of a person** (build 171)
+
+- **Open and close each part yourself.** On the page of somebody from the cast or crew, "In your catalog", "Possibly in your catalog", "Not in your catalog" and "Coming soon or without a date" are sections now. Everything is open when you come in. What you close stays closed while you visit a title and come back. Titles in a closed section are still looked up.
+- **The number of a section keeps up with the totals at the top.** While titles were being recognised it was one or more behind for a moment.
 
 ## v0.9.3 — A faster app (signed release · build 169)
 

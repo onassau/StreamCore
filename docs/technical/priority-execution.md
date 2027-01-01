@@ -76,7 +76,7 @@ Exact Android CI and physical owner UAT pending.
 - **A lookup survives scrolling** while its title is still on screen. Each new row used to cancel it, so slow scrolling never finished one.
 - **A match no longer interrupts the next lookup.** The title that was just matched was compared as P0 and cancelled what ran. It is P1 now, in front of the other titles that wait to be compared. "Details" in the bar therefore no longer counts it.
 
-## v0.9.4 — Collections in the overview (build 170)
+## v0.9.4 — Collections in the overview (build 172)
 
 The collections on screen are P1, the others P2; "Ahead" counts their films. P3 and P4 wait for them. [The queue](film-series.md#the-queue-of-the-overview).
 
