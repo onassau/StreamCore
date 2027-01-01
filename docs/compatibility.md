@@ -4,7 +4,7 @@ This is the overview for StreamCore and all of its add-ons. It lives here becaus
 
 Development build 179 changes Core scheduling and collection presentation only; no IPC contract or add-on version change. CI and physical testing pending.
 
-**Checked up to:** StreamCore build 178 · Metadata Companion build 29 · Synced Devices Mesh build 25 · Offline Travel Cinema build 2.
+**Checked up to:** StreamCore build 179 · Metadata Companion build 29 · Synced Devices Mesh build 25 · Offline Travel Cinema build 2.
 
 A version name can cover several builds, so the **build number** decides. You find it in the Settings of StreamCore, and for every app in the Android app info or the name of the download.
 

@@ -245,7 +245,7 @@ internal fun availabilityLabel(state:Availability,releaseDate:Long?,today:LocalD
                         Text(when(state){
                             Availability.AVAILABLE->tr("Gevonden in je catalogus.")
                             Availability.POSSIBLE->tr("Er is een titel die hierop lijkt. Kies hieronder zelf of het dezelfde is.")
-                            Availability.SOON->tr("Verschijnt ")+(item.released?.let{releaseCountdown(LocalDate.parse(it))} ?: tr("binnenkort"))+"."
+                            Availability.SOON->item.released?.let{tr("Verschijnt ")+releaseCountdown(LocalDate.parse(it))+"."} ?: tr("Aangekondigd")
                             Availability.REMOVED->tr("Stond eerder in je catalogus, maar je bronnen bieden deze titel nu niet aan.")
                             Availability.MISSING->tr("Niet gevonden bij je bronnen. Zodra een synchronisatie deze titel vindt, verandert dit vanzelf.")
                         },style=MaterialTheme.typography.bodyMedium)

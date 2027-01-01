@@ -18,7 +18,7 @@ The Companion knows the series and their order; StreamCore compares them with th
 
 ## Metadata
 
-Series are read while the app is open, best known first, over one connection. Known contents are read again after a week or a month, as chosen in the settings, and incomplete contents after a day. A series whose mark changed is read again at once. A film without metadata needs no search, because the series already identifies it: one request per film. An opened collection goes first, then the films next to the opened film, then the rest. This follows the setting for automatic metadata, the resource limits and the rate limit of the extension. An existing match is never replaced.
+Series are read while the app is open, best known first, over one connection. Known contents with upcoming or newly released films are read again after a week or a month, as chosen in the settings, and incomplete contents after a day. A series whose mark changed is read again at once. A film without metadata needs no search, because the series already identifies it: one request per film. An opened collection goes first, then the films next to the opened film, then the rest. This follows the setting for automatic metadata, the resource limits and the rate limit of the extension. An existing match is never replaced.
 
 ### The queue of the overview
 
@@ -70,4 +70,4 @@ A series is stored per extension, but only one extension is in use. Since v0.8.1
 
 ## v0.9.5 — Incremental collection requests
 
-Visible collection banners expose local available or possible member films as virtual P1 cards, with following banners as bounded P2. Eligibility is rebuilt using persisted metadata and check records, committed active-catalog/link/title changes (the same catalog basis as Time Machine), and periodic local reevaluation of expired checks. Opening a screen does not by itself mark collections stale. External collection discovery and its existing refresh policy remain intact. Upcoming dates within three calendar months are Soon; later or unknown dates are Announced. No broad unfinished-collection counter is shown.
+Visible collection banners expose local available or possible member films as virtual P1 cards, with following banners as bounded P2. Eligibility is rebuilt using persisted metadata and check records, committed active-catalog/link/title changes (the same catalog basis as Time Machine), and periodic local reevaluation of expired checks. Opening a screen does not by itself mark collections stale. External collection discovery, changed provider revisions, incomplete contents and explicit refresh remain intact. Periodic complete-series refresh is restricted to series with an announcement or a release date since the last fetch. Upcoming dates within three calendar months are Soon; later or unknown dates are Announced. No broad unfinished-collection counter is shown.

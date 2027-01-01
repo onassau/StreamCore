@@ -98,6 +98,18 @@ class FilmSeriesDeviceTest{
         library.store("ext",saga.copy(complete=false),"nl-NL");now+=SeriesLibrary.DAY+1
         assertTrue("Incomplete is tried again after a day",library.due("ext","nl-NL",9).any{it.second=="f.saga"})
     }
+    @Test fun onlyAnnouncedSeriesArePeriodicallyFetched()=runBlocking{
+        val finished=saga.copy(id="f.finished",title="Afgerond",items=saga.items.take(2),timeline=emptyList())
+        library.store("ext",finished,"nl-NL");library.store("ext",saga,"nl-NL")
+        now+=SeriesLibrary.WEEK+1
+        assertEquals(listOf("f.saga"),library.due("ext","nl-NL",9).map{it.second})
+        now+=365*SeriesLibrary.DAY
+        assertEquals("Release crossed since fetch",listOf("f.saga"),library.due("ext","nl-NL",9).map{it.second})
+        library.store("ext",saga,"nl-NL");now+=SeriesLibrary.WEEK+1
+        assertTrue("No more announced titles",library.due("ext","nl-NL",9).isEmpty())
+        library.dao.expire(listOf(library.key("ext","f.finished")))
+        assertEquals("Explicit or revision refresh remains",listOf("f.finished"),library.due("ext","nl-NL",9).map{it.second})
+    }
     @Test fun aChangedMarkIsReadAgainAtOnceWhateverTheInterval()=runBlocking{
         val other=saga.copy(id="f.next",title="Volgende")
         library.storeIndex("ext",listOf(ExternalSeriesRef("f.saga","Voorbeeldreeks"),ExternalSeriesRef("f.next","Volgende")),"nl-NL");library.store("ext",saga,"nl-NL");library.store("ext",other,"nl-NL")

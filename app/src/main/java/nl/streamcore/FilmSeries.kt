@@ -37,6 +37,8 @@ data class SeriesLinkView(val ref:String,val source:String,val id:String)
     @Query("SELECT * FROM external_series WHERE `key`=:key") suspend fun series(key:String):ExternalSeriesRow?
     @Query("SELECT * FROM external_series WHERE fetchedAt>0 ORDER BY rank,title COLLATE NOCASE") suspend fun known():List<ExternalSeriesRow>
     @Query("SELECT * FROM external_series") suspend fun all():List<ExternalSeriesRow>
+    /** A future film or one whose release crossed the last fetch; undated announcements stay eligible. */
+    @Query("SELECT DISTINCT i.seriesKey FROM external_series_item i JOIN external_title t ON t.ref=i.ref JOIN external_series s ON s.`key`=i.seriesKey WHERE (t.releaseDate IS NULL AND t.state='SOON') OR t.releaseDate>s.fetchedAt") suspend fun announcedSeries():List<String>
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun put(row:ExternalSeriesRow)
     @Query("UPDATE external_series SET attemptedAt=:at WHERE `key`=:key") suspend fun attempted(key:String,at:Long)
     /** Shown as before, and read again at the next opportunity. */
@@ -247,10 +249,11 @@ internal class SeriesLibrary(private val db:CatalogDb,private val crypto:Catalog
         now.filter{(k,v)->before[k]!=v}.keys.chunked(200).forEach{dao.expire(it)}
         return now
     }
-    /** Never read before or changed first, then what is older than [age]; null leaves complete series as they are. An incomplete answer is tried again after a day. */
+    /** Never read before or changed first, then announced titles older than [age]; null leaves complete series as they are. An incomplete answer is tried again after a day. */
     suspend fun due(extension:String,language:String,limit:Int,age:Long?=WEEK):List<Pair<ExternalSeriesRow,String>>{
         val now=clock()
-        return dao.all().filter{r->(now-r.attemptedAt !in 0L..RETRY) && (r.fetchedAt<=1L || r.language!=language || if(r.complete)age!=null && now-r.fetchedAt !in 0L..age else now-r.fetchedAt !in 0L..DAY)}
+        val announcements=if(age!=null)dao.announcedSeries().toSet() else emptySet()
+        return dao.all().filter{r->(now-r.attemptedAt !in 0L..RETRY) && (r.fetchedAt<=1L || r.language!=language || if(r.complete)age!=null && r.key in announcements && now-r.fetchedAt !in 0L..age else now-r.fetchedAt !in 0L..DAY)}
             .sortedWith(compareBy({if(it.fetchedAt<=1L)0 else 1},{it.rank},{it.fetchedAt})).mapNotNull{r->origin(r)?.takeIf{it.first==extension}?.let{r to it.second}}.take(limit)
     }
     private class Known(val updatedAt:Long,val rating:Double?,val votes:Int?,val genres:List<String>,val backdrop:Boolean)
