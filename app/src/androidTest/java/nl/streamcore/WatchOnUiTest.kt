@@ -46,17 +46,25 @@ class WatchOnUiTest{
     /** Synthetic screens only. */
     private fun words(n:SemanticsNode):List<String> = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map{it.text}+n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()+n.children.flatMap(::words)
     private fun shown(m:SemanticsMatcher)=compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
-    /** The list still rebuilds itself just after the start, and a menu that opened on an older row goes with it. */
+    /** Scroll the actual catalog viewport, rather than estimating its usable height from the window. */
     private fun open(what:String,button:String,goal:SemanticsMatcher){
-        var swiped=Float.NaN
+        val matcher=hasContentDescription(button)
+        val rails=compose.onNodeWithTag("catalog-rails-list")
+        until("the catalog rail"){shown(hasTestTag("catalog-rails-list"))}
         until(what){
-            val at=compose.onAllNodesWithContentDescription(button).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
-            if(!shown(goal) && at!=null){
-                // On a small screen the highlighted film pushes the row down, under the line of the running processes.
-                // A tap right after a swipe only stops the list, so a round either swipes or taps, never both.
-                if(at.bottom>compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().boundsInRoot.bottom*.8f && at.top!=swiped){
-                    swiped=at.top;compose.onAllNodes(isRoot()).onFirst().performTouchInput{swipeUp(startY=height*.6f,endY=height*.2f)}
-                }else compose.onAllNodesWithContentDescription(button).onFirst().performClick()
+            if(!shown(goal) && shown(hasTestTag("catalog-rails-list"))){
+                // The new measured process strip reduces the viewport. The old 80%-of-window
+                // heuristic could repeatedly tap a clipped button or swipe the wrong surface.
+                rails.performScrollToNode(matcher)
+                val target=compose.onAllNodes(matcher).onFirst()
+                val bounds=target.fetchSemanticsNode().boundsInRoot
+                val viewport=rails.fetchSemanticsNode().boundsInRoot
+                assertTrue("The menu is inside its scrollable viewport",bounds.top>=viewport.top-1 && bounds.bottom<=viewport.bottom+1 && bounds.height>0)
+                val strip=compose.onAllNodesWithTag("process-strip",useUnmergedTree=true).fetchSemanticsNodes().firstOrNull()
+                if(strip!=null)assertTrue("The process strip never covers the menu",bounds.bottom<=strip.boundsInRoot.top+1)
+                // Use a real touch on the displayed control, not a direct semantics action;
+                // the test still catches any other layer intercepting the user's tap.
+                target.assertIsDisplayed().performTouchInput{click(center)}
             }
             shown(goal)
         }

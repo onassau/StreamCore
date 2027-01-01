@@ -10,7 +10,7 @@ Living roadmap, not a release claim. Updated 1 January 2027. What already works,
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.9.4 (build 178) | v0.9.5 (build 179), maintenance candidate |
+| StreamCore Core | v0.9.4 (build 178) | v0.9.5 (build 181), maintenance candidate |
 | Metadata Companion | v0.8.7 (build 29) | The same |
 | Synced Devices Mesh | v0.8.2 (build 25) | The same |
 | Offline Travel Cinema | v0.1.0 (build 2) | The same |
@@ -108,7 +108,7 @@ Owner decision, 29 December 2026: publish first, then tidy up once, then profile
 | v0.9.3 | A faster app: importing, looking up and bundling titles, browsing, Featured and stored metadata. Solved once in the shared parts, not per screen, with tests on a large catalog and on updates of existing data | Every later step uses these parts, and the release has it at once |
 | Ecosystem Integration Gate | The versions of all four apps that will really be published, tested together before the owner's round: StreamCore, Metadata Companion, Synced Devices Mesh and Offline Travel Cinema | Before, each app was tested against older, fixed versions of the others. Built; [what it covers](../ecosystem-gate.md) |
 | Test and release | A green gate, one round on the owner's devices, then everything since v0.8.1 and the first release of Offline Travel Cinema | Every extra build makes that round larger. Done on 31 December 2026: v0.9.3, Companion v0.8.6, Mesh v0.8.2 and Offline Travel Cinema v0.1.0 |
-| v0.9.4 | [One search for films, series, cast and crew](../features/search.md), grouped by kind, with suggestions while you type; and repairs from the first days with v0.9.3 | Released on 1 January 2027. Asked for by the owner as the next function. It stands on the existing index of titles and needs no change of storage |
+| v0.9.4 | [One search for films, series, cast and crew](../features/search.md), grouped by kind, with suggestions while you type; and repairs from the first days with v0.9.3 | Released on 1 January 2027; owner UAT not accepted: initial search waits on the combined index. Next maintenance priority: current category near-instant, independent secondary placeholders/results, same metadata and bundle rules in suggestions and subsequent lists |
 | v0.9.5 | [One engine for every poster card](#planned-one-engine-for-every-poster-card). One answer to "is this title in my catalog" on every screen; favorites, watchlist, the watched filter and the Time Machine shown per film instead of per stream; own title rules that reach the bundles. Also the [design of one form of storage](#planned-one-answer-and-one-form-of-storage) for profiles and backup | Profiles can only carry a favorite that belongs to a film |
 | v0.9.6 | [Profiles that travel](#planned-profiles-that-travel) | Uses the recognition and the design of v0.9.5 |
 | v0.9.7 | [Add people with a tap](add-people.md): hold two phones together, choose what the other one gets, and watch there without setting anything up | A profile has to travel before you can hand it over |
@@ -152,7 +152,7 @@ Owner decision, 31 December 2026, as part of tidying up, now v0.9.5. Until then 
 | 5 | Rails, Discover, Featured and Swipe |
 | 6 | The large lists of Films and Series, together with the details |
 
-First, repair build 178's metadata turn and collection scheduling in the existing maintenance PR; quota waits retain priority and are not title failures. Integrate and verify that increment before step 1. Guava's security advisory GHSA-xxph-c9ww-hj94, routine dependency updates and investigation of intermittent two-device synchronization are part of v0.9.5, with independent checks. The Raspberry Pi Server add-on remains deferred; the approved v0.9.7 NFC and v0.9.8 backup order is unchanged.
+The bounded metadata-turn and collection repair (build 179) is integrated and exact CI is green. The owner directed the compact reserved process strip correction (build 181 candidate), then the search latency repair (current category first; other categories progress independently), before the broader CardEngine migration. Keep this maintenance in v0.9.5; profiles retain v0.9.6. Quota waits retain priority and are not title failures. Guava's security advisory GHSA-xxph-c9ww-hj94, routine dependency updates and investigation of intermittent two-device synchronization are part of v0.9.5, with independent checks. The Raspberry Pi Server add-on remains deferred; the approved v0.9.7 NFC and v0.9.8 backup order is unchanged.
 
 Each step removes the old way. Two checks keep screens from going around the engine: one test catalog that must give one card with the same number of versions on every screen, and a check in the build that fails when a screen fetches bundles, sources or cards from the database itself. Existing exceptions stand on a list that may only get shorter.
 

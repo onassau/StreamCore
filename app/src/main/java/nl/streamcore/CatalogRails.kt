@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -320,7 +321,7 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
             load.failed->TextButton(onClick=retry,modifier=Modifier.padding(horizontal=16.dp)){Text(tr("Categorieën laden mislukt · opnieuw proberen"))}
             rails==null && !ahead->RailSkeleton(scope.kind,billboard)
             rails?.isEmpty()==true->Empty(tr("Geen resultaten"),emptyText)
-            else->LazyColumn(Modifier.fillMaxSize(),list,verticalArrangement=Arrangement.spacedBy(22.dp),contentPadding=PaddingValues(bottom=24.dp),userScrollEnabled=rails!=null){
+            else->LazyColumn(Modifier.fillMaxSize().testTag(if(rails!=null)"catalog-rails-list" else "catalog-rails-loading"),list,verticalArrangement=Arrangement.spacedBy(22.dp),contentPadding=PaddingValues(bottom=24.dp),userScrollEnabled=rails!=null){
                 // The height is reserved from the first frame, so rails never jump when artwork arrives.
                 if(billboard)item(key="billboard",contentType="billboard"){
                     if(heroes.isEmpty())BillboardPlaceholder(scope.kind)
