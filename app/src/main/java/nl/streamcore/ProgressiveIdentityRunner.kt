@@ -103,7 +103,7 @@ internal class ProgressiveIdentityRunner(context:Context,private val engine:Cata
                     coroutineScope{
                         val job=async{if(!needsBucketEvidence(app,engine,prepared,sources))false else ProcessTrace.run(ProcessTrace.identity(prepared,preferred,TraceType.POSTER),tr("Origineel artwork / bewijs verzamelen"),
                             {more->TraceResult.SUCCESS to if(more)tr("Meer bewijs gepland") else tr("Bewijsronde afgerond")}){collectBucketEvidence(app,engine,prepared,sources)}}
-                        val watcher=launch{while(job.isActive){if(IdentityBackground.browseLoading || IdentityBackground.busy || IdentityBackground.playing || DetailLookupGate.mutex.wanted() || passed(prepared)){job.cancel();break};delay(100)}}
+                        val watcher=launch{while(job.isActive){if(IdentityBackground.browseLoading || IdentityBackground.busy || IdentityBackground.playing || MetadataEngine.urgentWaiting() || passed(prepared)){job.cancel();break};delay(100)}}
                         try{job.await()}finally{watcher.cancel()}
                     }
                 }}finally{ProcessQueueState.identityActive(null)}

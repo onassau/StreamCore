@@ -63,7 +63,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     // Read and worked on here instead of on the overview itself, so both go on while one of its collections is open.
     val overview=DiscoveryRoute.SeriesOverview in nav.stack
     val series=if(overview)rememberFilmSeries(vm) else null
-    val queue=if(overview)rememberCollectionQueue(vm,series) else null
+    val queue=if(overview)rememberCollectionQueue(vm,series,route==DiscoveryRoute.SeriesOverview && !context.covered) else null
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
         // Choosing with cards fills the screen, like the player does.
         WithProcessBar(vm,Modifier.safeDrawingPadding(),shown=route !is DiscoveryRoute.Swipe && route!=DiscoveryRoute.Live){Box(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter){

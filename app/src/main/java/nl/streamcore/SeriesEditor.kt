@@ -181,7 +181,7 @@ private data class FilmChoice(val entry:ExternalEntry,val item:ExternalListItem?
                         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)){
                             Text(c.entry.title,style=MaterialTheme.typography.titleSmall,maxLines=2,overflow=TextOverflow.Ellipsis)
                             Text(c.entry.year?.toString() ?: tr("Jaar onbekend"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-                            AvailabilityBadge(c.entry.state,filled=false)
+                            AvailabilityBadge(currentState(c.entry.state,c.entry.releaseDate),filled=false,label=availabilityLabel(currentState(c.entry.state,c.entry.releaseDate),c.entry.releaseDate))
                         }
                         Icon(if(has)Icons.Default.Check else Icons.Default.Add,if(has)tr("Zit in de reeks") else tr("Toevoegen"),Modifier.padding(8.dp),tint=MaterialTheme.colorScheme.primary)
                     }

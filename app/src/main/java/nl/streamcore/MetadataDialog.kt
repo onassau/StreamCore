@@ -46,7 +46,7 @@ internal enum class ChooserSave{CONFIRMED,DESCRIPTION_ONLY,KEPT}
 internal suspend fun saveChooserResult(context:android.content.Context,cache:MetadataCache,media:Media,language:String,record:MetadataRecord,
     choice:ExtensionChoice?=ExtensionPreference(context).read(),
     verify:suspend (ExtensionChoice,RememberedMetadataMatch)->Boolean={c,m->
-        try{MetadataEngine.session(context,c,ProcessTrace.media(media,"P0",language),0){enter();open();refresh(m,language);done(tr("Handmatig bevestigd"));true}}
+        try{MetadataEngine.session(context,c,ProcessTrace.media(media,"P0",language),0){open();refresh(m,language);done(tr("Handmatig bevestigd"));true}}
         catch(e:kotlinx.coroutines.TimeoutCancellationException){false}
         catch(e:kotlinx.coroutines.CancellationException){throw e}
         catch(_:Exception){false}

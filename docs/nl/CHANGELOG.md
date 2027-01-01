@@ -2,6 +2,10 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
+## v0.9.5 — Metadata en collecties (in ontwikkeling · build 179)
+
+Eerste afgebakende onderhoudsstap: de metadata-engine beheert de beurt en geeft die vrij bij annulering; bij een rate-limit blijft dezelfde aanvraag wachtend op haar prioriteit, zonder titelcooldown of bezette beurt. Actief IPC-werk blijft begrensd. Zichtbare collecties vragen hun lokale films op met P1, vooruit met P2. Persistente controles en vastgelegde cataloguswijzigingen voorkomen herhaling per bezoek. Periodieke reekscontrole is beperkt tot aangekondigde of sinds de vorige controle verschenen films; revisiewijzigingen en handmatig vernieuwen blijven werken. Films meer dan drie kalendermaanden weg (of zonder datum) heten Aangekondigd. CI en praktijktest nog open; de bredere kaartsamenvoeging blijft gepland.
+
 ## v0.9.4 — Eén zoekveld voor alles (ondertekende release · build 178)
 
 Uitgebracht op 1 januari 2027. [Releasenotes (Engels)](../releases/v0.9.4.md)

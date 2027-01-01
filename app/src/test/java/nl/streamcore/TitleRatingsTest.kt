@@ -69,9 +69,9 @@ class TitleRatingsTest{
     @Test fun oneRuleDecidesWhatAFailureMeans(){
         assertTrue(lookupPause(MetadataServiceError(W.EXPIRED)).again)
         assertEquals(LookupPause(all=1500),lookupPause(MetadataServiceError(W.BUSY)))
-        assertEquals(LookupPause(all=20_000,title=LOOKUP_PAUSE,limited=true),lookupPause(MetadataServiceError(W.RATE_LIMIT,20)))
-        assertEquals(LookupPause(all=20_000,title=20_000,limited=true),lookupPause(MetadataServiceError(W.RATE_LIMIT,20),detail=true))
-        assertEquals(LookupPause(all=3_600_000,title=3_600_000,limited=true),lookupPause(MetadataServiceError(W.RATE_LIMIT,99_999)))
+        assertEquals(LookupPause(all=20_000,limited=true),lookupPause(MetadataServiceError(W.RATE_LIMIT,20)))
+        assertEquals(LookupPause(all=20_000,limited=true),lookupPause(MetadataServiceError(W.RATE_LIMIT,20),detail=true))
+        assertEquals(LookupPause(all=3_600_000,limited=true),lookupPause(MetadataServiceError(W.RATE_LIMIT,99_999)))
         assertEquals(LookupPause(title=LOOKUP_PAUSE),lookupPause(MetadataServiceError(W.EXPIRED),detail=true))
         assertEquals(LookupPause(all=30_000,title=LOOKUP_PAUSE),lookupPause(IllegalStateException()))
         val late=runBlocking{runCatching{withTimeout(1){delay(1000)}}.exceptionOrNull() as Exception}

@@ -32,7 +32,7 @@ import java.util.Locale
 import nl.streamcore.ipc.MetadataWire as W
 
 /** Announced and not found: there is nothing to play yet, so its page is about the trailer and what is known. */
-internal fun stillToCome(state:Availability,released:Long?,now:Long=System.currentTimeMillis())=state!=Availability.AVAILABLE && released!=null && released>now
+internal fun stillToCome(state:Availability,released:Long?,now:Long=System.currentTimeMillis())=state!=Availability.AVAILABLE && (released?.let{it>now} ?: (state==Availability.SOON))
 internal fun currentState(state:Availability,released:Long?,now:Long=System.currentTimeMillis())=when{
     state==Availability.MISSING && stillToCome(state,released,now)->Availability.SOON
     state==Availability.SOON && released!=null && released<=now->Availability.MISSING
@@ -70,7 +70,7 @@ private suspend fun requestUpcoming(context:Context,ref:String,item:ExternalList
     val match=RememberedMetadataMatch(choice.component.flattenToString(),choice.fingerprint,item.namespace,item.externalId,item.title,item.kind,null,null)
     return PriorityExecution.run(0){
         MetadataEngine.session(context,choice,TraceTask("upcoming:$ref","P0",TraceType.METADATA,item.title),0){
-            enter();open()
+            open()
             refresh(match,language).also{done(tr("Metadata verwerkt"))}
         }
     }

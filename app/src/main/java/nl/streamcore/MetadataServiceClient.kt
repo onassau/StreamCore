@@ -154,20 +154,47 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
         m.send(Message.obtain(null,op).apply{this.data=data;replyTo=replies})
     }
     fun trace(id:String){traceId=id}
+    /** Set only by the central engine for a request holding its turn; direct list clients just delay. */
+    internal var rateWait:suspend (Long)->Unit={delay(it)}
+    private val workBudgets=mutableListOf<MetadataWorkBudget>()
+    suspend fun <T> withWorkBudget(ms:Long,block:suspend ()->T):T{
+        val budget=MetadataWorkBudget(ms,SystemClock::elapsedRealtime)
+        workBudgets+=budget
+        return try{block()}finally{workBudgets.remove(budget)}
+    }
+    fun workRemaining()=workBudgets.minOfOrNull{it.remaining()} ?: Long.MAX_VALUE
+    private suspend fun waitForQuota(ms:Long){
+        val at=SystemClock.elapsedRealtime()
+        try{rateWait(ms)}finally{
+            // The same lookup resumes. A deliberate provider wait never spends the active network budget.
+            val waited=SystemClock.elapsedRealtime()-at
+            workBudgets.forEach{it.creditWait(waited)}
+        }
+    }
     private suspend fun call(op:Int,fields:Bundle=Bundle(),timeout:Long=25000L):Bundle{
         val metered=op in setOf(W.SEARCH,W.DETAILS,W.REFRESH)
+        val quotaAware=metered || op in setOf(W.STATUS,W.ARTWORK,W.PREFETCH)
         var busyRetries=0
+        var busySince:Long?=null
+        var rateResponse=false
         while(true){
-            if(metered)MetadataRateControl.await(context,choice,traceId)
-            try{return callOnce(op,fields,timeout)}
+            if(quotaAware && (op!=W.STATUS || rateResponse)){
+                MetadataRateControl.await(context,choice,traceId,metered,::workRemaining,::waitForQuota)
+                if(DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))continue
+            }
+            val budget=minOf(timeout,workRemaining())
+            try{return withTimeout(budget){callOnce(op,fields,budget)}}
             catch(e:MetadataServiceError){
-                if(e.status==W.RATE_LIMIT && metered){
+                if(e.status==W.RATE_LIMIT && quotaAware){
                     val wait=e.retrySeconds.coerceIn(1L,3600L)
                     DetailLookupGate.suppress(DetailLookupGate.rateKey(choice),wait*1000)
-                    traceId?.let{ProcessTrace.retryFailure(it,e)}
-                    traceId?.let{ProcessTrace.phase(it,tr("Rate limit · nieuwe poging over {0} s",wait))}
-                    delay(wait*1000)
-                }else if(e.status==W.BUSY && busyRetries++<(if(metered || op==W.STATUS || op in T.STATUS..T.FETCH)BUSY_LOOKUP else 8) && (metered || op==W.STATUS || op in listOps || op==X.SEARCH || op==X.OPEN)){
+                    // No failure event, no title cooldown and no movement to the back of the queue.
+                    busyRetries=0;busySince=null;rateResponse=true
+                }else if(e.status==W.BUSY && busyRetries++<(if(metered || op==W.STATUS || op in T.STATUS..T.FETCH)BUSY_LOOKUP else 8) &&
+                    (metered || op==W.STATUS || op in listOps || op==X.SEARCH || op==X.OPEN)){
+                    val now=SystemClock.elapsedRealtime()
+                    val at=busySince ?: now.also{busySince=it}
+                    if(now-at>=20_000L)throw e
                     delay(250)
                 }else throw e
             }

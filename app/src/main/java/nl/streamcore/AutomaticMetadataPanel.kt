@@ -9,24 +9,34 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 
-/** One detail lookup at a time; no requests from grid composition. Negative results are short lived. */
-internal object DetailLookupGate{
-    val mutex=PriorityGate()
-    private val negative=linkedMapOf<String,Long>()
+/** Provider quotas must outlive a burst of unrelated title failures. A provider quota is not a title attempt. */
+internal class ContextualMetadataCooldowns(private val clock:()->Long){
+    private val titles=linkedMapOf<String,Long>()
+    private val providers=linkedMapOf<String,Long>()
+    private fun entries(key:String)=if(key.startsWith("rate:"))providers else titles
     @Synchronized fun remaining(key:String):Long{
-        val now=android.os.SystemClock.elapsedRealtime()
-        negative.entries.removeAll{it.value<=now}
-        return ((negative[key] ?: 0L)-now).coerceAtLeast(0L)
+        val now=clock()
+        val entries=entries(key)
+        entries.entries.removeAll{it.value<=now}
+        return ((entries[key] ?: 0L)-now).coerceAtLeast(0L)
     }
+    @Synchronized fun suppress(key:String,ms:Long){
+        val entries=entries(key)
+        entries[key]=maxOf(entries[key] ?: 0L,clock()+ms)
+        val limit=if(key.startsWith("rate:"))32 else 256
+        while(entries.size>limit)entries.remove(entries.keys.first())
+    }
+    @Synchronized fun clear(key:String){entries(key).remove(key)}
+}
+internal object DetailLookupGate{
+    private val cooldowns=ContextualMetadataCooldowns(android.os.SystemClock::elapsedRealtime)
+    fun remaining(key:String)=cooldowns.remaining(key)
     fun blocked(key:String)=remaining(key)>0L
     /** A detail page has its own pause: a failed or uncertain lookup in the background never closes it. */
     fun detailKey(gateKey:String)="detail:"+gateKey
     fun rateKey(choice:ExtensionChoice)="rate:"+choice.component.flattenToString()+":"+choice.fingerprint
-    @Synchronized fun suppress(key:String,ms:Long){
-        negative[key]=maxOf(negative[key] ?: 0L,android.os.SystemClock.elapsedRealtime()+ms)
-        while(negative.size>256)negative.remove(negative.keys.first())
-    }
-    @Synchronized fun clear(key:String){negative.remove(key)}
+    fun suppress(key:String,ms:Long)=cooldowns.suppress(key,ms)
+    fun clear(key:String)=cooldowns.clear(key)
 }
 @Composable internal fun AutomaticMetadataPanel(media:Media,language:String,sources:List<String>,covered:Boolean=false,onDiagnostic:(String)->Unit={},onBusy:(Boolean)->Unit={},onConfigure:()->Unit){
     val context=LocalContext.current.applicationContext
@@ -138,7 +148,6 @@ internal object DetailLookupGate{
         try{
             MetadataEngine.session(context,choice,ProcessTrace.media(media,"P0",language),0){
                 ProcessQueueState.detail(true)
-                enter()
                 if(retry==0 && engine.recent(subject)){status=tr("Recent getoetst");return@session}
                 phase(tr("Cache controleren"))
                 if(!engine.unchanged(subject)){status=tr("Metadata gewijzigd; opgeslagen keuze blijft behouden.");return@session}
@@ -159,11 +168,7 @@ internal object DetailLookupGate{
                     ProcessQueueState.detail(false)
                     // Waiting for a human is not exclusive network work. Retain the
                     // session but release the shared gate; the guarded save still rejects stale writes.
-                    leave()
-                    phase(tr("Wacht op beoordeling"))
-                    val chosen=withTimeout(240_000L){pick.await()}
-                    phase(tr("Wacht op metadata-mutex"))
-                    enter()
+                    val chosen=awaitChoice{withTimeout(240_000L){pick.await()}}
                     ProcessQueueState.detail(true)
                     selection=null;choices=emptyList();busy=true
                     MetadataPick(chosen,selectedOrigin,visualProof.takeIf{selectedOrigin=="AUTO_VISUAL"},posters[chosen.handle])

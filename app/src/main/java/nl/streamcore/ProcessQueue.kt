@@ -31,7 +31,7 @@ import kotlinx.coroutines.withContext
 
 internal data class QueueSnapshot(val detail:Boolean=false,val visible:Int=0,val ahead:Int=0,
     val viewportActive:Int?=null,val buckets:List<IdentityQueueCount> = emptyList(),
-    val identityActive:PendingIdentity?=null,val asks:Int=0,val askDevice:String="",val shared:Int=0,val keeping:Int=0,val kept:Int?=null,val collections:Int=0)
+    val identityActive:PendingIdentity?=null,val asks:Int=0,val askDevice:String="",val shared:Int=0,val keeping:Int=0,val kept:Int?=null,val collections:Int=0,val collectionsVisible:Int=0)
 
 /** Questions to another device, such as "Watch here?". Somebody waits for them. */
 internal const val PROCESS_ASK="ask"
@@ -58,7 +58,11 @@ internal object ProcessQueueState{
     fun mesh(asks:Int,device:String,shared:Int)=state.update{it.copy(asks=asks,askDevice=device,shared=shared)}
     fun keeping(count:Int,percent:Int?)=state.update{it.copy(keeping=count,kept=percent)}
     /** Films of the collections in the overview that still have to be looked up. */
-    fun collections(films:Int)=state.update{it.copy(collections=films)}
+    private val collectionWindows=mutableMapOf<Any,Pair<Int,Int>>()
+    @Synchronized fun collections(owner:Any,visible:Int,ahead:Int){
+        if(visible==0 && ahead==0)collectionWindows.remove(owner) else collectionWindows[owner]=visible to ahead
+        state.update{it.copy(collectionsVisible=collectionWindows.values.sumOf{v->v.first},collections=collectionWindows.values.sumOf{v->v.second})}
+    }
     fun identityActive(task:PendingIdentity?)=state.update{it.copy(identityActive=task)}
 }
 internal data class QueueAction(val id:String,val count:Int,val active:Boolean,val detail:String=count.toString()){val group get()=processGroup(id)}
@@ -83,7 +87,7 @@ internal fun queueActions(data:QueueSnapshot,level:Int,current:String,importCoun
         fun titles(level:Int,count:Int,active:Boolean)=QueueAction(id,count,active || identity==level || id in running).takeIf{used || it.active || count>0}
         return when(id){
             "P0"->titles(0,(counts[0] ?: 0)+(if(data.detail && identity!=0)1 else 0),data.detail)
-            "P1"->titles(1,data.visible+(counts[1] ?: 0),data.viewportActive==1)
+            "P1"->titles(1,data.visible+data.collectionsVisible+(counts[1] ?: 0),data.viewportActive==1)
             "P2"->titles(2,data.ahead+data.collections+(counts[2] ?: 0),data.viewportActive==2)
             "P3"->titles(3,counts[3] ?: 0,false)
             "P4"->titles(4,counts[4] ?: 0,false)

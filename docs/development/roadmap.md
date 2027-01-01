@@ -10,7 +10,7 @@ Living roadmap, not a release claim. Updated 1 January 2027. What already works,
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.9.4 (build 178) | The same |
+| StreamCore Core | v0.9.4 (build 178) | v0.9.5 (build 179), maintenance candidate |
 | Metadata Companion | v0.8.7 (build 29) | The same |
 | Synced Devices Mesh | v0.8.2 (build 25) | The same |
 | Offline Travel Cinema | v0.1.0 (build 2) | The same |
@@ -151,6 +151,8 @@ Owner decision, 31 December 2026, as part of tidying up, now v0.9.5. Until then 
 | 4 | Film series, people, related titles, the TV guide and recommendations |
 | 5 | Rails, Discover, Featured and Swipe |
 | 6 | The large lists of Films and Series, together with the details |
+
+First, repair build 178's metadata turn and collection scheduling in the existing maintenance PR; quota waits retain priority and are not title failures. Integrate and verify that increment before step 1. Guava's security advisory GHSA-xxph-c9ww-hj94, routine dependency updates and investigation of intermittent two-device synchronization are part of v0.9.5, with independent checks. The Raspberry Pi Server add-on remains deferred; the approved v0.9.7 NFC and v0.9.8 backup order is unchanged.
 
 Each step removes the old way. Two checks keep screens from going around the engine: one test catalog that must give one card with the same number of versions on every screen, and a check in the build that fails when a screen fetches bundles, sources or cards from the database itself. Existing exceptions stand on a list that may only get shorter.
 

@@ -137,7 +137,11 @@ internal fun swipeFacts(kind:String,record:MetadataRecord?,year:Int?,genres:List
         Icon(Icons.Default.Favorite,null,Modifier.align(Alignment.CenterStart).padding(28.dp).size(76.dp).graphicsLayer{alpha=(drag()*2.6f).coerceIn(0f,1f)},tint=AvailableGreen)
         Icon(Icons.Default.Close,null,Modifier.align(Alignment.CenterEnd).padding(28.dp).size(76.dp).graphicsLayer{alpha=(-drag()*2.6f).coerceIn(0f,1f)},tint=MaterialTheme.colorScheme.error)
         Column(Modifier.align(Alignment.BottomStart).padding(20.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-            if(view!=null)AvailabilityBadge(if(media!=null)Availability.AVAILABLE else view.info?.state?.takeIf{it!=Availability.AVAILABLE} ?: Availability.MISSING)
+            if(view!=null){
+                val date=releaseMillis(view.info?.item?.released)
+                val state=if(media!=null)Availability.AVAILABLE else currentState(view.info?.state?.takeIf{it!=Availability.AVAILABLE} ?: Availability.MISSING,date)
+                AvailabilityBadge(state,label=availabilityLabel(state,date))
+            }
             Text(record?.title?.let{readableTitle(it,candidate.title)} ?: candidate.title,style=MaterialTheme.typography.headlineMedium,fontWeight=FontWeight.Black,color=Color.White,maxLines=2,overflow=TextOverflow.Ellipsis)
             val facts=swipeFacts(candidate.kind,record,item?.year ?: media?.identity()?.year,item?.genres)
             Row(horizontalArrangement=Arrangement.spacedBy(10.dp),verticalAlignment=Alignment.CenterVertically){

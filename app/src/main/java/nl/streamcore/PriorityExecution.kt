@@ -44,6 +44,19 @@ internal class PriorityGate{
     suspend fun <T> withLock(priority:Int,block:suspend ()->T):T{lock(priority);return try{block()}finally{unlock()}}
 }
 
+/** The same request can wait for quota without owning the gate. Cancellation while parked never releases another owner. */
+internal class MetadataTurn(private val gate:PriorityGate,private val priority:Int){
+    private var held=false
+    suspend fun enter(){check(!held);gate.lock(priority);held=true}
+    fun tryEnter():Boolean{check(!held);return gate.tryLock().also{held=it}}
+    fun leave(){if(held){held=false;gate.unlock()}}
+    suspend fun <T> park(wait:suspend ()->T):T{
+        check(held);leave()
+        val result=wait()
+        enter()
+        return result
+    }
+}
 internal object PriorityExecution {
     val paused=MutableStateFlow<Set<Int>>(emptySet())
     @Volatile private var lastHigh=SystemClock.elapsedRealtime()
@@ -64,7 +77,7 @@ internal object PriorityExecution {
         val trace=ProcessTrace.state.value
         return buildSet{
             if(q.detail)add(0)
-            if(q.visible>0 || q.viewportActive==1 || ExternalArt.wanted)add(1)
+            if(q.visible>0 || q.collectionsVisible>0 || q.viewportActive==1 || ExternalArt.wanted)add(1)
             if(q.ahead>0 || q.collections>0 || q.viewportActive==2)add(2)
             q.buckets.filter{it.count>0}.forEach{add(bucketPriority(it.kind,it.priority,current))}
             q.identityActive?.let{add(ProcessTrace.identityPriority(it,current))}

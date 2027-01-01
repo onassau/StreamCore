@@ -54,8 +54,9 @@ internal suspend fun collectCandidatePosters(connection:MetadataServiceClient,re
     choices:List<HeadlessCandidate>,onPoster:(String,String)->Unit={_,_->}):CandidatePosters{
     val images=mutableMapOf<String,PosterFingerprint>()
     var complete=choices.size<=W.MAX_PREFETCH
-    val finished=withTimeoutOrNull(60_000L){
+    val finished=connection.withWorkBudget(60_000L){
         for(candidate in choices.take(W.MAX_PREFETCH)){
+            if(connection.workRemaining()<=0L){complete=false;break}
             val bytes=try{connection.artwork(result,candidate)}
             catch(e:TimeoutCancellationException){complete=false;continue}
             catch(e:CancellationException){throw e}

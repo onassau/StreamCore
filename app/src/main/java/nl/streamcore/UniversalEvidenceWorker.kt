@@ -135,16 +135,17 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
     if(!subject.query.valid()){DetailLookupGate.suppress(gateKey,LOOKUP_PAUSE);return false}
     if(subject.state!=null || subject.match!=null)return false
     // The open page or list looks up its own titles; this must not take the turn in between.
-    if(ProcessQueueState.state.value.let{it.detail || it.visible>0} || ProcessTrace.executionPaused.value || !MetadataEngine.tryEnter())return false
+    if(ProcessQueueState.state.value.let{it.detail || it.visible>0 || it.collectionsVisible>0} || ProcessTrace.executionPaused.value)return false
     val priority=ProcessTrace.identityPriority(task,IdentityBackground.activeKind)
     return try{
-        MetadataEngine.session(context,choice,ProcessTrace.media(media,"P"+priority,language),priority,tr("Companion verbinden / status"),entered=true){
+        MetadataEngine.session(context,choice,ProcessTrace.media(media,"P"+priority,language),priority,tr("Companion verbinden / status"),skipIfBusy={false}){
             if(lookups.recentAutomatic(subject))return@session false
-            val answer=withTimeoutOrNull(150_000L){
+            val answer=try{client.withWorkBudget(150_000L){
                 open()
                 lookup(subject){search,ranking->
                     if(ranking.choices.size>W.MAX_PREFETCH)null else byPoster(subject,search,ranking,lookups.references(subject)){lookups.withoutPoster(subject)}
                 }.also{found->if(found is MetadataAnswer.Found){
+                    networkFinished()
                     phase(tr("Wacht op catalogusmutex / guarded save"))
                     CatalogEngine.gate.withLock{
                         lookups.commit(subject,found,row){
@@ -153,7 +154,7 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
                         }
                     }
                 }}
-            } ?: run{failed(MetadataServiceError(W.FAILED));return@session true}
+            }}catch(e:TimeoutCancellationException){failed(e);return@session true}
             done(if(answer is MetadataAnswer.Found)tr("Metadata verwerkt") else tr("Geen zekere match"))
             lookups.unanswered(subject,answer)
             DetailLookupGate.suppress(gateKey,LOOKUP_PAUSE)

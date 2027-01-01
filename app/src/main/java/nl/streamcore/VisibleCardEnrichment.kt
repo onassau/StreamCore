@@ -127,7 +127,6 @@ internal fun posterPlan(visible:List<Media>,ahead:List<Media>,key:(Media)->Strin
                         try{
                             MetadataEngine.session(context,choice,ProcessTrace.media(m,"P"+priority,language),priority){
                                 IdentityBackground.visibleDemand=true
-                                enter()
                                 if(DetailLookupGate.blocked(subject.gate) || engine.recentAutomatic(subject))return@session
                                 ProcessQueueState.viewportActive(priority)
                                 phase(tr("Lokale cache controleren"))
