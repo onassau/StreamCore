@@ -2,8 +2,13 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.4 — Eén kaart per film, en opruimen (in ontwikkeling · build 174)
+## v0.9.4 — Eén zoekveld voor alles (in ontwikkeling · build 175)
 
+- **Films, series, acteurs en crew in één zoekopdracht** (build 175), met suggesties vanaf de tweede letter. Op **TV** staan zenders en programma's vooraan.
+- **Alle resultaten per soort** na de zoektoets, elk op een eigen rij. **Alle** opent de hele lijst met weergaven en filters; terug brengt je naar je resultaten.
+- **Het tabblad waar je bent staat bovenaan**, tenzij je precies de naam van een serie of persoon typt.
+- **Een persoon opent met alles waaraan die meewerkte.** Daarvoor is de Metadata Companion nodig.
+- Spaties, streepjes en accenten maken niet meer uit: `spiderman` vindt Spider-Man. Wat je typt blijft op je toestel. [Zo zoek je (Engels)](../features/search.md)
 - **Elke versie kan uit een bundel**, ook als die anders heet dan de kaart. Open het menu bij de versie, kies **Match beoordelen / wijzigen** en dan **Afwijzen** (build 174).
 - **Afgewezen blijft afgewezen.** StreamCore zoekt de film opnieuw op, maar geeft hem nooit meer vanzelf die match.
 - **Andere versies toont films met dezelfde naam** die niet in de bundel zitten, met hun jaar. Wat je eruit haalde staat daar ook, met een weg terug.

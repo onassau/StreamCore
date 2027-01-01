@@ -27,7 +27,11 @@ import androidx.compose.ui.unit.dp
 internal fun CatalogSearchPanel(search:String,onSearch:(String)->Unit,placeholder:String,
     sources:List<Source>,selectedSource:String,onSource:(String)->Unit,
     favorites:Boolean=false,onFavorites:((Boolean)->Unit)?=null,
-    additionalSummary:List<String> = emptyList(),fieldModifier:Modifier=Modifier,fresh:Int=0,endAction:(@Composable ()->Unit)?=null,additionalFilters:@Composable ()->Unit = {}) {
+    additionalSummary:List<String> = emptyList(),fieldModifier:Modifier=Modifier,fresh:Int=0,endAction:(@Composable ()->Unit)?=null,
+    /** The search key. */
+    onSubmit:()->Unit={},
+    /** Somebody wants to narrow the words down: that is about one list. */
+    onNarrow:()->Unit={},onTyping:(Boolean)->Unit={},additionalFilters:@Composable ()->Unit = {}) {
     var expanded by rememberSaveable(fresh){mutableStateOf(false)}
     // Opened to narrow a search, so it goes away with the words.
     var forSearch by rememberSaveable(fresh){mutableStateOf(false)}
@@ -40,12 +44,12 @@ internal fun CatalogSearchPanel(search:String,onSearch:(String)->Unit,placeholde
     val active=selectedSource.isNotBlank() || favorites || additionalSummary.isNotEmpty()
     Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(4.dp)){
         Row(verticalAlignment=Alignment.CenterVertically){
-            OutlinedTextField(search,onSearch,modifier=Modifier.weight(1f).helpTopic("catalog.search").onFocusChanged{typing=it.isFocused}.then(fieldModifier),placeholder={Text(placeholder,maxLines=1,overflow=TextOverflow.Ellipsis)},
+            OutlinedTextField(search,onSearch,modifier=Modifier.weight(1f).helpTopic("catalog.search").onFocusChanged{if(typing!=it.isFocused){typing=it.isFocused;onTyping(typing)}}.then(fieldModifier),placeholder={Text(placeholder,maxLines=1,overflow=TextOverflow.Ellipsis)},
                 leadingIcon={Icon(Icons.Default.Search,null)},
                 // Without words there is no cross, and an empty slot would cost the hint its room.
                 trailingIcon=if(search.isEmpty())null else ({SearchClearAction(search,{onSearch("")})}),singleLine=true,
-                keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),keyboardActions=KeyboardActions(onSearch={stopTyping()}))
-            FilledTonalIconButton(onClick={stopTyping();expanded=!expanded;forSearch=expanded && search.isNotEmpty()},modifier=Modifier.padding(start=6.dp).size(48.dp).helpTopic("catalog.filters").focusRequester(filters),
+                keyboardOptions=KeyboardOptions(imeAction=ImeAction.Search),keyboardActions=KeyboardActions(onSearch={stopTyping();if(search.isNotBlank())onSubmit()}))
+            FilledTonalIconButton(onClick={stopTyping();if(search.isNotBlank())onNarrow();expanded=!expanded;forSearch=expanded && search.isNotEmpty()},modifier=Modifier.padding(start=6.dp).size(48.dp).helpTopic("catalog.filters").focusRequester(filters),
                 colors=IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor=if(expanded||active)MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                     contentColor=if(expanded||active)MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)){

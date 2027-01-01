@@ -17,9 +17,9 @@ Je hebt al een IPTV-abonnement. StreamCore maakt van die eindeloze lijst iets da
 | | Stabiel | In ontwikkeling |
 | --- | --- | --- |
 | Branch | [`main`](https://github.com/onassau/StreamCore/tree/main) | [`develop`](https://github.com/onassau/StreamCore/tree/develop) |
-| Versie | **v0.9.3** (build 169) | **v0.9.4** (build 174) |
+| Versie | **v0.9.3** (build 169) | **v0.9.4** (build 175) |
 | Ophalen | [**Download de app**](https://github.com/onassau/StreamCore/releases/tag/v0.9.3) | [Testversie](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| Wat is er nieuw | [Wijzigingen in v0.9.3](CHANGELOG.md#v093--een-snellere-app-ondertekende-release--build-169) | [Wijzigingen in v0.9.4](CHANGELOG.md#v094--eén-kaart-per-film-en-opruimen-in-ontwikkeling--build-174) |
+| Wat is er nieuw | [Wijzigingen in v0.9.3](CHANGELOG.md#v093--een-snellere-app-ondertekende-release--build-169) | [Wijzigingen in v0.9.4](CHANGELOG.md#v094--eén-zoekveld-voor-alles-in-ontwikkeling--build-175) |
 <!-- /version -->
 
 Nieuw hier? Ga naar [Zo begin je](#zo-begin-je). Testversies komen naast de stabiele app te staan: [zo werkt dat](handleiding.md#testversies).
@@ -62,6 +62,16 @@ Eén titel in de schijnwerpers, met rijen posters eronder. Sorteer ze per kanaal
 ![Vier weergaven: grote lijst, kleine lijst, groot raster en klein raster.](../diagrams/tour/grid-nl.svg)
 
 [Meer over bladeren](handleiding.md#films-series-en-zenders) · In de app: de ronde knop naast het zoekveld
+
+<img src="../images/showcase/nl/search.webp" alt="Typ het, vind het. Suggesties tijdens het typen, en alle resultaten per soort." width="100%">
+
+### Typ het, vind het
+
+Een halve titel, of alleen de naam van een acteur? Vanaf de tweede letter zie je films, series en mensen bij elkaar. Tik op wat je bedoelt, of open alles wat past. Voor mensen voeg je de gratis Metadata Companion toe.
+
+![Typ twee letters, krijg één antwoord in groepen, open de film of de persoon.](../diagrams/tour/search-one-nl.svg)
+
+[Meer over zoeken](../features/search.md) · In de app: het zoekveld in **Films**, **Series** en **TV**
 
 <img src="../images/showcase/nl/tv.webp" alt="Wat is er nu op tv? Zenders met het programma van nu, en een tv-gids." width="100%">
 
@@ -178,7 +188,7 @@ StreamCore is compleet op zichzelf. Drie optionele apps voegen elk iets eigens t
 | [Failover](../features/failover.md) naar een andere versie | **Instellingen > Profiel en privacy > Verder kijken en geschiedenis** |
 | [Talen](handleiding.md#kijken) voor geluid en ondertitels | **Instellingen > Voorkeuren > Talen en ondertiteling** |
 | [Rijen per kanaal of genre](handleiding.md#films-series-en-zenders), of één lijst | De ronde knop naast het zoekveld |
-| [Zoeken](../features/search.md) met woorden in elke volgorde | Het zoekveld in elk tabblad |
+| [Zoeken](../features/search.md) naar films, series en mensen, met suggesties | Het zoekveld in elk tabblad |
 | [Tv en gids](../features/tv-guide.md) | Het tabblad **TV** |
 | [Streamen naar een tv](../features/stream-to-tv.md) | Het cast-icoon in de speler |
 | [Voortgang van series](../features/series.md) en nieuwe afleveringen | Het tabblad **Series** |

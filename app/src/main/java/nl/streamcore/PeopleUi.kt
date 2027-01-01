@@ -109,7 +109,7 @@ internal data class PersonState(val shelf:PersonShelf?=null,val loading:Boolean=
     return PersonState(shelf,shelf==null && problem==null,problem.takeIf{shelf==null})
 }
 
-@Composable private fun PersonPhoto(person:CreditedPerson,shape:Shape,style:TextStyle,modifier:Modifier,large:Boolean=false,wanted:Boolean=true){
+@Composable internal fun PersonPhoto(person:CreditedPerson,shape:Shape,style:TextStyle,modifier:Modifier,large:Boolean=false,wanted:Boolean=true){
     val context=LocalContext.current.applicationContext
     val ref=remember(person.namespace,person.photo){person.photo?.let{Collections.engine(context).pictureRef(person.namespace,it)}}
     // The small one is often there already and stands in for the large one.

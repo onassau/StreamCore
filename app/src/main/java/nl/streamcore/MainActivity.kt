@@ -156,6 +156,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     val engine=CatalogEngine(app)
     val dao=engine.dao
     private val library=PersonalLibraryRepository(engine.db,profile)
+    internal val search by lazy{SearchEngine(engine.db){VisibleMetadataCache.get(app)}}
     internal val identityRunner by lazy{ProgressiveIdentityRunner(app,engine)}
     internal var identityEpoch by mutableLongStateOf(0L); private set
     internal var identityEnabled by mutableStateOf(app.getSharedPreferences("logical_catalog",0).getBoolean("progressive_matching",true)); private set
@@ -1628,18 +1629,26 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
 @Composable internal fun Catalog(vm:MainModel,kind:MediaKind,active:Boolean=true,discovery:DiscoveryNavigator?=null,initialSearch:String="",home:Int=0) {
     var searchInput by rememberSaveable(kind){mutableStateOf(initialSearch)}
     var search by remember(kind){mutableStateOf(searchInput)}
-    LaunchedEffect(searchInput){
-        if(searchInput.isNotBlank())kotlinx.coroutines.delay(180L)
-        search=searchInput
+    // Typing suggests films, series and people over the page; the page itself only changes for the whole list of this tab.
+    var step by rememberSaveable(kind){mutableStateOf(if(initialSearch.isBlank())SearchStep.SUGGEST else SearchStep.LIST)}
+    // Where the whole list was opened from the results, back returns to them.
+    var fromResults by rememberSaveable(kind){mutableStateOf(false)}
+    val asked=if(step==SearchStep.LIST)searchInput else ""
+    LaunchedEffect(asked){
+        if(asked.isNotBlank())kotlinx.coroutines.delay(180L)
+        search=asked
     }
     // Every number has its own scroll positions, so a new one starts at the top whatever the list holds by then.
     var top by rememberSaveable(kind){mutableIntStateOf(0)}
     // A view chosen while searching lasts as long as the words: without them the tab has its own view again.
     var searchMode by rememberSaveable(kind){mutableStateOf<CatalogRailMode?>(null)}
     var tvBefore by rememberSaveable(kind){mutableStateOf<TvView?>(null)}
-    fun clearSearch(){searchInput="";search="";searchMode=null;tvBefore?.let(vm::showTvView);tvBefore=null;top++}
+    val results=rememberSaveable(kind,searchInput,saver=androidx.compose.foundation.lazy.LazyListState.Saver){androidx.compose.foundation.lazy.LazyListState()}
+    var typing by remember(kind){mutableStateOf(false)}
+    fun clearSearch(){searchInput="";search="";if(initialSearch.isBlank())step=SearchStep.SUGGEST;fromResults=false;searchMode=null;tvBefore?.let(vm::showTvView);tvBefore=null;top++}
     // A search that was opened for one title closes as a whole.
-    SearchBack(searchInput,active && initialSearch.isBlank()){clearSearch()}
+    SearchBack(searchInput,active && initialSearch.isBlank()){if(step==SearchStep.LIST && fromResults){step=SearchStep.RESULTS;fromResults=false} else clearSearch()}
+    fun wholeList(){if(initialSearch.isBlank()){fromResults=step==SearchStep.RESULTS;step=SearchStep.LIST}}
     var source by remember(kind){mutableStateOf(vm.browsePreferences.source(kind))}
     // Accounts at one provider are one choice, under the name of the first one.
     val enabledSources=vm.sources.filter{it.enabled}
@@ -1674,13 +1683,14 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val railMode=searchMode ?: ownMode
     fun chooseMode(mode:CatalogRailMode){
         val searching=searchInput.isNotBlank()
+        if(searching && step!=SearchStep.LIST)wholeList()
         // Going back to the tab's own view leaves the size of its covers alone.
         if(mode==CatalogRailMode.FLAT && railMode!=mode && !(searching && ownMode==mode))update(vm.browsePreferences.flatChoice(choice))
         if(searching)searchMode=mode.takeIf{it!=ownMode}
         else{searchMode=null;ownMode=mode;vm.browsePreferences.setRailMode(kind,mode)}
     }
     fun chooseTvView(view:TvView){
-        if(searchInput.isNotBlank() && tvBefore==null)tvBefore=vm.tvView
+        if(searchInput.isNotBlank()){if(step!=SearchStep.LIST)wholeList();if(tvBefore==null)tvBefore=vm.tvView}
         vm.showTvView(view)
     }
     var genreRules by remember(kind){mutableStateOf(vm.browsePreferences.genreRules())}
@@ -1783,6 +1793,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     val projection=if(seamless && !showRails)rememberSeamlessProjection(media,vm.dao,browseScope,session,sourceScope,listState,gridState,choice.layout,choice.density==CardDensity.LARGE,enabled=true,changes=vm.engine.db.changes,identity=vm.engine.db.identityIndex()).takeIf{it.isNotEmpty()} else null
     val seamlessCount=rememberSeamlessCount(vm.dao,browseScope,session,sourceScope,active && !showRails && seamless && physicalReady && media.itemCount>0 && !firstPageLoading && !watchLoading && !filterState.loading && !filterState.failed,{listState.isScrollInProgress || gridState.isScrollInProgress},vm.engine.db.changes)
+    val suggesting=step!=SearchStep.LIST && searchable(searchInput)
     fun openDetails(item:Media,compact:Boolean){
         if(seamless && !showRails){
             val grid=choice.layout==CatalogLayout.GRID
@@ -1795,7 +1806,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
         restorePending=false;opened=item to compact
     }
     val railPosters=remember(request,railMode){PosterShelf()}
-    VisibleCardEnrichment(active=active && (if(showRails)railLoad.index!=null else physicalReady) && !vm.busy && !vm.importing && !filterState.loading && !filterState.failed &&
+    VisibleCardEnrichment(active=active && !suggesting && (if(showRails)railLoad.index!=null else physicalReady) && !vm.busy && !vm.importing && !filterState.loading && !filterState.failed &&
         kind in setOf(MediaKind.MOVIE,MediaKind.SERIES),
         media=media,projection=projection,grid=gridState,sources=ids,list=if(choice.layout==CatalogLayout.LIST)listState else null,paused=opened!=null,railCandidates=if(showRails)railPosters::visible else null,railAhead=railPosters::ahead,further=vm::catalogAfter)
     if(seamless && !showRails && active && opened==null && !restorePending)SeamlessAnchors(projection.orEmpty(),listState,gridState,choice.layout)
@@ -1832,14 +1843,19 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val emptyText=if(initialSearch.isNotBlank() && search==initialSearch)tr("'{0}' staat niet in je catalogus. Controleer de filters of pas de zoektekst aan.",search) else tr("Synchroniseer je bronnen of wijzig de filters.")
     Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.spacedBy(8.dp)){
         Column(margin,verticalArrangement=Arrangement.spacedBy(8.dp)){
-        CatalogSearchPanel(searchInput,{if(it.isEmpty())clearSearch() else searchInput=it},tr("Zoeken"),sources,effectiveSource,::selectSource,
+        CatalogSearchPanel(searchInput,{if(it.isEmpty())clearSearch() else{if(it!=searchInput && initialSearch.isBlank()){step=SearchStep.SUGGEST;fromResults=false};searchInput=it}},tr("Zoeken"),sources,effectiveSource,::selectSource,
             fresh=home,favorites=choice.favorites,onFavorites={update(choice.copy(favorites=it))},
-            additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,::chooseMode,{editGenres=true},{editChannels=true},if(showRails)({manageRails=true}) else null)}) else if(tv)({TvViewToggle(vm.tvView,::chooseTvView,sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.takeIf{vm.canManageSources}.orEmpty()){manageGroups=it}}) else null){
+            additionalSummary=catalogFilterSummary(choice),endAction=if(canShowRails)({CatalogRailToggle(railMode,::chooseMode,{editGenres=true},{editChannels=true},if(showRails)({manageRails=true}) else null)}) else if(tv)({TvViewToggle(vm.tvView,::chooseTvView,sources.filter{effectiveSource.isBlank() || it.id==effectiveSource}.takeIf{vm.canManageSources}.orEmpty()){manageGroups=it}}) else null,
+            onSubmit={if(step==SearchStep.SUGGEST)step=SearchStep.RESULTS},onNarrow={if(step!=SearchStep.LIST)wholeList()},onTyping={typing=it}){
             CatalogGroupSortControls(choice,onGroup={chooseGroup=true},onSort={update(choice.copy(sort=it))},ranked=canShowRails)
             AdvancedCatalogFilters(kind,choice,::update)
             if(kind==MediaKind.MOVIE || kind==MediaKind.SERIES) MetadataFilterControls(choice.metadata){update(choice.copy(metadata=it))}
             if(kind==MediaKind.MOVIE && vm.historyEnabled)Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){listOf(tr("Alle"),tr("Bekeken"),tr("Onbekeken")).forEachIndexed{i,label->FilterChip(selected=watchMode==i,onClick={vm.setMovieWatchFilter(i)},label={Text(label)})}}
         }
+        }
+        Box(Modifier.weight(1f)){
+        Column(Modifier.fillMaxSize().then(if(suggesting)Modifier.clearAndSetSemantics{} else Modifier),verticalArrangement=Arrangement.spacedBy(8.dp)){
+        Column(margin,verticalArrangement=Arrangement.spacedBy(8.dp)){
         val countLabel=if(seamless){
             if(watchLoading || filterState.loading || filterState.failed)tr("Aantal onbekend")
             else if(physicalReady && media.itemCount==0 && media.loadState.refresh is LoadState.NotLoading)"0 "+if(kind==MediaKind.MOVIE)"films" else "series"
@@ -1860,7 +1876,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             guideTime!=null -> GuideRows(vm,guideTime,browseScope,navCountry,navCategory,active)
             watchLoading || filterState.loading -> CatalogLoadingSkeleton(choice.layout,if(tv&&menuOpen)CardDensity.LARGE else choice.density,kind)
             filterState.failed -> TextButton(onClick={filterRetry++}){Text(tr("Metadatafilters laden mislukt · opnieuw proberen"))}
-            showRails -> CompositionLocalProvider(LocalPosterShelf provides railPosters){CatalogRailContent(railLoad,railMode,vm,browseScope,::openDetails,{railRetry++},railHolder,active,paused=opened!=null || external!=null || manageRails,
+            showRails -> CompositionLocalProvider(LocalPosterShelf provides railPosters){CatalogRailContent(railLoad,railMode,vm,browseScope,::openDetails,{railRetry++},railHolder,active && !suggesting,paused=opened!=null || external!=null || manageRails,
                 collections=collectionRails,layout=railLayout,openRail=discovery?.let{d->{rail->vm.entryActions.cancel();d.open(kind,if(rail.key==SERIES_RAIL)DiscoveryRoute.SeriesOverview else DiscoveryRoute.Rail(rail.key))}},
                 swipeRail=discovery?.let{d->{rail->vm.entryActions.cancel();d.open(kind,DiscoveryRoute.SwipeSetup(listOf(rail.key),true))}},openExternal={external=it},openSeries={vm.entryActions.cancel();discovery?.open(kind,DiscoveryRoute.Series(it))},emptyText=emptyText,top=top)}
             else -> CatalogRefreshFrame(media.itemCount,if(firstPageLoading && media.itemCount==0 && media.loadState.refresh !is LoadState.Error)LoadState.Loading else media.loadState.refresh,true,{media.retry()},empty={Empty(tr("Geen resultaten"),if(filters.active())tr("Alleen bekende, goedgekeurde metadata in de gekozen taal telt mee. Wijzig of wis de metadatafilters.") else emptyText)},loading={CatalogLoadingSkeleton(choice.layout,if(tv&&menuOpen)CardDensity.LARGE else choice.density,kind)}){
@@ -1891,6 +1907,11 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
             }
         }
     }
+    }
+    }
+    if(suggesting)SearchOver(vm,searchInput,kind,step,active,results,
+        submit={focus.clearFocus();step=SearchStep.RESULTS},whole={focus.clearFocus();wholeList();if(it==SearchKind.PROGRAMME)chooseTvView(TvView.GUIDE) else if(it==SearchKind.CHANNEL)chooseTvView(TvView.CHANNELS)})
+    else if(typing && active && initialSearch.isBlank())WarmSearch(vm)
     }
     }
     if(active && editChannels)ChannelRailEditor(vm,kind,ids,channelRules,{channelRules=it;vm.browsePreferences.writeChannelRules(it)},{editChannels=false})

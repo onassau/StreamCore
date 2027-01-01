@@ -2300,6 +2300,20 @@
   "Wijziging in een filmreeks": "Change to a film series",
   "Bewaarde afbeeldingen": "Stored pictures",
   "Posters en achtergronden blijven versleuteld op dit apparaat, zodat ze niet steeds opnieuw worden gedownload. Is de ruimte vol, dan gaan de afbeeldingen weg die je het langst niet hebt gezien. Teksten en beoordelingen blijven staan.": "Posters and backdrops stay on this device, encrypted, so they are not downloaded again and again. When the space is full, the pictures you have not seen for the longest time go. Texts and scores stay.",
-  "Nu in gebruik: {0}.": "In use now: {0}."
+  "Nu in gebruik: {0}.": "In use now: {0}.",
+  "Acteur": "Actor",
+  "1 serie": "1 series",
+  "Alles tonen": "Show all",
+  "Toon alle resultaten": "Show all results",
+  "Programma’s": "Programmes",
+  "Zoeken lukt nu niet.": "Search does not work right now.",
+  "Doorzoek {0}": "Search {0}",
+  "Maker": "Maker",
+  "Er is geen film, serie, acteur of maker met deze naam in je catalogus. Mensen zijn te vinden zodra een titel met hen is herkend.": "Your catalog has no film, series, actor or maker with this name. People can be found as soon as a title with them is recognised.",
+  "1 film": "1 film",
+  "Acteurs en crew": "Cast and crew",
+  "Ook: {0}": "Also: {0}",
+  "Alle {0}": "All {0}",
+  "{0} series": "{0} series"
  }
 }
