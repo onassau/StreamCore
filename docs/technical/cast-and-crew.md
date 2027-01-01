@@ -27,6 +27,12 @@ StreamCore knows no service. A credit can carry an opaque reference and an opaqu
 
 Paired devices receive the references with a synchronized film. The photos and the work of a person are not sent: the other device needs its own add-on for them.
 
+## The sections of the page (v0.9.4, build 171)
+
+`WorkGrid` shows the titles in the groups of `workGroup`, and each group opens and closes by itself. They start open for every person; what is closed is kept with the page, so also after visiting a title or turning the phone, and not for the next person. Closing changes only what is drawn: possible titles in a closed group are still looked up, and closing what you have brings the possible ones on screen, which then go first.
+
+A recognised title changes its own card at once and moves to its group about a second later, together with others. The number in the heading used to wait for that move and could be behind the totals at the top. It now comes from the same count; only the cards follow later.
+
 ## Tested
 
 Unit tests cover the counting, the merging of roles, bounds and unreadable answers. Device tests cover the comparison with a catalog, storage, the age limit and the new table. The screenshot test runs StreamCore and the Companion together on demo data: from the film to a person, to a missing title and back, and completing an older title. On 28 December 2026 the owner tried it on a physical phone with real titles and their own catalog: photos, counts and the page of a person worked.
