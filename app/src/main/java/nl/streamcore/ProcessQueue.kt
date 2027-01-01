@@ -31,7 +31,7 @@ import kotlinx.coroutines.withContext
 
 internal data class QueueSnapshot(val detail:Boolean=false,val visible:Int=0,val ahead:Int=0,
     val viewportActive:Int?=null,val buckets:List<IdentityQueueCount> = emptyList(),
-    val identityActive:PendingIdentity?=null,val asks:Int=0,val askDevice:String="",val shared:Int=0,val keeping:Int=0,val kept:Int?=null)
+    val identityActive:PendingIdentity?=null,val asks:Int=0,val askDevice:String="",val shared:Int=0,val keeping:Int=0,val kept:Int?=null,val collections:Int=0)
 
 /** Questions to another device, such as "Watch here?". Somebody waits for them. */
 internal const val PROCESS_ASK="ask"
@@ -57,6 +57,8 @@ internal object ProcessQueueState{
     fun identityCounts(counts:List<IdentityQueueCount>)=state.update{it.copy(buckets=counts)}
     fun mesh(asks:Int,device:String,shared:Int)=state.update{it.copy(asks=asks,askDevice=device,shared=shared)}
     fun keeping(count:Int,percent:Int?)=state.update{it.copy(keeping=count,kept=percent)}
+    /** Films of the collections in the overview that still have to be looked up. */
+    fun collections(films:Int)=state.update{it.copy(collections=films)}
     fun identityActive(task:PendingIdentity?)=state.update{it.copy(identityActive=task)}
 }
 internal data class QueueAction(val id:String,val count:Int,val active:Boolean,val detail:String=count.toString()){val group get()=processGroup(id)}
@@ -82,7 +84,7 @@ internal fun queueActions(data:QueueSnapshot,level:Int,current:String,importCoun
         return when(id){
             "P0"->titles(0,(counts[0] ?: 0)+(if(data.detail && identity!=0)1 else 0),data.detail)
             "P1"->titles(1,data.visible+(counts[1] ?: 0),data.viewportActive==1)
-            "P2"->titles(2,data.ahead+(counts[2] ?: 0),data.viewportActive==2)
+            "P2"->titles(2,data.ahead+data.collections+(counts[2] ?: 0),data.viewportActive==2)
             "P3"->titles(3,counts[3] ?: 0,false)
             "P4"->titles(4,counts[4] ?: 0,false)
             PROCESS_ASK->work(id,data.asks).let{n->QueueAction(id,n,id in running,if(n==1 && data.askDevice.isNotBlank())data.askDevice else "$n")}.takeIf{it.count>0 || id in history}

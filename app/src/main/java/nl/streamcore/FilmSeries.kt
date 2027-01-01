@@ -435,20 +435,21 @@ internal object SeriesMetadata{
      * regular matching accepts turns "possible" into "available"; a title that proves to be another film is let go.
      */
     suspend fun recognise(context:Context,films:List<SeriesFilm>,sources:List<String>,priority:Int,onScreen:()->Set<String> ={emptySet()})=recogniseTitles(context,films.filter{it.possible}.map{it.ref},sources,priority,onScreen)
-    /** The same for titles that come from elsewhere. Only titles that are stored can be recognised. [onScreen] goes first, also after scrolling. */
-    suspend fun recogniseTitles(context:Context,refs:List<String>,sources:List<String>,priority:Int,onScreen:()->Set<String> ={emptySet()}){
+    /** The same for titles that come from elsewhere. False: it stopped early, because the extension needs a pause or this work is off. Only titles that are stored can be recognised. [onScreen] goes first, also after scrolling. */
+    suspend fun recogniseTitles(context:Context,refs:List<String>,sources:List<String>,priority:Int,onScreen:()->Set<String> ={emptySet()}):Boolean{
         val prefs=MetadataPreferences(context)
-        if(!prefs.visibleAutomatic() || refs.isEmpty())return
-        val choice=withContext(Dispatchers.IO){ExtensionPreference(context).read()} ?: return
+        if(refs.isEmpty())return true
+        if(!prefs.visibleAutomatic())return false
+        val choice=withContext(Dispatchers.IO){ExtensionPreference(context).read()} ?: return false
         val language=prefs.language();val engine=MetadataEngine.open(context)
-        recogniseTitles(Collections.engine(context),refs.distinct(),sources,onScreen){ref,row->
+        return recogniseTitles(Collections.engine(context),refs.distinct(),sources,onScreen){ref,row->
             try{lookup(context,engine,choice,prefs,language,engine.crypto.media(row),sources,priority){checking.value=ref}}finally{checking.value=null}
         }
     }
     /** First one certain version of every film, then the other versions, so they join its bundle. [ask] tells whether to go on. */
     internal suspend fun recognise(titles:CollectionEngine,films:List<SeriesFilm>,sources:List<String>,ask:suspend (String,VisibleCatalog)->Boolean)=
         recogniseTitles(titles,films.filter{it.possible}.map{it.ref}.distinct(),sources,ask=ask)
-    internal suspend fun recogniseTitles(titles:CollectionEngine,refs:List<String>,sources:List<String>,onScreen:()->Set<String> ={emptySet()},ask:suspend (String,VisibleCatalog)->Boolean){
+    internal suspend fun recogniseTitles(titles:CollectionEngine,refs:List<String>,sources:List<String>,onScreen:()->Set<String> ={emptySet()},ask:suspend (String,VisibleCatalog)->Boolean):Boolean{
         // A match that was stored a moment ago needs no lookup.
         withContext(Dispatchers.IO){titles.resolve(refs)}
         suspend fun links(ref:String)=withContext(Dispatchers.IO){titles.links(ref)}.filter{it.row.source in sources}
@@ -460,10 +461,11 @@ internal object SeriesMetadata{
                 currentCoroutineContext().ensureActive()
                 val more=ask(ref,link.row)
                 withContext(Dispatchers.IO){titles.resolve(listOf(ref))}
-                if(!more)return
+                if(!more)return false
                 if(!rest && links(ref).any{it.confirmed})break
             }
         }}
+        return true
     }
     private suspend fun lookup(context:Context,engine:MetadataEngine,choice:ExtensionChoice,prefs:MetadataPreferences,language:String,media:Media,
         sources:List<String>,priority:Int,started:()->Unit):Boolean{
@@ -513,10 +515,12 @@ internal object SeriesMetadata{
     }
     private const val VERSIONS=8
     private const val UNSURE=3_600_000L
-    suspend fun complete(context:Context,films:List<SeriesFilm>,sources:List<String>,priority:Int,onScreen:()->Set<String> ={emptySet()}){
+    /** False: it stopped early, as with [recogniseTitles]. */
+    suspend fun complete(context:Context,films:List<SeriesFilm>,sources:List<String>,priority:Int,onScreen:()->Set<String> ={emptySet()}):Boolean{
         val prefs=MetadataPreferences(context)
-        if(!prefs.visibleAutomatic() || films.isEmpty())return
-        val choice=withContext(Dispatchers.IO){ExtensionPreference(context).read()} ?: return
+        if(films.isEmpty())return true
+        if(!prefs.visibleAutomatic())return false
+        val choice=withContext(Dispatchers.IO){ExtensionPreference(context).read()} ?: return false
         val language=prefs.language();val engine=MetadataEngine.open(context)
         val library=SeriesSync.library(context);val titles=Collections.engine(context)
         val byRef=films.associateBy{it.ref};val left=byRef.keys.toMutableList()
@@ -527,7 +531,7 @@ internal object SeriesMetadata{
             val media=withContext(Dispatchers.IO){library.media(film,sources)} ?: continue
             val key=metadataCacheKey(media,language)
             if((failed[key] ?: 0L)>now)continue
-            if(DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))return
+            if(DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))return false
             val learned=TitleRulePreferences(context).read()
             if(media.identity().conflict || requiresTitleReview(media,learned))continue
             val subject=engine.subject(media,language,choice,learned,sources)
@@ -535,8 +539,8 @@ internal object SeriesMetadata{
             val item=withContext(Dispatchers.IO){titles.title(film.ref)}?.item ?: continue
             val match=RememberedMetadataMatch(choice.component.flattenToString(),choice.fingerprint,item.namespace,item.externalId,item.title,item.kind,item.year,media.identity().year,"AUTO_TITLE")
             if(!match.valid())continue
-            while(!PriorityExecution.allowed(priority)){currentCoroutineContext().ensureActive();if(!PriorityExecution.enabled(priority))return;delay(150)}
-            PriorityExecution.run(priority){
+            while(!PriorityExecution.allowed(priority)){currentCoroutineContext().ensureActive();if(!PriorityExecution.enabled(priority))return false;delay(150)}
+            val ran=PriorityExecution.run(priority){
                 try{
                     MetadataEngine.session(context,choice,ProcessTrace.media(media,"P$priority",language),priority,tr("Filmreeks aanvullen")){
                         enter()
@@ -554,7 +558,10 @@ internal object SeriesMetadata{
                     if(pause.limited)DetailLookupGate.suppress(DetailLookupGate.rateKey(choice),pause.all)
                 }
             }
+            // Something more urgent came in between, so this film is asked again.
+            if(ran==null)left.add(0,film.ref)
             delay(150)
         }
+        return true
     }
 }
