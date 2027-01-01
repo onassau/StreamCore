@@ -46,28 +46,30 @@ class WatchOnUiTest{
     /** Synthetic screens only. */
     private fun words(n:SemanticsNode):List<String> = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map{it.text}+n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()+n.children.flatMap(::words)
     private fun shown(m:SemanticsMatcher)=compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
-    /** Scroll the actual catalog viewport, rather than estimating its usable height from the window. */
+    /** The fixture is one film in the first rail, after the billboard. Scroll that item directly. */
     private fun open(what:String,button:String,goal:SemanticsMatcher){
-        val matcher=hasContentDescription(button)
+        val matcher=hasContentDescription(button) and hasClickAction()
         val rails=compose.onNodeWithTag("catalog-rails-list")
         until("the catalog rail"){shown(hasTestTag("catalog-rails-list"))}
-        until(what){
-            if(!shown(goal) && shown(hasTestTag("catalog-rails-list"))){
-                // The new measured process strip reduces the viewport. The old 80%-of-window
-                // heuristic could repeatedly tap a clipped button or swipe the wrong surface.
-                rails.performScrollToNode(matcher)
-                val target=compose.onAllNodes(matcher).onFirst()
-                val bounds=target.fetchSemanticsNode().boundsInRoot
-                val viewport=rails.fetchSemanticsNode().boundsInRoot
-                assertTrue("The menu is inside its scrollable viewport",bounds.top>=viewport.top-1 && bounds.bottom<=viewport.bottom+1 && bounds.height>0)
-                val strip=compose.onAllNodesWithTag("process-strip",useUnmergedTree=true).fetchSemanticsNodes().firstOrNull()
-                if(strip!=null)assertTrue("The process strip never covers the menu",bounds.bottom<=strip.boundsInRoot.top+1)
-                // Use a real touch on the displayed control, not a direct semantics action;
-                // the test still catches any other layer intercepting the user's tap.
-                target.assertIsDisplayed().performTouchInput{click(center)}
-            }
-            shown(goal)
+        // A catalog rebuild can close a menu that opened on the old row. Retry finitely, with
+        // only observations in waitUntil. performScrollToNode can loop inside nested lazy lists
+        // if the row is clipped or rebuilt during its search; a direct item scroll cannot do that.
+        repeat(3){
+            if(shown(goal))return
+            rails.performScrollToIndex(1)
+            until("the film menu is composed"){shown(matcher)}
+            val target=compose.onAllNodes(matcher).onFirst()
+            val bounds=target.fetchSemanticsNode().boundsInRoot
+            val viewport=rails.fetchSemanticsNode().boundsInRoot
+            assertTrue("The menu is inside its scrollable viewport",bounds.top>=viewport.top-1 && bounds.bottom<=viewport.bottom+1 && bounds.height>0)
+            val strip=compose.onAllNodesWithTag("process-strip",useUnmergedTree=true).fetchSemanticsNodes().firstOrNull()
+            if(strip!=null)assertTrue("The process strip never covers the menu",bounds.bottom<=strip.boundsInRoot.top+1)
+            // A genuine touch must reach the menu rather than another layer.
+            target.assertIsDisplayed().performTouchInput{click(center)}
+            compose.waitForIdle()
+            if(shown(goal))return
         }
+        until(what){shown(goal)}
     }
     private suspend fun row()=CatalogDb.open(context).catalog().playableRow(source,"MOVIE",film.id)!!
     private fun arrives(type:String,content:ByteArray)=runBlocking{WatchOn.receive(context,type,content,"MOVIE",listOf(row()))}

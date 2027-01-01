@@ -33,7 +33,7 @@ class ProcessDockUiTest{
         val strip=bounds("process-strip")
         val result=bounds("last-result")
         assertTrue(result.bottom<=strip.top+1)
-        compose.onNodeWithTag("last-result").performClick()
+        compose.onNodeWithTag("last-result").assertIsDisplayed().performTouchInput{click(center)}
         assertTrue(clicked)
         compose.runOnIdle{state=presentation(listOf(QueueAction("P1",1,true)),setOf("P1"))}
         compose.onNodeWithTag("process-terminal").assertExists()
