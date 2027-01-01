@@ -51,13 +51,14 @@ class CollectionOverviewUiTest{
         until{there(tr("In mijn catalogus"))}
         // Nothing here is in a catalog.
         ui.onNodeWithText(tr("In mijn catalogus")).performClick();until{there(name(1))}
-        ui.onNodeWithTag("series-overview").performScrollToNode(hasText(name(30)));ui.waitForIdle()
+        // Not performScrollToNode: with animations off, as on the test device, it fails here or never ends.
+        ui.onNodeWithTag("series-overview").performScrollToIndex(30);until{there(name(30)) && there(name(31))};ui.waitForIdle()
         val place=top(name(30))
         ui.onNodeWithText(name(30)).performClick()
-        until{nav.route is DiscoveryRoute.Series && !there(name(29))}
+        until{nav.route is DiscoveryRoute.Series && !there(name(31))}
         Thread.sleep(600);ui.waitForIdle()
         ui.runOnUiThread{nav.back()}
-        until{there(name(29)) || there(name(1))}
+        until{there(name(31)) || there(name(1))}
         assertTrue("The overview started over",there(name(30)))
         assertEquals(place,top(name(30)),1f)
     }
