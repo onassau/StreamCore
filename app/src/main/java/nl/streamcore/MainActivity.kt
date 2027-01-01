@@ -1643,6 +1643,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     // A view chosen while searching lasts as long as the words: without them the tab has its own view again.
     var searchMode by rememberSaveable(kind){mutableStateOf<CatalogRailMode?>(null)}
     var tvBefore by rememberSaveable(kind){mutableStateOf<TvView?>(null)}
+    val results=rememberSaveable(kind,searchInput,saver=androidx.compose.foundation.lazy.LazyListState.Saver){androidx.compose.foundation.lazy.LazyListState()}
     var typing by remember(kind){mutableStateOf(false)}
     fun clearSearch(){searchInput="";search="";if(initialSearch.isBlank())step=SearchStep.SUGGEST;fromResults=false;searchMode=null;tvBefore?.let(vm::showTvView);tvBefore=null;top++}
     // A search that was opened for one title closes as a whole.
@@ -1908,7 +1909,7 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     }
     }
-    if(suggesting)SearchOver(vm,searchInput,kind,step,active,
+    if(suggesting)SearchOver(vm,searchInput,kind,step,active,results,
         submit={focus.clearFocus();step=SearchStep.RESULTS},whole={focus.clearFocus();wholeList();if(it==SearchKind.PROGRAMME)chooseTvView(TvView.GUIDE) else if(it==SearchKind.CHANNEL)chooseTvView(TvView.CHANNELS)})
     else if(typing && active && initialSearch.isBlank())WarmSearch(vm)
     }

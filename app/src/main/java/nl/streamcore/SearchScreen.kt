@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -83,8 +84,8 @@ private class SearchOpened{
     val any get()=media!=null || person!=null || works!=null || programme!=null || people
 }
 
-/** Lies over the page of the tab, which stays as it was. [whole]: the whole list of this kind, in this tab. */
-@Composable internal fun SearchOver(vm:MainModel,query:String,kind:MediaKind,step:SearchStep,active:Boolean,submit:()->Unit,whole:(SearchKind)->Unit){
+/** Lies over the page of the tab, which stays as it was. [place]: where the results were left, for who comes back from a list. [whole]: the whole list of this kind, in this tab. */
+@Composable internal fun SearchOver(vm:MainModel,query:String,kind:MediaKind,step:SearchStep,active:Boolean,place:LazyListState,submit:()->Unit,whole:(SearchKind)->Unit){
     val tab=kind.searchKind()
     val now=rememberSearch(vm,query,tab)
     val opened=remember{SearchOpened()}
@@ -109,7 +110,7 @@ private class SearchOpened{
                 answer==null->SearchPlaceholder()
                 answer.groups.isEmpty()->Empty(tr("Geen resultaten"),tr("Er is geen film, serie, acteur of maker met deze naam in je catalogus. Mensen zijn te vinden zodra een titel met hen is herkend."))
                 step==SearchStep.SUGGEST->Suggestions(vm,answer,known,::open,::all,submit)
-                else->Results(vm,answer,known,::open,::all,{opened.media=it})
+                else->Results(vm,answer,known,place,::open,::all,{opened.media=it})
             }
         }}
     }
@@ -205,8 +206,8 @@ private fun personLine(hit:SearchHit.Person,known:CreditedPerson?):String{
 }
 private val CREW_JOBS=setOf("Director","Creator","Writer","Producer")
 
-@Composable private fun Results(vm:MainModel,answer:SearchAnswer,known:RailCards,open:(SearchHit)->Unit,all:(SearchKind)->Unit,details:(Media)->Unit){
-    LazyColumn(Modifier.fillMaxSize().testTag("search-results"),contentPadding=PaddingValues(bottom=24.dp)){
+@Composable private fun Results(vm:MainModel,answer:SearchAnswer,known:RailCards,place:LazyListState,open:(SearchHit)->Unit,all:(SearchKind)->Unit,details:(Media)->Unit){
+    LazyColumn(Modifier.fillMaxSize().testTag("search-results"),place,contentPadding=PaddingValues(bottom=24.dp)){
         for(group in answer.groups){
             item(key="head:"+group.kind,contentType="head"){GroupHead(group,quietly()){all(group.kind)}}
             when(group.kind){
