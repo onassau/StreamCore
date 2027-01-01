@@ -4,6 +4,8 @@ Newest version first. Every heading says whether it is a signed release or a ver
 
 ## v0.9.4 — One search for everything (in development · build 178)
 
+[Release notes](docs/releases/v0.9.4.md)
+
 **A match you choose is stored the first time** (build 178)
 
 - **No more "Search results expired"** after you confirm a match. When StreamCore looked up another film in the background while you were choosing, your results were gone. Now StreamCore asks for them again by itself and takes the film you chose.
