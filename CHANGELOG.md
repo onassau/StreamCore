@@ -2,6 +2,17 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
+## v0.9.4 — In development (build 171)
+
+**A wrong film out of a bundle** (build 171)
+
+- **Every version in a bundle can be taken out**, also one with another name than the card, and the one you are looking at. Open the menu at the version, choose **Review / change match** and then **Refuse**. Until now that choice was missing for exactly the versions that most often do not belong.
+- **Refused stays refused.** The film is looked up again, but never gets the refused match by itself, in any language. Your answer goes before every automatic match.
+- **Other versions shows films with the same name** that are not in this bundle, each with its year, or "Year unknown". What you took out stands there too, with a way back.
+- **"60" and "Sixty" count as the same name.** When two films share a name and the stream has no year, StreamCore no longer takes the one that happens to be spelled the same, but leaves the choice to you.
+
+A wrong match that is already there stays until you refuse it. A refusal is not sent to your other devices. Not tried on a phone yet.
+
 ## v0.9.3 — A faster app (signed release · build 169)
 
 Published on 31 December 2026. This release also contains every version from v0.8.2 on, which had no release of their own. [Release notes](docs/releases/v0.9.3.md)

@@ -81,3 +81,15 @@ Build 158, at the request of the owner: a first suggestion that clearly fits sho
 Still a choice: two films with the same title and year, another or an unknown year, and a stream whose title and date disagree. What somebody confirmed or refused is never replaced. A title rule does not count as proof for posters, only for an exact title. `IntelligentMatchingTest` holds each row of the table and its opposite.
 
 Not measured on a real catalog: how many titles this settles, and whether a wrong one gets through.
+
+## v0.9.4 — A refusal belongs to the film
+
+Build 171. A bundle can hold a version under another provider title. Its review was missing, because a decision was kept per pair inside one title bucket.
+
+- **Refuse** now stores the service and identifier that the stream is not (`external_decision`, `REJECT`), removes that match in every language, and starts a new lookup. An automatic match, a copy from a confirmed version or a poster comparison cannot bring it back. Only a person can.
+- The index reads those refusals. Versions that hold the refused identity no longer join with this stream, also not through a shared poster; the others stay together.
+- Evidence from a paired device that names a refused identity counts as rejected here. The refusal itself is not sent.
+- A number from 1 to 99 and its English word are one name. The metadata service may list two films as "60" and "Sixty"; without a year that is a choice, and with a year the literal spelling goes first.
+- **Other versions** finds films with the same name through the sealed title index, and says what was refused.
+
+Existing wrong matches are not searched for: nobody can tell them from right ones without the person who looks.

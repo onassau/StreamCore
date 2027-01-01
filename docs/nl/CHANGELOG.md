@@ -2,6 +2,13 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
+## v0.9.4 — In ontwikkeling (build 171)
+
+- **Elke versie kan uit een bundel**, ook als die anders heet dan de kaart. Open het menu bij de versie, kies **Match beoordelen / wijzigen** en dan **Afwijzen** (build 171).
+- **Afgewezen blijft afgewezen.** StreamCore zoekt de film opnieuw op, maar geeft hem nooit meer vanzelf die match.
+- **Andere versies toont films met dezelfde naam** die niet in de bundel zitten, met hun jaar. Wat je eruit haalde staat daar ook, met een weg terug.
+- **"60" en "Sixty" tellen als dezelfde naam.** Zijn er twee films met die naam en heeft de stream geen jaar, dan is de keuze aan jou.
+
 ## v0.9.3 — Een snellere app (ondertekende release · build 169)
 
 Uitgebracht op 31 december 2026. Deze release bevat ook alle versies vanaf v0.8.2, die geen eigen release hadden. [Releasenotes (Engels)](../releases/v0.9.3.md)
