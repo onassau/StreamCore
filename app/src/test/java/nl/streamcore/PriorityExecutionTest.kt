@@ -91,4 +91,70 @@ class PriorityExecutionTest {
         assertEquals(3,bar.single{it.id=="P1"}.count)
         assertEquals(7,bar.single{it.id=="P2"}.count)
     }
+
+    @Test fun quotaWaitRetainsRequestButLetsVisibleWorkTakeTheTurn()=runBlocking{
+        val gate=PriorityGate()
+        val background=MetadataTurn(gate,2)
+        val waiting=CompletableDeferred<Unit>()
+        val resume=CompletableDeferred<Unit>()
+        val order=mutableListOf<String>()
+        val job=launch{
+            background.enter()
+            try{
+                background.park{waiting.complete(Unit);resume.await()}
+                order+="ahead resumed"
+            }finally{background.leave()}
+        }
+        waiting.await()
+        val visible=MetadataTurn(gate,1)
+        visible.enter()
+        order+="visible"
+        resume.complete(Unit)
+        yield()
+        assertTrue(gate.wanted().not())
+        assertEquals(listOf("visible"),order)
+        visible.leave()
+        withTimeout(2000L){job.join()}
+        assertEquals(listOf("visible","ahead resumed"),order)
+        assertTrue(gate.tryLock());gate.unlock()
+    }
+    @Test fun cancellingAParkedRequestCannotUnlockTheNewOwner()=runBlocking{
+        val gate=PriorityGate()
+        val owner=MetadataTurn(gate,2)
+        val waiting=CompletableDeferred<Unit>()
+        val parked=launch{
+            owner.enter()
+            try{owner.park{waiting.complete(Unit);awaitCancellation()}}
+            finally{owner.leave()}
+        }
+        waiting.await()
+        val visible=MetadataTurn(gate,1);visible.enter()
+        parked.cancelAndJoin()
+        assertFalse(gate.tryLock())
+        visible.leave()
+        assertTrue(gate.tryLock());gate.unlock()
+    }
+    @Test fun providerCooldownIsNotEvictedByTitleFailures(){
+        var now=1000L
+        val cooldowns=ContextualMetadataCooldowns{now}
+        cooldowns.suppress("rate:provider-a",10_000)
+        repeat(300){cooldowns.suppress("title:$it",300_000)}
+        assertEquals(10_000L,cooldowns.remaining("rate:provider-a"))
+        assertEquals(0L,cooldowns.remaining("rate:provider-b"))
+        assertEquals(0L,cooldowns.remaining("title:unattempted"))
+        now+=10_000
+        assertEquals(0L,cooldowns.remaining("rate:provider-a"))
+        assertTrue(cooldowns.remaining("title:299")>0)
+    }
+    @Test fun quotaWaitDoesNotConsumeAnActiveWorkBudget(){
+        var now=1000L
+        val budget=MetadataWorkBudget(120_000L){now}
+        now+=20_000
+        assertEquals(100_000L,budget.remaining())
+        now+=297_000
+        budget.creditWait(297_000)
+        assertEquals(100_000L,budget.remaining())
+        now+=100_001
+        assertEquals(0L,budget.remaining())
+    }
 }

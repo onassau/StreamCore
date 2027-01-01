@@ -44,6 +44,19 @@ internal class PriorityGate{
     suspend fun <T> withLock(priority:Int,block:suspend ()->T):T{lock(priority);return try{block()}finally{unlock()}}
 }
 
+/** The same request can wait for quota without owning the gate. Cancellation while parked never releases another owner. */
+internal class MetadataTurn(private val gate:PriorityGate,private val priority:Int){
+    private var held=false
+    suspend fun enter(){check(!held);gate.lock(priority);held=true}
+    fun tryEnter():Boolean{check(!held);return gate.tryLock().also{held=it}}
+    fun leave(){if(held){held=false;gate.unlock()}}
+    suspend fun <T> park(wait:suspend ()->T):T{
+        check(held);leave()
+        val result=wait()
+        enter()
+        return result
+    }
+}
 internal object PriorityExecution {
     val paused=MutableStateFlow<Set<Int>>(emptySet())
     @Volatile private var lastHigh=SystemClock.elapsedRealtime()

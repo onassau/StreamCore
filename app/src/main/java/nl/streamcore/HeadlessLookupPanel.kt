@@ -109,7 +109,7 @@ internal fun extensionError(e:Exception):String=when{
                 connection.trace(trace)
                 var outcome=TraceResult.CANCELLED;var traceReason=tr("Geannuleerd")
                 try{
-                    val record=MetadataEngine.turn(0){
+                    val record=MetadataEngine.turn(0,connection){
                         val from=found ?: run{connection.connect();connection.status();connection.search(query)}
                         connection.details(from,if(found!=null)c else from.again(c) ?: throw MetadataServiceError(W.EXPIRED))
                     }
@@ -133,7 +133,7 @@ internal fun extensionError(e:Exception):String=when{
                 connection.trace(trace)
                 var outcome=TraceResult.CANCELLED;var traceReason=tr("Geannuleerd")
                 try{
-                    val found=MetadataEngine.turn(0){connection.connect();connection.status();connection.search(query)}
+                    val found=MetadataEngine.turn(0,connection){connection.connect();connection.status();connection.search(query)}
                     if(client!==connection)return@launch
                     result=found
                     outcome=TraceResult.SUCCESS;traceReason=tr("Zoekresultaten: ")+found.candidates.size
@@ -165,7 +165,7 @@ internal fun extensionError(e:Exception):String=when{
             LaunchedEffect(s,stopped){
                 if(stopped)return@LaunchedEffect
                 try{val connection=client ?: return@LaunchedEffect
-                    ProcessTrace.run(ProcessTrace.media(media,"P0",query.language).copy(type=TraceType.POSTER),tr("Handmatige kandidaatposters"),{v->if(v.complete)TraceResult.SUCCESS to tr("Posters gecontroleerd") else TraceResult.FAILED to tr("Onvolledig posterantwoord")}){MetadataEngine.turn(0){collectCandidatePosters(connection,s,candidates){handle,encoded->posters[handle]=encoded}}}
+                    ProcessTrace.run(ProcessTrace.media(media,"P0",query.language).copy(type=TraceType.POSTER),tr("Handmatige kandidaatposters"),{v->if(v.complete)TraceResult.SUCCESS to tr("Posters gecontroleerd") else TraceResult.FAILED to tr("Onvolledig posterantwoord")}){MetadataEngine.turn(0,connection){collectCandidatePosters(connection,s,candidates){handle,encoded->posters[handle]=encoded}}}
                 }catch(e:CancellationException){throw e}catch(_:Exception){}finally{fetching=false}
             }
             var review by remember(s){mutableStateOf<HeadlessCandidate?>(null)}

@@ -140,7 +140,7 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
     return try{
         MetadataEngine.session(context,choice,ProcessTrace.media(media,"P"+priority,language),priority,tr("Companion verbinden / status"),skipIfBusy={false}){
             if(lookups.recentAutomatic(subject))return@session false
-            val answer=withTimeoutOrNull(150_000L){
+            val answer=try{client.withWorkBudget(150_000L){
                 open()
                 lookup(subject){search,ranking->
                     if(ranking.choices.size>W.MAX_PREFETCH)null else byPoster(subject,search,ranking,lookups.references(subject)){lookups.withoutPoster(subject)}
@@ -154,7 +154,7 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
                         }
                     }
                 }}
-            } ?: run{failed(MetadataServiceError(W.FAILED));return@session true}
+            }}catch(e:TimeoutCancellationException){failed(e);return@session true}
             done(if(answer is MetadataAnswer.Found)tr("Metadata verwerkt") else tr("Geen zekere match"))
             lookups.unanswered(subject,answer)
             DetailLookupGate.suppress(gateKey,LOOKUP_PAUSE)

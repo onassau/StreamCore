@@ -506,7 +506,6 @@ internal object SeriesMetadata{
         fun now()=android.os.SystemClock.elapsedRealtime()
         val key=metadataCacheKey(media,language)
         if((failed[key] ?: 0L)>now())return true
-        if(DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))return false
         val learned=TitleRulePreferences(context).read()
         if(!presentationMetadataQuery(media,language,learned).valid() || media.identity().conflict || media.presentationIdentity(learned).conflict)return true
         val subject=engine.subject(media,language,choice,learned,sources)
@@ -564,7 +563,6 @@ internal object SeriesMetadata{
             val media=withContext(Dispatchers.IO){library.media(film,sources)} ?: continue
             val key=metadataCacheKey(media,language)
             if((failed[key] ?: 0L)>now)continue
-            if(DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))return false
             val learned=TitleRulePreferences(context).read()
             if(media.identity().conflict || requiresTitleReview(media,learned))continue
             val subject=engine.subject(media,language,choice,learned,sources)

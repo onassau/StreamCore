@@ -4,7 +4,7 @@ Newest version first. Every heading says whether it is a signed release or a ver
 
 ## v0.9.5 — Metadata and collections (in development · build 179)
 
-First bounded maintenance increment: metadata turns are owned by the central engine, cancelled callers release their turn, and rate-limit cooldown does not occupy the turn. Visible collection banners request eligible local films at P1, ahead collections at P2; persisted checks and committed catalog changes prevent per-visit scans. Periodic full-series refresh targets announced or newly released films; changed revisions and manual refresh still work. Future releases more than three calendar months away (or with unknown dates) are Announced. CI and physical acceptance pending; broader card consolidation stays planned.
+First bounded maintenance increment: metadata turns are owned by the central engine, cancelled callers release their turn, and a rate-limit cooldown keeps the original request waiting at its priority without occupying the turn or recording a title failure; active IPC work stays bounded. Visible collection banners request eligible local films at P1, ahead collections at P2; persisted checks and committed catalog changes prevent per-visit scans. Periodic full-series refresh targets announced or newly released films; changed revisions and manual refresh still work. Future releases more than three calendar months away (or with unknown dates) are Announced. CI and physical acceptance pending; broader card consolidation stays planned.
 
 ## v0.9.4 — One search for everything (signed release · build 178)
 

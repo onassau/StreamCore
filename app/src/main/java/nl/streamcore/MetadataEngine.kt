@@ -38,7 +38,7 @@ internal fun lookupPause(e:Exception,detail:Boolean=false):LookupPause{
         failure?.status==W.EXPIRED->if(detail)LookupPause(title=LOOKUP_PAUSE) else LookupPause(again=true)
         // Says nothing about this title.
         failure?.status==W.BUSY->LookupPause(all=1500L)
-        failure?.status==W.RATE_LIMIT->failure.retrySeconds.coerceIn(1L,3600L).times(1000L).let{LookupPause(all=it,title=if(detail)it else maxOf(it,LOOKUP_PAUSE),limited=true)}
+        failure?.status==W.RATE_LIMIT->failure.retrySeconds.coerceIn(1L,3600L).times(1000L).let{LookupPause(all=it,limited=true)}
         else->LookupPause(all=30_000L,title=LOOKUP_PAUSE)
     }
 }
@@ -54,16 +54,17 @@ internal fun keepArtwork(fresh:MetadataRecord,known:MetadataRecord?,match:Rememb
 
 /** One conversation with the extension, while it holds the turn. */
 internal class MetadataSession(val client:MetadataServiceClient,val trace:String,private val priority:Int,private val gate:PriorityGate,private val ref:(MetadataRecord)->String={""}){
-    private var held=false
+    private val turn=MetadataTurn(gate,priority)
+    init{client.rateWait={ms->turn.park{waitForMetadataQuota(priority,ms);phase(tr("Wacht op metadata-mutex"))}}}
     private var settled=true
     var outcome=TraceResult.CANCELLED;private set
     var reason=tr("Geannuleerd of gewijzigd");private set
     fun phase(text:String)=ProcessTrace.phase(trace,text)
     fun done(text:String){outcome=TraceResult.SUCCESS;reason=text}
     fun failed(e:Exception){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e)}
-    internal suspend fun enter(){gate.lock(priority);held=true}
-    internal fun tryEnter():Boolean=gate.tryLock().also{held=it}
-    internal fun leave(){if(held){held=false;gate.unlock()}}
+    internal suspend fun enter()=turn.enter()
+    internal fun tryEnter()=turn.tryEnter()
+    internal fun leave()=turn.leave()
     /** A human decision is not exclusive work. Rejoin the priority queue only after the decision. */
     suspend fun <T> awaitChoice(block:suspend ()->T):T{
         leave();phase(tr("Wacht op beoordeling"))
@@ -96,7 +97,7 @@ internal class MetadataSession(val client:MetadataServiceClient,val trace:String
         }
     }
     /** The lookup of a card: the title decides, and otherwise the poster when the user allows that. */
-    suspend fun lookupCard(context:Context,engine:MetadataEngine,s:MetadataSubject):MetadataAnswer=withTimeout(120_000L){lookup(s){search,ranking->
+    suspend fun lookupCard(context:Context,engine:MetadataEngine,s:MetadataSubject):MetadataAnswer=client.withWorkBudget(120_000L){lookup(s){search,ranking->
         if(ResourcePreferences(context).posterMode()!=PosterMatching.AUTO || !allowsAutomaticVisualMetadata(s.media,s.learned))null
         else byPoster(s,search,ranking,engine.references(s).ifEmpty{
             withContext(Dispatchers.IO){
@@ -116,6 +117,12 @@ internal class MetadataSession(val client:MetadataServiceClient,val trace:String
         return rankPosterMatches(s.query,ranking.choices,references,posters.images,posters.complete,requireFullPoster=requiresTitleReview(s.media,s.learned))
             .automatic?.let{MetadataPick(it,"AUTO_VISUAL",references)}
     }
+}
+
+private suspend fun waitForMetadataQuota(priority:Int,ms:Long){
+    delay(ms)
+    // A lower level cannot take the newly available request ahead of visible demand.
+    while(priority>0 && !PriorityExecution.allowed(priority)){currentCoroutineContext().ensureActive();delay(250)}
 }
 
 /**
@@ -169,7 +176,15 @@ internal class MetadataEngine(private val context:Context,val db:MetadataCacheDb
         }
         private val turnGate=PriorityGate()
         /** Manual requests use the same turn; no caller can acquire the raw gate. */
-        suspend fun <T> turn(priority:Int,block:suspend ()->T):T=turnGate.withLock(priority,block)
+        suspend fun <T> turn(priority:Int,client:MetadataServiceClient,block:suspend ()->T):T{
+            val owner=MetadataTurn(turnGate,priority)
+            val previous=client.rateWait
+            try{
+                owner.enter()
+                client.rateWait={ms->owner.park{waitForMetadataQuota(priority,ms)}}
+                return block()
+            }finally{client.rateWait=previous;owner.leave()}
+        }
         fun urgentWaiting()=turnGate.wanted()
         /** All preparation happens before acquisition. Even a cancelled setup cannot strand a turn. */
         suspend fun <T> session(context:Context,choice:ExtensionChoice,task:TraceTask,priority:Int,phase:String=tr("Wacht op metadata-mutex"),skipIfBusy:(()->T)?=null,block:suspend MetadataSession.()->T):T{

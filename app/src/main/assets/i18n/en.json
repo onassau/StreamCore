@@ -1,8 +1,8 @@
 {
-  "Aangekondigd": "Announced",
  "language": "en",
  "version": 1,
  "texts": {
+  "Aangekondigd": "Announced",
   "Door jou uit deze bundel gehaald": "Taken out of this bundle by you",
   "Hoort deze versie er niet bij? Met Afwijzen haal je hem uit de bundel. Je vindt hem terug onder Andere versies.": "Does this version not belong here? Refuse takes it out of the bundle. You find it again under Other versions.",
   "\nCatalogusbestand: ": "\nCatalog file: ",
@@ -1192,13 +1192,7 @@
   "Nog geen afleveringen uitgebracht": "No episodes released yet",
   "Nog geen beschrijving bekend": "No description known yet",
   "Nog geen categorieën gevonden. Je kunt categorieën ook zelf invoeren.": "No categories found yet. You can also type them yourself.",
-  "Alle collecties zijn bijgewerkt": "All collections are up to date",
   "Automatische metadata staat uit": "Automatic metadata is off",
-  "Collecties worden geladen…": "Loading collections…",
-  "Nog 1 collectie bij te werken": "1 collection left to update",
-  "Nog {0} collecties bij te werken": "{0} collections left to update",
-  "Nog 1 collectie bij te werken · verder op wifi": "1 collection left to update · continues on Wi-Fi",
-  "Nog {0} collecties bij te werken · verder op wifi": "{0} collections left to update · continues on Wi-Fi",
   "Nog geen collecties": "No collections yet",
   "Nog geen collecties. Zoek een lijst of stel er zelf een samen; daarna staat hij ook tussen je filmrijen.": "No collections yet. Search for a list or make one yourself; after that it also appears between your film rows.",
   "Nog geen gegevens · neutrale start": "No data yet · neutral start",
