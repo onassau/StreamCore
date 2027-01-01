@@ -36,9 +36,9 @@ internal fun startSeason(sections:List<SeasonSection>,next:Media?):SeasonSection
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boolean,seasonSummary:(List<Media>)->SeriesSummary?={null},
-    next:Media?=null,choice:BrowseChoice=BrowseChoice(),controls:@Composable ()->Unit={},list:LazyListState=rememberLazyListState(),onScrolled:(Boolean)->Unit={},header:@Composable ()->Unit={},seasonAction:@Composable (List<Media>)->Unit={},episodeContent:@Composable (Media)->Unit){
+    next:Media?=null,choice:BrowseChoice=BrowseChoice(),controls:@Composable ()->Unit={},list:LazyListState=rememberLazyListState(),onScrolled:(Boolean)->Unit={},header:@Composable ()->Unit={},start:String?=null,seasonAction:@Composable (List<Media>)->Unit={},episodeContent:@Composable (Media)->Unit){
     val sections=remember(episodes){seasonSections(episodes)}
-    var chosen by rememberSaveable(seriesKey){mutableStateOf<String?>(null)}
+    var chosen by rememberSaveable(seriesKey,start){mutableStateOf(start)}
     val section=sections.firstOrNull{it.key==chosen} ?: startSeason(sections,next)
     val tabs=rememberLazyListState()
     val coroutine=rememberCoroutineScope()
@@ -69,7 +69,7 @@ internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boo
                 Row(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)){
                     val summary=seasonSummary(section.episodes)?.takeIf{it.seen+it.started+it.fresh>0}
                     if(summary!=null)SeriesProgressLabel(summary)
-                    else Text(if(section.episodes.size==1)tr("1 aflevering") else tr("{0} afleveringen",section.episodes.size),style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                    else Text(episodeCount(section.episodes.size),style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 };seasonAction(section.episodes)}
             }
             itemsIndexed(rows,key={_,r->r.first().source+":"+r.first().id}){_,row->
@@ -90,7 +90,7 @@ internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boo
     val episodes=vm.episodes
     val text=rememberMetadataCardText(series,record)
     val d=record?.details
-    val target=next ?: remember(episodes){orderedEpisodes(episodes).let{l->l.firstOrNull{(episodeNumber(it).season ?: 0)>0} ?: l.firstOrNull()}}
+    val target=next ?: remember(episodes){firstEpisode(episodes)}
     var full by rememberSaveable(series.source,series.id){mutableStateOf(false)}
     val config=LocalConfiguration.current;val wide=config.screenWidthDp>config.screenHeightDp
     Column(Modifier.fillMaxWidth().padding(horizontal=16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
@@ -99,11 +99,11 @@ internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boo
         Text(text.title,Modifier.semantics{heading()},style=if(text.title.length>22)MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displaySmall,color=Color.White,maxLines=3,overflow=TextOverflow.Ellipsis)
         val seasons=remember(episodes){seasonSections(episodes).count{(it.number ?: 0)>0}}
         val facts=listOfNotNull(if(record?.scorePending==true)"★ …" else record?.rating?.takeIf{it>0}?.let{"★ %.1f".format(it)},(record?.year ?: series.identity().year)?.toString(),
-            seasons.takeIf{it>0}?.let{if(it==1)tr("1 seizoen") else tr("{0} seizoenen",it)},d?.certification,d?.genres?.take(3)?.joinToString(", ")?.takeIf{it.isNotBlank()})
+            seasons.takeIf{it>0}?.let(::seasonCount),d?.certification,d?.genres?.take(3)?.joinToString(", ")?.takeIf{it.isNotBlank()})
         if(facts.isNotEmpty())Text(facts.joinToString("  ·  "),style=MaterialTheme.typography.labelLarge,color=Color.White.copy(alpha=.86f))
         val button=Modifier.height(48.dp)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
-            Button(onClick={target?.let(vm::play)},enabled=target!=null && !vm.busy,modifier=button.weight(1.3f).testTag("series-play"),shape=RoundedCornerShape(6.dp),contentPadding=PaddingValues(horizontal=8.dp),
+            Button(onClick={target?.let(vm::play)},enabled=target!=null,modifier=button.weight(1.3f).testTag("series-play"),shape=RoundedCornerShape(6.dp),contentPadding=PaddingValues(horizontal=8.dp),
                 colors=ButtonDefaults.buttonColors(containerColor=Color.White,contentColor=Color.Black)){
                 Icon(Icons.Default.PlayArrow,null);Spacer(Modifier.width(6.dp))
                 Text((if(target!=null && vm.resumePosition(target)>0)tr("Verder") else tr("Afspelen"))+(target?.let{" · "+episodeCode(it)} ?: ""),maxLines=1,overflow=TextOverflow.Ellipsis,fontWeight=FontWeight.Bold)
@@ -117,9 +117,11 @@ internal fun SeasonEpisodeList(seriesKey:String,episodes:List<Media>,loading:Boo
             Text(it,Modifier.clickable(onClickLabel=if(full)tr("Minder tonen") else tr("Meer tonen")){full=!full},style=MaterialTheme.typography.bodyMedium,color=Color.White.copy(alpha=.8f),maxLines=if(full)Int.MAX_VALUE else 3,overflow=TextOverflow.Ellipsis)
         }
         vm.liveSeriesSummary(episodes)?.takeIf{seasons>1 && it.seen+it.started+it.fresh>0}?.let{SeriesProgressLabel(it)}
-        SeriesCompleteness(series,vm)
+        SeriesCompleteness(series,vm,record?.externalId)
     }
 }
+/** Where somebody starts who has seen nothing: the first regular season. */
+internal fun firstEpisode(episodes:List<Media>):Media?=orderedEpisodes(episodes).let{l->l.firstOrNull{(episodeNumber(it).season ?: 0)>0} ?: l.firstOrNull()}
 internal fun episodeCode(m:Media)=episodeNumber(m).let{n->if(n.season!=null && n.episode!=null)tr("S{0} A{1}",n.season,n.episode) else m.displayTitle()}
 
 /** How the episodes are shown is a side matter: one small button beside the seasons. */

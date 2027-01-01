@@ -89,6 +89,19 @@ class StreamAccountsUiTest{
         scenario.onActivity{vm.stop()}
         until("closed"){!shown(hasContentDescription("Playerinstellingen"))}
     }
+    /** Seasons are a list, not a stream: a series opens while somebody watches through every account. */
+    @Test fun aSeriesOpensWhileEveryConnectionIsTaken(){
+        watching["u"]=1;watching["v"]=1
+        app{scenario,vm->
+            assertEquals(1,vm.accountStatus("accounts-one")?.active)
+            scenario.onActivity{vm.entryActions.start(CoroutineScope(Dispatchers.Main)){vm.playChecked(series[0])}}
+            until("the episodes"){vm.episodes.size==2 || vm.problem!=null}
+            assertNull(vm.problem);assertEquals(series[0].id,vm.selectedSeries?.id);assertNull(vm.playing)
+            // Chosen on the page of the series: what was just read is there at once, in that season.
+            scenario.onActivity{vm.closeSeries();vm.openSeries(series[0],"1");assertEquals(2,vm.episodes.size);assertFalse(vm.readingEpisodes)}
+            until("the season"){shown(hasText("Seizoen 1"))}
+        }
+    }
     @Test fun whenBothAreTakenTheChoiceStaysAsItIs()=app{scenario,vm->
         watching["u"]=1;watching["v"]=1
         scenario.onActivity{vm.play(films[0])}

@@ -67,7 +67,7 @@ import kotlinx.coroutines.sync.withLock
     details.seasons?.let{Text(tr("Seizoenen volgens metadata: {0}",it))}
 }
 /** Full mode: the picture runs behind the back button, the title and the poster, and drifts slower than the text. */
-@Composable internal fun ImmersiveDetailsHeader(media:Media,source:Source?,visual:MetadataVisual?,compact:Boolean,topSpace:Dp=0.dp,poster:(@Composable (Modifier)->Unit)?=null,scroll:()->Int={0}){
+@Composable internal fun ImmersiveDetailsHeader(media:Media,source:Source?,visual:MetadataVisual?,compact:Boolean,topSpace:Dp=0.dp,kindLine:String?=null,poster:(@Composable (Modifier)->Unit)?=null,scroll:()->Int={0}){
     val record=visual?.record
     var viewer by remember(media.source,media.id){mutableStateOf<Int?>(null)}
     val backdrop=rememberBackdrop(record?.details?.backdropBase64)
@@ -103,6 +103,7 @@ import kotlinx.coroutines.sync.withLock
                 val text=rememberMetadataCardText(media,record,full=true)
                 Text(text.title,maxLines=4,overflow=TextOverflow.Ellipsis,
                     style=if(text.title.length>28)MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium)
+                kindLine?.let{Text(it,Modifier.testTag("series-size"),style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.primary)}
                 Text(text.detail,style=MaterialTheme.typography.labelLarge)
                 if(visual?.stale==true)Text(tr("Laatst bekende metadata · verouderd"),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.tertiary)
                 record?.details?.runtime?.let{Text("$it min",style=MaterialTheme.typography.bodySmall)}
@@ -115,8 +116,8 @@ import kotlinx.coroutines.sync.withLock
     viewer?.let{ArtworkViewer(media,source,visual,backdrop,it){viewer=null}}
 }
 
-private data class LocalDetailResult(val versions:List<LocalStreamVersion>,val episodes:List<Media>,
-    val evidence:PlaybackEvidence,val truncated:Boolean,val currentVisible:Boolean,val currentOutside:Boolean,val otherVersions:List<NamesakeVersion>,val identity:Pair<String,String>?)
+private data class LocalDetailResult(val versions:List<LocalStreamVersion>,
+    val evidence:PlaybackEvidence,val currentVisible:Boolean,val currentOutside:Boolean,val otherVersions:List<NamesakeVersion>,val identity:Pair<String,String>?)
 
 /** Sections opened or closed by hand. A dialog window loses its own saved state when a search replaces it. */
 private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,Boolean>?>{null}
@@ -139,10 +140,10 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
     }
 }
 @Composable internal fun StreamVersionCard(version:LocalStreamVersion,sourceName:String,
-    tracks:StreamTrackSnapshot?,position:Long=0L,play:()->Unit,review:(()->Unit)?=null,rank:StreamRank?=null,progress:WatchProgress?=null,reference:Media?=null,watchActions:(@Composable (()->Unit)->Unit)?=null,expandedDetails:Boolean=false,accounts:List<Source> = emptyList(),source:Source?=null,preferences:PlaybackPreferences?=null,original:String?=null,choosePoster:(()->Unit)?=null){
+    tracks:StreamTrackSnapshot?,position:Long=0L,play:()->Unit,review:(()->Unit)?=null,rank:StreamRank?=null,progress:WatchProgress?=null,reference:Media?=null,watchActions:(@Composable (()->Unit)->Unit)?=null,expandedDetails:Boolean=false,accounts:List<Source> = emptyList(),source:Source?=null,preferences:PlaybackPreferences?=null,original:String?=null,choosePoster:(()->Unit)?=null,episodes:String?=null,inUse:Boolean=false){
     val m=version.media
     Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=
-        if(rank?.recommended==true)MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant)){
+        if(rank?.recommended==true || inUse)MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant)){
         val rules=rememberTitleRules()
         val provider=remember(m.title,m.group,rules){providerTitle(m.title,m.group,rules)}
         val observed=tracks?.takeIf{it.fresh(System.currentTimeMillis())}
@@ -172,6 +173,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
             }
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
                 if(rank?.recommended==true)Text(tr("Aanbevolen"),style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.primary)
+                if(inUse)Text(tr("In gebruik"),style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.primary)
                 rank?.blocked?.let{Text(it,style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.error)}
                 Text(m.group.ifBlank{tr("Zonder groep")},style=MaterialTheme.typography.titleSmall)
                 if(technical.isNotEmpty())Text(technical.joinToString(" · "),style=MaterialTheme.typography.bodySmall)
@@ -182,7 +184,10 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     val subs=observed?.subtitles ?: provider.claims.filter{it.kind in setOf(ProviderLanguageKind.SUBTITLE,ProviderLanguageKind.BURNED_IN)}.map{it.language}
                     TrackLanguageBadges(tr("Audio"),audio,preferences?.let{preferredLanguageOrder(it.audio,it.audio2,original)}.orEmpty(),original,observed==null,expandedDetails)
                     TrackLanguageBadges(tr("Ondertiteling"),subs,preferences?.let{preferredLanguageOrder(it.subtitles,it.subtitles2,null)}.orEmpty(),null,observed==null,expandedDetails)
-                }else Text(tr("Talen verschillen per aflevering."),style=MaterialTheme.typography.labelSmall)
+                }else{
+                    episodes?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
+                    Text(tr("Talen verschillen per aflevering."),style=MaterialTheme.typography.labelSmall)
+                }
                 if(accounts.size>1)Text(tr("Te bekijken via {0}",accounts.accountNames()),Modifier.testTag("stream-accounts"),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 if(m.kind==MediaKind.MOVIE)DetailWatchProgress(progress?.position ?: position,progress?.fraction(),progress?.duration,showBar=false)
             }
@@ -192,7 +197,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                         modifier=Modifier.align(Alignment.CenterHorizontally))
                 }
                 FilledIconButton(onClick=play,modifier=Modifier.size(48.dp),shape=MaterialTheme.shapes.small){
-                    Icon(Icons.Default.PlayArrow,if(m.kind==MediaKind.SERIES)tr("Seizoenen en afleveringen openen") else if(position>0L)tr("Verder kijken") else tr("Afspelen"))
+                    Icon(if(m.kind==MediaKind.SERIES)Icons.Default.KeyboardArrowRight else Icons.Default.PlayArrow,if(m.kind==MediaKind.SERIES)tr("Seizoenen en afleveringen openen") else if(position>0L)tr("Verder kijken") else tr("Afspelen"))
                 }
                 if(review!=null || watchActions!=null){
                     var open by remember{mutableStateOf(false)}
@@ -340,8 +345,6 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     playableDetailSource(v.media,enabled.find{it.id==v.media.source})
                 }.map{v->v.copy(outsideFilters=eligible!=null && PhysicalCatalogKey(v.media.source,v.media.id) !in eligible && !(v.canonicalPeer && scope?.canonicalEligible(vm.dao,v.media)==true))}
                     .sortedWith(compareBy<LocalStreamVersion>{it.outsideFilters}.thenBy{it.confidence.ordinal}.thenBy{it.media.source}.thenBy{it.media.id})
-                val rows=if(media.kind==MediaKind.SERIES && source!=null)vm.dao.detailEpisodes(media.source,media.id) else emptyList()
-                val episodes=rows.mapNotNull{runCatching{crypto.media(it)}.getOrNull()}.filter{it.url.isNotBlank()}
                 val evidence=Store(context).playbackEvidence(listOf(media)+versions.map{it.media})
                 val cache=MetadataCache(MetadataCacheDb.get(context),crypto,vm.engine.db)
                 val unique=mutableSetOf<String>()
@@ -351,7 +354,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                         val id=vm.engine.db.identityIndex().confirmedLogicalId(m.source,m.id,m.kind.name,publication,bundleScope(vm.sources))
                         unique.add(id?.let{"group:"+it} ?: "stream:"+stableId(m.source,m.id))
                     }.take(30)
-                LocalDetailResult(versions,episodes,evidence,rows.size==200,currentVisible,eligible!=null && key !in eligible,others,WrongMatch.identity(cache,media,language))
+                LocalDetailResult(versions,evidence,currentVisible,eligible!=null && key !in eligible,others,WrongMatch.identity(cache,media,language))
             }
         }catch(e:CancellationException){throw e}
         catch(_:Exception){local=null;failed=true}
@@ -363,6 +366,9 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
     val allowed=allVersions.filter{!it.outsideFilters || vm.outsideBrowse}
     val versions=allowed.filter{it.confidence!=LocalVersionConfidence.REJECTED && it.confidence!=LocalVersionConfidence.REVIEW_REQUIRED}
     val rejected=allowed.filter{it !in versions}
+    val isSeries=media.kind==MediaKind.SERIES
+    val certain=versions.filter{!it.outsideFilters && it.confidence in setOf(LocalVersionConfidence.CURRENT,LocalVersionConfidence.CONFIRMED,LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED)}.map{it.media}
+    val seasons=if(isSeries)rememberSeriesEpisodes(media,certain,local!=null || failed,vm,visibleDialog && !chooserOnly) else null
     DisposableEffect(media.source,media.id){onDispose{vm.detailClosed()}}
     val inspectionEnabled=remember(context,revision){MetadataPreferences(context).inspection()}
     val inspectionStatus=rememberMkvDetailInspection(versions.map{it.media},vm,visibleDialog && !chooserOnly){refresh++}
@@ -462,7 +468,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     drawRect(barColor,alpha=if(compact)1f else (detailScroll.value/(size.width*.55f)).coerceIn(0f,1f))
                 }.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){
                     IconButton(onClick=onClose){Icon(Icons.Default.ArrowBack,tr("Terug"))}
-                    Text(if(compact)tr("Stream kiezen") else tr("Details"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
+                    Text(if(compact)tr("Stream kiezen") else if(isSeries)tr("Serie") else tr("Details"),Modifier.weight(1f),style=MaterialTheme.typography.titleLarge)
                     LibraryBookmark(media,vm,Modifier.helpTopic("details.watchlist"))
                     IconButton(onClick={vm.favorite(media)},modifier=Modifier.helpTopic("details.favorite")){
                         Icon(if(vm.isFavorite(media))Icons.Default.Star else Icons.Default.StarBorder,
@@ -482,11 +488,12 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                 }
                 Column(Modifier.fillMaxSize().verticalScroll(detailScroll)){
                     ImmersiveDetailsHeader(media,source,visual,compact,
-                        topSpace=WindowInsets.statusBars.asPaddingValues().calculateTopPadding()+56.dp){detailScroll.value}
+                        topSpace=WindowInsets.statusBars.asPaddingValues().calculateTopPadding()+56.dp,
+                        kindLine=seasons?.let{s->listOf(tr("Serie"),if(s.list.isEmpty())seriesSize(record?.details?.seasons ?: 0,0) else seriesSize(s.list)).filter{it.isNotBlank()}.joinToString(" · ")}){detailScroll.value}
                     Column(Modifier.fillMaxWidth().padding(start=16.dp,end=16.dp,top=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                     if(compact)TextButton(onClick={compact=false}){Text(tr("Volledige details"))}
                     if(sameAs!=null && !compact)SameTitlePanel(sameAs,media,vm,language,ids,record?.externalId,{answered++},onOther)
-                    if(media.kind==MediaKind.SERIES)vm.seriesSummary(media)?.let{SeriesProgressLabel(it,lastObserved=true)}
+                    if(seasons!=null)vm.seriesSummary(seasons.parent)?.let{SeriesProgressLabel(it,lastObserved=seasons.list.isEmpty())}
                     val selected=best?.media ?: versions.firstOrNull{it.confidence==LocalVersionConfidence.CURRENT}?.media ?: media
                     if(media.kind==MediaKind.MOVIE){
                         val entry=vm.progressEntry(selected)
@@ -516,12 +523,14 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     val resume=playable?.let{vm.resumePosition(it)>0L}==true
                     // One version is enough: the menu follows the one that is stored, and otherwise the one that would play.
                     val kept=versions.firstOrNull{it.confidence!=LocalVersionConfidence.REJECTED && shelf.item(it.media)!=null}?.media
+                    val episode=seasons?.let{vm.startEpisode(it.parent,it.list)}
                     Box(Modifier.helpTopic("details.play")){PlaybackActionBar(when{
+                        episode!=null->(if(vm.resumePosition(episode)>0L)tr("Verder") else tr("Afspelen"))+" · "+episodeCode(episode)
                         showScore && resume->tr("Slim verder kijken")
                         showScore->tr("Slim afspelen")
                         resume->tr("Verder kijken")
                         else->tr("Afspelen")
-                    },play={if(keptReady!=null)vm.play(keptReady) else if(best!=null)play(media,true) else direct?.let{play(it,false)}},profile=profilePicker,enabled=playable!=null || keptReady!=null){close->
+                    },play={if(seasons!=null && !compact){if(episode!=null)vm.openSeries(seasons.parent,start=episode)}else if(keptReady!=null)vm.play(keptReady) else if(best!=null)play(media,true) else direct?.let{play(it,false)}},profile=profilePicker,enabled=if(seasons!=null && !compact)episode!=null else playable!=null || keptReady!=null){close->
                         WatchMenuItems(vm,selected,kept ?: selected,close)
                         if(canRetry)DropdownMenuItem(text={Text(tr("Posters opnieuw vergelijken"))},onClick={close();posterRetry++})
                         if(scope!=null)DropdownMenuItem(text={Text(if(vm.outsideBrowse)tr("Alleen binnen actieve filters") else tr("Ook versies buiten actieve filters"))},onClick={close();vm.setOutsideBrowse(!vm.outsideBrowse)})
@@ -529,12 +538,16 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     }}
                     (kept ?: selected).let{OfflineStatus(it,vm);OfflineAwayStatus(it,vm);WatchOnStatus(it,vm)}
                     if(scoreInfo)AlertDialog(onDismissRequest={scoreInfo=false},title={Text(tr("Streamscore"))},text={Text(tr("Score tot 100 voor jouw voorkeuren. Alleen bevestigde versies binnen je filters tellen mee."))},confirmButton={TextButton(onClick={scoreInfo=false}){Text(tr("Sluiten"))}})
+                    if(seasons!=null && !compact)SeriesSeasonsSection(media,seasons,record,vm){m,season->vm.entryActions.cancel();vm.openSeries(m,season)}
+                    // A series is about its seasons; where they come from stands further down, for whoever wants to choose.
+                    val streams:@Composable ()->Unit={Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
+                    if(isSeries && !compact)HorizontalDivider()
                     var streamDetails by rememberSaveable{mutableStateOf(false)}
                     var streamsOpen by rememberSaveable{mutableStateOf(chooserOnly)}
                     Row(Modifier.fillMaxWidth().helpTopic("details.streams"),verticalAlignment=Alignment.CenterVertically){
                         Row(Modifier.weight(1f).clickable{streamsOpen=!streamsOpen}.padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
-                            Text(tr("Beschikbare streams · ")+versions.size,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
-                            Icon(if(streamsOpen)Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,if(streamsOpen)tr("Streams inklappen") else tr("Streams uitklappen"))
+                            Text((if(isSeries)tr("Beschikbare bronnen · ") else tr("Beschikbare streams · "))+versions.size,Modifier.weight(1f),style=MaterialTheme.typography.titleMedium)
+                            Icon(if(streamsOpen)Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,if(isSeries)(if(streamsOpen)tr("Bronnen inklappen") else tr("Bronnen uitklappen")) else if(streamsOpen)tr("Streams inklappen") else tr("Streams uitklappen"))
                         }
                         TextButton(onClick={streamDetails=!streamDetails;if(streamDetails)streamsOpen=true},contentPadding=PaddingValues(horizontal=4.dp)){
                             Text(tr("Details"));Icon(if(streamDetails)Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,if(streamDetails)tr("Inklappen") else tr("Uitklappen"))
@@ -542,13 +555,19 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     }
                     if(!chooserOnly && media.kind in setOf(MediaKind.MOVIE,MediaKind.SERIES))KnowledgeSyncRow(media,versions.map{it.media},knowledgeRequest)
                     if(streamsOpen){
+                    if(seasons!=null){
+                        if(!compact)Text(tr("Je hoeft niets te kiezen: StreamCore pakt zelf een bron met afleveringen. Hier kies je er een met de hand."),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                        val unread=versions.map{it.media}.filter{vm.observedEpisodes(it)==null}.take(12)
+                        LaunchedEffect(versions.map{detailVersionKey(it.media)}){for(m in unread)try{vm.episodesOf(m)}catch(e:CancellationException){throw e}catch(_:Exception){/* Says so on its card. */}}
+                    }
                     if(posterProgress)Text(tr("Originele posters vergelijken…"),style=MaterialTheme.typography.bodySmall)
                     if(scope!=null && allVersions.any{it.outsideFilters})Text(tr("{0} binnen filters · {1} extra",allVersions.count{!it.outsideFilters && it.confidence !in setOf(LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED)},allVersions.count{it.outsideFilters && it.confidence !in setOf(LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED)}),style=MaterialTheme.typography.labelSmall)
                     if(versions.isEmpty())Text(tr("Geen actieve lokale stream beschikbaar."))
                     ordered.forEach{v->
                         val m=v.media
                         StreamVersionCard(v,sourceName(m),local?.evidence?.tracks?.get(streamTrackKey(m)),vm.resumePosition(m),
-                            play={play(m,false)},progress=vm.progressEntry(m),reference=media,rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(local?.identity==null && (v.confidence==LocalVersionConfidence.CURRENT || v.media.identity().key!=media.identity().key))null else ({reviewError=null;review=v}),watchActions={close->WatchMenuItems(vm,m,close=close)},expandedDetails=streamDetails,accounts=viaAccounts[detailVersionKey(m)].orEmpty(),source=enabled.find{it.id==m.source},preferences=preferences,original=record?.details?.originalLanguage,choosePoster=if(v.confidence in setOf(LocalVersionConfidence.CURRENT,LocalVersionConfidence.CONFIRMED,LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED)) ({posterChoice=m;posterChoiceError=false}) else null)
+                            play={play(m,false)},progress=vm.progressEntry(m),reference=media,rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(local?.identity==null && (v.confidence==LocalVersionConfidence.CURRENT || v.media.identity().key!=media.identity().key))null else ({reviewError=null;review=v}),watchActions={close->WatchMenuItems(vm,m,close=close)},expandedDetails=streamDetails,episodes=if(isSeries)vm.observedEpisodes(m)?.let{list->seriesSize(list.map{it.season}.distinct().size,list.size)}?.ifBlank{null} ?: tr("Nog niet gecontroleerd") else null,
+                            inUse=seasons?.parent?.let{it.source==m.source && it.id==m.id && seasons.list.isNotEmpty()}==true,accounts=viaAccounts[detailVersionKey(m)].orEmpty(),source=enabled.find{it.id==m.source},preferences=preferences,original=record?.details?.originalLanguage,choosePoster=if(v.confidence in setOf(LocalVersionConfidence.CURRENT,LocalVersionConfidence.CONFIRMED,LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED)) ({posterChoice=m;posterChoiceError=false}) else null)
                     }
                     if(rejected.isNotEmpty())DetailSection(tr("Afgewezen / te beoordelen relaties · ")+rejected.size){
                         rejected.forEach{v->
@@ -558,6 +577,8 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                         }
                     }
                     }
+                    }}
+                    if(!isSeries || compact)streams()
                     if(!compact && depth<8)local?.otherVersions?.takeIf{it.isNotEmpty()}?.let{others->
                         DetailSection(tr("Andere versies · ")+others.size,initiallyOpen=others.any{it.refused},id="namesakes:"+others.count{it.refused}){
                             others.forEach{namesake->
@@ -581,7 +602,6 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     reviewError?.let{Text(it,color=MaterialTheme.colorScheme.error)}
                     if(local==null && !failed)LinearProgressIndicator(Modifier.fillMaxWidth())
                     if(failed)Text(tr("Extra lokale versies konden niet worden geladen."),style=MaterialTheme.typography.bodySmall)
-                    if(local?.truncated==true)Text(tr("Lokale resultaten zijn begrensd; de lijst kan onvolledig zijn."),style=MaterialTheme.typography.bodySmall)
                     if(!compact){
                     // An answer about the title ends the search that was still open.
                     val behind=otherDetail!=null || openedSeries!=null || openedPerson!=null
@@ -591,19 +611,12 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                         Text(overview ?: tr("Geen samenvatting beschikbaar."))
                     }
                     if(media.kind==MediaKind.MOVIE && depth<8)FilmSeriesSection(media,record,vm,behind,{otherDetail=it}){openedSeries=it}
+                    val people:@Composable ()->Unit={if(depth<8 && (record?.extended!=null || record==null && remember{ExtensionPreference(context).hasSelection()}))PeopleSections(record,metadataBusy && source!=null && !edit && !manualOpened,language,vm,behind,crewOpen=isSeries){openedPerson=it}}
+                    if(isSeries)people()
                     if(record?.details!=null)DetailSection(tr("Film- en serie-informatie")){MetadataFacts(record.details)}
                     LocalTrailerSection(media,record,vm,ids,local?.currentVisible==true && (local?.currentOutside!=true || vm.outsideBrowse))
-                    if(depth<8 && (record?.extended!=null || record==null && remember{ExtensionPreference(context).hasSelection()}))PeopleSections(record,metadataBusy && source!=null && !edit && !manualOpened,language,vm,behind){openedPerson=it}
+                    if(!isSeries)people()
                     if(depth<8)record?.extended?.let{ExtendedMetadataSection(media,record,language,vm,behind){otherDetail=it}}
-                    local?.episodes?.takeIf{it.isNotEmpty()}?.let{episodes->
-                        DetailSection(tr("Lokaal geïmporteerde afleveringen")){
-                            episodes.groupBy{it.season}.toSortedMap().forEach{(season,items)->
-                                Text(tr("Seizoen {0} · ",season)+items.size,style=MaterialTheme.typography.titleSmall)
-                                items.forEach{episode->Text("E"+episode.episode+" · "+episode.displayTitle(),style=MaterialTheme.typography.bodySmall)}
-                            }
-                            Text(tr("Kies de serieversie en open de normale seizoensnavigatie."),style=MaterialTheme.typography.bodySmall)
-                        }
-                    }
                     record?.details?.episodes?.takeIf{it.isNotEmpty()}?.let{episodes->
                         DetailSection(tr("Afleveringsinformatie uit metadata")){
                             Text(tr("Geen bevestiging van lokale afspeelbaarheid."),style=MaterialTheme.typography.bodySmall)
@@ -614,6 +627,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                             }
                         }
                     }
+                    if(isSeries)streams()
                     DetailSection(tr("Technische informatie")){
                         Text(tr("Originele providertitel: ")+media.title,style=MaterialTheme.typography.bodySmall)
                         Text(tr("Taal uit externe metadata is niet hetzelfde als beschikbare tracks. Trackinformatie komt uit playback of een complete MKV-trackheader."),style=MaterialTheme.typography.bodySmall)

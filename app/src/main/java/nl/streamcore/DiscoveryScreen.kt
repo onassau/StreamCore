@@ -60,6 +60,10 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     val context=DiscoveryContext(vm,nav,kind,scope,load.index,load.failed,collections,known,{m,compact->opened=m to compact},{external=it},opened!=null || external!=null,openSettings)
     LaunchedEffect(route==DiscoveryRoute.Live){if(route==DiscoveryRoute.Live){opened=null;external=null}}
     val pages=rememberSaveableStateHolder()
+    // Read and worked on here instead of on the overview itself, so both go on while one of its collections is open.
+    val overview=DiscoveryRoute.SeriesOverview in nav.stack
+    val series=if(overview)rememberFilmSeries(vm) else null
+    val queue=if(overview)rememberCollectionQueue(vm,series) else null
     Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
         // Choosing with cards fills the screen, like the player does.
         WithProcessBar(vm,Modifier.safeDrawingPadding(),shown=route !is DiscoveryRoute.Swipe && route!=DiscoveryRoute.Live){Box(Modifier.fillMaxSize(),contentAlignment=Alignment.TopCenter){
@@ -78,8 +82,8 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
                     is DiscoveryRoute.SwipeSetup->SwipeSetupPage(context,route.rails)
                     is DiscoveryRoute.Swipe->SwipePage(context,route.session)
                     DiscoveryRoute.Live->LiveLobbyPage(context)
-                    DiscoveryRoute.SeriesOverview->FilmSeriesOverview(vm,nav::back,nav::close){nav.push(DiscoveryRoute.Series(it))}
-                    is DiscoveryRoute.Series->FilmSeriesPage(route.key,vm,nav::back,nav::close,covered=context.covered){opened=it to false}
+                    DiscoveryRoute.SeriesOverview->FilmSeriesOverview(vm,series,queue!!,nav::back,nav::close){nav.push(DiscoveryRoute.Series(it))}
+                    is DiscoveryRoute.Series->FilmSeriesPage(route.key,vm,nav::back,nav::close,covered=context.covered,read={if(overview)series else rememberFilmSeries(vm)}){opened=it to false}
                 }
             }}
         }}

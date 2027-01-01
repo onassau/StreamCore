@@ -18,9 +18,13 @@ This is a Core feature. No new permission, provider request, companion release o
 | Tap without one | Play | Choose a season and episode |
 | Hold | Play without checking an add-on | Open episodes directly |
 | Info button | Details, versions and manual review | Details, versions and manual review |
+| Play on the page | The recommended stream | The next episode of the source in use |
+| A season | Not applicable | The episodes of that season |
 | Play on a version | That specific stream | That specific series source |
 
 TV, guide and episode controls keep their direct behavior. A series container has no playable episode URL. Never pick an arbitrary episode. Favorite actions are independent.
+
+Reading the episodes of a series is a request for a list, not a stream. Since v0.9.4 it therefore never looks at how many connections are in use; only an episode that starts to play does. `SeriesSeasons.kt` keeps a list for five minutes in memory, so the page of the series and the page of its episodes ask the provider once.
 
 `CatalogActions.kt` routes list and grid identically. A tap checks the locally selected component, signer, UID and IPC status with a 1.2 second budget. A busy authorized companion can still open local details. Missing, unpaired, unconfigured, incompatible or timed-out services fall back to playback. The status check sends no search data. Detail enrichment still requires its own settings. A newer action cancels a late result. Dismissing a card or leaving the foreground prevents delayed playback.
 

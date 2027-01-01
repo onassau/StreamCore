@@ -590,6 +590,14 @@
         }
       ]
     },
+    "details.seasons": {
+      "steps": [
+        {
+          "title": "Seasons",
+          "text": "See how many seasons there are, what is complete and what you watched. Tap a season for its episodes."
+        }
+      ]
+    },
     "details.series": {
       "steps": [
         {

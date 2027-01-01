@@ -590,6 +590,14 @@
         }
       ]
     },
+    "details.seasons": {
+      "steps": [
+        {
+          "title": "Seizoenen",
+          "text": "Zie hoeveel seizoenen er zijn, wat compleet is en wat je al zag. Tik op een seizoen voor de afleveringen."
+        }
+      ]
+    },
     "details.series": {
       "steps": [
         {

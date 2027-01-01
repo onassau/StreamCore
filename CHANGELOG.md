@@ -4,6 +4,26 @@ Newest version first. Every heading says whether it is a signed release or a ver
 
 ## v0.9.4 — One search for everything (in development · build 178)
 
+**A match you choose is stored the first time** (build 178)
+
+- **No more "Search results expired"** after you confirm a match. When StreamCore looked up another film in the background while you were choosing, your results were gone. Now StreamCore asks for them again by itself and takes the film you chose.
+- **Try again keeps your choice.** If storing it fails for another reason, such as no connection, your film stands next to the button and one tap is enough. Until you leave the page.
+
+Tested with the real Metadata Companion on demo films; not tried on a phone yet.
+
+**A series opens as a series** (build 177)
+
+- **Seasons come first.** The page of a series says how many seasons and episodes there are, and shows each season with what is complete, what is missing and what you saw. A tap on a season opens its episodes. Cast and crew follow right after the summary.
+- **Play plays.** The button starts the next episode, such as **Play · S1 E1**. You no longer choose a stream first.
+- **Sources stay in the background.** "Available streams" is called **Available sources** for a series, and stands closed at the bottom. StreamCore takes the version you opened and, when that one has no episodes, the next certain one.
+- **No more "all provider connections are in use" when you open a series.** The list of episodes is not a stream, but StreamCore treated it as one. Only playing an episode still needs a free connection.
+- **What is missing shows by itself** when you let the add-on describe titles automatically. It asks at most once a day for a series that you open.
+
+**Collections** (build 176)
+
+- **Back leads to where you were.** The overview of collections started at the top again after you opened one.
+- **The overview works through its collections by itself**, as if you opened them one by one. What is on screen goes first, then what is below it, then the rest. The line above the collections tells how many are left. [How it works](docs/technical/film-series.md#the-queue-of-the-overview).
+
 **One search for movies, series, cast and crew** (build 175)
 
 ![Type two letters, get one answer in groups, open the film or the person](docs/diagrams/tour/search-one.svg)
@@ -13,13 +33,6 @@ Newest version first. Every heading says whether it is a signed release or a ver
 - **The tab you are in comes first**, unless what you type is exactly the name of a series or a person.
 - **People open with everything they worked on.** They come from the descriptions on your device, so the Metadata Companion is needed for them.
 - Spaces, hyphens and accents no longer matter: `spiderman` finds Spider-Man. Nothing you type leaves the device. [How to search](docs/features/search.md)
-
-**A match you choose is stored the first time** (build 178)
-
-- **No more "Search results expired"** after you confirm a match. When StreamCore looked up another film in the background while you were choosing, your results were gone. Now StreamCore asks for them again by itself and takes the film you chose.
-- **Try again keeps your choice.** If storing it fails for another reason, such as no connection, your film stands next to the button and one tap is enough. Until you leave the page.
-
-Tested with the real Metadata Companion on demo films; not tried on a phone yet.
 
 **A wrong film out of a bundle** (build 174)
 
