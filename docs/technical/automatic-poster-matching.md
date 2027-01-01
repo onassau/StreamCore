@@ -84,7 +84,7 @@ Not measured on a real catalog: how many titles this settles, and whether a wron
 
 ## v0.9.4 — A refusal belongs to the film
 
-Build 171. A bundle can hold a version under another provider title. Its review was missing, because a decision was kept per pair inside one title bucket.
+Build 174. A bundle can hold a version under another provider title. Its review was missing, because a decision was kept per pair inside one title bucket.
 
 - **Refuse** now stores the service and identifier that the stream is not (`external_decision`, `REJECT`), removes that match in every language, and starts a new lookup. An automatic match, a copy from a confirmed version or a poster comparison cannot bring it back. Only a person can.
 - The index reads those refusals. Versions that hold the refused identity no longer join with this stream, also not through a shared poster; the others stay together.
