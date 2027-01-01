@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="270" viewBox="0 0 720 270" role="img" aria-labelledby="title description">
 <title id="title">Waar StreamCore naartoe gaat</title>
-<desc id="description">Nu: versie 0.9.3. Hierna: één zoekfunctie, profielen op elk apparaat en een versleutelde back-up. Later: Android TV en gezinsbeheer.</desc>
+<desc id="description">Nu: versie 0.9.4. Hierna: opruimen, profielen op elk apparaat en een versleutelde back-up. Later: Android TV en gezinsbeheer.</desc>
 <rect width="720" height="270" rx="22" fill="#0c1917"/>
 <g font-family="Arial, Liberation Sans, sans-serif">
-<text x="126" y="46" font-size="25" fill="#a1e8c1" font-weight="700" text-anchor="middle">Nu · v0.9.3</text>
+<text x="126" y="46" font-size="25" fill="#a1e8c1" font-weight="700" text-anchor="middle">Nu · v0.9.4</text>
 <rect x="18" y="66" width="216" height="184" rx="14" fill="#23463b" stroke="#a1e8c1" stroke-width="2"/>
 <text x="126" y="104" font-size="19" fill="#f2faf6" text-anchor="middle">Tv en gids</text>
 <text x="126" y="136" font-size="19" fill="#f2faf6" text-anchor="middle">Elders verder</text>
 <text x="126" y="168" font-size="19" fill="#f2faf6" text-anchor="middle">Zonder internet</text>
-<text x="126" y="200" font-size="19" fill="#f2faf6" text-anchor="middle">Snellere app</text>
+<text x="126" y="200" font-size="19" fill="#f2faf6" text-anchor="middle">Eén zoekfunctie</text>
 <path d="M238 147l9 11l-9 11" fill="none" stroke="#a1e8c1" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 <text x="360" y="46" font-size="25" fill="#f2faf6" font-weight="700" text-anchor="middle">Hierna</text>
 <rect x="252" y="66" width="216" height="184" rx="14" fill="#192c28" stroke="#36584f" stroke-width="2"/>
-<text x="360" y="104" font-size="19" fill="#f2faf6" text-anchor="middle">Eén zoekfunctie</text>
+<text x="360" y="104" font-size="19" fill="#f2faf6" text-anchor="middle">Opruimen</text>
 <text x="360" y="136" font-size="19" fill="#f2faf6" text-anchor="middle">Profielen op</text>
 <text x="360" y="168" font-size="19" fill="#f2faf6" text-anchor="middle">elk apparaat</text>
 <text x="360" y="200" font-size="19" fill="#f2faf6" text-anchor="middle">Veilige back-up</text>
