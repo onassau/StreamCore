@@ -73,6 +73,7 @@ What it looks like is shown at the [Metadata Companion](https://github.com/onass
 | Cast and crew, and how much of somebody's work you have; sections that open and close from v0.9.4 | v0.8.5 | Released, sections in development | [People](../app/src/androidTest/java/nl/streamcore/PeopleDeviceTest.kt), [counting](../app/src/test/java/nl/streamcore/PeopleTest.kt), [sections](../app/src/androidTest/java/nl/streamcore/GroupsThatMoveTest.kt) |
 | Film series in order of release or of the story | v0.7.8 | Released | [Film series](../app/src/androidTest/java/nl/streamcore/FilmSeriesDeviceTest.kt) |
 | All collections of a film, and your own choice of films in one | v0.9.2 | Released | [Rules](../app/src/test/java/nl/streamcore/FilmSeriesTest.kt), [storage](../app/src/androidTest/java/nl/streamcore/FilmSeriesDeviceTest.kt) |
+| The overview of collections works through its collections by itself, and keeps its place when you come back | v0.9.4 | Develop | [Order](../app/src/test/java/nl/streamcore/CollectionQueueTest.kt), [the way back](../app/src/androidTest/java/nl/streamcore/CollectionOverviewUiTest.kt) |
 | Lists, calendar and suggestions, compared with your own catalog | v0.7.0 | Released | [Collections](../app/src/androidTest/java/nl/streamcore/CollectionDeviceTest.kt), [suggestions](../app/src/test/java/nl/streamcore/RecommendationTest.kt) |
 | Trailers through an add-on | v0.6.15 | Released | [Trailers](../app/src/androidTest/java/nl/streamcore/TrailerPlaybackDeviceTest.kt) |
 

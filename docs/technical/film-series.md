@@ -20,6 +20,18 @@ The Companion knows the series and their order; StreamCore compares them with th
 
 Series are read while the app is open, best known first, over one connection. Known contents are read again after a week or a month, as chosen in the settings, and incomplete contents after a day. A series whose mark changed is read again at once. A film without metadata needs no search, because the series already identifies it: one request per film. An opened collection goes first, then the films next to the opened film, then the rest. This follows the setting for automatic metadata, the resource limits and the rate limit of the extension. An existing match is never replaced.
 
+### The queue of the overview
+
+Since v0.9.4 (build 176) the overview looks up the films of its collections one collection after another, with the same steps as an opened collection (`SeriesMetadata`): first the films that are possibly in the catalog, then the details of those that are.
+
+- **Order:** on screen (P1), below the screen, scrolled past, and last the collections that the filters leave out (all P2). One of those can get its first certain film this way and then appears under **In my catalog**.
+- Somebody who scrolls is not kept waiting: work that is no longer on screen stops when something on screen waits.
+- It goes on while a collection or film that was opened from the overview is on top, and ends when the overview is closed. Each film is asked once per visit; what was answered before is not asked again.
+- On mobile data, or with a low battery without the charger, only the collections with the next 50 or 25 titles are done. The line above the list then says that the rest waits for Wi-Fi.
+- Automatic metadata, the switch of the group **Up next** and the pauses of the add-on apply as everywhere.
+
+`CollectionQueue` holds the order and what this visit did; nothing of it is stored. The collections are read once for the overview and the collection on top of it, so going back shows the list at once, at the collection that was in view.
+
 ## Contract `series.v1`
 
 | Operation | Request | Response |

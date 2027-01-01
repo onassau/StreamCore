@@ -2,15 +2,20 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.4 — Eén kaart per film, en opruimen (in ontwikkeling · build 176)
+## v0.9.4 — Eén kaart per film, en opruimen (in ontwikkeling · build 177)
 
-**Een serie opent als serie** (build 176)
+**Een serie opent als serie** (build 177)
 
 - **Seizoenen staan voorop.** De pagina van een serie zegt hoeveel seizoenen en afleveringen er zijn, en toont per seizoen wat compleet is, wat ontbreekt en wat je zag. Tik op een seizoen voor de afleveringen. Cast en crew volgen direct na de samenvatting.
 - **Afspelen speelt af.** De knop start de volgende aflevering, zoals **Afspelen · S1 A1**. Je kiest niet meer eerst een stream.
 - **Bronnen blijven op de achtergrond.** "Beschikbare streams" heet bij een serie **Beschikbare bronnen** en staat ingeklapt onderaan. StreamCore neemt de versie die je opende en, als die geen afleveringen heeft, de volgende zekere.
 - **Geen "Alle providerconnecties zijn momenteel bezet" meer bij het openen van een serie.** De lijst met afleveringen is geen stream, maar StreamCore behandelde hem wel zo. Alleen een aflevering afspelen vraagt nog een vrije verbinding.
 - **Wat ontbreekt zie je vanzelf** als je de add-on titels automatisch laat beschrijven. Voor een serie die je opent vraagt hij dat hooguit één keer per dag.
+
+**Collecties** (build 176)
+
+- **Terug in de collecties brengt je naar waar je was**. Het overzicht begon weer bovenaan nadat je een collectie had geopend.
+- **Het overzicht werkt zijn collecties vanzelf af**, alsof je ze één voor één opent: eerst wat in beeld is, dan wat eronder staat, dan de rest. Boven de lijst staat hoeveel er nog zijn.
 
 **Een verkeerde film uit een bundel** (build 174)
 
