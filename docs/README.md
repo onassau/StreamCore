@@ -130,7 +130,7 @@ Start with the [architecture](technical/architecture.md); it shows how the parts
 | [Security checks](continuous-security.md) | What is scanned |
 | [Releasing](release-process.md) · [Signing](development/signing.md) · [Stores](development/store-publishing.md) | From test build to release |
 | [Roadmap](development/roadmap.md) · [Project plan](development/project-plan.md) · [Backlog](development/product-backlog.md) | What is coming |
-| [Personal library](development/personal-library-roadmap.md) · [Shared knowledge](development/distributed-stream-intelligence-roadmap.md) · [Family controls](development/family-controls-statistics-roadmap.md) · [Search with suggestions](development/search-suggestions.md) · [webOS research (Dutch)](development/webos-onderzoek.md) | Plans per subject |
+| [Personal library](development/personal-library-roadmap.md) · [Shared knowledge](development/distributed-stream-intelligence-roadmap.md) · [Family controls](development/family-controls-statistics-roadmap.md) · [Search with suggestions](development/search-suggestions.md) · [Add people with a tap](development/add-people.md) · [webOS research (Dutch)](development/webos-onderzoek.md) | Plans per subject |
 | [Protection of the branches](governance/rulesets/README.md) | The rules on GitHub |
 | [Release notes](releases/README.md) | What was written with each release |
 | [Archive](history/README.md) | Earlier designs and test reports, kept as a record |

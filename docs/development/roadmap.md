@@ -46,7 +46,7 @@ Living roadmap, not a release claim. Updated 31 December 2026. What already work
 | v0.6.18 | Corrections from the phone test: rails, playback redirects and errors, full-screen trailers | Released in v0.8.0; [rails](../technical/catalog-discovery.md#v0618-correction), physical test open |
 | Next | Series bundles between devices, proven on two devices; descriptions and artwork with automatic sharing | Planned; sharing recognised titles without the button was released in v0.8.0, off by default |
 | Next | Faster metadata: text before images (the fixed pause between titles is gone in v0.8.2, the limit of 1,000 titles in [v0.9.3](../technical/data-and-battery.md)) | Proposed; [advice](../technical/metadata-speed-and-people.md) |
-| v0.9.7 | Encrypted Backup & Restore | Planned; was "later in v0.6.x" until 29 December 2026, then v0.9.5 and v0.9.6 until 30 December 2026, see [the order](#planned-the-order-until-v10) |
+| v0.9.8 | Encrypted Backup & Restore | Planned; was "later in v0.6.x" until 29 December 2026, then v0.9.5 and v0.9.6 until 30 December 2026, v0.9.7 until 1 January 2027, see [the order](#planned-the-order-until-v10) |
 | v0.7.0 | External collections in the rails, list browser, collection editor, availability, swipe on one device | Released in v0.8.0; [design and phases](../technical/external-discovery-collections.md), physical test open |
 | v0.7.1 | Completeness per season and episode, release calendar, more discover filters | Released in v0.8.0; physical test open |
 | v0.7.2 | Local suggestions with a reason, as a page, rail and swipe pile | Released in v0.8.0; physical test open |
@@ -99,7 +99,7 @@ The precise accelerated Core patch numbers are proposals implementing the owner'
 
 ### Planned: the order until v1.0
 
-Owner decision, 29 December 2026: publish first, then tidy up once, then profiles, then backup. Owner decision, 30 December 2026: a faster app comes before that as v0.9.3, and the planned steps move up one version. Their content and order stay the same. Later that day the owner placed the new search as v0.9.5, after tidying up; profiles become v0.9.6 and backup v0.9.7.
+Owner decision, 29 December 2026: publish first, then tidy up once, then profiles, then backup. Owner decision, 30 December 2026: a faster app comes before that as v0.9.3, and the planned steps move up one version. Their content and order stay the same. Later that day the owner placed the new search as v0.9.5, after tidying up; profiles become v0.9.6 and backup v0.9.7. Owner decision, 1 January 2027: [adding people with a tap](add-people.md) becomes v0.9.7, and backup v0.9.8.
 
 | Step | What it brings | Why here |
 | --- | --- | --- |
@@ -110,7 +110,8 @@ Owner decision, 29 December 2026: publish first, then tidy up once, then profile
 | v0.9.4 | [One engine for every poster card](#planned-one-engine-for-every-poster-card). One answer to "is this title in my catalog" on every screen; favorites, watchlist, the watched filter and the Time Machine shown per film instead of per stream; own title rules that reach the bundles. Also the [design of one form of storage](#planned-one-answer-and-one-form-of-storage) for profiles and backup | Profiles can only carry a favorite that belongs to a film |
 | v0.9.5 | [One search for films, series, cast and crew](search-suggestions.md), grouped by kind, with suggestions while you type | Uses the one recognition of v0.9.4, and the release does not wait for it |
 | v0.9.6 | [Profiles that travel](#planned-profiles-that-travel) | Uses the recognition and the design of v0.9.4 |
-| v0.9.7 | Encrypted Backup & Restore | Uses the same design, so nothing is built or migrated twice |
+| v0.9.7 | [Add people with a tap](add-people.md): hold two phones together, choose what the other one gets, and watch there without setting anything up | A profile has to travel before you can hand it over |
+| v0.9.8 | Encrypted Backup & Restore | Uses the same design, so nothing is built or migrated twice |
 | v0.10.x | Playback and performance, measured on a large catalog on a real device; public lists by theme in the Companion; series between devices | As planned, with two additions. v0.9.3 brings the first round of speed forward; measuring on a real device and playback stay here |
 | v0.11.x | Android TV, accessibility, F-Droid readiness and one security review of all add-ons | As planned |
 
@@ -125,7 +126,7 @@ Owner request, 29 December 2026, for v0.9.4. It starts after the test round and 
 ![Now three parts of the app have rules of their own; planned is one recognition, and on top of it one form of storage for profiles and backup](../diagrams/one-answer.svg)
 
 - **One recognition.** Lists, film series, people, related titles and the TV guide ask the same part whether a title is in the catalog. It weighs the evidence, the identity and your decisions, and answers sure, possible or no. A screen may still ask for more certainty than another.
-- **One form of what you keep.** Before profiles and backup are built, one design covers both: favorites, watchlist, watched titles, positions, title rules and match decisions, each belonging to a film or episode and to a profile. Profiles that travel (v0.9.6) and Encrypted Backup & Restore (v0.9.7) then build on it.
+- **One form of what you keep.** Before profiles and backup are built, one design covers both: favorites, watchlist, watched titles, positions, title rules and match decisions, each belonging to a film or episode and to a profile. Profiles that travel (v0.9.6) and Encrypted Backup & Restore (v0.9.8) then build on it.
 - **What the design has to settle:** how a title is named so that another device or a restored catalog finds it again; what happens to something that has no match there yet; which of two changes counts, and how a removal is remembered; how the form can grow while older versions still read it; and what never goes along, such as keys and, between devices, accounts.
 - **One migration at most.** Existing favorites, history and choices are kept. The design is a page in this documentation with its decisions, before any table changes.
 
@@ -262,6 +263,7 @@ To settle before building: how well TMDB covers Dutch episodes (not measured yet
 | StreamCore v0.9.2 | [Watch on another device](../technical/watch-on.md): send a film, yes or not now, and continue watching per profile | Released; needs no newer add-on, physical test open |
 | Mesh v0.8.2 | [A question goes first](https://github.com/onassau/StreamCore-SyncedDevicesMesh/blob/develop/docs/technical/bundle-sync.md#what-goes-first), also during a long synchronization | Released; with StreamCore from build 142, physical test open |
 | StreamCore v0.9.x | [Profiles that travel](#planned-profiles-that-travel) | Planned |
+| StreamCore v0.9.7, with a new Mesh | [Add people with a tap](add-people.md) | Planned |
 | Later | Series proven on two devices, descriptions and artwork without a button, dividing lookups with quotas and task takeover | Planned; recognised films without a button were released in v0.8.0, off by default |
 | Later | Optional off-LAN connectivity, store-and-forward, conflict review | Planned |
 | With Core v0.9.x | Sending a film needs nothing new in Mesh; what the travelling profiles need is not settled | [Scope](#planned-v09x-tv-guide-and-synced-profiles) |
