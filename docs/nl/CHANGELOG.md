@@ -2,19 +2,40 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.4 — Eén zoekveld voor alles (in ontwikkeling · build 175)
+## v0.9.4 — Eén zoekveld voor alles (in ontwikkeling · build 177)
 
-- **Films, series, acteurs en crew in één zoekopdracht** (build 175), met suggesties vanaf de tweede letter. Op **TV** staan zenders en programma's vooraan.
+**Een serie opent als serie** (build 177)
+
+- **Seizoenen staan voorop.** De pagina van een serie zegt hoeveel seizoenen en afleveringen er zijn, en toont per seizoen wat compleet is, wat ontbreekt en wat je zag. Tik op een seizoen voor de afleveringen. Cast en crew volgen direct na de samenvatting.
+- **Afspelen speelt af.** De knop start de volgende aflevering, zoals **Afspelen · S1 A1**. Je kiest niet meer eerst een stream.
+- **Bronnen blijven op de achtergrond.** "Beschikbare streams" heet bij een serie **Beschikbare bronnen** en staat ingeklapt onderaan. StreamCore neemt de versie die je opende en, als die geen afleveringen heeft, de volgende zekere.
+- **Geen "Alle providerconnecties zijn momenteel bezet" meer bij het openen van een serie.** De lijst met afleveringen is geen stream, maar StreamCore behandelde hem wel zo. Alleen een aflevering afspelen vraagt nog een vrije verbinding.
+- **Wat ontbreekt zie je vanzelf** als je de add-on titels automatisch laat beschrijven. Voor een serie die je opent vraagt hij dat hooguit één keer per dag.
+
+**Collecties** (build 176)
+
+- **Terug in de collecties brengt je naar waar je was.** Het overzicht begon weer bovenaan nadat je een collectie had geopend.
+- **Het overzicht werkt zijn collecties vanzelf af**, alsof je ze één voor één opent: eerst wat in beeld is, dan wat eronder staat, dan de rest. Boven de lijst staat hoeveel er nog zijn.
+
+**Eén zoekopdracht voor alles** (build 175)
+
+- **Films, series, acteurs en crew in één zoekopdracht**, met suggesties vanaf de tweede letter. Op **TV** staan zenders en programma's vooraan.
 - **Alle resultaten per soort** na de zoektoets, elk op een eigen rij. **Alle** opent de hele lijst met weergaven en filters; terug brengt je naar je resultaten.
 - **Het tabblad waar je bent staat bovenaan**, tenzij je precies de naam van een serie of persoon typt.
 - **Een persoon opent met alles waaraan die meewerkte.** Daarvoor is de Metadata Companion nodig.
 - Spaties, streepjes en accenten maken niet meer uit: `spiderman` vindt Spider-Man. Wat je typt blijft op je toestel. [Zo zoek je (Engels)](../features/search.md)
-- **Elke versie kan uit een bundel**, ook als die anders heet dan de kaart. Open het menu bij de versie, kies **Match beoordelen / wijzigen** en dan **Afwijzen** (build 174).
+
+**Een verkeerde film uit een bundel** (build 174)
+
+- **Elke versie kan uit een bundel**, ook als die anders heet dan de kaart. Open het menu bij de versie, kies **Match beoordelen / wijzigen** en dan **Afwijzen**.
 - **Afgewezen blijft afgewezen.** StreamCore zoekt de film opnieuw op, maar geeft hem nooit meer vanzelf die match.
 - **Andere versies toont films met dezelfde naam** die niet in de bundel zitten, met hun jaar. Wat je eruit haalde staat daar ook, met een weg terug.
 - **"60" en "Sixty" tellen als dezelfde naam.** Zijn er twee films met die naam en heeft de stream geen jaar, dan is de keuze aan jou.
-- **Secties op de pagina van een acteur of maker** (build 171). "In je catalogus", "Mogelijk in je catalogus", "Niet in je catalogus" en "Binnenkort" klap je zelf in en uit. Alles staat eerst open. Titels in een ingeklapte sectie worden gewoon verder opgezocht.
-- **Het aantal bij een sectie loopt gelijk met de totalen bovenaan** (build 171). Tijdens het herkennen liep het even achter.
+
+**Secties op de pagina van een acteur of maker** (build 171)
+
+- **Je klapt elk deel zelf in en uit.** "In je catalogus", "Mogelijk in je catalogus", "Niet in je catalogus" en "Binnenkort" zijn nu secties. Alles staat eerst open. Titels in een ingeklapte sectie worden gewoon verder opgezocht.
+- **Het aantal bij een sectie loopt gelijk met de totalen bovenaan.** Tijdens het herkennen liep het even achter.
 
 ## v0.9.3 — Een snellere app (ondertekende release · build 169)
 

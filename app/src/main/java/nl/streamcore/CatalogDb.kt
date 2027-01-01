@@ -291,8 +291,6 @@ interface CatalogDao {
     /** Titles that start like this one, the shortest first: a provider puts its labels behind the name. */
     @Query("SELECT " + MEDIA_COLUMNS + " FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND identityTitle>=:from AND identityTitle<:until ORDER BY length(identityTitle),+source,+id LIMIT 100")
     suspend fun titlesFrom(sources:List<String>,kind:String,from:String,until:String):List<VisibleCatalog>
-    @Query("SELECT " + MEDIA_COLUMNS + " FROM managed_catalog WHERE hidden=0 AND source=:source AND kind='EPISODE' AND seriesId=:id ORDER BY season,episode,title LIMIT 200")
-    suspend fun detailEpisodes(source:String,id:String):List<VisibleCatalog>
     @Query("SELECT * FROM visible_catalog WHERE source=:source AND kind='EPISODE' AND seriesId=:id ORDER BY season,episode,title") suspend fun episodes(source:String,id:String):List<VisibleCatalog>
     @Query("SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND source=:source AND kind='EPISODE' AND seriesId=:id ORDER BY season,episode,title")
     suspend fun playableEpisodes(source:String,id:String):List<VisibleCatalog>
