@@ -12,6 +12,11 @@ De nieuwste versie staat bovenaan. Achter elke versie staat of het een onderteke
 - **Geen "Alle providerconnecties zijn momenteel bezet" meer bij het openen van een serie.** De lijst met afleveringen is geen stream, maar StreamCore behandelde hem wel zo. Alleen een aflevering afspelen vraagt nog een vrije verbinding.
 - **Wat ontbreekt zie je vanzelf** als je de add-on titels automatisch laat beschrijven. Voor een serie die je opent vraagt hij dat hooguit één keer per dag.
 
+**Secties op de pagina van een acteur of maker** (build 171)
+
+- **Je klapt elk deel zelf in en uit.** "In je catalogus", "Mogelijk in je catalogus", "Niet in je catalogus" en "Binnenkort" klap je zelf in en uit. Alles staat eerst open. Titels in een ingeklapte sectie worden gewoon verder opgezocht.
+- **Het aantal bij een sectie loopt gelijk met de totalen bovenaan.** Tijdens het herkennen liep het even achter.
+
 ## v0.9.3 — Een snellere app (ondertekende release · build 169)
 
 Uitgebracht op 31 december 2026. Deze release bevat ook alle versies vanaf v0.8.2, die geen eigen release hadden. [Releasenotes (Engels)](../releases/v0.9.3.md)

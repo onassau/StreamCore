@@ -12,6 +12,11 @@ Newest version first. Every heading says whether it is a signed release or a ver
 - **No more "all provider connections are in use" when you open a series.** The list of episodes is not a stream, but StreamCore treated it as one. Only playing an episode still needs a free connection.
 - **What is missing shows by itself** when you let the add-on describe titles automatically. It asks at most once a day for a series that you open.
 
+**Sections on the page of a person** (build 171)
+
+- **Open and close each part yourself.** On the page of somebody from the cast or crew, "In your catalog", "Possibly in your catalog", "Not in your catalog" and "Coming soon or without a date" are sections now. Everything is open when you come in. What you close stays closed while you visit a title and come back. Titles in a closed section are still looked up.
+- **The number of a section keeps up with the totals at the top.** While titles were being recognised it was one or more behind for a moment.
+
 ## v0.9.3 — A faster app (signed release · build 169)
 
 Published on 31 December 2026. This release also contains every version from v0.8.2 on, which had no release of their own. [Release notes](docs/releases/v0.9.3.md)
