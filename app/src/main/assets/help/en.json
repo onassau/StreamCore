@@ -182,7 +182,11 @@
       "steps": [
         {
           "title": "Search",
-          "text": "Type part of a title or a name. From two letters on you see films, series, actors and makers right away, with the group of this tab on top. The search key shows all results. Back first closes the keyboard; back again clears the search and returns to the view you had before."
+          "text": "Type part of a title or a name. From two letters on you see films, series, actors and makers, with the group of this tab on top. The search key shows all results."
+        },
+        {
+          "title": "Going back",
+          "text": "Back first closes the keyboard. Back again clears the search and returns to the view you had before."
         }
       ]
     },

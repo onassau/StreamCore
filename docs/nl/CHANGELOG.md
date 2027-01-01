@@ -2,9 +2,9 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.4 — Eén zoekveld voor alles (in ontwikkeling · build 174)
+## v0.9.4 — Eén zoekveld voor alles (in ontwikkeling · build 175)
 
-- **Films, series, acteurs en crew in één zoekopdracht** (build 174), met suggesties vanaf de tweede letter. Op **TV** staan zenders en programma's vooraan.
+- **Films, series, acteurs en crew in één zoekopdracht** (build 175), met suggesties vanaf de tweede letter. Op **TV** staan zenders en programma's vooraan.
 - **Alle resultaten per soort** na de zoektoets, elk op een eigen rij. **Alle** opent de hele lijst met weergaven en filters; terug brengt je naar je resultaten.
 - **Het tabblad waar je bent staat bovenaan**, tenzij je precies de naam van een serie of persoon typt.
 - **Een persoon opent met alles waaraan die meewerkte.** Daarvoor is de Metadata Companion nodig.

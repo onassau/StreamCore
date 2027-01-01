@@ -2,9 +2,9 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.4 — One search for everything (in development · build 174)
+## v0.9.4 — One search for everything (in development · build 175)
 
-**One search for movies, series, cast and crew** (build 174)
+**One search for movies, series, cast and crew** (build 175)
 
 ![Type two letters, get one answer in groups, open the film or the person](docs/diagrams/tour/search-one.svg)
 

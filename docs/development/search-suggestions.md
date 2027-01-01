@@ -1,6 +1,6 @@
 # One search for films, series, cast and crew
 
-*Built in v0.9.4 (build 174). The owner first placed it in v0.9.5, on 30 December 2026, and moved it forward on 1 January 2027.* [Documentation home](../README.md) · How to use it: [Searching](../features/search.md) · [How it runs](../technical/intelligent-search.md#one-search-engine-v094)
+*Built in v0.9.4 (build 175). The owner first placed it in v0.9.5, on 30 December 2026, and moved it forward on 1 January 2027.* [Documentation home](../README.md) · How to use it: [Searching](../features/search.md) · [How it runs](../technical/intelligent-search.md#one-search-engine-v094)
 
 > **What became different while building:** the index is not stored. It is made in memory from the catalog and the stored descriptions, which a trial showed to be fast enough. So nothing is written twice, no database changes, and names of people stay sealed on the device. Where this page speaks of an index that is updated in parts and is readable, this note holds. The second step at the bottom is not built.
 

@@ -199,9 +199,12 @@ internal fun saysItself(title:String,query:String):Boolean{
 /** Photo and number of somebody who is on screen; read from what is stored, never asked for. */
 @Composable private fun rememberFound(vm:MainModel,person:SearchPerson):CreditedPerson?{
     val index=LocalSearchIndex.current
-    return produceState<CreditedPerson?>(null,person,index){
-        if(index!=null)try{value=vm.search.person(index,person)}catch(e:CancellationException){throw e}catch(_:Exception){}
-    }.value
+    var known by remember(person){mutableStateOf<CreditedPerson?>(null)}
+    LaunchedEffect(person,index){
+        val found=try{index?.let{vm.search.person(it,person)}}catch(e:CancellationException){throw e}catch(_:Exception){null}
+        if(found!=null)known=found
+    }
+    return known
 }
 private val LocalSearchIndex=staticCompositionLocalOf<SearchIndex?>{null}
 private fun works(hit:SearchHit.Person)=listOfNotNull(hit.films.takeIf{it>0}?.let{if(it==1)tr("1 film") else tr("{0} films",it)},hit.series.takeIf{it>0}?.let{if(it==1)tr("1 serie") else tr("{0} series",it)}).joinToString(", ")
@@ -219,12 +222,12 @@ private val CREW_JOBS=setOf("Director","Creator","Writer","Producer")
                 SearchKind.CHANNEL,SearchKind.PROGRAMME->hits(vm,suggestions(group.hits,ROWS),answer.query,known,open)
                 SearchKind.PERSON->item(key="row:"+group.kind,contentType="people"){
                     LazyRow(quietly(),horizontalArrangement=Arrangement.spacedBy(4.dp),contentPadding=PaddingValues(horizontal=12.dp)){
-                        items(group.hits,key={it.id}){hit->PersonHit(vm,hit as SearchHit.Person,Modifier.width(112.dp)){open(hit)}}
+                        items(group.hits,key={it.id}){hit->PersonHit(vm,hit as SearchHit.Person,quietly().width(112.dp)){open(hit)}}
                     }
                 }
                 else->item(key="row:"+group.kind,contentType="posters"){
                     LazyRow(quietly().padding(bottom=14.dp),horizontalArrangement=Arrangement.spacedBy(8.dp),contentPadding=PaddingValues(horizontal=16.dp)){
-                        items(group.hits,key={it.id}){hit->Box(Modifier.width(124.dp)){CatalogRowCard((hit as SearchHit.Title).row,hit.kind.media(),vm,null,known,{m,_->details(m)},compare=true)}}
+                        items(group.hits,key={it.id}){hit->Box(quietly().width(124.dp)){CatalogRowCard((hit as SearchHit.Title).row,hit.kind.media(),vm,null,known,{m,_->details(m)},compare=true)}}
                         if(group.total>group.hits.size)item(key="more"){Box(Modifier.width(124.dp)){MoreCard(group.total-group.hits.size){all(group.kind)}}}
                     }
                 }
@@ -243,11 +246,14 @@ private val CREW_JOBS=setOf("Director","Creator","Writer","Producer")
 private const val ALL_PEOPLE=600
 /** Everybody with this name; the best known first. */
 @Composable private fun PeopleFound(vm:MainModel,index:SearchIndex,query:String,open:(SearchHit)->Unit,close:()->Unit){
-    val people by produceState<List<SearchHit.Person>?>(null,index,query){value=withContext(Dispatchers.Default){index.answer(query,SearchKind.PERSON,limit=ALL_PEOPLE).groups.find{it.kind==SearchKind.PERSON}?.hits.orEmpty().map{it as SearchHit.Person}}}
+    var people by remember{mutableStateOf<List<SearchHit.Person>?>(null)}
+    LaunchedEffect(index,query){
+        people=withContext(Dispatchers.Default){index.answer(query,SearchKind.PERSON,limit=ALL_PEOPLE).groups.find{it.kind==SearchKind.PERSON}?.hits.orEmpty().filterIsInstance<SearchHit.Person>()}
+    }
     SearchPage(vm,SearchKind.PERSON.label+" · "+query.trim(),close){
         CompositionLocalProvider(LocalSearchIndex provides index){
             LazyVerticalGrid(GridCells.Adaptive(104.dp),Modifier.fillMaxSize().testTag("search-people"),contentPadding=PaddingValues(12.dp)){
-                items(people.orEmpty(),key={it.id}){hit->PersonHit(vm,hit,Modifier){open(hit)}}
+                items(people.orEmpty(),key={it.id}){hit->PersonHit(vm,hit,quietly()){open(hit)}}
             }
         }
     }
@@ -256,7 +262,7 @@ private const val ALL_PEOPLE=600
 @Composable private fun WorksFound(vm:MainModel,index:SearchIndex,person:SearchPerson,known:RailCards,open:(Media)->Unit,close:()->Unit){
     SearchPage(vm,person.name,close){
         LazyVerticalGrid(GridCells.Adaptive(104.dp),Modifier.fillMaxSize().testTag("search-works"),contentPadding=PaddingValues(16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
-            items(index.titlesOf(person).sortedByDescending{it.votes},key={it.kind.name+":"+it.row.source+":"+it.row.id}){t->CatalogRowCard(t.row,t.kind.media(),vm,null,known,{m,_->open(m)},compare=true)}
+            items(index.titlesOf(person).sortedByDescending{it.votes},key={it.kind.name+":"+it.row.source+":"+it.row.id}){t->Box(quietly()){CatalogRowCard(t.row,t.kind.media(),vm,null,known,{m,_->open(m)},compare=true)}}
         }
     }
 }
