@@ -30,9 +30,8 @@ internal class SeriesView(val plan:SeriesPlan,val stock:EpisodeInventory,val sta
     return ref
 }
 /** [automatic]: whoever lets the add-on describe titles gets the episodes of an opened series as well, at most once a day. */
-@Composable internal fun rememberSeriesView(ref:String?,vm:MainModel,automatic:Boolean=false):SeriesView?{
+@Composable internal fun rememberSeriesView(ref:String,vm:MainModel,automatic:Boolean=false):SeriesView?{
     val context=LocalContext.current.applicationContext
-    if(ref==null)return null
     val engine=remember(context){Schedules.engine(context)}
     val plan by remember(engine,ref){engine.observe(ref).flowOn(Dispatchers.IO)}.collectAsState(initial=null)
     var view by remember(ref){mutableStateOf<SeriesView?>(null)}

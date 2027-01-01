@@ -16,7 +16,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /** Episode lists of a moment ago, only in memory: the page of a series and the page of its episodes ask the provider once. */
@@ -90,27 +92,31 @@ private const val SEASONS_SHOWN=6
     val stopped by ProcessTrace.executionPaused.collectAsState()
     LaunchedEffect(state,visible,state.retry,0 in paused,stopped){
         if(!visible || series.kind!=MediaKind.SERIES)return@LaunchedEffect
-        state.reading=state.list.isEmpty()
-        var unanswered=false
-        suspend fun read(m:Media):Boolean{
-            val list=try{vm.episodesOf(m)}catch(e:CancellationException){throw e}catch(_:Exception){null}
-            if(list==null)unanswered=true
-            if(list.isNullOrEmpty())return false
-            state.parent=m;state.list=list
-            return true
+        // Written where the screen is drawn: a change from another thread in the middle of a first drawing can go unnoticed.
+        withContext(Dispatchers.Main.immediate){
+            state.reading=state.list.isEmpty()
+            var unanswered=false
+            suspend fun read(m:Media):Boolean{
+                val list=try{vm.episodesOf(m)}catch(e:CancellationException){throw e}catch(_:Exception){null}
+                if(list==null)unanswered=true
+                if(list.isNullOrEmpty())return false
+                state.parent=m;state.list=list
+                return true
+            }
+            if(!read(state.parent)){
+                snapshotFlow{settled}.first{it}
+                for(m in latest.filterNot{it.source==state.parent.source && it.id==state.parent.id}.take(4))if(read(m))break
+            }
+            state.failed=unanswered && state.list.isEmpty();state.reading=false
         }
-        if(!read(state.parent)){
-            snapshotFlow{settled}.first{it}
-            for(m in latest.filterNot{it.source==state.parent.source && it.id==state.parent.id}.take(4))if(read(m))break
-        }
-        state.failed=unanswered && state.list.isEmpty();state.reading=false
     }
     return state
 }
 
 /** Seasons first: how many there are, what is missing and what was seen. A tap opens the episodes of that season. */
 @Composable internal fun SeriesSeasonsSection(series:Media,state:SeriesEpisodes,record:MetadataRecord?,vm:MainModel,open:(Media,String?)->Unit){
-    val view=rememberSeriesView(rememberSeriesRef(series,record?.externalId),vm,automatic=true)
+    val ref=rememberSeriesRef(series,record?.externalId)
+    val view=if(ref==null)null else key(ref){rememberSeriesView(ref,vm,automatic=true)}
     val rows=remember(state.list,view){seasonRows(state.list,view?.plan?.takeIf{it.row.fetchedAt>0}?.episodes.orEmpty(),view?.stock?.found.orEmpty(),LocalDate.now())}
     val start=vm.startEpisode(state.parent,state.list)?.let{m->startSeason(seasonSections(state.list),m)?.key}
     var all by rememberSaveable(series.source,series.id){mutableStateOf(false)}

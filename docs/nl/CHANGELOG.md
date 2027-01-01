@@ -2,6 +2,16 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
+## v0.9.4 — Eén kaart per film, en opruimen (in ontwikkeling · build 173)
+
+**Een serie opent als serie** (build 173)
+
+- **Seizoenen staan voorop.** De pagina van een serie zegt hoeveel seizoenen en afleveringen er zijn, en toont per seizoen wat compleet is, wat ontbreekt en wat je zag. Tik op een seizoen voor de afleveringen. Cast en crew volgen direct na de samenvatting.
+- **Afspelen speelt af.** De knop start de volgende aflevering, zoals **Afspelen · S1 A1**. Je kiest niet meer eerst een stream.
+- **Bronnen blijven op de achtergrond.** "Beschikbare streams" heet bij een serie **Beschikbare bronnen** en staat ingeklapt onderaan. StreamCore neemt de versie die je opende en, als die geen afleveringen heeft, de volgende zekere.
+- **Geen "Alle providerconnecties zijn momenteel bezet" meer bij het openen van een serie.** De lijst met afleveringen is geen stream, maar StreamCore behandelde hem wel zo. Alleen een aflevering afspelen vraagt nog een vrije verbinding.
+- **Wat ontbreekt zie je vanzelf** als je de add-on titels automatisch laat beschrijven. Voor een serie die je opent vraagt hij dat hooguit één keer per dag.
+
 ## v0.9.3 — Een snellere app (ondertekende release · build 169)
 
 Uitgebracht op 31 december 2026. Deze release bevat ook alle versies vanaf v0.8.2, die geen eigen release hadden. [Releasenotes (Engels)](../releases/v0.9.3.md)
