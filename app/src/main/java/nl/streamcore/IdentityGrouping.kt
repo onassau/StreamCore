@@ -2,7 +2,9 @@ package nl.streamcore
 
 /** Pure, conservative equivalence policy. All opaque evidence tokens are keyed before this layer. */
 internal data class IdentityEvidence(val key:String,val year:Int?,val approved:String?=null,
-    val verified:String?=null,val approvedYear:Int?=null,val uncertain:Boolean=false){
+    val verified:String?=null,val approvedYear:Int?=null,val uncertain:Boolean=false,
+    /** Identities that the user said this stream is not, as far as others with this title have them. */
+    val refused:Set<String> = emptySet()){
     val compatible:Boolean get()=!uncertain && (year==null || approvedYear==null || year==approvedYear)
     val effectiveYear:Int? get()=year ?: approvedYear
 }
@@ -12,7 +14,9 @@ internal fun identityGroups(rows:List<IdentityEvidence>):List<IdentityGroup>{
     val result=mutableListOf<IdentityGroup>()
     val assigned=mutableSetOf<String>()
     // Conflicting verified identities at the same title/year block provisional equivalence.
-    for((year,items) in eligible.filter{it.year!=null}.groupBy{it.year}){
+    for((year,all) in eligible.filter{it.year!=null}.groupBy{it.year}){
+        // A stream that the user took out does not break up the others.
+        val items=withoutRefusing(all)
         val tokens=items.mapNotNull{it.approved}.distinct()
         val namespaces=items.mapNotNull{it.verified}.distinct()
         val blocked=rows.any{!it.compatible && (it.year==null || it.year==year)}
@@ -33,9 +37,16 @@ internal fun identityGroups(rows:List<IdentityEvidence>):List<IdentityGroup>{
     return result
 }
 
+/** Without the streams that the user said are not the title of one of the others. */
+private fun withoutRefusing(rows:List<IdentityEvidence>):List<IdentityEvidence>{
+    if(rows.all{it.refused.isEmpty()})return rows
+    val known=rows.mapNotNull{it.approved}.toSet()
+    return rows.filter{r->r.refused.none{it in known}}
+}
+
 internal data class ReviewEdge(val left:String,val right:String,val decision:String)
 internal fun pairCompatible(a:IdentityEvidence,b:IdentityEvidence):Boolean =
-    a.compatible && b.compatible &&
+    a.compatible && b.compatible && a.approved !in b.refused && b.approved !in a.refused &&
     listOfNotNull(a.effectiveYear,b.effectiveYear).distinct().size<=1 &&
     listOfNotNull(a.approved,b.approved).distinct().size<=1 &&
     listOfNotNull(a.verified,b.verified).distinct().size<=1
@@ -91,6 +102,8 @@ internal fun posterGroups(rows:List<IdentityEvidence>,edges:List<ReviewEdge>,pos
             val found=pool.filter{connected(a,it)}
             component.addAll(found);pool.removeAll(found.toSet())
         }
+        val kept=withoutRefusing(component.flatten().map(byKey::getValue)).map{it.key}.toSet()
+        component.removeAll{unit->unit.any{it !in kept}}
         if(component.size<2)continue
         val keys=component.flatten().sorted()
         if(keys.indices.any{j->(j+1 until keys.size).any{k->!safe(keys[j],keys[k])}})continue

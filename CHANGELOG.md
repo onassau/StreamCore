@@ -14,6 +14,15 @@ Newest version first. Every heading says whether it is a signed release or a ver
 - **People open with everything they worked on.** They come from the descriptions on your device, so the Metadata Companion is needed for them.
 - Spaces, hyphens and accents no longer matter: `spiderman` finds Spider-Man. Nothing you type leaves the device. [How to search](docs/features/search.md)
 
+**A wrong film out of a bundle** (build 174)
+
+- **Every version in a bundle can be taken out**, also one with another name than the card, and the one you are looking at. Open the menu at the version, choose **Review / change match** and then **Refuse**. Until now that choice was missing for exactly the versions that most often do not belong.
+- **Refused stays refused.** The film is looked up again, but never gets the refused match by itself, in any language. Your answer goes before every automatic match.
+- **Other versions shows films with the same name** that are not in this bundle, each with its year, or "Year unknown". What you took out stands there too, with a way back.
+- **"60" and "Sixty" count as the same name.** When two films share a name and the stream has no year, StreamCore no longer takes the one that happens to be spelled the same, but leaves the choice to you.
+
+A wrong match that is already there stays until you refuse it. A refusal is not sent to your other devices. Not tried on a phone yet.
+
 **Sections on the page of a person** (build 171)
 
 - **Open and close each part yourself.** On the page of somebody from the cast or crew, "In your catalog", "Possibly in your catalog", "Not in your catalog" and "Coming soon or without a date" are sections now. Everything is open when you come in. What you close stays closed while you visit a title and come back. Titles in a closed section are still looked up.

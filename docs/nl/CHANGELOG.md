@@ -9,6 +9,10 @@ De nieuwste versie staat bovenaan. Achter elke versie staat of het een onderteke
 - **Het tabblad waar je bent staat bovenaan**, tenzij je precies de naam van een serie of persoon typt.
 - **Een persoon opent met alles waaraan die meewerkte.** Daarvoor is de Metadata Companion nodig.
 - Spaties, streepjes en accenten maken niet meer uit: `spiderman` vindt Spider-Man. Wat je typt blijft op je toestel. [Zo zoek je (Engels)](../features/search.md)
+- **Elke versie kan uit een bundel**, ook als die anders heet dan de kaart. Open het menu bij de versie, kies **Match beoordelen / wijzigen** en dan **Afwijzen** (build 174).
+- **Afgewezen blijft afgewezen.** StreamCore zoekt de film opnieuw op, maar geeft hem nooit meer vanzelf die match.
+- **Andere versies toont films met dezelfde naam** die niet in de bundel zitten, met hun jaar. Wat je eruit haalde staat daar ook, met een weg terug.
+- **"60" en "Sixty" tellen als dezelfde naam.** Zijn er twee films met die naam en heeft de stream geen jaar, dan is de keuze aan jou.
 - **Secties op de pagina van een acteur of maker** (build 171). "In je catalogus", "Mogelijk in je catalogus", "Niet in je catalogus" en "Binnenkort" klap je zelf in en uit. Alles staat eerst open. Titels in een ingeklapte sectie worden gewoon verder opgezocht.
 - **Het aantal bij een sectie loopt gelijk met de totalen bovenaan** (build 171). Tijdens het herkennen liep het even achter.
 

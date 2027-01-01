@@ -127,6 +127,7 @@ Kies **Instellingen > Uitleg** en tik aan wat je niet snapt.
 
 | Wat je ziet | Wat je doet |
 | --- | --- |
+| Een verkeerde film zit in een bundel | Open het menu bij die versie, kies **Match beoordelen / wijzigen** en dan **Afwijzen**. Je vindt hem terug onder **Andere versies** |
 | Een film staat er dubbel in | Kijk of bundelen aan staat, wacht tot de procesbalk stil is, en bevestig anders met het potlood |
 | Beschrijvingen blijven weg | Kijk of de Companion gekoppeld is, en laat de lijst even stilstaan |
 | De taal klopt niet | Kies een andere in de speler, of een andere versie. Een label in een titel is geen garantie |
