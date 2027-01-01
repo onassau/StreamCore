@@ -2,7 +2,7 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.4 — One search for everything (in development · build 175)
+## v0.9.4 — One search for everything (in development · build 178)
 
 **One search for movies, series, cast and crew** (build 175)
 
@@ -13,6 +13,13 @@ Newest version first. Every heading says whether it is a signed release or a ver
 - **The tab you are in comes first**, unless what you type is exactly the name of a series or a person.
 - **People open with everything they worked on.** They come from the descriptions on your device, so the Metadata Companion is needed for them.
 - Spaces, hyphens and accents no longer matter: `spiderman` finds Spider-Man. Nothing you type leaves the device. [How to search](docs/features/search.md)
+
+**A match you choose is stored the first time** (build 178)
+
+- **No more "Search results expired"** after you confirm a match. When StreamCore looked up another film in the background while you were choosing, your results were gone. Now StreamCore asks for them again by itself and takes the film you chose.
+- **Try again keeps your choice.** If storing it fails for another reason, such as no connection, your film stands next to the button and one tap is enough. Until you leave the page.
+
+Tested with the real Metadata Companion on demo films; not tried on a phone yet.
 
 **A wrong film out of a bundle** (build 174)
 

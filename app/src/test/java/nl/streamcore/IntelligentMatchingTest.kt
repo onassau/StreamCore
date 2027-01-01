@@ -91,6 +91,28 @@ class IntelligentMatchingTest{
         val incompatible=searchRankedMetadata(query){HeadlessSearch("test",listOf(wrong))}
         assertNull(incompatible.ranking.automatic)
     }
+    @Test fun aChoiceSurvivesAnExtensionThatForgotItsResults()=kotlinx.coroutines.runBlocking{
+        val expired=nl.streamcore.ipc.MetadataWire.EXPIRED
+        fun answer(round:Int,vararg titles:String)=HeadlessSearch("s$round",titles.mapIndexed{i,t->c("r$round-$i").copy(title=t,overview="About "+t,votes=round)})
+        suspend fun status(block:suspend ()->Unit)=try{block();null}catch(e:MetadataServiceError){e.status}
+        val query=q.copy(year=null);val asked=mutableListOf<MetadataQuery>();val valid=mutableSetOf<String>()
+        var titles=arrayOf("Ashes","Embers")
+        val searches=RepeatableSearches{asked+=it;answer(asked.size,*titles).also{s->valid+=s.session}}
+        val first=answer(0,"Ashes","Embers");searches.remember(query,first)
+        suspend fun fetch(pick:HeadlessCandidate)=searches.withCandidate(first,pick){s,chosen->if(s.session !in valid)throw MetadataServiceError(expired);chosen}
+        // Forgotten: the same question once more, and the same title out of the new answer, wherever it stands.
+        titles=arrayOf("Embers","Ashes")
+        assertEquals("r1-1",fetch(first.candidates[0]).handle);assertEquals(listOf(query),asked)
+        // The new answer serves the next request too.
+        assertEquals("r1-0",fetch(first.candidates[1]).handle);assertEquals(1,asked.size)
+        // No longer there, or two that look the same: the user chooses, nothing is guessed.
+        valid.clear();titles=arrayOf("Embers");assertEquals(expired,status{fetch(first.candidates[0])})
+        valid.clear();titles=arrayOf("Ashes","Ashes");assertEquals(expired,status{fetch(first.candidates[0])})
+        // An extension that forgets everything at once is not asked for ever, and another failure is not repeated.
+        valid.clear();asked.clear();titles=arrayOf("Ashes")
+        assertEquals(expired,status{searches.withCandidate(first,first.candidates[0]){_,_->throw MetadataServiceError(expired)}});assertEquals(2,asked.size)
+        asked.clear();assertEquals("failed",status{searches.withCandidate(first,first.candidates[0]){_,_->throw MetadataServiceError("failed")}});assertTrue(asked.isEmpty())
+    }
     @Test fun knownCleanupNeedsFullStrongPosterAndLearnedRulesRemainManual(){
         val media=Media("a","s","NL SUBS | Safe House (2025) HEVC",MediaKind.MOVIE)
         assertTrue(requiresTitleReview(media))

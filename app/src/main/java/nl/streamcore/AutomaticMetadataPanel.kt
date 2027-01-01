@@ -52,6 +52,8 @@ internal object DetailLookupGate{
     var review by remember(key){mutableStateOf<HeadlessCandidate?>(null)}
     var interacted by remember(key){mutableStateOf(false)}
     val rejected=remember(key){mutableStateListOf<String>()}
+    // What the user confirmed, with its poster, until it is stored: a lookup that fails after that never asks for it again.
+    var confirmed by remember(key){mutableStateOf<Pair<HeadlessCandidate,String?>?>(null)}
     var visualProof by remember(key){mutableStateOf<List<PosterFingerprint>?>(null)}
     LaunchedEffect(enabled,status,busy,visualReason){onDiagnostic(if(!enabled)tr("Automatische metadata uit") else visualReason.ifBlank{status ?: if(busy)tr("Metadata ophalen") else tr("Geen actieve metadatakeuze")})}
     // Longer than [busy]: from the first look at what is stored until there is an answer. What just arrived needs a moment to appear.
@@ -144,6 +146,10 @@ internal object DetailLookupGate{
                 busy=true
                 open()
                 val answer=lookup(subject){search,ranking->
+                    confirmed?.let{(c,poster)->
+                        search.again(c)?.let{return@lookup MetadataPick(it,"MANUAL",null,poster)}
+                        confirmed=null
+                    }
                     selectedOrigin="AUTO_TITLE"
                     val pick=CompletableDeferred<HeadlessCandidate>()
                     selection=pick;choices=ranking.choices;recommended=ranking.recommended?.handle;busy=false
@@ -170,6 +176,7 @@ internal object DetailLookupGate{
                 currentCoroutineContext().ensureActive()
                 check(engine.commit(subject,answer){answer.proof==null || MetadataPreferences(context).automatic()}){"Metadata confirmation not persisted"}
                 DetailLookupGate.clear(gateKey);DetailLookupGate.clear(detailKey)
+                confirmed=null
                 done(tr("Metadata verwerkt · ")+answer.origin)
                 status=null
             }
@@ -213,14 +220,15 @@ internal object DetailLookupGate{
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
                 MatchReviewAction(tr("Terug"),androidx.compose.material.icons.Icons.Default.ArrowBack,tr("Terug"),true){review=null}
                 MatchReviewAction(tr("Afwijzen"),androidx.compose.material.icons.Icons.Default.Close,tr("Afwijzen"),true){rejected.add(c.handle);review=null}
-                MatchReviewAction(tr("Bevestigen"),androidx.compose.material.icons.Icons.Default.Check,tr("Bevestigen"),selection?.isCompleted==false,true){selectedOrigin="MANUAL";selection?.complete(c);review=null}
+                MatchReviewAction(tr("Bevestigen"),androidx.compose.material.icons.Icons.Default.Check,tr("Bevestigen"),selection?.isCompleted==false,true){selectedOrigin="MANUAL";confirmed=c to posters[c.handle];selection?.complete(c);review=null}
                 MatchReviewAction(tr("Herstellen"),androidx.compose.material.icons.Icons.Default.Refresh,tr("Herstellen"),rejected.isNotEmpty()){rejected.clear();review=null}
             }
         })
     }
-    if(busy || choices.isNotEmpty())TextButton(onClick={cancelled=true}){Text(tr("Metadata annuleren"))}
+    if(busy || choices.isNotEmpty())TextButton(onClick={confirmed=null;cancelled=true}){Text(tr("Metadata annuleren"))}
     if(cancelled || status!=null && !quiet){
         status?.let{Text(it,style=MaterialTheme.typography.bodySmall)}
+        confirmed?.let{(c,_)->Text(tr("Je keuze is onthouden: {0}. Je hoeft niet opnieuw te kiezen.",c.title+(c.year?.let{" ($it)"} ?: "")),style=MaterialTheme.typography.bodySmall)}
         Row{
             TextButton(onClick={cancelled=false;retry++}){Text(tr("Opnieuw proberen"))}
             TextButton(onClick=onConfigure){Text(tr("Metadata instellen"))}

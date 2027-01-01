@@ -85,7 +85,7 @@ Living roadmap, not a release claim. Updated 31 December 2026. What already work
 | v0.9.2 | [The featured title at once](../technical/cinematic-interface.md#the-featured-title), rotating, with a pause while you hold it | Released in v0.9.3; physical test open |
 | v0.9.2 | The library, Time Machine and long lists change in place too, by one shared solution | Released in v0.9.3; [scope](../technical/catalog-continuity.md#v092--one-solution-for-every-list), physical test open |
 | v0.9.3 | A faster app: importing, opening and browsing the catalog, stored metadata and Featured | Released in v0.9.3; measured on a made-up catalog of real size first, see [the order](#planned-the-order-until-v10) |
-| v0.9.4 | [One search for films, series, cast and crew](../features/search.md), with suggestions while you type | In development, build 175; not released |
+| v0.9.4 | [One search for films, series, cast and crew](../features/search.md), with suggestions while you type | In development, build 178; not released |
 | v0.9.5 | [One engine for every poster card](#planned-one-engine-for-every-poster-card) and one form of storage | Planned |
 | Later in v0.9.x | [Profiles that travel](#planned-profiles-that-travel) between devices; richer programme details through the Companion; zapping and reminders | Planned; [scope of v0.9.x](#planned-v09x-tv-guide-and-synced-profiles) |
 | Later | [Diagnostics](#planned-diagnostics): a log that you switch on yourself and can share | Planned; version not chosen yet |
