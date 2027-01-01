@@ -25,6 +25,24 @@ class ProcessTraceTest{
         assertEquals(listOf("task2","task3","task4"),snapshot.upcoming("P1").map{it.key})
         assertTrue(snapshot.upcoming("P2").isEmpty())
     }
+    @Test fun fixedSlotsSurviveEmptyQueuesAndPrioritisedReplanning(){
+        val low=TraceTask("low","P3",TraceType.MATCHING,"Synthetic low")
+        val high=TraceTask("high","P0",TraceType.METADATA,"Synthetic high")
+        val done=TraceTask("done","P1",TraceType.POSTER,"Synthetic done",TraceResult.SUCCESS)
+        val failed=TraceTask("failed","P1",TraceType.POSTER,"Synthetic failed",TraceResult.FAILED)
+        val priorities=setOf("P0","P1","P3")
+        val empty=terminalSlots(TraceSnapshot(),priorities)
+        assertEquals(listOf(null,null,null),empty.upcoming)
+        assertEquals(listOf(null,null,null),empty.previous)
+        assertTrue(empty.active.isEmpty())
+        val full=terminalSlots(TraceSnapshot(active=listOf(low.copy(key="run-low#1",result=TraceResult.ACTIVE),high.copy(key="run-high#2",result=TraceResult.ACTIVE)),
+            history=listOf(done,failed),plans=mapOf("queued" to listOf(low,high))),priorities)
+        assertEquals(listOf(null,low,high),full.upcoming)
+        assertEquals(listOf("run-high#2","run-low#1"),full.active.map{it.key})
+        assertEquals(listOf(failed,done,null),full.previous)
+        val replanned=terminalSlots(TraceSnapshot(plans=mapOf("queued" to listOf(low))),priorities)
+        assertEquals(listOf(null,null,low),replanned.upcoming)
+    }
     @Test fun recentEventsAndIndependentExecutionPause()=runBlocking{
         val task=TraceTask("fixture","P4",TraceType.MATCHING,"Synthetic film")
         val id=ProcessTrace.begin(task,"Wacht op mutex")

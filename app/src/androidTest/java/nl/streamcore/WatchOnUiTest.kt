@@ -1,5 +1,6 @@
 package nl.streamcore
 
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -41,25 +42,68 @@ class WatchOnUiTest{
     @After fun restore()=runBlocking{
         WatchOn.devices=devices;WatchOn.post=post;WatchOn.clear(context);directory.edit().putString("directory",profiles).commit();CatalogDb.open(context).catalog().run{deleteCatalog(source);deleteActive(source)};Store(context).saveSources(before)
     }
-    private inline fun app(block:()->Unit){try{ActivityScenario.launch(MainActivity::class.java).use{block()}}finally{compose.mainClock.advanceTimeBy(1_000)}}
+    private inline fun app(block:()->Unit){
+        try{ActivityScenario.launch(MainActivity::class.java).use{scenario->
+            lateinit var vm:MainModel
+            scenario.onActivity{vm=androidx.lifecycle.ViewModelProvider(it)[MainModel::class.java]}
+            // Do not navigate through a transient initial catalog while the fixture is loading.
+            until("the fixture source"){vm.initialized && !vm.busy && vm.sources.singleOrNull()?.id==source}
+            block()
+        }}finally{compose.mainClock.advanceTimeBy(1_000)}
+    }
     private fun until(what:String,condition:()->Boolean){try{compose.waitUntil(30_000){condition()}}catch(e:ComposeTimeoutException){throw AssertionError("Not reached: $what. On screen: "+runCatching{compose.onAllNodes(isRoot()).fetchSemanticsNodes().joinToString(" || "){root->words(root).joinToString(" | ").take(1500)}}.getOrDefault("nothing, the app is closed"),e)}}
     /** Synthetic screens only. */
     private fun words(n:SemanticsNode):List<String> = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map{it.text}+n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()+n.children.flatMap(::words)
     private fun shown(m:SemanticsMatcher)=compose.onAllNodes(m).fetchSemanticsNodes().isNotEmpty()
-    /** The list still rebuilds itself just after the start, and a menu that opened on an older row goes with it. */
+    private data class MenuPlacement(val index:Int,val button:Rect,val viewport:Rect,val strip:Rect?){
+        val exposed get()=button.width>0 && button.height>0 &&
+            button.left>=viewport.left-1 && button.right<=viewport.right+1 &&
+            button.top>=viewport.top-1 && button.bottom<=viewport.bottom+1 &&
+            (strip==null || button.bottom<=strip.top+1)
+    }
+    private fun placements(matcher:SemanticsMatcher):List<MenuPlacement>{
+        val viewport=compose.onAllNodesWithTag("catalog-rails-list").fetchSemanticsNodes().firstOrNull()?.boundsInRoot ?: return emptyList()
+        val strip=compose.onAllNodesWithTag("process-strip",useUnmergedTree=true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
+        return compose.onAllNodes(matcher).fetchSemanticsNodes().mapIndexed{i,node->MenuPlacement(i,node.boundsInRoot,viewport,strip)}
+    }
+    /** The fixture is one film in the first rail, after the billboard. Make its real menu reachable. */
     private fun open(what:String,button:String,goal:SemanticsMatcher){
-        var swiped=Float.NaN
-        until(what){
-            val at=compose.onAllNodesWithContentDescription(button).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
-            if(!shown(goal) && at!=null){
-                // On a small screen the highlighted film pushes the row down, under the line of the running processes.
-                // A tap right after a swipe only stops the list, so a round either swipes or taps, never both.
-                if(at.bottom>compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().boundsInRoot.bottom*.8f && at.top!=swiped){
-                    swiped=at.top;compose.onAllNodes(isRoot()).onFirst().performTouchInput{swipeUp(startY=height*.6f,endY=height*.2f)}
-                }else compose.onAllNodesWithContentDescription(button).onFirst().performClick()
-            }
-            shown(goal)
+        val matcher=hasContentDescription(button) and hasClickAction()
+        val rails=compose.onNodeWithTag("catalog-rails-list")
+        until("the catalog rail"){shown(hasTestTag("catalog-rails-list"))}
+        var last=emptyList<MenuPlacement>()
+        // A precomposed lazy item can have a semantics node before it has visible bounds.
+        // ScrollToIndex posts the scroll to the list; wait for its layout and the rail's entry
+        // animation. Never run an unbounded scroll search or mutate the screen inside waitUntil.
+        repeat(3){attempt->
+            if(shown(goal))return
+            if(attempt==1){
+                // A real vertical gesture also works when a new rail snapshot reset the scroll.
+                rails.performTouchInput{swipeUp(startY=height*.85f,endY=height*.15f,durationMillis=400)}
+            }else rails.performScrollToIndex(1)
+            compose.mainClock.advanceTimeBy(350)
+            var previous:MenuPlacement?=null
+            var ready:MenuPlacement?=null
+            try{
+                compose.waitUntil(7_500){
+                    last=placements(matcher)
+                    val current=last.firstOrNull{it.exposed}
+                    if(current!=null && current==previous)ready=current
+                    previous=current
+                    ready!=null
+                }
+            }catch(_:ComposeTimeoutException){return@repeat}
+            val placed=ready ?: return@repeat
+            // Recheck the actual geometry just before the touch; a new snapshot may replace it.
+            val now=placements(matcher).getOrNull(placed.index) ?: return@repeat
+            if(now!=placed || !now.exposed)return@repeat
+            val target=compose.onAllNodes(matcher)[now.index]
+            assertTrue("The menu is inside its scrollable viewport and above the process strip: $now",now.exposed)
+            target.assertIsDisplayed().performTouchInput{click(center)}
+            // A rebuild can close a menu opened on an older row. Give the popup time to settle.
+            try{compose.waitUntil(3_000){shown(goal)};return}catch(_:ComposeTimeoutException){/* try again */}
         }
+        throw AssertionError("Not reached: $what. Last menu placements: $last")
     }
     private suspend fun row()=CatalogDb.open(context).catalog().playableRow(source,"MOVIE",film.id)!!
     private fun arrives(type:String,content:ByteArray)=runBlocking{WatchOn.receive(context,type,content,"MOVIE",listOf(row()))}

@@ -1,6 +1,7 @@
 package nl.streamcore
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.shape.CircleShape
@@ -15,9 +16,20 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+
+/** Exactly seven slots: upcoming work approaches from above; recent results leave below. */
+internal data class TerminalSlots(val upcoming:List<TraceTask?>,val active:List<TraceTask>,val previous:List<TraceTask?>)
+internal fun terminalSlots(snapshot:TraceSnapshot,priorities:Set<String>):TerminalSlots{
+    val upcoming=snapshot.upcoming(priorities).asReversed()
+    val previous=snapshot.previous(priorities).asReversed()
+    val active=snapshot.active.filter{it.priority in priorities}.sortedWith(compareBy<TraceTask>{processOrder.indexOf(it.priority)}.thenBy{it.started})
+    return TerminalSlots(List(3-upcoming.size){null}+upcoming,active,previous+List(3-previous.size){null})
+}
 
 @Composable internal fun ProcessTerminal(priorities:Set<String>,opacity:Float,onOpacity:(Float)->Unit,onClose:()->Unit){
     val live by ProcessTrace.state.collectAsState()
@@ -27,10 +39,13 @@ import kotlinx.coroutines.delay
     var now by remember{mutableLongStateOf(System.currentTimeMillis())}
     LaunchedEffect(live,viewPaused){if(!viewPaused)shown=live}
     LaunchedEffect(viewPaused){while(!viewPaused){now=System.currentTimeMillis();delay(1000)}}
-    val previous=shown.previous(priorities)
-    val active=shown.active.filter{it.priority in priorities}
-    val next=shown.upcoming(priorities)
-    Column(Modifier.fillMaxWidth().heightIn(max=420.dp)){
+    val slots=terminalSlots(shown,priorities)
+    val rowHeight=with(LocalDensity.current){
+        maxOf(40.dp,MaterialTheme.typography.labelMedium.lineHeight.toDp()+MaterialTheme.typography.labelSmall.lineHeight.toDp()+8.dp)
+    }
+    var selected by remember(slots.active.map{it.key}){mutableIntStateOf(0)}
+    val current=slots.active.getOrNull(selected)
+    Column(Modifier.fillMaxWidth().heightIn(max=420.dp).testTag("process-terminal")){
         Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha=terminalAlpha(opacity,0,false))).padding(horizontal=8.dp),
             verticalAlignment=Alignment.CenterVertically){
             Icon(Icons.Default.Info,null,Modifier.size(18.dp))
@@ -39,20 +54,33 @@ import kotlinx.coroutines.delay
             TerminalControl(tr("Uitvoering"),executionPaused){ProcessTrace.pause(it)}
             IconButton(onClick=onClose,modifier=Modifier.size(36.dp)){Icon(Icons.Default.Close,tr("Terminal sluiten"))}
         }
-        Row(Modifier.weight(1f,fill=false),verticalAlignment=Alignment.CenterVertically){
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())){
-            repeat((3-previous.size).coerceAtLeast(0)){i->
-                Box(Modifier.fillMaxWidth().height(40.dp).background(MaterialTheme.colorScheme.surface.copy(alpha=terminalAlpha(opacity,3-i,false))))
+        // On a short/landscape window, scroll the two sides independently. The centre never scrolls.
+        Row(Modifier.height(rowHeight*7).fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+            Column(Modifier.weight(1f).fillMaxHeight()){
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState(),reverseScrolling=true)){
+                    slots.upcoming.forEachIndexed{i,t->TerminalSlot(t,3-i,now,opacity,priorities.size>1,rowHeight,tag="terminal-upcoming-$i")}
+                }
+                val more=slots.active.size>1
+                val nextActive=tr("Volgende actieve taak")
+                Box(Modifier.fillMaxWidth().height(rowHeight).testTag("terminal-active").then(if(more)Modifier.clickable(onClickLabel=nextActive){selected=(selected+1)%slots.active.size} else Modifier)){
+                    if(current!=null)TraceRow(current,0,now,opacity,priorities.size>1,Modifier.fillMaxSize(),if(more)" · ${selected+1}/${slots.active.size}" else "")
+                    else Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha=terminalAlpha(opacity,0,false))).padding(horizontal=8.dp),contentAlignment=Alignment.CenterStart){
+                        Text(if(executionPaused)tr("Uitvoering gepauzeerd") else tr("Geen actieve taak"),style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis)
+                    }
+                }
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())){
+                    slots.previous.forEachIndexed{i,t->TerminalSlot(t,i+1,now,opacity,priorities.size>1,rowHeight,tag="terminal-previous-$i")}
+                }
             }
-            previous.forEachIndexed{i,t->TraceRow(t,previous.size-i,now,opacity,priorities.size>1)}
-            active.forEach{TraceRow(it,0,now,opacity,priorities.size>1)}
-            if(active.isEmpty())Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha=terminalAlpha(opacity,0,false))).padding(8.dp)){
-                Text(if(executionPaused)tr("Uitvoering gepauzeerd") else tr("Geen actieve taak"),style=MaterialTheme.typography.labelMedium)
-            }
-            next.forEachIndexed{i,t->TraceRow(t,i+1,now,opacity,priorities.size>1)}
+            TerminalOpacity(opacity,onOpacity)
         }
-        TerminalOpacity(opacity,onOpacity)
-        }
+    }
+}
+
+@Composable private fun TerminalSlot(task:TraceTask?,distance:Int,now:Long,opacity:Float,multiple:Boolean,height:androidx.compose.ui.unit.Dp,tag:String){
+    Box(Modifier.fillMaxWidth().height(height).testTag(tag)){
+        if(task==null)Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha=terminalAlpha(opacity,distance,false))))
+        else TraceRow(task,distance,now,opacity,multiple,Modifier.fillMaxSize())
     }
 }
 
@@ -83,18 +111,18 @@ internal fun terminalAlpha(value:Float,distance:Int,text:Boolean):Float{
         }
     }
 }
-@Composable private fun TraceRow(task:TraceTask,distance:Int,now:Long,opacity:Float,multiple:Boolean){
+@Composable private fun TraceRow(task:TraceTask,distance:Int,now:Long,opacity:Float,multiple:Boolean,modifier:Modifier=Modifier,suffix:String=""){
     val scheme=MaterialTheme.colorScheme
     val tint=when(task.result){TraceResult.FAILED->scheme.error;TraceResult.SUCCESS,TraceResult.ACTIVE->scheme.primary;else->scheme.onSurfaceVariant}
     val status=when(task.result){TraceResult.SUCCESS->"✓";TraceResult.FAILED->"×";TraceResult.CANCELLED->"–";TraceResult.ACTIVE->"●";TraceResult.PLANNED->"○"}
     val duration=if(task.started==0L)"" else " · "+((if(task.ended>0L)task.ended else now)-(if(task.ended>0L)task.started else task.phaseStarted)).coerceAtLeast(0L)/1000+" s"
-    Row(Modifier.fillMaxWidth().background(scheme.surface.copy(alpha=terminalAlpha(opacity,distance,false))).padding(horizontal=10.dp,vertical=4.dp),
+    Row(modifier.fillMaxWidth().background(scheme.surface.copy(alpha=terminalAlpha(opacity,distance,false))).padding(horizontal=10.dp,vertical=4.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
         Text(status,color=tint.copy(alpha=terminalAlpha(opacity,distance,true)),style=MaterialTheme.typography.labelMedium)
         Icon(when(task.type){TraceType.METADATA->Icons.Default.Storage;TraceType.MATCHING->Icons.Default.CompareArrows;TraceType.POSTER->Icons.Default.Image;TraceType.SYNC->Icons.Default.Sync;TraceType.OFFLINE->Icons.Default.Download},null,Modifier.size(16.dp),tint=scheme.onSurface.copy(alpha=terminalAlpha(opacity,distance,true)))
         Column(Modifier.weight(1f)){
-            Text(task.title,style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis,color=scheme.onSurface.copy(alpha=terminalAlpha(opacity,distance,true)))
-            Text((if(multiple)processName(task.priority)+" · " else "")+task.type.name+(if(task.phase.isBlank())"" else " · "+task.phase)+duration,style=MaterialTheme.typography.labelSmall,maxLines=2,overflow=TextOverflow.Ellipsis,color=tint.copy(alpha=terminalAlpha(opacity,distance,true)))
+            Text(task.title+suffix,style=MaterialTheme.typography.labelMedium,maxLines=1,overflow=TextOverflow.Ellipsis,color=scheme.onSurface.copy(alpha=terminalAlpha(opacity,distance,true)))
+            Text((if(multiple)processName(task.priority)+" · " else "")+task.type.name+(if(task.phase.isBlank())"" else " · "+task.phase)+duration,style=MaterialTheme.typography.labelSmall,maxLines=1,overflow=TextOverflow.Ellipsis,color=tint.copy(alpha=terminalAlpha(opacity,distance,true)))
         }
     }
 }

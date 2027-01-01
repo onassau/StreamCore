@@ -2,9 +2,17 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.5 — Metadata and collections (in development · build 179)
+## v0.9.5 — Metadata, collections and interface maintenance (in development · build 181)
 
-First bounded maintenance increment: metadata turns are owned by the central engine, cancelled callers release their turn, and a rate-limit cooldown keeps the original request waiting at its priority without occupying the turn or recording a title failure; active IPC work stays bounded. Visible collection banners request eligible local films at P1, ahead collections at P2; persisted checks and committed catalog changes prevent per-visit scans. Periodic full-series refresh targets announced or newly released films; changed revisions and manual refresh still work. Future releases more than three calendar months away (or with unknown dates) are Announced. CI and physical acceptance pending; broader card consolidation stays planned.
+**Process bar and diagnostics** (builds 180–181)
+
+The process bar has a fixed space below the page, including search results and help. Only the diagnostic terminal can overlay the content. The bar defaults to half-size text (adjustable in Settings) and stays in place even when there is no work. Its menu can hide it without pausing work; Settings restores the previous display level. The terminal has three planned slots, one fixed active slot and three recent-result slots; tap the active slot to cycle through simultaneous tasks.
+
+Build 180 used the next version number prematurely and was not published. Its Android integration runs exposed the old screen-height assumption in the watch-on-another-device UI test. Build 181 brings this maintenance into v0.9.5, keeps build codes increasing, and tests scrolling inside the actual catalog viewport and tapping the visible media menu above the strip. The required checks and physical acceptance remain open. v0.9.6 remains reserved for roaming profiles.
+
+**Metadata and collections** (build 179)
+
+First bounded maintenance increment: metadata turns are owned by the central engine, cancelled callers release their turn, and a rate-limit cooldown keeps the original request waiting at its priority without occupying the turn or recording a title failure; active IPC work stays bounded. Visible collection banners request eligible local films at P1, ahead collections at P2; persisted checks and committed catalog changes prevent per-visit scans. Periodic full-series refresh targets announced or newly released films; changed revisions and manual refresh still work. Future releases more than three calendar months away (or with unknown dates) are Announced. The exact integrated build 179 passed Android CI and catalog integration; physical acceptance and broader card consolidation stay open.
 
 ## v0.9.4 — One search for everything (signed release · build 178)
 

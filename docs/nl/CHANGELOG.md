@@ -2,9 +2,17 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.5 — Metadata en collecties (in ontwikkeling · build 179)
+## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 181)
 
-Eerste afgebakende onderhoudsstap: de metadata-engine beheert de beurt en geeft die vrij bij annulering; bij een rate-limit blijft dezelfde aanvraag wachtend op haar prioriteit, zonder titelcooldown of bezette beurt. Actief IPC-werk blijft begrensd. Zichtbare collecties vragen hun lokale films op met P1, vooruit met P2. Persistente controles en vastgelegde cataloguswijzigingen voorkomen herhaling per bezoek. Periodieke reekscontrole is beperkt tot aangekondigde of sinds de vorige controle verschenen films; revisiewijzigingen en handmatig vernieuwen blijven werken. Films meer dan drie kalendermaanden weg (of zonder datum) heten Aangekondigd. CI en praktijktest nog open; de bredere kaartsamenvoeging blijft gepland.
+**Procesbalk en diagnostiek** (builds 180–181)
+
+De procesbalk reserveert vaste ruimte, ook bij zoekresultaten en hulp. Alleen de terminal mag over de inhoud vallen. De balk gebruikt standaard halve lettergrootte (instelbaar), blijft staan als er geen taken zijn en is direct te verbergen via het menu. Via Instellingen herstel je de vorige weergave. De terminal heeft drie geplande posities, één vaste actieve positie en drie recente resultaten; tik op de actieve taak om gelijktijdige taken te bekijken.
+
+Build 180 was een ongepubliceerde kandidaat met een te vroeg gebruikt versienummer. In build 181 hoort deze correctie weer bij v0.9.5; de integratietest scrolt binnen de werkelijke catalogusruimte en tikt op het zichtbare mediamenu boven de procesbalk. CI en praktijktest blijven open. v0.9.6 blijft gereserveerd voor meereizende profielen.
+
+**Metadata en collecties** (build 179)
+
+Eerste afgebakende onderhoudsstap: de metadata-engine beheert de beurt en geeft die vrij bij annulering; bij een rate-limit blijft dezelfde aanvraag wachtend op haar prioriteit, zonder titelcooldown of bezette beurt. Actief IPC-werk blijft begrensd. Zichtbare collecties vragen hun lokale films op met P1, vooruit met P2. Persistente controles en vastgelegde cataloguswijzigingen voorkomen herhaling per bezoek. Periodieke reekscontrole is beperkt tot aangekondigde of sinds de vorige controle verschenen films; revisiewijzigingen en handmatig vernieuwen blijven werken. Films meer dan drie kalendermaanden weg (of zonder datum) heten Aangekondigd. Build 179 op develop is technisch groen; de praktijktest en bredere kaartsamenvoeging blijven open.
 
 ## v0.9.4 — Eén zoekveld voor alles (ondertekende release · build 178)
 
