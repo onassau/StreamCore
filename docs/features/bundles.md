@@ -22,6 +22,23 @@ By itself StreamCore joins versions whose cleaned title is the same. A version w
 
 In doubt StreamCore leaves them apart. You decide with the pencil in the details: the same title, or not. Your answer always wins and can be changed.
 
+### Taking a wrong version out
+
+Sometimes two films share a name, and one of them ends up in the bundle of the other.
+
+Before you begin: the film has a match, so you see its description in the details.
+
+1. Open the film and look under **Available streams**.
+2. Open the menu at the version that does not belong.
+3. Choose **Review / change match**, and then **Refuse**.
+
+You are done when the version is gone from the list and stands under **Other versions**, with "Taken out of this bundle by you".
+
+- StreamCore looks the film up again, but never gives it the refused match by itself.
+- **Other versions** also shows films with the same name that never were in the bundle, each with its year or "Year unknown".
+- Changed your mind? Open the menu there and choose **It is the same title after all**.
+- A refusal stays on this device. It is not sent to your other devices.
+
 ### Switching bundles off
 
 **Settings > Appearance > Bundle films and series**. You then see every stream as a card. Decisions that were made stay stored.

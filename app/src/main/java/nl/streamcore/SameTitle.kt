@@ -53,12 +53,11 @@ internal object SameTitle{
         }
     }
     /** Another title after all: details that were stored because they seemed the same go as well. */
-    suspend fun reject(context:Context,titles:CollectionEngine,ref:String,media:Media,language:String)=withContext(Dispatchers.IO){
+    suspend fun reject(context:Context,titles:CollectionEngine,ref:String,media:Media)=withContext(Dispatchers.IO){
         val engine=MetadataEngine.open(context)
         engine.catalog.catalog().playableRow(media.source,media.kind.name,media.id)?.let{titles.decide(ref,it,false)}
         val item=titles.title(ref)?.item ?: return@withContext
-        val key=metadataCacheKey(media,language);val match=engine.cache.match(key)
-        if(match?.provider==item.namespace && match.externalId==item.externalId)engine.cache.remove(key,MetadataFilterIdentity.from(media),language)
+        engine.cache.refuse(MetadataFilterIdentity.from(media),item.namespace,item.externalId)
         titles.resolve(listOf(ref))
     }
 }
@@ -84,7 +83,7 @@ internal object SameTitle{
         if(busy)return
         busy=true;problem=null
         coroutine.launch{
-            try{if(same)SameTitle.confirm(context,titles,ref,media,language,sources) else SameTitle.reject(context,titles,ref,media,language)}
+            try{if(same)SameTitle.confirm(context,titles,ref,media,language,sources) else SameTitle.reject(context,titles,ref,media)}
             catch(e:TimeoutCancellationException){problem=extensionError(e)}catch(e:CancellationException){throw e}
             catch(e:Exception){problem=extensionError(e)}
             finally{busy=false;revision++;settled()}
