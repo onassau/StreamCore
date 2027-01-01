@@ -117,7 +117,7 @@ import kotlinx.coroutines.sync.withLock
 }
 
 private data class LocalDetailResult(val versions:List<LocalStreamVersion>,
-    val evidence:PlaybackEvidence,val currentVisible:Boolean,val currentOutside:Boolean,val otherVersions:List<Media>)
+    val evidence:PlaybackEvidence,val currentVisible:Boolean,val currentOutside:Boolean,val otherVersions:List<NamesakeVersion>,val identity:Pair<String,String>?)
 
 /** Sections opened or closed by hand. A dialog window loses its own saved state when a search replaces it. */
 private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,Boolean>?>{null}
@@ -230,10 +230,13 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
     }
 }
 
-@Composable private fun MatchReviewDialog(reference:Media,candidate:LocalStreamVersion,sourceFor:(Media)->Source?,visual:MetadataVisual?,busy:Boolean,
+@Composable private fun MatchReviewDialog(reference:Media,candidate:LocalStreamVersion,sourceFor:(Media)->Source?,visual:MetadataVisual?,busy:Boolean,canLeave:Boolean,
     dismiss:()->Unit,decide:(String)->Unit){
     val candidateVisual=rememberMetadataVisual(candidate.media)
     var info by remember{mutableStateOf(false)}
+    val own=candidate.confidence==LocalVersionConfidence.CURRENT
+    // Another title language: the metadata made this link, so there is nothing to confirm here.
+    val linked=own || candidate.media.identity().key!=reference.identity().key
     Dialog(onDismissRequest={if(!busy)dismiss()},properties=DialogProperties(usePlatformDefaultWidth=false,securePolicy=protectedCapturePolicy())){
         Surface(Modifier.fillMaxWidth().padding(12.dp),shape=MaterialTheme.shapes.large){
             Column(Modifier.padding(12.dp).heightIn(max=640.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
@@ -247,8 +250,8 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                         ProviderArtwork(candidate.media,sourceFor(candidate.media),Modifier.fillMaxWidth().aspectRatio(2f/3f))
                         Text(candidate.media.title,maxLines=3,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)
                     }
-                    Icon(Icons.Default.CompareArrows,null,Modifier.size(20.dp))
-                    Column(Modifier.weight(1f)){
+                    if(!own)Icon(Icons.Default.CompareArrows,null,Modifier.size(20.dp))
+                    if(!own)Column(Modifier.weight(1f)){
                         Text(tr("Huidige stream"),style=MaterialTheme.typography.labelMedium)
                         ProviderArtwork(reference,sourceFor(reference),Modifier.fillMaxWidth().aspectRatio(2f/3f))
                         Text(reference.title,maxLines=3,overflow=TextOverflow.Ellipsis,style=MaterialTheme.typography.labelSmall)
@@ -262,12 +265,13 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     }
                 }
                 candidate.posterHint?.let{Text(it,style=MaterialTheme.typography.labelMedium,color=MaterialTheme.colorScheme.primary)}
-                if(!candidate.reviewAllowed)Text(tr("Tegenstrijdige gegevens · bekijk toelichting"),color=MaterialTheme.colorScheme.error)
+                if(canLeave)Text(tr("Hoort deze versie er niet bij? Met Afwijzen haal je hem uit de bundel. Je vindt hem terug onder Andere versies."),style=MaterialTheme.typography.bodySmall)
+                if(!candidate.reviewAllowed && !linked)Text(tr("Tegenstrijdige gegevens · bekijk toelichting"),color=MaterialTheme.colorScheme.error)
                 if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){
                     MatchReviewAction(tr("Terug"),Icons.Default.ArrowBack,tr("Weet ik niet / annuleren"),!busy,onClick=dismiss)
-                    MatchReviewAction(tr("Afwijzen"),Icons.Default.Close,tr("Geen match"),!busy,onClick={decide("REJECT")})
-                    MatchReviewAction(tr("Bevestigen"),Icons.Default.Check,tr("Dezelfde titel"),!busy&&candidate.reviewAllowed,true){decide("CONFIRM")}
+                    MatchReviewAction(tr("Afwijzen"),Icons.Default.Close,tr("Geen match"),!busy && (canLeave || !linked),onClick={decide("REJECT")})
+                    MatchReviewAction(tr("Bevestigen"),Icons.Default.Check,tr("Dezelfde titel"),!busy&&candidate.reviewAllowed&&!linked,true){decide("CONFIRM")}
                     MatchReviewAction(tr("Herstellen"),Icons.Default.Refresh,tr("Beslissing herstellen"),!busy&&candidate.confidence in setOf(LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.REJECTED,LocalVersionConfidence.REVIEW_REQUIRED)){decide("RESET")}
                 }
             }
@@ -342,17 +346,15 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                 }.map{v->v.copy(outsideFilters=eligible!=null && PhysicalCatalogKey(v.media.source,v.media.id) !in eligible && !(v.canonicalPeer && scope?.canonicalEligible(vm.dao,v.media)==true))}
                     .sortedWith(compareBy<LocalStreamVersion>{it.outsideFilters}.thenBy{it.confidence.ordinal}.thenBy{it.media.source}.thenBy{it.media.id})
                 val evidence=Store(context).playbackEvidence(listOf(media)+versions.map{it.media})
-                val currentYear=media.identity().year
-                val otherRows=if(currentYear!=null && ids.isNotEmpty())vm.dao.detailCandidates(ids,media.kind.name,media.identity().key) else emptyList()
+                val cache=MetadataCache(MetadataCacheDb.get(context),crypto,vm.engine.db)
                 val unique=mutableSetOf<String>()
-                val others=otherRows.mapNotNull{runCatching{crypto.media(it)}.getOrNull()}
-                    .filter{m->m.identity().year?.let{it!=currentYear}==true && !m.identity().conflict && playableDetailSource(m,enabled.find{it.id==m.source})}
-                    .sortedByDescending{it.identity().year}
-                    .filter{m->
+                val others=WrongMatch.namesakes(vm.engine.db,cache,media,media.identity().year ?: record?.year,language,ids,versions.map{PhysicalCatalogKey(it.media.source,it.media.id)}.toSet())
+                    .filter{other->val m=other.media;playableDetailSource(m,enabled.find{it.id==m.source})}
+                    .filter{other->val m=other.media
                         val id=vm.engine.db.identityIndex().confirmedLogicalId(m.source,m.id,m.kind.name,publication,bundleScope(vm.sources))
                         unique.add(id?.let{"group:"+it} ?: "stream:"+stableId(m.source,m.id))
                     }.take(30)
-                LocalDetailResult(versions,evidence,currentVisible,eligible!=null && key !in eligible,others)
+                LocalDetailResult(versions,evidence,currentVisible,eligible!=null && key !in eligible,others,WrongMatch.identity(cache,media,language))
             }
         }catch(e:CancellationException){throw e}
         catch(_:Exception){local=null;failed=true}
@@ -398,6 +400,24 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
         }}catch(e:CancellationException){throw e}catch(_:Exception){listOf(tr("Matchingdiagnostiek niet beschikbaar"))}
     }
     fun sourceName(m:Media)=enabled.find{it.id==m.source}?.name.orEmpty()
+    /** What the lists show follows at once, also when the background work is switched off. Call with the gate. */
+    suspend fun regroup(m:Media)=ProgressiveIdentityIndex(vm.engine.db,MetadataCacheDb.get(context),vm.engine.crypto,{if(MetadataPreferences(context).automatic())ExtensionPreference(context).read() else null}){ResourcePreferences(context).posterMode()}
+        .process(PendingIdentity(m.kind.name,m.identity().key,2,System.currentTimeMillis()),ids)
+    fun settled(vararg changed:Media){refresh++;answered++;vm.invalidateIdentityIndex();vm.identityRunner.offer(changed.toList(),2)}
+    fun takeBack(other:Media){
+        val known=record ?: return
+        coroutine.launch{
+            try{
+                withContext(Dispatchers.IO){
+                    val cache=MetadataCache(MetadataCacheDb.get(context),vm.engine.crypto,vm.engine.db)
+                    val match=requireNotNull(cache.match(metadataCacheKey(media,language)))
+                    CatalogEngine.gate.withLock{check(cache.accept(MetadataFilterIdentity.from(other),language,known,match,other.identity().year));regroup(other)}
+                    Collections.engine(context).resolve(listOf(vm.engine.crypto.externalRef(match.provider,match.kind,match.externalId)))
+                }
+                reviewError=null;settled(media,other)
+            }catch(e:CancellationException){throw e}catch(_:Exception){reviewError=tr("Match niet gewijzigd. Controleer de huidige bron en gegevens.");refresh++}
+        }
+    }
     val lifecycle=androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     fun play(m:Media,smart:Boolean){
         vm.entryActions.start(coroutine){
@@ -546,7 +566,7 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     ordered.forEach{v->
                         val m=v.media
                         StreamVersionCard(v,sourceName(m),local?.evidence?.tracks?.get(streamTrackKey(m)),vm.resumePosition(m),
-                            play={play(m,false)},progress=vm.progressEntry(m),reference=media,rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(v.confidence==LocalVersionConfidence.CURRENT || v.media.identity().key!=media.identity().key)null else ({reviewError=null;review=v}),watchActions={close->WatchMenuItems(vm,m,close=close)},expandedDetails=streamDetails,episodes=if(isSeries)vm.observedEpisodes(m)?.let{list->seriesSize(list.map{it.season}.distinct().size,list.size)}?.ifBlank{null} ?: tr("Nog niet gecontroleerd") else null,
+                            play={play(m,false)},progress=vm.progressEntry(m),reference=media,rank=byMedia[m]?.takeIf{compare || it.blocked!=null},review=if(local?.identity==null && (v.confidence==LocalVersionConfidence.CURRENT || v.media.identity().key!=media.identity().key))null else ({reviewError=null;review=v}),watchActions={close->WatchMenuItems(vm,m,close=close)},expandedDetails=streamDetails,episodes=if(isSeries)vm.observedEpisodes(m)?.let{list->seriesSize(list.map{it.season}.distinct().size,list.size)}?.ifBlank{null} ?: tr("Nog niet gecontroleerd") else null,
                             inUse=seasons?.parent?.let{it.source==m.source && it.id==m.id && seasons.list.isNotEmpty()}==true,accounts=viaAccounts[detailVersionKey(m)].orEmpty(),source=enabled.find{it.id==m.source},preferences=preferences,original=record?.details?.originalLanguage,choosePoster=if(v.confidence in setOf(LocalVersionConfidence.CURRENT,LocalVersionConfidence.CONFIRMED,LocalVersionConfidence.USER_CONFIRMED,LocalVersionConfidence.POSTER_CONFIRMED)) ({posterChoice=m;posterChoiceError=false}) else null)
                     }
                     if(rejected.isNotEmpty())DetailSection(tr("Afgewezen / te beoordelen relaties · ")+rejected.size){
@@ -560,14 +580,19 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
                     }}
                     if(!isSeries || compact)streams()
                     if(!compact && depth<8)local?.otherVersions?.takeIf{it.isNotEmpty()}?.let{others->
-                        DetailSection(tr("Andere versies · ")+others.size){
-                            others.forEach{other->
+                        DetailSection(tr("Andere versies · ")+others.size,initiallyOpen=others.any{it.refused},id="namesakes:"+others.count{it.refused}){
+                            others.forEach{namesake->
+                                val other=namesake.media
                                 Row(Modifier.fillMaxWidth().clickable{otherDetail=other}.padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
                                     MetadataCardArtwork(other,enabled.find{it.id==other.source},rememberMetadataVisual(other),Modifier.width(38.dp).height(57.dp))
-                                    Text(other.displayTitle()+" · "+other.identity().year,Modifier.weight(1f),style=MaterialTheme.typography.bodyMedium)
+                                    Column(Modifier.weight(1f)){
+                                        Text(other.displayTitle()+" · "+(namesake.year?.toString() ?: tr("Jaar onbekend")),style=MaterialTheme.typography.bodyMedium)
+                                        if(namesake.refused)Text(tr("Door jou uit deze bundel gehaald"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
                                     var actions by remember(other.source,other.id){mutableStateOf(false)}
                                     Box{IconButton(onClick={actions=true}){Icon(Icons.Default.MoreVert,tr("Versieopties"))};DropdownMenu(actions,{actions=false}){
                                         DropdownMenuItem(text={Text(if(vm.isFavorite(other))tr("Favoriet verwijderen") else tr("Favoriet toevoegen"))},onClick={vm.favorite(other);actions=false})
+                                        if(namesake.refused && record!=null)DropdownMenuItem(text={Text(tr("Toch dezelfde titel"))},onClick={actions=false;takeBack(other)})
                                         WatchMenuItems(vm,other){actions=false}
                                     }}
                                 }
@@ -677,10 +702,26 @@ private val LocalOpenSections=staticCompositionLocalOf<SnapshotStateMap<String,B
         }
     },confirmButton={TextButton(onClick={matchingInfo=false}){Text(tr("Sluiten"))}})
     if(edit)MetadataDialog(media){edit=false}
-    review?.let{candidate->MatchReviewDialog(media,allVersions.firstOrNull{detailVersionKey(it.media)==detailVersionKey(candidate.media)} ?: candidate,{m->enabled.find{it.id==m.source}},visual,reviewBusy,{review=null}){decision->
+    review?.let{candidate->MatchReviewDialog(media,allVersions.firstOrNull{detailVersionKey(it.media)==detailVersionKey(candidate.media)} ?: candidate,{m->enabled.find{it.id==m.source}},visual,reviewBusy,local?.identity!=null,{review=null}){decision->
         reviewBusy=true
+        val identity=local?.identity
         coroutine.launch{
             try{
+                // With a known title the word of the user is about that title, whatever the provider calls the stream.
+                if(decision=="REJECT" && identity!=null){
+                    val other=candidate.media
+                    withContext(Dispatchers.IO){
+                        CatalogEngine.gate.withLock{
+                            MetadataCache(MetadataCacheDb.get(context),vm.engine.crypto,vm.engine.db).refuse(MetadataFilterIdentity.from(other),identity.first,identity.second)
+                            regroup(other)
+                        }
+                        Collections.engine(context).resolve(listOf(vm.engine.crypto.externalRef(identity.first,other.kind.name,identity.second)))
+                    }
+                    review=null;settled(media,other)
+                    // The page of the stream itself looks by itself, and shows the choices.
+                    if(candidate.confidence!=LocalVersionConfidence.CURRENT){WrongMatch.lookAgain(context,other,language,ids);refresh++}
+                    return@launch
+                }
                 withContext(Dispatchers.IO){CatalogEngine.gate.withLock{
                     ProgressiveIdentityIndex(vm.engine.db,MetadataCacheDb.get(context),vm.engine.crypto,{if(MetadataPreferences(context).automatic())ExtensionPreference(context).read() else null}){ResourcePreferences(context).posterMode()}.review(media,candidate.media,ids,decision)
                 }}

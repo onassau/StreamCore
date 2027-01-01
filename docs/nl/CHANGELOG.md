@@ -2,9 +2,9 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.4 — Eén kaart per film, en opruimen (in ontwikkeling · build 173)
+## v0.9.4 — Eén kaart per film, en opruimen (in ontwikkeling · build 176)
 
-**Een serie opent als serie** (build 173)
+**Een serie opent als serie** (build 176)
 
 - **Seizoenen staan voorop.** De pagina van een serie zegt hoeveel seizoenen en afleveringen er zijn, en toont per seizoen wat compleet is, wat ontbreekt en wat je zag. Tik op een seizoen voor de afleveringen. Cast en crew volgen direct na de samenvatting.
 - **Afspelen speelt af.** De knop start de volgende aflevering, zoals **Afspelen · S1 A1**. Je kiest niet meer eerst een stream.
@@ -12,9 +12,16 @@ De nieuwste versie staat bovenaan. Achter elke versie staat of het een onderteke
 - **Geen "Alle providerconnecties zijn momenteel bezet" meer bij het openen van een serie.** De lijst met afleveringen is geen stream, maar StreamCore behandelde hem wel zo. Alleen een aflevering afspelen vraagt nog een vrije verbinding.
 - **Wat ontbreekt zie je vanzelf** als je de add-on titels automatisch laat beschrijven. Voor een serie die je opent vraagt hij dat hooguit één keer per dag.
 
+**Een verkeerde film uit een bundel** (build 174)
+
+- **Elke versie kan uit een bundel**, ook als die anders heet dan de kaart. Open het menu bij de versie, kies **Match beoordelen / wijzigen** en dan **Afwijzen**.
+- **Afgewezen blijft afgewezen.** StreamCore zoekt de film opnieuw op, maar geeft hem nooit meer vanzelf die match.
+- **Andere versies toont films met dezelfde naam** die niet in de bundel zitten, met hun jaar. Wat je eruit haalde staat daar ook, met een weg terug.
+- **"60" en "Sixty" tellen als dezelfde naam.** Zijn er twee films met die naam en heeft de stream geen jaar, dan is de keuze aan jou.
+
 **Secties op de pagina van een acteur of maker** (build 171)
 
-- **Je klapt elk deel zelf in en uit.** "In je catalogus", "Mogelijk in je catalogus", "Niet in je catalogus" en "Binnenkort" klap je zelf in en uit. Alles staat eerst open. Titels in een ingeklapte sectie worden gewoon verder opgezocht.
+- **Je klapt elk deel zelf in en uit.** "In je catalogus", "Mogelijk in je catalogus", "Niet in je catalogus" en "Binnenkort" zijn nu secties. Alles staat eerst open. Titels in een ingeklapte sectie worden gewoon verder opgezocht.
 - **Het aantal bij een sectie loopt gelijk met de totalen bovenaan.** Tijdens het herkennen liep het even achter.
 
 ## v0.9.3 — Een snellere app (ondertekende release · build 169)

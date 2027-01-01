@@ -2,15 +2,24 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.4 — One card per film, and a tidy-up (in development · build 173)
+## v0.9.4 — One card per film, and a tidy-up (in development · build 176)
 
-**A series opens as a series** (build 173)
+**A series opens as a series** (build 176)
 
 - **Seasons come first.** The page of a series says how many seasons and episodes there are, and shows each season with what is complete, what is missing and what you saw. A tap on a season opens its episodes. Cast and crew follow right after the summary.
 - **Play plays.** The button starts the next episode, such as **Play · S1 E1**. You no longer choose a stream first.
 - **Sources stay in the background.** "Available streams" is called **Available sources** for a series, and stands closed at the bottom. StreamCore takes the version you opened and, when that one has no episodes, the next certain one.
 - **No more "all provider connections are in use" when you open a series.** The list of episodes is not a stream, but StreamCore treated it as one. Only playing an episode still needs a free connection.
 - **What is missing shows by itself** when you let the add-on describe titles automatically. It asks at most once a day for a series that you open.
+
+**A wrong film out of a bundle** (build 174)
+
+- **Every version in a bundle can be taken out**, also one with another name than the card, and the one you are looking at. Open the menu at the version, choose **Review / change match** and then **Refuse**. Until now that choice was missing for exactly the versions that most often do not belong.
+- **Refused stays refused.** The film is looked up again, but never gets the refused match by itself, in any language. Your answer goes before every automatic match.
+- **Other versions shows films with the same name** that are not in this bundle, each with its year, or "Year unknown". What you took out stands there too, with a way back.
+- **"60" and "Sixty" count as the same name.** When two films share a name and the stream has no year, StreamCore no longer takes the one that happens to be spelled the same, but leaves the choice to you.
+
+A wrong match that is already there stays until you refuse it. A refusal is not sent to your other devices. Not tried on a phone yet.
 
 **Sections on the page of a person** (build 171)
 

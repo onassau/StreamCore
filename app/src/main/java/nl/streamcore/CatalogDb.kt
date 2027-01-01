@@ -287,6 +287,9 @@ interface CatalogDao {
     @Query("SELECT country,category,COUNT(*) AS count FROM ordered_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind GROUP BY country,category ORDER BY CASE WHEN :manual=1 AND MIN(countryRank) IS NULL THEN 1 ELSE 0 END, CASE WHEN :manual=1 THEN MIN(countryRank) END,country, CASE WHEN :manual=1 AND MIN(groupRank) IS NULL THEN 1 ELSE 0 END, CASE WHEN :manual=1 THEN MIN(groupRank) END,category COLLATE NOCASE,category") fun browseGroups(sources:List<String>,kind:String,manual:Boolean=false):Flow<List<BrowseGroup>>
     @Query("SELECT " + MEDIA_COLUMNS + " FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND identityTitle=:normalizedTitle ORDER BY +source,+id LIMIT 100")
     suspend fun detailCandidates(sources:List<String>,kind:String,normalizedTitle:String):List<VisibleCatalog>
+    /** Titles that start like this one, the shortest first: a provider puts its labels behind the name. */
+    @Query("SELECT " + MEDIA_COLUMNS + " FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND kind=:kind AND identityTitle>=:from AND identityTitle<:until ORDER BY length(identityTitle),+source,+id LIMIT 100")
+    suspend fun titlesFrom(sources:List<String>,kind:String,from:String,until:String):List<VisibleCatalog>
     @Query("SELECT * FROM visible_catalog WHERE source=:source AND kind='EPISODE' AND seriesId=:id ORDER BY season,episode,title") suspend fun episodes(source:String,id:String):List<VisibleCatalog>
     @Query("SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND source=:source AND kind='EPISODE' AND seriesId=:id ORDER BY season,episode,title")
     suspend fun playableEpisodes(source:String,id:String):List<VisibleCatalog>

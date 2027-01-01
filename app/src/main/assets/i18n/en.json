@@ -2,6 +2,8 @@
  "language": "en",
  "version": 1,
  "texts": {
+  "Door jou uit deze bundel gehaald": "Taken out of this bundle by you",
+  "Hoort deze versie er niet bij? Met Afwijzen haal je hem uit de bundel. Je vindt hem terug onder Andere versies.": "Does this version not belong here? Refuse takes it out of the bundle. You find it again under Other versions.",
   "\nCatalogusbestand: ": "\nCatalog file: ",
   "\nLaatste PMII-opschoning (losse meting): {0} ms": "\nLast PMII clean-up (separate measurement): {0} ms",
   "\nWorker-tijd: ": "\nWorker time: ",

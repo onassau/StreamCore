@@ -92,6 +92,8 @@ private const val CANDIDATE="source,id,kind,title,identityTitle,releaseYear,rele
     @Query("SELECT "+CANDIDATE+" FROM managed_catalog WHERE hidden=0 AND kind=:kind AND source IN (:sources) AND id IN (:ids)") suspend fun candidatesById(kind:String,sources:List<String>,ids:List<String>):List<CatalogCandidateRow>
     @Query("SELECT * FROM external_decision WHERE ref IN (:refs)") suspend fun decisions(refs:List<String>):List<ExternalDecisionRow>
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun decide(row:ExternalDecisionRow)
+    /** What the user said that these streams are not. */
+    @Query("SELECT * FROM external_decision WHERE decision='REJECT' AND source IN (:sources) AND id IN (:ids)") suspend fun refusals(sources:List<String>,ids:List<String>):List<ExternalDecisionRow>
     @Query("DELETE FROM external_decision WHERE ref=:ref AND source=:source AND id=:id") suspend fun undecide(ref:String,source:String,id:String)
     @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun putLinks(rows:List<ExternalLinkRow>)
     @Query("DELETE FROM external_link WHERE ref=:ref AND source=:source AND id=:id") suspend fun removeLink(ref:String,source:String,id:String)
