@@ -2,9 +2,9 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.4 — One search for everything (in development · build 178)
+## v0.9.4 — One search for everything (signed release · build 178)
 
-[Release notes](docs/releases/v0.9.4.md)
+Published on 1 January 2027. [Release notes](docs/releases/v0.9.4.md)
 
 **A match you choose is stored the first time** (build 178)
 

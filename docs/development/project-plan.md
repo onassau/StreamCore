@@ -4,7 +4,9 @@
 
 > **State now, 29 December 2026:** the [roadmap](roadmap.md) has the current order. This page keeps the history and the reasons. Current state: [What works, and how we know](../what-works.md).
 
-**Baseline: 31 December 2026 — v0.9.3, versionCode 169, signed release published.** [Release notes](../releases/v0.9.3.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.9.3). On the same day: Metadata Companion v0.8.6 (versionCode 28), Synced Devices Mesh v0.8.2 (versionCode 25) and the first release of Offline Travel Cinema, v0.1.0 (versionCode 2).
+**Baseline: 1 January 2027 — v0.9.4, versionCode 178, signed release published.** [Release notes](../releases/v0.9.4.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.9.4). On the same day: Metadata Companion v0.8.7 (versionCode 29).
+
+**Baseline before that: 31 December 2026 — v0.9.3, versionCode 169.** [Release notes](../releases/v0.9.3.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.9.3). On the same day: Metadata Companion v0.8.6 (versionCode 28), Synced Devices Mesh v0.8.2 (versionCode 25) and the first release of Offline Travel Cinema, v0.1.0 (versionCode 2).
 
 **Baseline before that: 26 December 2026 — v0.8.1, versionCode 113.** [Release notes](../releases/v0.8.1.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.8.1). The Companion and Mesh have a signed v0.8.1 as well (both versionCode 22). The previous signed release is [v0.8.0](../releases/v0.8.0.md), versionCode 112.
 

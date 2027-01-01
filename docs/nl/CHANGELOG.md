@@ -2,7 +2,9 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.4 — Eén zoekveld voor alles (in ontwikkeling · build 178)
+## v0.9.4 — Eén zoekveld voor alles (ondertekende release · build 178)
+
+Uitgebracht op 1 januari 2027. [Releasenotes (Engels)](../releases/v0.9.4.md)
 
 **Je gekozen match wordt meteen opgeslagen** (build 178)
 
