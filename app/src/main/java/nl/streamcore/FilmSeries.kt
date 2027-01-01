@@ -93,7 +93,7 @@ internal data class SeriesFilm(val entry:ExternalEntry,val position:Int,val stor
     val available get()=links.isNotEmpty()
     /** The catalog has a title like this, but nothing that proves it is this film. */
     val possible get()=!available && entry.state==Availability.POSSIBLE
-    fun upcoming(now:Long=System.currentTimeMillis())=entry.releaseDate?.let{it>now}==true
+    fun upcoming(now:Long=System.currentTimeMillis())=entry.releaseDate?.let{it>now} ?: (entry.state==Availability.SOON)
 }
 internal enum class SeriesOrder(private val nl:String){RELEASE("Op jaartal"),STORY("Tijdlijn"),OWN("Mijn volgorde");val label get()=tr(nl)}
 internal data class FilmSeries(val key:String,val title:String,val description:String,val rank:Int,val note:String,val attribution:String,val films:List<SeriesFilm>,

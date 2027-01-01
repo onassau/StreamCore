@@ -71,6 +71,8 @@ internal class MetadataSession(val client:MetadataServiceClient,val trace:String
         phase(tr("Wacht op metadata-mutex"));enter()
         return answer
     }
+    /** Network work is complete: do not nest the metadata turn with an independent catalog write gate. */
+    suspend fun networkFinished(){releaseAfterCleanup({withContext(NonCancellable+Dispatchers.Main.immediate){client.close()}}){leave()}}
     suspend fun open(){phase(tr("Companion verbinden / status"));client.connect();client.status()}
     suspend fun refresh(match:RememberedMetadataMatch,language:String,known:MetadataRecord?=null)=keepArtwork(client.refresh(match,language),known,match)
     /** A known identity is only refreshed. Otherwise title evidence decides, and [choose] where that is not enough. */

@@ -12,7 +12,7 @@ class UpcomingTitleTest{
     @Test fun onlyATitleThatIsNotThereAndNotOutIsStillToCome(){
         val later=releaseMillis("2027-05-07")
         for(s in listOf(Availability.SOON,Availability.MISSING,Availability.POSSIBLE,Availability.REMOVED))assertTrue(s.name,stillToCome(s,later,now))
-        assertFalse(stillToCome(Availability.AVAILABLE,later,now));assertFalse(stillToCome(Availability.SOON,null,now));assertFalse(stillToCome(Availability.SOON,now,now))
+        assertFalse(stillToCome(Availability.AVAILABLE,later,now));assertTrue(stillToCome(Availability.SOON,null,now));assertFalse(stillToCome(Availability.MISSING,null,now));assertFalse(stillToCome(Availability.SOON,now,now))
     }
     @Test fun theDateCorrectsTheStateOfTheLastImport(){
         val past=releaseMillis("2027-03-01");val later=releaseMillis("2027-05-07")

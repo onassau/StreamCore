@@ -135,7 +135,7 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
     if(!subject.query.valid()){DetailLookupGate.suppress(gateKey,LOOKUP_PAUSE);return false}
     if(subject.state!=null || subject.match!=null)return false
     // The open page or list looks up its own titles; this must not take the turn in between.
-    if(ProcessQueueState.state.value.let{it.detail || it.visible>0} || ProcessTrace.executionPaused.value)return false
+    if(ProcessQueueState.state.value.let{it.detail || it.visible>0 || it.collectionsVisible>0} || ProcessTrace.executionPaused.value)return false
     val priority=ProcessTrace.identityPriority(task,IdentityBackground.activeKind)
     return try{
         MetadataEngine.session(context,choice,ProcessTrace.media(media,"P"+priority,language),priority,tr("Companion verbinden / status"),skipIfBusy={false}){
@@ -145,6 +145,7 @@ private suspend fun acquireBucketMetadata(context:Context,engine:CatalogEngine,t
                 lookup(subject){search,ranking->
                     if(ranking.choices.size>W.MAX_PREFETCH)null else byPoster(subject,search,ranking,lookups.references(subject)){lookups.withoutPoster(subject)}
                 }.also{found->if(found is MetadataAnswer.Found){
+                    networkFinished()
                     phase(tr("Wacht op catalogusmutex / guarded save"))
                     CatalogEngine.gate.withLock{
                         lookups.commit(subject,found,row){
