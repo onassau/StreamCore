@@ -2,6 +2,10 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
+## v0.9.5 — Metadata and collections (in development · build 179)
+
+First bounded maintenance increment: metadata turns are owned by the central engine, cancelled callers release their turn, and rate-limit cooldown does not occupy the turn. Visible collection banners request eligible local films at P1, ahead collections at P2; persisted checks and committed catalog changes prevent per-visit scans. Future releases more than three calendar months away (or with unknown dates) are Announced. CI and physical acceptance pending; broader card consolidation stays planned.
+
 ## v0.9.4 — One search for everything (signed release · build 178)
 
 Published on 1 January 2027. [Release notes](docs/releases/v0.9.4.md)

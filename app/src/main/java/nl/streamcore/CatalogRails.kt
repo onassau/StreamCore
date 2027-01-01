@@ -343,8 +343,18 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
                         RailHeader(rail,scope.kind==MediaKind.SERIES,openRail?.let{{it(rail)}},swipeRail?.takeIf{rail.entries.size>1}?.let{{it(rail)}})
                         if(rail.series.isNotEmpty()){
                             val seen=seenFilms(vm)
-                            LazyRow(state=rememberListFrom(top),horizontalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(horizontal=16.dp)){
-                                items(rail.series.take(SERIES_RAIL_LIMIT),key={it.key},contentType={"series"}){s->FilmSeriesCard(s,seen,quietly(Modifier.width(264.dp))){openSeries(s.key)}}
+                            val row=rememberListFrom(top)
+                            val banners=rail.series.take(SERIES_RAIL_LIMIT)
+                            val queue=rememberCollectionQueue(vm,banners,active && !paused)
+                            SideEffect{val keys=banners.map{it.key};if(queue.shown!=keys)queue.shown=keys}
+                            LaunchedEffect(row,list,queue){snapshotFlow{
+                                if(list.layoutInfo.visibleItemsInfo.none{it.key=="rail:"+rail.key})emptyList()
+                                else if(row.isScrollInProgress || list.isScrollInProgress)emptyList()
+                                else row.layoutInfo.visibleItemsInfo.mapNotNull{it.key as? String}
+                            }.distinctUntilChanged().collectLatest{keys->delay(300);queue.look(keys.filter{it in queue.shown})}}
+                            DisposableEffect(queue){onDispose{queue.look(emptyList())}}
+                            LazyRow(state=row,horizontalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(horizontal=16.dp)){
+                                items(banners,key={it.key},contentType={"series"}){s->FilmSeriesCard(s,seen,quietly(Modifier.width(264.dp)),busy=queue.current==s.key){openSeries(s.key)}}
                             }
                             return@Column
                         }

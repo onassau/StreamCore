@@ -331,7 +331,7 @@ internal fun workGroup(e:WorkEntry,now:Long)=when{
     Column(Modifier.fillMaxWidth().clickable(onClickLabel=tr("Details"),onClick=open).semantics(mergeDescendants=true){}.testTag("work:"+e.title.title)){
         Box{
             ExternalPoster(e.ref,e.title.title,Modifier.fillMaxWidth().aspectRatio(2f/3f).alpha(bright),path=e.title.poster.orEmpty())
-            AvailabilityBadge(state,Modifier.align(Alignment.BottomStart).padding(3.dp),label=if(checking)tr("Controleren…") else state.label)
+            AvailabilityBadge(state,Modifier.align(Alignment.BottomStart).padding(3.dp),label=if(checking)tr("Controleren…") else availabilityLabel(state,e.released))
         }
         Text(e.title.title,Modifier.padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
         Text(listOfNotNull(e.title.year?.toString() ?: tr("Jaar onbekend"),e.title.roles.joinToString(", "){jobName(it)}.ifBlank{null}).joinToString(" · "),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant,maxLines=2,overflow=TextOverflow.Ellipsis)

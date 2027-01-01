@@ -53,7 +53,7 @@ internal fun keepArtwork(fresh:MetadataRecord,known:MetadataRecord?,match:Rememb
 }
 
 /** One conversation with the extension, while it holds the turn. */
-internal class MetadataSession(val client:MetadataServiceClient,val trace:String,private val priority:Int,private val ref:(MetadataRecord)->String={""}){
+internal class MetadataSession(val client:MetadataServiceClient,val trace:String,private val priority:Int,private val gate:PriorityGate,private val ref:(MetadataRecord)->String={""}){
     private var held=false
     private var settled=true
     var outcome=TraceResult.CANCELLED;private set
@@ -61,9 +61,16 @@ internal class MetadataSession(val client:MetadataServiceClient,val trace:String
     fun phase(text:String)=ProcessTrace.phase(trace,text)
     fun done(text:String){outcome=TraceResult.SUCCESS;reason=text}
     fun failed(e:Exception){outcome=TraceResult.FAILED;reason=ProcessTrace.failure(e)}
-    fun owns(){held=true}
-    suspend fun enter(){DetailLookupGate.mutex.lock(priority);held=true}
-    fun leave(){if(held){held=false;DetailLookupGate.mutex.unlock()}}
+    internal suspend fun enter(){gate.lock(priority);held=true}
+    internal fun tryEnter():Boolean=gate.tryLock().also{held=it}
+    internal fun leave(){if(held){held=false;gate.unlock()}}
+    /** A human decision is not exclusive work. Rejoin the priority queue only after the decision. */
+    suspend fun <T> awaitChoice(block:suspend ()->T):T{
+        leave();phase(tr("Wacht op beoordeling"))
+        val answer=block()
+        phase(tr("Wacht op metadata-mutex"));enter()
+        return answer
+    }
     suspend fun open(){phase(tr("Companion verbinden / status"));client.connect();client.status()}
     suspend fun refresh(match:RememberedMetadataMatch,language:String,known:MetadataRecord?=null)=keepArtwork(client.refresh(match,language),known,match)
     /** A known identity is only refreshed. Otherwise title evidence decides, and [choose] where that is not enough. */
@@ -87,7 +94,7 @@ internal class MetadataSession(val client:MetadataServiceClient,val trace:String
         }
     }
     /** The lookup of a card: the title decides, and otherwise the poster when the user allows that. */
-    suspend fun lookupCard(context:Context,engine:MetadataEngine,s:MetadataSubject):MetadataAnswer=lookup(s){search,ranking->
+    suspend fun lookupCard(context:Context,engine:MetadataEngine,s:MetadataSubject):MetadataAnswer=withTimeout(120_000L){lookup(s){search,ranking->
         if(ResourcePreferences(context).posterMode()!=PosterMatching.AUTO || !allowsAutomaticVisualMetadata(s.media,s.learned))null
         else byPoster(s,search,ranking,engine.references(s).ifEmpty{
             withContext(Dispatchers.IO){
@@ -96,7 +103,7 @@ internal class MetadataSession(val client:MetadataServiceClient,val trace:String
             }
             engine.references(s)
         }){engine.withoutPoster(s)}
-    }
+    }}
     /** Candidate posters against the artwork of the user's own streams. */
     suspend fun byPoster(s:MetadataSubject,search:HeadlessSearch,ranking:MatchRanking,references:List<PosterFingerprint>,noPoster:suspend ()->Boolean={false}):MetadataPick?{
         // Without a poster to compare with, time only helps when the poster can still arrive.
@@ -158,15 +165,20 @@ internal class MetadataEngine(private val context:Context,val db:MetadataCacheDb
             val app=context.applicationContext
             MetadataEngine(app,MetadataCacheDb.get(app),CatalogDb.open(app),Store(app).catalogCrypto())
         }
-        /** Takes the turn only when nobody has it. The session that follows gives it back. */
-        fun tryEnter()=DetailLookupGate.mutex.tryLock()
-        /** Runs [block] with a client and a trace, and always closes, gives the turn back and ends the trace. [entered]: the turn was taken by [tryEnter]. */
-        suspend fun <T> session(context:Context,choice:ExtensionChoice,task:TraceTask,priority:Int,phase:String=tr("Wacht op metadata-mutex"),entered:Boolean=false,block:suspend MetadataSession.()->T):T{
+        private val turnGate=PriorityGate()
+        /** Manual requests use the same turn; no caller can acquire the raw gate. */
+        suspend fun <T> turn(priority:Int,block:suspend ()->T):T=turnGate.withLock(priority,block)
+        fun urgentWaiting()=turnGate.wanted()
+        /** All preparation happens before acquisition. Even a cancelled setup cannot strand a turn. */
+        suspend fun <T> session(context:Context,choice:ExtensionChoice,task:TraceTask,priority:Int,phase:String=tr("Wacht op metadata-mutex"),skipIfBusy:(()->T)?=null,block:suspend MetadataSession.()->T):T{
             val crypto=withContext(Dispatchers.IO){Store(context).catalogCrypto()}
-            val trace=ProcessTrace.begin(task,phase)
-            val session=MetadataSession(MetadataServiceClient(context,choice,trace),trace,priority){r->crypto.externalRef(r.provider,r.kind,r.externalId)}
-            if(entered)session.owns()
-            try{return session.block()}
+            val trace=ProcessTrace.begin(task,tr("Wacht op metadata-mutex"))
+            val session=MetadataSession(MetadataServiceClient(context,choice,trace),trace,priority,turnGate){r->crypto.externalRef(r.provider,r.kind,r.externalId)}
+            try{
+                if(skipIfBusy!=null){if(!session.tryEnter())return skipIfBusy()}else session.enter()
+                if(phase!=tr("Wacht op metadata-mutex"))session.phase(phase)
+                return session.block()
+            }
             catch(e:TimeoutCancellationException){session.failed(e);throw e}
             catch(e:CancellationException){throw e}
             catch(e:Exception){session.failed(e);throw e}

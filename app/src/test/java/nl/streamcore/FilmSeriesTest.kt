@@ -131,4 +131,12 @@ class FilmSeriesTest{
         for(bad in listOf(s.copy(timeline=listOf(ExternalMoment("3"))),s.copy(timeline=listOf(ExternalMoment("1"),ExternalMoment("1"))),s.copy(items=listOf(item("1"),item("1"))),s.copy(items=listOf(item("1"),item("2","SERIES")))))assertFalse(bad.valid())
         val index=listOf(ExternalSeriesRef("f.x","Reeks"));assertEquals(index,ListsCodec.seriesIndex(ListsCodec.seriesIndex(index)))
     }
+    @Test fun announcementsUseThreeCalendarMonths(){
+        val today=java.time.LocalDate.of(2027,1,1)
+        fun date(y:Int,m:Int,d:Int)=java.time.LocalDate.of(y,m,d).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+        assertFalse(announcedRelease(date(2027,4,1),today))
+        assertTrue(announcedRelease(date(2027,4,2),today))
+        assertTrue(announcedRelease(date(2030,1,1),today))
+        assertTrue(announcedRelease(null,today))
+    }
 }

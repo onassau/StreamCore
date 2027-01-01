@@ -3,93 +3,98 @@ package nl.streamcore
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.*
 
 /** One collection whose films are looked up now: the [films] that still have something to gain. Priority 1 is on screen, 2 is ahead. */
 internal data class CollectionJob(val key:String,val title:String,val films:List<SeriesFilm>,val priority:Int)
 
-/**
- * The collections of the overview, looked up one after another as if each of them was opened. What is on screen goes first, then
- * what follows below it, then what was scrolled past, and last the collections that the filters leave out: one of those
- * can get its first certain film this way. Holds nothing but what this visit already did; the results are stored by [SeriesMetadata].
- */
+/** A collection banner virtually exposes its local films. The window has the same bound as ordinary posters. */
 internal class CollectionQueue{
-    /** The overview as it is filtered and sorted now. */
     var shown by mutableStateOf<List<String>>(emptyList())
-    /** Empty while another page lies over the overview. */
     var visible by mutableStateOf<Set<String>>(emptySet())
-    private var last by mutableStateOf<String?>(null)
     var current by mutableStateOf<String?>(null)
-    /** The user switched automatic metadata off. */
     var off by mutableStateOf(false)
-    /** How many titles below the screen may be looked up; null is all of them, and the rest as well. */
-    var limit by mutableStateOf<Int?>(null)
-    /** Per film whether it was in the catalog when it was done. One that gets there since has its details still to come. */
-    private val done=mutableStateMapOf<String,Boolean>()
-    /** [keys] in the order of the screen. */
-    fun look(keys:List<String>){visible=keys.toSet();keys.lastOrNull()?.let{last=it}}
-    fun finished(films:List<SeriesFilm>){films.forEach{done[it.ref]=it.available}}
-    private fun left(s:FilmSeries)=s.films.filter{(it.available || it.possible) && done[it.ref]!=it.available}
-    /** Everything that may be looked up now, the most urgent first. */
-    fun jobs(all:List<FilmSeries>):Sequence<CollectionJob>{
+    var limit by mutableIntStateOf(25)
+    /** Actual eligible references from the durable metadata cache, not a per-visit done list. */
+    var pending by mutableStateOf<Set<String>>(emptySet())
+    fun look(keys:List<String>){visible=keys.toSet()}
+    fun window(all:List<FilmSeries>):List<CollectionJob>{
+        if(visible.isEmpty())return emptyList()
         val known=all.associateBy{it.key}
         val list=shown.mapNotNull(known::get)
-        val at=list.indexOfFirst{it.key==last}
-        val room=limit
-        val below=list.drop(at+1).filter{it.key !in visible}.let{next->room?.let{most->
-            var titles=0
-            next.takeWhile{s->(titles<most).also{titles+=s.films.count{it.available || it.possible}}}
-        } ?: next}
-        val rest=if(room!=null)emptyList() else{
-            val listed=list.mapTo(HashSet()){it.key}
-            list.take(at+1).filter{it.key !in visible}+all.filter{it.key !in listed}
+        val at=list.indexOfLast{it.key in visible}
+        if(at<0)return emptyList()
+        val seen=hashSetOf<String>()
+        var remaining=limit.coerceAtLeast(0)
+        return (list.filter{it.key in visible}+list.drop(at+1)).mapNotNull{s->
+            val priority=if(s.key in visible)1 else 2
+            val candidates=s.films.filter{(it.available || it.possible) && seen.add(it.ref)}
+            val films=if(priority==1)candidates else candidates.take(remaining).also{remaining-=it.size}
+            films.takeIf{it.isNotEmpty()}?.let{CollectionJob(s.key,s.title,it,priority)}
         }
-        return (list.asSequence().filter{it.key in visible}+below+rest).map{s->CollectionJob(s.key,s.title,left(s),if(s.key in visible)1 else 2)}.filter{it.films.isNotEmpty()}
+    }
+    fun jobs(all:List<FilmSeries>)=window(all).mapNotNull{job->
+        job.films.filter{it.ref in pending}.takeIf{it.isNotEmpty()}?.let{job.copy(films=it)}
     }
     fun next(all:List<FilmSeries>)=jobs(all).firstOrNull()
-    /** Something on screen waits while [job] is not, or no longer, on screen. */
-    fun overtaken(job:CollectionJob,all:List<FilmSeries>)=(job.priority>1 || job.key !in visible) && next(all)?.priority==1
-    /** Collections with something left to look up, also the ones that have to wait for Wi-Fi. */
-    fun waiting(all:List<FilmSeries>)=all.count{left(it).isNotEmpty()}
+    fun overtaken(job:CollectionJob,all:List<FilmSeries>)=
+        window(all).none{it.key==job.key && it.priority==job.priority} ||
+            (job.priority>1 && next(all)?.priority==1)
 }
-/** On mobile data, or with a battery that has to last, the queue stays near the screen. */
-internal fun collectionLimit(titles:Int)=titles.takeIf{it<=50}
 
-/** Works for as long as the overview is open, also under a collection or a film that was opened from it. */
-@Composable internal fun rememberCollectionQueue(vm:MainModel,all:List<FilmSeries>?):CollectionQueue{
+/** The active screen is the only one that requests its virtual titles. */
+@Composable internal fun rememberCollectionQueue(vm:MainModel,all:List<FilmSeries>?,screenActive:Boolean=true):CollectionQueue{
     val context=LocalContext.current.applicationContext
     val sources=vm.sources.filter{it.enabled}.map{it.id}
     val revision by MetadataPreferences.changes.collectAsState()
     val language=remember(context,revision){MetadataPreferences(context).language()}
     val queue=remember(sources,language){CollectionQueue()}
+    val owner=remember(queue){Any()}
+    val plan=remember(owner){"collections:"+System.identityHashCode(owner)}
     val latest by rememberUpdatedState(all.orEmpty())
-    val active=all!=null && sources.isNotEmpty() && !vm.busy && !vm.importing
+    val active=screenActive && all!=null && sources.isNotEmpty() && !vm.busy && !vm.importing
     LaunchedEffect(queue,revision){queue.off=!MetadataPreferences(context).visibleAutomatic()}
+    LaunchedEffect(queue,active,revision){
+        if(!active)return@LaunchedEffect
+        val cache=withContext(Dispatchers.IO){MetadataCacheDb.get(context)}
+        val catalog=withContext(Dispatchers.IO){CatalogDb.open(context)}
+        // Same committed catalog changes that underpin Time Machine, even when history is disabled.
+        val updates=merge(snapshotFlow{queue.window(latest)}.map{},catalog.invalidationTracker.createFlow("active_catalog","external_link","external_title").map{},
+            cache.invalidationTracker.createFlow("metadata_match","metadata_cache","metadata_check").map{},flow{while(true){delay(60_000);emit(Unit)}})
+        updates.conflate().collect{
+            delay(350)
+            queue.pending=try{SeriesMetadata.pending(context,queue.window(latest).flatMap{it.films},sources)}
+            catch(e:CancellationException){throw e}catch(_:Exception){emptySet()}
+        }
+    }
     LaunchedEffect(queue,active){
         try{snapshotFlow{if(!active || queue.off)emptyList() else queue.jobs(latest).toList()}.collect{jobs->
-            ProcessQueueState.collections(jobs.flatMap{it.films}.distinctBy{it.ref}.size)
-            ProcessTrace.plan(PLAN,jobs.take(4).map{TraceTask("collection:${it.key}","P${it.priority}",TraceType.METADATA,it.title)})
-        }}finally{ProcessQueueState.collections(0);ProcessTrace.plan(PLAN,emptyList())}
+            ProcessQueueState.collections(owner,jobs.filter{it.priority==1}.sumOf{it.films.size},jobs.filter{it.priority==2}.sumOf{it.films.size})
+            ProcessTrace.plan(plan,jobs.take(4).map{TraceTask("collection:${it.key}","P${it.priority}",TraceType.METADATA,it.title)})
+        }}finally{ProcessQueueState.collections(owner,0,0);ProcessTrace.plan(plan,emptyList())}
     }
     LaunchedEffect(queue,active){
         if(!active)return@LaunchedEffect
         try{while(true){
-            queue.limit=collectionLimit(withContext(Dispatchers.IO){lookAheadTitles(context)})
+            queue.limit=withContext(Dispatchers.IO){lookAheadTitles(context)}
             // Looked at again after a while: Wi-Fi or a charger can have come.
             val job=withTimeoutOrNull(30_000){snapshotFlow{if(queue.off)null else queue.next(latest)}.first{it!=null}} ?: continue
             if(!PriorityExecution.enabled(job.priority)){delay(1000);continue}
             queue.current=job.key
             val finished=try{unless({queue.overtaken(job,latest)}){lookUp(context,job,sources)}}
-                catch(e:TimeoutCancellationException){true}catch(e:CancellationException){throw e}catch(_:Exception){true/* One collection never holds up the others. */}
+                catch(e:TimeoutCancellationException){false}catch(e:CancellationException){throw e}catch(_:Exception){false}
             queue.current=null
-            if(finished==true)queue.finished(job.films)
+            if(finished==true){
+                // Recheck because recognition can have made a formerly possible film available.
+                queue.pending=try{SeriesMetadata.pending(context,queue.window(latest).flatMap{it.films},sources)}catch(e:CancellationException){throw e}catch(_:Exception){emptySet()}
+                if(queue.next(latest)?.films?.map{it.ref}==job.films.map{it.ref})delay(1500)
+            }
             // The extension asked for a pause, or this kind of work was switched off meanwhile.
             else if(finished==false)delay(5000)
         }}finally{queue.current=null}
     }
     return queue
 }
-private const val PLAN="collections"
 /** False: not done, and worth another try later. */
 private suspend fun lookUp(context:android.content.Context,job:CollectionJob,sources:List<String>)=
     SeriesMetadata.recognise(context,job.films,sources,job.priority) && SeriesMetadata.complete(context,job.films.filter{it.available},sources,job.priority)

@@ -108,7 +108,7 @@ internal const val MAX_TITLE_SEARCHES=5
         Box{
             ExternalPoster(film.ref,film.entry.title,Modifier.fillMaxWidth().aspectRatio(2f/3f).alpha(.38f))
             Icon(if(soon)Icons.Default.Info else Icons.Default.Search,null,Modifier.align(Alignment.Center).background(Color.Black.copy(alpha=.6f),androidx.compose.foundation.shape.CircleShape).padding(10.dp).size(22.dp),tint=Color.White)
-            AvailabilityBadge(if(soon)Availability.SOON else if(film.available)Availability.REMOVED else film.entry.state,Modifier.align(Alignment.BottomStart).padding(3.dp),label=when{checking->tr("Controleren…");soon->Availability.SOON.label;film.available->Availability.REMOVED.label;else->film.entry.state.label})
+            AvailabilityBadge(if(soon)Availability.SOON else if(film.available)Availability.REMOVED else film.entry.state,Modifier.align(Alignment.BottomStart).padding(3.dp),label=when{checking->tr("Controleren…");soon->availabilityLabel(Availability.SOON,film.entry.releaseDate);film.available->Availability.REMOVED.label;else->film.entry.state.label})
         }
         Text(film.entry.title,Modifier.padding(top=6.dp).alpha(.7f),style=MaterialTheme.typography.labelLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
         Text(film.entry.year?.toString() ?: tr("Jaar onbekend"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
@@ -289,8 +289,11 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
                 Statistic(hours(total),if(runtimes.size==p.available)tr("speelduur in catalogus") else tr("speelduur van {0} films",runtimes.size))
                 if(watched in 1 until total)Statistic(hours(total-watched),tr("nog te gaan"))
             }
-            val soon=p.total-p.released
+            val upcoming=films.filter{it.upcoming()}
+            val announced=upcoming.count{announcedRelease(it.entry.releaseDate)}
+            val soon=upcoming.size-announced
             if(soon>0)Statistic("$soon",tr("binnenkort"))
+            if(announced>0)Statistic("$announced",tr("Aangekondigd"))
         }
     }
 }
@@ -407,7 +410,7 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
                         Text(shown?.let{if(it.size==1)tr("1 collectie") else tr("{0} collecties",it.size)}.orEmpty(),Modifier.weight(1f).padding(vertical=8.dp),style=MaterialTheme.typography.titleMedium)
                         if(filter.copy(inCatalog=false).active || !catalog)TextButton(onClick={films=0;rating=0f;popular=false;complete=false;catalog=true;story=false;watch=SeriesWatch.ALL;genre=""}){Text(tr("Filters wissen"))}
                     }
-                    if(all==null || all.isNotEmpty())QueueLine(queue,all)
+                    if(queue.off)Text(tr("Automatische metadata staat uit"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if(shown==null)items(4,key={"waiting:$it"}){Surface(Modifier.fillMaxWidth().aspectRatio(16f/9f),shape=MaterialTheme.shapes.medium,color=MaterialTheme.colorScheme.surfaceContainer){}}
@@ -418,17 +421,6 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
             items(shown.orEmpty(),key={it.key}){s->FilmSeriesCard(s,seen,quietly(Modifier.fillMaxWidth()),busy=queue.current==s.key){open(s.key)}}
         }
     }
-}
-/** How far the queue is. Always there, so nothing moves when it is done. */
-@Composable private fun QueueLine(queue:CollectionQueue,all:List<FilmSeries>?){
-    val waiting=remember(queue,all){derivedStateOf{queue.waiting(all.orEmpty())}}.value
-    Text(when{
-        all==null->tr("Collecties worden geladen…")
-        queue.off->tr("Automatische metadata staat uit")
-        waiting==0->tr("Alle collecties zijn bijgewerkt")
-        queue.limit!=null && all!=null && queue.next(all)==null->if(waiting==1)tr("Nog 1 collectie bij te werken · verder op wifi") else tr("Nog {0} collecties bij te werken · verder op wifi",waiting)
-        else->if(waiting==1)tr("Nog 1 collectie bij te werken") else tr("Nog {0} collecties bij te werken",waiting)
-    },Modifier.padding(bottom=6.dp).testTag("collection-queue"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
 }
 @Composable private fun <T> MenuChip(label:String,on:Boolean,values:List<T>,selected:T,name:(T)->String,icon:androidx.compose.ui.graphics.vector.ImageVector?=null,choose:(T)->Unit){
     var menu by remember{mutableStateOf(false)}

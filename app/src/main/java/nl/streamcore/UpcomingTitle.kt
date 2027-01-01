@@ -70,7 +70,7 @@ private suspend fun requestUpcoming(context:Context,ref:String,item:ExternalList
     val match=RememberedMetadataMatch(choice.component.flattenToString(),choice.fingerprint,item.namespace,item.externalId,item.title,item.kind,null,null)
     return PriorityExecution.run(0){
         MetadataEngine.session(context,choice,TraceTask("upcoming:$ref","P0",TraceType.METADATA,item.title),0){
-            enter();open()
+            open()
             refresh(match,language).also{done(tr("Metadata verwerkt"))}
         }
     }

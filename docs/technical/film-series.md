@@ -66,3 +66,8 @@ Catalog schema 19 adds `external_series` (name, rank, refresh state), `external_
 Catalog schema 20 (v0.9.2) adds `external_series_edit`: per profile and series the films that you added or left out. The title of an added film is kept as long as a profile uses it. Shared changes stand there once, next to those of the profiles, and their newest state per series is kept in an encrypted file.
 
 A series is stored per extension, but only one extension is in use. Since v0.8.12 a series that another extension stored under the same id continues under the one in use: its films stay visible, it is read again first, and the own order and ignored suggestions move along. If the extension in use already has the series, only that one stays, with its own order if there is one. This happens when the list of series is read, and once after the update.
+
+
+## v0.9.5 — Incremental collection requests
+
+Visible collection banners expose local available or possible member films as virtual P1 cards, with following banners as bounded P2. Eligibility is rebuilt using persisted metadata and check records, committed active-catalog/link/title changes (the same catalog basis as Time Machine), and periodic local reevaluation of expired checks. Opening a screen does not by itself mark collections stale. External collection discovery and its existing refresh policy remain intact. Upcoming dates within three calendar months are Soon; later or unknown dates are Announced. No broad unfinished-collection counter is shown.

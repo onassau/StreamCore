@@ -430,6 +430,37 @@ internal object SeriesMetadata{
     private val failed=java.util.concurrent.ConcurrentHashMap<String,Long>()
     /** The film that is being recognised now, for its card. */
     val checking=MutableStateFlow<String?>(null)
+    /** Read actual local work, not the number of collections visited. No call to the add-on. */
+    suspend fun pending(context:Context,films:List<SeriesFilm>,sources:List<String>):Set<String> = withContext(Dispatchers.IO){
+        val prefs=MetadataPreferences(context)
+        val choice=ExtensionPreference(context).read() ?: return@withContext emptySet()
+        if(!prefs.visibleAutomatic())return@withContext emptySet()
+        val language=prefs.language();val engine=MetadataEngine.open(context)
+        val library=SeriesSync.library(context);val titles=Collections.engine(context)
+        val learned=TitleRulePreferences(context).read()
+        val now=android.os.SystemClock.elapsedRealtime()
+        val result=linkedSetOf<String>()
+        suspend fun needs(media:Media,recognise:Boolean):Boolean{
+            if((failed[metadataCacheKey(media,language)] ?: 0L)>now)return false
+            if(media.identity().conflict || media.presentationIdentity(learned).conflict)return false
+            val subject=engine.subject(media,language,choice,learned,sources)
+            return if(recognise)subject.query.valid() && subject.wantsLookup() && !engine.recentAutomatic(subject)
+                else !requiresTitleReview(media,learned) && subject.state==null && subject.match==null
+        }
+        for(film in films.distinctBy{it.ref}){
+            ensureActive()
+            if(film.available){
+                val media=library.media(film,sources)
+                if(media!=null && needs(media,false))result+=film.ref
+            }
+            if(film.possible){
+                for(link in titles.links(film.ref).filter{!it.confirmed && it.row.source in sources}.take(VERSIONS)){
+                    if(needs(engine.crypto.media(link.row),true)){result+=film.ref;break}
+                }
+            }
+        }
+        result
+    }
     /**
      * Looks up the titles that may be a film of a series, as their own card would do when it is on screen. Only what the
      * regular matching accepts turns "possible" into "available"; a title that proves to be another film is let go.
@@ -476,7 +507,7 @@ internal object SeriesMetadata{
         val learned=TitleRulePreferences(context).read()
         if(!presentationMetadataQuery(media,language,learned).valid() || media.identity().conflict || media.presentationIdentity(learned).conflict)return true
         val subject=engine.subject(media,language,choice,learned,sources)
-        if(!subject.wantsLookup() || engine.recent(subject) || DetailLookupGate.blocked(subject.gate))return true
+        if(!subject.wantsLookup() || engine.recentAutomatic(subject) || DetailLookupGate.blocked(subject.gate))return true
         var again=true
         while(true){
             while(!PriorityExecution.allowed(priority)){currentCoroutineContext().ensureActive();if(!PriorityExecution.enabled(priority))return false;delay(150)}
@@ -484,16 +515,15 @@ internal object SeriesMetadata{
             val pause=PriorityExecution.run(priority){
                 try{
                     MetadataEngine.session(context,choice,ProcessTrace.media(media,"P$priority",language),priority,tr("Mogelijke titel herkennen")){
-                        enter()
                         val row=engine.row(subject)
-                        if(row==null || !engine.unchanged(subject) || engine.recent(subject))return@session
+                        if(row==null || !engine.unchanged(subject) || engine.recentAutomatic(subject))return@session
                         started();open()
                         val answer=lookupCard(context,engine,subject)
                         currentCoroutineContext().ensureActive()
                         if(answer is MetadataAnswer.Found)engine.commit(subject,answer,row){prefs.visibleAutomatic() && prefs.language()==language}
-                        if(answer==MetadataAnswer.Nothing)engine.checked(subject)
-                        // Unsure or refused: not the same question again every time that the page changes.
-                        failed[key]=now()+UNSURE
+                        // The normal durable evidence keys also change when the catalog changes.
+                        engine.unanswered(subject,answer)
+                        if(answer is MetadataAnswer.Unsure && !answer.settled)failed[key]=now()+UNSURE
                         done(if(answer is MetadataAnswer.Found)tr("Metadata verwerkt") else tr("Geen zekere match"))
                     }
                     LookupPause()
@@ -543,7 +573,6 @@ internal object SeriesMetadata{
             val ran=PriorityExecution.run(priority){
                 try{
                     MetadataEngine.session(context,choice,ProcessTrace.media(media,"P$priority",language),priority,tr("Filmreeks aanvullen")){
-                        enter()
                         val row=engine.row(subject)
                         if(row!=null && engine.unchanged(subject)){
                             open()

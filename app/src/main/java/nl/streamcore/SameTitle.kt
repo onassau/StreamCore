@@ -44,7 +44,6 @@ internal object SameTitle{
         val match=RememberedMetadataMatch(choice.component.flattenToString(),choice.fingerprint,item.namespace,item.externalId,item.title,item.kind,null,media.identity().year,"MANUAL")
         if(!match.valid())return
         MetadataEngine.session(context,choice,ProcessTrace.media(media,"P0",language),0,tr("Bevestigde titel ophalen")){
-            enter()
             val subject=engine.subject(media,language,choice,learned,sources);val row=engine.row(subject)
             if(row!=null && !(subject.match?.origin=="MANUAL" && subject.match.externalId==item.externalId && subject.match.provider==item.namespace)){
                 open();engine.commit(subject,MetadataAnswer.Found(refresh(match,language),"MANUAL"),row)

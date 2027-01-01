@@ -32,7 +32,9 @@ internal object MetadataRateControl {
             while(true){
                 val prefs=MetadataPreferences(context)
                 val interval=prefs.manualInterval().takeIf{it>0} ?: prefs.learnedInterval()
-                val remaining=maxOf(last+interval-SystemClock.elapsedRealtime(),DetailLookupGate.remaining(DetailLookupGate.rateKey(choice)))
+                val cooldown=DetailLookupGate.remaining(DetailLookupGate.rateKey(choice))
+                if(cooldown>0)throw MetadataServiceError(nl.streamcore.ipc.MetadataWire.RATE_LIMIT,(cooldown+999)/1000)
+                val remaining=last+interval-SystemClock.elapsedRealtime()
                 if(remaining<=0){last=SystemClock.elapsedRealtime();break}
                 trace?.let{ProcessTrace.phase(it,tr("Aanvraaglimiet · wachten"))}
                 delay(remaining.coerceIn(1L,500L))

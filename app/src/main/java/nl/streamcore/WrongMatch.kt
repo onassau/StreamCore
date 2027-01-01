@@ -32,7 +32,6 @@ internal object WrongMatch{
             val engine=MetadataEngine.open(context);val subject=engine.subject(media,language,choice,learned,sources)
             if(!subject.wantsLookup() || DetailLookupGate.blocked(DetailLookupGate.rateKey(choice)))return
             MetadataEngine.session(context,choice,ProcessTrace.media(media,"P0",language),0){
-                enter()
                 val row=engine.row(subject)
                 if(row!=null && engine.unchanged(subject)){
                     open()

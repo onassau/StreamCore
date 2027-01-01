@@ -129,6 +129,12 @@ internal fun Availability.icon()=when(this){
     Text("",Modifier.padding(top=6.dp).clearAndSetSemantics{},style=MaterialTheme.typography.labelLarge)
     Text("",Modifier.clearAndSetSemantics{},style=MaterialTheme.typography.labelSmall)
 }
+/** A quarter means three calendar months, not 90 fixed days. Dates from the extension are UTC dates. */
+internal fun announcedRelease(releaseDate:Long?,today:LocalDate=LocalDate.now()):Boolean =
+    releaseDate==null || java.time.Instant.ofEpochMilli(releaseDate).atZone(java.time.ZoneOffset.UTC).toLocalDate().isAfter(today.plusMonths(3))
+internal fun availabilityLabel(state:Availability,releaseDate:Long?,today:LocalDate=LocalDate.now())=
+    if(state==Availability.SOON && announcedRelease(releaseDate,today))tr("Aangekondigd") else state.label
+
 /** Colour is never the only signal: every state has its own symbol and text. */
 @Composable internal fun AvailabilityBadge(state:Availability,modifier:Modifier=Modifier,filled:Boolean=true,label:String=state.label){
     val color by animateColorAsState(state.color(),tween(300),label="availability")
@@ -152,7 +158,7 @@ internal fun Availability.icon()=when(this){
     Column(modifier.fillMaxWidth().helpTopic("card.missing").clickable(onClickLabel=tr("Details"),onClick=open).semantics(mergeDescendants=true){}.testTag("external:"+title.ref)){
         Box{
             ExternalPoster(title.ref,title.title,Modifier.fillMaxWidth().aspectRatio(2f/3f).alpha(if(title.state==Availability.POSSIBLE)1f else .55f))
-            AvailabilityBadge(title.state,Modifier.align(Alignment.BottomStart).padding(3.dp))
+            AvailabilityBadge(currentState(title.state,title.releaseDate),Modifier.align(Alignment.BottomStart).padding(3.dp),label=availabilityLabel(currentState(title.state,title.releaseDate),title.releaseDate))
             if(watched)Icon(Icons.Default.Bookmark,tr("Op watchlist"),Modifier.align(Alignment.TopEnd).padding(6.dp).size(20.dp),tint=MaterialTheme.colorScheme.primary)
         }
         Text(title.title,Modifier.padding(top=6.dp),style=MaterialTheme.typography.labelLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
@@ -235,7 +241,7 @@ internal fun Availability.icon()=when(this){
                     ImmersiveDetailsHeader(media,null,record?.let{MetadataVisual(it,poster)},false,poster={ExternalPoster(ref,item.title,it)}){scroll.value}
                     Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
                         notice?.let{ArrivalNote(it,item.title,title.state==Availability.AVAILABLE)}
-                        AvailabilityBadge(state,filled=false)
+                        AvailabilityBadge(state,filled=false,label=availabilityLabel(state,releaseMillis(item.released)))
                         Text(when(state){
                             Availability.AVAILABLE->tr("Gevonden in je catalogus.")
                             Availability.POSSIBLE->tr("Er is een titel die hierop lijkt. Kies hieronder zelf of het dezelfde is.")

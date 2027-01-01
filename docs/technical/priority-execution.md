@@ -86,3 +86,8 @@ The collections on screen are P1, the others P2; "Ahead" counts their films. P3 
 - **What leaves the screen gets priority −1**: P2, after everything in view and before the rest of the catalog. A comparison of its posters that is still running gives way. A title that was just matched keeps its turn.
 - **How far P2 looks** depends on the charger, the network and the battery (`lookAheadTitles`), and is the same for the catalog, search, Discover and the pages of rows (`RailsAhead`). Titles are checked in parts of 40, so the first lookup does not wait for the last check, and a title that needs nothing is not checked again on the next stop.
 - **P3 and P4 may also start while a stored title plays on a TV and this device is charging** (`CatchUp`), also with the app open. P0 to P2 still go first and paused groups stay paused.
+
+
+## v0.9.5 — Engine-owned metadata turns
+
+All sessions acquire their turn in `MetadataEngine` after preparation, release through `finally`, and do not hold it while waiting for manual selection or a rate-limit cooldown. Screens submit requests rather than lock the shared gate. Collection banners publish virtual local-film demand at P1 when visible and P2 ahead within the poster look-ahead budget; P1 and P2 share existing admission rules. This is a bounded maintenance step, not the complete planned card-engine consolidation.

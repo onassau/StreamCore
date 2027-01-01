@@ -11,7 +11,6 @@ import kotlinx.coroutines.*
 
 /** One detail lookup at a time; no requests from grid composition. Negative results are short lived. */
 internal object DetailLookupGate{
-    val mutex=PriorityGate()
     private val negative=linkedMapOf<String,Long>()
     @Synchronized fun remaining(key:String):Long{
         val now=android.os.SystemClock.elapsedRealtime()
@@ -138,7 +137,6 @@ internal object DetailLookupGate{
         try{
             MetadataEngine.session(context,choice,ProcessTrace.media(media,"P0",language),0){
                 ProcessQueueState.detail(true)
-                enter()
                 if(retry==0 && engine.recent(subject)){status=tr("Recent getoetst");return@session}
                 phase(tr("Cache controleren"))
                 if(!engine.unchanged(subject)){status=tr("Metadata gewijzigd; opgeslagen keuze blijft behouden.");return@session}
@@ -159,11 +157,7 @@ internal object DetailLookupGate{
                     ProcessQueueState.detail(false)
                     // Waiting for a human is not exclusive network work. Retain the
                     // session but release the shared gate; the guarded save still rejects stale writes.
-                    leave()
-                    phase(tr("Wacht op beoordeling"))
-                    val chosen=withTimeout(240_000L){pick.await()}
-                    phase(tr("Wacht op metadata-mutex"))
-                    enter()
+                    val chosen=awaitChoice{withTimeout(240_000L){pick.await()}}
                     ProcessQueueState.detail(true)
                     selection=null;choices=emptyList();busy=true
                     MetadataPick(chosen,selectedOrigin,visualProof.takeIf{selectedOrigin=="AUTO_VISUAL"},posters[chosen.handle])

@@ -328,7 +328,11 @@ private fun DiscoveryContext.openPick(candidate:SwipeCandidate,coroutine:Corouti
         Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){
             Text(candidate.title,style=MaterialTheme.typography.titleMedium,maxLines=2,overflow=TextOverflow.Ellipsis)
             note?.let{Text(it,style=MaterialTheme.typography.bodySmall,color=AvailableGreen)}
-            if(view!=null)AvailabilityBadge(if(media!=null)Availability.AVAILABLE else view.info?.state?.takeIf{it!=Availability.AVAILABLE} ?: Availability.MISSING,filled=false)
+            if(view!=null){
+                val date=releaseMillis(view.info?.item?.released)
+                val state=if(media!=null)Availability.AVAILABLE else currentState(view.info?.state?.takeIf{it!=Availability.AVAILABLE} ?: Availability.MISSING,date)
+                AvailabilityBadge(state,filled=false,label=availabilityLabel(state,date))
+            }
         }
         if(media!=null)IconButton(onClick={c.vm.play(media)}){Icon(Icons.Default.PlayArrow,candidate.title+tr(" afspelen"),tint=MaterialTheme.colorScheme.primary)}
         else Icon(Icons.Default.ChevronRight,null)

@@ -76,4 +76,19 @@ class PriorityExecutionTest {
         assertFalse(gate.tryLock())
         gate.unlock();assertTrue(gate.tryLock())
     }
+    @Test fun cancelledOwnerAlwaysReleasesTurn()=runBlocking{
+        val gate=PriorityGate()
+        val entered=CompletableDeferred<Unit>()
+        val owner=launch{gate.withLock(2){entered.complete(Unit);awaitCancellation()}}
+        entered.await()
+        val next=async{gate.withLock(1){true}}
+        owner.cancelAndJoin()
+        assertTrue(withTimeout(2000L){next.await()})
+        assertTrue(gate.tryLock());gate.unlock()
+    }
+    @Test fun visibleCollectionFilmsAreCountedInP1NotP2(){
+        val bar=queueActions(QueueSnapshot(collectionsVisible=3,collections=7),5,"MOVIE",null)
+        assertEquals(3,bar.single{it.id=="P1"}.count)
+        assertEquals(7,bar.single{it.id=="P2"}.count)
+    }
 }
