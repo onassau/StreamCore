@@ -6,7 +6,9 @@ import nl.streamcore.ipc.MetadataWire as W
 
 /** Everything one lookup was based on. Its answer is stored only while all of this is still the same. */
 internal data class MetadataSubject(val media:Media,val language:String,val choice:ExtensionChoice,val learned:Set<String>,val sources:List<String>,
-    val state:CachedMetadata?,val match:RememberedMetadataMatch?,val checks:List<String>){
+    val state:CachedMetadata?,val match:RememberedMetadataMatch?,val checks:List<String>,
+    /** What the user said that this stream is not. */
+    val refused:Set<String> = emptySet()){
     val key=metadataCacheKey(media,language)
     val gate=gateKey(key,choice)
     val query=presentationMetadataQuery(media,language,learned)
@@ -41,6 +43,7 @@ internal fun lookupPause(e:Exception,detail:Boolean=false):LookupPause{
     }
 }
 internal const val LOOKUP_PAUSE=300_000L
+private const val MAX_ASKED=4
 
 /** A refreshed record keeps the pictures that the extension left out this time. */
 internal fun keepArtwork(fresh:MetadataRecord,known:MetadataRecord?,match:RememberedMetadataMatch):MetadataRecord{
@@ -50,7 +53,7 @@ internal fun keepArtwork(fresh:MetadataRecord,known:MetadataRecord?,match:Rememb
 }
 
 /** One conversation with the extension, while it holds the turn. */
-internal class MetadataSession(val client:MetadataServiceClient,val trace:String,private val priority:Int){
+internal class MetadataSession(val client:MetadataServiceClient,val trace:String,private val priority:Int,private val ref:(MetadataRecord)->String={""}){
     private var held=false
     private var settled=true
     var outcome=TraceResult.CANCELLED;private set
@@ -67,12 +70,21 @@ internal class MetadataSession(val client:MetadataServiceClient,val trace:String
     suspend fun lookup(s:MetadataSubject,choose:suspend (HeadlessSearch,MatchRanking)->MetadataPick?):MetadataAnswer{
         phase(tr("Zoeken of vernieuwen"))
         s.match?.let{return MetadataAnswer.Found(refresh(it,s.language,s.state?.record),it.origin)}
-        val (search,ranking)=searchRankedMetadata(s.query,client::search)
-        if(ranking.choices.isEmpty())return MetadataAnswer.Nothing
-        val pick=automaticTextMetadataMatch(s.media,s.learned,s.query,ranking)?.let{MetadataPick(it)} ?: choose(search,ranking) ?: return MetadataAnswer.Unsure(settled)
-        phase(tr("Details ophalen"))
-        val record=client.details(search,pick.candidate)
-        return MetadataAnswer.Found(record.copy(posterBase64=record.posterBase64 ?: pick.poster),pick.origin,pick.proof)
+        val (search,first)=searchRankedMetadata(s.query,client::search)
+        var left=search.candidates;var ranking=first
+        // A candidate does not say who it is until its details are here. The title that the user refused goes before the others are weighed.
+        if(s.refused.isNotEmpty() && ranking.choices.size in 2..MAX_ASKED)for(c in ranking.choices)if(ref(client.details(search,c)) in s.refused)left=left.filter{it.handle!=c.handle}
+        if(left.size<search.candidates.size)ranking=rankMetadataMatches(s.query,left)
+        while(true){
+            if(ranking.choices.isEmpty())return MetadataAnswer.Nothing
+            val pick=automaticTextMetadataMatch(s.media,s.learned,s.query,ranking)?.let{MetadataPick(it)} ?: choose(search,ranking) ?: return MetadataAnswer.Unsure(settled)
+            phase(tr("Details ophalen"))
+            val record=client.details(search,pick.candidate)
+            if(s.refused.isNotEmpty() && pick.origin!="MANUAL" && ref(record) in s.refused){
+                left=left.filter{it.handle!=pick.candidate.handle};ranking=rankMetadataMatches(s.query,left);continue
+            }
+            return MetadataAnswer.Found(record.copy(posterBase64=record.posterBase64 ?: pick.poster),pick.origin,pick.proof)
+        }
     }
     /** The lookup of a card: the title decides, and otherwise the poster when the user allows that. */
     suspend fun lookupCard(context:Context,engine:MetadataEngine,s:MetadataSubject):MetadataAnswer=lookup(s){search,ranking->
@@ -105,7 +117,9 @@ internal class MetadataEngine(private val context:Context,val db:MetadataCacheDb
     val cache=MetadataCache(db,crypto,catalog)
     suspend fun subject(media:Media,language:String,choice:ExtensionChoice,learned:Set<String>,sources:List<String>):MetadataSubject=withContext(Dispatchers.IO){
         val key=metadataCacheKey(media,language)
-        MetadataSubject(media,language,choice,learned,sources,cache.readState(key),cache.match(key),RecentMetadataChecks.keys(context,media,choice,language,learned))
+        val refused=cache.refused(MetadataFilterIdentity.from(media));val checks=RecentMetadataChecks.keys(context,media,choice,language,learned)
+        // Without the title that the user refused it is another question.
+        MetadataSubject(media,language,choice,learned,sources,cache.readState(key),cache.match(key),if(refused.isEmpty())checks else checks.map{stableId(it,*refused.sorted().toTypedArray())},refused)
     }
     suspend fun recent(s:MetadataSubject)=withContext(Dispatchers.IO){RecentMetadataChecks.recent(db,s.checks)}
     suspend fun checked(s:MetadataSubject)=withContext(Dispatchers.IO){RecentMetadataChecks.completed(db,s.checks)}
@@ -148,8 +162,9 @@ internal class MetadataEngine(private val context:Context,val db:MetadataCacheDb
         fun tryEnter()=DetailLookupGate.mutex.tryLock()
         /** Runs [block] with a client and a trace, and always closes, gives the turn back and ends the trace. [entered]: the turn was taken by [tryEnter]. */
         suspend fun <T> session(context:Context,choice:ExtensionChoice,task:TraceTask,priority:Int,phase:String=tr("Wacht op metadata-mutex"),entered:Boolean=false,block:suspend MetadataSession.()->T):T{
+            val crypto=withContext(Dispatchers.IO){Store(context).catalogCrypto()}
             val trace=ProcessTrace.begin(task,phase)
-            val session=MetadataSession(MetadataServiceClient(context,choice,trace),trace,priority)
+            val session=MetadataSession(MetadataServiceClient(context,choice,trace),trace,priority){r->crypto.externalRef(r.provider,r.kind,r.externalId)}
             if(entered)session.owns()
             try{return session.block()}
             catch(e:TimeoutCancellationException){session.failed(e);throw e}

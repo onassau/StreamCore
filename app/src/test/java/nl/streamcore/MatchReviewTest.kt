@@ -23,4 +23,13 @@ class MatchReviewTest{
         val groups=reviewedGroups(listOf(e("a"),e("b"),e("c"),e("d")),listOf(ReviewEdge("a","b","CONFIRM")))
         assertEquals(setOf("USER_CONFIRMED","PROVISIONAL"),groups.map{it.confidence}.toSet())
     }
+    @Test fun aRefusedStreamLeavesTheOthersTogether(){
+        val out=IdentityEvidence("c",2026,refused=setOf("id"))
+        val rows=listOf(e("a",id="id"),e("b"),out)
+        assertEquals(listOf("a","b"),reviewedGroups(rows,emptyList()).single().keys)
+        assertFalse(pairCompatible(rows[0],out));assertTrue(pairCompatible(rows[1],out))
+        val poster=PosterFingerprint(List(6){123456789L},67)
+        val year=listOf(e("a",null,"id"),e("b",null),IdentityEvidence("c",null,refused=setOf("id")))
+        assertEquals(listOf("a","b"),posterGroups(year,emptyList(),year.associate{it.key to poster},emptyList()).single().keys)
+    }
 }
