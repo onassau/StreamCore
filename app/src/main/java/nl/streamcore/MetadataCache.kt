@@ -218,6 +218,11 @@ internal class MetadataCache(internal val db:MetadataCacheDb,internal val crypto
         var committed=false
         val write:suspend (()->Unit)->Unit = write@{ invalidateAll ->
             if(guard!=null && !guard())return@write
+            // The user said that this stream is another title. Only the user can come back on that.
+            if(identity!=null && match!=null){
+                val ref=crypto.externalRef(match.provider,match.kind,match.externalId)
+                if(ref in refused(identity)){if(match.origin=="MANUAL")catalog!!.collections().undecide(ref,identity.source,identity.id) else return@write}
+            }
             // All production cache mutations share this lease; do not invalidate on failed CAS.
             if(requireUnchanged || refreshOf!=null){
                 val current=db.cache().retained(key)
@@ -298,6 +303,35 @@ internal class MetadataCache(internal val db:MetadataCacheDb,internal val crypto
                 db.knowledge().audit(KnowledgeAuditRow(at=System.currentTimeMillis(),action="REVIEW",outcome="ACCEPTED",amount=1))
             }
         }
+    private suspend fun bucket(i:MetadataFilterIdentity)=catalog?.catalog()?.identityBucketForLocator(i.source,i.id,i.kind,i.title,i.releaseDate)?.takeIf{it.isNotBlank()}
+        ?: mediaIdentity(i.kind,i.title,i.releaseDate).key
+    /** The titles that the user said this stream is not. A provider number that was given to another title starts anew. */
+    suspend fun refused(identity:MetadataFilterIdentity):Set<String>{
+        val rows=catalog?.collections()?.refusals(listOf(identity.source),listOf(identity.id)).orEmpty();if(rows.isEmpty())return emptySet()
+        val title=bucket(identity)
+        return rows.filter{it.identityTitle==title}.map{it.ref}.toSet()
+    }
+    /** The user says that this stream is not this title: what was stored because it seemed so goes, in every language, and it does not come back by itself. */
+    suspend fun refuse(identity:MetadataFilterIdentity,provider:String,externalId:String)=IdentityPublication.mutateScoped{invalidateAll->
+        invalidateLocator(identity,invalidateAll)
+        requireNotNull(catalog).collections().decide(ExternalDecisionRow(crypto.externalRef(provider,identity.kind,externalId),identity.source,identity.id,
+            bucket(identity),"REJECT",System.currentTimeMillis()))
+        for(language in metadataLanguages.keys){
+            val key=identity.key(language);val match=match(key)
+            val same=if(match!=null)match.provider==provider && match.externalId==externalId
+                else readState(key)?.record?.let{it.provider==provider && it.externalId==externalId}==true
+            if(same)forget(key)
+        }
+    }
+    /** The user says that this stream is this title after all. */
+    suspend fun accept(identity:MetadataFilterIdentity,language:String,record:MetadataRecord,match:RememberedMetadataMatch,sourceYear:Int?):Boolean{
+        IdentityPublication.mutateScoped{invalidateAll->invalidateLocator(identity,invalidateAll);for(l in metadataLanguages.keys)forget(identity.key(l))}
+        return save(identity.key(language),record,identity=identity,language=language,match=match.copy(sourceYear=sourceYear,origin="MANUAL"))
+    }
+    private suspend fun forget(key:String){
+        db.withTransaction{db.cache().remove(key);db.cache().removeMatch(key);db.links().remove(key)}
+        db.known.forget(key)
+    }
     suspend fun remove(key:String,identity:MetadataFilterIdentity?=null,language:String?=null)=IdentityPublication.mutateScoped{invalidateAll->
         require(identity==null || language!=null && identity.key(language)==key)
         invalidateLocator(identity,invalidateAll)
