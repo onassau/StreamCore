@@ -17,9 +17,9 @@ You already have an IPTV subscription. StreamCore turns its endless list into so
 | | Stable | In development |
 | --- | --- | --- |
 | Branch | [`main`](https://github.com/onassau/StreamCore/tree/main) | [`develop`](https://github.com/onassau/StreamCore/tree/develop) |
-| Version | **v0.9.3** (build 169) | **v0.9.3** (build 169) |
+| Version | **v0.9.3** (build 169) | **v0.9.4** (build 171) |
 | Get it | [**Download the app**](https://github.com/onassau/StreamCore/releases/tag/v0.9.3) | [Test build](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| What’s new | [Changes in v0.9.3](CHANGELOG.md#v093--a-faster-app-signed-release--build-169) | [Changes in v0.9.3](CHANGELOG.md#v093--a-faster-app-signed-release--build-169) |
+| What’s new | [Changes in v0.9.3](CHANGELOG.md#v093--a-faster-app-signed-release--build-169) | [Changes in v0.9.4](CHANGELOG.md#v094--one-card-per-film-and-a-tidy-up-in-development--build-171) |
 <!-- /version -->
 
 New here? Go to [Get started](#get-started). Test builds install next to the stable app: [how that works](docs/guide/installation.md#test-builds).
