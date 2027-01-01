@@ -307,7 +307,7 @@ internal class BundleKnowledge(private val db:CatalogDb,private val md:MetadataC
                     val payloads=metadataLanguages.keys.mapNotNull{cache.readState(identity.key(it))?.record}.map{it.provider to it.externalId}.distinct()
                     val item=itemKey(identity);val decision=decisionKey(item,entry.namespace,entry.externalId)
                     val prior=md.knowledge().decision(decision)
-                    val outcome=decidePeerKnowledge(entry,current.values.filterNotNull(),payloads,prior?.status=="REJECTED",rejectedStreamHasIdentity(row,entry,incoming),push)
+                    val outcome=decidePeerKnowledge(entry,current.values.filterNotNull(),payloads,prior?.status=="REJECTED" || crypto.externalRef(entry.namespace,entry.kind,entry.externalId) in cache.refused(identity),rejectedStreamHasIdentity(row,entry,incoming),push)
                     when(outcome){
                         PeerDecision.SAME->equal+=row to entry
                         PeerDecision.REJECTED->Unit

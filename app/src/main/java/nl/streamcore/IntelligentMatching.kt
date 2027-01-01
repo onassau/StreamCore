@@ -5,9 +5,11 @@ internal data class MatchRanking(val choices:List<HeadlessCandidate>,val automat
 internal fun rankMetadataMatches(query:MetadataQuery,candidates:List<HeadlessCandidate>):MatchRanking{
     val title=SearchNormalizer.normalize(query.title)
     fun exact(c:HeadlessCandidate)=title.isNotBlank() && listOfNotNull(c.title,c.originalTitle).any{SearchNormalizer.normalize(it)==title}
+    fun spelled(c:HeadlessCandidate)=title.isNotBlank() && listOfNotNull(c.title,c.originalTitle).any{sameTitleName(it,query.title)}
     val sameKind=candidates.filter{it.kind==query.kind}.distinctBy{it.handle}
-    val matches=sameKind.filter{exact(it)}
-    val compatible=matches.filter{query.year==null || it.year==query.year}
+    // "Gone in 60 Seconds" and "Gone in Sixty Seconds" are two films with one name. Without a year either can be meant.
+    val matches=sameKind.filter{spelled(it)}
+    val compatible=if(query.year==null)matches else matches.filter{it.year==query.year}.let{same->same.filter{exact(it)}.ifEmpty{same}}
     val plausible=if(compatible.isNotEmpty())compatible else if(matches.isNotEmpty())matches else sameKind
     val sorted=plausible.sortedWith(compareByDescending<HeadlessCandidate>{query.year!=null && it.year==query.year}
         .thenByDescending{it.year ?: 0}.thenByDescending{it.votes ?: 0}.thenBy{it.handle})
@@ -36,6 +38,15 @@ private fun onlyLongerTitle(query:MetadataQuery,sameKind:List<HeadlessCandidate>
 }
 private val partNames=setOf("i","ii","iii","iv","v","vi","vii","viii","ix","x","part","deel","chapter","hoofdstuk","volume","vol","season","seizoen")
 private fun words(title:String)=title.split(wordBreak).map(SearchNormalizer::normalize).filter{it.isNotBlank()}
+/** The same name, also when one of them writes a number as a word. */
+internal fun sameTitleName(a:String,b:String):Boolean{
+    val x=SearchNormalizer.normalize(a)
+    return x.isNotBlank() && (x==SearchNormalizer.normalize(b) || spelledName(a)==spelledName(b))
+}
+private val units=listOf("","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen")
+private val tens=listOf("","","twenty","thirty","forty","fifty","sixty","seventy","eighty","ninety")
+private fun spelledName(title:String)=words(title).joinToString(""){w->
+    w.takeIf{it.length<=2 && it.all{c->c in '0'..'9'} && it[0]!='0'}?.toInt()?.let{if(it<20)units[it] else tens[it/10]+units[it%10]} ?: w}
 private val wordBreak=Regex("[^\\p{L}\\p{M}\\p{N}'’]+")
 
 internal data class PosterCandidateChoice(val recommended:HeadlessCandidate?,val automatic:HeadlessCandidate?,val reason:String="")
@@ -51,7 +62,7 @@ internal fun rankPosterMatches(query:MetadataQuery,candidates:List<HeadlessCandi
     val title=SearchNormalizer.normalize(query.title)
     val plausible=candidates.filter{c->c.kind==query.kind &&
         (query.year==null || c.year==null || query.year==c.year)}.distinctBy{it.handle}
-    fun exact(c:HeadlessCandidate)=title.isNotBlank() && listOfNotNull(c.title,c.originalTitle).any{SearchNormalizer.normalize(it)==title}
+    fun exact(c:HeadlessCandidate)=title.isNotBlank() && listOfNotNull(c.title,c.originalTitle).any{sameTitleName(it,query.title)}
     fun strong(c:HeadlessCandidate)=images[c.handle]?.let{image->refs.count{PosterMatching.strong(it,image)}} ?: 0
     fun possible(c:HeadlessCandidate)=images[c.handle]?.let{image->refs.count{PosterMatching.possible(it,image)}} ?: 0
     val strongCandidates=plausible.filter{strong(it)>0}

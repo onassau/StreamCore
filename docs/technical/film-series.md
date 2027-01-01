@@ -22,7 +22,7 @@ Series are read while the app is open, best known first, over one connection. Kn
 
 ### The queue of the overview
 
-Since v0.9.4 (build 172) the overview looks up the films of its collections one collection after another, with the same steps as an opened collection (`SeriesMetadata`): first the films that are possibly in the catalog, then the details of those that are.
+Since v0.9.4 (build 176) the overview looks up the films of its collections one collection after another, with the same steps as an opened collection (`SeriesMetadata`): first the films that are possibly in the catalog, then the details of those that are.
 
 - **Order:** on screen (P1), below the screen, scrolled past, and last the collections that the filters leave out (all P2). One of those can get its first certain film this way and then appears under **In my catalog**.
 - Somebody who scrolls is not kept waiting: work that is no longer on screen stops when something on screen waits.

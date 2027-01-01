@@ -18,7 +18,7 @@ internal suspend fun searchRankedMetadata(query:MetadataQuery,search:suspend (Me
 
 internal fun needsUnfilteredMetadataSearch(query:MetadataQuery,ranked:MatchRanking):Boolean =
     query.year!=null && ranked.automatic==null &&
-        ranked.choices.none{it.year==query.year && listOfNotNull(it.title,it.originalTitle).any{t->SearchNormalizer.normalize(t)==SearchNormalizer.normalize(query.title)}}
+        ranked.choices.none{it.year==query.year && listOfNotNull(it.title,it.originalTitle).any{t->sameTitleName(t,query.title)}}
 
 internal data class CandidatePosters(val images:Map<String,PosterFingerprint>,val complete:Boolean)
 
@@ -71,5 +71,5 @@ internal fun automaticTextMetadataMatch(m:Media,learned:Set<String>,query:Metada
     val candidate=ranking.automatic ?: return null
     if(!requiresTitleReview(m,learned))return candidate
     return candidate.takeIf{allowsAutomaticTextMetadata(m,learned) && (query.year==null || candidate.year==query.year) && candidate.year!=null && candidate.kind==query.kind &&
-        listOfNotNull(candidate.title,candidate.originalTitle).any{SearchNormalizer.normalize(it)==SearchNormalizer.normalize(query.title)}}
+        listOfNotNull(candidate.title,candidate.originalTitle).any{sameTitleName(it,query.title)}}
 }

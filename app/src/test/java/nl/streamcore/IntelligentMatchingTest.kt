@@ -168,4 +168,17 @@ class IntelligentMatchingTest{
         assertEquals(localized,rankMetadataMatches(query,listOf(localized)).automatic)
         assertNull(rankMetadataMatches(query,listOf(localized,c("other","A Copenhagen Love Story",2026))).automatic)
     }
+    @Test fun aNumberAsAWordIsTheSameNameAndNotCertainWithoutAYear(){
+        val older=c("older","Gone by 60 Lights",1974);val newer=c("newer","Gone by Sixty Lights",2000)
+        val unknown=MetadataQuery("Gone by 60 Lights","MOVIE",null,"nl-NL")
+        val r=rankMetadataMatches(unknown,listOf(older,newer))
+        assertNull(r.automatic);assertEquals(setOf("older","newer"),r.choices.map{it.handle}.toSet())
+        // Once the user refused one of the two, the other is the only one with this name.
+        assertEquals(newer,rankMetadataMatches(unknown,listOf(newer)).automatic)
+        assertEquals(older,rankMetadataMatches(unknown.copy(year=1974),listOf(older,newer)).automatic)
+        assertEquals(newer,rankMetadataMatches(unknown.copy(year=2000),listOf(older,newer)).automatic)
+        // With a year the literal name goes first.
+        assertEquals("nine",rankMetadataMatches(MetadataQuery("9","MOVIE",2009,"nl-NL"),listOf(c("nine","9",2009),c("word","Nine",2009))).automatic?.handle)
+        assertTrue(sameTitleName("Twenty-One Rooms","21 Rooms"));assertFalse(sameTitleName("Rooms 2","Rooms 3"));assertFalse(sameTitleName("Agent 007","Agent Seven"))
+    }
 }
