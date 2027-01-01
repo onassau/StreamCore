@@ -140,7 +140,7 @@ internal sealed interface SearchHit{
     data class Person(val person:SearchPerson,val films:Int,val series:Int,override val fit:Int):SearchHit{override val id get()="person:"+person.name}
     data class Programme(val found:FoundProgramme,override val fit:Int):SearchHit{override val id get()="programme:"+found.programme.source+":"+found.programme.id}
 }
-internal data class SearchGroup(val kind:SearchKind,val best:Int,val total:Int,val hits:List<SearchHit>)
+internal data class SearchGroup(val kind:SearchKind,val best:Int,val total:Int,val hits:List<SearchHit>,val pending:Boolean=false,val failed:Boolean=false)
 internal data class SearchAnswer(val query:String,val groups:List<SearchGroup>)
 
 /**

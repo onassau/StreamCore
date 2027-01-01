@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="720" height="306" viewBox="0 0 720 306" role="img" aria-labelledby="title description">
 <title id="title">Eén zoekveld voor alles</title>
-<desc id="description">Typ een paar letters, StreamCore antwoordt met films, series en mensen in groepen, en een tik opent wat je bedoelt.</desc>
+<desc id="description">Typ een paar letters, je huidige categorie antwoordt eerst; de andere groepen vullen zich zodra ze klaar zijn.</desc>
 <rect width="720" height="306" rx="22" fill="#0c1917"/>
 <g font-family="Arial, Liberation Sans, sans-serif">
 <rect x="18" y="68" width="202.667" height="218" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
@@ -13,7 +13,7 @@
 <text x="119.333" y="272" font-size="19" fill="#f2faf6" text-anchor="middle">is genoeg</text>
 <path d="M231.667 166l12 11l-12 11" fill="none" stroke="#a1e8c1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="258.667" y="68" width="202.667" height="218" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
-<text x="360" y="46" font-size="24" fill="#c0d3ca" font-weight="700" text-anchor="middle">2. Eén antwoord</text>
+<text x="360" y="46" font-size="24" fill="#c0d3ca" font-weight="700" text-anchor="middle">2. Jouw tab eerst</text>
 <rect x="276" y="92" width="168" height="32" rx="8" fill="#23463b" stroke="#36584f" stroke-width="2"/>
 <rect x="284" y="97" width="16" height="22" rx="3" fill="#a1e8c1" stroke="none" stroke-width="0"/>
 <rect x="310" y="105" width="110" height="6" rx="3" fill="#a1e8c1" stroke="none" stroke-width="0"/>
@@ -23,8 +23,8 @@
 <rect x="276" y="168" width="168" height="32" rx="8" fill="#23463b" stroke="#36584f" stroke-width="2"/>
 <rect x="284" y="173" width="16" height="22" rx="3" fill="#ffde99" stroke="none" stroke-width="0"/>
 <rect x="310" y="181" width="96" height="6" rx="3" fill="#ffde99" stroke="none" stroke-width="0"/>
-<text x="360" y="247" font-size="19" fill="#f2faf6" text-anchor="middle">Films, series,</text>
-<text x="360" y="272" font-size="19" fill="#f2faf6" text-anchor="middle">acteurs en crew</text>
+<text x="360" y="247" font-size="19" fill="#f2faf6" text-anchor="middle">Andere groepen</text>
+<text x="360" y="272" font-size="19" fill="#f2faf6" text-anchor="middle">vullen zich bij</text>
 <path d="M472.333 166l12 11l-12 11" fill="none" stroke="#a1e8c1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="499.333" y="68" width="202.667" height="218" rx="14" fill="#192c28" stroke="#36584f" stroke-width="1"/>
 <text x="600.667" y="46" font-size="24" fill="#a1e8c1" font-weight="700" text-anchor="middle">3. Open</text>

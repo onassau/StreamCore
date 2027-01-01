@@ -35,6 +35,8 @@ Capitals, accents, punctuation and word order do not matter, as today. An articl
 
 ## How it stays central and fast
 
+**Build 182 update (development):** the cold combined index delayed the active category. Titles now use the same local SQL scope and approved aliases as the full list, with an independent people-index lane. The active category is fixed first; other headers start at zero and fill independently. The older design below describes v0.9.4. Physical latency acceptance remains open.
+
 - **One search engine in Core.** Every screen asks it the same question and gets all groups in one answer, so the order does not change while you look.
 - **An index of words**, updated after an import and when metadata arrives, only for what changed. It can always be rebuilt from the catalog and the stored metadata. Names of cast and crew come from the central metadata index, not from a second list.
 - **Hits inside a word** are looked up separately, as today, when the index finds too little.

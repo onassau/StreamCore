@@ -14,7 +14,7 @@ You remember half of a title, or only who was in it. Type a few letters, and mov
 ## How to search
 
 1. Tap the search field in **Movies**, **Series** or **TV**.
-2. Type two letters or more. The best three of every group appear at once.
+2. Type two letters or more. Results in the tab you are in appear first. The other groups start at zero and fill as their results are ready.
 3. Tap a suggestion to open it. A person opens with everything they worked on.
 4. Not in the list yet? Tap the search key of the keyboard, or **Show all results**. Every group is now a row that you can swipe.
 5. Tap **All** behind a group to see the whole list, with its own views and filters.
@@ -27,13 +27,13 @@ You are done when the title or the person you meant is open. Back takes you to y
 
 - **Words in any order, and half words.** `potter harry` finds the same as `Harry Potter`. Every word has to be in the name.
 - **Without capitals, accents, spaces or hyphens.** `spiderman` finds `Spider-Man`.
-- **The title in another language**, when StreamCore knows both. That comes from the Metadata Companion too. The line under the title then says which other name was found.
+- **The title in another language**, when StreamCore knows both and the stored match approves the other title. That comes from the Metadata Companion too. The line under the title then says which other name was found.
 
 Each movie is there once, however many versions or accounts it has. Hidden groups and sources that are off stay out.
 
 ## Which group comes first
 
-The tab you are in goes first: from **Series**, series are on top. One thing goes before that: a name that is exactly what you typed. Type the full name of an actor in **Movies**, and that actor is on top. A group where the letters are only found in the middle of a word goes down.
+In the v0.9.5 development candidate the tab you are in always goes first: from **Series**, series stay on top. Other groups remain in place while they fill. Within each group, close title matches come first; approved alternative titles join as the stored evidence is read. The signed v0.9.4 release still waits for the combined index and can move a group with an exact match to the top.
 
 In **TV** you find channels and programmes first, then movies, series and people.
 

@@ -6,6 +6,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,6 +23,42 @@ class SearchEngineDeviceTest{
     private fun record(id:String,title:String,cast:List<MetadataCredit>,crew:List<MetadataCredit> = emptyList())=
         MetadataRecord("Example",id,title,"MOVIE",2024,"Text",8.0,100,extended=MetadataExtended(cast=cast,crew=crew))
     private fun SearchAnswer.names(kind:SearchKind)=groups.find{it.kind==kind}?.hits.orEmpty().map{when(it){is SearchHit.Title->it.name;is SearchHit.Person->it.person.name;is SearchHit.Programme->it.found.programme.title}}
+
+    @Test fun activeTitleAppearsWithoutMetadataAndRespectsVisibility()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build()
+        try{
+            val dao=db.catalog()
+            dao.insert(listOf(row("1","Harbor Lights"),row("2","Harbor Hidden",group="Verborgen"),
+                row("3","Harbor Series",MediaKind.SERIES),row("4","Harbor Off",from=other)))
+            for(s in listOf("s","off"))for(k in listOf("MOVIE","SERIES"))dao.activate(ActiveCatalog(s,k,"g"))
+            dao.setVisibility(VisibilityRule("s","MOVIE","GROUP","Verborgen",true))
+            val engine=SearchEngine(db){error("Metadata must not gate the native title query")}
+            val first=engine.progress("Harbor",SearchKind.MOVIE,listOf(source)).first().group
+            assertEquals(SearchKind.MOVIE,first.kind);assertFalse(first.failed);assertEquals(1,first.total)
+            assertEquals("1",(first.hits.single() as SearchHit.Title).row.id)
+        }finally{db.close()}
+    }
+
+    @Test fun stagedAliasesUseTheSameApprovedSelectionAsTheFullList()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build();val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
+        try{
+            val cache=MetadataCache(md,crypto);val dao=db.catalog()
+            val approved=row("1","Stille kade (2024)");val unapproved=row("2","Andere kade (2024)")
+            dao.insert(listOf(approved,unapproved));dao.activate(ActiveCatalog("s","MOVIE","g"))
+            for(r in listOf(approved,unapproved)){
+                val id=MetadataFilterIdentity(r.source,r.id,r.title,r.kind,r.releaseDate)
+                val description=record(r.id,"The Quiet Quay",emptyList())
+                val match=if(r==approved)RememberedMetadataMatch("app/.Service","pin","Example",r.id,description.title,"MOVIE",2024,2024) else null
+                assertTrue(cache.save(id.key("nl-NL"),description,identity=id,language="nl-NL",match=match))
+            }
+            val engine=SearchEngine(db){cache}
+            val group=withTimeout(20_000){engine.progress("quiet",SearchKind.MOVIE,listOf(source)).first{it.group.kind==SearchKind.MOVIE && !it.group.pending}.group}
+            val aliases=searchAliasKeys("quiet",resolveSearchAliases(cache,setOf("s"),"MOVIE"))
+            val full=dao.resultCount(listOf("s"),"MOVIE","","quiet",false,searchAliasKeys=aliases).first()
+            assertFalse(group.failed);assertEquals(1,full);assertEquals(full,group.total)
+            assertEquals("1",(group.hits.single() as SearchHit.Title).row.id)
+        }finally{db.close();md.close()}
+    }
 
     @Test fun oneAnswerForEverythingThatMayBeShown()=runBlocking{
         val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build();val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()

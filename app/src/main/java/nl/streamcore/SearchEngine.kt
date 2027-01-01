@@ -15,7 +15,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
- * The one search of the app: every screen asks it the same question and gets all kinds in one answer. It reads what the
+ * The local search of the app: title lanes answer from the catalog; the credits index answers for people. It reads what the
  * catalog and the stored metadata have already, asks nothing online and writes nothing down.
  */
 internal class SearchEngine(private val db:CatalogDb,private val cache:()->MetadataCache){
@@ -51,7 +51,7 @@ internal class SearchEngine(private val db:CatalogDb,private val cache:()->Metad
         if(old!=null && old.scope==scope && old.catalog==mark && old.known==known.revision)return old
         val matches=metadata.db.known.matched(metadata).rows
         val names=old?.index?.titles.orEmpty().associateBy{it.row.title to it.row.releaseDate}
-        val byStream=HashMap<PhysicalCatalogKey,Int>()
+        val byStream=HashMap<MetadataFilterIdentity,Int>()
         class Card(val kind:SearchKind,val row:CatalogRailRow){val own=LinkedHashSet<String>();val other=LinkedHashSet<String>();var votes=0;var key:String?=null;var year:Int?=row.year}
         val cards=ArrayList<Card>()
         for((media,kind) in listOf(MediaKind.MOVIE to SearchKind.MOVIE,MediaKind.SERIES to SearchKind.SERIES,MediaKind.TV to SearchKind.CHANNEL)){
@@ -59,9 +59,10 @@ internal class SearchEngine(private val db:CatalogDb,private val cache:()->Metad
             val rows=collapseRailProjection(db.readRailProjection(CatalogBrowseScope(scope.sources,media,BrowseChoice(),"",null,Long.MAX_VALUE,null),scope.session,scope.sourceScope,media!=MediaKind.TV))
             currentCoroutineContext().ensureActive()
             val first=HashMap<String,Int>()
-            for(row in rows){
+            for((i,row) in rows.withIndex()){
+                if(i%256==0)currentCoroutineContext().ensureActive()
                 val at=first.getOrPut(row.presentationKey){cards+=Card(kind,row);cards.lastIndex}
-                byStream[PhysicalCatalogKey(row.source,row.id)]=at
+                byStream[MetadataFilterIdentity(row.source,row.id,row.title,media.name,row.releaseDate)]=at
                 val card=cards[at]
                 val clean=names[row.title to row.releaseDate]?.takeIf{it.kind==kind}?.name ?: if(kind==SearchKind.CHANNEL)stripMediaTitleTags(row.title).ifBlank{row.title} else mediaIdentity(media.name,row.title,row.releaseDate).title
                 card.own+=clean;if(card.year==null)card.year=row.year
@@ -71,7 +72,7 @@ internal class SearchEngine(private val db:CatalogDb,private val cache:()->Metad
         val scores=TitleRatings.state.value
         for(t in known.rows.values){
             val id=t.identity ?: continue
-            val at=byStream[PhysicalCatalogKey(id.source,id.id)] ?: continue
+            val at=byStream[id] ?: continue
             val card=cards[at]
             if(card.kind.name!=t.kind)continue
             card.other+=t.title;matches[t.key]?.let{card.other+=it.title}
@@ -86,11 +87,73 @@ internal class SearchEngine(private val db:CatalogDb,private val cache:()->Metad
     }
     /** All kinds in one answer, so that their order does not change while somebody looks. */
     suspend fun answer(index:SearchIndex,query:String,tab:SearchKind,sources:List<String>):SearchAnswer{
-        val now=System.currentTimeMillis()
-        val programmes=if(tab!=SearchKind.CHANNEL || sources.isEmpty() || SearchNormalizer.normalize(query).isEmpty())emptyList()
-            else withContext(Dispatchers.IO){db.catalog().programmesNamed(sources,SearchNormalizer.normalize(query),SearchNormalizer.encodedTerms(query),now,now+GUIDE_DAYS*86_400_000L)}
+        val programmes=if(tab==SearchKind.CHANNEL)programmes(query,sources) else emptyList()
         return withContext(Dispatchers.Default){index.answer(query,tab,programmes)}
     }
+
+    /** The title lanes use the same local selection and approved aliases as the full browse pages.
+     * Cast/crew still needs the in-memory credits index, but never delays a title or a programme. */
+    fun progress(query:String,tab:SearchKind,sources:List<Source>):Flow<SearchUpdate> = searchStages(tab){kind->
+        when(kind){
+            SearchKind.PERSON->flow{
+                // Do not repeatedly build a cold credits index between keystrokes.
+                delay(250)
+                index(sources).collect{index->
+                    val group=withContext(Dispatchers.Default){index.answer(query,SearchKind.PERSON).groups.firstOrNull{it.kind==kind}}
+                    emit(SearchUpdate(group ?: SearchGroup(kind,0,0,emptyList()),index))
+                }
+            }
+            SearchKind.PROGRAMME->flow{
+                while(true){
+                    val mark=db.changes.mark()
+                    val found=programmes(query,sources.map{it.id})
+                    val group=withContext(Dispatchers.Default){SearchIndex.of(emptyList(),emptyList()).answer(query,tab,found).groups.firstOrNull{it.kind==kind}}
+                    emit(SearchUpdate(group ?: SearchGroup(kind,0,0,emptyList())))
+                    merge(db.changes.after(mark).map{},db.invalidationTracker.createFlow("active_guide",emitInitialState=false).map{}).first();delay(SETTLE)
+                }
+            }
+            else->titleUpdates(query,kind,sources)
+        }
+    }
+
+    private suspend fun programmes(query:String,sources:List<String>):List<FoundProgramme>{
+        if(sources.isEmpty() || SearchNormalizer.normalize(query).isEmpty())return emptyList()
+        val now=System.currentTimeMillis()
+        return withContext(Dispatchers.IO){db.catalog().programmesNamed(sources,SearchNormalizer.normalize(query),SearchNormalizer.encodedTerms(query),now,now+GUIDE_DAYS*86_400_000L)}
+    }
+
+    private fun titleUpdates(query:String,kind:SearchKind,sources:List<Source>):Flow<SearchUpdate> = flow{
+        val media=when(kind){SearchKind.MOVIE->MediaKind.MOVIE;SearchKind.SERIES->MediaKind.SERIES;else->MediaKind.TV}
+        val ids=sources.map{it.id};val sourceScope=bundleScope(sources)
+        if(ids.isEmpty()){emit(SearchUpdate(SearchGroup(kind,0,0,emptyList())));return@flow}
+        val base=CatalogBrowseScope(ids,media,BrowseChoice(),query,null,Long.MAX_VALUE,null)
+        suspend fun rows(keys:KeyList):List<CatalogRailRow>{
+            val projection=db.readRailProjection(base.copy(searchAliasKeys=keys),IdentityPublication.session.value,sourceScope,media!=MediaKind.TV)
+            return withContext(Dispatchers.Default){collapseRailProjection(projection)}
+        }
+        suspend fun group(rows:List<CatalogRailRow>,documents:List<SearchAliasDocument>,known:Collection<KnownTitle>)=
+            withContext(Dispatchers.Default){catalogSearchGroup(query,kind,rows,documents,known)}
+        var mark=db.changes.mark()
+        var native=rows(KeyList.NONE)
+        // The first pass does not open the metadata store, take its lock, or scan the other categories.
+        val first=group(native,emptyList(),emptyList())
+        emit(SearchUpdate(first.copy(pending=media!=MediaKind.TV && first.total==0)))
+        while(true){
+            val current=db.changes.mark()
+            if(current!=mark){mark=current;native=rows(KeyList.NONE)}
+            val metadata=if(media==MediaKind.TV)null else withContext(Dispatchers.IO){cache()}
+            val documents=if(metadata==null)emptyList() else withContext(Dispatchers.IO){resolveSearchAliases(metadata,ids.toSet(),media.name)}
+            val known=if(metadata==null)emptyList() else withContext(Dispatchers.IO){metadata.known().rows.values}
+            val keys=withContext(Dispatchers.Default){searchAliasKeys(query,documents)}
+            // No second catalog query when there are no additional alias hits.
+            val selected=if(keys.isEmpty())native else rows(keys)
+            emit(SearchUpdate(group(selected,documents,known)))
+            val changes=db.changes.after(mark).map{}
+            if(metadata==null)changes.first() else merge(changes,later(metadata.db.known.matchChanges())).first()
+            delay(SETTLE)
+        }
+    }
+
     /**
      * Somebody as the add-on knows them: number, photo and work, from the stored titles that they are in. The titles of an older
      * add-on have names only; then the number is missing. Namesakes: the one of most of these titles.
