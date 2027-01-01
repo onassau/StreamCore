@@ -426,7 +426,7 @@ internal fun hours(minutes:Int)=if(minutes<60)"$minutes min" else "${minutes/60}
         all==null->tr("Collecties worden geladen…")
         queue.off->tr("Automatische metadata staat uit")
         waiting==0->tr("Alle collecties zijn bijgewerkt")
-        queue.limit!=null->if(waiting==1)tr("Nog 1 collectie bij te werken · verder op wifi") else tr("Nog {0} collecties bij te werken · verder op wifi",waiting)
+        queue.limit!=null && all!=null && queue.next(all)==null->if(waiting==1)tr("Nog 1 collectie bij te werken · verder op wifi") else tr("Nog {0} collecties bij te werken · verder op wifi",waiting)
         else->if(waiting==1)tr("Nog 1 collectie bij te werken") else tr("Nog {0} collecties bij te werken",waiting)
     },Modifier.padding(bottom=6.dp).testTag("collection-queue"),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
 }

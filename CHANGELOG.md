@@ -2,6 +2,13 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
+## v0.9.4 — One card per film, and a tidy-up (in development · build 170)
+
+**Collections** (build 170)
+
+- **Back leads to where you were.** The overview of collections started at the top again after you opened one.
+- **The overview works through its collections by itself**, as if you opened them one by one. What is on screen goes first, then what is below it, then the rest. The line above the collections tells how many are left. [How it works](docs/technical/film-series.md#the-queue-of-the-overview).
+
 ## v0.9.3 — A faster app (signed release · build 169)
 
 Published on 31 December 2026. This release also contains every version from v0.8.2 on, which had no release of their own. [Release notes](docs/releases/v0.9.3.md)

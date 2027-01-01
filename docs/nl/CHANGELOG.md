@@ -2,6 +2,11 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
+## v0.9.4 — Eén kaart per film, en opruimen (in ontwikkeling · build 170)
+
+- **Terug in de collecties brengt je naar waar je was** (build 170). Het overzicht begon weer bovenaan nadat je een collectie had geopend.
+- **Het overzicht werkt zijn collecties vanzelf af** (build 170), alsof je ze één voor één opent: eerst wat in beeld is, dan wat eronder staat, dan de rest. Boven de lijst staat hoeveel er nog zijn.
+
 ## v0.9.3 — Een snellere app (ondertekende release · build 169)
 
 Uitgebracht op 31 december 2026. Deze release bevat ook alle versies vanaf v0.8.2, die geen eigen release hadden. [Releasenotes (Engels)](../releases/v0.9.3.md)
