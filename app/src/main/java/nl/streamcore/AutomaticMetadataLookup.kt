@@ -20,6 +20,33 @@ internal fun needsUnfilteredMetadataSearch(query:MetadataQuery,ranked:MatchRanki
     query.year!=null && ranked.automatic==null &&
         ranked.choices.none{it.year==query.year && listOfNotNull(it.title,it.originalTitle).any{t->sameTitleName(t,query.title)}}
 
+/** The same title in the answer to a repeated search: references are new each time, what they describe is not. Two that look alike are left to the user. */
+internal fun HeadlessSearch.again(c:HeadlessCandidate):HeadlessCandidate?{
+    fun HeadlessCandidate.described()=listOf(title,originalTitle,kind,year,overview)
+    return candidates.singleOrNull{it.described()==c.described()}
+}
+/**
+ * An extension may forget the results of a search before somebody has chosen from them, for instance because another title was looked up.
+ * The choice itself is still good: the question is asked again and the same title is taken from the new answer.
+ */
+internal class RepeatableSearches(private val search:suspend (MetadataQuery)->HeadlessSearch){
+    private val asked=mutableMapOf<String,MetadataQuery>()
+    private val renewed=mutableMapOf<String,HeadlessSearch>()
+    fun remember(q:MetadataQuery,s:HeadlessSearch){asked[s.session]=q}
+    suspend fun <T> withCandidate(s:HeadlessSearch,c:HeadlessCandidate,use:suspend (HeadlessSearch,HeadlessCandidate)->T):T{
+        var from=renewed[s.session] ?: s
+        var left=ATTEMPTS
+        while(true){
+            val expired=try{return use(from,if(from===s)c else from.again(c) ?: throw MetadataServiceError(W.EXPIRED))}
+            catch(e:MetadataServiceError){if(e.status!=W.EXPIRED || left--==0)throw e;e}
+            from=search(asked[s.session] ?: throw expired)
+            if(from.again(c)==null)throw expired
+            renewed[s.session]=from
+        }
+    }
+    private companion object{const val ATTEMPTS=2}
+}
+
 internal data class CandidatePosters(val images:Map<String,PosterFingerprint>,val complete:Boolean)
 
 /** A timeout/failed IPC is not an explicit missing artwork response. */

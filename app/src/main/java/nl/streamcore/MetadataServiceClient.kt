@@ -97,6 +97,7 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
     private var posterSession:HeadlessSearch?=null
     private var posterReceiver:((String,ByteArray)->Unit)?=null
     private var capabilities=emptySet<String>()
+    private val searches=RepeatableSearches(::search)
     private val replies=Messenger(object:Handler(Looper.getMainLooper()){
         override fun handleMessage(msg:Message){
             if(closed || msg.sendingUid!=expectedUid)return
@@ -340,12 +341,17 @@ internal class MetadataServiceClient(context:Context,private val choice:Extensio
     }
     suspend fun search(q:MetadataQuery):HeadlessSearch{
         require(q.valid())
-        return parseHeadlessSearch(call(W.SEARCH,Bundle().apply{
+        val found=parseHeadlessSearch(call(W.SEARCH,Bundle().apply{
             putString("title",q.title);putString("kind",q.kind);putInt("year",q.year ?: 0);putString("language",q.language)
         }),q.kind)
+        searches.remember(q,found)
+        return found
     }
     suspend fun details(s:HeadlessSearch,c:HeadlessCandidate):MetadataRecord{
         require(c in s.candidates)
+        return searches.withCandidate(s,c,::detailsOnce)
+    }
+    private suspend fun detailsOnce(s:HeadlessSearch,c:HeadlessCandidate):MetadataRecord{
         val data=call(W.DETAILS,Bundle().apply{putString("session",s.session);putString("handle",c.handle)},timeout=35000L)
         require(data.getString("handle")==c.handle)
         // Reuse the same bounded Core response validation as manual IPC. No URL or component consumed.

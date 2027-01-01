@@ -59,6 +59,12 @@ Not sure what something does? Select **Settings > Explanation** and tap it. Does
 
 **Solution.** Stop scrolling for a moment. Check that the add-on is connected and that **Settings > Metadata, trailers and processes > Get metadata** is on for visible cards. A title without a certain match is tried again after a week, or when you open it.
 
+### My chosen match is not stored
+
+**Cause.** The metadata app did not answer, or there was no connection. Up to StreamCore v0.9.3 it also happened when another film was looked up while you were choosing: "Search results expired".
+
+**Solution.** Select **Try again**. From v0.9.4 StreamCore remembers what you chose, until you leave the page.
+
 ## Watching
 
 ### A film does not play

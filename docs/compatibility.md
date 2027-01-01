@@ -2,7 +2,7 @@
 
 This is the overview for StreamCore and all of its add-ons. It lives here because StreamCore defines the contracts between the apps. The add-ons link to this page and do not keep a list of their own.
 
-**Checked up to:** StreamCore build 177 · Metadata Companion build 28 · Synced Devices Mesh build 25 · Offline Travel Cinema build 2.
+**Checked up to:** StreamCore build 178 · Metadata Companion build 29 · Synced Devices Mesh build 25 · Offline Travel Cinema build 2.
 
 A version name can cover several builds, so the **build number** decides. You find it in the Settings of StreamCore, and for every app in the Android app info or the name of the download.
 
@@ -27,7 +27,7 @@ A version name can cover several builds, so the **build number** decides. You fi
 
 ### StreamCore and Metadata Companion
 
-| | Companion build 11 (v0.1.7-alpha) | Companion builds 21–22 (v0.8.0–v0.8.1) | Companion build 23 (v0.8.2, development) | Companion build 24 (v0.8.3, development) | Companion builds 25–28 (v0.8.4–v0.8.6; 28 is the signed release) |
+| | Companion build 11 (v0.1.7-alpha) | Companion builds 21–22 (v0.8.0–v0.8.1) | Companion build 23 (v0.8.2, development) | Companion build 24 (v0.8.3, development) | Companion builds 25–29 (v0.8.4–v0.8.7; 28 is the signed release) |
 | --- | --- | --- | --- | --- | --- |
 | **StreamCore build 39** (v0.5.15) | Metadata | Metadata | Metadata | Metadata | Metadata |
 | **StreamCore build 86** (v0.6.7) | Metadata | Metadata | Metadata | Metadata | Metadata |
@@ -37,7 +37,9 @@ A version name can cover several builds, so the **build number** decides. You fi
 | **StreamCore builds 121–132** (v0.8.5–v0.8.16, development) | The same as 112–113 | Everything except IMDb ratings and people | Everything except people | Everything | Everything except extra subtitles |
 | **StreamCore builds 133–174** (v0.8.17–v0.9.4; 169 is the signed release) | The same as 112–113 | Everything except IMDb ratings, people and extra subtitles | Everything except people and extra subtitles | Everything except extra subtitles | Everything |
 
-"Everything" for Companion builds 25–28: only builds 26–28 with StreamCore from build 146 also shows the smaller collection of a film. In every other combination you see the known series, and your own changes to a collection work with every Companion that knows film series.
+A chosen match no longer expires with StreamCore from build 178 or Companion from build 29; one of the two is enough.
+
+"Everything" for Companion builds 25–29: only builds 26–29 with StreamCore from build 146 also shows the smaller collection of a film. In every other combination you see the known series, and your own changes to a collection work with every Companion that knows film series.
 
 Titles without a translation in your language come in English, with a poster you can read, from Companion build 27, with every StreamCore. StreamCore from build 162 also shows the title of your source when the service only has one in another script; that works with every Companion.
 

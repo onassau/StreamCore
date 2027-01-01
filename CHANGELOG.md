@@ -2,7 +2,14 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.4 — One search for everything (in development · build 177)
+## v0.9.4 — One search for everything (in development · build 178)
+
+**A match you choose is stored the first time** (build 178)
+
+- **No more "Search results expired"** after you confirm a match. When StreamCore looked up another film in the background while you were choosing, your results were gone. Now StreamCore asks for them again by itself and takes the film you chose.
+- **Try again keeps your choice.** If storing it fails for another reason, such as no connection, your film stands next to the button and one tap is enough. Until you leave the page.
+
+Tested with the real Metadata Companion on demo films; not tried on a phone yet.
 
 **A series opens as a series** (build 177)
 

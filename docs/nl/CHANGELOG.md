@@ -2,7 +2,12 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.4 — Eén zoekveld voor alles (in ontwikkeling · build 177)
+## v0.9.4 — Eén zoekveld voor alles (in ontwikkeling · build 178)
+
+**Je gekozen match wordt meteen opgeslagen** (build 178)
+
+- **Geen "Zoekresultaten verlopen" meer** nadat je een match bevestigt. Dat gebeurde als StreamCore op de achtergrond iets anders opzocht terwijl jij koos. Nu haalt de app je resultaten zelf opnieuw op en neemt de film die je koos.
+- **Opnieuw proberen onthoudt je keuze.** Lukt opslaan om een andere reden niet, dan is één tik genoeg zolang je op de pagina blijft.
 
 **Een serie opent als serie** (build 177)
 
