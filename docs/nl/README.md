@@ -17,9 +17,9 @@ Je hebt al een IPTV-abonnement. StreamCore maakt van die eindeloze lijst iets da
 | | Stabiel | In ontwikkeling |
 | --- | --- | --- |
 | Branch | [`main`](https://github.com/onassau/StreamCore/tree/main) | [`develop`](https://github.com/onassau/StreamCore/tree/develop) |
-| Versie | **v0.9.4** (build 178) | **v0.9.5** (build 184) |
+| Versie | **v0.9.4** (build 178) | **v0.9.5** (build 185) |
 | Ophalen | [**Download de app**](https://github.com/onassau/StreamCore/releases/tag/v0.9.4) | [Testversie](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| Wat is er nieuw | [Wijzigingen in v0.9.4](CHANGELOG.md#v094--eén-zoekveld-voor-alles-ondertekende-release--build-178) | [Wijzigingen in v0.9.5](CHANGELOG.md#v095--onderhoud-metadata-collecties-en-interface-in-ontwikkeling--build-184) |
+| Wat is er nieuw | [Wijzigingen in v0.9.4](CHANGELOG.md#v094--eén-zoekveld-voor-alles-ondertekende-release--build-178) | [Wijzigingen in v0.9.5](CHANGELOG.md#v095--onderhoud-metadata-collecties-en-interface-in-ontwikkeling--build-185) |
 <!-- /version -->
 
 Nieuw hier? Ga naar [Zo begin je](#zo-begin-je). Testversies komen naast de stabiele app te staan: [zo werkt dat](handleiding.md#testversies).

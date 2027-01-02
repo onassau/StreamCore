@@ -2,7 +2,11 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 184)
+## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 185)
+
+**CardEngine: canonieke bibliotheekkaarten** (build 185)
+
+Favorieten en watchlist pagineren bevestigde canonieke film- en seriekaarten vóór de weergave. Alleen opgeslagen, zichtbare versies in het actieve profiel en de gekozen collectie tellen mee. De kaart behoudt haar logische sleutel als de getoonde versie wisselt. Zoeken op titels en goedgekeurde aliassen blijft werken. Herstel, onbevestigde items en afleveringen blijven fysiek gescheiden. Bestaande opslag-, verwijder- en afspeelacties blijven per fysieke versie; bundelbrede status en schrijfacties volgen.
 
 **CardEngine: bibliotheek- en kijkhistorieleesroutes** (build 184)
 

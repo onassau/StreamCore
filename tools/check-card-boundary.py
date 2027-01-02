@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parents[1]
 source = root / "app/src/main/java/nl/streamcore"
 # The low-level implementation may define/read the two operations; the engine is their sole caller.
 allowed = {"CatalogWindowPagingSource.kt", "CardEngine.kt"}
-pattern = re.compile(r"\b(?:readRailCard|readRailProjection)\s*\(|\b(?:dao|catalog\(\))\.libraryPage\s*\(")
+pattern = re.compile(r"\b(?:readRailCard|readRailProjection)\s*\(|\b(?:dao|catalog\(\))\.(?:libraryPage|groupedLibraryPage)\s*\(")
 violations = [
     f"{p.relative_to(root)}:{i}"
     for p in source.rglob("*.kt")

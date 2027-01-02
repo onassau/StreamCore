@@ -2,7 +2,11 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.5 — Metadata, collections and interface maintenance (in development · build 184)
+## v0.9.5 — Metadata, collections and interface maintenance (in development · build 185)
+
+**CardEngine: saved-library canonical cards** (build 185)
+
+Favorites and watchlist now page confirmed canonical movie and series cards before rendering. Only saved, visible versions in the active profile and collection contribute; a different saved version can become the representative without changing its logical card key. Search still matches physical titles and approved aliases. Recovery, unconfirmed items and episodes remain separate. Existing physical save/removal and playback actions are retained; aggregate state and bundle-level writes are a following increment.
 
 **CardEngine: library and history read routes** (build 184)
 
