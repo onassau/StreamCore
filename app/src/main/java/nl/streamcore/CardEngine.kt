@@ -11,6 +11,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** Background inputs refresh the current saved-library pager without changing the user request. */
+internal data class LibraryPageInputs(val aliases:KeyList,val publicationSession:String)
+
 /** A read-only catalog card. Its versions are eligible physical locators, not new identity or playback instructions.
  * In a search, a published canonical peer can contribute to the count without becoming a matching representative. */
 internal data class CatalogCard(val locator:CatalogRailRow,val versions:List<PhysicalCatalogKey>){
@@ -35,11 +38,19 @@ internal class CardEngine(private val db:CatalogDb,private val crypto:()->Catalo
         return withContext(Dispatchers.Default){publishedCards(rows)}
     }
 
-    /** Saved physical entries stay in the local profile; their search and recovery predicates stay intact. */
-    fun libraryPages(profile:ProfileContext,collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean,aliases:StateFlow<KeyList>):Flow<PagingData<Media>> =
-        keptPager(PagingConfig(pageSize=40,initialLoadSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160),aliases){keys->
-            db.catalog().libraryPage(profile.id,collection.name,ids,kind,search,recover && profile==ProfileContext.LOCAL,searchAliasKeys=keys)
+    /** Page shared saved cards without altering stored references; recovery is always explicitly physical. */
+    fun libraryPages(profile:ProfileContext,collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean,inputs:StateFlow<LibraryPageInputs>,bundled:Boolean,sourceScope:String):Flow<PagingData<Media>> {
+        val config=PagingConfig(pageSize=40,initialLoadSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)
+        return if(bundled && !recover){
+            keptPager(config,inputs){input->
+                db.catalog().groupedLibraryPage(profile.id,collection.name,ids,kind,search,input.publicationSession,sourceScope,searchAliasKeys=input.aliases)
+            }.map{page->page.map{row->withContext(Dispatchers.IO){
+                crypto().media(row.row).copy(presentationKey=row.presentationKey,variantCount=row.variantCount)
+            }}}
+        }else keptPager(config,inputs){input->
+            db.catalog().libraryPage(profile.id,collection.name,ids,kind,search,recover && profile==ProfileContext.LOCAL,searchAliasKeys=input.aliases)
         }.map{page->page.map{row->withContext(Dispatchers.IO){crypto().media(row)}}}
+    }
 
     /** Resolve only current, visible movie locators. Episodes retain physical history, not movie identities. */
     suspend fun historyBundles(entries:List<WatchProgress>,artwork:Map<String,Media>,sources:List<Source>,session:String):Map<PhysicalCatalogKey,String?> =

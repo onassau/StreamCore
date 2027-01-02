@@ -10,7 +10,7 @@ Living roadmap, not a release claim. Updated 1 January 2027. What already works,
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.9.4 (build 178) | v0.9.5 (build 184), library/history read candidate |
+| StreamCore Core | v0.9.4 (build 178) | v0.9.5 (build 185), saved-library grouping candidate |
 | Metadata Companion | v0.8.7 (build 29) | The same |
 | Synced Devices Mesh | v0.8.2 (build 25) | The same |
 | Offline Travel Cinema | v0.1.0 (build 2) | The same |
@@ -146,7 +146,7 @@ Owner decision, 31 December 2026, as part of tidying up, now v0.9.5. Until then 
 | Order | What moves to the engine |
 | --- | --- |
 | 1 | The engine, the card and the two checks below; foundation in build 183, scoped published-card reads migrated, other direct-read boundaries and cross-screen fixtures expand with each migration |
-| 2 | Favorites, watchlist, Continue Watching and history; build 184 centralizes reads and stable history keys; saved-library canonical grouping and bundle-level states/actions remain open |
+| 2 | Favorites, watchlist, Continue Watching and history; build 184 centralizes reads and stable history keys; build 185 groups saved canonical movies/series before paging; bundle-level states/actions remain open |
 | 3 | Time Machine |
 | 4 | Film series, people, related titles, the TV guide and recommendations |
 | 5 | Rails, Discover, Featured and Swipe |

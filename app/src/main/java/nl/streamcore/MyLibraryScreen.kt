@@ -90,8 +90,13 @@ import androidx.paging.compose.itemKey
                     if(section==LibrarySection.RECOVER)Text(tr("Oude referenties kunnen meerdere versies bevatten. Kies zelf de juiste ster om ze opnieuw toe te voegen."),style=MaterialTheme.typography.bodySmall)
                     val collection=if(section==LibrarySection.WATCHLIST)LibraryCollection.WATCHLIST else LibraryCollection.FAVORITE
                     val aliases=rememberSearchAliasKeys(vm,enabledIds,kind,search)
-                    val rows=rememberKeptPages(listOf(vm,vm.profile,section,enabledIds,kind,search),aliases){
-                        vm.libraryPage(collection,enabledIds,kind,search,section==LibrarySection.RECOVER,it)
+                    val publication by IdentityPublication.session.collectAsState()
+                    val grouped=vm.bundleEnabled && section!=LibrarySection.RECOVER
+                    val sourceScope=bundleScope(vm.sources)
+                    // Publication is a background read input, not a new user request. Keep the pager and scroll anchor.
+                    val inputs=LibraryPageInputs(aliases,if(grouped)publication else "")
+                    val rows=rememberKeptPages(listOf(vm,vm.profile,section,enabledIds,kind,search,grouped,sourceScope),inputs){
+                        vm.libraryPage(collection,enabledIds,kind,search,section==LibrarySection.RECOVER,it,grouped,sourceScope)
                     }
                     LazyVerticalGrid(columns=libraryGridCells(choice),modifier=Modifier.fillMaxSize(),state=rememberLazyGridState(),verticalArrangement=Arrangement.spacedBy(6.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
                         if(rows.itemCount==0 && rows.loadState.refresh is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
@@ -100,7 +105,7 @@ import androidx.paging.compose.itemKey
                         if(rows.itemCount==0 && rows.loadState.refresh is LoadState.NotLoading)item(span={GridItemSpan(maxLineSpan)}){
                             Empty(tr("Geen beschikbare items"),if(section==LibrarySection.RECOVER)tr("Oude niet-herleidbare referenties blijven bewaard.") else tr("Voeg items toe via de catalogus of details."))
                         }
-                        items(rows.itemCount,key=rows.itemKey{it.catalogKey()}){index->
+                        items(rows.itemCount,key=rows.itemKey{it.kind.name+":"+it.catalogKey()}){index->
                             rows[index]?.let{media->
                                 val play:()->Unit={if(media.kind==MediaKind.EPISODE)vm.openLegacyProgress(media,false,::stillHere) else vm.play(media)}
                                 Box(quietly(Modifier)){if(choice.layout==CatalogLayout.GRID)MediaGridCard(media,vm.sources.find{it.id==media.source},vm.isFavorite(media),
