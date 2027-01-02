@@ -37,6 +37,14 @@ class SavedLibraryCardDeviceTest{
                 val page=catalog.groupedLibraryPage(profile,collection,sources,"MOVIE",search,session,"scope")
                 return (page.load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,GroupedCatalogRow>).data
             }
+            val watchA=watchCheckpoint(a,50,100,10)!!.copy(seen=true)
+            val watchSeed=watchFilterToken(catalog.shownRow("s","MOVIE","a")!!)
+            val watchScope=LibraryBundleScope(listOf("s"),"session","scope")
+            val watchCards=CardEngine(db){crypto}
+            val inherited=watchCards.movieWatchDisplay(mapOf(watchSeed to watchA),watchScope)
+            assertEquals(setOf("a","b"),inherited.map{it.peer.id}.toSet())
+            assertTrue(inherited.all{it.seen && it.fraction==0.5f})
+            assertTrue(watchCards.movieWatchDisplay(mapOf(watchSeed to watchA),watchScope.copy(session="expired")).isEmpty())
             val initial=load()
             val grouped=initial.single{it.presentationKey=="g:canonical:fixture"}
             assertEquals(2,initial.size)
@@ -47,6 +55,7 @@ class SavedLibraryCardDeviceTest{
             assertEquals(3,load(session="expired").size)
             assertTrue(load(sources=listOf("different")).isEmpty())
             catalog.setVisibility(VisibilityRule("s","MOVIE","GROUP","Studio",true))
+            assertTrue(watchCards.movieWatchDisplay(mapOf(watchSeed to watchA),watchScope).isEmpty())
             val after=load().single{it.presentationKey==grouped.presentationKey}
             assertEquals("b",after.row.id)
             assertEquals(1,after.variantCount)

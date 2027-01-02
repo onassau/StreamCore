@@ -219,7 +219,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun setMovieWatchFilter(value:Int){
         watchPreferences.edit().putInt("movie_watch_filter",value.coerceIn(0,2)).apply();movieWatchFilter=value.coerceIn(0,2)
     }
-    internal fun seen(m:Media):Boolean=historyEnabled && watched(m)?.let{!it.deleted && it.seen}==true
+    internal fun seen(m:Media):Boolean=historyEnabled && (watched(m)?.let{!it.deleted && it.seen}==true || movieWatchCard(m)?.seen==true)
     /** The row that the catalog shows for a stream, which another account of the same provider can hold. */
     private suspend fun shownRow(source:String,kind:String,id:String):VisibleCatalog?{
         if(sources.any{it.enabled && it.id==source})dao.ownPlayableRow(source,kind,id)?.let{return it}
@@ -254,10 +254,21 @@ class MainModel(app:Application):AndroidViewModel(app) {
                 ?.let{watchKey(entry.source,entry.id) to engine.crypto.media(it)}
         }.toMap()
     }
+    /** Validate encrypted physical watch locators before any bundle-level display projection. */
+    private suspend fun movieWatchSeeds(entries:List<WatchProgress>):Map<String,WatchProgress> = withContext(Dispatchers.IO){
+        entries.filter{it.kind==MediaKind.MOVIE}.mapNotNull{entry->shownWatch(entry)?.let{watchFilterToken(it) to entry}}
+            .groupBy({it.first},{it.second}).mapValues{(_,same)->same.maxWithOrNull(compareBy<WatchProgress>{it.revision}.thenBy{it.source}.thenBy{it.id})!!}
+            .filterValues{!it.deleted}
+    }
+    private var movieWatchSnapshot by mutableStateOf<MovieWatchSnapshot?>(null)
+    private fun movieWatchCard(m:Media):MovieWatchCard?=if(m.kind!=MediaKind.MOVIE || m.physicalLibraryActions)null else
+        movieWatchSnapshot?.takeIf{it.scope==savedBundleScope()}?.cards?.get(PhysicalCatalogKey(m.source,m.id))?.takeIf{it.peer.identityTitle==m.identity().key}
     internal suspend fun seenTokens(entries:List<WatchProgress>):String=withContext(Dispatchers.IO){
-        entries.mapNotNull{entry->
-            if(entry.kind!=MediaKind.MOVIE || !entry.seen || entry.deleted)null else shownWatch(entry)?.let(::watchFilterToken)
-        }.joinToString(",",postfix=",")
+        val seeds=movieWatchSeeds(entries)
+        val scope=savedBundleScope()
+        val physical=seeds.filterValues{it.seen}.keys
+        val grouped=engine.cards.movieWatchDisplay(seeds.filterValues{it.seen},scope).filter{it.seen}.map{watchFilterToken(it.peer.source,it.peer.id,it.peer.generation)}
+        (physical+grouped).joinToString(",",postfix=",")
     }
     private fun persistWatch(next:WatchProgress){
         val key=watchKey(next.source,next.id)
@@ -558,7 +569,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         return if(row!=null)row.resume() else if(watchProgress[watchKey(m)]!=null)0L else legacyPositions[m.id]?.coerceAtLeast(0) ?: 0L
     }
     internal fun progressEntry(m:Media):WatchProgress?=if(continuityEnabled)watched(m) else null
-    internal fun progressFraction(m:Media):Float?=progressEntry(m)?.fraction()
+    internal fun progressFraction(m:Media):Float?=if(!continuityEnabled)null else movieWatchCard(m)?.fraction ?: progressEntry(m)?.fraction()
     internal fun positionsFor(media:List<Media>):Map<String,Long> = media.associate{it.id to resumePosition(it)}
     // Kept for existing observers of position changes; selection uses validated physical locators.
     val positions:Map<String,Long> get() = if(!continuityEnabled)emptyMap() else legacyPositions+watchProgress.values.associate{it.id to it.resume()}
@@ -680,6 +691,18 @@ class MainModel(app:Application):AndroidViewModel(app) {
                         LibraryBundleMarks(scope,f.toSet(),w.toSet())
                     }.collect{savedBundleMarks=it}
                 }
+            }
+        }
+        viewModelScope.launch {
+            combine(snapshotFlow{savedBundleSources to savedBundleSourceScope},IdentityPublication.session,
+                snapshotFlow{if(playing!=null)emptyList() else watchProgress.values.filter{it.kind==MediaKind.MOVIE}},
+                engine.db.invalidationTracker.createFlow("catalog","active_catalog","visibility_rules","country_overrides","group_regions","logical_member","logical_publication",emitInitialState=true)
+            ){(ids,scope),session,entries,_->LibraryBundleScope(ids,session,scope) to entries}.collectLatest{(scope,entries)->
+                if(scope.sources.isEmpty() || entries.isEmpty()){movieWatchSnapshot=null;return@collectLatest}
+                try{
+                    val cards=engine.cards.movieWatchDisplay(movieWatchSeeds(entries),scope)
+                    movieWatchSnapshot=MovieWatchSnapshot(scope,cards.associateBy{PhysicalCatalogKey(it.peer.source,it.peer.id)})
+                }catch(e:CancellationException){throw e}catch(_:Exception){movieWatchSnapshot=null}
             }
         }
         viewModelScope.launch { dao.identityGenerations().distinctUntilChanged().collectLatest{val shown=dao.counts().first();copyCounts=dao.copyCounts();counts=shown} }
@@ -1790,13 +1813,14 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     val aliases=rememberSearchAliasKeys(vm,ids,kind.name,search)
     val watchMode=if(kind==MediaKind.MOVIE && vm.historyEnabled)vm.movieWatchFilter else 0
     val generations by remember(vm.dao,watchMode){if(watchMode==0)flowOf(emptyList()) else vm.dao.identityGenerations()}.collectAsState(initial=emptyList())
-    var watchTokens by remember(watchMode,ids,vm.profile){mutableStateOf<String?>(if(watchMode==0)"" else null)}
-    LaunchedEffect(watchMode,vm.watchProgress,vm.sources,generations,vm.profile){
+    val session by IdentityPublication.session.collectAsState()
+    val watchPublication by IdentityPublication.scopedChanges.collectAsState()
+    var watchTokens by remember(watchMode,ids,vm.profile,vm.bundleEnabled){mutableStateOf<String?>(if(watchMode==0)"" else null)}
+    LaunchedEffect(watchMode,vm.watchProgress,vm.sources,generations,vm.profile,vm.bundleEnabled,session,watchPublication){
         if(watchMode!=0)try{watchTokens=vm.seenTokens(vm.watchProgress.values.toList())}catch(e:CancellationException){throw e}catch(_:Exception){/* keep last valid filter tokens; never broaden eligibility */}
     }
     val watchLoading=watchMode!=0 && watchTokens==null
     val resolvedTokens=watchTokens.orEmpty()
-    val session by IdentityPublication.session.collectAsState()
     val seamless=vm.bundleEnabled && (kind==MediaKind.MOVIE || kind==MediaKind.SERIES)
     val sourceScope=remember(vm.sources){bundleScope(vm.sources)}
     // Display density/layout must not recreate the physical pager or reset membership/count state.

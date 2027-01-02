@@ -168,6 +168,11 @@ private const val LIBRARY_PEER_ELIGIBLE="v.hidden=0 AND m.source IN (:sources) A
 internal const val LIBRARY_MARKED_PEERS="WITH saved_groups AS (SELECT DISTINCT m.kind,m.logicalId FROM personal_library_entries s JOIN logical_member m ON m.source=s.source AND m.kind=s.kind AND m.id=s.id"+LIBRARY_PEER_JOINS+"WHERE s.profile=:profile AND s.collection=:collection AND "+LIBRARY_PEER_ELIGIBLE+") SELECT DISTINCT m.source,m.kind,m.id FROM saved_groups g JOIN logical_member m ON m.kind=g.kind AND m.logicalId=g.logicalId"+LIBRARY_PEER_JOINS+"WHERE "+LIBRARY_PEER_ELIGIBLE
 internal const val LIBRARY_SELECTED_SAVED_PEERS="WITH chosen_group AS (SELECT m.kind,m.logicalId FROM logical_member m"+LIBRARY_PEER_JOINS+"WHERE m.source=:chosenSource AND m.kind=:chosenKind AND m.id=:chosenId AND "+LIBRARY_PEER_ELIGIBLE+") SELECT DISTINCT m.source,m.kind,m.id FROM chosen_group g JOIN logical_member m ON m.kind=g.kind AND m.logicalId=g.logicalId JOIN personal_library_entries s ON s.source=m.source AND s.kind=m.kind AND s.id=m.id"+LIBRARY_PEER_JOINS+"WHERE s.profile=:profile AND s.collection=:collection AND "+LIBRARY_PEER_ELIGIBLE
 
+/** Movie peers seeded only by exact current catalog rows with validated local watch entries. */
+internal const val WATCH_MOVIE_PEERS="WITH watched_groups AS (SELECT DISTINCT m.logicalId FROM logical_member m"+LIBRARY_PEER_JOINS+"WHERE m.kind='MOVIE' AND "+LIBRARY_PEER_ELIGIBLE+" AND (hex(v.source)||':'||hex(v.id)||':'||hex(v.generation)) IN (:seedTokens)) SELECT DISTINCT v.source,v.id,v.generation,m.logicalId,v.identityTitle FROM watched_groups g JOIN logical_member m ON m.logicalId=g.logicalId"+LIBRARY_PEER_JOINS+"WHERE m.kind='MOVIE' AND "+LIBRARY_PEER_ELIGIBLE
+
+data class WatchMoviePeer(val source:String,val id:String,val generation:String,val logicalId:String,val identityTitle:String)
+
 data class RailProjectionRow(val source:String,val generation:String,val id:String,val title:String,val category:String,val releaseDate:Long?,val presentationKey:String,val matched:Boolean,val added:Long?=null,val year:Int?=null)
 data class CatalogRailRow(val source:String,val generation:String,val id:String,val title:String,val category:String,val releaseDate:Long?,val presentationKey:String,val variantCount:Int,val added:Long?=null,val year:Int?=null)
 data class GroupedCatalogRow(@Embedded val row:VisibleCatalog,val presentationKey:String,val variantCount:Int)
@@ -196,6 +201,8 @@ interface CatalogDao {
     suspend fun identityBucketForLocator(source:String,id:String,kind:String,title:String,releaseDate:Long?):String?
     @Query(SEARCH_ALIAS_CTE+"SELECT "+MEDIA_COLUMNS+" FROM managed_catalog WHERE hidden=0 AND source IN (:sources) AND (:kind='' OR kind=:kind OR (:kind='SERIES' AND kind='EPISODE')) AND " + SEARCH_MATCH + " AND ((:recover=0 AND (hex(source)||':'||hex(kind)||':'||hex(id)) IN (SELECT hex(source)||':'||hex(kind)||':'||hex(id) FROM personal_library_entries WHERE profile=:profile AND collection=:collection)) OR (:recover=1 AND :profile='local-default' AND id IN (SELECT id FROM favorites) AND (hex(source)||':'||hex(kind)||':'||hex(id)) NOT IN (SELECT hex(source)||':'||hex(kind)||':'||hex(id) FROM personal_library_entries WHERE profile=:profile AND collection='FAVORITE'))) ORDER BY title COLLATE NOCASE,source,kind,id")
     fun libraryPage(profile:String,collection:String,sources:List<String>,kind:String,search:String,recover:Boolean,normalizedSearch:String=SearchNormalizer.normalize(search),queryTerms:String=SearchNormalizer.encodedTerms(search),searchAliasKeys:KeyList=KeyList.NONE):PagingSource<Int,VisibleCatalog>
+    @Query(WATCH_MOVIE_PEERS)
+    suspend fun watchMoviePeers(sources:List<String>,session:String,sourceScope:String,seedTokens:List<String>):List<WatchMoviePeer>
     @Query(LIBRARY_MARKED_PEERS)
     fun markedLibraryPeers(profile:String,collection:String,sources:List<String>,session:String,sourceScope:String):Flow<List<LibraryMediaRef>>
     @Query(LIBRARY_SELECTED_SAVED_PEERS)
