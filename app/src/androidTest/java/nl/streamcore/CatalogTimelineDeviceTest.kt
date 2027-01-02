@@ -58,6 +58,39 @@ class CatalogTimelineDeviceTest {
         assertEquals(40L,d.cursors("demo").single().fullAt)
         assertEquals(3,db.catalog().activeIds("demo","MOVIE").size)
     }
+    @Test fun dayCardsGroupOnlyCurrentConfirmedEventsAndKeepRawFacts()=runBlocking{
+        val a=item("a","Example (2024)");val b=item("b","Example translated (2024)");val c=item("c","Example (2024)")
+        activate("base",10,false,item("baseline"))
+        activate("day",20,false,item("baseline"),a,b,c)
+        val identity=db.identityIndex()
+        for(m in listOf(a,b)){
+            val title=m.identity().key
+            identity.putMembers(listOf(LogicalMember(m.source,m.id,m.kind.name,title,"canonical:day","CONFIRMED","proof")))
+            identity.publish(LogicalPublication(m.kind.name,title,"proof","session",identity.activeStamp(),"scope",1L))
+        }
+        val dao=db.timeline()
+        suspend fun cards(session:String="session",action:String="ADDED",start:Long=0L,end:Long=1000L):List<TimelineCardRow>{
+            val page=dao.groupedDayPage(listOf("demo"),"MOVIE",start,end,"",action,session,"scope")
+            return (page.load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,TimelineCardRow>).data
+        }
+        val grouped=cards().single{it.presentationKey=="g:canonical:day"}
+        assertEquals(2,grouped.variantCount);assertEquals(2,cards().size)
+        assertEquals(3,events("ADDED").size)
+        assertEquals(2,dao.observeGroupedDayCounts(listOf("demo"),"MOVIE",0L,1000L,"","session","scope").first().single{it.action=="ADDED"}.count)
+        assertEquals(3,cards(session="expired").size);assertTrue(cards(start=30L).isEmpty())
+        val engine=CardEngine(db){crypto}
+        assertNotNull(engine.resolveTimeline(grouped.event,listOf("demo")))
+        assertNull(engine.resolveTimeline(grouped.event,listOf("other")))
+        assertNull(engine.resolveTimeline(grouped.event.copy(identityTitle="different"),listOf("demo")))
+        db.catalog().setVisibility(VisibilityRule("demo","MOVIE","ITEM",grouped.event.id,true))
+        val after=cards().single{it.presentationKey==grouped.presentationKey}
+        assertEquals(1,after.variantCount);assertNotEquals(grouped.event.id,after.event.id)
+        assertNull(engine.resolveTimeline(grouped.event,listOf("demo")))
+        db.catalog().clearVisibility("demo","MOVIE","ITEM",grouped.event.id)
+        activate("removed",30,false,item("baseline"),c)
+        assertEquals(2,cards(action="REMOVED").size)
+        assertTrue(cards(action="REMOVED").all{it.variantCount==1 && it.presentationKey.startsWith("s:")})
+    }
     @Test fun firstPortionIsBaselineAndLaterPortionsNeverAdvanceCursor()=runBlocking{
         activate("p1",10,true,item("a"))
         assertTrue(events("ADDED").isEmpty());assertTrue(db.timeline().cursors("demo").isEmpty())

@@ -18,6 +18,7 @@ data class TimelineEvent(val source:String,val kind:String,val generation:String
 data class TimelineCursor(val source:String,val kind:String,val fullAt:Long)
 
 data class TimelineCount(val action:String,val count:Int)
+data class TimelineCardRow(@Embedded val event:TimelineEvent,val presentationKey:String,val variantCount:Int)
 
 /* SQL works on staged and prior active rows before pruning. Never compares randomized ciphertext. */
 private const val OLD="catalog o INNER JOIN active_catalog a ON a.source=o.source AND a.kind=o.kind AND a.generation=o.generation"
@@ -37,6 +38,10 @@ private const val DAY_SCOPE="e.source IN (:sources) AND (:kind='' OR e.kind=:kin
 // A day is a view of retained facts. Keep one most recently inserted event per physical reference and action.
 // Do not merge unrelated works on title alone, or infer a net change from incomplete history.
 private const val DAY_PICK="WITH picked AS (SELECT MAX(e.rowid) AS rid FROM catalog_timeline_events e WHERE "+DAY_SCOPE+HISTORICAL_VISIBILITY+ACTIVE_EVENT_FILTER+" GROUP BY e.source,e.kind,e.id,e.action) "
+
+/** Group only currently proven confirmed movie/series events, within the selected day/action/source scope. Removed and diagnostic facts stay physical. */
+internal const val DAY_CARD_PICK=DAY_PICK+
+    ", keyed AS (SELECT e.rowid AS rid,e.kind,e.action,CASE WHEN p.evidence IS NOT NULL THEN 'g:'||m.logicalId ELSE 's:'||hex(e.source)||':'||hex(e.kind)||':'||hex(e.id) END AS presentationKey FROM catalog_timeline_events e JOIN picked pick ON pick.rid=e.rowid LEFT JOIN managed_catalog v ON e.action IN ('ADDED','REAPPEARED') AND e.kind IN ('MOVIE','SERIES') AND v.source=e.source AND v.kind=e.kind AND v.id=e.id AND v.hidden=0 AND v.identityTitle=e.identityTitle LEFT JOIN logical_member m ON m.source=v.source AND m.kind=v.kind AND m.id=v.id AND m.identityTitle=v.identityTitle AND m.logicalId LIKE 'canonical:%' AND m.confidence IN ('CONFIRMED','USER_CONFIRMED','POSTER_CONFIRMED') LEFT JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence AND p.session=:session AND p.sourceScope=:sourceScope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")), cards AS (SELECT kind,action,presentationKey,MAX(rid) AS rid,COUNT(*) AS variantCount FROM keyed GROUP BY kind,action,presentationKey) "
 
 @Dao
 interface CatalogTimelineDao {
@@ -61,6 +66,10 @@ interface CatalogTimelineDao {
     fun observeCommits(sources:List<String>,kind:String):Flow<List<TimelineCommit>>
     @Query(DAY_PICK+"SELECT e.* FROM catalog_timeline_events e JOIN picked p ON p.rid=e.rowid WHERE e.action=:action ORDER BY e.observedAt DESC,e.title COLLATE NOCASE,e.source,e.kind,e.id")
     fun page(sources:List<String>,kind:String,start:Long,end:Long,generation:String,action:String):PagingSource<Int,TimelineEvent>
+    @Query(DAY_CARD_PICK+"SELECT e.*,c.presentationKey,c.variantCount FROM cards c JOIN catalog_timeline_events e ON e.rowid=c.rid WHERE c.action=:action ORDER BY e.observedAt DESC,e.title COLLATE NOCASE,e.source,e.kind,e.id")
+    fun groupedDayPage(sources:List<String>,kind:String,start:Long,end:Long,generation:String,action:String,session:String,sourceScope:String):PagingSource<Int,TimelineCardRow>
+    @Query(DAY_CARD_PICK+"SELECT action,COUNT(*) AS count FROM cards GROUP BY action")
+    fun observeGroupedDayCounts(sources:List<String>,kind:String,start:Long,end:Long,generation:String,session:String,sourceScope:String):Flow<List<TimelineCount>>
     @Query(DAY_PICK+"SELECT e.action,COUNT(*) AS count FROM catalog_timeline_events e JOIN picked p ON p.rid=e.rowid GROUP BY e.action")
     fun observeDayCounts(sources:List<String>,kind:String,start:Long,end:Long,generation:String):Flow<List<TimelineCount>>
     @Query("DELETE FROM catalog_timeline_events WHERE observedAt<:cutoff") suspend fun expireEvents(cutoff:Long)

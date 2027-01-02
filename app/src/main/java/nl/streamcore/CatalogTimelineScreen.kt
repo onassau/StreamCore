@@ -62,12 +62,14 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->tr("Films");"SERIES"->tr(
     val bounds=day?.let{timelineBounds(it,zone)} ?: (0L to 0L)
     val technical=diagnostics && vm.ownsDevice
     val visibleAction=action.takeIf{it in listOf("ADDED","REAPPEARED","REMOVED") || technical && it in listOf("CHANGED","DATE_ONLY")} ?: "ADDED"
-    val counts by remember(dao,ids,kind,bounds,selectedSession){dao.observeDayCounts(ids,kind,bounds.first,bounds.second,selectedSession)}.collectAsState(initial=emptyList())
-    val rows=remember(dao,ids,kind,bounds,selectedSession,visibleAction){
-        Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)){
-            dao.page(ids,kind,bounds.first,bounds.second,selectedSession,visibleAction).inPlace()
-        }.flow
-    }.collectAsLazyPagingItems()
+    val publication by IdentityPublication.session.collectAsState()
+    val grouped=vm.bundleEnabled && !technical
+    val sourceScope=remember(vm.sources){bundleScope(vm.sources)}
+    val published=if(grouped)publication else ""
+    val counts by remember(vm,ids,kind,bounds,selectedSession,published,grouped,sourceScope){vm.engine.cards.timelineCounts(ids,kind,bounds.first,bounds.second,selectedSession,published,grouped,sourceScope)}.collectAsState(initial=emptyList())
+    val rows=rememberKeptPages(listOf(vm,ids,kind,bounds,selectedSession,visibleAction,grouped,sourceScope),published){
+        vm.engine.cards.timelinePages(ids,kind,bounds.first,bounds.second,selectedSession,visibleAction,it,grouped,sourceScope)
+    }
     val changes=rememberCatalogChanges(vm.engine.db)
     var opened by remember{mutableStateOf<Pair<Media,Boolean>?>(null)}
     val lifecycle=LocalLifecycleOwner.current.lifecycle
@@ -83,7 +85,7 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->tr("Films");"SERIES"->tr(
     fun details(media:Media,compact:Boolean){
         if(media.kind!=MediaKind.EPISODE){opened=media to compact;return}
         scope.launch{
-            val parent=withContext(Dispatchers.IO){vm.dao.playableRow(media.source,"SERIES",media.seriesId)?.let{runCatching{vm.engine.crypto.media(it)}.getOrNull()}}
+            val parent=vm.engine.cards.resolveTimelineParent(media,vm.sources.filter{it.enabled}.map{it.id})
             if(parent!=null && stillHere())vm.openSeries(parent)
         }
     }
@@ -139,9 +141,9 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->tr("Films");"SERIES"->tr(
                 if(rows.itemCount==0 && rows.loadState.refresh is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
                 if(rows.loadState.refresh is LoadState.Error)item(span={GridItemSpan(maxLineSpan)}){TextButton(onClick=rows::retry){Text(tr("Opnieuw proberen"))}}
                 if(rows.itemCount==0 && rows.loadState.refresh is LoadState.NotLoading)item(span={GridItemSpan(maxLineSpan)}){Empty(tr("Geen zichtbare veranderingen"),tr("Synchroniseer een bron opnieuw of kies een andere dag of groep."))}
-                items(rows.itemCount,key=rows.itemKey{stableId(it.source,it.kind,it.generation,it.id)}){index->
-                    rows[index]?.let{event->
-                        TimelineCard(event,vm,choice,changes,quietly(Modifier),technical,audio,subtitles,::details,::stillHere)
+                items(rows.itemCount,key=rows.itemKey{it.event.kind+":"+it.presentationKey}){index->
+                    rows[index]?.let{card->
+                        TimelineCard(card,vm,choice,changes,quietly(Modifier),technical,audio,subtitles,::details,::stillHere)
                     }
                 }
                 if(rows.loadState.append is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
@@ -152,15 +154,11 @@ private fun kindLabel(kind:String)=when(kind){"MOVIE"->tr("Films");"SERIES"->tr(
     opened?.let{(media,compact)->MediaDetailsDialog(media,vm,chooserOnly=compact,visibleDialog=active){opened=null}}
 }
 
-@Composable private fun TimelineCard(event:TimelineEvent,vm:MainModel,choice:BrowseChoice,changes:CatalogChanges,modifier:Modifier,technical:Boolean,audio:List<String>,subtitles:List<String>,details:(Media,Boolean)->Unit,stillHere:()->Boolean){
+@Composable private fun TimelineCard(card:TimelineCardRow,vm:MainModel,choice:BrowseChoice,changes:CatalogChanges,modifier:Modifier,technical:Boolean,audio:List<String>,subtitles:List<String>,details:(Media,Boolean)->Unit,stillHere:()->Boolean){
+    val event=card.event
     val sources=vm.sources.filter{it.enabled}.map{it.id}
-    val read=rememberKept<Media?>(event,listOf(sources,changes.hidden),changes.content,null){
-        if(event.action=="REMOVED" || event.source !in sources)null else withContext(Dispatchers.IO){
-            vm.dao.playableRow(event.source,event.kind,event.id)?.takeIf{it.identityTitle==event.identityTitle}
-                ?.let{runCatching{vm.engine.crypto.media(it)}.getOrNull()}
-        }
-    }
-    val current=read?.value
+    val read=rememberKept<Media?>(event,listOf(sources,changes.hidden),changes.content,null){vm.engine.cards.resolveTimeline(event,sources)}
+    val current=read?.value?.let{it.copy(presentationKey=card.presentationKey.takeIf{key->key.startsWith("g:")},variantCount=card.variantCount)}
     Column(modifier,verticalArrangement=Arrangement.spacedBy(2.dp)){
         if(current==null){
             Card(Modifier.fillMaxWidth().animateContentSize()){
