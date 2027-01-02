@@ -2,9 +2,9 @@
 
 This is the overview for StreamCore and all of its add-ons. It lives here because StreamCore defines the contracts between the apps. The add-ons link to this page and do not keep a list of their own.
 
-Development build 179 changes Core scheduling and collection presentation; builds 180–181 change only the process bar and terminal layout and local display preferences. Build 182 separates the local search lanes. These increments do not change IPC contracts, capability versions or add-on requirements. Build 182 CI and physical testing pending.
+Development build 179 changes Core scheduling and collection presentation; builds 180–181 change only the process bar and terminal layout and local display preferences. Build 182 separates the local search lanes; build 183 centralizes the published-card read path. These increments do not change IPC contracts, capability versions or add-on requirements. Build 183 CI and physical testing pending.
 
-**Checked up to:** StreamCore build 182 · Metadata Companion build 29 · Synced Devices Mesh build 25 · Offline Travel Cinema build 2.
+**Checked up to:** StreamCore build 183 · Metadata Companion build 29 · Synced Devices Mesh build 25 · Offline Travel Cinema build 2.
 
 A version name can cover several builds, so the **build number** decides. You find it in the Settings of StreamCore, and for every app in the Android app info or the name of the download.
 

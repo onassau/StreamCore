@@ -15,6 +15,7 @@ class CatalogEngine(context:Context,private val metrics:ImportMetrics?=null) {
     private val store=Store(context)
     private val timelinePrefs=TimelinePreferences(context)
     val crypto by lazy { store.catalogCrypto() }
+    internal val cards by lazy{CardEngine(db){crypto}}
     private val accounts=AccountCatalog(context,db){crypto}
     /** Every stream once, whichever accounts are on. Call while holding gate. */
     suspend fun alignAccounts(sources:List<Source> =store.sources()):Boolean{

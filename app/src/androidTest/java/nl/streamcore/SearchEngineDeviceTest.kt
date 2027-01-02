@@ -32,7 +32,7 @@ class SearchEngineDeviceTest{
                 row("3","Harbor Series",MediaKind.SERIES),row("4","Harbor Off",from=other)))
             for(s in listOf("s","off"))for(k in listOf("MOVIE","SERIES"))dao.activate(ActiveCatalog(s,k,"g"))
             dao.setVisibility(VisibilityRule("s","MOVIE","GROUP","Verborgen",true))
-            val engine=SearchEngine(db){error("Metadata must not gate the native title query")}
+            val engine=SearchEngine(db,CardEngine(db){crypto}){error("Metadata must not gate the native title query")}
             val first=engine.progress("Harbor",SearchKind.MOVIE,listOf(source)).first().group
             assertEquals(SearchKind.MOVIE,first.kind);assertFalse(first.failed);assertEquals(1,first.total)
             assertEquals("1",(first.hits.single() as SearchHit.Title).row.id)
@@ -51,7 +51,7 @@ class SearchEngineDeviceTest{
                 val match=if(r==approved)RememberedMetadataMatch("app/.Service","pin","Example",r.id,description.title,"MOVIE",2024,2024) else null
                 assertTrue(cache.save(id.key("nl-NL"),description,identity=id,language="nl-NL",match=match))
             }
-            val engine=SearchEngine(db){cache}
+            val engine=SearchEngine(db,CardEngine(db){crypto}){cache}
             val group=withTimeout(20_000){engine.progress("quiet",SearchKind.MOVIE,listOf(source)).first{it.group.kind==SearchKind.MOVIE && !it.group.pending}.group}
             val aliases=searchAliasKeys("quiet",resolveSearchAliases(cache,setOf("s"),"MOVIE"))
             val full=dao.resultCount(listOf("s"),"MOVIE","","quiet",false,searchAliasKeys=aliases).first()
@@ -63,7 +63,7 @@ class SearchEngineDeviceTest{
     @Test fun oneAnswerForEverythingThatMayBeShown()=runBlocking{
         val db=Room.inMemoryDatabaseBuilder(context,CatalogDb::class.java).build();val md=Room.inMemoryDatabaseBuilder(context,MetadataCacheDb::class.java).build()
         try{
-            val cache=MetadataCache(md,crypto);val engine=SearchEngine(db){cache};val dao=db.catalog()
+            val cache=MetadataCache(md,crypto);val engine=SearchEngine(db,CardEngine(db){crypto}){cache};val dao=db.catalog()
             val quay=row("1","NL | De stille kade (2024) [1080P]");val wind=row("2","Kadewind",group="Verborgen")
             dao.insert(listOf(quay,wind,row("3","Kade 7",MediaKind.SERIES),row("4","Kade TV",MediaKind.TV,epg="kade"),row("5","Kade uit",from=other)))
             for(s in listOf("s","off"))for(k in listOf("MOVIE","SERIES","TV"))dao.activate(ActiveCatalog(s,k,"g"))
@@ -76,7 +76,7 @@ class SearchEngineDeviceTest{
             val noor=MetadataCredit("Noor Zand","Kapitein",person="77",photo="/noor.jpg")
             known(quay,record("10","The Quiet Quay",listOf(noor,MetadataCredit("Oud Record","Matroos")),listOf(MetadataCredit("Noor Zand","Director",person="77"))))
             known(wind,record("11","Kadewind",listOf(noor.copy(photo=null))))
-            val fresh=SearchEngine(db){cache};val index=fresh.index(listOf(source)).first()
+            val fresh=SearchEngine(db,CardEngine(db){crypto}){cache};val index=fresh.index(listOf(source)).first()
             assertEquals(listOf("De stille kade"),fresh.answer(index,"quiet",SearchKind.MOVIE,listOf("s")).names(SearchKind.MOVIE))
             val hit=fresh.answer(index,"noor zand",SearchKind.MOVIE,listOf("s")).groups.single().hits.single() as SearchHit.Person
             assertEquals(2 to 0,hit.films to hit.series)

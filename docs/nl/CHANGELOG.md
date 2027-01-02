@@ -2,7 +2,11 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 182)
+## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 183)
+
+**CardEngine: fundament** (build 183)
+
+Dezelfde Core-lezer beheert de gepubliceerde kaartlocators van zoeken, rails, Discover, uitgelichte titels en het openen van kaarten. De exacte fysieke locator wordt opnieuw gecontroleerd. De nieuwe alleen-lezen kaartprojectie telt toegestane versies binnen een gepubliceerde bundel, ook wanneer een versie zelf niet bij de zoekwoorden past. Een buildcheck bewaakt de gemigreerde leesroutes. Geen nieuwe matcher, opslagmigratie, persoonlijk bibliotheekgedrag of add-oncontract; de verdere migratie blijft open.
 
 **Zoeken antwoordt in stappen** (build 182)
 

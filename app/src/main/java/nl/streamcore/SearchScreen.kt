@@ -84,7 +84,7 @@ private class SearchOpened{
     val keyboard=LocalSoftwareKeyboardController.current
     val known=remember{RailCards()}
     fun open(hit:SearchHit){keyboard?.hide();vm.entryActions.cancel();coroutine.launch{try{when(hit){
-        is SearchHit.Title->vm.railMedia(hit.row,hit.kind.media())?.let{if(hit.kind==SearchKind.CHANNEL)vm.play(it) else opened.media=it}
+        is SearchHit.Title->vm.engine.cards.resolve(hit.row,hit.kind.media())?.let{if(hit.kind==SearchKind.CHANNEL)vm.play(it) else opened.media=it}
         is SearchHit.Person->now.index?.let{index->vm.search.person(index,hit.person).let{if(it.id!=null)opened.person=it else opened.works=hit.person}}
         is SearchHit.Programme->withContext(Dispatchers.IO){vm.dao.shownRow(hit.found.programme.source,"TV",hit.found.channelId)?.let(vm.engine.crypto::media)}?.let{opened.programme=it to hit.found.programme}
     }}catch(e:CancellationException){throw e}catch(_:Exception){/* The title is gone; the next index leaves it out. */}}}

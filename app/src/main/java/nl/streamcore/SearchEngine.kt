@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
  * The local search of the app: title lanes answer from the catalog; the credits index answers for people. It reads what the
  * catalog and the stored metadata have already, asks nothing online and writes nothing down.
  */
-internal class SearchEngine(private val db:CatalogDb,private val cache:()->MetadataCache){
+internal class SearchEngine(private val db:CatalogDb,private val cardEngine:CardEngine,private val cache:()->MetadataCache){
     /** What the index was made of. Another value of [scope] means that something may be in it that must not be shown. */
     private data class Scope(val sources:List<String>,val sourceScope:String,val session:String,val hidden:String)
     private class Built(val scope:Scope,val catalog:Long,val known:Long,val index:SearchIndex)
@@ -56,7 +56,7 @@ internal class SearchEngine(private val db:CatalogDb,private val cache:()->Metad
         val cards=ArrayList<Card>()
         for((media,kind) in listOf(MediaKind.MOVIE to SearchKind.MOVIE,MediaKind.SERIES to SearchKind.SERIES,MediaKind.TV to SearchKind.CHANNEL)){
             if(scope.sources.isEmpty())break
-            val rows=collapseRailProjection(db.readRailProjection(CatalogBrowseScope(scope.sources,media,BrowseChoice(),"",null,Long.MAX_VALUE,null),scope.session,scope.sourceScope,media!=MediaKind.TV))
+            val rows=cardEngine.locators(CatalogBrowseScope(scope.sources,media,BrowseChoice(),"",null,Long.MAX_VALUE,null),scope.session,scope.sourceScope,media!=MediaKind.TV)
             currentCoroutineContext().ensureActive()
             val first=HashMap<String,Int>()
             for((i,row) in rows.withIndex()){
@@ -127,10 +127,7 @@ internal class SearchEngine(private val db:CatalogDb,private val cache:()->Metad
         val ids=sources.map{it.id};val sourceScope=bundleScope(sources)
         if(ids.isEmpty()){emit(SearchUpdate(SearchGroup(kind,0,0,emptyList())));return@flow}
         val base=CatalogBrowseScope(ids,media,BrowseChoice(),query,null,Long.MAX_VALUE,null)
-        suspend fun rows(keys:KeyList):List<CatalogRailRow>{
-            val projection=db.readRailProjection(base.copy(searchAliasKeys=keys),IdentityPublication.session.value,sourceScope,media!=MediaKind.TV)
-            return withContext(Dispatchers.Default){collapseRailProjection(projection)}
-        }
+        suspend fun rows(keys:KeyList)=cardEngine.locators(base.copy(searchAliasKeys=keys),IdentityPublication.session.value,sourceScope,media!=MediaKind.TV)
         suspend fun group(rows:List<CatalogRailRow>,documents:List<SearchAliasDocument>,known:Collection<KnownTitle>)=
             withContext(Dispatchers.Default){catalogSearchGroup(query,kind,rows,documents,known)}
         var mark=db.changes.mark()

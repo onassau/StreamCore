@@ -154,7 +154,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     val engine=CatalogEngine(app)
     val dao=engine.dao
     private val library=PersonalLibraryRepository(engine.db,profile)
-    internal val search by lazy{SearchEngine(engine.db){VisibleMetadataCache.get(app)}}
+    internal val search by lazy{SearchEngine(engine.db,engine.cards){VisibleMetadataCache.get(app)}}
     internal val identityRunner by lazy{ProgressiveIdentityRunner(app,engine)}
     internal var identityEpoch by mutableLongStateOf(0L); private set
     internal var identityEnabled by mutableStateOf(app.getSharedPreferences("logical_catalog",0).getBoolean("progressive_matching",true)); private set

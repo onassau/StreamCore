@@ -2,7 +2,11 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.5 — Metadata, collections and interface maintenance (in development · build 182)
+## v0.9.5 — Metadata, collections and interface maintenance (in development · build 183)
+
+**CardEngine foundation** (build 183)
+
+The same Core reader now owns the published card locators for search, rails, discovery, featured titles and card opening. It revalidates the exact physical locator; no new matcher, personal state, data migration or add-on contract. A new read-only card projection counts eligible versions of a published identity, including canonical search peers without showing them as extra cards. A build check prevents direct reads of the migrated low-level card queries; tests compare the same catalog across the migrated projections. The rest of the library, history, Time Machine, recommendations and details still need migration.
 
 **Search responds in stages** (build 182)
 

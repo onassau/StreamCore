@@ -195,9 +195,8 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
                 val shown=rows
                 val before=vm.engine.db.changes.mark()
                 val next=withTimeoutOrNull(RAIL_READ_MS){
-                    val projection=vm.engine.db.readRailProjection(wanted.scope,wanted.session,wanted.sourceScope,bundled)
+                    val found=vm.engine.cards.locators(wanted.scope,wanted.session,wanted.sourceScope,bundled)
                     withContext(Dispatchers.Default){
-                        val found=collapseRailProjection(projection)
                         hold.rows(shown,found,android.os.SystemClock.elapsedRealtime()).also{waiting=it!==found}
                     }
                 }
@@ -280,15 +279,6 @@ internal data class RailLoad(val index:CatalogRailIndex?=null,val failed:Boolean
     return RailLoad(index,error)
 }
 
-/** Every read revalidates the exact physical row; the caller may only retain it for the current index. */
-internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Media?=try{
-    withTimeoutOrNull(8000L){withContext(Dispatchers.IO){
-        engine.db.readRailCard(row,kind)?.takeIf{
-            it.generation==row.generation && it.title==row.title && it.category==row.category && it.releaseDate==row.releaseDate
-        }?.let{physical->engine.crypto.media(physical).copy(presentationKey=row.presentationKey,variantCount=row.variantCount)}
-    }}
-}catch(e:CancellationException){throw e}catch(_:Exception){null}
-
 @Composable internal fun CatalogRailContent(load:RailLoad,mode:CatalogRailMode,vm:MainModel,scope:CatalogBrowseScope,
     openDetails:(Media,Boolean)->Unit,retry:()->Unit,holder:SaveableStateHolder,active:Boolean=true,paused:Boolean=false,
     collections:List<CatalogRail> = emptyList(),layout:RailLayout=RailLayout(),openRail:((CatalogRail)->Unit)?=null,swipeRail:((CatalogRail)->Unit)?=null,openExternal:(String)->Unit={},openSeries:(String)->Unit={},emptyText:String=tr("Synchroniseer je bronnen of wijzig de filters."),top:Int=0){
@@ -313,7 +303,7 @@ internal suspend fun MainModel.railMedia(row:CatalogRailRow,kind:MediaKind):Medi
         val request=remember(scope){scope.request()}
         val known=remember(request){RailCards()}
         val light=remember{BillboardLight()}
-        LocalPosterShelf.current?.let{shelf->if(active && !paused)RailsAhead(shelf,list,rails){row->known.get(row) ?: vm.railMedia(row,scope.kind)?.also{known.put(row,it)}}}
+        LocalPosterShelf.current?.let{shelf->if(active && !paused)RailsAhead(shelf,list,rails){row->known.get(row) ?: vm.engine.cards.resolve(row,scope.kind)?.also{known.put(row,it)}}}
         BillboardStage(heroes,pager,list,active && billboard,light)
         // The title of an earlier visit does not wait for the rails. A list that was scrolled down keeps its place instead.
         val ahead=rails==null && billboard && heroes.isNotEmpty() && list.firstVisibleItemIndex==0
