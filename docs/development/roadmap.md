@@ -10,7 +10,7 @@ Living roadmap, not a release claim. Updated 1 January 2027. What already works,
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.9.4 (build 178) | v0.9.5 (build 191), linked title opening candidate |
+| StreamCore Core | v0.9.4 (build 178) | v0.9.5 (build 192), guide and candidate consolidation |
 | Metadata Companion | v0.8.7 (build 29) | The same |
 | Synced Devices Mesh | v0.8.2 (build 25) | The same |
 | Offline Travel Cinema | v0.1.0 (build 2) | The same |
@@ -148,7 +148,7 @@ Owner decision, 31 December 2026, as part of tidying up, now v0.9.5. Until then 
 | 1 | The engine, the card and the two checks below; foundation in build 183, scoped published-card reads migrated, other direct-read boundaries and cross-screen fixtures expand with each migration |
 | 2 | Favorites, watchlist, Continue Watching and history; build 184 centralizes reads and stable history keys; build 185 groups saved canonical movies/series before paging; build 186 adds confirmed favorite/watchlist marks and scoped add/remove; build 187 candidate adds movie watched badges/filter and relative progress read projection; build 188 candidate adds explicit status decision precedence for film badges and watched views; build 189 candidate groups confirmed current day events before paging; historical removal proof remains open; remaining filter/read routes and physical playback acceptance remain open |
 | 3 | Time Machine |
-| 4 | Film series, people, related titles, the TV guide and recommendations; build 191 migrates linked-title opening for film series, people and external collections; recommendation/TV and full card parity remain open |
+| 4 | Film series, people, related titles, the TV guide and recommendations; build 191 migrates linked-title opening for film series, people and external collections; build 192 moves guide channel reads and shared title candidates for recommendations/external recognition; full recognition/card parity remains open |
 | 5 | Rails, Discover, Featured and Swipe |
 | 6 | The large lists of Films and Series, together with the details |
 

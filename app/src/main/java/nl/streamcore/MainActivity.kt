@@ -926,15 +926,6 @@ class MainModel(app:Application):AndroidViewModel(app) {
     /** Channels or guide: read by the TV tab, by the refresh button and by the help. */
     internal var tvView by mutableStateOf(browsePreferences.tvView());private set
     internal fun showTvView(view:TvView){tvView=view;browsePreferences.setTvView(view)}
-    internal fun guidePage(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,start:Long,end:Long):Flow<PagingData<Media>> =
-        Pager(PagingConfig(pageSize=25,prefetchDistance=5,enablePlaceholders=false,maxSize=100)) {
-            val c=scope.choice
-            (if(c.sort==BrowseSort.MANUAL)dao.guidePageManual(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,c.sort.query,navCountry,navCategory,scope.after,scope.before,scope.profile.id)
-            else dao.guidePage(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,c.sort.query,navCountry,navCategory,scope.after,scope.before,scope.profile.id)).inPlace()
-        }.flow.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
-    internal fun guideHitTimes(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,start:Long,end:Long):Flow<List<GuideSpan>> =scope.choice.let{c->
-        dao.guideHitTimes(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,navCountry,navCategory,scope.after,scope.before,scope.profile.id).distinctUntilChanged()
-    }
     fun play(m:Media,restart:Boolean=false,scope:CatalogBrowseScope?=null)=play(m,restart,scope,null)
     /** [ready] takes the checked title somewhere else than the player on this device. */
     private fun play(m:Media,restart:Boolean,scope:CatalogBrowseScope?,ready:((Media)->Unit)?) {
