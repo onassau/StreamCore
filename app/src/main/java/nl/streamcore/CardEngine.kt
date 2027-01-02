@@ -41,6 +41,21 @@ internal class CardEngine(private val db:CatalogDb,private val crypto:()->Catalo
         return withContext(Dispatchers.Default){publishedCards(rows)}
     }
 
+    /** Same count-free committed-snapshot reader; the ViewModel owns the lifetime of its cache and look-ahead. */
+    fun physicalSource(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,ahead:CatalogAhead):PagingSource<Int,Media>{
+        val pages=PhysicalPages(db,scope,navCountry,navCategory)
+        return CatalogWindowPagingSource(db,scope.choice.favorites,scope.choice.sort==BrowseSort.MANUAL){offset,limit->
+            // One more than the page is asked for, to know whether there is another one.
+            pages.read(offset,limit).also{rows->rows.getOrNull(limit-2)?.let{ahead.loaded(pages,it.source+"\n"+it.id,offset+limit-1)}}.map(crypto()::media)
+        }
+    }
+    fun physicalPages(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,ahead:CatalogAhead):Flow<PagingData<Media>>{
+        val sources={physicalSource(scope,navCountry,navCategory,ahead)}
+        return Pager(PagingConfig(pageSize=40,initialLoadSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160),pagingSourceFactory=sources).flow
+    }
+    suspend fun physicalAfter(last:Media,count:Int,ahead:CatalogAhead):List<Media> =
+        withContext(Dispatchers.IO){ahead.after(last.source+"\n"+last.id,count).map(crypto()::media)}
+
     /** Guide channels use the same physical catalog card boundary; programmes remain guide data. */
     fun guideChannelPage(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,start:Long,end:Long):PagingSource<Int,VisibleCatalog> {
         val c=scope.choice;val dao=db.catalog()

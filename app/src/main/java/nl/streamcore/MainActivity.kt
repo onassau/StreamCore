@@ -885,17 +885,9 @@ class MainModel(app:Application):AndroidViewModel(app) {
     }
     private val catalogAhead=CatalogAhead()
     /** Titles after [last], the last one that the list has loaded; see [CatalogAhead]. */
-    internal suspend fun catalogAfter(last:Media,count:Int):List<Media> =withContext(Dispatchers.IO){catalogAhead.after(last.source+"\n"+last.id,count).map(engine.crypto::media)}
+    internal suspend fun catalogAfter(last:Media,count:Int):List<Media> =engine.cards.physicalAfter(last,count,catalogAhead)
     internal fun catalogPage(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?):Flow<PagingData<Media>> =
-        catalogPagers.get(scope,navCountry,navCategory){ requested ->
-            Pager(PagingConfig(pageSize=40,initialLoadSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)){
-                val pages=PhysicalPages(engine.db,requested,navCountry,navCategory)
-                CatalogWindowPagingSource(engine.db,requested.choice.favorites,requested.choice.sort==BrowseSort.MANUAL) { offset,limit ->
-                    // One more than the page is asked for, to know whether there is another one.
-                    pages.read(offset,limit).also{rows->rows.getOrNull(limit-2)?.let{catalogAhead.loaded(pages,it.source+"\n"+it.id,offset+limit-1)}}.map(engine.crypto::media)
-                }
-            }.flow
-        }
+        catalogPagers.get(scope,navCountry,navCategory){requested->engine.cards.physicalPages(requested,navCountry,navCategory,catalogAhead)}
     fun managedPage(source:String,kind:MediaKind,country:String,category:String?,search:String,hiddenOnly:Boolean):Flow<PagingData<ManagedCatalog>> =
         Pager(PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)) {
             dao.managedPage(source,kind.name,country,category,search,hiddenOnly).inPlace()

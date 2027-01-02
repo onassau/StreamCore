@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parents[1]
 source = root / "app/src/main/java/nl/streamcore"
 # The DAO bridge and engine are the only production callers of migrated card queries.
 allowed = {"CatalogWindowPagingSource.kt", "CardEngine.kt"}
-pattern = re.compile(r"\b(?:readRailCard|readRailProjection)\s*\(|\.(?:railProjection|railCard|railRows|libraryPage|groupedLibraryPage|groupedDayPage|observeGroupedDayCounts|guidePage|guidePageManual|guideHitTimes|candidatesByTitle)\s*\(")
+pattern = re.compile(r"\b(?:readRailCard|readRailProjection|PhysicalPages|CatalogWindowPagingSource|readPhysicalWindow)\s*\(|\.(?:railProjection|railCard|railRows|libraryPage|groupedLibraryPage|groupedDayPage|observeGroupedDayCounts|guidePage|guidePageManual|guideHitTimes|candidatesByTitle)\s*\(")
 violations = [
     f"{p.relative_to(root)}:{i}"
     for p in source.rglob("*.kt")

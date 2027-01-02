@@ -2,7 +2,11 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.5 — Metadata, collections and interface maintenance (in development · build 193)
+## v0.9.5 — Metadata, collections and interface maintenance (in development · build 194)
+
+**Consolidation: physical catalog paging** (build 194)
+
+CardEngine owns the existing physical page and look-ahead route. Remove the direct ViewModel route; cache and look-ahead state retain their ViewModel lifetime. Page size, offset, sorting, visibility, committed-snapshot reader and invalidation are unchanged. No new feature, database schema, IPC or toolchain change. One positive and three negative local boundary fixtures and four static equivalence checks passed. The existing WAL regression now uses the production route and checks page parity. Build 191 merged after green b190 integration; b192 and b193 have five green candidate checks. Android CI and physical acceptance remain separate.
 
 **Consolidation: Featured and Swipe** (build 193)
 

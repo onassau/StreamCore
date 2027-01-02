@@ -2,7 +2,11 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 193)
+## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 194)
+
+**Consolidatie: fysieke cataloguspaginering** (build 194)
+
+CardEngine beheert de bestaande fysieke pagina- en vooruitkijkroute. De directe ViewModel-route is verwijderd; cache en vooruitkijkstatus blijven per ViewModel. Dezelfde paginagrootte, offset, sortering, zichtbaarheid, committed-snapshot-lezer en invalidatie blijven gelden. Geen nieuwe functie, database-schema, IPC of toolchain. Eén positieve en drie negatieve lokale grensfixtures en vier statische equivalentiecontroles geslaagd. De bestaande WAL-regressie gebruikt nu de productieroute en controleert paginapariteit. Build 191 samengevoegd na groene integratie van 190; 192 en 193 hebben vijf groene kandidaatchecks. Android-CI en fysieke acceptatie blijven afzonderlijk.
 
 **Consolidatie: Featured en Swipe** (build 193)
 
