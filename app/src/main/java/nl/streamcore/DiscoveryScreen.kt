@@ -207,7 +207,7 @@ internal class DiscoveryContext(val vm:MainModel,val nav:DiscoveryNavigator,val 
     }
     val grid=rememberGridFrom(top)
     // The header is the first place of the grid.
-    LookAhead(grid,shown,1){entry->entry.row?.let{row->c.known.get(row) ?: c.vm.railMedia(row,c.kind)?.also{c.known.put(row,it)}}}
+    LookAhead(grid,shown,1){entry->entry.row?.let{row->c.known.get(row) ?: c.vm.engine.cards.resolve(row,c.kind)?.also{c.known.put(row,it)}}}
     LazyVerticalGrid(GridCells.Adaptive(108.dp),Modifier.fillMaxSize().testTag("collection-grid"),state=grid,contentPadding=PaddingValues(start=16.dp,end=16.dp,bottom=28.dp),
         horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
         item(span={GridItemSpan(maxLineSpan)}){

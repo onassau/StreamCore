@@ -130,7 +130,7 @@ internal suspend fun MainModel.keptMedia(ref:FeaturedRef,scope:CatalogBrowseScop
             for(row in candidates){
                 if(found.size>=limit)break
                 if(found.any{it.media.source==row.source && it.media.id==row.id})continue
-                val next=vm.railMedia(row,scope.kind) ?: continue
+                val next=vm.engine.cards.resolve(row,scope.kind) ?: continue
                 if(fallback==null)fallback=next
                 val hero=localHero(context,next,language)?.takeIf{it.image!=null} ?: continue
                 if(kept?.sameTitle(hero)==true)continue

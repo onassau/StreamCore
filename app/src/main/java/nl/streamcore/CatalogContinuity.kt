@@ -128,7 +128,7 @@ private fun Media.inBundle(row:CatalogRailRow)=copy(presentationKey=row.presenta
     var media by remember(stream,known){mutableStateOf(known.get(row))}
     var resolved by remember(stream,known){mutableStateOf(false)}
     LaunchedEffect(stream,known){
-        if(media==null)media=vm.railMedia(row,kind)?.also{known.put(row,it)}
+        if(media==null)media=vm.engine.cards.resolve(row,kind)?.also{known.put(row,it)}
         resolved=true
     }
     return remember(media,row){media?.inBundle(row)} to resolved

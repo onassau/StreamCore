@@ -10,7 +10,7 @@ Living roadmap, not a release claim. Updated 1 January 2027. What already works,
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.9.4 (build 178) | v0.9.5 (build 182), search repair candidate |
+| StreamCore Core | v0.9.4 (build 178) | v0.9.5 (build 183), card foundation candidate |
 | Metadata Companion | v0.8.7 (build 29) | The same |
 | Synced Devices Mesh | v0.8.2 (build 25) | The same |
 | Offline Travel Cinema | v0.1.0 (build 2) | The same |
@@ -145,7 +145,7 @@ Owner decision, 31 December 2026, as part of tidying up, now v0.9.5. Until then 
 
 | Order | What moves to the engine |
 | --- | --- |
-| 1 | The engine, the card and the two checks below |
+| 1 | The engine, the card and the two checks below; foundation in build 183, scoped published-card reads migrated, other direct-read boundaries and cross-screen fixtures expand with each migration |
 | 2 | Favorites, watchlist, Continue Watching and history |
 | 3 | Time Machine |
 | 4 | Film series, people, related titles, the TV guide and recommendations |
@@ -153,6 +153,8 @@ Owner decision, 31 December 2026, as part of tidying up, now v0.9.5. Until then 
 | 6 | The large lists of Films and Series, together with the details |
 
 The bounded metadata-turn and collection repair (build 179) is integrated and exact CI is green. The owner directed the compact reserved process strip correction (build 181, merged after exact green candidate gates), then the search latency repair (build 182 candidate; current category first; other categories progress independently; physical latency acceptance open), before the broader CardEngine migration. Keep this maintenance in v0.9.5; profiles retain v0.9.6. Quota waits retain priority and are not title failures. Guava's security advisory GHSA-xxph-c9ww-hj94, routine dependency updates and investigation of intermittent two-device synchronization are part of v0.9.5, with independent checks. The Raspberry Pi Server add-on remains deferred; the approved v0.9.7 NFC and v0.9.8 backup order is unchanged.
+
+The [CardEngine foundation](../technical/card-engine.md) defines the first read boundary for published cards. It deliberately does not move personal library state or identity decisions yet.
 
 Each step removes the old way. Two checks keep screens from going around the engine: one test catalog that must give one card with the same number of versions on every screen, and a check in the build that fails when a screen fetches bundles, sources or cards from the database itself. Existing exceptions stand on a list that may only get shorter.
 
