@@ -69,8 +69,19 @@ internal class CardEngine(private val db:CatalogDb,private val crypto:()->Catalo
             ?.let{runCatching{crypto().media(it)}.getOrNull()}
     }
 
+    /** A recognised external title can open only a current, eligible physical row; no new matching here. */
+    suspend fun linkedRow(key:PhysicalCatalogKey,kind:String,enabledSources:Collection<String>):VisibleCatalog? =
+        if(key.source in enabledSources)db.catalog().playableRow(key.source,kind,key.id) else null
+
+    suspend fun resolveLinked(kind:String,keys:List<PhysicalCatalogKey>,enabledSources:Collection<String>,prefer:Set<PhysicalCatalogKey> =emptySet()):Media? =
+        withContext(Dispatchers.IO){
+            val ordered=if(prefer.isEmpty())keys else keys.sortedBy{if(it in prefer)0 else 1}
+            for(key in ordered)linkedRow(key,kind,enabledSources)?.let{return@withContext crypto().media(it)}
+            null
+        }
+
     suspend fun resolveTimelineParent(media:Media,enabledSources:List<String>):Media? = withContext(Dispatchers.IO){
-        if(media.source !in enabledSources || media.seriesId.isBlank())null else db.catalog().playableRow(media.source,"SERIES",media.seriesId)
+        if(media.seriesId.isBlank())null else linkedRow(PhysicalCatalogKey(media.source,media.seriesId),"SERIES",enabledSources)
             ?.let{runCatching{crypto().media(it)}.getOrNull()}
     }
 

@@ -2,7 +2,11 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.5 — Metadata, collections and interface maintenance (in development · build 190)
+## v0.9.5 — Metadata, collections and interface maintenance (in development · build 191)
+
+**Consolidation: shared opening of linked titles** (build 191)
+
+Film series, people and external collections share the existing physical catalog validation through CardEngine. Remove the three direct DAO reads; retain the playable-row policy, preferred order and confirmed/possible evidence. Disabled sources cannot open previously stored links; hidden or absent rows cannot open. External matching stays in CollectionEngine; no new matcher, storage, IPC or toolchain. Positive and three negative local architecture fixtures passed; add Room regression for source scope, visibility, kind and preference. Build 189 merged after all five exact candidate checks and green b188 integration. Build 190 has five green candidate checks; integration and physical UAT separate.
 
 **Consolidation: one publication-evidence owner** (build 190)
 

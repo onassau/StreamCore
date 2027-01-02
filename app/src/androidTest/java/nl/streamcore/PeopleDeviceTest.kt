@@ -59,6 +59,22 @@ class PeopleDeviceTest{
         catalog(media("n","Bijna (2006)"));val item=title("3","Bijna",2005).item("synthetic");val ref=engine.openTitle(item)
         assertEquals(Availability.POSSIBLE,engine.title(ref)!!.state);assertEquals(listOf("n"),engine.links(ref).map{it.row.id});assertEquals(ref,engine.openTitle(item))
     }
+    @Test fun currentLinkedCardsRespectSourceScopeVisibilityAndPreference()=runBlocking{
+        catalog(media("a","Voorbeeldfilm (2000)"))
+        catalog(media("b","Voorbeeldfilm (2000)","t"),source="t")
+        val item=title("1","Voorbeeldfilm").item("synthetic")
+        val ref=engine.openTitle(item)
+        val a=PhysicalCatalogKey("s","a");val b=PhysicalCatalogKey("t","b")
+        assertEquals(setOf("a","b"),engine.links(ref).map{it.row.id}.toSet())
+        assertEquals("b",engine.cards.resolveLinked("MOVIE",listOf(a,b),sources,setOf(b))?.id)
+        sources=listOf("s")
+        assertEquals(listOf("a"),engine.links(ref).map{it.row.id})
+        assertEquals("a",engine.cards.resolveLinked("MOVIE",listOf(a,b),sources,setOf(b))?.id)
+        assertNull(engine.cards.resolveLinked("SERIES",listOf(a),sources))
+        db.catalog().setVisibility(VisibilityRule("s","MOVIE","ITEM","a",true))
+        assertTrue(engine.links(ref).isEmpty())
+        assertNull(engine.cards.resolveLinked("MOVIE",listOf(a,b),sources))
+    }
     @Test fun aPossibleTitleIsConfirmedOrRejectedAndCountsAtOnce()=runBlocking{
         // No year at the source, and two versions of the same name.
         catalog(media("n","Bijna"),media("m","Bijna"),media("w","Weg"));val work=PersonWork(listOf(title("3","Bijna",2005),title("4","Weg")))

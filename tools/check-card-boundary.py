@@ -14,7 +14,7 @@ violations = [
     for p in source.rglob("*.kt")
     if p.name not in allowed
     for i, line in enumerate(p.read_text().splitlines(), 1)
-    if pattern.search(line) or (p.name == "MyLibraryScreen.kt" and ".confirmedLogicalId(" in line) or (p.name == "CatalogTimelineScreen.kt" and re.search(r"\bdao\.(?:page|groupedDayPage|observeDayCounts|observeGroupedDayCounts|playableRow)\s*\(", line))
+    if pattern.search(line) or (p.name in {"CollectionEngine.kt", "FilmSeries.kt", "PeopleUi.kt"} and ".playableRow(" in line) or (p.name == "MyLibraryScreen.kt" and ".confirmedLogicalId(" in line) or (p.name == "CatalogTimelineScreen.kt" and re.search(r"\bdao\.(?:page|groupedDayPage|observeDayCounts|observeGroupedDayCounts|playableRow)\s*\(", line))
 ]
 # The two migrated DAO projections must reference the identity owner's fragments.
 # The separate provisional and confirmed policies are deliberate; do not make a

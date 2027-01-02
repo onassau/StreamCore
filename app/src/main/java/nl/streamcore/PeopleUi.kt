@@ -240,7 +240,7 @@ internal fun workGroup(e:WorkEntry,now:Long)=when{
     }
     fun open(e:WorkEntry){coroutine.launch{
         try{
-            val found=withContext(Dispatchers.IO){e.found?.let{CatalogDb.open(context).catalog().playableRow(it.source,e.title.kind,it.id)}?.let{vm.engine.crypto.media(it)}}
+            val found=e.found?.let{vm.engine.cards.resolveLinked(e.title.kind,listOf(it),vm.sources.filter{source->source.enabled}.map{source->source.id})}
             if(found!=null){openMedia(found,null);return@launch}
             val titles=Collections.engine(context)
             val (ref,link)=withContext(Dispatchers.IO){titles.openTitle(e.title.item(person.namespace)).let{ref->ref to titles.links(ref).let{all->all.find{it.confirmed} ?: all.firstOrNull()}}}
