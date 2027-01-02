@@ -1,8 +1,11 @@
 package nl.streamcore
 
+import androidx.paging.Pager
+import androidx.paging.PagingSource
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -37,6 +40,39 @@ internal class CardEngine(private val db:CatalogDb,private val crypto:()->Catalo
         val rows=projection(scope,session,sourceScope,bundled)
         return withContext(Dispatchers.Default){publishedCards(rows)}
     }
+
+    /** Same count-free committed-snapshot reader; the ViewModel owns the lifetime of its cache and look-ahead. */
+    fun physicalSource(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,ahead:CatalogAhead):PagingSource<Int,Media>{
+        val pages=PhysicalPages(db,scope,navCountry,navCategory)
+        return CatalogWindowPagingSource(db,scope.choice.favorites,scope.choice.sort==BrowseSort.MANUAL){offset,limit->
+            // One more than the page is asked for, to know whether there is another one.
+            pages.read(offset,limit).also{rows->rows.getOrNull(limit-2)?.let{ahead.loaded(pages,it.source+"\n"+it.id,offset+limit-1)}}.map(crypto()::media)
+        }
+    }
+    fun physicalPages(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,ahead:CatalogAhead):Flow<PagingData<Media>>{
+        val sources={physicalSource(scope,navCountry,navCategory,ahead)}
+        return Pager(PagingConfig(pageSize=40,initialLoadSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160),pagingSourceFactory=sources).flow
+    }
+    suspend fun physicalAfter(last:Media,count:Int,ahead:CatalogAhead):List<Media> =
+        withContext(Dispatchers.IO){ahead.after(last.source+"\n"+last.id,count).map(crypto()::media)}
+
+    /** Guide channels use the same physical catalog card boundary; programmes remain guide data. */
+    fun guideChannelPage(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,start:Long,end:Long):PagingSource<Int,VisibleCatalog> {
+        val c=scope.choice;val dao=db.catalog()
+        return if(c.sort==BrowseSort.MANUAL)dao.guidePageManual(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,c.sort.query,navCountry,navCategory,scope.after,scope.before,scope.profile.id)
+        else dao.guidePage(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,c.sort.query,navCountry,navCategory,scope.after,scope.before,scope.profile.id)
+    }
+    fun guideChannels(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,start:Long,end:Long):Flow<PagingData<Media>> =
+        Pager(PagingConfig(pageSize=25,prefetchDistance=5,enablePlaceholders=false,maxSize=100)){
+            guideChannelPage(scope,navCountry,navCategory,start,end).inPlace()
+        }.flow.map{page->page.map{row->withContext(Dispatchers.IO){crypto().media(row)}}}
+    fun guideSpans(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,start:Long,end:Long):Flow<List<GuideSpan>> =scope.choice.let{c->
+        db.catalog().guideHitTimes(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,navCountry,navCategory,scope.after,scope.before,scope.profile.id).distinctUntilChanged()
+    }
+
+    /** Bounded visible physical candidates, not a match decision or playback authorization. */
+    suspend fun titleCandidates(kind:String,sources:Collection<String>,keys:List<String>):List<CatalogCandidateRow> =
+        if(sources.isEmpty() || keys.isEmpty())emptyList() else keys.distinct().chunked(400).flatMap{db.collections().candidatesByTitle(kind,sources.take(200),it)}
 
     /** Page shared saved cards without altering stored references; recovery is always explicitly physical. */
     fun libraryPages(profile:ProfileContext,collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean,inputs:StateFlow<LibraryPageInputs>,bundled:Boolean,sourceScope:String):Flow<PagingData<Media>> {
@@ -108,6 +144,30 @@ internal class CardEngine(private val db:CatalogDb,private val crypto:()->Catalo
                 }else null
                 PhysicalCatalogKey(entry.source,entry.id) to logical
             }
+        }
+
+    /** Restore a retained card with the exact browse/profile predicates, never just a cached provider number. */
+    suspend fun resolveRetained(key:PhysicalCatalogKey,scope:CatalogBrowseScope,variants:Int):Media?=try{
+        if(key.source !in scope.sources)null else withContext(Dispatchers.IO){
+            val dao=db.catalog()
+            dao.shownRow(key.source,scope.kind.name,key.id)?.let{crypto().media(it)}?.takeIf{scope.canonicalEligible(dao,it)}?.copy(variantCount=variants)
+        }
+    }catch(e:CancellationException){throw e}catch(_:Exception){null}
+
+    /** Open a swipe subject only if the physical identity still agrees or an existing external match confirms it. */
+    suspend fun resolveSwipe(candidate:SwipeCandidate,enabledSources:Collection<String>,confirmedRows:suspend (String)->List<VisibleCatalog>):Media? =
+        withContext(Dispatchers.IO){
+            var known:List<VisibleCatalog>?=null
+            suspend fun confirmed():List<VisibleCatalog>{
+                val ref=candidate.ref ?: return emptyList()
+                return known ?: confirmedRows(ref).filter{it.source in enabledSources && it.kind==candidate.kind}.also{known=it}
+            }
+            val row=candidate.row?.let{linkedRow(it,candidate.kind,enabledSources)}?.takeIf{current->
+                val identity=mediaIdentity(candidate.kind,current.title,current.releaseDate)
+                crypto().swipeSubject(candidate.kind,identity.key,identity.year)==candidate.subject ||
+                    confirmed().any{it.source==current.source && it.id==current.id}
+            } ?: confirmed().firstOrNull()
+            row?.let{crypto().media(it)}
         }
 
     /** Revalidate the exact physical row every time it is opened; a presentation key never grants access. */

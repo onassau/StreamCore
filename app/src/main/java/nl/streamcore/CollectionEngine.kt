@@ -157,7 +157,7 @@ internal class CollectionEngine(private val db:CatalogDb,private val md:Metadata
             val refs=titles.map{it.ref}
             val keys=titles.flatMap{listOf(it.titleKey,it.originalKey)}.filter{it.isNotBlank()}.distinct()
             val linked=refs.chunked(400).flatMap{md.links().byRef(it)}
-            val byTitle=if(enabled.isEmpty())emptyList() else keys.chunked(400).flatMap{dao.candidatesByTitle(kind,enabled,it)}
+            val byTitle=cards.titleCandidates(kind,enabled,keys)
             val decisions=refs.chunked(400).flatMap{dao.decisions(it)}
             val ids=(linked.map{it.id}+decisions.map{it.id}).distinct()
             val byId=if(enabled.isEmpty())emptyList() else ids.chunked(400).flatMap{dao.candidatesById(kind,enabled,it)}

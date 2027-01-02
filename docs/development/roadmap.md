@@ -10,7 +10,7 @@ Living roadmap, not a release claim. Updated 1 January 2027. What already works,
 
 | App | Published | On `develop` |
 | --- | --- | --- |
-| StreamCore Core | v0.9.4 (build 178) | v0.9.5 (build 191), linked title opening candidate |
+| StreamCore Core | v0.9.4 (build 178) | v0.9.5 (build 194), physical catalog paging migration |
 | Metadata Companion | v0.8.7 (build 29) | The same |
 | Synced Devices Mesh | v0.8.2 (build 25) | The same |
 | Offline Travel Cinema | v0.1.0 (build 2) | The same |
@@ -148,9 +148,9 @@ Owner decision, 31 December 2026, as part of tidying up, now v0.9.5. Until then 
 | 1 | The engine, the card and the two checks below; foundation in build 183, scoped published-card reads migrated, other direct-read boundaries and cross-screen fixtures expand with each migration |
 | 2 | Favorites, watchlist, Continue Watching and history; build 184 centralizes reads and stable history keys; build 185 groups saved canonical movies/series before paging; build 186 adds confirmed favorite/watchlist marks and scoped add/remove; build 187 candidate adds movie watched badges/filter and relative progress read projection; build 188 candidate adds explicit status decision precedence for film badges and watched views; build 189 candidate groups confirmed current day events before paging; historical removal proof remains open; remaining filter/read routes and physical playback acceptance remain open |
 | 3 | Time Machine |
-| 4 | Film series, people, related titles, the TV guide and recommendations; build 191 migrates linked-title opening for film series, people and external collections; recommendation/TV and full card parity remain open |
-| 5 | Rails, Discover, Featured and Swipe |
-| 6 | The large lists of Films and Series, together with the details |
+| 4 | Film series, people, related titles, the TV guide and recommendations; build 191 migrates linked-title opening for film series, people and external collections; build 192 moves guide channel reads and shared title candidates for recommendations/external recognition; full recognition/card parity remains open |
+| 5 | Rails, Discover, Featured and Swipe; build 183 moved published rail reads, build 193 retires direct Featured and Swipe opening paths; full shared card parity remains open |
+| 6 | The large lists of Films and Series, together with the details; build 194 moves the existing physical page and look-ahead routes to CardEngine, retaining ViewModel cache ownership. Detail and full card parity remain open |
 
 The bounded metadata-turn and collection repair (build 179) is integrated and exact CI is green. The owner directed the compact reserved process strip correction (build 181, merged after exact green candidate gates), then the search latency repair (build 182 candidate; current category first; other categories progress independently; physical latency acceptance open), before the broader CardEngine migration. Keep this maintenance in v0.9.5; profiles retain v0.9.6. Quota waits retain priority and are not title failures. Guava's security advisory GHSA-xxph-c9ww-hj94, routine dependency updates and investigation of intermittent two-device synchronization are part of v0.9.5, with independent checks. The Raspberry Pi Server add-on remains deferred; the approved v0.9.7 NFC and v0.9.8 backup order is unchanged.
 

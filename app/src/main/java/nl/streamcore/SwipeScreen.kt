@@ -158,9 +158,10 @@ internal data class CandidateView(val media:Media?,val info:ExternalTitleInfo?)
 /** A provider number that now belongs to another title is not played under the old name. */
 private suspend fun resolveCandidate(vm:MainModel,context:android.content.Context,candidate:SwipeCandidate):CandidateView{
     val engine=Collections.engine(context);val info=candidate.ref?.let{engine.title(it)}
-    val row=candidate.row?.let{vm.dao.playableRow(it.source,candidate.kind,it.id)}?.takeIf{mediaIdentity(candidate.kind,it.title,it.releaseDate).let{i->vm.engine.crypto.swipeSubject(candidate.kind,i.key,i.year)}==candidate.subject || candidate.ref!=null && engine.links(candidate.ref).any{l->l.confirmed && l.row.source==it.source && l.row.id==it.id}}
-        ?: candidate.ref?.let{r->engine.links(r).firstOrNull{it.confirmed}?.row}
-    return CandidateView(row?.let{vm.engine.crypto.media(it)},info)
+    val media=vm.engine.cards.resolveSwipe(candidate,vm.sources.filter{it.enabled}.map{it.id}){ref->
+        engine.links(ref).filter{it.confirmed}.map{it.row}
+    }
+    return CandidateView(media,info)
 }
 @Composable internal fun SwipePage(c:DiscoveryContext,id:String){
     val vm=c.vm

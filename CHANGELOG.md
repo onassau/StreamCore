@@ -2,7 +2,19 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.5 — Metadata, collections and interface maintenance (in development · build 191)
+## v0.9.5 — Metadata, collections and interface maintenance (in development · build 194)
+
+**Consolidation: physical catalog paging** (build 194)
+
+CardEngine owns the existing physical page and look-ahead route. Remove the direct ViewModel route; cache and look-ahead state retain their ViewModel lifetime. Page size, offset, sorting, visibility, committed-snapshot reader and invalidation are unchanged. No new feature, database schema, IPC or toolchain change. One positive and three negative local boundary fixtures and four static equivalence checks passed. The existing WAL regression now uses the production route and checks page parity. Build 191 merged after green b190 integration; b192 and b193 have five green candidate checks. Android CI and physical acceptance remain separate.
+
+**Consolidation: Featured and Swipe** (build 193)
+
+Retained featured titles and Swipe card opening use CardEngine. Remove the old direct catalog reads; retain exact browse/profile eligibility, subject identity and confirmed external fallback, reusing one confirmed link lookup. Enabled source scope remains enforced. Live peer intersection, voting and trailer behavior are unchanged. No new matcher, storage, IPC or toolchain change. Positive and two negative local boundary fixtures passed; migrate existing Featured regression and add Room tests for Swipe subject and source scope. Build 190 merged after five exact candidate checks and green b189 integration; b191 has five green candidate checks. Android integration and physical acceptance remain separate.
+
+**Consolidation: guide channels and title candidates** (build 192)
+
+TV guide channel cards and search intervals use CardEngine; remove the old ViewModel methods. Paging, order, date, region, profile, favorites and navigation retain identical DAO arguments. Recommendations and external recognition share one bounded visible-title candidate query; existing recognition and ranking are unchanged. No new feature, database schema, IPC or toolchain change. Three DAO argument equivalence checks and five local architecture fixtures passed; extend existing Room test with guide parity and candidate scope. Android CI and physical acceptance separate.
 
 **Consolidation: shared opening of linked titles** (build 191)
 

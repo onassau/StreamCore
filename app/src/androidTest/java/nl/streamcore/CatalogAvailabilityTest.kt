@@ -27,9 +27,9 @@ class CatalogAvailabilityTest{
             dao.activate(ActiveCatalog("demo","MOVIE","committed"))
             // Flush preceding invalidations before registering the reader.
             delay(300)
-            val source=CatalogWindowPagingSource(db,false,false){offset,limit->
-                db.readPhysicalWindow(CatalogBrowseScope(listOf("demo"),MediaKind.MOVIE,BrowseChoice(sort=BrowseSort.TITLE_ASC),"",null,Long.MAX_VALUE,null),null,null,offset,limit).map(crypto::media)
-            }
+            val cards=CardEngine(db){crypto};val ahead=CatalogAhead()
+            val scope=CatalogBrowseScope(listOf("demo"),MediaKind.MOVIE,BrowseChoice(sort=BrowseSort.TITLE_ASC),"",null,Long.MAX_VALUE,null)
+            val source=cards.physicalSource(scope,null,null,ahead)
             val first=source.load(PagingSource.LoadParams.Refresh(null,40,false)) as PagingSource.LoadResult.Page<Int,Media>
             assertEquals(40,first.data.size)
             val entered=CompletableDeferred<Unit>()
@@ -42,6 +42,7 @@ class CatalogAvailabilityTest{
                     withTimeout(12000){release.await()}
                 }
             }
+            var expected=emptyList<String>()
             try{
                 assertTrue("Writer never entered its real Room transaction",withTimeoutOrNull(8000){entered.await();true}==true)
                 println("Catalog WAL regression: writer entered, requesting physical append")
@@ -51,9 +52,12 @@ class CatalogAvailabilityTest{
                 val second=loaded as PagingSource.LoadResult.Page<Int,Media>
                 assertEquals(40,second.data.size)
                 assertFalse(second.data.any{it.title=="Uncommitted"})
+                assertTrue(first.data.map{it.id}.toSet().intersect(second.data.map{it.id}.toSet()).isEmpty())
+                expected=second.data.take(4).map{it.id}
                 assertFalse(source.invalid)
             }finally{release.complete(Unit);writer.join()}
             delay(300)
+            assertEquals(expected,cards.physicalAfter(first.data.last(),4,ahead).map{it.id})
             assertFalse(source.invalid)
             dao.setVisibility(VisibilityRule("demo","MOVIE","ITEM","id-0",true))
             withTimeout(5000){while(!source.invalid)delay(20)}
