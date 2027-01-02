@@ -2,7 +2,11 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.5 — Metadata, collections and interface maintenance (in development · build 191)
+## v0.9.5 — Metadata, collections and interface maintenance (in development · build 192)
+
+**Consolidation: guide channels and title candidates** (build 192)
+
+TV guide channel cards and search intervals use CardEngine; remove the old ViewModel methods. Paging, order, date, region, profile, favorites and navigation retain identical DAO arguments. Recommendations and external recognition share one bounded visible-title candidate query; existing recognition and ranking are unchanged. No new feature, database schema, IPC or toolchain change. Three DAO argument equivalence checks and five local architecture fixtures passed; extend existing Room test with guide parity and candidate scope. Android CI and physical acceptance separate.
 
 **Consolidation: shared opening of linked titles** (build 191)
 

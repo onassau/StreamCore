@@ -490,14 +490,24 @@ class CatalogIntegrationTest {
             Programme("later","Mr. Bean",400L,500L)).map{crypto.guide("demo","guide",it)})
         dao.activateGuide(ActiveGuide("demo","guide"))
         suspend fun matches(search:String,excluded:List<String> = emptyList(),group:String="",region:String="",favorites:Boolean=false,menu:Pair<String,String?>?=null):Set<String>{
-            val page=dao.guidePage(listOf("demo"),search,0L,300L,excluded,group,region,favorites,navCountry=menu?.first,navCategory=menu?.second).load(PagingSource.LoadParams.Refresh(null,40,false))
-            return (page as PagingSource.LoadResult.Page).data.map{it.id}.toSet()
+            val choice=BrowseChoice(excludedRegions=excluded.toSet(),group=group,groupRegion=region,favorites=favorites,sort=BrowseSort.TITLE_ASC)
+            val scope=CatalogBrowseScope(listOf("demo"),MediaKind.TV,choice,search,null,Long.MAX_VALUE,null)
+            val page=CardEngine(db){crypto}.guideChannelPage(scope,menu?.first,menu?.second,0L,300L).load(PagingSource.LoadParams.Refresh(null,40,false))
+            val direct=dao.guidePage(listOf("demo"),search,0L,300L,excluded,group,region,favorites,navCountry=menu?.first,navCategory=menu?.second).load(PagingSource.LoadParams.Refresh(null,40,false))
+            val ids=(page as PagingSource.LoadResult.Page).data.map{it.id}.toSet()
+            assertEquals((direct as PagingSource.LoadResult.Page).data.map{it.id}.toSet(),ids)
+            return ids
         }
         assertEquals(setOf("nl","de"),matches("Mr Bean"))
         assertEquals(setOf("nl","de"),matches("bean"))
         assertEquals(setOf("nl"),matches("RTL7"))
         assertEquals(setOf("nl"),matches("Mr. Bean",listOf("DE")))
-        suspend fun times(search:String,excluded:List<String> = emptyList())=dao.guideHitTimes(listOf("demo"),search,0L,300L,excluded).first().toSet()
+        suspend fun times(search:String,excluded:List<String> = emptyList()):Set<GuideSpan>{
+            val scope=CatalogBrowseScope(listOf("demo"),MediaKind.TV,BrowseChoice(excludedRegions=excluded.toSet()),search,null,Long.MAX_VALUE,null)
+            val spans=CardEngine(db){crypto}.guideSpans(scope,null,null,0L,300L).first().toSet()
+            assertEquals(dao.guideHitTimes(listOf("demo"),search,0L,300L,excluded).first().toSet(),spans)
+            return spans
+        }
         assertEquals("Every hit of the day, whatever the channel",setOf(GuideSpan(100,200),GuideSpan(120,220)),times("Mr Bean"))
         assertEquals(setOf(GuideSpan(100,200)),times("bean",listOf("DE")));assertEquals("Found by its name",setOf(GuideSpan(0,300)),times("RTL7"));assertTrue(times("niets").isEmpty())
         assertEquals(setOf("de"),matches("bean",group="DE | TV",region="DE"))

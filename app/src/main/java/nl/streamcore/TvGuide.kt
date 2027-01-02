@@ -460,7 +460,7 @@ private val guideIcon:ImageVector by lazy{
 /** The same channels as the list, by the same filters, with the hours beside them. */
 @Composable internal fun GuideRows(vm:MainModel,time:GuideTime,scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,visible:Boolean){
     val start=time.start;val end=time.end;val now=time.now;val search=scope.search
-    val rows=remember(scope,navCountry,navCategory,start,end){vm.guidePage(scope,navCountry,navCategory,start,end)}.collectAsLazyPagingItems()
+    val rows=remember(scope,navCountry,navCategory,start,end){vm.engine.cards.guideChannels(scope,navCountry,navCategory,start,end)}.collectAsLazyPagingItems()
     var opened by remember{mutableStateOf<Pair<Media,VisibleProgramme>?>(null)}
     // A search moves the timeline; without it the guide is back where it was.
     var before by rememberSaveable{mutableFloatStateOf(-1f)}
@@ -476,7 +476,7 @@ private val guideIcon:ImageVector by lazy{
     // Every channel counts, also those that are not on screen yet.
     val asked=remember(scope,navCountry,navCategory,start,end){listOf(scope.request(),navCountry,navCategory,start,end)}
     var folds by remember(asked){mutableStateOf(if(search.isBlank())emptyList<GuideFold>() else null)}
-    LaunchedEffect(asked,scope.after){if(search.isNotBlank())vm.guideHitTimes(scope,navCountry,navCategory,start,end).collect{folds=guideFolds(it,start,end)}}
+    LaunchedEffect(asked,scope.after){if(search.isNotBlank())vm.engine.cards.guideSpans(scope,navCountry,navCategory,start,end).collect{folds=guideFolds(it,start,end)}}
     val closed=folds
     when{
         rows.loadState.refresh is LoadState.Loading && rows.itemCount==0 || closed==null && rows.itemCount>0 -> LinearProgressIndicator(Modifier.fillMaxWidth())

@@ -26,6 +26,11 @@ class CardEngineDeviceTest{
             }
             val scope=CatalogBrowseScope(listOf("s"),MediaKind.MOVIE,BrowseChoice(),"Harbor",null,Long.MAX_VALUE,null)
             val engine=CardEngine(db){crypto}
+            val candidateKeys=listOf(a.identity().key,b.identity().key,a.identity().key)
+            assertEquals(setOf("a","b"),engine.titleCandidates("MOVIE",listOf("s"),candidateKeys).map{it.id}.toSet())
+            assertEquals(2,engine.titleCandidates("MOVIE",listOf("s"),candidateKeys).size)
+            assertTrue(engine.titleCandidates("MOVIE",emptyList(),candidateKeys).isEmpty())
+            assertTrue(engine.titleCandidates("SERIES",listOf("s"),candidateKeys).isEmpty())
             val card=engine.cards(scope,"session","scope",true).single()
             assertEquals(2,card.locator.variantCount)
             assertEquals(card.locator.variantCount,card.versions.size)
@@ -33,6 +38,7 @@ class CardEngineDeviceTest{
             assertEquals(2,engine.resolve(card.locator,MediaKind.MOVIE)?.variantCount)
             dao.setVisibility(VisibilityRule("s","MOVIE","GROUP","Other",true))
             assertEquals(1,engine.cards(scope,"session","scope",true).single().locator.variantCount)
+            assertEquals(listOf("a"),engine.titleCandidates("MOVIE",listOf("s"),candidateKeys).map{it.id})
             dao.setVisibility(VisibilityRule("s","MOVIE","GROUP","Studio",true))
             assertTrue(engine.cards(scope,"session","scope",true).isEmpty())
             assertNull(engine.resolve(card.locator,MediaKind.MOVIE))
