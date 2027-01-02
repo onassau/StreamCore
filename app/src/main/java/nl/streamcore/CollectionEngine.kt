@@ -42,6 +42,7 @@ internal fun listProblem(e:Exception):String=when((e as? MetadataServiceError)?.
 internal class CollectionEngine(private val db:CatalogDb,private val md:MetadataCacheDb,private val crypto:CatalogCrypto,
     private val sources:()->List<String>,private val recommended:suspend (String)->List<PhysicalCatalogKey> ={emptyList()},private val clock:()->Long=System::currentTimeMillis){
     val dao=db.collections()
+    val cards=CardEngine(db){crypto}
 
     // --- definitions -------------------------------------------------------------------------------------------
     suspend fun collections(profile:String):List<MediaCollection>{
@@ -241,10 +242,10 @@ internal class CollectionEngine(private val db:CatalogDb,private val md:Metadata
     }
     private var backfilled=0
     suspend fun links(ref:String):List<PossibleLink>{
-        val decided=dao.decisions(listOf(ref))
+        val kind=dao.matchRows(listOf(ref)).singleOrNull()?.kind ?: return emptyList()
+        val decided=dao.decisions(listOf(ref));val enabled=sources().toSet()
         return dao.linksOf(listOf(ref)).mapNotNull{l->
-            val kind=dao.matchRows(listOf(ref)).singleOrNull()?.kind ?: return@mapNotNull null
-            db.catalog().playableRow(l.source,kind,l.id)?.let{PossibleLink(it,l.confirmed,decided.any{d->d.source==l.source && d.id==l.id && d.decision=="CONFIRM"})}
+            cards.linkedRow(PhysicalCatalogKey(l.source,l.id),kind,enabled)?.let{PossibleLink(it,l.confirmed,decided.any{d->d.source==l.source && d.id==l.id && d.decision=="CONFIRM"})}
         }
     }
     /** The user's word is final in both directions, for this title and this physical item only. */

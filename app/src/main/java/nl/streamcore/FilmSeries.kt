@@ -300,10 +300,8 @@ internal class SeriesLibrary(private val db:CatalogDb,private val crypto:Catalog
     suspend fun restore(profile:String,key:String)=dao.clearEdits(profile,key)
     fun observe(profile:String?=null):Flow<List<FilmSeries>> =db.invalidationTracker.createFlow("external_series","external_series_item","external_series_edit","external_title","external_link").conflate().map{read(profile)}.onEach{delay(400)}
     /** The card of a film: the version that was started, otherwise the first that a current source still offers. */
-    suspend fun media(film:SeriesFilm,sources:List<String>,prefer:Set<PhysicalCatalogKey> =emptySet()):Media?{
-        for(l in film.links.filter{it.source in sources}.sortedBy{if(it in prefer)0 else 1})db.catalog().playableRow(l.source,film.entry.kind,l.id)?.let{return crypto.media(it)}
-        return null
-    }
+    suspend fun media(film:SeriesFilm,sources:List<String>,prefer:Set<PhysicalCatalogKey> =emptySet()):Media? =
+        engine.cards.resolveLinked(film.entry.kind,film.links,sources,prefer)
     companion object{
         const val DAY=86_400_000L
         const val WEEK=7*DAY

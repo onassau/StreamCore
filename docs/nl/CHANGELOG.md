@@ -2,7 +2,11 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 190)
+## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 191)
+
+**Consolidatie: gekoppelde titels centraal openen** (build 191)
+
+Filmreeksen, personen en externe collecties delen de bestaande fysieke catalogusvalidatie via CardEngine. De drie directe DAO-lezingen zijn verwijderd; de bestaande afspeelbare rij, voorkeursvolgorde en zeker/ mogelijk-evidence blijven behouden. Uitgeschakelde bronnen tellen niet mee bij het openen van eerder opgeslagen links; verborgen of ontbrekende rijen openen niet. De externe matching blijft bij CollectionEngine; geen nieuwe matcher, opslag, IPC of toolchain. Positieve en drie negatieve lokale architectuurfixtures geslaagd; Room-regressie toegevoegd voor bronfilter, zichtbaarheid, type en voorkeursvolgorde. Build 189 samengevoegd na vijf groene kandidaatchecks en groene integratie van 188. Build 190 heeft vijf groene kandidaatchecks; integratie en fysieke test afzonderlijk.
 
 **Consolidatie: één bron voor publicatiebewijs** (build 190)
 
