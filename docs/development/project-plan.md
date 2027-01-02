@@ -4,7 +4,7 @@
 
 > **State now, 29 December 2026:** the [roadmap](roadmap.md) has the current order. This page keeps the history and the reasons. Current state: [What works, and how we know](../what-works.md).
 
-**Development candidate: 1 January 2027 — v0.9.5, versionCode 181.** Fixed process bar layout and stable diagnostic terminal; integration recheck and owner acceptance pending. Build 179 contains the bounded metadata turn and collection repair and passed integrated CI. Build 180 was an unpublished candidate. The broader consolidation scope remains planned; v0.9.6 is reserved for roaming profiles.
+**Development candidate: 2 January 2027 — v0.9.5, versionCode 182.** Primary-category-first search with independent secondary results; CI and owner latency acceptance pending. Build 181 fixed the process bar and terminal, passed the exact candidate gates and merged into develop. Build 179 contains the bounded metadata turn and collection repair and passed integrated CI. Build 180 was an unpublished candidate. The broader consolidation scope remains planned; v0.9.6 is reserved for roaming profiles.
 
 **Baseline: 1 January 2027 — v0.9.4, versionCode 178, signed release published.** [Release notes](../releases/v0.9.4.md) · [Release](https://github.com/onassau/StreamCore/releases/tag/v0.9.4). On the same day: Metadata Companion v0.8.7 (versionCode 29).
 

@@ -2,13 +2,17 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.5 — Metadata, collections and interface maintenance (in development · build 181)
+## v0.9.5 — Metadata, collections and interface maintenance (in development · build 182)
+
+**Search responds in stages** (build 182)
+
+The active category searches the already available catalog first, without waiting for any other category, stored metadata or credits. Other groups have their own zero-result placeholders and are filled independently; the current category stays on top. Approved translated titles are added with the same selection used on the full result pages; published bundles count once and the existing metadata card rules still apply. The people index no longer gates title results. Typing again cancels the previous question. Physical time to first result still needs measuring.
 
 **Process bar and diagnostics** (builds 180–181)
 
 The process bar has a fixed space below the page, including search results and help. Only the diagnostic terminal can overlay the content. The bar defaults to half-size text (adjustable in Settings) and stays in place even when there is no work. Its menu can hide it without pausing work; Settings restores the previous display level. The terminal has three planned slots, one fixed active slot and three recent-result slots; tap the active slot to cycle through simultaneous tasks.
 
-Build 180 used the next version number prematurely and was not published. Its Android integration runs exposed the old screen-height assumption in the watch-on-another-device UI test. Build 181 brings this maintenance into v0.9.5, keeps build codes increasing, and tests scrolling inside the actual catalog viewport and tapping the visible media menu above the strip. The required checks and physical acceptance remain open. v0.9.6 remains reserved for roaming profiles.
+Build 180 used the next version number prematurely and was not published. Its Android integration runs exposed the old screen-height assumption in the watch-on-another-device UI test. Build 181 brings this maintenance into v0.9.5, keeps build codes increasing, and tests scrolling inside the actual catalog viewport and tapping the visible media menu above the strip. Exact candidate Android, catalog and Core/Mesh PR checks passed; merged into develop. Integrated CI and physical acceptance are separate. v0.9.6 remains reserved for roaming profiles.
 
 **Metadata and collections** (build 179)
 

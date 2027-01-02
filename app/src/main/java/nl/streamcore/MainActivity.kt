@@ -1938,7 +1938,6 @@ private val icons=listOf(Icons.Default.Storage,Icons.Default.Movie,Icons.Default
     }
     if(suggesting)SearchOver(vm,searchInput,kind,step,active,results,
         submit={focus.clearFocus();step=SearchStep.RESULTS},whole={focus.clearFocus();wholeList();if(it==SearchKind.PROGRAMME)chooseTvView(TvView.GUIDE) else if(it==SearchKind.CHANNEL)chooseTvView(TvView.CHANNELS)})
-    else if(typing && active && initialSearch.isBlank())WarmSearch(vm)
     }
     }
     if(active && editChannels)ChannelRailEditor(vm,kind,ids,channelRules,{channelRules=it;vm.browsePreferences.writeChannelRules(it)},{editChannels=false})

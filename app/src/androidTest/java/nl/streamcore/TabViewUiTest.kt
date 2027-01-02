@@ -119,12 +119,12 @@ class TabViewUiTest{
     @Test fun oneSearchForFilmsAndSeries()=app{scenario->
         fun group(kind:SearchKind)=hasTestTag("search-group:"+kind)
         tab("Films");until("the rows"){shown(view(CatalogRailMode.CHANNEL))}
-        type("Harbor");until("the suggestions"){shown(hasTestTag("search-suggestions")) && shown(group(SearchKind.MOVIE))}
+        type("Harbor");until("the suggestions"){shown(hasTestTag("search-suggestions")) && shown(group(SearchKind.MOVIE) and isEnabled())}
         assertEquals("The page below is out of reach",0,compose.onAllNodes(hasText("Paper Moons")).fetchSemanticsNodes().size)
-        compose.onNode(field).performImeAction();until("everything"){shown(hasTestTag("search-results"))}
+        compose.onNode(field).performImeAction();until("everything"){shown(hasTestTag("search-results")) && shown(group(SearchKind.MOVIE) and isEnabled())}
         compose.onNode(group(SearchKind.MOVIE)).performClick();until("the whole list"){!shown(hasTestTag("search-over")) && shown(hasText("Harbor Lights"))}
         leaveSearch(scenario,"nothing");until("the results again"){shown(hasTestTag("search-results")) && shown(field and hasText("Harbor"))}
-        compose.onNode(hasTestTag("search-results")).performScrollToIndex(2);until("the series below"){shown(group(SearchKind.SERIES))};compose.onNode(group(SearchKind.SERIES)).performClick();until("the series, in a list of their own"){shown(hasTestTag("title-search"))}
+        compose.onNode(hasTestTag("search-results")).performScrollToIndex(2);until("the series below"){shown(group(SearchKind.SERIES) and isEnabled())};compose.onNode(group(SearchKind.SERIES)).performClick();until("the series, in a list of their own"){shown(hasTestTag("title-search"))}
         back(scenario);until("still the results"){!shown(hasTestTag("title-search")) && shown(hasTestTag("search-results"))}
         back(scenario);until("the page as it was"){!shown(hasTestTag("search-over")) && !shown(field and hasText("Harbor")) && shown(view(CatalogRailMode.CHANNEL))}
     }

@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -52,25 +51,17 @@ internal val SearchKind.label get()=when(this){
 private fun MediaKind.searchKind()=when(this){MediaKind.TV->SearchKind.CHANNEL;MediaKind.SERIES->SearchKind.SERIES;else->SearchKind.MOVIE}
 private fun SearchKind.media()=when(this){SearchKind.SERIES->MediaKind.SERIES;SearchKind.MOVIE->MediaKind.MOVIE;else->MediaKind.TV}
 
-/** Nothing when the search does not work at all; the words themselves then still filter the list. */
-private data class SearchNow(val index:SearchIndex?=null,val answer:SearchAnswer?=null,val failed:Boolean=false)
+/** Every query has its own state; an old query cannot publish results into a new one. */
+private data class SearchNow(val answer:SearchAnswer,val index:SearchIndex?=null)
 @Composable private fun rememberSearch(vm:MainModel,query:String,tab:SearchKind):SearchNow{
     val sources=vm.sources.filter{it.enabled}
-    var index by remember(sources){mutableStateOf<SearchIndex?>(null)}
-    var failed by remember(sources){mutableStateOf(false)}
-    var answer by remember(sources,tab){mutableStateOf<SearchAnswer?>(null)}
-    LaunchedEffect(sources){try{vm.search.index(sources).collect{index=it}}catch(e:CancellationException){throw e}catch(_:Exception){failed=index==null}}
-    // The answer to the last words stays until the next one is there, so nothing blinks while somebody types.
-    LaunchedEffect(index,query,tab){
-        val from=index ?: return@LaunchedEffect
-        try{answer=vm.search.answer(from,query,tab,sources.map{it.id})}catch(e:CancellationException){throw e}catch(_:Exception){failed=answer==null}
+    var now by remember(vm,sources,query,tab){mutableStateOf(SearchNow(pendingSearch(query,tab)))}
+    LaunchedEffect(vm,sources,query,tab){
+        vm.search.progress(query,tab,sources).collect{update->
+            now=SearchNow(now.answer.updated(update),update.index ?: now.index)
+        }
     }
-    return SearchNow(index,answer,failed)
-}
-/** Somebody is in the field: what can be found is ready before the second letter. */
-@Composable internal fun WarmSearch(vm:MainModel){
-    val sources=vm.sources.filter{it.enabled}
-    LaunchedEffect(sources){try{vm.search.index(sources).collect{}}catch(e:CancellationException){throw e}catch(_:Exception){}}
+    return now
 }
 
 /** What opens from a hit, over the page. */
@@ -105,13 +96,8 @@ private class SearchOpened{
     Surface(Modifier.fillMaxSize().testTag("search-over"),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
         CompositionLocalProvider(LocalSearchIndex provides now.index){OnScreenPosters(vm,active && !opened.any){
             val answer=now.answer
-            when{
-                now.failed->Column(Modifier.padding(16.dp)){Text(tr("Zoeken lukt nu niet."));TextButton(onClick={whole(tab)}){Text(tr("Doorzoek {0}",tab.label))}}
-                answer==null->SearchPlaceholder()
-                answer.groups.isEmpty()->Empty(tr("Geen resultaten"),tr("Er is geen film, serie, acteur of maker met deze naam in je catalogus. Mensen zijn te vinden zodra een titel met hen is herkend."))
-                step==SearchStep.SUGGEST->Suggestions(vm,answer,known,::open,::all,submit)
-                else->Results(vm,answer,known,place,::open,::all,{opened.media=it})
-            }
+            if(step==SearchStep.SUGGEST)Suggestions(vm,answer,known,::open,::all,submit)
+            else Results(vm,answer,known,place,::open,::all,{opened.media=it})
         }}
     }
     val language=Collections.language(LocalContext.current.applicationContext)
@@ -127,8 +113,8 @@ private class SearchOpened{
 
 private const val SUGGESTIONS=3
 private const val ROWS=5
-/** The same film twice, because its versions were not recognised yet, is one suggestion. */
-internal fun suggestions(hits:List<SearchHit>,count:Int=SUGGESTIONS)=hits.distinctBy{if(it is SearchHit.Title)SearchNormalizer.normalize(it.name)+":"+it.year else it.id}.take(count)
+/** Title results have already been grouped by published presentation identity, never just a similar name. */
+internal fun suggestions(hits:List<SearchHit>,count:Int=SUGGESTIONS)=hits.take(count)
 
 @Composable private fun Suggestions(vm:MainModel,answer:SearchAnswer,known:RailCards,open:(SearchHit)->Unit,all:(SearchKind)->Unit,submit:()->Unit){
     val list=rememberLazyListState()
@@ -145,10 +131,14 @@ private fun LazyListScope.hits(vm:MainModel,hits:List<SearchHit>,query:String,kn
     items(hits,key={it.id},contentType={it::class}){hit->HitRow(vm,hit,query,known,quietly()){open(hit)}}
 }
 @Composable private fun GroupHead(group:SearchGroup,modifier:Modifier,open:()->Unit){
-    Row(modifier.fillMaxWidth().clickable(onClickLabel=tr("Alles tonen"),onClick=open).padding(start=16.dp,end=8.dp).heightIn(min=48.dp).testTag("search-group:"+group.kind),verticalAlignment=Alignment.CenterVertically){
+    val enabled=group.total>0
+    val color=if(enabled)MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(modifier.fillMaxWidth().clickable(enabled=enabled,onClickLabel=tr("Alles tonen"),onClick=open).padding(start=16.dp,end=8.dp).heightIn(min=48.dp).testTag("search-group:"+group.kind),verticalAlignment=Alignment.CenterVertically){
         Text(group.kind.label,Modifier.weight(1f).semantics{heading()},style=MaterialTheme.typography.titleMedium,maxLines=1,overflow=TextOverflow.Ellipsis)
-        Text(tr("Alle {0}",group.total),style=MaterialTheme.typography.labelLarge,color=MaterialTheme.colorScheme.primary)
-        Icon(Icons.Default.ChevronRight,null,tint=MaterialTheme.colorScheme.primary)
+        if(group.pending)CircularProgressIndicator(Modifier.padding(end=8.dp).size(14.dp).semantics{contentDescription=tr("Laden…")},strokeWidth=2.dp)
+        if(group.failed)Text(tr("Zoeken lukt nu niet."),Modifier.padding(end=8.dp),style=MaterialTheme.typography.labelSmall,color=MaterialTheme.colorScheme.error)
+        Text(tr("Alle {0}",group.total),style=MaterialTheme.typography.labelLarge,color=color)
+        Icon(Icons.Default.ChevronRight,null,tint=color)
     }
 }
 @Composable private fun found(name:String,query:String)=remember(name,query){buildAnnotatedString{append(name);foundLetters(name,query).forEach{addStyle(SpanStyle(fontWeight=FontWeight.Bold),it.first,it.last+1)}}}
@@ -272,14 +262,5 @@ private const val ALL_PEOPLE=600
         Surface(Modifier.fillMaxSize(),color=MaterialTheme.colorScheme.background,contentColor=MaterialTheme.colorScheme.onBackground){
             WithProcessBar(vm,Modifier.safeDrawingPadding()){Column(Modifier.fillMaxSize()){SettingsBar(title,close,close);Box(Modifier.weight(1f)){OnScreenPosters(vm,true,content)}}}
         }
-    }
-}
-@Composable private fun SearchPlaceholder(){
-    Column(Modifier.fillMaxWidth().clearAndSetSemantics{contentDescription=tr("Zoeken…")}.padding(16.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
-        PlaceholderBar(.3f,16.dp)
-        repeat(3){Row(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically){
-            Surface(Modifier.width(PICTURE).height(PICTURE*3/2),shape=MaterialTheme.shapes.small,color=placeholderFill()){}
-            Column(verticalArrangement=Arrangement.spacedBy(10.dp)){PlaceholderBar(.7f);PlaceholderBar(.4f,10.dp)}
-        }}
     }
 }

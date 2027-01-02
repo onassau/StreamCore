@@ -2,13 +2,17 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 181)
+## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 182)
+
+**Zoeken antwoordt in stappen** (build 182)
+
+De huidige hoofdcategorie doorzoekt eerst de lokale catalogus, zonder op andere categorieën, opgeslagen metadata of acteurs te wachten. De overige groepen staan klaar met nul resultaten en vullen zich onafhankelijk; de huidige categorie blijft bovenaan. Goedgekeurde vertaalde titels gebruiken dezelfde selectie als de volledige resultaatpagina’s; gepubliceerde bundels tellen één keer en de bestaande metadataweergave blijft gelden. Verder typen annuleert de oude zoekvraag. De snelheid op een echt toestel moet nog worden gemeten.
 
 **Procesbalk en diagnostiek** (builds 180–181)
 
 De procesbalk reserveert vaste ruimte, ook bij zoekresultaten en hulp. Alleen de terminal mag over de inhoud vallen. De balk gebruikt standaard halve lettergrootte (instelbaar), blijft staan als er geen taken zijn en is direct te verbergen via het menu. Via Instellingen herstel je de vorige weergave. De terminal heeft drie geplande posities, één vaste actieve positie en drie recente resultaten; tik op de actieve taak om gelijktijdige taken te bekijken.
 
-Build 180 was een ongepubliceerde kandidaat met een te vroeg gebruikt versienummer. In build 181 hoort deze correctie weer bij v0.9.5; de integratietest scrolt binnen de werkelijke catalogusruimte en tikt op het zichtbare mediamenu boven de procesbalk. CI en praktijktest blijven open. v0.9.6 blijft gereserveerd voor meereizende profielen.
+Build 180 was een ongepubliceerde kandidaat met een te vroeg gebruikt versienummer. In build 181 hoort deze correctie weer bij v0.9.5; de integratietest scrolt binnen de werkelijke catalogusruimte en tikt op het zichtbare mediamenu boven de procesbalk. De exacte Android-, catalogus- en Core/Mesh-kandidaatchecks zijn groen; samengevoegd naar develop. Integratie-CI en praktijktest staan daar los van. v0.9.6 blijft gereserveerd voor meereizende profielen.
 
 **Metadata en collecties** (build 179)
 

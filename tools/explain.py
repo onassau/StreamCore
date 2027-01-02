@@ -344,8 +344,8 @@ def new_steps():
     def groups(p, x, y):
         for i, color in enumerate((MINT, SOFT, GOLD)): p.rect(x - 84, y + 6 + i * 38, 168, 32, 8, CARD, EDGE, 2).rect(x - 76, y + 11 + i * 38, 16, 22, 3, color, "none", 0).rect(x - 50, y + 19 + i * 38, (110, 84, 96)[i], 6, 3, color, "none", 0)
     def opened(p, x, y): p.poster(x - 82, y + 6, 72, 102, "blue"); face(p, x + 42, y + 58, GOLD, 1.3)
-    three("search-one", (("One search for everything", "Type a few letters, StreamCore answers with films, series and people in groups, and a tap opens the one you mean.", ("Type", "Two letters", "are enough"), ("One answer", "Movies, series,", "cast and crew"), ("Open", "The film, or all", "work of a person")),
-                         ("Eén zoekveld voor alles", "Typ een paar letters, StreamCore antwoordt met films, series en mensen in groepen, en een tik opent wat je bedoelt.", ("Typ", "Twee letters", "is genoeg"), ("Eén antwoord", "Films, series,", "acteurs en crew"), ("Open", "De film, of al het", "werk van iemand"))),
+    three("search-one", (("One search for everything", "Type a few letters, the current category answers first, and the other groups fill as they are ready.", ("Type", "Two letters", "are enough"), ("First your tab", "Other groups", "fill in next"), ("Open", "The film, or all", "work of a person")),
+                         ("Eén zoekveld voor alles", "Typ een paar letters, je huidige categorie antwoordt eerst; de andere groepen vullen zich zodra ze klaar zijn.", ("Typ", "Twee letters", "is genoeg"), ("Jouw tab eerst", "Andere groepen", "vullen zich bij"), ("Open", "De film, of al het", "werk van iemand"))),
           (lambda n: field("sto"), lambda n: groups, lambda n: opened))
 
     def pick(p, x, y): p.rect(x - 60, y + 14, 120, 40, 12, CARD, MINT, 3).text(x, y + 41, "English", 19).rect(x - 60, y + 66, 120, 40, 12, BG, EDGE, 2).text(x, y + 93, "Nederlands", 19, SOFT)

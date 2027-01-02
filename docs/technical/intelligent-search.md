@@ -24,6 +24,12 @@ Measured on a computer with 80,000 invented titles and 198,600 people: 20 to 35 
 
 Guarded by tests of the [ranking](../../app/src/test/java/nl/streamcore/SearchIndexTest.kt), of [a real database](../../app/src/androidTest/java/nl/streamcore/SearchEngineDeviceTest.kt) and of [the whole app](../../app/src/androidTest/java/nl/streamcore/TabViewUiTest.kt).
 
+## Primary category first (v0.9.5 development, build 182)
+
+The owner did not accept the cold-start delay of the combined index. [Search stages](../../app/src/main/java/nl/streamcore/SearchStages.kt) publish fixed zero-result groups, start the active category's scoped SQL selection first, then allow secondary lanes to work independently. This is the existing catalog projection: no new table, unvalidated alias, network lookup or speculative bundle. Title groups preserve the published presentation key, eligible peer count and existing metadata card rendering. Approved aliases use the very same evidence and query keys as the full filtered pages; stored vote ranking is applied when available.
+
+The credits index remains local and is built only for the people lane, not in advance when the field receives focus. A programme search does not await that index. A new query cancels the previous lanes, and a failed lane keeps the other results usable. Warm metadata aliases may not be present in the first native result; they are added when ready. The [staging tests](../../app/src/test/java/nl/streamcore/SearchStagesTest.kt) assert ordering, independent completion and cancellation; real database tests cover visibility and approved alias selection. The indexed projection can still scan a large category. The near-instant target is not a measured physical-device pass.
+
 ## The filtered lists (v0.6.6)
 
 ![Local query and filter pipeline](../diagrams/intelligent-search.svg)

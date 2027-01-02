@@ -17,9 +17,9 @@ You already have an IPTV subscription. StreamCore turns its endless list into so
 | | Stable | In development |
 | --- | --- | --- |
 | Branch | [`main`](https://github.com/onassau/StreamCore/tree/main) | [`develop`](https://github.com/onassau/StreamCore/tree/develop) |
-| Version | **v0.9.4** (build 178) | **v0.9.5** (build 181) |
+| Version | **v0.9.4** (build 178) | **v0.9.5** (build 182) |
 | Get it | [**Download the app**](https://github.com/onassau/StreamCore/releases/tag/v0.9.4) | [Test build](https://github.com/onassau/StreamCore/actions/workflows/android.yml?query=branch%3Adevelop+is%3Asuccess) |
-| What’s new | [Changes in v0.9.4](CHANGELOG.md#v094--one-search-for-everything-signed-release--build-178) | [Changes in v0.9.5](CHANGELOG.md#v095--metadata-collections-and-interface-maintenance-in-development--build-181) |
+| What’s new | [Changes in v0.9.4](CHANGELOG.md#v094--one-search-for-everything-signed-release--build-178) | [Changes in v0.9.5](CHANGELOG.md#v095--metadata-collections-and-interface-maintenance-in-development--build-182) |
 <!-- /version -->
 
 New here? Go to [Get started](#get-started). Test builds install next to the stable app: [how that works](docs/guide/installation.md#test-builds).
