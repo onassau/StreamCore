@@ -6,6 +6,8 @@ De nieuwste versie staat bovenaan. Achter elke versie staat of het een onderteke
 
 **CardEngine: canonieke bibliotheekkaarten** (build 185)
 
+Continuïteitsreparatie: nieuwe bundelpublicaties verversen de bestaande pager op dezelfde scrollpositie in plaats van de lijst opnieuw op te bouwen. Beide watchlist-regressietests blijven behouden; CI van de correctie moet nog slagen.
+
 Favorieten en watchlist pagineren bevestigde canonieke film- en seriekaarten vóór de weergave. Alleen opgeslagen, zichtbare versies in het actieve profiel en de gekozen collectie tellen mee. De kaart behoudt haar logische sleutel als de getoonde versie wisselt. Zoeken op titels en goedgekeurde aliassen blijft werken. Herstel, onbevestigde items en afleveringen blijven fysiek gescheiden. Bestaande opslag-, verwijder- en afspeelacties blijven per fysieke versie; bundelbrede status en schrijfacties volgen.
 
 **CardEngine: bibliotheek- en kijkhistorieleesroutes** (build 184)

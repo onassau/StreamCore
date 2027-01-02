@@ -613,8 +613,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
     fun isFavorite(media:Media)=LibraryMediaRef.from(media) in favorites
     private var watchlist by mutableStateOf<Set<LibraryMediaRef>>(emptySet())
     fun isWatchlisted(media:Media)=LibraryMediaRef.from(media) in watchlist
-    fun libraryPage(collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean,searchAliasKeys:StateFlow<KeyList>,bundled:Boolean,session:String,sourceScope:String):Flow<PagingData<Media>> =
-        engine.cards.libraryPages(profile,collection,ids,kind,search,recover,searchAliasKeys,bundled,session,sourceScope)
+    internal fun libraryPage(collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean,inputs:StateFlow<LibraryPageInputs>,bundled:Boolean,sourceScope:String):Flow<PagingData<Media>> =
+        engine.cards.libraryPages(profile,collection,ids,kind,search,recover,inputs,bundled,sourceScope)
     var busy by mutableStateOf(true); private set
     var syncStage by mutableStateOf<String?>(null); private set
     var problem by mutableStateOf<String?>(null); private set

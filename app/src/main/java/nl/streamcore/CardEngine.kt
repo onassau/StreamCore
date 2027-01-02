@@ -11,6 +11,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
+/** Background inputs refresh the current saved-library pager without changing the user request. */
+internal data class LibraryPageInputs(val aliases:KeyList,val publicationSession:String)
+
 /** A read-only catalog card. Its versions are eligible physical locators, not new identity or playback instructions.
  * In a search, a published canonical peer can contribute to the count without becoming a matching representative. */
 internal data class CatalogCard(val locator:CatalogRailRow,val versions:List<PhysicalCatalogKey>){
@@ -36,16 +39,16 @@ internal class CardEngine(private val db:CatalogDb,private val crypto:()->Catalo
     }
 
     /** Page shared saved cards without altering stored references; recovery is always explicitly physical. */
-    fun libraryPages(profile:ProfileContext,collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean,aliases:StateFlow<KeyList>,bundled:Boolean,session:String,sourceScope:String):Flow<PagingData<Media>> {
+    fun libraryPages(profile:ProfileContext,collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean,inputs:StateFlow<LibraryPageInputs>,bundled:Boolean,sourceScope:String):Flow<PagingData<Media>> {
         val config=PagingConfig(pageSize=40,initialLoadSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)
         return if(bundled && !recover){
-            keptPager(config,aliases){keys->
-                db.catalog().groupedLibraryPage(profile.id,collection.name,ids,kind,search,session,sourceScope,searchAliasKeys=keys)
+            keptPager(config,inputs){input->
+                db.catalog().groupedLibraryPage(profile.id,collection.name,ids,kind,search,input.publicationSession,sourceScope,searchAliasKeys=input.aliases)
             }.map{page->page.map{row->withContext(Dispatchers.IO){
                 crypto().media(row.row).copy(presentationKey=row.presentationKey,variantCount=row.variantCount)
             }}}
-        }else keptPager(config,aliases){keys->
-            db.catalog().libraryPage(profile.id,collection.name,ids,kind,search,recover && profile==ProfileContext.LOCAL,searchAliasKeys=keys)
+        }else keptPager(config,inputs){input->
+            db.catalog().libraryPage(profile.id,collection.name,ids,kind,search,recover && profile==ProfileContext.LOCAL,searchAliasKeys=input.aliases)
         }.map{page->page.map{row->withContext(Dispatchers.IO){crypto().media(row)}}}
     }
 
