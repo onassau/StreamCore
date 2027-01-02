@@ -131,6 +131,30 @@ internal class CardEngine(private val db:CatalogDb,private val crypto:()->Catalo
             }
         }
 
+    /** Restore a retained card with the exact browse/profile predicates, never just a cached provider number. */
+    suspend fun resolveRetained(key:PhysicalCatalogKey,scope:CatalogBrowseScope,variants:Int):Media?=try{
+        if(key.source !in scope.sources)null else withContext(Dispatchers.IO){
+            val dao=db.catalog()
+            dao.shownRow(key.source,scope.kind.name,key.id)?.let{crypto().media(it)}?.takeIf{scope.canonicalEligible(dao,it)}?.copy(variantCount=variants)
+        }
+    }catch(e:CancellationException){throw e}catch(_:Exception){null}
+
+    /** Open a swipe subject only if the physical identity still agrees or an existing external match confirms it. */
+    suspend fun resolveSwipe(candidate:SwipeCandidate,enabledSources:Collection<String>,confirmedRows:suspend (String)->List<VisibleCatalog>):Media? =
+        withContext(Dispatchers.IO){
+            var known:List<VisibleCatalog>?=null
+            suspend fun confirmed():List<VisibleCatalog>{
+                val ref=candidate.ref ?: return emptyList()
+                return known ?: confirmedRows(ref).filter{it.source in enabledSources && it.kind==candidate.kind}.also{known=it}
+            }
+            val row=candidate.row?.let{linkedRow(it,candidate.kind,enabledSources)}?.takeIf{current->
+                val identity=mediaIdentity(candidate.kind,current.title,current.releaseDate)
+                crypto().swipeSubject(candidate.kind,identity.key,identity.year)==candidate.subject ||
+                    confirmed().any{it.source==current.source && it.id==current.id}
+            } ?: confirmed().firstOrNull()
+            row?.let{crypto().media(it)}
+        }
+
     /** Revalidate the exact physical row every time it is opened; a presentation key never grants access. */
     suspend fun resolve(row:CatalogRailRow,kind:MediaKind):Media?=try{
         withTimeoutOrNull(8000L){withContext(Dispatchers.IO){

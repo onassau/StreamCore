@@ -11,6 +11,27 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class CardEngineDeviceTest{
+    @Test fun swipeOnlyOpensTheCurrentSubjectOrConfirmedExternalLink()=runBlocking{
+        val db=Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,CatalogDb::class.java).build()
+        try{
+            val crypto=CatalogCrypto(SecretKeySpec(ByteArray(32){(it+1).toByte()},"AES"))
+            val a=Media("a","s","Example (2024)",MediaKind.MOVIE,"http://127.0.0.1:9/a")
+            val b=a.copy(id="b",title="Another (2024)")
+            val dao=db.catalog();dao.insert(listOf(crypto.row(a,"g"),crypto.row(b,"g")));dao.activate(ActiveCatalog("s","MOVIE","g"))
+            val engine=CardEngine(db){crypto}
+            val identity=a.identity()
+            val candidate=SwipeCandidate(crypto.swipeSubject("MOVIE",identity.key,identity.year),"MOVIE","Example",null,PhysicalCatalogKey("s","a"))
+            assertEquals("a",engine.resolveSwipe(candidate,listOf("s")){error("no external reference")}?.id)
+            assertNull(engine.resolveSwipe(candidate.copy(row=PhysicalCatalogKey("s","b")),listOf("s")){emptyList()})
+            val external=candidate.copy(ref="ref",row=PhysicalCatalogKey("s","b"))
+            var reads=0
+            assertEquals("a",engine.resolveSwipe(external,listOf("s")){reads++;listOf(dao.playableRow("s","MOVIE","a")!!)}?.id)
+            assertEquals(1,reads)
+            assertNull(engine.resolveSwipe(external,emptyList()){listOf(dao.playableRow("s","MOVIE","a")!!)})
+            dao.setVisibility(VisibilityRule("s","MOVIE","ITEM","a",true))
+            assertNull(engine.resolveSwipe(candidate,listOf("s")){emptyList()})
+        }finally{db.close()}
+    }
     @Test fun sharedCardReadsOnlyTheCurrentEligiblePublishedVersions()=runBlocking{
         val db=Room.inMemoryDatabaseBuilder(InstrumentationRegistry.getInstrumentation().targetContext,CatalogDb::class.java).build()
         try{

@@ -2,7 +2,11 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.5 — Metadata, collections and interface maintenance (in development · build 192)
+## v0.9.5 — Metadata, collections and interface maintenance (in development · build 193)
+
+**Consolidation: Featured and Swipe** (build 193)
+
+Retained featured titles and Swipe card opening use CardEngine. Remove the old direct catalog reads; retain exact browse/profile eligibility, subject identity and confirmed external fallback, reusing one confirmed link lookup. Enabled source scope remains enforced. Live peer intersection, voting and trailer behavior are unchanged. No new matcher, storage, IPC or toolchain change. Positive and two negative local boundary fixtures passed; migrate existing Featured regression and add Room tests for Swipe subject and source scope. Build 190 merged after five exact candidate checks and green b189 integration; b191 has five green candidate checks. Android integration and physical acceptance remain separate.
 
 **Consolidation: guide channels and title candidates** (build 192)
 
