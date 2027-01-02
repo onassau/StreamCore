@@ -2,7 +2,11 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.5 — Metadata, collections and interface maintenance (in development · build 187)
+## v0.9.5 — Metadata, collections and interface maintenance (in development · build 188)
+
+**Movie cards: explicit watched and unwatched decisions** (build 188)
+
+The newest validated local status decision wins across confirmed eligible film versions. Periodic playback checkpoints retain the decision clock; a new actual completion can mark the film seen again. A new explicit unwatched decision removes the film from the watched filter and library without erasing other physical history or transferring resume offsets. Existing physical rows and encrypted payloads remain readable; the new optional decision clock does not change the Room schema. Ten isolated JVM projection/checkpoint tests passed with production logic and dependency stubs; full Android and device CI pending.
 
 **Movie cards: watched status and relative progress** (build 187)
 

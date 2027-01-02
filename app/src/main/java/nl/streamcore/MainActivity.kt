@@ -219,7 +219,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun setMovieWatchFilter(value:Int){
         watchPreferences.edit().putInt("movie_watch_filter",value.coerceIn(0,2)).apply();movieWatchFilter=value.coerceIn(0,2)
     }
-    internal fun seen(m:Media):Boolean=historyEnabled && (watched(m)?.let{!it.deleted && it.seen}==true || movieWatchCard(m)?.seen==true)
+    internal fun bundleSeen(m:Media):Boolean?=movieWatchCard(m)?.seen
+    internal fun seen(m:Media):Boolean=historyEnabled && (bundleSeen(m) ?: (watched(m)?.let{!it.deleted && it.seen}==true))
     /** The row that the catalog shows for a stream, which another account of the same provider can hold. */
     private suspend fun shownRow(source:String,kind:String,id:String):VisibleCatalog?{
         if(sources.any{it.enabled && it.id==source})dao.ownPlayableRow(source,kind,id)?.let{return it}
@@ -257,8 +258,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     /** Validate encrypted physical watch locators before any bundle-level display projection. */
     private suspend fun movieWatchSeeds(entries:List<WatchProgress>):Map<String,WatchProgress> = withContext(Dispatchers.IO){
         entries.filter{it.kind==MediaKind.MOVIE}.mapNotNull{entry->shownWatch(entry)?.let{watchFilterToken(it) to entry}}
-            .groupBy({it.first},{it.second}).mapValues{(_,same)->same.maxWithOrNull(compareBy<WatchProgress>{it.revision}.thenBy{it.source}.thenBy{it.id})!!}
-            .filterValues{!it.deleted}
+            .groupBy({it.first},{it.second}).mapNotNull{(token,same)->watchDisplaySeed(same)?.let{token to it}}.toMap()
     }
     private var movieWatchSnapshot by mutableStateOf<MovieWatchSnapshot?>(null)
     private fun movieWatchCard(m:Media):MovieWatchCard?=if(m.kind!=MediaKind.MOVIE || m.physicalLibraryActions)null else
@@ -266,9 +266,8 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal suspend fun seenTokens(entries:List<WatchProgress>):String=withContext(Dispatchers.IO){
         val seeds=movieWatchSeeds(entries)
         val scope=savedBundleScope()
-        val physical=seeds.filterValues{it.seen}.keys
-        val grouped=engine.cards.movieWatchDisplay(seeds.filterValues{it.seen},scope).filter{it.seen}.map{watchFilterToken(it.peer.source,it.peer.id,it.peer.generation)}
-        (physical+grouped).joinToString(",",postfix=",")
+        val grouped=engine.cards.movieWatchDisplay(seeds,scope)
+        movieSeenFilterTokens(seeds,grouped).joinToString(",",postfix=",")
     }
     private fun persistWatch(next:WatchProgress){
         val key=watchKey(next.source,next.id)
@@ -292,7 +291,10 @@ class MainModel(app:Application):AndroidViewModel(app) {
     internal fun completed(m:Media){
         if(!historyEnabled)return
         val old=watchProgress[watchKey(m)]?.takeIf{it.matches(m) && !it.deleted} ?: return
-        if(!old.seen)old.copy(seen=true,revision=maxOf(System.currentTimeMillis(),old.revision+1)).let{persistWatch(it);WatchOn.moved(m,it,profile)}
+        if(!old.seen || (m.kind==MediaKind.MOVIE && bundleEnabled)){
+            val next=completedWatch(old,System.currentTimeMillis())
+            persistWatch(next);if(!old.seen)WatchOn.moved(m,next,profile)
+        }
     }
     internal var seriesIntelligenceEnabled by mutableStateOf(watchPreferences.getBoolean("series_intelligence",true)); private set
     internal fun setSeriesIntelligenceEnabled(value:Boolean){

@@ -29,6 +29,22 @@ class LibraryCardProjectionTest{
         assertTrue(movieWatchCards(mapOf(watchFilterToken("s","a","g") to entry("a").copy(deleted=true)),listOf(a,b)).isEmpty())
         assertTrue(movieWatchCards(mapOf(watchFilterToken("s","a","old") to entry("a")),listOf(a,b)).isEmpty())
     }
+    @Test fun mostRecentDecisionControlsBundleBadgeAndFilterWithoutChangingPhysicalHistory(){
+        val a=WatchMoviePeer("s","a","g","canonical:fixture","a")
+        val b=WatchMoviePeer("s","b","g","canonical:fixture","b")
+        val aKey=watchFilterToken("s","a","g");val bKey=watchFilterToken("s","b","g")
+        val old=entry("a",time=5).copy(seen=true,seenDecisionAt=5)
+        val unseen=watchEdit(entry("b",time=6),WatchEdit.UNSEEN,10)
+        val later=observedWatch(old,old.copy(lastPlayed=20),true)
+        val seeds=mapOf(aKey to later,bKey to unseen)
+        val cards=movieWatchCards(seeds,listOf(a,b))
+        assertTrue(cards.all{!it.seen});assertTrue(movieSeenFilterTokens(seeds,cards).isEmpty())
+        assertTrue(later.seen);assertEquals(20L,later.position)
+        val watchedAgain=seeds+(aKey to completedWatch(later,30))
+        val next=movieWatchCards(watchedAgain,listOf(a,b))
+        assertTrue(next.all{it.seen});assertEquals(setOf(aKey,bKey),movieSeenFilterTokens(watchedAgain,next))
+        assertEquals(setOf(aKey),movieSeenFilterTokens(seeds,emptyList()))
+    }
     @Test fun absentOrRevokedPublicationDoesNotInferIdentityFromTitle(){
         val a=entry("a");val b=entry("b")
         assertEquals(2,historyCards(listOf(a,b),emptyMap()).size)

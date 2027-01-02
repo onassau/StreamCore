@@ -47,6 +47,20 @@ class WatchProgressTest {
         assertTrue(replay.recorded)
         assertTrue(replay.revision>removed.revision)
     }
+    @Test fun statusDecisionClockSurvivesCheckpointsAndDoesNotCrossLocators(){
+        val first=watchCheckpoint(movie,400,1000,123)!!
+        val unseen=watchEdit(first,WatchEdit.UNSEEN,124)
+        assertEquals(124L,unseen.seenDecisionAt)
+        val later=observedWatch(unseen,first.copy(lastPlayed=130),true)
+        assertFalse(later.seen);assertEquals(124L,later.seenDecisionAt);assertEquals(130L,later.revision)
+        val done=completedWatch(later,140)
+        assertTrue(done.seen);assertEquals(140L,done.seenDecisionAt)
+        assertEquals(0L,watchEdit(done,WatchEdit.REMOVE,150).seenDecisionAt)
+        val other=watchCheckpoint(movie.copy(url="https://example.test/other"),100,1000,160)!!
+        assertEquals(0L,observedWatch(done,other,true).seenDecisionAt)
+        assertEquals(first.position,watchDisplaySeed(listOf(done,observedWatch(later,first.copy(lastPlayed=200),true)))!!.position)
+        assertTrue(watchDisplaySeed(listOf(done,observedWatch(later,first.copy(lastPlayed=200),true)))!!.seen)
+    }
     @Test fun noHistoryRecordingAndNoCrossLocatorSeenState(){
         val first=watchCheckpoint(movie,400,1000,123)!!
         val seen=watchEdit(first,WatchEdit.SEEN,124)

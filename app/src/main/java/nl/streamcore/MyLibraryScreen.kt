@@ -154,8 +154,13 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
         if(current==null)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}
         if(elsewhere.isNotEmpty())item(key="elsewhere",span={GridItemSpan(maxLineSpan)}){WatchOnCard(vm,elsewhere)}
         if(current!=null){
-            if(current.entries.isEmpty() && current.legacy.isEmpty() && elsewhere.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Empty(tr("Geen beschikbare items"),tr("Kijkstatus blijft lokaal bewaard; verborgen of niet-beschikbare streams worden niet getoond."))}
-            items(current.groups,key={it.key}){card->
+            // A newer explicit unseen decision hides the confirmed film from Watched, not from its physical history.
+            val displayed=if(section==LibrarySection.WATCHED)current.groups.filter{card->
+                val entry=card.entries.first();val art=current.artwork[watchKey(entry.source,entry.id)]
+                art==null || vm.bundleSeen(art)!=false
+            }else current.groups
+            if(displayed.isEmpty() && current.legacy.isEmpty() && elsewhere.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Empty(tr("Geen beschikbare items"),tr("Kijkstatus blijft lokaal bewaard; verborgen of niet-beschikbare streams worden niet getoond."))}
+            items(displayed,key={it.key}){card->
                 val group=card.entries
                 val entry=group.first()
                 val artwork=current.artwork[watchKey(entry.source,entry.id)]
@@ -175,7 +180,7 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
                         val label=original?.group?.takeIf{it.isNotBlank()} ?: version.title
                         Text(label+" · "+((version.fraction() ?: 0f)*100).toInt()+"%",style=MaterialTheme.typography.labelSmall)
                     }
-                    if(entry.seen)Text(tr("Bekeken"),color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelSmall)
+                    if(artwork?.let(vm::bundleSeen) ?: entry.seen)Text(tr("Bekeken"),color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelSmall)
                 }
                 @Composable fun actions(){
                     if(choice.density==CardDensity.LARGE)IconButton(onClick={vm.openWatchProgress(entry,false,stillHere)},enabled=!vm.busy){Icon(Icons.Default.PlayArrow,if(entry.resume()>0 && vm.continuityEnabled)tr("Hervatten") else tr("Afspelen"))}
