@@ -40,6 +40,12 @@ Not on the README: building, tests, architecture, contracts, AI, names of files 
 
 Every part of a screen that loads or can be absent has a placeholder by default: it keeps the space and alignment of the real content, and tells what to expect ("is loading", "not known yet", "not available"). Use `Placeholders.kt`; never let a part appear, vanish or shift without one.
 
+## v0.9.5 consolidation discipline (owner decision, 2 January 2027)
+
+- Feature freeze: only planned consolidation, parity fixes or explicitly owner-authorized maintenance. Each migration must identify and remove the superseded path; no new parallel query, matcher, screen-specific state model or storage implementation. A temporary exception must be documented with its removal gate. Preserve tests and physical/security scope.
+- The identity engine owns shared publication/member eligibility SQL; CardEngine owns card reads. Reuse shared predicates without broadening confidence or source scope. Extend the automated architecture boundary as paths move. The [personal-state contract](docs/technical/personal-state.md) precedes any profile/backup storage implementation. Do not implement portable synchronization or backup in v0.9.5.
+- For every increment document removed routes, retained exceptions, parity evidence and remaining migration work; do not report CI as physical acceptance.
+
 ## Non-negotiable architecture
 
 - Native Kotlin/Jetpack Compose, Android 10+, Media3; local-first, Room + Paging 3; no mandatory cloud/account, ads or telemetry. Support authorized user-provided media only. Do not embed providers, credentials, playlists or unauthorized content. One exception by owner decision (25 December 2026): the fictional [demo provider](docs/technical/demo-provider.md) with its data in `Demo-data/`. It uses the reserved host `demo.streamcore.invalid`, only synthetic titles and Big Buck Bunny (CC BY 3.0), and must keep running the normal code paths. Its video stays out of the APK (owner decision, 26 December 2026): fetched only after a tap, from this repository at a published tag, with a pinned size and SHA-256. Extend it with a title that shows each new feature; keep Core's half free of service-specific metadata.

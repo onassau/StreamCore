@@ -36,9 +36,10 @@ class GroupedCatalogTest{
                 dao.groupedCount(selected,"SERIES","","",onlyFavorites,excluded,metadataKeys=keys,session=session,sourceScope=sourceScope).first()
             assertEquals(85,dao.resultCount(ids,"SERIES","","",false).first())
             assertEquals(84,count())
+            val cards=CardEngine(db){crypto}
             suspend fun discovery(bundled:Boolean=true,excluded:List<String> = emptyList())=
-                dao.railRows(ids,"SERIES","","",false,excluded,session=IdentityPublication.session.value,
-                    sourceScope=scope,bundled=bundled,sort="TITLE_ASC").first()
+                cards.locators(CatalogBrowseScope(ids,MediaKind.SERIES,BrowseChoice(sort=BrowseSort.TITLE_ASC,excludedRegions=excluded.toSet()),"",null,Long.MAX_VALUE,null),
+                    IdentityPublication.session.value,scope,bundled)
             val discoveryRows=discovery()
             assertEquals(85,discoveryRows.size)
             assertEquals(84,discoveryRows.map{it.presentationKey}.distinct().size)
@@ -69,6 +70,7 @@ class GroupedCatalogTest{
             }while(next!=null)
             assertEquals(84,rows.size)
             assertEquals(84,rows.map{it.presentationKey}.distinct().size)
+            assertEquals(rows.associate{it.presentationKey to it.variantCount},discoveryRows.associate{it.presentationKey to it.variantCount})
             val bundled=rows.single{it.variantCount==2}
             assertEquals("a",bundled.row.id)
             assertEquals(84,count(listOf("DE"))) // Removing one variant leaves the title visible.
