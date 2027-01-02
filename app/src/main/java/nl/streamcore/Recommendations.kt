@@ -55,6 +55,7 @@ internal fun recommend(liked:List<LikedTitle>,candidates:List<TasteTitle>,exclud
 /** Reads what this device already knows: accepted metadata, watchlist, favorites and, if chosen, what was watched. No network. */
 internal class RecommendationEngine(private val db:CatalogDb,private val md:MetadataCacheDb,private val crypto:CatalogCrypto,private val sources:()->List<String>,private val clock:()->Long=System::currentTimeMillis){
     private val cache=MetadataCache(md,crypto)
+    private val cards=CardEngine(db){crypto}
     private data class Mark(val profile:String,val own:Int,val metadata:Long)
     private var last:Triple<Mark,Long,List<Recommendation>>?=null
     private val lock=Mutex()
@@ -90,8 +91,8 @@ internal class RecommendationEngine(private val db:CatalogDb,private val md:Meta
         val liked=weights.mapNotNull{(key,weight)->known[key]?.let{LikedTitle(it,weight)}}
         // Titles that a source suggests may be in the catalog without a description of their own.
         val wanted=liked.flatMap{it.title.related}.toSet()-known.values.map{it.identity}.toSet()
-        val extra=wanted.groupBy{it.substringBefore(':')}.flatMap{(kind,rows)->rows.map{it.removePrefix("$kind:").substringBeforeLast(':')}.distinct().chunked(400).flatMap{keys->
-            if(enabled.isEmpty())emptyList() else db.collections().candidatesByTitle(kind,enabled.take(200),keys)}}
+        val extra=wanted.groupBy{it.substringBefore(':')}.flatMap{(kind,rows)->
+            cards.titleCandidates(kind,enabled,rows.map{it.removePrefix("$kind:").substringBeforeLast(':')})}
             .map{c->TasteTitle(PhysicalCatalogKey(c.source,c.id),c.kind,c.title,"${c.kind}:${c.identityTitle}:${c.releaseYear ?: ""}")}.filter{it.identity in wanted}
         val all=known.values+extra
         listOf("MOVIE","SERIES").flatMap{kind->recommend(liked,all.filter{it.kind==kind},exclude)}.also{last=Triple(mark,clock(),it)}

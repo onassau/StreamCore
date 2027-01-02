@@ -1,8 +1,11 @@
 package nl.streamcore
 
+import androidx.paging.Pager
+import androidx.paging.PagingSource
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -37,6 +40,24 @@ internal class CardEngine(private val db:CatalogDb,private val crypto:()->Catalo
         val rows=projection(scope,session,sourceScope,bundled)
         return withContext(Dispatchers.Default){publishedCards(rows)}
     }
+
+    /** Guide channels use the same physical catalog card boundary; programmes remain guide data. */
+    fun guideChannelPage(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,start:Long,end:Long):PagingSource<Int,VisibleCatalog> {
+        val c=scope.choice;val dao=db.catalog()
+        return if(c.sort==BrowseSort.MANUAL)dao.guidePageManual(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,c.sort.query,navCountry,navCategory,scope.after,scope.before,scope.profile.id)
+        else dao.guidePage(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,c.sort.query,navCountry,navCategory,scope.after,scope.before,scope.profile.id)
+    }
+    fun guideChannels(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,start:Long,end:Long):Flow<PagingData<Media>> =
+        Pager(PagingConfig(pageSize=25,prefetchDistance=5,enablePlaceholders=false,maxSize=100)){
+            guideChannelPage(scope,navCountry,navCategory,start,end).inPlace()
+        }.flow.map{page->page.map{row->withContext(Dispatchers.IO){crypto().media(row)}}}
+    fun guideSpans(scope:CatalogBrowseScope,navCountry:String?,navCategory:String?,start:Long,end:Long):Flow<List<GuideSpan>> =scope.choice.let{c->
+        db.catalog().guideHitTimes(scope.sources,scope.search,start,end,c.excludedRegions.sorted(),c.group,c.groupRegion,c.favorites,navCountry,navCategory,scope.after,scope.before,scope.profile.id).distinctUntilChanged()
+    }
+
+    /** Bounded visible physical candidates, not a match decision or playback authorization. */
+    suspend fun titleCandidates(kind:String,sources:Collection<String>,keys:List<String>):List<CatalogCandidateRow> =
+        if(sources.isEmpty() || keys.isEmpty())emptyList() else keys.distinct().chunked(400).flatMap{db.collections().candidatesByTitle(kind,sources.take(200),it)}
 
     /** Page shared saved cards without altering stored references; recovery is always explicitly physical. */
     fun libraryPages(profile:ProfileContext,collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean,inputs:StateFlow<LibraryPageInputs>,bundled:Boolean,sourceScope:String):Flow<PagingData<Media>> {
@@ -108,6 +129,30 @@ internal class CardEngine(private val db:CatalogDb,private val crypto:()->Catalo
                 }else null
                 PhysicalCatalogKey(entry.source,entry.id) to logical
             }
+        }
+
+    /** Restore a retained card with the exact browse/profile predicates, never just a cached provider number. */
+    suspend fun resolveRetained(key:PhysicalCatalogKey,scope:CatalogBrowseScope,variants:Int):Media?=try{
+        if(key.source !in scope.sources)null else withContext(Dispatchers.IO){
+            val dao=db.catalog()
+            dao.shownRow(key.source,scope.kind.name,key.id)?.let{crypto().media(it)}?.takeIf{scope.canonicalEligible(dao,it)}?.copy(variantCount=variants)
+        }
+    }catch(e:CancellationException){throw e}catch(_:Exception){null}
+
+    /** Open a swipe subject only if the physical identity still agrees or an existing external match confirms it. */
+    suspend fun resolveSwipe(candidate:SwipeCandidate,enabledSources:Collection<String>,confirmedRows:suspend (String)->List<VisibleCatalog>):Media? =
+        withContext(Dispatchers.IO){
+            var known:List<VisibleCatalog>?=null
+            suspend fun confirmed():List<VisibleCatalog>{
+                val ref=candidate.ref ?: return emptyList()
+                return known ?: confirmedRows(ref).filter{it.source in enabledSources && it.kind==candidate.kind}.also{known=it}
+            }
+            val row=candidate.row?.let{linkedRow(it,candidate.kind,enabledSources)}?.takeIf{current->
+                val identity=mediaIdentity(candidate.kind,current.title,current.releaseDate)
+                crypto().swipeSubject(candidate.kind,identity.key,identity.year)==candidate.subject ||
+                    confirmed().any{it.source==current.source && it.id==current.id}
+            } ?: confirmed().firstOrNull()
+            row?.let{crypto().media(it)}
         }
 
     /** Revalidate the exact physical row every time it is opened; a presentation key never grants access. */

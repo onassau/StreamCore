@@ -8,13 +8,13 @@ root = Path(__file__).resolve().parents[1]
 source = root / "app/src/main/java/nl/streamcore"
 # The DAO bridge and engine are the only production callers of migrated card queries.
 allowed = {"CatalogWindowPagingSource.kt", "CardEngine.kt"}
-pattern = re.compile(r"\b(?:readRailCard|readRailProjection)\s*\(|\.(?:railProjection|railCard|railRows|libraryPage|groupedLibraryPage|groupedDayPage|observeGroupedDayCounts)\s*\(")
+pattern = re.compile(r"\b(?:readRailCard|readRailProjection)\s*\(|\.(?:railProjection|railCard|railRows|libraryPage|groupedLibraryPage|groupedDayPage|observeGroupedDayCounts|guidePage|guidePageManual|guideHitTimes|candidatesByTitle)\s*\(")
 violations = [
     f"{p.relative_to(root)}:{i}"
     for p in source.rglob("*.kt")
     if p.name not in allowed
     for i, line in enumerate(p.read_text().splitlines(), 1)
-    if pattern.search(line) or (p.name in {"CollectionEngine.kt", "FilmSeries.kt", "PeopleUi.kt"} and ".playableRow(" in line) or (p.name == "MyLibraryScreen.kt" and ".confirmedLogicalId(" in line) or (p.name == "CatalogTimelineScreen.kt" and re.search(r"\bdao\.(?:page|groupedDayPage|observeDayCounts|observeGroupedDayCounts|playableRow)\s*\(", line))
+    if pattern.search(line) or (p.name in {"CinematicBillboard.kt", "SwipeScreen.kt"} and (".shownRow(" in line or ".playableRow(" in line)) or (p.name in {"CollectionEngine.kt", "FilmSeries.kt", "PeopleUi.kt"} and ".playableRow(" in line) or (p.name == "MyLibraryScreen.kt" and ".confirmedLogicalId(" in line) or (p.name == "CatalogTimelineScreen.kt" and re.search(r"\bdao\.(?:page|groupedDayPage|observeDayCounts|observeGroupedDayCounts|playableRow)\s*\(", line))
 ]
 # The two migrated DAO projections must reference the identity owner's fragments.
 # The separate provisional and confirmed policies are deliberate; do not make a

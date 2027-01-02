@@ -79,13 +79,6 @@ internal fun HeroTitle.sameTitle(other:HeroTitle)=place==other.place || media.pr
 internal fun featuredOrder(fresh:List<HeroTitle>,kept:HeroTitle?,limit:Int=HERO_LIMIT):List<HeroTitle> =
     if(kept==null)fresh.take(limit) else fresh.filterNot{it.sameTitle(kept)}.take(limit-1)+kept
 
-/** The title of an earlier visit, only when these sources, filters and this profile still show it. */
-internal suspend fun MainModel.keptMedia(ref:FeaturedRef,scope:CatalogBrowseScope):Media?=try{
-    if(ref.source !in scope.sources)null else withContext(Dispatchers.IO){
-        dao.shownRow(ref.source,scope.kind.name,ref.id)?.let{engine.crypto.media(it)}?.takeIf{scope.canonicalEligible(dao,it)}?.copy(variantCount=ref.versions)
-    }
-}catch(e:CancellationException){throw e}catch(_:Exception){null}
-
 /**
  * The title that was kept from an earlier visit is there at once; the rails of a large catalog take seconds. The new titles
  * come before it, and the first of them is kept for the next visit, so that one starts with another title.
@@ -104,7 +97,7 @@ internal suspend fun MainModel.keptMedia(ref:FeaturedRef,scope:CatalogBrowseScop
         try{
             val before=heroes.firstOrNull{it.kept}
             val media=(before?.let{FeaturedRef(it.media.source,it.media.id,it.media.variantCount)} ?: vm.browsePreferences.featured(scope.kind).takeIf{heroes.isEmpty()})
-                ?.let{vm.keptMedia(it,scope)}
+                ?.let{vm.engine.cards.resolveRetained(PhysicalCatalogKey(it.source,it.id),scope,it.versions)}
             var kept=when{
                 media==null->null
                 before!=null->before

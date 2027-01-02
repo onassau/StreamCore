@@ -119,13 +119,14 @@ class CatalogContinuityUiTest{
     /** The featured title of an earlier visit is read by itself, so it has to pass the same choices as the rows. */
     @Test fun aFeaturedTitleOfAnEarlierVisitObeysWhatIsHiddenAndFiltered()=runBlocking{
         val all=scope.copy(search="");val ref=FeaturedRef(source,"b",2)
-        assertEquals("Harbor Two",vm.keptMedia(ref,all)?.title);assertEquals(2,vm.keptMedia(ref,all)?.variantCount)
-        assertNull("Another source",vm.keptMedia(ref,all.copy(sources=listOf("other"))))
-        assertNull("Another group",vm.keptMedia(ref,all.copy(choice=BrowseChoice(group="Elsewhere"))))
-        assertNull("Only favorites",vm.keptMedia(ref,all.copy(choice=BrowseChoice(favorites=true))))
-        assertNull("Gone from the source",vm.keptMedia(ref.copy(id="gone"),all))
+        suspend fun kept(ref:FeaturedRef,scope:CatalogBrowseScope)=vm.engine.cards.resolveRetained(PhysicalCatalogKey(ref.source,ref.id),scope,ref.versions)
+        assertEquals("Harbor Two",kept(ref,all)?.title);assertEquals(2,kept(ref,all)?.variantCount)
+        assertNull("Another source",kept(ref,all.copy(sources=listOf("other"))))
+        assertNull("Another group",kept(ref,all.copy(choice=BrowseChoice(group="Elsewhere"))))
+        assertNull("Only favorites",kept(ref,all.copy(choice=BrowseChoice(favorites=true))))
+        assertNull("Gone from the source",kept(ref.copy(id="gone"),all))
         vm.engine.dao.setVisibility(VisibilityRule(source,"MOVIE","ITEM","b",true))
-        assertNull("Hidden",vm.keptMedia(ref,all))
-        assertNotNull(vm.keptMedia(ref.copy(id="a"),all))
+        assertNull("Hidden",kept(ref,all))
+        assertNotNull(kept(ref.copy(id="a"),all))
     }
 }

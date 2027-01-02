@@ -2,7 +2,15 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 191)
+## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 193)
+
+**Consolidatie: Featured en Swipe** (build 193)
+
+De uitgelichte titel van een eerder bezoek en het openen van een Swipe-kaart gaan via CardEngine. De oude directe cataloguslezingen verdwijnen. Behoud de exacte filter- en profielcontrole, subjectidentiteit en bevestigde externe fallback; hergebruik een eenmaal gelezen bevestigde linklijst. Bronfilter blijft actief. De live-peer-intersectie en stem-/trailergedrag blijven ongewijzigd. Geen nieuwe matcher, opslag, IPC of toolchain. Positieve en twee negatieve lokale grensfixtures geslaagd; bestaande Featured-regressie gemigreerd en Room-regressie voor Swipe-subject en broncontrole toegevoegd. Build 190 samengevoegd na vijf groene kandidaatchecks en volledig groene integratie van 189; build 191 heeft vijf groene kandidaatchecks. Android-integratie en fysieke acceptatie afzonderlijk.
+
+**Consolidatie: TV-gids en titelkandidaten** (build 192)
+
+De TV-gids haalt kanaalkaarten en zoekintervallen via CardEngine op; de oude ViewModel-methoden zijn verwijderd. Paginering, sortering, datum, regio, profiel, favorieten en navigatiefilters behouden dezelfde DAO-argumenten. Aanbevelingen en externe herkenning gebruiken één begrensde query voor zichtbare titelkandidaten; bestaande herkenning en rangschikking veranderen niet. Geen nieuwe functie, database-schema, IPC of toolchain. Drie gelijkheidscontroles van DAO-argumenten en vijf lokale architectuurfixtures geslaagd; bestaande Room-test uitgebreid met gidspariteit en kandidaatscope. Android-CI en fysieke acceptatie afzonderlijk.
 
 **Consolidatie: gekoppelde titels centraal openen** (build 191)
 
