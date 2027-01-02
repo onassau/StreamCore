@@ -2,7 +2,11 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.5 — Metadata, collections and interface maintenance (in development · build 188)
+## v0.9.5 — Metadata, collections and interface maintenance (in development · build 189)
+
+**Time Machine: confirmed films and series grouped per day** (build 189)
+
+New and returning versions with current confirmed identity evidence group before paging; counts use the same day and source filters. The count is day-event versions, not every catalog variant. Removed titles, expired evidence, episodes, TV and technical diagnostics retain physical events. Playback revalidates the visible physical locator; no raw history, Room schema or IPC change. 14 assertions on the exact expanded SQL passed; Room and Android CI pending. Build 187 merged via PR #161 (`c644f26`); all five build 188 candidate checks passed, integration assessed separately.
 
 **Movie cards: explicit watched and unwatched decisions** (build 188)
 

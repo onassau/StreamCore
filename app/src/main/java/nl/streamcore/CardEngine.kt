@@ -52,6 +52,28 @@ internal class CardEngine(private val db:CatalogDb,private val crypto:()->Catalo
         }.map{page->page.map{row->withContext(Dispatchers.IO){crypto().media(row).copy(physicalLibraryActions=recover)}}}
     }
 
+    /** Timeline records remain physical in storage; grouping happens before paging and only for proven current cards. */
+    fun timelinePages(ids:List<String>,kind:String,start:Long,end:Long,activation:String,action:String,publication:StateFlow<String>,bundled:Boolean,sourceScope:String):Flow<PagingData<TimelineCardRow>>{
+        val config=PagingConfig(pageSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160)
+        return if(bundled)keptPager(config,publication){session->db.timeline().groupedDayPage(ids,kind,start,end,activation,action,session,sourceScope)}
+        else keptPager(config,publication){db.timeline().page(ids,kind,start,end,activation,action)}.map{page->page.map{event->
+            TimelineCardRow(event,"s:"+stableId(event.source,event.kind,event.id),1)
+        }}
+    }
+    fun timelineCounts(ids:List<String>,kind:String,start:Long,end:Long,activation:String,session:String,bundled:Boolean,sourceScope:String):Flow<List<TimelineCount>> =
+        if(bundled)db.timeline().observeGroupedDayCounts(ids,kind,start,end,activation,session,sourceScope) else db.timeline().observeDayCounts(ids,kind,start,end,activation)
+
+    /** A historical event is never playback authorization; current eligibility and historical identity must still agree. */
+    suspend fun resolveTimeline(event:TimelineEvent,enabledSources:List<String>):Media? = withContext(Dispatchers.IO){
+        if(event.action=="REMOVED" || event.source !in enabledSources)null else db.catalog().shownRow(event.source,event.kind,event.id)?.takeIf{it.identityTitle==event.identityTitle}
+            ?.let{runCatching{crypto().media(it)}.getOrNull()}
+    }
+
+    suspend fun resolveTimelineParent(media:Media,enabledSources:List<String>):Media? = withContext(Dispatchers.IO){
+        if(media.source !in enabledSources || media.seriesId.isBlank())null else db.catalog().playableRow(media.source,"SERIES",media.seriesId)
+            ?.let{runCatching{crypto().media(it)}.getOrNull()}
+    }
+
     /** Read confirmed movie peers, bounded by the validated watch locators rather than by catalog size. */
     suspend fun movieWatchDisplay(seeds:Map<String,WatchProgress>,scope:LibraryBundleScope):List<MovieWatchCard> = withContext(Dispatchers.IO){
         if(seeds.isEmpty() || scope.sources.isEmpty())return@withContext emptyList()

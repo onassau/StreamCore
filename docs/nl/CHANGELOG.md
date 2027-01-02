@@ -2,7 +2,11 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 188)
+## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 189)
+
+**Time Machine: bevestigde films en series per dag gebundeld** (build 189)
+
+Nieuwe en teruggekeerde versies met actueel bevestigd identiteitsbewijs verschijnen vóór paginering als één kaart, met hetzelfde dag- en bronfilter voor de teller. Het aantal betreft gebeurtenissen op de geselecteerde dag, niet alle catalogusversies. Verdwenen titels, verlopen bewijs, afleveringen, TV en technische diagnostiek behouden fysieke gebeurtenissen. Afspelen vereist een opnieuw gevalideerde zichtbare locator; geen wijziging aan ruwe geschiedenis, Room-schema of IPC. 14 assertions op de exacte uitgebreide SQL geslaagd; Room- en Android-CI volgen. Build 187 is geïntegreerd via PR #161 (`c644f26`); kandidaatchecks van build 188 zijn alle vijf groen, integratie afzonderlijk.
 
 **Filmkaarten: expliciet bekeken of niet bekeken** (build 188)
 

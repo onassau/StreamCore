@@ -14,7 +14,7 @@ violations = [
     for p in source.rglob("*.kt")
     if p.name not in allowed
     for i, line in enumerate(p.read_text().splitlines(), 1)
-    if pattern.search(line) or (p.name == "MyLibraryScreen.kt" and ".confirmedLogicalId(" in line)
+    if pattern.search(line) or (p.name == "MyLibraryScreen.kt" and ".confirmedLogicalId(" in line) or (p.name == "CatalogTimelineScreen.kt" and re.search(r"\bdao\.(?:page|groupedDayPage|observeDayCounts|observeGroupedDayCounts|playableRow)\s*\(", line))
 ]
 if violations:
     print("Published-card reads must go through CardEngine:\n" + "\n".join(violations), file=sys.stderr)
