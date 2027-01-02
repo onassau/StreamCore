@@ -31,6 +31,17 @@ data class LogicalReview(val kind:String,val identityTitle:String,val leftKey:St
 /** A session publication is only valid for the exact active catalog generation set. */
 internal const val ACTIVE_IDENTITY_STAMP="SELECT COALESCE(group_concat(token,','),'') FROM (SELECT hex(source)||':'||hex(kind)||':'||hex(generation) AS token FROM active_catalog ORDER BY source,kind)"
 
+/** SQL fragments shared by published-card readers. Aliases m (member) and p (publication)
+ * are intentional; query-specific visibility, cutoffs and confidence remain explicit. */
+internal const val MEMBER_PUBLICATION_LINK="p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence"
+internal const val CANONICAL_MEMBER="m.logicalId LIKE 'canonical:%'"
+internal const val CONFIRMED_MEMBER="m.confidence IN ('CONFIRMED','USER_CONFIRMED','POSTER_CONFIRMED')"
+internal const val CONFIRMED_CANONICAL_MEMBER=CANONICAL_MEMBER+" AND "+CONFIRMED_MEMBER
+internal const val PUBLICATION_STAMP_MATCH="p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")"
+internal const val CURRENT_PUBLICATION_SOURCE_SCOPE="p.session=:session AND p.sourceScope=:sourceScope AND "+PUBLICATION_STAMP_MATCH
+internal const val CURRENT_MEMBER_PUBLICATION_SOURCE_SCOPE=MEMBER_PUBLICATION_LINK+" AND "+CURRENT_PUBLICATION_SOURCE_SCOPE
+internal const val CURRENT_PUBLICATION_SCOPE="p.session=:session AND p.sourceScope=:scope AND "+PUBLICATION_STAMP_MATCH
+
 data class PublishedMember(val source:String,val id:String,val logicalId:String)
 data class PmiiConfidenceCount(val confidence:String,val count:Int)
 
@@ -47,19 +58,19 @@ interface ProgressiveIdentityDao{
     @Query("DELETE FROM logical_poster") suspend fun clearPosters()
     @Query("SELECT COUNT(*) FROM logical_poster") suspend fun posterCount():Int
 
-    @Query("SELECT m.source,m.id,m.logicalId FROM logical_member m JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence JOIN managed_catalog v ON v.source=m.source AND v.id=m.id AND v.kind=m.kind AND v.identityTitle=m.identityTitle WHERE v.hidden=0 AND m.kind=:kind AND m.source IN (:sources) AND m.id IN (:ids) AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
+    @Query("SELECT m.source,m.id,m.logicalId FROM logical_member m JOIN logical_publication p ON "+MEMBER_PUBLICATION_LINK+" JOIN managed_catalog v ON v.source=m.source AND v.id=m.id AND v.kind=m.kind AND v.identityTitle=m.identityTitle WHERE v.hidden=0 AND m.kind=:kind AND m.source IN (:sources) AND m.id IN (:ids) AND "+CURRENT_PUBLICATION_SCOPE)
     fun publishedMembers(kind:String,sources:List<String>,ids:List<String>,session:String,scope:String):kotlinx.coroutines.flow.Flow<List<PublishedMember>>
     /** The bundle of each stream that a list has loaded, also of one that is alone in it so far. */
-    @Query("SELECT m.source,m.id,m.logicalId FROM logical_member m JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence WHERE m.kind=:kind AND m.source IN (:sources) AND m.id IN (:ids) AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
+    @Query("SELECT m.source,m.id,m.logicalId FROM logical_member m JOIN logical_publication p ON "+MEMBER_PUBLICATION_LINK+" WHERE m.kind=:kind AND m.source IN (:sources) AND m.id IN (:ids) AND "+CURRENT_PUBLICATION_SCOPE)
     suspend fun loadedMembers(kind:String,sources:List<String>,ids:List<String>,session:String,scope:String):List<PublishedMember>
     /** The bundles that were made after [since], a small read next to the one of a whole list. */
-    @Query("SELECT m.source,m.id,m.logicalId FROM logical_publication p JOIN logical_member m ON m.kind=p.kind AND m.identityTitle=p.identityTitle AND m.evidence=p.evidence WHERE p.kind=:kind AND p.publishedAt>:since AND m.source IN (:sources) AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
+    @Query("SELECT m.source,m.id,m.logicalId FROM logical_publication p JOIN logical_member m ON m.kind=p.kind AND m.identityTitle=p.identityTitle AND m.evidence=p.evidence WHERE p.kind=:kind AND p.publishedAt>:since AND m.source IN (:sources) AND "+CURRENT_PUBLICATION_SCOPE)
     suspend fun membersSince(kind:String,sources:List<String>,session:String,scope:String,since:Long):List<PublishedMember>
-    @Query("SELECT m.logicalId FROM logical_member m JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence WHERE m.source=:source AND m.id=:id AND m.kind=:kind AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
+    @Query("SELECT m.logicalId FROM logical_member m JOIN logical_publication p ON "+MEMBER_PUBLICATION_LINK+" WHERE m.source=:source AND m.id=:id AND m.kind=:kind AND "+CURRENT_PUBLICATION_SCOPE)
     suspend fun currentLogicalId(source:String,id:String,kind:String,session:String,scope:String):String?
-    @Query("SELECT m.logicalId FROM logical_member m JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence WHERE m.source=:source AND m.id=:id AND m.kind=:kind AND m.confidence IN ('CONFIRMED','USER_CONFIRMED','POSTER_CONFIRMED') AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+")")
+    @Query("SELECT m.logicalId FROM logical_member m JOIN logical_publication p ON "+MEMBER_PUBLICATION_LINK+" WHERE m.source=:source AND m.id=:id AND m.kind=:kind AND "+CONFIRMED_MEMBER+" AND "+CURRENT_PUBLICATION_SCOPE)
     suspend fun confirmedLogicalId(source:String,id:String,kind:String,session:String,scope:String):String?
-    @Query("SELECT v.* FROM visible_catalog v JOIN logical_member m ON v.source=m.source AND v.id=m.id AND v.kind=m.kind AND v.identityTitle=m.identityTitle JOIN logical_publication p ON p.kind=m.kind AND p.identityTitle=m.identityTitle AND p.evidence=m.evidence WHERE m.kind=:kind AND m.logicalId=:logicalId AND m.source IN (:sources) AND p.session=:session AND p.sourceScope=:scope AND p.catalogStamp=("+ACTIVE_IDENTITY_STAMP+") ORDER BY v.source,v.id LIMIT 257")
+    @Query("SELECT v.* FROM visible_catalog v JOIN logical_member m ON v.source=m.source AND v.id=m.id AND v.kind=m.kind AND v.identityTitle=m.identityTitle JOIN logical_publication p ON "+MEMBER_PUBLICATION_LINK+" WHERE m.kind=:kind AND m.logicalId=:logicalId AND m.source IN (:sources) AND "+CURRENT_PUBLICATION_SCOPE+" ORDER BY v.source,v.id LIMIT 257")
     suspend fun canonicalPeers(kind:String,logicalId:String,sources:List<String>,session:String,scope:String):List<VisibleCatalog>
     @Query("SELECT COUNT(*) FROM logical_publication WHERE kind=:kind AND session=:session AND sourceScope=:scope AND catalogStamp=("+ACTIVE_IDENTITY_STAMP+") AND publishedAt>:cutoff")
     fun newerPublications(kind:String,session:String,scope:String,cutoff:Long):kotlinx.coroutines.flow.Flow<Int>

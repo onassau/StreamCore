@@ -636,7 +636,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
         val ref=LibraryMediaRef.from(media)
         return ref in watchlist || !media.physicalLibraryActions && savedBundleMarks?.takeIf{it.scope==savedBundleScope()}?.watchlist?.contains(ref)==true
     }
-    internal fun libraryPage(collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean,inputs:StateFlow<LibraryPageInputs>,bundled:Boolean,sourceScope:String):Flow<PagingData<Media>> =
+    internal fun savedLibraryPages(collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean,inputs:StateFlow<LibraryPageInputs>,bundled:Boolean,sourceScope:String):Flow<PagingData<Media>> =
         engine.cards.libraryPages(profile,collection,ids,kind,search,recover,inputs,bundled,sourceScope)
     var busy by mutableStateOf(true); private set
     var syncStage by mutableStateOf<String?>(null); private set

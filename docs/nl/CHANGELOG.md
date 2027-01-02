@@ -2,7 +2,11 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 189)
+## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 190)
+
+**Consolidatie: één bron voor publicatiebewijs** (build 190)
+
+Geen nieuwe gebruikersfunctie. Gedeelde SQL-fragmenten voor actueel identiteitsbewijs vervangen herhaling in catalogus, bibliotheek en Time Machine. De oude rail-query en DAO-methode zijn verwijderd; de bestaande groepstest gebruikt CardEngine en vergelijkt sleutels en aantallen met de onafhankelijke paginering. De bouwcontrole blokkeert terugkeer van de oude route en dubbele regels. 16 gewijzigde SQL-expressies zijn na expansie identiek, afgezien van de verwijderde route; lokale positieve en twee negatieve grenscontroles geslaagd. Het gezamenlijke gegevenscontract voor profielen en back-ups is beschreven, zonder opslag- of IPC-migratie. Build 188 is samengevoegd na vijf groene kandidaatchecks en groene integratie van 187; build 189 heeft vijf groene kandidaatchecks. Integratie en praktijktests afzonderlijk.
 
 **Time Machine: bevestigde films en series per dag gebundeld** (build 189)
 

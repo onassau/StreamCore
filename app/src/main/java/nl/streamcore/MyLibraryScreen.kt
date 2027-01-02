@@ -96,7 +96,7 @@ import androidx.paging.compose.itemKey
                     // Publication is a background read input, not a new user request. Keep the pager and scroll anchor.
                     val inputs=LibraryPageInputs(aliases,if(grouped)publication else "")
                     val rows=rememberKeptPages(listOf(vm,vm.profile,section,enabledIds,kind,search,grouped,sourceScope),inputs){
-                        vm.libraryPage(collection,enabledIds,kind,search,section==LibrarySection.RECOVER,it,grouped,sourceScope)
+                        vm.savedLibraryPages(collection,enabledIds,kind,search,section==LibrarySection.RECOVER,it,grouped,sourceScope)
                     }
                     LazyVerticalGrid(columns=libraryGridCells(choice),modifier=Modifier.fillMaxSize(),state=rememberLazyGridState(),verticalArrangement=Arrangement.spacedBy(6.dp),horizontalArrangement=Arrangement.spacedBy(6.dp),contentPadding=PaddingValues(bottom=16.dp)){
                         if(rows.itemCount==0 && rows.loadState.refresh is LoadState.Loading)item(span={GridItemSpan(maxLineSpan)}){LinearProgressIndicator(Modifier.fillMaxWidth())}

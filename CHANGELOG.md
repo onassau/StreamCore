@@ -2,7 +2,11 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.5 — Metadata, collections and interface maintenance (in development · build 189)
+## v0.9.5 — Metadata, collections and interface maintenance (in development · build 190)
+
+**Consolidation: one publication-evidence owner** (build 190)
+
+No new user feature. Shared SQL fragments replace repeated current identity membership/publication rules in catalog, library and Time Machine. Remove the obsolete rail query and DAO method; the existing grouping fixture uses CardEngine and compares keys/counts to independent grouped paging. The build boundary rejects the removed route and duplicated rules. 16 changed SQL expressions expand identically before removal of the obsolete route; local positive and two negative boundary fixtures passed. Document the shared personal-state contract for profiles and backup without changing storage or IPC. Build 188 merged after five green candidate checks and green b187 integration; b189 has five green candidate checks. Integration and physical testing remain separate.
 
 **Time Machine: confirmed films and series grouped per day** (build 189)
 
