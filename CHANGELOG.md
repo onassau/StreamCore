@@ -2,11 +2,15 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.5 — Metadata, collections and interface maintenance (in development · build 185)
+## v0.9.5 — Metadata, collections and interface maintenance (in development · build 186)
+
+**Library: confirmed bundle favorite and watchlist state** (build 186)
+
+Confirmed visible movie and series peers inherit favorite/watchlist marks in the active profile. Toggling a marked bundle removes only its currently eligible saved versions; adding records the chosen physical version. Hidden, disabled, unconfirmed, stale and other-profile entries remain untouched. Grouping off preserves physical behavior. The exact expanded SQL passed 15 local SQLite assertions; Android and Room integration CI are pending.
 
 **CardEngine: saved-library canonical cards** (build 185)
 
-Continuity repair: identity publication changes refresh the existing pager in place rather than replacing it. The two watchlist continuity device regressions from the first candidate are retained; corrected candidate CI is required.
+Continuity repair: identity publication changes refresh the existing pager in place rather than replacing it. The two watchlist continuity device regressions from the first candidate are retained; the corrected candidate passed all five exact checks and merged as `c3881f1`. [Debug APK build 185](https://github.com/onassau/StreamCore/actions/runs/53271495372/artifacts/18454703096). Integrated and physical acceptance remain separate.
 
 Favorites and watchlist now page confirmed canonical movie and series cards before rendering. Only saved, visible versions in the active profile and collection contribute; a different saved version can become the representative without changing its logical card key. Search still matches physical titles and approved aliases. Recovery, unconfirmed items and episodes remain separate. Existing physical save/removal and playback actions are retained; aggregate state and bundle-level writes are a following increment.
 

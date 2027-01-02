@@ -2,11 +2,15 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 185)
+## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 186)
+
+**Bibliotheek: gedeelde favoriet- en watchliststatus** (build 186)
+
+Bevestigde, zichtbare film- en serieversies erven elkaars favoriet- en watchliststatus binnen het actieve profiel. Verwijderen raakt alleen de momenteel toegestane opgeslagen versies; toevoegen bewaart de gekozen fysieke versie. Verborgen, uitgeschakelde en onbevestigde items en andere profielen blijven ongemoeid. Bundeling uit behoudt fysiek gedrag. Vijftien lokale SQL-controles zijn geslaagd; Android-CI staat nog open.
 
 **CardEngine: canonieke bibliotheekkaarten** (build 185)
 
-Continuïteitsreparatie: nieuwe bundelpublicaties verversen de bestaande pager op dezelfde scrollpositie in plaats van de lijst opnieuw op te bouwen. Beide watchlist-regressietests blijven behouden; CI van de correctie moet nog slagen.
+Continuïteitsreparatie: nieuwe bundelpublicaties verversen de bestaande pager op dezelfde scrollpositie in plaats van de lijst opnieuw op te bouwen. Beide watchlist-regressietests blijven behouden; de correctie is door alle vijf kandidaatflows en is gemerged. [Debug-APK build 185](https://github.com/onassau/StreamCore/actions/runs/53271495372/artifacts/18454703096). Praktijkacceptatie staat open.
 
 Favorieten en watchlist pagineren bevestigde canonieke film- en seriekaarten vóór de weergave. Alleen opgeslagen, zichtbare versies in het actieve profiel en de gekozen collectie tellen mee. De kaart behoudt haar logische sleutel als de getoonde versie wisselt. Zoeken op titels en goedgekeurde aliassen blijft werken. Herstel, onbevestigde items en afleveringen blijven fysiek gescheiden. Bestaande opslag-, verwijder- en afspeelacties blijven per fysieke versie; bundelbrede status en schrijfacties volgen.
 
