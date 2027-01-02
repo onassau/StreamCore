@@ -2,7 +2,11 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 187)
+## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 188)
+
+**Filmkaarten: expliciet bekeken of niet bekeken** (build 188)
+
+De nieuwste gevalideerde lokale kijkstatusbeslissing geldt voor alle huidige bevestigde, toegestane filmversies. Normale afspeelupdates behouden die beslissing; een nieuwe voltooide vertoning kan de film opnieuw op bekeken zetten. Niet bekeken verwijdert de film uit het bekekenfilter en de bekekenbibliotheek, zonder andere fysieke historie te wissen of afspeelposities over te nemen. De extra beslissingsdatum is optioneel in bestaande versleutelde gegevens, zonder Room-migratie. Tien geïsoleerde JVM-tests met productielogica en afhankelijkheidsstubs zijn geslaagd; volledige Android-CI staat nog open.
 
 **Filmkaarten: bekekenstatus en relatieve voortgang** (build 187)
 

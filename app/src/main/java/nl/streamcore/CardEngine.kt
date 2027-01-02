@@ -112,7 +112,14 @@ internal fun movieWatchCards(seeds:Map<String,WatchProgress>,peers:List<WatchMov
     val byGroup=peers.mapNotNull{peer->seeds[watchFilterToken(peer.source,peer.id,peer.generation)]?.takeIf{it.kind==MediaKind.MOVIE && !it.deleted}?.let{peer.logicalId to it}}
         .groupBy({it.first},{it.second})
     return peers.distinct().mapNotNull{peer->byGroup[peer.logicalId]?.let{entries->
-        val newest=entries.maxWithOrNull(compareBy<WatchProgress>{it.revision}.thenBy{it.source}.thenBy{it.id})!!
-        MovieWatchCard(peer,entries.any{it.seen},newest.fraction())
+        val newest=entries.maxWithOrNull(compareBy<WatchProgress>{it.lastPlayed}.thenBy{it.revision}.thenBy{it.source}.thenBy{it.id})!!
+        val seen=latestSeenDecision(entries)?.seen ?: entries.any{it.seen}
+        MovieWatchCard(peer,seen,newest.fraction())
     }}
+}
+
+/** An explicit unseen decision must override even a physically seen peer in the watched filter. */
+internal fun movieSeenFilterTokens(seeds:Map<String,WatchProgress>,cards:List<MovieWatchCard>):Set<String>{
+    val grouped=cards.associateBy{watchFilterToken(it.peer.source,it.peer.id,it.peer.generation)}
+    return seeds.filterValues{it.seen && !it.deleted}.keys.filterNot{it in grouped}.toSet()+grouped.filterValues{it.seen}.keys
 }

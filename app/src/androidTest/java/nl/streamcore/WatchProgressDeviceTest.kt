@@ -30,6 +30,14 @@ class WatchProgressDeviceTest {
             assertTrue(runCatching{row.copy(profile="other").decode(crypto)}.isFailure)
             db.watchProgress().put(first.copy(position=200,lastPlayed=222).toRow(crypto))
             assertEquals(200L,db.watchProgress().read(DEFAULT_WATCH_PROFILE).single().decode(crypto).position)
+            val marked=watchEdit(first,WatchEdit.UNSEEN,300)
+            db.watchProgress().put(marked.toRow(crypto))
+            assertEquals(300L,db.watchProgress().read(DEFAULT_WATCH_PROFILE).single().decode(crypto).seenDecisionAt)
+            assertEquals(0L,db.watchProgress().read("other").single().decode(crypto).seenDecisionAt)
+            // Old schema-2 payloads lacking the additive key still decode with a neutral clock.
+            val stored=marked.toRow(crypto);val aad="watch:$DEFAULT_WATCH_PROFILE:${stored.physicalKey}"
+            val oldJson=org.json.JSONObject(crypto.open(aad,stored.sealed)).apply{remove("seenDecisionAt")}
+            assertEquals(0L,stored.copy(sealed=crypto.seal(aad,oldJson.toString())).decode(crypto).seenDecisionAt)
             val removed=watchEdit(first,WatchEdit.REMOVE,333)
             db.watchProgress().put(removed.toRow(crypto))
             assertEquals(removed,db.watchProgress().read(DEFAULT_WATCH_PROFILE).single().decode(crypto))
