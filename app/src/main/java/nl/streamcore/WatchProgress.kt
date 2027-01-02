@@ -76,7 +76,8 @@ internal fun awayWatch(m:Media,place:AwayPlace,old:WatchProgress?):WatchProgress
     val next=watchCheckpoint(m,place.position,place.duration,place.at) ?: return null
     return next.copy(seen=place.seen || old?.takeIf{!it.deleted}?.seen==true,revision=maxOf(place.at,(old?.revision ?: 0)+1))
 }
-internal fun watchFilterToken(row:VisibleCatalog):String{
+internal fun watchFilterToken(row:VisibleCatalog)=watchFilterToken(row.source,row.id,row.generation)
+internal fun watchFilterToken(source:String,id:String,generation:String):String{
     fun hex(value:String)=value.toByteArray(Charsets.UTF_8).joinToString(""){"%02X".format(it.toInt() and 255)}
-    return hex(row.source)+":"+hex(row.id)+":"+hex(row.generation)
+    return hex(source)+":"+hex(id)+":"+hex(generation)
 }

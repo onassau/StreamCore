@@ -17,6 +17,18 @@ class LibraryCardProjectionTest{
         assertEquals(first.first().key,historyCards(listOf(a,b),links).single().key)
         assertEquals(listOf(episode),first.last().entries)
     }
+    @Test fun confirmedWatchBadgeUsesNewestRelativeProgressButNeverInheritsEpisodeOrRemovedEvidence(){
+        val a=WatchMoviePeer("s","a","g","canonical:fixture","a")
+        val b=WatchMoviePeer("s","b","g","canonical:fixture","b")
+        val other=WatchMoviePeer("s","other","g","canonical:other","other")
+        val seeds=mapOf(watchFilterToken("s","a","g") to entry("a",time=5).copy(seen=true),
+            watchFilterToken("s","b","g") to entry("b",time=6).copy(position=70),
+            watchFilterToken("s","other","g") to entry("other",kind=MediaKind.EPISODE))
+        val cards=movieWatchCards(seeds,listOf(a,b,other))
+        assertEquals(2,cards.size);assertTrue(cards.all{it.seen && it.fraction==0.7f})
+        assertTrue(movieWatchCards(mapOf(watchFilterToken("s","a","g") to entry("a").copy(deleted=true)),listOf(a,b)).isEmpty())
+        assertTrue(movieWatchCards(mapOf(watchFilterToken("s","a","old") to entry("a")),listOf(a,b)).isEmpty())
+    }
     @Test fun absentOrRevokedPublicationDoesNotInferIdentityFromTitle(){
         val a=entry("a");val b=entry("b")
         assertEquals(2,historyCards(listOf(a,b),emptyMap()).size)

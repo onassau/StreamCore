@@ -2,11 +2,15 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 186)
+## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 187)
+
+**Filmkaarten: bekekenstatus en relatieve voortgang** (build 187)
+
+Actuele bevestigde filmversies delen de bekekenstatus, het bekekenfilter en relatieve voortgang van de nieuwste gevalideerde, niet-verwijderde kijkregistratie. Verborgen, uitgeschakelde, onbevestigde en verouderde versies krijgen geen afgeleide status; afleveringen blijven fysiek. De afspeelpositie en schrijfacties voor kijkhistorie blijven per stream; bundelbrede expliciete kijkstatusacties volgen apart. Twaalf lokale SQL-controles zijn geslaagd; Android-CI staat nog open.
 
 **Bibliotheek: gedeelde favoriet- en watchliststatus** (build 186)
 
-Bevestigde, zichtbare film- en serieversies erven elkaars favoriet- en watchliststatus binnen het actieve profiel. Verwijderen raakt alleen de momenteel toegestane opgeslagen versies; toevoegen bewaart de gekozen fysieke versie. Verborgen, uitgeschakelde en onbevestigde items en andere profielen blijven ongemoeid. Bundeling uit behoudt fysiek gedrag. Vijftien lokale SQL-controles zijn geslaagd; Android-CI staat nog open.
+Bevestigde, zichtbare film- en serieversies erven elkaars favoriet- en watchliststatus binnen het actieve profiel. Verwijderen raakt alleen de momenteel toegestane opgeslagen versies; toevoegen bewaart de gekozen fysieke versie. Verborgen, uitgeschakelde en onbevestigde items en andere profielen blijven ongemoeid. Bundeling uit behoudt fysiek gedrag. Vijftien lokale SQL-controles zijn geslaagd; alle vijf kandidaatflows zijn groen en PR #160 is gemerged. [Debug-APK build 186](https://github.com/onassau/StreamCore/actions/runs/53274949155/artifacts/18455644715). Praktijkacceptatie staat open.
 
 **CardEngine: canonieke bibliotheekkaarten** (build 185)
 

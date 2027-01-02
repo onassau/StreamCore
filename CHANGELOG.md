@@ -2,11 +2,15 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.5 — Metadata, collections and interface maintenance (in development · build 186)
+## v0.9.5 — Metadata, collections and interface maintenance (in development · build 187)
+
+**Movie cards: watched status and relative progress** (build 187)
+
+Confirmed current movie versions share the watched badge, watched-filter membership and relative progress of the newest validated non-deleted physical history entry. Hidden, disabled, stale or unconfirmed peers and episodes do not gain inherited marks. Raw playback resume positions and history writes remain physical; bundle-wide explicit watched/unwatched edits are a separate increment. Twelve exact expanded SQL assertions passed locally; full Android and Room integration CI pending.
 
 **Library: confirmed bundle favorite and watchlist state** (build 186)
 
-Confirmed visible movie and series peers inherit favorite/watchlist marks in the active profile. Toggling a marked bundle removes only its currently eligible saved versions; adding records the chosen physical version. Hidden, disabled, unconfirmed, stale and other-profile entries remain untouched. Grouping off preserves physical behavior. The exact expanded SQL passed 15 local SQLite assertions; Android and Room integration CI are pending.
+Confirmed visible movie and series peers inherit favorite/watchlist marks in the active profile. Toggling a marked bundle removes only its currently eligible saved versions; adding records the chosen physical version. Hidden, disabled, unconfirmed, stale and other-profile entries remain untouched. Grouping off preserves physical behavior. The exact expanded SQL passed 15 local SQLite assertions; all five exact candidate checks passed, and PR #160 merged at `7cd3a982`. [Debug APK build 186](https://github.com/onassau/StreamCore/actions/runs/53274949155/artifacts/18455644715). Integrated and physical acceptance remain separate.
 
 **CardEngine: saved-library canonical cards** (build 185)
 

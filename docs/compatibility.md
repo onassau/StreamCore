@@ -2,9 +2,9 @@
 
 This is the overview for StreamCore and all of its add-ons. It lives here because StreamCore defines the contracts between the apps. The add-ons link to this page and do not keep a list of their own.
 
-Development build 179 changes Core scheduling and collection presentation; builds 180–181 change only the process bar and terminal layout and local display preferences. Build 182 separates the local search lanes; build 183 centralizes the published-card read path. These increments do not change IPC contracts, capability versions or add-on requirements. Build 184 centralizes library and history reads without storage/IPC changes; integrated CI passed. Build 185 adds confirmed saved-library grouping; corrected candidate checks passed and merged. Build 186 adds confirmed bundle favorite/watchlist marks and scoped physical writes, without storage schema or IPC changes; candidate CI and physical testing pending.
+Development build 179 changes Core scheduling and collection presentation; builds 180–181 change only the process bar and terminal layout and local display preferences. Build 182 separates the local search lanes; build 183 centralizes the published-card read path. These increments do not change IPC contracts, capability versions or add-on requirements. Build 184 centralizes library and history reads without storage/IPC changes; integrated CI passed. Build 185 adds confirmed saved-library grouping; corrected candidate checks passed and merged. Build 186 adds confirmed bundle favorite/watchlist marks and scoped physical writes; candidate CI green and merged. Build 187 adds read-only confirmed watched marks, relative progress and watched-filter tokens without storage schema, playback-position or IPC changes; candidate CI and physical testing pending.
 
-**Checked up to:** StreamCore build 186 · Metadata Companion build 29 · Synced Devices Mesh build 25 · Offline Travel Cinema build 2.
+**Checked up to:** StreamCore build 187 · Metadata Companion build 29 · Synced Devices Mesh build 25 · Offline Travel Cinema build 2.
 
 A version name can cover several builds, so the **build number** decides. You find it in the Settings of StreamCore, and for every app in the Android app info or the name of the download.
 

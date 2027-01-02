@@ -52,6 +52,13 @@ internal class CardEngine(private val db:CatalogDb,private val crypto:()->Catalo
         }.map{page->page.map{row->withContext(Dispatchers.IO){crypto().media(row).copy(physicalLibraryActions=recover)}}}
     }
 
+    /** Read confirmed movie peers, bounded by the validated watch locators rather than by catalog size. */
+    suspend fun movieWatchDisplay(seeds:Map<String,WatchProgress>,scope:LibraryBundleScope):List<MovieWatchCard> = withContext(Dispatchers.IO){
+        if(seeds.isEmpty() || scope.sources.isEmpty())return@withContext emptyList()
+        val peers=seeds.keys.chunked(200).flatMap{db.catalog().watchMoviePeers(scope.sources,scope.session,scope.sourceScope,it)}.distinct()
+        movieWatchCards(seeds,peers)
+    }
+
     /** Resolve only current, visible movie locators. Episodes retain physical history, not movie identities. */
     suspend fun historyBundles(entries:List<WatchProgress>,artwork:Map<String,Media>,sources:List<Source>,session:String):Map<PhysicalCatalogKey,String?> =
         withContext(Dispatchers.IO){
@@ -97,3 +104,15 @@ internal fun historyCards(entries:List<WatchProgress>,bundles:Map<PhysicalCatalo
         val logical=bundles[PhysicalCatalogKey(entry.source,entry.id)].takeIf{entry.kind==MediaKind.MOVIE}
         logical?.let{"movie:"+it} ?: "physical:"+entry.kind.name+":"+watchKey(entry.source,entry.id)
     }.map{(key,versions)->HistoryCard(key,versions)}
+
+/** Read-only badge and relative progress; never supplies a resume position for a different stream. */
+internal data class MovieWatchCard(val peer:WatchMoviePeer,val seen:Boolean,val fraction:Float?)
+internal data class MovieWatchSnapshot(val scope:LibraryBundleScope,val cards:Map<PhysicalCatalogKey,MovieWatchCard>)
+internal fun movieWatchCards(seeds:Map<String,WatchProgress>,peers:List<WatchMoviePeer>):List<MovieWatchCard>{
+    val byGroup=peers.mapNotNull{peer->seeds[watchFilterToken(peer.source,peer.id,peer.generation)]?.takeIf{it.kind==MediaKind.MOVIE && !it.deleted}?.let{peer.logicalId to it}}
+        .groupBy({it.first},{it.second})
+    return peers.distinct().mapNotNull{peer->byGroup[peer.logicalId]?.let{entries->
+        val newest=entries.maxWithOrNull(compareBy<WatchProgress>{it.revision}.thenBy{it.source}.thenBy{it.id})!!
+        MovieWatchCard(peer,entries.any{it.seen},newest.fraction())
+    }}
+}
