@@ -2,7 +2,11 @@
 
 Newest version first. Every heading says whether it is a signed release or a version in development. New here? The [README](README.md) shows what the app does.
 
-## v0.9.5 — Metadata, collections and interface maintenance (in development · build 183)
+## v0.9.5 — Metadata, collections and interface maintenance (in development · build 184)
+
+**CardEngine: library and history read routes** (build 184)
+
+Saved-library paging now uses the shared read engine, retaining the existing profile, alias and recovery predicates. Continue Watching, Recently Watched and Watched resolve current eligible movie identities through CardEngine instead of querying the identity index from the screen. A logical card keeps its key when another physical version becomes the newest; episodes, missing evidence and removed entries remain separate or excluded. No playback position or personal state is rewritten. Saved favorites/watchlist canonical aggregation is the next increment, not yet implemented.
 
 **CardEngine foundation** (build 183)
 

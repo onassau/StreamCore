@@ -614,9 +614,7 @@ class MainModel(app:Application):AndroidViewModel(app) {
     private var watchlist by mutableStateOf<Set<LibraryMediaRef>>(emptySet())
     fun isWatchlisted(media:Media)=LibraryMediaRef.from(media) in watchlist
     fun libraryPage(collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean,searchAliasKeys:StateFlow<KeyList>):Flow<PagingData<Media>> =
-        keptPager(PagingConfig(pageSize=40,initialLoadSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160),searchAliasKeys){aliases->
-            dao.libraryPage(profile.id,collection.name,ids,kind,search,recover && profile==ProfileContext.LOCAL,searchAliasKeys=aliases)
-        }.map{page->page.map{row->withContext(Dispatchers.IO){engine.crypto.media(row)}}}
+        engine.cards.libraryPages(profile,collection,ids,kind,search,recover,searchAliasKeys)
     var busy by mutableStateOf(true); private set
     var syncStage by mutableStateOf<String?>(null); private set
     var problem by mutableStateOf<String?>(null); private set

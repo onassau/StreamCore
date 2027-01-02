@@ -1,5 +1,11 @@
 package nl.streamcore
 
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.map
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,6 +35,30 @@ internal class CardEngine(private val db:CatalogDb,private val crypto:()->Catalo
         return withContext(Dispatchers.Default){publishedCards(rows)}
     }
 
+    /** Saved physical entries stay in the local profile; their search and recovery predicates stay intact. */
+    fun libraryPages(profile:ProfileContext,collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean,aliases:StateFlow<KeyList>):Flow<PagingData<Media>> =
+        keptPager(PagingConfig(pageSize=40,initialLoadSize=40,prefetchDistance=10,enablePlaceholders=false,maxSize=160),aliases){keys->
+            db.catalog().libraryPage(profile.id,collection.name,ids,kind,search,recover && profile==ProfileContext.LOCAL,searchAliasKeys=keys)
+        }.map{page->page.map{row->withContext(Dispatchers.IO){crypto().media(row)}}}
+
+    /** Resolve only current, visible movie locators. Episodes retain physical history, not movie identities. */
+    suspend fun historyBundles(entries:List<WatchProgress>,artwork:Map<String,Media>,sources:List<Source>,session:String):Map<PhysicalCatalogKey,String?> =
+        withContext(Dispatchers.IO){
+            val enabled=sources.filter{it.enabled}.mapTo(hashSetOf()){it.id}
+            val scope=bundleScope(sources)
+            entries.associate{entry->
+                val media=artwork[watchKey(entry.source,entry.id)]
+                val logical=if(entry.kind==MediaKind.MOVIE && media!=null && media.kind==MediaKind.MOVIE && media.source in enabled){
+                    // Shown history can resolve through an eligible twin; use that current physical locator,
+                    // never a removed source's stale lookup or an episode's parent.
+                    val visible=db.catalog().shownRow(media.source,media.kind.name,media.id)
+                    if(visible!=null && visible.title==media.title && visible.releaseDate==media.releaseDate)
+                        db.identityIndex().confirmedLogicalId(media.source,media.id,media.kind.name,session,scope) else null
+                }else null
+                PhysicalCatalogKey(entry.source,entry.id) to logical
+            }
+        }
+
     /** Revalidate the exact physical row every time it is opened; a presentation key never grants access. */
     suspend fun resolve(row:CatalogRailRow,kind:MediaKind):Media?=try{
         withTimeoutOrNull(8000L){withContext(Dispatchers.IO){
@@ -46,3 +76,13 @@ internal fun publishedCards(rows:List<RailProjectionRow>):List<CatalogCard>{
         .groupBy({it.presentationKey},{PhysicalCatalogKey(it.source,it.id)})
     return matching.map{row->CatalogCard(row,versions.getValue(row.presentationKey))}
 }
+
+
+/** A stable card key is independent of which physical progress entry is newest.
+ * All entries remain available for version-specific actions; this view never rewrites storage. */
+internal data class HistoryCard(val key:String,val entries:List<WatchProgress>)
+internal fun historyCards(entries:List<WatchProgress>,bundles:Map<PhysicalCatalogKey,String?>):List<HistoryCard> =
+    entries.filterNot{it.deleted}.groupBy{entry->
+        val logical=bundles[PhysicalCatalogKey(entry.source,entry.id)].takeIf{entry.kind==MediaKind.MOVIE}
+        logical?.let{"movie:"+it} ?: "physical:"+entry.kind.name+":"+watchKey(entry.source,entry.id)
+    }.map{(key,versions)->HistoryCard(key,versions)}

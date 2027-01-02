@@ -119,8 +119,7 @@ import androidx.paging.compose.itemKey
     opened?.let{(media,compact)->MediaDetailsDialog(media,vm,chooserOnly=compact,visibleDialog=active){opened=null}}
 }
 
-private data class LibraryHistoryResult(val entries:List<WatchProgress>,val legacy:List<Media>,val artwork:Map<String,Media>,val groups:List<List<WatchProgress>>,
-    val bundles:Map<PhysicalCatalogKey,String?>)
+private data class LibraryHistoryResult(val entries:List<WatchProgress>,val legacy:List<Media>,val artwork:Map<String,Media>,val groups:List<HistoryCard>)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable private fun LibraryHistory(vm:MainModel,section:LibrarySection,kind:String,search:String,choice:BrowseChoice,stillHere:()->Boolean,details:(Media,Boolean)->Unit){
     if((section==LibrarySection.CONTINUE && !vm.continuityEnabled) || (section!=LibrarySection.CONTINUE && !vm.historyEnabled)){
@@ -133,24 +132,16 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
     val publication by IdentityPublication.session.collectAsState()
     val scoped by IdentityPublication.scopedChanges.collectAsState()
     val request=listOf(vm.profile,section,kind,search,vm.sources.filter{it.enabled}.map{it.id})
-    val hold=remember(request){BundleHold()}
     val current=rememberKept(request,listOf(candidates,limit,changes.hidden),listOf(changes.content,publication,scoped),
-        LibraryHistoryResult(emptyList(),emptyList(),emptyMap(),emptyList(),emptyMap())){shown->
+        LibraryHistoryResult(emptyList(),emptyList(),emptyMap(),emptyList())){_->
         val entries=vm.visibleHistory(candidates.take(limit),includePartial=section==LibrarySection.CONTINUE)
         val legacy=if(section==LibrarySection.CONTINUE)vm.legacyContinueRows().filter{
             (kind.isEmpty() || it.kind.name==kind || (kind=="SERIES" && it.kind==MediaKind.EPISODE)) &&
                 SearchNormalizer.matches(search,it.displayTitle())
         }else emptyList()
         val artwork=vm.historyArtwork(entries)
-        val found=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){
-            entries.associate{entry->PhysicalCatalogKey(entry.source,entry.id) to
-                if(entry.kind==MediaKind.MOVIE)vm.engine.db.identityIndex().confirmedLogicalId(entry.source,entry.id,entry.kind.name,publication,bundleScope(vm.sources)) else null
-            }
-        }
-        val bundles=hold.bundles(shown?.bundles.orEmpty(),found,android.os.SystemClock.elapsedRealtime())
-        again=bundles!==found
-        val grouped=entries.groupBy{bundles[PhysicalCatalogKey(it.source,it.id)] ?: "physical:"+watchKey(it.source,it.id)}.values.toList()
-        LibraryHistoryResult(entries,legacy,artwork,grouped,bundles)
+        val bundles=vm.engine.cards.historyBundles(entries,artwork,vm.sources,publication)
+        LibraryHistoryResult(entries,legacy,artwork,historyCards(entries,bundles))
     }?.value
     val book by WatchOn.state.collectAsState()
     val elsewhere=if(section==LibrarySection.CONTINUE && search.isBlank())watchOffers(book,vm.watchProgress.values,vm.profile).filter{k->(kind.isEmpty() || k.kind==kind) && vm.sources.any{it.enabled && it.id==k.source}}.take(5) else emptyList()
@@ -159,7 +150,8 @@ private data class LibraryHistoryResult(val entries:List<WatchProgress>,val lega
         if(elsewhere.isNotEmpty())item(key="elsewhere",span={GridItemSpan(maxLineSpan)}){WatchOnCard(vm,elsewhere)}
         if(current!=null){
             if(current.entries.isEmpty() && current.legacy.isEmpty() && elsewhere.isEmpty())item(span={GridItemSpan(maxLineSpan)}){Empty(tr("Geen beschikbare items"),tr("Kijkstatus blijft lokaal bewaard; verborgen of niet-beschikbare streams worden niet getoond."))}
-            items(current.groups,key={watchKey(it.first().source,it.first().id)}){group->
+            items(current.groups,key={it.key}){card->
+                val group=card.entries
                 val entry=group.first()
                 val artwork=current.artwork[watchKey(entry.source,entry.id)]
                 val visual=artwork?.let{rememberMetadataVisual(it)}

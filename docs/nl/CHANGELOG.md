@@ -2,7 +2,11 @@
 
 De nieuwste versie staat bovenaan. Achter elke versie staat of het een ondertekende release is of een versie in ontwikkeling. De [Engelse lijst](../../CHANGELOG.md) is uitgebreider.
 
-## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 183)
+## v0.9.5 — Onderhoud metadata, collecties en interface (in ontwikkeling · build 184)
+
+**CardEngine: bibliotheek- en kijkhistorieleesroutes** (build 184)
+
+Bibliotheekpagina’s gebruiken de centrale leeslaag, met dezelfde profiel-, alias- en herstelvoorwaarden. Verder kijken, Recent bekeken en Bekeken herkennen de huidige toegestane filmidentiteiten via CardEngine. De bundelkaart behoudt haar sleutel wanneer een andere fysieke versie de nieuwste wordt. Afleveringen en ontbrekend bewijs blijven gescheiden; verwijderde items worden niet getoond. Afspeelposities en persoonlijke status blijven intact. Het samenvoegen van opgeslagen favorieten en watchlist-items volgt nog.
 
 **CardEngine: fundament** (build 183)
 

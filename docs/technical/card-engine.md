@@ -17,3 +17,14 @@ The engine reuses the established SQL selection. It makes no new matching decisi
 ## What comes next
 
 The existing metadata renderer and current physical library/history behavior are unchanged. Metadata summaries, profile-level favorite/watchlist/watched/position aggregation, portable recognition, and routes for the remaining screens need separate migrations under the same evidence and security rules. The direct-read gate must widen as those routes move. No new storage or reconciliation is authorized by this read-only foundation.
+
+## Library read migration (build 184 candidate)
+
+Saved-library paging is owned by CardEngine, keeping the existing profile, recovery, visibility and approved alias selection. Watch history groups only current visible movie locators with confirmed publication evidence. The logical card key remains stable across changes to its newest physical progress entry. Per-version progress, playback and edits continue to address the original physical entry; removed entries do not reappear and episodes are never grouped on their parent movie identity. A revoked or missing publication does not leave a stale positive grouping. The build boundary now also guards the saved-library query and history screen's identity lookup. Regression tests cover stable keys, distinct episodes, removed entries and revoked publication. Saved favorite/watchlist deduplication and aggregate state/writes remain a following increment.
+
+## Increment handoff (2 January 2027)
+
+- b182 / PR #156: merged develop `944abb38c5164dfb9d5da4816046f91344e1f6b1`. Integrated Android 53222599463, Catalog 53222599427, Ecosystem 53222599429, Dependency graph 53222599614 all passed.
+- b183 / PR #157: exact candidate `af1b05fc0806747c774be5053ecd6d5cf914b27a`. Push Android 53222637078, Catalog 53222637093; PR Android 53222648920, Catalog 53222648918, Core/Mesh E2E 53222648954 all passed. Integrated develop `0832845bdfbed799d7389977d6dc0712c819a68c`; its integrated runs and physical UAT remain separate.
+- b184: library/history read candidate; next migrate saved favorites and watchlist grouping, bundle-level state and safe writes, then remaining roadmap. No change to physical stream records or IPC.
+- Companion dependency candidates #5 and #6 remain blocked: CI jobs 164681420777 and 164680601336 respectively diagnose Kotlin 2.5.0 (Gradle >=8.14) and AGP 9.5.3 (Gradle >=9.6.0), both tested on Gradle 8.9. Plan coordinated toolchain upgrades in development; do not merge standalone broken main-target PRs.
