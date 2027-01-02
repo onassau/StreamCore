@@ -51,6 +51,27 @@ class SavedLibraryCardDeviceTest{
             assertEquals("b",after.row.id)
             assertEquals(1,after.variantCount)
             assertEquals(3,saved.observe("local-default","FAVORITE").first().size)
+            val scope=LibraryBundleScope(listOf("s"),"session","scope")
+            val library=PersonalLibraryRepository(db,ProfileContext.LOCAL)
+            val aRef=LibraryMediaRef.from(a);val bRef=LibraryMediaRef.from(b);val cRef=LibraryMediaRef.from(c)
+            // Only the visible confirmed member appears as a bundle mark while A is hidden.
+            assertEquals(setOf(bRef),library.observeBundleMarks(LibraryCollection.FAVORITE,scope).first().toSet())
+            library.toggle(LibraryCollection.FAVORITE,bRef,scope)
+            assertEquals(setOf(aRef,cRef),saved.observe("local-default","FAVORITE").first().map{it.ref()}.toSet())
+            assertEquals(setOf(bRef),library.observeBundleMarks(LibraryCollection.WATCHLIST,scope).first().toSet())
+            catalog.setVisibility(VisibilityRule("s","MOVIE","GROUP","Studio",false))
+            // A saved, B not saved: B inherits confirmed mark, but no new record is created.
+            assertEquals(setOf(aRef,bRef),library.observeBundleMarks(LibraryCollection.FAVORITE,scope).first().toSet())
+            assertTrue(library.observeBundleMarks(LibraryCollection.FAVORITE,scope.copy(session="expired")).first().isEmpty())
+            library.toggle(LibraryCollection.FAVORITE,bRef,scope)
+            assertEquals(setOf(cRef),saved.observe("local-default","FAVORITE").first().map{it.ref()}.toSet())
+            assertEquals(setOf(aRef),saved.observe("other","FAVORITE").first().map{it.ref()}.toSet())
+            library.toggle(LibraryCollection.FAVORITE,bRef,scope)
+            assertEquals(setOf(cRef,bRef),saved.observe("local-default","FAVORITE").first().map{it.ref()}.toSet())
+            assertEquals(setOf(aRef,bRef),library.observeBundleMarks(LibraryCollection.FAVORITE,scope).first().toSet())
+            // Legacy recovery / grouping off keeps physical toggle semantics even for a confirmed peer.
+            library.toggle(LibraryCollection.FAVORITE,aRef)
+            assertEquals(setOf(aRef,bRef,cRef),saved.observe("local-default","FAVORITE").first().map{it.ref()}.toSet())
         }finally{db.close()}
     }
 }

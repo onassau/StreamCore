@@ -3,6 +3,10 @@ package nl.streamcore
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 
+/** A snapshot of the current enabled sources and identity publication, not a stored membership. */
+internal data class LibraryBundleScope(val sources:List<String>,val session:String,val sourceScope:String)
+internal data class LibraryBundleMarks(val scope:LibraryBundleScope,val favorites:Set<LibraryMediaRef>,val watchlist:Set<LibraryMediaRef>)
+
 @Entity(tableName="personal_library_entries",primaryKeys=["profile","collection","source","kind","id"])
 data class LibraryEntryRow(val profile:String,val collection:String,val source:String,val kind:String,val id:String){
     fun ref()=LibraryMediaRef(source,kind,id)
@@ -30,11 +34,17 @@ interface PersonalLibraryDao {
 internal class PersonalLibraryRepository(private val db:CatalogDb,private val profile:ProfileContext){
     private val dao=db.personalLibrary()
     fun observe(collection:LibraryCollection)=dao.observe(profile.id,collection.name)
-    suspend fun toggle(collection:LibraryCollection,chosen:LibraryMediaRef)=db.withTransaction {
+    fun observeBundleMarks(collection:LibraryCollection,scope:LibraryBundleScope)=db.catalog().markedLibraryPeers(profile.id,collection.name,scope.sources,scope.session,scope.sourceScope)
+    suspend fun toggle(collection:LibraryCollection,chosen:LibraryMediaRef,scope:LibraryBundleScope?=null)=db.withTransaction {
         // Chosen while watching through another account: the row that the catalog shows is the one to keep.
         val ref=if(db.catalog().copyRow(chosen.source,chosen.kind,chosen.id)==null)chosen
             else db.catalog().shownTwins(chosen.source,chosen.kind,chosen.id).firstOrNull()?.let{LibraryMediaRef(it.source,it.kind,it.id)} ?: chosen
-        if(dao.contains(profile.id,collection.name,ref.source,ref.kind,ref.id)>0)
+        val markedPeers=if(scope!=null && ref.source in scope.sources && ref.kind in listOf("MOVIE","SERIES"))
+            db.catalog().selectedSavedLibraryPeers(profile.id,collection.name,scope.sources,scope.session,scope.sourceScope,ref.source,ref.kind,ref.id) else emptyList()
+        if(markedPeers.isNotEmpty()){
+            // Remove only the currently eligible saved versions of this confirmed card. Hidden, disabled or revoked entries stay intact.
+            for(peer in markedPeers)dao.remove(profile.id,collection.name,peer.source,peer.kind,peer.id)
+        }else if(dao.contains(profile.id,collection.name,ref.source,ref.kind,ref.id)>0)
             dao.remove(profile.id,collection.name,ref.source,ref.kind,ref.id)
         else dao.put(LibraryEntryRow(profile.id,collection.name,ref.source,ref.kind,ref.id))
     }

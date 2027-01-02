@@ -49,7 +49,7 @@ internal class CardEngine(private val db:CatalogDb,private val crypto:()->Catalo
             }}}
         }else keptPager(config,inputs){input->
             db.catalog().libraryPage(profile.id,collection.name,ids,kind,search,recover && profile==ProfileContext.LOCAL,searchAliasKeys=input.aliases)
-        }.map{page->page.map{row->withContext(Dispatchers.IO){crypto().media(row)}}}
+        }.map{page->page.map{row->withContext(Dispatchers.IO){crypto().media(row).copy(physicalLibraryActions=recover)}}}
     }
 
     /** Resolve only current, visible movie locators. Episodes retain physical history, not movie identities. */

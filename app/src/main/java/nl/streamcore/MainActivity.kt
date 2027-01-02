@@ -610,9 +610,19 @@ class MainModel(app:Application):AndroidViewModel(app) {
         }
     }
     private var favorites by mutableStateOf<Set<LibraryMediaRef>>(emptySet())
-    fun isFavorite(media:Media)=LibraryMediaRef.from(media) in favorites
     private var watchlist by mutableStateOf<Set<LibraryMediaRef>>(emptySet())
-    fun isWatchlisted(media:Media)=LibraryMediaRef.from(media) in watchlist
+    private val savedBundleSources by derivedStateOf{if(bundleEnabled)sources.filter{it.enabled}.map{it.id}.sorted() else emptyList()}
+    private val savedBundleSourceScope by derivedStateOf{bundleScope(sources)}
+    private var savedBundleMarks by mutableStateOf<LibraryBundleMarks?>(null)
+    private fun savedBundleScope()=LibraryBundleScope(savedBundleSources,IdentityPublication.session.value,savedBundleSourceScope)
+    fun isFavorite(media:Media):Boolean{
+        val ref=LibraryMediaRef.from(media)
+        return ref in favorites || !media.physicalLibraryActions && savedBundleMarks?.takeIf{it.scope==savedBundleScope()}?.favorites?.contains(ref)==true
+    }
+    fun isWatchlisted(media:Media):Boolean{
+        val ref=LibraryMediaRef.from(media)
+        return ref in watchlist || !media.physicalLibraryActions && savedBundleMarks?.takeIf{it.scope==savedBundleScope()}?.watchlist?.contains(ref)==true
+    }
     internal fun libraryPage(collection:LibraryCollection,ids:List<String>,kind:String,search:String,recover:Boolean,inputs:StateFlow<LibraryPageInputs>,bundled:Boolean,sourceScope:String):Flow<PagingData<Media>> =
         engine.cards.libraryPages(profile,collection,ids,kind,search,recover,inputs,bundled,sourceScope)
     var busy by mutableStateOf(true); private set
@@ -662,6 +672,16 @@ class MainModel(app:Application):AndroidViewModel(app) {
         viewModelScope.launch { IdentityPublication.scopedChanges.collect{identityRunner.wake()} }
         viewModelScope.launch { library.observe(LibraryCollection.FAVORITE).collect{rows->favorites=rows.map{it.ref()}.toSet()} }
         viewModelScope.launch { library.observe(LibraryCollection.WATCHLIST).collect{rows->watchlist=rows.map{it.ref()}.toSet()} }
+        viewModelScope.launch {
+            snapshotFlow{savedBundleSources to savedBundleSourceScope}.combine(IdentityPublication.session){(ids,scope),session->LibraryBundleScope(ids,session,scope)}.collectLatest{scope->
+                savedBundleMarks=null
+                if(scope.sources.isNotEmpty()){
+                    combine(library.observeBundleMarks(LibraryCollection.FAVORITE,scope),library.observeBundleMarks(LibraryCollection.WATCHLIST,scope)){f,w->
+                        LibraryBundleMarks(scope,f.toSet(),w.toSet())
+                    }.collect{savedBundleMarks=it}
+                }
+            }
+        }
         viewModelScope.launch { dao.identityGenerations().distinctUntilChanged().collectLatest{val shown=dao.counts().first();copyCounts=dao.copyCounts();counts=shown} }
         viewModelScope.launch { dao.guideCounts().collect{guideCounts=it} }
         viewModelScope.launch { dao.observeProgress().collect{progress=it} }
@@ -1291,7 +1311,10 @@ class MainModel(app:Application):AndroidViewModel(app) {
         if(!initialized || switchingProfile)return
         libraryWrites.removeAll{it.isCompleted}
         libraryWrites+=viewModelScope.launch {
-            try { withContext(Dispatchers.IO) { library.toggle(collection,LibraryMediaRef.from(m)) } }
+            try {
+                val scope=savedBundleScope().takeIf{!m.physicalLibraryActions && it.sources.isNotEmpty()}
+                withContext(Dispatchers.IO) { library.toggle(collection,LibraryMediaRef.from(m),scope) }
+            }
             catch(e:CancellationException){throw e}
             catch(e:Exception) { problem=syncError(tr("Bibliotheek"),e) }
         }
